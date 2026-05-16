@@ -144,19 +144,23 @@
     .hud-top{position:absolute;top:calc(var(--sa-top) + 12px);left:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
     /* HUD-Pills: opak (kein Backdrop-Blur mehr) + feste Größen.
        Hintergrund komplett blickdicht, damit das Auto nicht durchscheint. */
-    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;height:36px;width:auto;min-width:78px;box-sizing:border-box}
-    .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3)}
-    .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange)}
+    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;height:36px;width:88px;min-width:88px;box-sizing:border-box}
+    .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:32px;display:inline-block;text-align:right}
+    .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:18px;display:inline-block;text-align:right}
     /* Unten Mitte: Speed + Boost.
        Mobile: direkt über den Controls (tief).
-       Desktop: weiter oben, da keine Touch-Controls. */
-    #hudBottomCenter{position:absolute;bottom:calc(var(--sa-bottom) + 172px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12}
+       Desktop: weiter oben, da keine Touch-Controls.
+       WICHTIG: Position immer FIXED auf den Viewport, keine Größenänderung der Pills
+       wenn sich Zahlen ändern (min-width + tabular-nums). */
+    #hudBottomCenter{position:fixed;bottom:calc(var(--sa-bottom) + 172px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12;will-change:auto}
     body.desktop #hudBottomCenter{bottom:calc(var(--sa-bottom) + 24px)}
     body.desktop #minimap{bottom:calc(var(--sa-bottom) + 24px)}
-    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:8px;height:54px;box-sizing:border-box;white-space:nowrap}
-    .hud-big-pill#hudTurboPill{min-width:112px;justify-content:center}
-    .hud-big-pill:not(#hudTurboPill){min-width:130px;justify-content:center}
-    .hud-big-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent3);line-height:1;min-width:34px;text-align:right;display:inline-block}
+    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:8px;height:54px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
+    .hud-big-pill#hudTurboPill{width:128px;min-width:128px;justify-content:center}
+    .hud-big-pill:not(#hudTurboPill){width:148px;min-width:148px;justify-content:center}
+    /* tabular-nums = jede Ziffer gleich breit → Zahlen wackeln nicht.
+       min-width auf 3 Ziffern (0..999) garantiert konstante Pill-Größe. */
+    .hud-big-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent3);line-height:1;min-width:54px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
     .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
     #minimap{position:absolute;bottom:calc(var(--sa-bottom) + 172px);right:16px;width:76px;height:76px;background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;overflow:hidden}
     #minimapCanvas{width:76px;height:76px}
@@ -305,6 +309,7 @@
       <!-- Code -->
       <div class="card" style="text-align:center">
         <div class="code-badge" id="lobbyCodeDisplay">– – –</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">Tippe auf dein Auto unten, um Name & Farbe zu ändern</div>
       </div>
       <!-- Einstellungen (Host: klickbar; Guest: read-only) -->
       <div class="card">
@@ -462,6 +467,25 @@
       </div>
     </div>
     <button class="btn btn-primary" id="btnCloseSettings" style="margin-top:16px">Fertig</button>
+  </div>
+</div>
+
+<!-- IDENTITY EDIT OVERLAY (Name + Autofarbe in der Lobby) -->
+<div id="overlayIdentity" class="overlay hidden">
+  <div class="sheet" id="sheetIdentity">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Dein Auto</div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Name</div>
+        <input class="input" id="identNameInput" type="text" maxlength="16" placeholder="Dein Name" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Farbe</div>
+        <div class="color-picker" id="identColorPicker"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnIdentitySave" style="margin-top:16px">Fertig</button>
   </div>
 </div>
 

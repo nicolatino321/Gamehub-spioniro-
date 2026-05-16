@@ -27,7 +27,10 @@ window.MultiplayerManager = (function () {
   const RECONNECT_MS    = 2000;     // Wartezeit vor Reconnect-Versuch
   const RECONNECT_MAX   = 6;        // max. aufeinanderfolgende Versuche
   const JOIN_TIMEOUT_MS = 10000;    // Verbindungs-Timeout
-  const GHOST_BUFFER_MS = 110;      // Interpolations-Delay (kompensiert Jitter)
+  // Etwas größeres Buffer-Delay = stabiler bei Jitter, leicht spürbarer Lag-Trade.
+  // 150 ms erlaubt ~3 Sample-Intervalle Puffer bei 20 Hz.
+  const GHOST_BUFFER_MS = 150;
+  const GHOST_BUF_MAX   = 12;       // Buffer-Tiefe (~600 ms history)
 
   // ── State ───────────────────────────────────────────────────────────────
   let sb           = null;          // Supabase-Client
@@ -57,6 +60,7 @@ window.MultiplayerManager = (function () {
   let _onStart       = () => {};
   let _onPosition    = () => {};
   let _onLobbyState  = () => {};
+  let _onFinish      = () => {};
 
   // ── Helpers ─────────────────────────────────────────────────────────────
   function genCode() {
@@ -199,20 +203,26 @@ window.MultiplayerManager = (function () {
 
       // ─ Broadcast: Spieler hat das Ziel überquert ─
       ch.on('broadcast', { event: 'finish' }, ({ payload }) => {
-        if (!payload || !players[payload.id]) return;
-        players[payload.id].finished = true;
-        players[payload.id].finishTime = payload.time || 0;
+        if (!payload || !payload.id) return;
+        const pl = players[payload.id];
+        if (pl) {
+          pl.finished = true;
+          pl.finishTime = payload.time || 0;
+        }
+        _onFinish(payload);   // game.js zeigt Toast „Spieler X im Ziel"
       });
 
       // ─ Presence: Sync/Join/Leave ─
       ch.on('presence', { event: 'sync' }, () => onPresenceSync(ch));
-      ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
+      ch.on('presence', { event: 'join' }, ({ key }) => {
         log('presence join', key);
+        if (players[key]) players[key]._lostAt = null;
       });
       ch.on('presence', { event: 'leave' }, ({ key }) => {
         log('presence leave', key);
-        // Spieler bleibt in lobbyState bis er sich aktiv abmeldet.
-        // Hier nur Ghost-Position einfrieren.
+        // Marker setzen; falls Spieler länger als 12 s weg ist → aus Lobby entfernen.
+        // Damit gibt's bei kurzen Disconnects keinen Lobby-Wechsel.
+        if (players[key]) players[key]._lostAt = now();
       });
 
       // ─ Postgres-Changes: Lobby-State-Updates ─
@@ -317,7 +327,11 @@ window.MultiplayerManager = (function () {
     const pl = players[p.id] || (players[p.id] = {
       name: p.name || '?', colorIdx: p.colorIdx || 0, ready: true, host: false, finished: false
     });
-    pl.x = p.x; pl.z = p.z; pl.yaw = p.yaw; pl.speed = p.speed; pl.lap = p.lap;
+    pl.x = p.x; pl.z = p.z; pl.yaw = p.yaw;
+    pl.speed = p.speed; pl.lap = p.lap || 1;
+    pl.wpIdx = p.wpIdx || 0;
+    pl.progress = p.progress || 0;
+    if (typeof p.finished === 'boolean') pl.finished = p.finished;
     ensureGhostBuffer(pl);
     pushGhostSample(pl, p.x, p.z, p.yaw, p.t);
     _onPosition(_remoteSnapshot());
@@ -328,10 +342,16 @@ window.MultiplayerManager = (function () {
   }
   function pushGhostSample(pl, x, z, yaw, t) {
     const ts = t || now();
+    // Out-of-order Samples ignorieren (UDP-ähnliches Verhalten von WS):
+    // wenn ein älteres Sample nach einem neueren ankommt, droppen.
+    const last = pl._buf.length ? pl._buf[pl._buf.length - 1] : null;
+    if (last && ts <= last.t) return;
     pl._buf.push({ t: ts, x, z, yaw });
-    // Buffer auf max. 8 Samples beschränken (≈ 400 ms bei 20 Hz)
-    while (pl._buf.length > 8) pl._buf.shift();
+    while (pl._buf.length > GHOST_BUF_MAX) pl._buf.shift();
   }
+
+  // Smoothstep für sanftere Übergänge zwischen Samples (statt purem Linear)
+  function smoothstep(t) { return t * t * (3 - 2 * t); }
 
   // Wird vom Renderer aufgerufen → liefert interpolierte Ghost-Positionen
   function interpolatedRemote(renderTimeMs) {
@@ -340,7 +360,10 @@ window.MultiplayerManager = (function () {
     Object.entries(players).forEach(([id, p]) => {
       if (id === myId) return;
       if (!p._buf || p._buf.length === 0) {
-        if (p.x != null) out.push({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw || 0 });
+        if (p.x != null) {
+          out.push({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw || 0,
+                     finished: !!p.finished, lap: p.lap || 1, progress: p.progress || 0 });
+        }
         return;
       }
       const buf = p._buf;
@@ -357,20 +380,26 @@ window.MultiplayerManager = (function () {
       } else if (target < a.t) {
         x = a.x; z = a.z; yaw = a.yaw;
       } else if (target > b.t) {
-        // Extrapolation nur kurz (≤ 150 ms), sonst einfrieren
-        const overshoot = Math.min(target - b.t, 150);
-        const dt = b.t - a.t || 1;
-        const k = overshoot / dt;
-        x = b.x + (b.x - a.x) * k;
-        z = b.z + (b.z - a.z) * k;
-        yaw = lerpAngle(a.yaw, b.yaw, 1 + k);
+        // Extrapolation: nur sehr kurz (max 80 ms), sonst auf letztem Sample einfrieren.
+        // Kürzere Extrapolation = weniger „rückwärts springen" wenn Sample nachkommt.
+        const overshoot = target - b.t;
+        if (overshoot > 80) { x = b.x; z = b.z; yaw = b.yaw; }
+        else {
+          const dt = b.t - a.t || 1;
+          const k = overshoot / dt;
+          x = b.x + (b.x - a.x) * k;
+          z = b.z + (b.z - a.z) * k;
+          yaw = lerpAngle(a.yaw, b.yaw, 1 + k);
+        }
       } else {
-        const k = clamp((target - a.t) / (b.t - a.t), 0, 1);
+        const kLin = clamp((target - a.t) / (b.t - a.t), 0, 1);
+        const k    = smoothstep(kLin);   // sanftere Übergänge
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         yaw = lerpAngle(a.yaw, b.yaw, k);
       }
-      out.push({ id, name: p.name, colorIdx: p.colorIdx, x, z, yaw });
+      out.push({ id, name: p.name, colorIdx: p.colorIdx, x, z, yaw,
+                 finished: !!p.finished, lap: p.lap || 1, progress: p.progress || 0 });
     });
     return out;
   }
@@ -412,7 +441,12 @@ window.MultiplayerManager = (function () {
   function _remoteSnapshot() {
     return Object.entries(players)
       .filter(([id]) => id !== myId && players[id].x != null)
-      .map(([id, p]) => ({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw || 0 }));
+      .map(([id, p]) => ({
+        id, name: p.name, colorIdx: p.colorIdx,
+        x: p.x, z: p.z, yaw: p.yaw || 0,
+        lap: p.lap || 1, wpIdx: p.wpIdx || 0, progress: p.progress || 0,
+        finished: !!p.finished
+      }));
   }
 
   // ── Public: Lobby erstellen ─────────────────────────────────────────────
@@ -422,7 +456,7 @@ window.MultiplayerManager = (function () {
     code       = genCode();
     myId       = genId();
     myName     = name;
-    myColorIdx = clamp(colorIdx | 0, 0, 5);
+    myColorIdx = clamp(colorIdx | 0, 0, 11);
     amHost     = true;
     manuallyLeft = false;
     players = {};
@@ -443,7 +477,7 @@ window.MultiplayerManager = (function () {
     if (code.length !== 6) throw new Error('Ungültiger Lobby-Code');
     myId       = genId();
     myName     = name;
-    myColorIdx = clamp(colorIdx | 0, 0, 5);
+    myColorIdx = clamp(colorIdx | 0, 0, 11);
     amHost     = false;
     manuallyLeft = false;
     players = {};
@@ -467,8 +501,24 @@ window.MultiplayerManager = (function () {
   function pickFreeColor(preferred) {
     const used = new Set((lobbyState?.players || []).map(p => p.colorIdx));
     if (!used.has(preferred)) return preferred;
-    for (let i = 0; i < 6; i++) if (!used.has(i)) return i;
+    for (let i = 0; i < 12; i++) if (!used.has(i)) return i;
     return preferred;
+  }
+
+  // ── Eigene Identity (Name / Farbe) live in Lobby aktualisieren ──────────
+  async function setIdentity({ name, colorIdx }) {
+    if (typeof name === 'string' && name.trim()) myName = name.trim().slice(0, 16);
+    if (typeof colorIdx === 'number') myColorIdx = clamp(colorIdx | 0, 0, 11);
+    await dbUpdateLobbyState(state => {
+      const me = (state.players || []).find(p => p.id === myId);
+      if (me) { me.name = myName; me.colorIdx = myColorIdx; }
+      return state;
+    });
+    // Sofort Presence-Track aktualisieren
+    if (channel && isSubscribed) {
+      try { await channel.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() }); }
+      catch (_) {}
+    }
   }
 
   function bindCallbacks(cbs) {
@@ -477,6 +527,7 @@ window.MultiplayerManager = (function () {
     _onStart      = cbs.onRaceStart        || (() => {});
     _onPosition   = cbs.onPositionUpdate   || (() => {});
     _onLobbyState = cbs.onLobbyStateChange || (() => {});
+    _onFinish     = cbs.onPlayerFinish     || (() => {});
   }
 
   // ── Public: Ready-Toggle ────────────────────────────────────────────────
@@ -547,6 +598,9 @@ window.MultiplayerManager = (function () {
         yaw: +s.yaw.toFixed(3),
         speed: +(s.speed || 0).toFixed(1),
         lap: s.lap || 1,
+        wpIdx: s.wpIdx || 0,                // Waypoint-Index für Ranking
+        progress: +(s.distanceTravelled || 0).toFixed(1),
+        finished: !!s.hasFinished,
         name: myName, colorIdx: myColorIdx
       });
     }, 1000 / POS_HZ);
@@ -574,6 +628,8 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Heartbeat (Presence-refresh, hält Verbindung warm) ──────────────────
+  let cleanupTicker = null;
+  const LOST_TIMEOUT_MS = 12000;     // 12 s ohne presence → aus Lobby werfen
   function startPresenceHeartbeat() {
     stopPresenceHeartbeat();
     presenceHb = setInterval(() => {
@@ -582,9 +638,29 @@ window.MultiplayerManager = (function () {
         catch (e) { /* swallow */ }
       }
     }, PRESENCE_HB_MS);
+    // Geister-Cleanup: nur Host macht das, prüft alle 4 s.
+    cleanupTicker = setInterval(() => {
+      if (!amHost || !lobbyState || !Array.isArray(lobbyState.players)) return;
+      const ts = now();
+      const toRemove = [];
+      Object.entries(players).forEach(([id, p]) => {
+        if (id === myId) return;
+        if (p._lostAt && (ts - p._lostAt) > LOST_TIMEOUT_MS) toRemove.push(id);
+      });
+      if (toRemove.length > 0) {
+        log('Cleanup: entferne verlassene Spieler', toRemove);
+        dbUpdateLobbyState(state => {
+          state.players = (state.players || []).filter(p => !toRemove.includes(p.id));
+          return state;
+        });
+        toRemove.forEach(id => delete players[id]);
+        _onPlayers(_playerList());
+      }
+    }, 4000);
   }
   function stopPresenceHeartbeat() {
     if (presenceHb) { clearInterval(presenceHb); presenceHb = null; }
+    if (cleanupTicker) { clearInterval(cleanupTicker); cleanupTicker = null; }
   }
 
   // ── Finish-Event senden ─────────────────────────────────────────────────
@@ -659,10 +735,11 @@ window.MultiplayerManager = (function () {
   return {
     init,
     createLobby, joinLobby,
-    setReady, setDifficulty, setLength,
+    setReady, setDifficulty, setLength, setIdentity,
     startRace, resetLobby, startSync, stopSync,
     sendFinish, leave,
     getMyColorIdx: () => myColorIdx,
+    getMyId: () => myId,
     getCode: () => code,
     isHost: () => amHost,
     getLobbyState: () => lobbyState,

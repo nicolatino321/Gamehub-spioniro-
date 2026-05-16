@@ -84,15 +84,14 @@ function buildSideWallStrip(T, nodes, side) {
       indices.push(b, a + 2, b + 2);
     }
 
-    // Outer face: v1=outer-bot, v3=outer-top — normal points outward (CW from outside, CCW from inside)
+    // Outer face: v1=outer-bot, v3=outer-top — Material rendert DoubleSide,
+    // daher Winding-Order unwichtig. Wir nutzen die ursprüngliche Variante.
     if (side > 0) {
-      // right wall: outer face viewed from outside = CW winding
-      indices.push(a + 1, b + 1, a + 3);
-      indices.push(b + 1, b + 3, a + 3);
-    } else {
-      // left wall: outer face viewed from outside = CW winding
       indices.push(a + 1, a + 3, b + 1);
       indices.push(b + 1, a + 3, b + 3);
+    } else {
+      indices.push(a + 1, b + 1, a + 3);
+      indices.push(b + 1, b + 3, a + 3);
     }
   }
 

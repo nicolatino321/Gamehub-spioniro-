@@ -1066,10 +1066,20 @@ function renderOnlinePresets(){
   const vc=document.createElement('span');vc.className='chip'+(online.votingEnabled?' active':'');vc.textContent='🗳 Voting';if(isHost())vc.onclick=()=>{online.votingEnabled=!online.votingEnabled;broadcastSettings();renderOnlinePresets()};ew.appendChild(vc);
 }
 
+let _spyRenderDebounce=null,_spyRenderPending=false;
 function renderOnlinePlayers(){
   const l=$('#onlinePlayers');const inGame=!isHidden('screen-online-game');
   const active=document.activeElement;
-  const preserve=(active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.id===online.meId)?{val:active.value,start:active.selectionStart,end:active.selectionEnd}:null;
+  const isTypingName=active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.id===online.meId;
+  // Wenn ich gerade meinen Namen tippe → Re-Render verzögern (verhindert Tastatur-Schließen).
+  if(isTypingName){
+    _spyRenderPending=true;
+    clearTimeout(_spyRenderDebounce);
+    _spyRenderDebounce=setTimeout(()=>{if(_spyRenderPending){_spyRenderPending=false;renderOnlinePlayers()}},1200);
+    return;
+  }
+  _spyRenderPending=false;
+  const preserve=null;
   l.innerHTML='';
   online.members.forEach(m=>{
     const row=document.createElement('div');row.className='online-player-row';

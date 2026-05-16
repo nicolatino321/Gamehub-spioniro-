@@ -230,8 +230,38 @@ window.RaceManager = (function () {
       targetFinishers = Math.max(1, Math.min(3, trackers.length));
     }
 
+    function registerCar(car) {
+      // Spät-beigetretener Ghost: zur Trackingliste hinzufügen, falls nicht da
+      if (trackers.some(t => t.car === car)) return;
+      addCar(car);
+      targetFinishers = Math.max(1, Math.min(3, trackers.length));
+    }
+    function unregisterCar(car) {
+      const i = trackers.findIndex(t => t.car === car);
+      if (i >= 0) trackers.splice(i, 1);
+      targetFinishers = Math.max(1, Math.min(3, trackers.length));
+    }
+
     function stop() { active = false; }
-    function setGhostPositions(arr) { ghostPos = arr || []; }
+    function setGhostPositions(arr) {
+      ghostPos = arr || [];
+      // Ghost-Tracker mit Remote-Daten füttern: Lap, WP-Index, Progress, Finished.
+      // Damit rankAll() korrekt sortieren kann.
+      ghostPos.forEach(rp => {
+        const tr = trackers.find(t => t.car && t.car.state && rp.id &&
+                                       t.car.state._mpId === rp.id);
+        if (!tr) return;
+        if (typeof rp.lap === 'number')      tr.lap   = rp.lap;
+        if (typeof rp.wpIdx === 'number')    tr.wpIdx = rp.wpIdx;
+        if (typeof rp.progress === 'number') tr.car.state.distanceTravelled = rp.progress;
+        if (rp.finished && !tr.finished) {
+          tr.finished = true;
+          tr.finishTime = performance.now();
+          tr.car.state.hasFinished = true;
+          tr.car.state.finishTime  = tr.finishTime;
+        }
+      });
+    }
 
     function getResults() {
       const start = window._raceStartTime || 0;
@@ -268,30 +298,30 @@ window.RaceManager = (function () {
           const isMe = tr.car === playerCar;
           const name = tr.car.state.name || 'Fahrer';
           if (window.showToast) {
-            window.showToast(`${rankEmoji} ${name} ist im Ziel! Platz ${finishedRank}`, 3200);
+            if (isMe) window.showToast(`${rankEmoji} Du bist im Ziel! Platz ${finishedRank}`, 3500);
+            else      window.showToast(`${rankEmoji} ${name} ist im Ziel!`, 3000);
           }
-          // Gegnerische Autos nach Ziel: leicht ausgegraut (für lokalen Spieler)
-          if (!isMe && tr.car.root) {
-            tr.car.root.traverse(m => {
-              if (m.isMesh && m.material) {
-                m.material = m.material.clone();
-                m.material.transparent = true;
-                m.material.opacity = 0.35;
-              }
-            });
-          }
+          // Gegner-Autos nach Ziel: unsichtbar machen (für lokalen Spieler)
+          if (!isMe && tr.car.root) tr.car.root.visible = false;
         }
       });
 
-      if (!announcedDone && finishedCount >= targetFinishers && finishCb) {
+      // End-Condition: lokaler Spieler ist fertig ODER alle Spieler sind fertig.
+      // (Vorher: nach top-3. Das war zu früh bei vielen Spielern, weil andere
+      // dann mittendrin abgebrochen wurden.)
+      const meTr = trackers.find(t => t.car === playerCar);
+      const meFinished = meTr && meTr.finished;
+      const allFinished = trackers.length > 0 && trackers.every(t => t.finished);
+      if (!announcedDone && (meFinished || allFinished) && finishCb) {
         announcedDone = true;
         const cb = finishCb;
         finishCb = null;
-        setTimeout(() => cb(getResults()), 900);
+        // Etwas warten, damit der „Du bist im Ziel"-Toast lesbar ist
+        setTimeout(() => cb(getResults()), meFinished ? 2200 : 900);
       }
     }
 
-    return { start, stop, update, setGhostPositions, getResults };
+    return { start, stop, update, setGhostPositions, getResults, registerCar, unregisterCar };
   }
 
   function runCountdown(cb) {

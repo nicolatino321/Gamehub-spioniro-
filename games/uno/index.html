@@ -889,10 +889,23 @@ function enterLobby(){
   renderLobbyPlayers();renderLobbySettingsDisplay();
 }
 
+let _renderLobbyDebounce=null,_renderLobbyPending=false;
 function renderLobbyPlayers(){
   const l=document.getElementById('lobbyPlayers');
   const active=document.activeElement;
-  const preserve=(active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.isMe)?{val:active.value,s:active.selectionStart,e:active.selectionEnd}:null;
+  const isTypingName=active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.isMe;
+  // Wenn ich gerade meinen Namen tippe → Re-Render verzögern.
+  // Backup: in 1.2 s erzwingen, falls Tipper länger pausiert.
+  if(isTypingName){
+    _renderLobbyPending=true;
+    clearTimeout(_renderLobbyDebounce);
+    _renderLobbyDebounce=setTimeout(()=>{
+      if(_renderLobbyPending){_renderLobbyPending=false;renderLobbyPlayers()}
+    },1200);
+    return;
+  }
+  _renderLobbyPending=false;
+  const preserve=null;
   l.innerHTML='';
   const allPlayers=(state.game?.players||[]);
   const hostId=state.game?.hostId||state.game?.lobby?.hostId;

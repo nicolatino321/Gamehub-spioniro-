@@ -12,7 +12,10 @@
 window.CarFactory = (function () {
   'use strict';
 
-  const COLORS = [0xfc5c7d, 0x5cf4fc, 0xffd700, 0x40c878, 0xff8c00, 0xc47eff];
+  const COLORS = [
+    0xfc5c7d, 0x5cf4fc, 0xffd700, 0x40c878, 0xff8c00, 0xc47eff,
+    0xff5050, 0x50a0ff, 0xa0ff50, 0xff80c0, 0x80ffd0, 0xe0e0e0
+  ];
 
   // Read from global config if available
   const CFG = (window.TurboConfig && window.TurboConfig.car) || {};
@@ -25,22 +28,25 @@ window.CarFactory = (function () {
   const MAX_REV      = CFG.maxReverse    ?? 14;
 
   const BOOST_RATE       = CFG.boostRate      ?? 0.055;
-  const BOOST_DECAY_WALL = CFG.boostDecayWall ?? 0.45;
-  const BOOST_DECAY_COLL = CFG.boostDecayColl ?? 0.28;
+  // Boost only partially reduced on contact — light touch = small loss
+  const BOOST_DECAY_WALL = CFG.boostDecayWall ?? 0.12;  // was 0.45
+  const BOOST_DECAY_COLL = CFG.boostDecayColl ?? 0.10;  // was 0.28
 
-  const TURN_MAX   = CFG.turnMax  ?? 1.95;
-  const TURN_MIN   = CFG.turnMin  ?? 1.10;
+  const TURN_MAX   = CFG.turnMax  ?? 1.85;
+  const TURN_MIN   = CFG.turnMin  ?? 0.90;
   const CAR_R      = CFG.carRadius ?? 2.05;
+  // Tighter obstacle hitbox radius (visual ≈ physical)
+  const OBS_R_SHRINK = 0.72; // multiply obstacle.radius by this
 
   // Smooth steer – from config or fallback (no jitter)
-  const STEER_LERP_ON  = CFG.steerLerpOn  ?? 8.0;
-  const STEER_LERP_OFF = CFG.steerLerpOff ?? 10.0;
+  const STEER_LERP_ON  = CFG.steerLerpOn  ?? 7.0;   // slightly slower ramp-on = more control
+  const STEER_LERP_OFF = CFG.steerLerpOff ?? 12.0;  // faster return = crisp release
   const MAX_STEER      = 1.0;
 
   // Drift (light, arcade feel)
-  const DRIFT_IN   = 0.55;
-  const DRIFT_FULL = 1.10;
-  const MAX_SLIP   = 0.20;
+  const DRIFT_IN   = 0.65;  // needs a bit longer hold before drift kicks in
+  const DRIFT_FULL = 1.20;
+  const MAX_SLIP   = 0.15;  // less sideways slide = more precision
   const SKID_LIMIT = 70;
 
   const WHEEL_MAT = new THREE.MeshLambertMaterial({ color: 0x14141c });
@@ -234,23 +240,26 @@ window.CarFactory = (function () {
       steerAmount += (steerTarget - steerAmount) * Math.min(1, lerpFactor * dt);
       steerAmount  = clamp(steerAmount, -MAX_STEER, MAX_STEER);
 
-      // ── Turning rate ──
+      // ── Turning rate ── (peaks at medium speed, tapers off at very high speed)
       const canTurn = absSpd > 0.45;
       if (canTurn) {
-        const speedFrac = Math.min(absSpd / 22, 1);
-        const turnRate  = TURN_MIN + (TURN_MAX - TURN_MIN) * speedFrac;
+        const speedFrac = Math.min(absSpd / 26, 1);
+        // Turn rate peaks early then falls slightly at top speed for stability
+        const turnCurve = speedFrac < 0.5 ? speedFrac * 2 : 1.0 - (speedFrac - 0.5) * 0.3;
+        const turnRate  = TURN_MIN + (TURN_MAX - TURN_MIN) * turnCurve;
         state.yaw += steerAmount * turnRate * dt;
       }
 
-      // ── Drift ──
-      const driftSpeedF = clamp((absSpd - 10) / 16, 0, 1);
+      // ── Drift ── (cleaner, less random slide)
+      const driftSpeedF = clamp((absSpd - 14) / 20, 0, 1);  // needs more speed to drift
       const driftTarget = (steerTarget !== 0 && state.speed > 0 && steerHold > DRIFT_IN)
         ? clamp((steerHold - DRIFT_IN) / (DRIFT_FULL - DRIFT_IN), 0, 1) * driftSpeedF
         : 0;
-      driftAmount += (driftTarget - driftAmount) * Math.min(1, 3.4 * dt);
+      driftAmount += (driftTarget - driftAmount) * Math.min(1, 4.0 * dt);
 
       const slipTarget = Math.sign(steerAmount) * MAX_SLIP * driftAmount;
-      const slipLerp   = driftAmount > 0.02 ? 3.4 : 10.0;
+      // Faster snap-back to zero when releasing = less lingering slide
+      const slipLerp   = driftAmount > 0.02 ? 4.0 : 14.0;
       slipAngle += (slipTarget - slipAngle) * Math.min(1, slipLerp * dt);
 
       // ── Movement ──
@@ -278,37 +287,42 @@ window.CarFactory = (function () {
             const push = CAR_R - dot;
             newX += w.nx*push;
             newZ += w.nz*push;
-            // Reflect velocity along wall tangent (preserve sliding, no spinning)
             const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
             if (velDotN < 0) {
-              // Remove normal component, keep 88% of tangential
-              state.speed = Math.sign(state.speed) *
-                Math.min(Math.hypot(
-                  moveX*state.speed - w.nx*velDotN,
-                  moveZ*state.speed - w.nz*velDotN
-                ) * 0.88, Math.abs(state.speed) * 0.92);
+              // Arcade wall-slide: keep ~96% of tangential speed, kill only normal component.
+              // Wall friction is very low so the car glides along the wall.
+              const tanX = moveX*state.speed - w.nx*velDotN;
+              const tanZ = moveZ*state.speed - w.nz*velDotN;
+              const tanSpd = Math.hypot(tanX, tanZ) * 0.96;
+              // Speed becomes the tangential magnitude — car slides, not stops
+              state.speed = Math.sign(state.speed) * Math.min(tanSpd, Math.abs(state.speed) * 0.97);
+              // Partial boost loss scaled by impact intensity
+              const impactFrac = Math.min(1, Math.abs(velDotN) / 20);
+              state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
             }
-            state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL);
-            driftAmount *= 0.88; slipAngle *= 0.80;
+            driftAmount *= 0.92; slipAngle *= 0.88;
           }
         }
       }
 
-      // ── Obstacle collisions ──
+      // ── Obstacle collisions (tighter hitbox + gentle pushback) ──
       if (obstacles) {
         for (let i = 0; i < obstacles.length; i++) {
           const o = obstacles[i];
           const dx = newX-o.x, dz = newZ-o.z;
-          const minDist = CAR_R+o.radius;
+          const minDist = CAR_R + o.radius * OBS_R_SHRINK;
           const distSq  = dx*dx+dz*dz;
           if (distSq >= minDist*minDist) continue;
           const dist = Math.sqrt(distSq) || 0.0001;
           const nx = dx/dist, nz = dz/dist;
-          newX += nx*(minDist-dist)*0.82;
-          newZ += nz*(minDist-dist)*0.82;
-          state.speed *= 0.80;
-          state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_COLL);
-          driftAmount *= 0.75; slipAngle *= 0.72;
+          newX += nx*(minDist-dist)*0.90;
+          newZ += nz*(minDist-dist)*0.90;
+          // Slow down proportionally to impact depth, not instant full stop
+          const impactDepth = clamp((minDist - dist) / minDist, 0, 1);
+          state.speed *= (1 - impactDepth * 0.35);  // max ~35% speed loss
+          const impactFrac = Math.min(1, impactDepth * 1.5);
+          state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_COLL * impactFrac);
+          driftAmount *= 0.85; slipAngle *= 0.80;
         }
       }
 
