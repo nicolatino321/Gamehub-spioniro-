@@ -59,11 +59,9 @@ window.MultiplayerManager = (function () {
   let _onLobbyState  = () => {};
 
   // ── Helpers ─────────────────────────────────────────────────────────────
-  const ALPHANUM = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function genCode() {
-    let s = '';
-    for (let i = 0; i < 6; i++) s += ALPHANUM[Math.floor(Math.random() * ALPHANUM.length)];
-    return s;
+    // 6-stelliger Zahlcode (000000 bis 999999)
+    return String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
   }
   function genId() {
     // UUID-v4-light (genügt für Lobby-Identifikation, keine Krypto-Sicherheit nötig)

@@ -147,9 +147,12 @@
     .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;height:36px;width:auto;min-width:78px;box-sizing:border-box}
     .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3)}
     .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange)}
-    /* Unten Mitte: Speed + Boost – über den Controls. Feste Größen,
-       opaker Hintergrund, kein Backdrop-Blur (sah halbtransparent aus). */
+    /* Unten Mitte: Speed + Boost.
+       Mobile: direkt über den Controls (tief).
+       Desktop: weiter oben, da keine Touch-Controls. */
     #hudBottomCenter{position:absolute;bottom:calc(var(--sa-bottom) + 172px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12}
+    body.desktop #hudBottomCenter{bottom:calc(var(--sa-bottom) + 24px)}
+    body.desktop #minimap{bottom:calc(var(--sa-bottom) + 24px)}
     .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:8px;height:54px;box-sizing:border-box;white-space:nowrap}
     .hud-big-pill#hudTurboPill{min-width:112px;justify-content:center}
     .hud-big-pill:not(#hudTurboPill){min-width:130px;justify-content:center}
@@ -273,7 +276,7 @@
         <div style="display:flex;flex-direction:column;gap:10px">
           <button class="btn btn-primary" id="btnCreate" style="font-size:16px;padding:16px 20px">➕ Lobby erstellen</button>
           <div style="display:flex;gap:8px;align-items:center">
-            <input class="input" id="joinCodeInput" type="text" maxlength="6" placeholder="6-stelliger Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
+            <input class="input" id="joinCodeInput" type="tel" inputmode="numeric" maxlength="6" placeholder="6-stellig" autocomplete="off" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
             <button class="btn btn-secondary btn-sm" id="btnJoinConfirm" style="flex-shrink:0">Beitreten</button>
           </div>
         </div>
@@ -415,6 +418,7 @@
     <div class="sheet-title">Einstellungen</div>
     <div class="tabs">
       <button class="tab-btn active" type="button" data-tab="design">🎨 Design</button>
+      <button class="tab-btn" type="button" data-tab="controls">🎮 Steuerung</button>
       <button class="tab-btn" type="button" data-tab="misc">⚙️ Mehr</button>
     </div>
     <div class="tab-panel active" id="trTabDesign">
@@ -430,6 +434,23 @@
         <button class="theme-chip" type="button" data-family="mint"><span class="theme-dot" style="background:#3dc088"></span>Mint</button>
         <button class="theme-chip" type="button" data-family="peach"><span class="theme-dot" style="background:#ff8a65"></span>Peach</button>
         <button class="theme-chip" type="button" data-family="sky"><span class="theme-dot" style="background:#4a90e2"></span>Sky</button>
+      </div>
+    </div>
+    <!-- Controls tab -->
+    <div class="tab-panel" id="trTabControls">
+      <div id="trControlsDesktop">
+        <div class="section-label">Tastaturbelegung</div>
+        <div id="trKeybindList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+        <button class="btn btn-secondary btn-sm" id="btnResetKeys" type="button" style="width:auto">Zurücksetzen</button>
+      </div>
+      <div id="trControlsMobile" style="margin-top:14px">
+        <div class="section-label">Touch-Buttons</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Größe der Touch-Buttons anpassen</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--muted);width:60px">Größe</span>
+          <input type="range" id="trCtrlSize" min="52" max="100" step="4" style="flex:1;accent-color:var(--accent)">
+          <span id="trCtrlSizeVal" style="font-size:12px;color:var(--ink);min-width:32px;text-align:right">72px</span>
+        </div>
       </div>
     </div>
     <div class="tab-panel" id="trTabMisc">
@@ -478,6 +499,28 @@
 <script src="multiplayer.js"></script>
 <script src="game.js"></script>
 <script>
+// ── Device Detection (Mobile vs Desktop) ──
+(function detectDevice(){
+  function isMobileDevice(){
+    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  }
+  function applyDevice(){
+    const mobile = isMobileDevice();
+    document.body.classList.toggle('desktop', !mobile);
+    document.body.classList.toggle('mobile', mobile);
+    // Touch controls: only show when mobile AND racing (game.js handles .active)
+    // Desktop: force-hide them regardless
+    const ctrl = document.getElementById('controls');
+    if(ctrl && !mobile) ctrl.style.display = 'none';
+    else if(ctrl && mobile) ctrl.style.removeProperty('display');
+  }
+  applyDevice();
+  window.addEventListener('resize', applyDevice);
+  // Expose for game.js
+  window.TR_isMobile = isMobileDevice;
+})();
+
 // ── Theme System (1:1 Spioniro) ──
 const TR_FAMILIES=['neutral','pastel','mint','peach','sky'];
 const TR_THEME_MATRIX={'neutral:dark':{key:'dark',bg:'#0a0a0f'},'neutral:light':{key:'light',bg:'#f4f4f8'},'pastel:light':{key:'pastel',bg:'#fdf4fb'},'pastel:dark':{key:'pastel-dark',bg:'#1a1326'},'mint:light':{key:'mint',bg:'#effaf4'},'mint:dark':{key:'mint-dark',bg:'#0f2018'},'peach:light':{key:'peach',bg:'#fff5f0'},'peach:dark':{key:'peach-dark',bg:'#1e1410'},'sky:light':{key:'sky',bg:'#eff6fd'},'sky:dark':{key:'sky-dark',bg:'#0d1722'}};
@@ -491,7 +534,14 @@ document.querySelectorAll('[data-family]').forEach(b=>{b.onclick=()=>trApplyThem
 // ── Settings overlay ──
 let _trSettingsTab='design';
 function trOpenSettings(){trSetTab(_trSettingsTab);document.getElementById('overlaySettings').classList.remove('hidden');document.body.classList.add('overlay-open')}
-function trSetTab(tab){_trSettingsTab=tab;document.querySelectorAll('.tabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('#sheetSettings .tab-panel').forEach(p=>{p.classList.toggle('active',(p.id==='trTabDesign'&&tab==='design')||(p.id==='trTabMisc'&&tab==='misc'))})}
+function trSetTab(tab){
+  _trSettingsTab=tab;
+  document.querySelectorAll('.tabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('#sheetSettings .tab-panel').forEach(p=>p.classList.remove('active'));
+  const panels={design:'trTabDesign',controls:'trTabControls',misc:'trTabMisc'};
+  const pid=panels[tab];if(pid){const el=document.getElementById(pid);if(el)el.classList.add('active');}
+  if(tab==='controls')trInitControlsTab();
+}
 document.querySelectorAll('.tabs .tab-btn').forEach(b=>{b.onclick=()=>trSetTab(b.dataset.tab)});
 document.getElementById('btnSettings').onclick=()=>trOpenSettings();
 document.getElementById('btnCloseSettings').onclick=()=>{document.getElementById('overlaySettings').classList.add('hidden');document.body.classList.remove('overlay-open')};
@@ -499,6 +549,93 @@ document.getElementById('overlaySettings').addEventListener('click',e=>{if(e.tar
 
 // swipe-to-close settings
 (()=>{const sheet=document.getElementById('sheetSettings'),overlay=document.getElementById('overlaySettings');let sy=0,dr=false;sheet.addEventListener('touchstart',e=>{if(sheet.scrollTop>8)return;sy=e.touches[0].clientY;dr=true;sheet.style.transition='none'},{passive:true});sheet.addEventListener('touchmove',e=>{if(!dr)return;const dy=e.touches[0].clientY-sy;if(dy>0)sheet.style.transform=`translateY(${dy}px)`},{passive:true});sheet.addEventListener('touchend',e=>{if(!dr)return;dr=false;const dy=e.changedTouches[0].clientY-sy;sheet.style.transition='';if(dy>90){sheet.style.transform='';overlay.classList.add('hidden');document.body.classList.remove('overlay-open')}else sheet.style.transform=''})})();
+
+// ── Controls Editor ──
+const TR_DEFAULT_KEYS={left:'ArrowLeft',right:'ArrowRight',accel:'ArrowUp',brake:'ArrowDown'};
+const TR_KEY_LABELS={left:'Links',right:'Rechts',accel:'Gas',brake:'Bremse'};
+let _trKeys=Object.assign({},TR_DEFAULT_KEYS);
+let _trCtrlSize=72;
+let _trListeningFor=null;
+
+function trLoadKeys(){try{const s=localStorage.getItem('trKeys');if(s)_trKeys=Object.assign({},TR_DEFAULT_KEYS,JSON.parse(s))}catch(e){}}
+function trSaveKeys(){try{localStorage.setItem('trKeys',JSON.stringify(_trKeys))}catch(e){}}
+function trLoadCtrlSize(){try{const v=parseInt(localStorage.getItem('trCtrlSize'));if(v>=52&&v<=100)_trCtrlSize=v}catch(e){}}
+function trSaveCtrlSize(){try{localStorage.setItem('trCtrlSize',String(_trCtrlSize))}catch(e){}}
+trLoadKeys(); trLoadCtrlSize();
+
+// Apply loaded keybinds to game input (hooks into game.js keydown/keyup)
+function trApplyKeys(){
+  window.TR_KEYS=_trKeys;
+  // game.js will pick up window.TR_KEYS if defined
+}
+trApplyKeys();
+
+function trApplyCtrlSize(){
+  document.querySelectorAll('.ctrl-btn').forEach(el=>{
+    el.style.width=_trCtrlSize+'px';
+    el.style.height=_trCtrlSize+'px';
+    el.style.fontSize=Math.round(_trCtrlSize*0.36)+'px';
+  });
+  const accel=document.querySelector('.ctrl-btn-accel');
+  if(accel){const s=Math.round(_trCtrlSize*1.11);accel.style.width=s+'px';accel.style.height=s+'px';}
+}
+trApplyCtrlSize();
+
+let _ctrlTabInited=false;
+function trInitControlsTab(){
+  if(_ctrlTabInited)return; _ctrlTabInited=true;
+  const isMobile=window.TR_isMobile?window.TR_isMobile():('ontouchstart' in window);
+  document.getElementById('trControlsDesktop').style.display=isMobile?'none':'block';
+  document.getElementById('trControlsMobile').style.display=isMobile?'block':'none';
+
+  // Keybind rows
+  const list=document.getElementById('trKeybindList');
+  list.innerHTML='';
+  ['left','right','accel','brake'].forEach(action=>{
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px';
+    const lbl=document.createElement('span');lbl.style.cssText='font-size:14px;font-weight:600';lbl.textContent=TR_KEY_LABELS[action];
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='btn btn-secondary btn-sm';btn.style.cssText='width:auto;min-width:80px;font-family:monospace;font-size:13px';
+    btn.dataset.action=action;
+    btn.textContent=_trKeys[action];
+    btn.onclick=()=>trStartListening(action,btn);
+    row.append(lbl,btn);list.append(row);
+  });
+
+  // Touch size slider
+  const slider=document.getElementById('trCtrlSize');
+  const valLbl=document.getElementById('trCtrlSizeVal');
+  slider.value=_trCtrlSize;
+  valLbl.textContent=_trCtrlSize+'px';
+  slider.oninput=()=>{
+    _trCtrlSize=parseInt(slider.value);
+    valLbl.textContent=_trCtrlSize+'px';
+    trApplyCtrlSize();trSaveCtrlSize();
+  };
+
+  // Reset
+  document.getElementById('btnResetKeys').onclick=()=>{
+    _trKeys=Object.assign({},TR_DEFAULT_KEYS);
+    trSaveKeys();trApplyKeys();
+    _ctrlTabInited=false;trInitControlsTab();
+  };
+}
+
+function trStartListening(action,btn){
+  if(_trListeningFor)return;
+  _trListeningFor=action;
+  btn.textContent='[Taste drücken…]';btn.style.borderColor='var(--accent)';
+  function onKey(e){
+    e.preventDefault();
+    _trKeys[action]=e.code;
+    btn.textContent=e.code;btn.style.borderColor='';
+    _trListeningFor=null;
+    trSaveKeys();trApplyKeys();
+    document.removeEventListener('keydown',onKey,true);
+  }
+  document.addEventListener('keydown',onKey,true);
+}
 </script>
 </body>
 </html>

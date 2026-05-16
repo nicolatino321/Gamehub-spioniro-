@@ -67,31 +67,30 @@ function buildSideWallStrip(T, nodes, side) {
     const a = i * 4;
     const b = j * 4;
 
-    // Top (innen-oben, außen-oben) – nach oben sichtbar
-    if (side > 0) {
-      // rechte Wand: innen liegt LINKS der Wand (von oben gesehen), Normale +Y
-      indices.push(a + 2, a + 3, b + 2);
-      indices.push(b + 2, a + 3, b + 3);
-    } else {
-      indices.push(a + 2, b + 2, a + 3);
-      indices.push(a + 3, b + 2, b + 3);
-    }
+    // Top: v2=inner-top, v3=outer-top — CCW from above (+Y normal)
+    // Same winding for both sides (DoubleSide material handles visibility)
+    indices.push(a + 2, b + 2, b + 3);
+    indices.push(a + 2, b + 3, a + 3);
 
-    // Inner-Seite (innen-unten, innen-oben) – zur Straße hin
+    // Inner face (toward road): v0=inner-bot, v2=inner-top
+    // Normal points inward (toward track center) — CCW from track side
     if (side > 0) {
-      // right wall: inner faces -X-ish (zur Strecke). CCW von rechts
-      indices.push(a, a + 2, b);
-      indices.push(b, a + 2, b + 2);
-    } else {
+      // right wall: inner face normal points -X (left, toward center)
       indices.push(a, b, a + 2);
       indices.push(b, b + 2, a + 2);
+    } else {
+      // left wall: inner face normal points +X (right, toward center)
+      indices.push(a, a + 2, b);
+      indices.push(b, a + 2, b + 2);
     }
 
-    // Outer-Seite (außen-unten, außen-oben) – nach außen
+    // Outer face: v1=outer-bot, v3=outer-top — normal points outward (CW from outside, CCW from inside)
     if (side > 0) {
+      // right wall: outer face viewed from outside = CW winding
       indices.push(a + 1, b + 1, a + 3);
       indices.push(b + 1, b + 3, a + 3);
     } else {
+      // left wall: outer face viewed from outside = CW winding
       indices.push(a + 1, a + 3, b + 1);
       indices.push(b + 1, a + 3, b + 3);
     }

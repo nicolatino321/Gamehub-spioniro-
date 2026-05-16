@@ -28,7 +28,7 @@ export function getMaterials() {
     curbRed:   new T.MeshLambertMaterial({ color: 0xcc2828, side: T.DoubleSide }),
     curbWhite: new T.MeshLambertMaterial({ color: 0xeeeeee, side: T.DoubleSide }),
     edgeLine:  new T.MeshLambertMaterial({ color: 0xe0e0e4, side: T.DoubleSide }),
-    wall:      new T.MeshLambertMaterial({ color: 0x787c88 }),
+    wall:      new T.MeshLambertMaterial({ color: 0x787c88, side: T.FrontSide }),
     grass:     new T.MeshLambertMaterial({ color: 0x3a7640 }),
     startW:    new T.MeshLambertMaterial({ color: 0xffffff }),
     startB:    new T.MeshLambertMaterial({ color: 0x111111 }),
