@@ -1,5 +1,33 @@
 # 📦 Spioniro Game Hub – Releases
 
+## [v1.1.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.1.0) – Multiplayer-Stabilisierung & UX
+**Release Date:** 2026-05-16
+**Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.1.0.zip)
+
+### ✨ Neue Features
+- **Lobby-Inline-Edit**: Name + Autofarbe direkt in der Lobby ändern (Tap auf eigenes Auto). Kein separater Name-Screen mehr.
+- **12 Autofarben** (vorher 6)
+- **Echtes Ranking**: Live-Position im Rennen basierend auf Runde + Waypoint + Distanz (alle Spieler synchron)
+- **Finish-Toasts**: „Du bist im Ziel" + „Spieler X im Ziel" für alle
+- **Sichtbarkeit**: Spieler im Ziel werden für andere unsichtbar, fahren aber selbst weiter
+
+### 🐛 Behobene Fehler
+- **Sync-Jitter**: Smoothstep-Interpolation + größerer Buffer (150 ms / 12 Samples), Out-of-Order-Sample-Drop → keine Mikro-Teleports mehr
+- **Ghost-Lifecycle**: Ghost-Cars werden nicht mehr pro Frame disposed/erstellt
+- **Wände auf Netlify**: Zurück zu `DoubleSide` mit `flatShading` (robust gegen Build-Variationen)
+- **Race endet zu früh**: Endet jetzt erst, wenn lokaler Spieler fertig ist (vorher: top-3)
+- **Geister-Spieler**: Host räumt nach 12 s ohne Presence auf
+- **Name-Editing stört**: Re-Render-Debounce während Tippen (Uno + Spioniero) → Tastatur bleibt offen, Fokus erhalten
+- **HUD wackelt**: Feste Pill-Breiten + `tabular-nums` → Zahlen ändern Größe nicht mehr
+
+### 📊 Technische Details
+- `multiplayer.js`: +setIdentity, +cleanupTicker, +smoothstep, größerer Buffer
+- `race.js`: registerCar/unregisterCar für Late-Joiner, Ranking aus Remote-Daten, neue End-Condition
+- `game.js`: Identity-Sheet, 12 COLS, Ghost-Lifecycle-Helpers
+- Uno + Spioniero: Render-Debounce bei aktiver Name-Eingabe
+
+---
+
 ## [v1.0.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.0.0) – Turbo Rush Realtime Multiplayer
 **Release Date:** 2026-05-16  
 **Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.0.0.zip)
