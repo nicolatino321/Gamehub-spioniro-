@@ -98,9 +98,18 @@
       el.addEventListener('pointerleave', up, { passive: false });
       el.addEventListener('pointercancel', up, { passive: false });
     });
-    const kmap = { ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowUp:'accel', KeyW:'accel', ArrowDown:'brake', KeyS:'brake' };
-    document.addEventListener('keydown', e => { if (!inputLocked && kmap[e.code]) input[kmap[e.code]] = true; });
-    document.addEventListener('keyup',   e => { if (kmap[e.code]) input[kmap[e.code]] = false; });
+    // Build keymap: custom binds from TR_KEYS + permanent WASD fallback
+    function buildKmap() {
+      const k = window.TR_KEYS || {};
+      const m = { KeyA:'left', KeyD:'right', KeyW:'accel', KeyS:'brake' };
+      m[k.left  || 'ArrowLeft' ] = 'left';
+      m[k.right || 'ArrowRight'] = 'right';
+      m[k.accel || 'ArrowUp'  ] = 'accel';
+      m[k.brake || 'ArrowDown' ] = 'brake';
+      return m;
+    }
+    document.addEventListener('keydown', e => { const m=buildKmap(); if (!inputLocked && m[e.code]) input[m[e.code]] = true; });
+    document.addEventListener('keyup',   e => { const m=buildKmap(); if (m[e.code]) input[m[e.code]] = false; });
     [canvas, document.getElementById('controls')].forEach(el => {
       if (!el) return;
       ['touchstart','touchmove','touchend','touchcancel'].forEach(ev =>
@@ -156,7 +165,12 @@
     raceManager = RaceManager.create(scene, camera, trackData, playerCar, onRaceFinished);
     raceManager.start([playerCar, ...Object.values(ghostCars)], onRaceFinished);
 
-    document.getElementById('controls').classList.add('active');
+    const ctrlEl = document.getElementById('controls');
+    if (ctrlEl) {
+      const mobile = window.TR_isMobile ? window.TR_isMobile() : ('ontouchstart' in window);
+      ctrlEl.style.removeProperty('display');
+      ctrlEl.classList.toggle('active', mobile);
+    }
     showScreen('__racing__');
     isRacing = true;
 
@@ -175,7 +189,10 @@
     document.getElementById('controls').classList.remove('active');
     if (gameMode === 'multi') {
       MultiplayerManager.stopSync();
-      MultiplayerManager.sendFinish();
+      // Finish-Zeit des lokalen Spielers (aus results) an MP-Manager weitergeben
+      const me = results.find(r => r.finished && r.name === playerName);
+      const t = me ? (parseFloat(me.time) * 1000) | 0 : 0;
+      MultiplayerManager.sendFinish(t);
     }
     renderResults(results);
     showScreen('screenResults');
@@ -189,11 +206,27 @@
   }
 
   function applyGhosts(positions) {
+    // Ghost-Autos für jeden Remote-Spieler sicherstellen (Late-Join-Support).
+    if (gameMode === 'multi' && trackData) {
+      positions.forEach(rp => {
+        if (!ghostCars[rp.id]) {
+          const gc = CarFactory.create(scene, rp.colorIdx, rp.name, trackData.segments, trackData.obstacles);
+          gc.setPos(rp.x, rp.z, rp.yaw || 0);
+          ghostCars[rp.id] = gc;
+        }
+      });
+      // Spieler, die die Lobby verlassen haben, aus der Szene entfernen
+      const seen = new Set(positions.map(p => p.id));
+      Object.keys(ghostCars).forEach(id => {
+        if (!seen.has(id)) { ghostCars[id].dispose(); delete ghostCars[id]; }
+      });
+    }
     if (raceManager) raceManager.setGhostPositions(positions);
     positions.forEach(rp => {
       const g = ghostCars[rp.id];
       if (g && rp.x != null) {
-        // Only update visual, don't override physics
+        // Glatte Bewegung: Position direkt setzen (Interpolation läuft im MP-Manager).
+        // Yaw zusätzlich noch leicht lerpen, damit Sprünge zwischen Samples weicher werden.
         g.state.x = rp.x;
         g.state.z = rp.z;
         g.state.yaw = rp.yaw || 0;
@@ -201,6 +234,13 @@
         g.root.rotation.y = rp.yaw || 0;
       }
     });
+  }
+
+  // Ghost-Refresh (interpolierte Snapshots) – wird im Render-Loop aufgerufen
+  function refreshInterpolatedGhosts() {
+    if (gameMode !== 'multi' || !MultiplayerManager.interpolatedRemote) return;
+    const snap = MultiplayerManager.interpolatedRemote(Date.now());
+    if (snap && snap.length) applyGhosts(snap);
   }
 
   // ── UI Rendering ──
@@ -219,7 +259,7 @@
   const LEN_LABELS  = ['🔹 Kurz', '🔷 Mittel', '🔵 Lang', '🌐 Sehr Lang'];
 
   function renderLobbySettings() {
-    const isH = MultiplayerManager.isHost();
+    const isH = gameMode === 'multi' && MultiplayerManager.isHost();
     // Difficulty chips
     const dc = document.getElementById('lobbyDiffChips');
     if (dc) {
@@ -232,6 +272,7 @@
           c.onclick = () => {
             selectedDifficulty = i;
             if (window.TurboConfig?.track) window.TurboConfig.track.difficulty = i;
+            MultiplayerManager.setDifficulty(i);
             renderLobbySettings();
           };
         } else {
@@ -253,6 +294,7 @@
           c.onclick = () => {
             selectedLength = i;
             if (window.TurboConfig?.track) window.TurboConfig.track.trackLength = i;
+            MultiplayerManager.setLength(i);
             renderLobbySettings();
           };
         } else {
@@ -282,9 +324,11 @@
 
     const sb = document.getElementById('btnStartRace');
     if (sb) {
-      const guests = list.filter(p => !p.host && !p.isMe);
-      const allReady = guests.length > 0 && guests.every(p => p.ready);
-      sb.style.display = (MultiplayerManager.isHost() && allReady) ? '' : 'none';
+      const isH = gameMode === 'multi' && MultiplayerManager.isHost();
+      const guests = list.filter(p => !p.host);
+      // Host kann starten wenn alle (Nicht-Host-)Spieler bereit sind ODER er solo ist.
+      const allReady = guests.length === 0 || guests.every(p => p.ready);
+      sb.style.display = (isH && allReady) ? '' : 'none';
     }
   }
 
@@ -365,6 +409,33 @@
   }
 
   // ── Multiplayer helpers ──
+  function onLobbyStateChange(state) {
+    if (!state) return;
+    // Guest übernimmt Host-Settings
+    if (!MultiplayerManager.isHost()) {
+      if (typeof state.difficulty === 'number') selectedDifficulty = state.difficulty;
+      if (typeof state.trackLength === 'number') selectedLength = state.trackLength;
+      if (window.TurboConfig?.track) {
+        window.TurboConfig.track.difficulty = selectedDifficulty;
+        window.TurboConfig.track.trackLength = selectedLength;
+      }
+      renderLobbySettings();
+    }
+    // Race-Start via DB-Flag (Backup für Broadcast)
+    if (state.started && !isRacing && gameMode === 'multi' && typeof state.seed === 'number') {
+      launchMulti(state.seed);
+    }
+  }
+
+  function mpCallbacks() {
+    return {
+      onPlayersChange:    renderOnlinePlayers,
+      onRaceStart:        launchMulti,
+      onPositionUpdate:   applyGhosts,
+      onLobbyStateChange: onLobbyStateChange
+    };
+  }
+
   function doCreate() {
     if (!MultiplayerManager.init()) {
       showToast('Multiplayer nicht verfügbar – Solo gestartet');
@@ -373,14 +444,13 @@
       return;
     }
     gameMode = 'multi';
-    MultiplayerManager.createLobby(playerName, selectedColorIdx, {
-      onPlayersChange: renderOnlinePlayers,
-      onRaceStart: launchMulti,
-      onPositionUpdate: applyGhosts
-    }).then(({ code }) => {
+    MultiplayerManager.createLobby(playerName, selectedColorIdx, mpCallbacks()).then(({ code }) => {
       document.getElementById('lobbyCodeDisplay').textContent = code;
       document.getElementById('btnReady').style.display = 'none';
-      document.getElementById('btnStartRace').style.display = 'none';
+      document.getElementById('btnStartRace').style.display = '';
+      // Initiale Host-Settings in DB schreiben
+      MultiplayerManager.setDifficulty(selectedDifficulty);
+      MultiplayerManager.setLength(selectedLength);
       _navStack = ['home', 'onlineMenu', 'name', 'lobby'];
       showScreen('screenLobby');
     }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
@@ -390,12 +460,8 @@
     if (!MultiplayerManager.init()) { showToast('Multiplayer nicht verfügbar'); return; }
     gameMode = 'multi';
     resetReadyButton();
-    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, {
-      onPlayersChange: renderOnlinePlayers,
-      onRaceStart: launchMulti,
-      onPositionUpdate: applyGhosts
-    }).then(() => {
-      document.getElementById('lobbyCodeDisplay').textContent = code;
+    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, mpCallbacks()).then(() => {
+      document.getElementById('lobbyCodeDisplay').textContent = MultiplayerManager.getCode();
       document.getElementById('btnStartRace').style.display = 'none';
       document.getElementById('btnReady').style.display = '';
       _navStack = ['home', 'onlineMenu', 'lobby'];
@@ -403,7 +469,13 @@
     }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
   }
 
-  function launchMulti(seed) { startRace(seed, MultiplayerManager.remotePositions()); }
+  let _lastLaunchedSeed = null;
+  function launchMulti(seed) {
+    // Doppel-Start verhindern (Broadcast „go" + Postgres-Change kommen kurz nacheinander).
+    if (_lastLaunchedSeed === seed && isRacing) return;
+    _lastLaunchedSeed = seed;
+    startRace(seed, MultiplayerManager.remotePositions());
+  }
 
   function resetReadyButton() {
     const btn = document.getElementById('btnReady');
@@ -487,8 +559,12 @@
       btn.style.opacity = '0.5';
     };
     document.getElementById('btnStartRace').onclick = () => {
-      const seed = Date.now();
+      // Seed kommt aus der Lobby-DB (vom Host bei Lobby-Erstellung initialisiert).
+      // Falls aus irgendeinem Grund nicht vorhanden → neuen erzeugen.
+      const state = MultiplayerManager.getLobbyState?.();
+      const seed = (state && typeof state.seed === 'number') ? state.seed : Date.now();
       MultiplayerManager.startRace(seed);
+      // Host startet sein Race lokal sofort (Guest folgt via onRaceStart-Broadcast).
       launchMulti(seed);
     };
     // btnLeaveLobby removed from HTML - back button handles leave
@@ -497,7 +573,13 @@
     document.getElementById('btnPlayAgain').onclick = () => {
       if (gameMode === 'solo') startRace(Date.now(), []);
       else {
-        MultiplayerManager.setReady(false);
+        _lastLaunchedSeed = null;
+        // Host setzt Lobby zurück (started=false, neue Seed beim nächsten Klick auf Start)
+        if (MultiplayerManager.isHost()) {
+          MultiplayerManager.resetLobby();
+        } else {
+          MultiplayerManager.setReady(false);
+        }
         resetReadyButton();
         _navStack = ['home', 'onlineMenu', 'name', 'lobby'];
         showScreen('screenLobby');
@@ -541,6 +623,8 @@
 
     if (isRacing) {
       if (playerCar) playerCar.update(dt, input);
+      // Ghost-Autos interpoliert nachziehen (vor raceManager.update, damit Minimap stimmt)
+      if (gameMode === 'multi') refreshInterpolatedGhosts();
       if (raceManager) raceManager.update(dt);
     }
 

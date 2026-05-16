@@ -1,106 +1,676 @@
 /**
- * multiplayer.js v4 – Supabase Realtime lobby + position sync
+ * multiplayer.js v5 – Supabase Realtime Online-Multiplayer
+ *
+ * Architektur:
+ *   • race_lobbies (DB)      – persistenter Lobby-State (Source of Truth)
+ *                              players[], seed, difficulty, trackLength, started
+ *   • race_positions (DB)    – low-freq Snapshot für Reconnect/Latecomer (~2 Hz)
+ *   • Realtime Broadcast     – Position-Sync 20 Hz + Events (go, finish)
+ *   • Realtime Presence      – Online-Tracking (autom. Cleanup bei Disconnect)
+ *   • Postgres-Changes       – Lobby-State-Updates an alle Clients
+ *   • Reconnect              – auto-resubscribe + Lobby re-fetch bei CHANNEL_ERROR
+ *
+ * Public API:
+ *   init(), createLobby(name, colorIdx, cbs), joinLobby(code, name, colorIdx, cbs)
+ *   setReady(bool), setDifficulty(0..3), setLength(0..3) [host only]
+ *   startRace(seed?), startSync(playerCar), stopSync(), sendFinish(time)
+ *   leave(), getMyColorIdx(), getCode(), isHost(), remotePositions(), playerList()
+ *   onLobbyStateChange(cb)
  */
 window.MultiplayerManager = (function () {
   'use strict';
 
-  const TICK_HZ = 20;
+  // ── Tuning ──────────────────────────────────────────────────────────────
+  const POS_HZ          = 20;       // Broadcast: 20 Position-Updates/Sek
+  const SNAPSHOT_HZ     = 2;        // DB-Snapshot: 2 / Sek (Reconnect-Buffer)
+  const PRESENCE_HB_MS  = 5000;     // Presence-Heartbeat (alive-Marker)
+  const RECONNECT_MS    = 2000;     // Wartezeit vor Reconnect-Versuch
+  const RECONNECT_MAX   = 6;        // max. aufeinanderfolgende Versuche
+  const JOIN_TIMEOUT_MS = 10000;    // Verbindungs-Timeout
+  const GHOST_BUFFER_MS = 110;      // Interpolations-Delay (kompensiert Jitter)
 
-  let sb = null, channel = null;
-  let code = null, myId = null, myName = null, amHost = false;
-  let players = {};
-  let ticker  = null, localCar = null;
+  // ── State ───────────────────────────────────────────────────────────────
+  let sb           = null;          // Supabase-Client
+  let channel      = null;          // Realtime-Channel
+  let code         = null;          // 6-stelliger Lobby-Code
+  let myId         = null;          // Eigene Player-ID (UUID-like)
+  let myName       = null;
+  let myColorIdx   = 0;
+  let amHost       = false;
+  let lobbyState   = null;          // letzter bekannter Lobby-DB-State
 
-  let _onPlayers  = () => {};
-  let _onStart    = () => {};
-  let _onPosition = () => {};
+  // Spieler-Map: id → { name, colorIdx, ready, host, finished, finishTime, ... }
+  //   sowie Ghost-State: x,z,yaw,speed,lap + Interpolations-Buffer
+  let players      = {};
 
+  let posTicker    = null;          // 20-Hz Broadcast-Ticker
+  let snapTicker   = null;          // 2-Hz DB-Snapshot-Ticker
+  let presenceHb   = null;          // Heartbeat-Ticker
+  let localCar     = null;          // Referenz auf playerCar
+
+  let reconnectTries = 0;
+  let isSubscribed   = false;
+  let manuallyLeft   = false;
+
+  // Callbacks
+  let _onPlayers     = () => {};
+  let _onStart       = () => {};
+  let _onPosition    = () => {};
+  let _onLobbyState  = () => {};
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+  const ALPHANUM = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   function genCode() {
-    const C = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return Array.from({ length: 6 }, () => C[Math.floor(Math.random() * C.length)]).join('');
+    let s = '';
+    for (let i = 0; i < 6; i++) s += ALPHANUM[Math.floor(Math.random() * ALPHANUM.length)];
+    return s;
   }
-  function genId() { return Math.random().toString(36).slice(2, 10); }
+  function genId() {
+    // UUID-v4-light (genügt für Lobby-Identifikation, keine Krypto-Sicherheit nötig)
+    const r = () => Math.floor(Math.random() * 0xffff).toString(16).padStart(4, '0');
+    return `${r()}${r()}-${r()}-${r()}-${r()}-${r()}${r()}${r()}`;
+  }
+  function now() { return Date.now(); }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
+  function log(...a)  { try { console.log('[MP]', ...a); } catch (_) {} }
+  function warn(...a) { try { console.warn('[MP]', ...a); } catch (_) {} }
+  function err(...a)  { try { console.error('[MP]', ...a); } catch (_) {} }
+
+  // ── Init: Supabase-Client erzeugen ──────────────────────────────────────
   function init() {
+    if (sb) return true;
     try {
-      if (window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
-        sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
-        return true;
+      const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
+      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      if (!url || !key) { warn('Supabase-Keys fehlen (env.js).'); return false; }
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        warn('Supabase-JS-Client nicht geladen.');
+        return false;
       }
-    } catch (e) { console.warn('[MP]', e); }
+      sb = window.supabase.createClient(url, key, {
+        realtime: { params: { eventsPerSecond: 30 } }
+      });
+      log('Initialisiert.');
+      return true;
+    } catch (e) {
+      err('init failed', e);
+      return false;
+    }
+  }
+
+  // ── DB: Lobby anlegen / lesen / aktualisieren ───────────────────────────
+  async function dbCreateLobby() {
+    const seed = Math.floor(Math.random() * 0x7fffffff);
+    const initial = {
+      players: [{
+        id: myId, name: myName, colorIdx: myColorIdx,
+        ready: true, host: true, finished: false, finishTime: null
+      }],
+      seed,
+      difficulty: 1,
+      trackLength: 1,
+      started: false,
+      startedAt: null
+    };
+    const { error } = await sb.from('race_lobbies').insert({ code, state: initial });
+    if (error) throw new Error('Lobby anlegen fehlgeschlagen: ' + error.message);
+    lobbyState = initial;
+    syncPlayersFromState();
+  }
+
+  async function dbFetchLobby() {
+    const { data, error } = await sb
+      .from('race_lobbies').select('state').eq('code', code).maybeSingle();
+    if (error) throw new Error('Lobby lesen fehlgeschlagen: ' + error.message);
+    if (!data) throw new Error('Lobby nicht gefunden: ' + code);
+    lobbyState = data.state || {};
+    return lobbyState;
+  }
+
+  async function dbUpdateLobbyState(mutator) {
+    // Optimistic-Read-Modify-Write: state lesen, mutieren, schreiben.
+    // Bei Konflikt: 1× retry (eine Sekunde später).
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error: rErr } = await sb
+        .from('race_lobbies').select('state').eq('code', code).maybeSingle();
+      if (rErr || !data) { err('lobby read', rErr); return false; }
+      const nextState = mutator(structuredClone(data.state || {}));
+      if (!nextState) return false;
+      const { error: wErr } = await sb
+        .from('race_lobbies')
+        .update({ state: nextState, updated_at: new Date().toISOString() })
+        .eq('code', code);
+      if (!wErr) { lobbyState = nextState; return true; }
+      if (attempt === 0) { await sleep(120); continue; }
+      err('lobby update', wErr);
+      return false;
+    }
     return false;
   }
 
-  function _join(lobbyCode, name, colorIdx, isHost, cbs) {
-    return new Promise((resolve, reject) => {
-      code   = lobbyCode.toUpperCase();
-      myName = name;
-      amHost = isHost;
-      myId   = genId();
-      _onPlayers  = cbs.onPlayersChange  || (() => {});
-      _onStart    = cbs.onRaceStart      || (() => {});
-      _onPosition = cbs.onPositionUpdate || (() => {});
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-      channel = sb.channel(`turborush-${code}`, { config: { broadcast: { self: false } } });
-      channel
-        .on('broadcast', { event: 'join'  }, ({ payload }) => _onJoin(payload))
-        .on('broadcast', { event: 'leave' }, ({ payload }) => { delete players[payload.id]; _onPlayers(_list()); })
-        .on('broadcast', { event: 'ready' }, ({ payload }) => { if (players[payload.id]) players[payload.id].ready = payload.ready; _onPlayers(_list()); })
-        .on('broadcast', { event: 'go'    }, ({ payload }) => _onStart(payload.seed))
-        .on('broadcast', { event: 'pos'   }, ({ payload }) => { if (payload.id === myId) return; if (players[payload.id]) Object.assign(players[payload.id], payload); _onPosition(_remote()); })
-        .subscribe(status => {
-          if (status !== 'SUBSCRIBED') return;
-          const selectedColor = Number.isFinite(colorIdx) ? (colorIdx % 6 + 6) % 6 : 0;
-          players[myId] = { name: myName, colorIdx: selectedColor, ready: false, host: amHost };
-          _send('join', { id: myId, name: myName, colorIdx: selectedColor, host: amHost });
-          resolve({ code, myId, amHost });
-        });
-      setTimeout(() => reject(new Error('Verbindungstimeout')), 8000);
+  // ── Eigene Spieler-Repräsentation in Lobby-Liste sicherstellen ──────────
+  async function dbUpsertSelfInPlayers() {
+    return dbUpdateLobbyState(state => {
+      state.players = Array.isArray(state.players) ? state.players : [];
+      const idx = state.players.findIndex(p => p.id === myId);
+      const me = {
+        id: myId, name: myName, colorIdx: myColorIdx,
+        ready: idx >= 0 ? !!state.players[idx].ready : false,
+        host: amHost,
+        finished: idx >= 0 ? !!state.players[idx].finished : false,
+        finishTime: idx >= 0 ? state.players[idx].finishTime : null
+      };
+      if (idx >= 0) state.players[idx] = me; else state.players.push(me);
+      return state;
     });
   }
 
-  function _onJoin(p) {
-    if (p.id === myId) return;
-    if (!players[p.id]) players[p.id] = { name: p.name, colorIdx: p.colorIdx, ready: false, host: !!p.host };
-    _onPlayers(_list());
-    const me = players[myId];
-    if (me) _send('join', { id: myId, name: myName, colorIdx: me.colorIdx, host: amHost });
+  async function dbRemoveSelfFromPlayers() {
+    return dbUpdateLobbyState(state => {
+      state.players = (state.players || []).filter(p => p.id !== myId);
+      // Host-Wechsel falls Host geht und noch jemand übrig
+      if (amHost && state.players.length > 0 && !state.players.some(p => p.host)) {
+        state.players[0].host = true;
+      }
+      return state;
+    });
   }
 
-  function _send(event, payload) { if (channel) channel.send({ type: 'broadcast', event, payload }); }
-  function _list() { return Object.entries(players).map(([id, p]) => ({ id, ...p, isMe: id === myId })); }
-  function _remote() { return Object.entries(players).filter(([id]) => id !== myId).map(([id, p]) => ({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw })); }
+  // ── Channel-Subscribe + Realtime-Listener ───────────────────────────────
+  function subscribeChannel() {
+    return new Promise((resolve, reject) => {
+      if (channel) { try { sb.removeChannel(channel); } catch (_) {} channel = null; }
 
-  function createLobby(name, colorIdx, cbs) { if (!sb) return Promise.reject(new Error('Supabase nicht konfiguriert')); return _join(genCode(), name, colorIdx, true, cbs); }
-  function joinLobby(c, name, colorIdx, cbs) { if (!sb) return Promise.reject(new Error('Supabase nicht konfiguriert')); return _join(c, name, colorIdx, false, cbs); }
+      const ch = sb.channel(`turborush-${code}`, {
+        config: {
+          broadcast: { self: false, ack: false },
+          presence:  { key: myId }
+        }
+      });
 
-  function setReady(r) { if (players[myId]) players[myId].ready = r; _send('ready', { id: myId, ready: r }); _onPlayers(_list()); }
-  function startRace(seed) { if (amHost) _send('go', { seed }); }
+      // ─ Broadcast: Position-Updates ─
+      ch.on('broadcast', { event: 'pos' }, ({ payload }) => onPosBroadcast(payload));
 
+      // ─ Broadcast: Race-Start ─
+      ch.on('broadcast', { event: 'go' }, ({ payload }) => {
+        if (payload && typeof payload.seed === 'number') _onStart(payload.seed);
+      });
+
+      // ─ Broadcast: Spieler hat das Ziel überquert ─
+      ch.on('broadcast', { event: 'finish' }, ({ payload }) => {
+        if (!payload || !players[payload.id]) return;
+        players[payload.id].finished = true;
+        players[payload.id].finishTime = payload.time || 0;
+      });
+
+      // ─ Presence: Sync/Join/Leave ─
+      ch.on('presence', { event: 'sync' }, () => onPresenceSync(ch));
+      ch.on('presence', { event: 'join' }, ({ key, newPresences }) => {
+        log('presence join', key);
+      });
+      ch.on('presence', { event: 'leave' }, ({ key }) => {
+        log('presence leave', key);
+        // Spieler bleibt in lobbyState bis er sich aktiv abmeldet.
+        // Hier nur Ghost-Position einfrieren.
+      });
+
+      // ─ Postgres-Changes: Lobby-State-Updates ─
+      ch.on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'race_lobbies',
+        filter: `code=eq.${code}`
+      }, ({ new: row }) => {
+        if (row && row.state) {
+          lobbyState = row.state;
+          syncPlayersFromState();
+          _onLobbyState(lobbyState);
+          // Auto-Race-Start: wenn started=true und wir noch nicht im Race sind
+          if (lobbyState.started && typeof lobbyState.seed === 'number') {
+            // started=true wird per Broadcast „go" weitergegeben (siehe startRace),
+            // daher hier kein zusätzlicher Trigger – Broadcast ist sofortiger,
+            // postgres_changes ist nur Backup für Latecomer.
+          }
+        }
+      });
+
+      ch.on('postgres_changes', {
+        event: 'DELETE', schema: 'public', table: 'race_lobbies',
+        filter: `code=eq.${code}`
+      }, () => {
+        warn('Lobby gelöscht.');
+      });
+
+      // Position-Snapshots aus DB (für Latecomer/Reconnect)
+      ch.on('postgres_changes', {
+        event: '*', schema: 'public', table: 'race_positions',
+        filter: `lobby_code=eq.${code}`
+      }, ({ new: row }) => {
+        if (!row || row.player_id === myId) return;
+        const p = players[row.player_id] || (players[row.player_id] = {});
+        p.x = row.x; p.z = row.z; p.yaw = row.yaw;
+        p.speed = row.speed; p.lap = row.lap;
+        p.finished = !!row.finished;
+        p.finishTime = row.finish_time;
+        ensureGhostBuffer(p);
+        pushGhostSample(p, row.x, row.z, row.yaw);
+        _onPosition(_remoteSnapshot());
+      });
+
+      ch.subscribe(async (status) => {
+        log('channel status', status);
+        if (status === 'SUBSCRIBED') {
+          isSubscribed = true;
+          reconnectTries = 0;
+          // Presence-Track senden (zeigt, dass wir da sind)
+          try {
+            await ch.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() });
+          } catch (e) { warn('presence.track', e); }
+          resolve();
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          isSubscribed = false;
+          if (!manuallyLeft) scheduleReconnect();
+        }
+      });
+
+      channel = ch;
+      setTimeout(() => { if (!isSubscribed) reject(new Error('Verbindungs-Timeout')); }, JOIN_TIMEOUT_MS);
+    });
+  }
+
+  function scheduleReconnect() {
+    if (manuallyLeft) return;
+    if (reconnectTries >= RECONNECT_MAX) {
+      err('Reconnect aufgegeben nach', reconnectTries, 'Versuchen.');
+      return;
+    }
+    reconnectTries++;
+    log('Reconnect-Versuch', reconnectTries, 'in', RECONNECT_MS, 'ms');
+    setTimeout(async () => {
+      try {
+        await subscribeChannel();
+        // Nach erfolgreichem Reconnect: Lobby aktuellen Stand holen + self upserten
+        try { await dbFetchLobby(); syncPlayersFromState(); } catch (e) { warn('refetch', e); }
+        try { await dbUpsertSelfInPlayers(); } catch (e) { warn('upsert', e); }
+        _onPlayers(_playerList());
+        _onLobbyState(lobbyState);
+        log('Reconnect erfolgreich.');
+      } catch (e) {
+        warn('Reconnect fehlgeschlagen', e.message);
+        scheduleReconnect();
+      }
+    }, RECONNECT_MS);
+  }
+
+  function onPresenceSync(ch) {
+    // Aktive Spieler-IDs aus Presence-Liste (nur informativ – Lobby-Wahrheit ist DB)
+    const presenceState = ch.presenceState();
+    const onlineIds = new Set(Object.keys(presenceState));
+    Object.keys(players).forEach(id => {
+      if (players[id]) players[id].online = onlineIds.has(id);
+    });
+    _onPlayers(_playerList());
+  }
+
+  // ── Position-Broadcast (eingehend) ──────────────────────────────────────
+  function onPosBroadcast(p) {
+    if (!p || !p.id || p.id === myId) return;
+    const pl = players[p.id] || (players[p.id] = {
+      name: p.name || '?', colorIdx: p.colorIdx || 0, ready: true, host: false, finished: false
+    });
+    pl.x = p.x; pl.z = p.z; pl.yaw = p.yaw; pl.speed = p.speed; pl.lap = p.lap;
+    ensureGhostBuffer(pl);
+    pushGhostSample(pl, p.x, p.z, p.yaw, p.t);
+    _onPosition(_remoteSnapshot());
+  }
+
+  function ensureGhostBuffer(pl) {
+    if (!pl._buf) pl._buf = [];   // {t, x, z, yaw}
+  }
+  function pushGhostSample(pl, x, z, yaw, t) {
+    const ts = t || now();
+    pl._buf.push({ t: ts, x, z, yaw });
+    // Buffer auf max. 8 Samples beschränken (≈ 400 ms bei 20 Hz)
+    while (pl._buf.length > 8) pl._buf.shift();
+  }
+
+  // Wird vom Renderer aufgerufen → liefert interpolierte Ghost-Positionen
+  function interpolatedRemote(renderTimeMs) {
+    const target = (renderTimeMs || now()) - GHOST_BUFFER_MS;
+    const out = [];
+    Object.entries(players).forEach(([id, p]) => {
+      if (id === myId) return;
+      if (!p._buf || p._buf.length === 0) {
+        if (p.x != null) out.push({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw || 0 });
+        return;
+      }
+      const buf = p._buf;
+      // Finde Sample-Paar zum Interpolieren
+      let a = buf[0], b = buf[buf.length - 1];
+      for (let i = 0; i < buf.length - 1; i++) {
+        if (buf[i].t <= target && buf[i + 1].t >= target) {
+          a = buf[i]; b = buf[i + 1]; break;
+        }
+      }
+      let x, z, yaw;
+      if (a === b || b.t === a.t) {
+        x = b.x; z = b.z; yaw = b.yaw;
+      } else if (target < a.t) {
+        x = a.x; z = a.z; yaw = a.yaw;
+      } else if (target > b.t) {
+        // Extrapolation nur kurz (≤ 150 ms), sonst einfrieren
+        const overshoot = Math.min(target - b.t, 150);
+        const dt = b.t - a.t || 1;
+        const k = overshoot / dt;
+        x = b.x + (b.x - a.x) * k;
+        z = b.z + (b.z - a.z) * k;
+        yaw = lerpAngle(a.yaw, b.yaw, 1 + k);
+      } else {
+        const k = clamp((target - a.t) / (b.t - a.t), 0, 1);
+        x = a.x + (b.x - a.x) * k;
+        z = a.z + (b.z - a.z) * k;
+        yaw = lerpAngle(a.yaw, b.yaw, k);
+      }
+      out.push({ id, name: p.name, colorIdx: p.colorIdx, x, z, yaw });
+    });
+    return out;
+  }
+
+  function lerpAngle(a, b, t) {
+    let d = b - a;
+    while (d > Math.PI)  d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return a + d * t;
+  }
+
+  // ── Lobby-Players ↔ players[] ───────────────────────────────────────────
+  function syncPlayersFromState() {
+    if (!lobbyState || !Array.isArray(lobbyState.players)) return;
+    const seen = new Set();
+    lobbyState.players.forEach(lp => {
+      seen.add(lp.id);
+      const cur = players[lp.id] || (players[lp.id] = {});
+      cur.name = lp.name;
+      cur.colorIdx = lp.colorIdx;
+      cur.ready = !!lp.ready;
+      cur.host  = !!lp.host;
+      cur.finished = !!lp.finished;
+      cur.finishTime = lp.finishTime;
+    });
+    // Spieler entfernen, die nicht mehr in der DB-Liste sind
+    Object.keys(players).forEach(id => { if (!seen.has(id)) delete players[id]; });
+    _onPlayers(_playerList());
+  }
+
+  function _playerList() {
+    return Object.entries(players).map(([id, p]) => ({
+      id, name: p.name, colorIdx: p.colorIdx,
+      ready: !!p.ready, host: !!p.host,
+      isMe: id === myId, online: p.online !== false
+    }));
+  }
+
+  function _remoteSnapshot() {
+    return Object.entries(players)
+      .filter(([id]) => id !== myId && players[id].x != null)
+      .map(([id, p]) => ({ id, name: p.name, colorIdx: p.colorIdx, x: p.x, z: p.z, yaw: p.yaw || 0 }));
+  }
+
+  // ── Public: Lobby erstellen ─────────────────────────────────────────────
+  async function createLobby(name, colorIdx, cbs) {
+    if (!sb) throw new Error('Supabase nicht konfiguriert');
+    bindCallbacks(cbs);
+    code       = genCode();
+    myId       = genId();
+    myName     = name;
+    myColorIdx = clamp(colorIdx | 0, 0, 5);
+    amHost     = true;
+    manuallyLeft = false;
+    players = {};
+
+    await dbCreateLobby();
+    await subscribeChannel();
+    startPresenceHeartbeat();
+    _onPlayers(_playerList());
+    _onLobbyState(lobbyState);
+    return { code, myId, amHost: true };
+  }
+
+  // ── Public: Lobby beitreten ─────────────────────────────────────────────
+  async function joinLobby(c, name, colorIdx, cbs) {
+    if (!sb) throw new Error('Supabase nicht konfiguriert');
+    bindCallbacks(cbs);
+    code       = (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 6) throw new Error('Ungültiger Lobby-Code');
+    myId       = genId();
+    myName     = name;
+    myColorIdx = clamp(colorIdx | 0, 0, 5);
+    amHost     = false;
+    manuallyLeft = false;
+    players = {};
+
+    await dbFetchLobby();
+    if (lobbyState && lobbyState.started) {
+      // Lobby läuft bereits → trotzdem joinen, aber als Spectator/Late-Join
+      log('Lobby läuft bereits, beitreten als Late-Join.');
+    }
+    // Farbe ggf. anpassen, falls schon vergeben
+    myColorIdx = pickFreeColor(myColorIdx);
+
+    await dbUpsertSelfInPlayers();
+    await subscribeChannel();
+    startPresenceHeartbeat();
+    syncPlayersFromState();
+    _onLobbyState(lobbyState);
+    return { code, myId, amHost: false };
+  }
+
+  function pickFreeColor(preferred) {
+    const used = new Set((lobbyState?.players || []).map(p => p.colorIdx));
+    if (!used.has(preferred)) return preferred;
+    for (let i = 0; i < 6; i++) if (!used.has(i)) return i;
+    return preferred;
+  }
+
+  function bindCallbacks(cbs) {
+    cbs = cbs || {};
+    _onPlayers    = cbs.onPlayersChange    || (() => {});
+    _onStart      = cbs.onRaceStart        || (() => {});
+    _onPosition   = cbs.onPositionUpdate   || (() => {});
+    _onLobbyState = cbs.onLobbyStateChange || (() => {});
+  }
+
+  // ── Public: Ready-Toggle ────────────────────────────────────────────────
+  async function setReady(ready) {
+    if (!players[myId]) players[myId] = {};
+    players[myId].ready = !!ready;
+    await dbUpdateLobbyState(state => {
+      const me = (state.players || []).find(p => p.id === myId);
+      if (me) me.ready = !!ready;
+      return state;
+    });
+    _onPlayers(_playerList());
+  }
+
+  async function setDifficulty(d) {
+    if (!amHost) return;
+    await dbUpdateLobbyState(state => { state.difficulty = clamp(d|0, 0, 3); return state; });
+  }
+  async function setLength(l) {
+    if (!amHost) return;
+    await dbUpdateLobbyState(state => { state.trackLength = clamp(l|0, 0, 3); return state; });
+  }
+
+  // ── Public: Race starten (Host) ─────────────────────────────────────────
+  async function startRace(seedOverride) {
+    if (!amHost) return;
+    // Bei jedem Race-Start neuen Seed erzeugen (außer explizit übergeben),
+    // damit „Nochmal spielen" eine neue Strecke generiert.
+    let seed = (typeof seedOverride === 'number')
+      ? seedOverride
+      : Math.floor(Math.random() * 0x7fffffff);
+    await dbUpdateLobbyState(state => {
+      state.seed = seed;
+      state.started = true;
+      state.startedAt = now();
+      (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; });
+      return state;
+    });
+    // Sofortiges Broadcast → kein Warten auf postgres_changes-Latency
+    _send('go', { seed });
+  }
+
+  // ── Public: Lobby resetten (Host, nach Race) ────────────────────────────
+  async function resetLobby() {
+    if (!amHost) return;
+    await dbUpdateLobbyState(state => {
+      state.started = false;
+      state.startedAt = null;
+      (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; p.ready = !!p.host; });
+      return state;
+    });
+    // Eigene Position aus race_positions löschen
+    try {
+      if (sb && code) await sb.from('race_positions').delete().eq('lobby_code', code);
+    } catch (_) {}
+  }
+
+  // ── Public: Position-Sync starten/stoppen ───────────────────────────────
   function startSync(car) {
     localCar = car;
-    ticker = setInterval(() => {
-      if (!localCar) return;
-      _send('pos', { id: myId, x: +localCar.state.x.toFixed(2), z: +localCar.state.z.toFixed(2), yaw: +localCar.state.yaw.toFixed(3) });
-    }, 1000 / TICK_HZ);
+    stopSync();
+    posTicker = setInterval(() => {
+      if (!localCar || !channel) return;
+      const s = localCar.state;
+      _send('pos', {
+        id: myId, t: now(),
+        x: +s.x.toFixed(2), z: +s.z.toFixed(2),
+        yaw: +s.yaw.toFixed(3),
+        speed: +(s.speed || 0).toFixed(1),
+        lap: s.lap || 1,
+        name: myName, colorIdx: myColorIdx
+      });
+    }, 1000 / POS_HZ);
+
+    // DB-Snapshot (für Reconnect/Latecomer) — niedrigere Frequenz!
+    snapTicker = setInterval(async () => {
+      if (!localCar || !sb) return;
+      const s = localCar.state;
+      try {
+        await sb.from('race_positions').upsert({
+          lobby_code: code, player_id: myId,
+          x: s.x, z: s.z, yaw: s.yaw,
+          speed: s.speed || 0, lap: s.lap || 1,
+          finished: !!s.hasFinished,
+          finish_time: s.finishTime || null,
+          last_seen: new Date().toISOString()
+        }, { onConflict: 'lobby_code,player_id' });
+      } catch (e) { /* silent: realtime ist primär */ }
+    }, 1000 / SNAPSHOT_HZ);
   }
 
-  function stopSync() { if (ticker) { clearInterval(ticker); ticker = null; } }
-  function sendFinish() { _send('done', { id: myId }); }
-  function leave() {
+  function stopSync() {
+    if (posTicker)  { clearInterval(posTicker);  posTicker  = null; }
+    if (snapTicker) { clearInterval(snapTicker); snapTicker = null; }
+  }
+
+  // ── Heartbeat (Presence-refresh, hält Verbindung warm) ──────────────────
+  function startPresenceHeartbeat() {
+    stopPresenceHeartbeat();
+    presenceHb = setInterval(() => {
+      if (channel && isSubscribed) {
+        try { channel.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() }); }
+        catch (e) { /* swallow */ }
+      }
+    }, PRESENCE_HB_MS);
+  }
+  function stopPresenceHeartbeat() {
+    if (presenceHb) { clearInterval(presenceHb); presenceHb = null; }
+  }
+
+  // ── Finish-Event senden ─────────────────────────────────────────────────
+  async function sendFinish(timeMs) {
+    const t = timeMs || 0;
+    _send('finish', { id: myId, time: t });
+    // Außerdem in DB-Lobby persistieren (für Ergebnis-Sync)
+    await dbUpdateLobbyState(state => {
+      const me = (state.players || []).find(p => p.id === myId);
+      if (me) { me.finished = true; me.finishTime = t; }
+      return state;
+    });
+  }
+
+  // ── Verlassen ───────────────────────────────────────────────────────────
+  async function leave() {
+    manuallyLeft = true;
     stopSync();
+    stopPresenceHeartbeat();
+    try {
+      // DB-Position löschen (best effort)
+      if (sb && code && myId) {
+        await sb.from('race_positions')
+          .delete().eq('lobby_code', code).eq('player_id', myId);
+      }
+    } catch (_) {}
+    try { await dbRemoveSelfFromPlayers(); } catch (_) {}
+    try {
+      // Falls Lobby leer → löschen (best effort)
+      if (sb && code) {
+        const { data } = await sb.from('race_lobbies')
+          .select('state').eq('code', code).maybeSingle();
+        if (data && data.state && Array.isArray(data.state.players) && data.state.players.length === 0) {
+          await sb.from('race_lobbies').delete().eq('code', code);
+        }
+      }
+    } catch (_) {}
     if (channel) {
-      _send('leave', { id: myId });
-      sb.removeChannel(channel);
+      try { await channel.untrack(); } catch (_) {}
+      try { sb.removeChannel(channel); } catch (_) {}
       channel = null;
     }
+    isSubscribed = false;
     players = {};
+    code = null; myId = null; lobbyState = null;
   }
-  function getMyColorIdx() { return players[myId]?.colorIdx || 0; }
-  function getCode() { return code; }
-  function isHost() { return amHost; }
-  function remotePositions() { return _remote(); }
-  function playerList() { return _list(); }
 
-  return { init, createLobby, joinLobby, setReady, startRace, startSync, stopSync, sendFinish, leave, getMyColorIdx, getCode, isHost, remotePositions, playerList, genCode };
+  function _send(event, payload) {
+    if (!channel) return;
+    try { channel.send({ type: 'broadcast', event, payload }); }
+    catch (e) { warn('send', event, e); }
+  }
+
+  // ── Reconnect bei Tab-Re-Focus (Browser pausiert sonst Connections) ─────
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (!isSubscribed && code && !manuallyLeft) {
+        log('Tab wieder aktiv → Reconnect-Versuch');
+        scheduleReconnect();
+      }
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', () => {
+      // Best-effort cleanup ohne await
+      if (channel) { try { sb.removeChannel(channel); } catch (_) {} }
+    });
+  }
+
+  // ── Public API ──────────────────────────────────────────────────────────
+  return {
+    init,
+    createLobby, joinLobby,
+    setReady, setDifficulty, setLength,
+    startRace, resetLobby, startSync, stopSync,
+    sendFinish, leave,
+    getMyColorIdx: () => myColorIdx,
+    getCode: () => code,
+    isHost: () => amHost,
+    getLobbyState: () => lobbyState,
+    remotePositions: () => _remoteSnapshot(),
+    interpolatedRemote,
+    playerList: _playerList,
+    genCode
+  };
 })();
