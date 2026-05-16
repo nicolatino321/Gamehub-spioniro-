@@ -20,7 +20,7 @@ window.RaceManager = (function () {
   const CAM_AHEAD  = 7;
   const CAM_LERP   = 0.18;  // höher = flüssiger Kamerafolge, kein Zittern
 
-  function create(scene, camera, trackData, playerCar, onFinish) {
+  function create(scene, camera, trackData, playerCar, onFinish, onLocalFinish) {
     const { waypoints } = trackData;
     const NUM_WP = waypoints.length;
 
@@ -317,8 +317,13 @@ window.RaceManager = (function () {
     function stop() { active = false; }
     function setGhostPositions(arr) {
       ghostPos = arr || [];
-      // Ghost-Tracker mit Remote-Daten füttern: Lap, WP-Index, Progress, Finished.
-      // Damit rankAll() korrekt sortieren kann.
+      // Ghost-Tracker mit Remote-Daten füttern: Lap, WP-Index, Progress.
+      // WICHTIG: tr.finished wird NICHT mehr aus rp.finished gesetzt!
+      // Grund: Ein veralteter Snapshot aus der vorherigen Runde könnte sonst
+      // den frischen Tracker direkt in den Finish-State zwingen → Ghost wird
+      // sofort unsichtbar in der neuen Runde. Stattdessen führt der lokale
+      // Tracker eigenständig Buch (via tickTracker) ODER wir bekommen ein
+      // explizites 'finish'-Broadcast-Event mit Zeit (siehe onPlayerFinish).
       ghostPos.forEach(rp => {
         const tr = trackers.find(t => t.car && t.car.state && rp.id &&
                                        t.car.state._mpId === rp.id);
@@ -326,13 +331,20 @@ window.RaceManager = (function () {
         if (typeof rp.lap === 'number')      tr.lap   = rp.lap;
         if (typeof rp.wpIdx === 'number')    tr.wpIdx = rp.wpIdx;
         if (typeof rp.progress === 'number') tr.car.state.distanceTravelled = rp.progress;
-        if (rp.finished && !tr.finished) {
-          tr.finished = true;
-          tr.finishTime = performance.now();
-          tr.car.state.hasFinished = true;
-          tr.car.state.finishTime  = tr.finishTime;
-        }
       });
+    }
+
+    // Setzt einen Ghost manuell auf "finished" — wird von game.js gerufen,
+    // wenn ein 'finish'-Broadcast für die AKTUELLE Runde eintrifft.
+    function markGhostFinished(mpId, finishTimeMs) {
+      const tr = trackers.find(t => t.car && t.car.state && t.car.state._mpId === mpId);
+      if (!tr || tr.finished) return;
+      tr.finished = true;
+      tr.finishTime = (typeof finishTimeMs === 'number' && finishTimeMs > 0)
+        ? finishTimeMs
+        : performance.now();
+      tr.car.state.hasFinished = true;
+      tr.car.state.finishTime  = tr.finishTime;
     }
 
     function getResults() {
@@ -344,13 +356,24 @@ window.RaceManager = (function () {
           if (b.finished) return 1;
           return b.car.state.distanceTravelled - a.car.state.distanceTravelled;
         })
-        .map((tr, i) => ({
-          rank: i + 1,
-          name: tr.car.state.name,
-          colorIdx: tr.car.state.colorIdx,
-          finished: tr.finished,
-          time: tr.finished ? ((tr.finishTime - start) / 1000).toFixed(2) : '—',
-        }));
+        .map((tr, i) => {
+          let timeStr = '—';
+          if (tr.finished) {
+            const dt = (tr.finishTime - start) / 1000;
+            // Defensive Anzeige: nie negativ, nie offenkundig falsch (>2h).
+            // Wenn die Zeit unplausibel ist, lieber "—" als irreführend.
+            if (Number.isFinite(dt) && dt >= 0 && dt < 7200) {
+              timeStr = dt.toFixed(2);
+            }
+          }
+          return {
+            rank: i + 1,
+            name: tr.car.state.name,
+            colorIdx: tr.car.state.colorIdx,
+            finished: tr.finished,
+            time: timeStr,
+          };
+        });
     }
 
     function update(dt) {
@@ -372,6 +395,14 @@ window.RaceManager = (function () {
             if (isMe) window.showToast(`${rankEmoji} Du bist im Ziel! Platz ${finishedRank}`, 3500);
             else      window.showToast(`${rankEmoji} ${name} ist im Ziel!`, 3000);
           }
+          // SOFORT lokalen Finish nach außen melden, damit der MP-Manager die
+          // Zeit ohne Verzögerung broadcasten kann. Vorher wartete onRaceFinished
+          // bis ALLE fertig sind → Platz-2-Zeit fehlte in Results.
+          if (isMe && typeof onLocalFinish === 'function') {
+            const start = window._raceStartTime || 0;
+            const timeMs = Math.max(0, (tr.finishTime - start)) | 0;
+            try { onLocalFinish(timeMs, finishedRank); } catch (_) {}
+          }
           if (!isMe && tr.car.root) {
             // Andere Spieler sehen diesen Ghost nicht mehr
             tr.car.root.visible = false;
@@ -381,6 +412,7 @@ window.RaceManager = (function () {
             playerCar.root.traverse(m => {
               if (m.isMesh && m.material && !m.material._ghostified) {
                 m.material = m.material.clone();
+                m.material._origOpacity = m.material.opacity ?? 1;
                 m.material.transparent = true;
                 m.material.opacity = 0.55;
                 m.material._ghostified = true;
@@ -407,7 +439,7 @@ window.RaceManager = (function () {
       }
     }
 
-    return { start, stop, update, setGhostPositions, getResults, registerCar, unregisterCar };
+    return { start, stop, update, setGhostPositions, markGhostFinished, getResults, registerCar, unregisterCar };
   }
 
   function runCountdown(cb) {

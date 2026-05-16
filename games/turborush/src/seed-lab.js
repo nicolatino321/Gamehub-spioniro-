@@ -26,6 +26,7 @@ const els = {
   diff:        document.getElementById('diffInput'),
   len:         document.getElementById('lenInput'),
   type:        document.getElementById('typeInput'),
+  obsCount:    document.getElementById('obstacleCountInput'),
   grid:        document.getElementById('grid'),
   sidebar:     document.getElementById('sidebar'),
   sbInfo:      document.getElementById('sbInfo'),
@@ -258,11 +259,13 @@ function renderSidebar(meta, topo, seed, difficulty, length, type) {
   const chars = (meta.sectorChars || []).join(' → ');
   const fbWarn = topo.repair.fellBack ? '<div class="kv warn"><span class="k">⚠ Validation</span><span class="v">FELLBACK</span></div>' : '';
   els.sidebar.innerHTML = `
-    <div class="sb-h">Strecke</div>
+    <div class="sb-h">Strecke (Reproduzierbarkeit)</div>
     <div class="kv"><span class="k">Seed</span><span class="v">${fmtSeed(seed)}</span></div>
     <div class="kv"><span class="k">Difficulty</span><span class="v">${difficulty}</span></div>
     <div class="kv"><span class="k">Length</span><span class="v">${length}</span></div>
     <div class="kv"><span class="k">Type</span><span class="v">${type}</span></div>
+    <div class="kv"><span class="k">Obstacle count</span><span class="v">${(globalThis.TurboConfig?.track?.obstacleCount ?? 5)}</span></div>
+    <div class="kv"><span class="k">Obstacle seed (ns)</span><span class="v" style="font-size:9px;">${fmtSeed(seed)} + 'decoration'</span></div>
     <div class="kv"><span class="k">Layout</span><span class="v">${meta.layout}</span></div>
     <div class="kv"><span class="k">Total length</span><span class="v">${meta.totalLength.toFixed(0)} m</span></div>
     <div class="kv"><span class="k">Sektoren</span><span class="v">${meta.sectorCount}</span></div>
@@ -310,7 +313,8 @@ function buildCard(seed, difficulty, length, type) {
 
   const title = document.createElement('div');
   title.className = 'title';
-  title.innerHTML = `<span class="seed">${fmtSeed(seed)} · d=${difficulty} L=${length} · ${type}</span>`
+  const obsCt = globalThis.TurboConfig?.track?.obstacleCount ?? 5;
+  title.innerHTML = `<span class="seed">${fmtSeed(seed)} · d=${difficulty} L=${length} · ${type} · obs=${obsCt}</span>`
                   + (topo.repair.fellBack ? '<span class="fb">FB</span>' : '');
   card.appendChild(title);
 
@@ -365,11 +369,18 @@ function buildCard(seed, difficulty, length, type) {
 }
 
 function readInputs() {
+  // obstacleCount wird über TurboConfig.track an die Build-Pipeline propagiert.
+  // So bleibt die generateTrack/buildTopology-Signatur unverändert.
+  const obs = els.obsCount ? Math.max(0, Math.min(40, +els.obsCount.value | 0)) : 5;
+  globalThis.TurboConfig = globalThis.TurboConfig || { track: {} };
+  globalThis.TurboConfig.track = globalThis.TurboConfig.track || {};
+  globalThis.TurboConfig.track.obstacleCount = obs;
   return {
-    seed:       parseSeed(els.seed.value),
-    difficulty: +els.diff.value,
-    length:     +els.len.value,
-    type:       els.type.value,
+    seed:          parseSeed(els.seed.value),
+    difficulty:    +els.diff.value,
+    length:        +els.len.value,
+    type:          els.type.value,
+    obstacleCount: obs,
   };
 }
 

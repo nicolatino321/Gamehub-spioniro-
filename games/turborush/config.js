@@ -17,7 +17,7 @@ window.TurboConfig = {
   // ── Auto-Physik ──────────────────────────────────────────────────────────
   car: {
     accel:           40,    // Beschleunigung erhöht von 26 → 40
-    decel:           55,    // Bremsrate
+    decel:           78,    // Bremsrate – stärkeres Bremsen, smooth aber spürbar
     drag:            10,    // Rollwiderstand
     baseMaxSpeed:    58,    // Topspeed erhöht von 40 → 58
     boostMax:        28,    // Boost-Zusatzspeed erhöht von 18 → 28
@@ -25,7 +25,7 @@ window.TurboConfig = {
     boostRate:       0.055, // Boost lädt schneller auf (0.030 → 0.055)
     boostDecayWall:  0.45,
     boostDecayColl:  0.28,
-    carRadius:       2.05,
+    carRadius:       1.15,  // Sehr enge Hitbox – passt fast exakt zur halben Karosserie-Breite (2.2/2 = 1.1 m)
     turnMax:         1.95,
     turnMin:         1.10,
     steerLerpOn:     8.0,   // Lenkung glatter
@@ -86,7 +86,7 @@ window.TurboConfig = {
       baseRadius:    90,
       harmonic1:     0.36,
       harmonic2:     0.20,
-      harmonic3:     0.12,
+      harmonic3:     0.2,
       speedMultiplier: 1.28,
     },
   },

@@ -21,7 +21,7 @@ window.CarFactory = (function () {
   const CFG = (window.TurboConfig && window.TurboConfig.car) || {};
 
   const ACCEL        = CFG.accel         ?? 40;
-  const DECEL        = CFG.decel         ?? 55;
+  const DECEL        = CFG.decel         ?? 78;
   const DRAG         = CFG.drag          ?? 10;
   const BASE_MAX_SPD = CFG.baseMaxSpeed  ?? 58;
   const BOOST_MAX    = CFG.boostMax      ?? 28;
@@ -34,7 +34,9 @@ window.CarFactory = (function () {
 
   const TURN_MAX   = CFG.turnMax  ?? 1.85;
   const TURN_MIN   = CFG.turnMin  ?? 0.90;
-  const CAR_R      = CFG.carRadius ?? 2.05;
+  // Schmalere Hitbox: sichtbares Auto bleibt 2.2 m breit, Kollision nutzt 1.55.
+  // Das gibt links/rechts mehr Spielraum, ohne dass man durch Wände fahren kann.
+  const CAR_R      = CFG.carRadius ?? 1.55;
   // Tighter obstacle hitbox radius (visual ≈ physical)
   const OBS_R_SHRINK = 0.72; // multiply obstacle.radius by this
 
@@ -360,7 +362,19 @@ window.CarFactory = (function () {
     function setPos(x, z, yaw) {
       state.x=x; state.z=z; state.y=0.4; state.yaw=yaw;
       state.speed=0; state.hasFinished=false; state.finishTime=null; state.boostLevel=0;
+      state.lap=1; state.wpIdx=0; state.rank=1; state.distanceTravelled=0;
       steerAmount=0; driftAmount=0; slipAngle=0; steerHold=0; tiltZ=0;
+      // Sichtbarkeit/Materialien explizit zurücksetzen — bei wiederverwendeten
+      // Car-Objekten konnte sonst ein 'ghostified'-Material aus der vorigen
+      // Runde übrig bleiben.
+      root.visible = true;
+      root.traverse(m => {
+        if (m.isMesh && m.material && m.material._ghostified) {
+          if (m.material._origOpacity != null) m.material.opacity = m.material._origOpacity;
+          else m.material.opacity = 1;
+          m.material._ghostified = false;
+        }
+      });
       root.position.set(x, 0.4, z);
       root.rotation.y=yaw; root.rotation.z=0;
       root.updateMatrixWorld(true);

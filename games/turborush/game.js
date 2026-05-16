@@ -174,13 +174,24 @@
   }
 
   // ── Race core ──
+  // Wichtig: Räumt ALLE Race-spezifischen State-Variablen + Three.js-Ressourcen.
+  // Wird beim Verlassen, beim Wechsel zur Results-Page und vor jedem neuen
+  // Race-Start aufgerufen, damit weder Geometrie noch Hindernisse aus der
+  // vorigen Runde übrig bleiben.
   function clearRace() {
     isRacing = false;
     inputLocked = true;
     if (playerCar) { playerCar.dispose(); playerCar = null; }
     Object.values(ghostCars).forEach(g => g.dispose());
     ghostCars = {};
-    if (trackData) { scene.remove(trackData.group); trackData = null; }
+    if (trackData) {
+      // Bevorzugt: dispose() der Pipeline (gibt Geometrien frei).
+      try {
+        if (typeof trackData._dispose === 'function') trackData._dispose();
+        else if (trackData.group && trackData.group.parent) trackData.group.parent.remove(trackData.group);
+      } catch (_) {}
+      trackData = null;
+    }
     if (raceManager) { raceManager.stop(); raceManager = null; }
     input.left = input.right = input.accel = input.brake = false;
     const controls = document.getElementById('controls');
@@ -190,6 +201,14 @@
   function startRace(seed, remotePlayers) {
     clearRace();
     document.body.classList.add('racing');
+
+    // Multi: vor jedem Rundenstart ALLE per-Runde-Felder im MP-Manager löschen
+    // (Ghost-Buffer, finished, lap, wpIdx, _lastOut). Sonst sickern alte
+    // "finished=true"-States aus der vorherigen Runde durch und der frische
+    // Ghost-Car wird sofort unsichtbar gemacht (Bug: "Spieler verschwindet").
+    if (gameMode === 'multi' && MultiplayerManager.resetForNewRound) {
+      MultiplayerManager.resetForNewRound();
+    }
 
     const diff = selectedDifficulty;
     if (window.TurboConfig && window.TurboConfig.track) {
@@ -211,15 +230,42 @@
     const p0 = spawnPos(0);
     playerCar.setPos(p0.x, p0.z, startYaw);
 
-    (remotePlayers || []).forEach((rp, i) => {
-      const gc = CarFactory.create(scene, rp.colorIdx, rp.name, segments, obstacles);
-      gc.state._mpId = rp.id;
-      const pi = spawnPos(i + 1);
-      gc.setPos(pi.x, pi.z, startYaw);
-      ghostCars[rp.id] = gc;
-    });
+    // Multi: für JEDEN Lobby-Spieler (außer mir) einen frischen Ghost erzeugen,
+    // auf eine eindeutige Startposition setzen UND sichtbar machen. Wir nutzen
+    // die Lobby-Player-Liste statt remotePlayers (die nur Spieler enthält, die
+    // schon Positionen gebroadcasted haben → bei frischem Start = leer).
+    let spawnSlot = 1;
+    if (gameMode === 'multi' && MultiplayerManager.playerList) {
+      const myId = MultiplayerManager.getMyId?.();
+      MultiplayerManager.playerList().forEach(p => {
+        if (p.isMe || p.id === myId) return;
+        const gc = CarFactory.create(scene, p.colorIdx, p.name, segments, obstacles);
+        gc.state._mpId = p.id;
+        const pi = spawnPos(spawnSlot++);
+        gc.setPos(pi.x, pi.z, startYaw);
+        gc.root.visible = true;          // explizit sichtbar (Default true, sicher ist sicher)
+        ghostCars[p.id] = gc;
+      });
+    } else {
+      (remotePlayers || []).forEach((rp, i) => {
+        const gc = CarFactory.create(scene, rp.colorIdx, rp.name, segments, obstacles);
+        gc.state._mpId = rp.id;
+        const pi = spawnPos(i + 1);
+        gc.setPos(pi.x, pi.z, startYaw);
+        gc.root.visible = true;
+        ghostCars[rp.id] = gc;
+      });
+    }
 
-    raceManager = RaceManager.create(scene, camera, trackData, playerCar, onRaceFinished);
+    // onLocalFinish: SOFORT beim eigenen Zieleinlauf broadcasten, damit
+    // andere Clients die eigene Zeit in ihren Results sehen — auch wenn
+    // unser onRaceFinished erst Sekunden später (alle fertig) feuert.
+    const sendLocalFinishOnce = (timeMs) => {
+      if (gameMode === 'multi' && MultiplayerManager.sendFinish) {
+        MultiplayerManager.sendFinish(timeMs | 0);
+      }
+    };
+    raceManager = RaceManager.create(scene, camera, trackData, playerCar, onRaceFinished, sendLocalFinishOnce);
     raceManager.start([playerCar, ...Object.values(ghostCars)], onRaceFinished);
 
     const ctrlEl = document.getElementById('controls');
@@ -246,19 +292,32 @@
     document.getElementById('controls').classList.remove('active');
     if (gameMode === 'multi') {
       MultiplayerManager.stopSync();
-      // Finish-Zeit des lokalen Spielers (aus results) an MP-Manager weitergeben
-      const me = results.find(r => r.finished && r.name === playerName);
-      const t = me ? (parseFloat(me.time) * 1000) | 0 : 0;
-      MultiplayerManager.sendFinish(t);
+      // Fallback: Wenn der lokale Spieler NICHT ins Ziel kam (Timeout),
+      // dann hat sendLocalFinishOnce nie gefeuert – senden wir hier 0
+      // damit andere wissen "fertig (DNF)".
+      const me = results.find(r => r.name === playerName);
+      if (me && !me.finished) {
+        MultiplayerManager.sendFinish(0);
+      }
     }
-    renderResults(results);
-    showScreen('screenResults');
+    // Kleine Verzögerung, damit Realtime-Finish-Events der anderen Spieler
+    // noch ankommen können bevor wir die Result-Liste rendern.
+    setTimeout(() => {
+      // Frische Ergebnisse erneut holen (race.js getResults nutzt aktualisierte
+      // tr.finished / tr.finishTime auch nach onRemoteFinish-Updates).
+      const finalResults = raceManager && raceManager.getResults
+        ? raceManager.getResults()
+        : results;
+      renderResults(finalResults);
+      showScreen('screenResults');
+    }, 350);
   }
 
   function leaveCurrentRace() {
     const wasMulti = gameMode === 'multi';
     gameMode = 'solo';                  // sofort umstellen → kein launchMulti mehr
-    _lastLaunchedSeed = null;
+    _lastLaunchedSeed   = null;
+    _lastLaunchedRaceId = null;
     if (wasMulti) MultiplayerManager.leave();
     clearRace();
     showScreen('screenHome');
@@ -294,12 +353,16 @@
       });
     }
     if (raceManager) raceManager.setGhostPositions(positions);
-    // Sichtbarkeit (finished) und Identity-Metadaten aktualisieren — Position NICHT hier
+    // Sichtbarkeit: NUR ausblenden, wenn der Spieler in DIESER aktuellen Runde
+    // wirklich finished ist (hasFinished + finishTime gesetzt). Ein simpler
+    // "rp.finished=true"-Flag reicht nicht, weil Snapshots aus alten Runden
+    // den Wert noch true liefern könnten und den frischen Ghost direkt
+    // unsichtbar machen würden.
     positions.forEach(rp => {
       const g = ghostCars[rp.id];
       if (!g) return;
-      const finished = !!rp.finished;
-      if (g.root.visible === finished) g.root.visible = !finished;
+      const finishedNow = !!rp.finished && !!g.state.hasFinished;
+      g.root.visible = !finishedNow;
     });
   }
 
@@ -443,13 +506,17 @@
     renderLobbySettings();
 
     const sb = document.getElementById('btnStartRace');
+    const rb = document.getElementById('btnReady');
+    const isH = gameMode === 'multi' && MultiplayerManager.isHost();
     if (sb) {
-      const isH = gameMode === 'multi' && MultiplayerManager.isHost();
       const guests = list.filter(p => !p.host);
       // Host kann starten wenn alle (Nicht-Host-)Spieler bereit sind ODER er solo ist.
       const allReady = guests.length === 0 || guests.every(p => p.ready);
       sb.style.display = (isH && allReady) ? '' : 'none';
     }
+    // Host hat NIE einen Bereit-Button (er steuert den Start direkt).
+    // Mitspieler bekommen den Ready-Button.
+    if (rb) rb.style.display = isH ? 'none' : '';
   }
 
   // ── Color pickers ──
@@ -619,19 +686,35 @@
       });
     }
     // Race-Start via DB-Flag (Backup für Broadcast).
-    // WICHTIG: nur triggern, wenn ich aktuell auf dem Lobby-Screen bin —
-    // sonst springt der Spieler aus Home/Setup/Results in ein neues Race.
+    // Voraussetzungen für Re-Launch (alle müssen erfüllt sein):
+    //   1) gameMode == multi
+    //   2) state.started == true UND seed vorhanden
+    //   3) wir sind aktuell NICHT im Race
+    //   4) Lobby-Screen ist sichtbar (kein Hijack aus Home/Setup/Results)
+    //   5) startsAt liegt in der Zukunft ODER nur Sekunden in der Vergangenheit
+    //      (verhindert Zombie-Re-Launch alter Races, deren Start lange vorbei ist)
+    //   6) raceId ist noch nicht der zuletzt gelaunchte (verhindert doppel-Trigger)
     const lobbyVisible = !document.getElementById('screenLobby')?.classList.contains('hidden');
-    if (state.started && !isRacing && gameMode === 'multi' &&
-        typeof state.seed === 'number' && lobbyVisible) {
-      launchMulti(state.seed, state.startsAt || 0);
-    }
+    if (!state.started || isRacing || gameMode !== 'multi' ||
+        typeof state.seed !== 'number' || !lobbyVisible) return;
+    const ageMs = state.startsAt ? (Date.now() - state.startsAt) : 0;
+    if (ageMs > 15000) return;   // älter als 15 s → Zombie-Race, ignorieren
+    if (state.raceId && state.raceId === _lastLaunchedRaceId) return;
+    launchMulti(state.seed, state.startsAt || 0, {
+      difficulty:    state.difficulty,
+      trackLength:   state.trackLength,
+      trackType:     state.trackType,
+      obstacleCount: state.obstacleCount,
+      raceId:        state.raceId,
+    });
   }
 
   function mpCallbacks() {
     return {
+      // onRaceStart wird vom MP-Manager mit (seed, startsAt, raceCfg) gerufen.
+      // raceCfg enthält difficulty/trackLength/trackType/raceId aus DB+Broadcast.
       onPlayersChange:    renderOnlinePlayers,
-      onRaceStart:        launchMulti,
+      onRaceStart:        (seed, startsAt, raceCfg) => launchMulti(seed, startsAt, raceCfg),
       onPositionUpdate:   applyGhosts,
       onLobbyStateChange: onLobbyStateChange,
       onPlayerFinish:     onRemoteFinish,
@@ -653,12 +736,22 @@
   function onRemoteFinish(payload) {
     if (!payload || !payload.id) return;
     if (payload.id === MultiplayerManager.getMyId?.()) return;
+    // Nur Finishs der AKTUELLEN Runde berücksichtigen. Wir sind nicht im Race
+    // → Event ignorieren (kann aus alter Runde stammen).
+    if (!isRacing || !raceManager) return;
     // Spieler-Namen aus players-Liste suchen
     const list = MultiplayerManager.playerList();
     const p = list.find(x => x.id === payload.id);
     const name = p ? p.name : 'Spieler';
     if (window.showToast) window.showToast(`🏁 ${name} ist im Ziel!`, 3000);
-    // Ghost-Auto ausblenden (Sichtbarkeit kommt auch über applyGhosts, aber direkt)
+    // Ghost-Tracker authoritativ als finished markieren (mit echter Zeit).
+    // Erst DANACH wird der Ghost unsichtbar.
+    if (raceManager.markGhostFinished) {
+      const ft = (typeof payload.time === 'number' && payload.time > 0)
+        ? (window._raceStartTime || performance.now()) + payload.time
+        : performance.now();
+      raceManager.markGhostFinished(payload.id, ft);
+    }
     if (ghostCars[payload.id]) ghostCars[payload.id].root.visible = false;
   }
 
@@ -695,12 +788,36 @@
     }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
   }
 
-  let _lastLaunchedSeed = null;
-  function launchMulti(seed, startsAt) {
+  let _lastLaunchedSeed   = null;
+  let _lastLaunchedRaceId = null;
+  function launchMulti(seed, startsAt, raceCfg) {
+    // Doppel-Launch-Schutz: gleicher raceId ODER gleicher Seed (Fallback).
+    if (raceCfg && raceCfg.raceId && raceCfg.raceId === _lastLaunchedRaceId) return;
     if (_lastLaunchedSeed === seed && isRacing) return;
     const resultsVisible = !document.getElementById('screenResults')?.classList.contains('hidden');
     if (resultsVisible) return;
-    _lastLaunchedSeed = seed;
+    _lastLaunchedSeed   = seed;
+    _lastLaunchedRaceId = (raceCfg && raceCfg.raceId) || null;
+
+    // Track-Settings aus dem Race-State übernehmen, BEVOR die Map generiert wird.
+    // Damit ist garantiert: alle Clients nutzen denselben difficulty/length/type/obstacleCount.
+    if (raceCfg && window.TurboConfig?.track) {
+      if (typeof raceCfg.difficulty === 'number') {
+        selectedDifficulty = raceCfg.difficulty;
+        window.TurboConfig.track.difficulty = raceCfg.difficulty;
+      }
+      if (typeof raceCfg.trackLength === 'number') {
+        selectedLength = raceCfg.trackLength;
+        window.TurboConfig.track.trackLength = raceCfg.trackLength;
+      }
+      if (typeof raceCfg.trackType === 'string') {
+        window.TurboConfig.track.trackType = raceCfg.trackType;
+      }
+      if (Number.isFinite(raceCfg.obstacleCount)) {
+        window.TurboConfig.track.obstacleCount = raceCfg.obstacleCount;
+      }
+    }
+
     // Synchroner Start: Wenn startsAt aus der Lobby kommt, zeige Ladebildschirm
     // bis zu diesem Zeitpunkt, dann startet das Race + Countdown.
     const waitMs = startsAt ? Math.max(0, startsAt - Date.now()) : 0;
@@ -733,7 +850,10 @@
     if (!btn) return;
     btn.textContent = '✓ Bereit';
     btn.style.opacity = '1';
-    btn.style.display = '';
+    // Host hat keinen Bereit-Button – er steuert den Start direkt.
+    // Nur Mitspieler bekommen den Button zurück.
+    const iAmHost = gameMode === 'multi' && MultiplayerManager.isHost && MultiplayerManager.isHost();
+    btn.style.display = iAmHost ? 'none' : '';
   }
 
   // ── UI wiring ──
@@ -794,13 +914,25 @@
       btn.style.opacity = '0.5';
     };
     document.getElementById('btnStartRace').onclick = () => {
-      const state = MultiplayerManager.getLobbyState?.();
-      const seed = (state && typeof state.seed === 'number') ? state.seed : Date.now();
-      // MultiplayerManager.startRace schreibt seed + startsAt in DB und broadcastet.
-      // Der Host wartet anschließend ebenfalls bis startsAt (synchroner Start).
-      MultiplayerManager.startRace(seed);
-      const startsAt = Date.now() + 4500;
-      launchMulti(seed, startsAt);
+      // MultiplayerManager.startRace schreibt seed + startsAt + raceId + difficulty/length/type
+      // in die DB und broadcastet das "go"-Event. Der Host bekommt den Broadcast NICHT
+      // (config.broadcast.self=false), startet sich also selbst über das eigene Callback —
+      // wir rufen launchMulti hier mit den exakt gleichen Werten direkt auf.
+      // raceId wird auf Host-Seite frisch generiert; wir holen sie nach dem DB-Write
+      // aus dem aktualisierten lobbyState.
+      MultiplayerManager.startRace().then(() => {
+        const state = MultiplayerManager.getLobbyState?.() || {};
+        const seed     = state.seed;
+        const startsAt = state.startsAt || (Date.now() + 4500);
+        if (typeof seed !== 'number') return;
+        launchMulti(seed, startsAt, {
+          difficulty:    state.difficulty,
+          trackLength:   state.trackLength,
+          trackType:     state.trackType,
+          obstacleCount: state.obstacleCount,
+          raceId:        state.raceId,
+        });
+      }).catch(e => { showToast('Start fehlgeschlagen: ' + (e?.message || e)); });
     };
     // btnLeaveLobby removed from HTML - back button handles leave
 
@@ -814,8 +946,13 @@
         return;
       }
       // Multi: zurück in dieselbe Lobby. Lobby bleibt bestehen.
-      _lastLaunchedSeed = null;
+      // Lokale Race-Marker zurücksetzen, damit beim nächsten Start keine
+      // doppelte oder blockierte Initiierung passiert.
+      _lastLaunchedSeed   = null;
+      _lastLaunchedRaceId = null;
       if (MultiplayerManager.isHost()) {
+        // Host räumt den DB-Race-State auf (started=false, seed/raceId/startsAt=null).
+        // Das verteilt sich per postgres_changes an alle Clients → keine Zombie-Runde.
         MultiplayerManager.resetLobby();
       } else {
         MultiplayerManager.setReady(false);

@@ -172,9 +172,15 @@ export function buildTires(nodes, rng) {
   const bG = new T.TorusGeometry(0.93, 0.06, 4, 8);
   const used = [];
   const n = nodes.length;
+  // Anzahl Hindernisse: konfigurierbar über TurboConfig.track.obstacleCount.
+  // Default = 5 (gleiches Verhalten wie früher). Nur clampen, nicht extrapolieren.
+  const cfgCount = globalThis.TurboConfig?.track?.obstacleCount;
+  const targetCount = Number.isFinite(cfgCount)
+    ? Math.max(0, Math.min(40, cfgCount | 0))
+    : 5;
   let guard = 0;
 
-  while (obstacles.length < 5 && guard < 200) {
+  while (obstacles.length < targetCount && guard < Math.max(40, targetCount * 40)) {
     guard++;
     const idx = Math.floor(n * 0.1) + Math.floor(rng() * (n * 0.8));
     if (used.some(v => Math.abs(v - idx) < Math.floor(n * 0.04))) continue;

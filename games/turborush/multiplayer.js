@@ -198,9 +198,29 @@ window.MultiplayerManager = (function () {
       ch.on('broadcast', { event: 'pos' }, ({ payload }) => onPosBroadcast(payload));
 
       // ─ Broadcast: Race-Start ─
+      // Payload enthält alles, was Clients zur deterministischen Map-Generierung brauchen:
+      // seed, difficulty, trackLength, trackType – plus startsAt (synchrone Start-Zeit)
+      // und hostNow (für Uhren-Offset-Korrektur).
       ch.on('broadcast', { event: 'go' }, ({ payload }) => {
         if (payload && typeof payload.seed === 'number') {
-          _onStart(payload.seed, payload.startsAt || 0);
+          // Vor dem Start: ALLE per-Runde-Felder löschen, damit kein alter
+          // finished/Ghost-Buffer/letzte-Position in die neue Runde sickert.
+          resetForNewRound();
+          // Clock-Offset: positiver Wert = Host-Uhr ist vor unserer.
+          // Wir korrigieren startsAt entsprechend, damit alle Clients an
+          // derselben *realen* Zeit losfahren, auch bei NTP-Drift.
+          let adjustedStartsAt = payload.startsAt || 0;
+          if (typeof payload.hostNow === 'number' && adjustedStartsAt) {
+            const offset = payload.hostNow - now();
+            adjustedStartsAt = adjustedStartsAt - offset;
+          }
+          _onStart(payload.seed, adjustedStartsAt, {
+            difficulty:    payload.difficulty,
+            trackLength:   payload.trackLength,
+            trackType:     payload.trackType,
+            obstacleCount: payload.obstacleCount,
+            raceId:        payload.raceId,
+          });
         }
       });
 
@@ -487,6 +507,25 @@ window.MultiplayerManager = (function () {
     _onPlayers(_playerList());
   }
 
+  // ── Reset für neue Runde ────────────────────────────────────────────────
+  // Räumt ALLE pro-Runde-Felder aus players[] (Ghost-Buffer, Finished-State,
+  // letzte Position, Lap, WP-Index, progress). Identity-Felder (name, colorIdx,
+  // host, ready) bleiben erhalten. Wird vor jedem Race-Start gerufen, damit
+  // alte Snapshots/finished-States NICHT in die neue Runde durchrutschen.
+  function resetForNewRound() {
+    Object.values(players).forEach(p => {
+      // Position/Bewegung
+      p.x = null; p.z = null; p.yaw = 0;
+      p.speed = 0; p.lap = 1; p.wpIdx = 0; p.progress = 0;
+      // Finished-/Race-State
+      p.finished = false; p.finishTime = null;
+      // Ghost-Interpolations-Buffer (sonst werden alte Samples weiter abgespielt)
+      p._buf = [];
+      p._lastRenderT = 0;
+      p._lastOut = null;
+    });
+  }
+
   function _playerList() {
     return Object.entries(players).map(([id, p]) => ({
       id, name: p.name, colorIdx: p.colorIdx,
@@ -612,6 +651,14 @@ window.MultiplayerManager = (function () {
   // ── Public: Race starten (Host) ─────────────────────────────────────────
   // Setzt einen synchronen Startzeitpunkt (now + LEAD_MS). Alle Clients lesen
   // diesen Wert aus der DB / Broadcast und starten ihre Countdowns synchron.
+  //
+  // Race-State wird KOMPLETT in der DB persistiert:
+  //   - raceId      → frische ID pro Runde, verhindert "altes Race wieder aufnehmen"
+  //   - seed        → für Track-Geometrie + Obstacles (deterministisch)
+  //   - difficulty  → Streckenparameter (alle Clients identisch)
+  //   - trackLength → Streckenlänge (alle Clients identisch)
+  //   - trackType   → Track-Typ (alle Clients identisch)
+  //   - startsAt    → synchroner Start-Timestamp (Wall-Clock)
   const START_LEAD_MS = 4500;
   async function startRace(seedOverride) {
     if (!amHost) return;
@@ -619,15 +666,43 @@ window.MultiplayerManager = (function () {
       ? seedOverride
       : Math.floor(Math.random() * 0x7fffffff);
     const startsAt = now() + START_LEAD_MS;
+    const raceId   = genId();
+    // Aktuelle Host-Settings für Track-Generierung mitschreiben.
+    const cfg = (typeof globalThis !== 'undefined' && globalThis.TurboConfig?.track) || {};
+    const difficulty  = (lobbyState && typeof lobbyState.difficulty === 'number')
+      ? lobbyState.difficulty
+      : (typeof cfg.difficulty === 'number' ? cfg.difficulty : 1);
+    const trackLength = (lobbyState && typeof lobbyState.trackLength === 'number')
+      ? lobbyState.trackLength
+      : (typeof cfg.trackLength === 'number' ? cfg.trackLength : 1);
+    const trackType   = (lobbyState && typeof lobbyState.trackType === 'string')
+      ? lobbyState.trackType
+      : (typeof cfg.trackType === 'string' ? cfg.trackType : 'classic');
+    // Hindernis-Anzahl ebenfalls deterministisch über die Lobby teilen
+    // (wenn Host sie verstellt, sehen alle dieselbe Anzahl).
+    const obstacleCount = (lobbyState && Number.isFinite(lobbyState.obstacleCount))
+      ? lobbyState.obstacleCount
+      : (Number.isFinite(cfg.obstacleCount) ? cfg.obstacleCount : 5);
     await dbUpdateLobbyState(state => {
       state.seed = seed;
+      state.raceId = raceId;
+      state.difficulty   = difficulty;
+      state.trackLength  = trackLength;
+      state.trackType    = trackType;
+      state.obstacleCount = obstacleCount;
       state.started = true;
       state.startedAt = now();
       state.startsAt = startsAt;       // synchroner Start-Timestamp
       (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; });
       return state;
     });
-    _send('go', { seed, startsAt });
+    // Host: eigene per-Runde-Felder zurücksetzen (Broadcast-self=false → wir
+    // bekommen den go-Event nicht und müssten sonst manuell resetten).
+    resetForNewRound();
+    // hostNow = Host-Wall-Clock beim Senden. Empfänger nutzt das, um den
+    // eigenen Uhren-Offset zu berechnen und so synchron mit dem Host zu starten —
+    // auch wenn die Geräteuhren um ein paar Sekunden auseinanderlaufen.
+    _send('go', { seed, startsAt, raceId, difficulty, trackLength, trackType, obstacleCount, hostNow: now() });
   }
 
   // ── Public: Liste aller Player-IDs in der Lobby ─────────────────────────
@@ -661,16 +736,24 @@ window.MultiplayerManager = (function () {
     return true;
   }
 
-  // ── Public: Lobby resetten (Host, nach Race) ────────────────────────────
+  // ── Public: Lobby resetten (Host, nach Race oder beim Verlassen) ────────
+  // Räumt ALLE Race-spezifischen Felder aus dem DB-State, damit kein Client
+  // versehentlich in die alte Runde zurückgeworfen wird. raceId, seed,
+  // startsAt → null. So weiß jeder spätestens beim nächsten Lobby-Update:
+  // "Diese Runde ist offiziell vorbei."
   async function resetLobby() {
     if (!amHost) return;
     await dbUpdateLobbyState(state => {
-      state.started = false;
+      state.started   = false;
       state.startedAt = null;
+      state.startsAt  = null;
+      state.raceId    = null;
+      state.seed      = null;
       (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; p.ready = !!p.host; });
       return state;
     });
-    // Eigene Position aus race_positions löschen
+    // Alle Race-Positionen dieser Lobby löschen (nicht nur die eigenen),
+    // damit Reconnect-Snapshots aus dem alten Race keine neue Runde verseuchen.
     try {
       if (sb && code) await sb.from('race_positions').delete().eq('lobby_code', code);
     } catch (_) {}
@@ -767,6 +850,10 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Verlassen ───────────────────────────────────────────────────────────
+  // Wichtig: Wenn der Host während eines laufenden Races geht, muss er den
+  // Race-State (started/startsAt/seed/raceId) zurücksetzen, sonst hängen
+  // andere Clients an einer Lobby, deren `started=true` State ewig lebt.
+  // Wir kombinieren das mit dem Host-Wechsel in dbRemoveSelfFromPlayers.
   async function leave() {
     manuallyLeft = true;
     stopSync();
@@ -778,7 +865,27 @@ window.MultiplayerManager = (function () {
           .delete().eq('lobby_code', code).eq('player_id', myId);
       }
     } catch (_) {}
-    try { await dbRemoveSelfFromPlayers(); } catch (_) {}
+    try {
+      // Self entfernen UND ggf. Race-State aufräumen (Host war im Race).
+      await dbUpdateLobbyState(state => {
+        state.players = (state.players || []).filter(p => p.id !== myId);
+        // Host-Wechsel falls Host geht und noch jemand übrig
+        if (amHost && state.players.length > 0 && !state.players.some(p => p.host)) {
+          state.players[0].host = true;
+        }
+        // Wenn nach unserem Weggang keine Spieler mehr in einer "started"-Runde
+        // stehen, oder wir der Host eines laufenden Races sind: Race-Flags
+        // zurücksetzen, damit verbliebene Clients nicht in eine Zombie-Runde fallen.
+        if (amHost && state.started) {
+          state.started = false;
+          state.startedAt = null;
+          state.startsAt = null;
+          state.raceId = null;
+          state.seed = null;
+        }
+        return state;
+      });
+    } catch (_) {}
     try {
       // Falls Lobby leer → löschen (best effort)
       if (sb && code) {
@@ -828,7 +935,7 @@ window.MultiplayerManager = (function () {
     createLobby, joinLobby,
     setReady, setDifficulty, setLength, setIdentity,
     kickPlayer, getKickList,
-    startRace, resetLobby, startSync, stopSync,
+    startRace, resetLobby, resetForNewRound, startSync, stopSync,
     sendFinish, leave,
     getMyColorIdx: () => myColorIdx,
     getMyId: () => myId,

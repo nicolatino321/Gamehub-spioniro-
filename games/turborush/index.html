@@ -160,11 +160,21 @@
     /* Mobile/iPad mit Touch-Controls: HUD knapp über dem unteren Rand, zwischen den Daumen.
        Vorher (172 px) war es zu hoch und verdeckte das Auto. Jetzt: 12 px über safe-area. */
     body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%)}
-    /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift */
+    /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift.
+       Wichtig: nur die Block-BREITE wurde erhöht, NICHT die Schriftgröße.
+       So passen 3-stellige KMH (z.B. 999) und 100% Boost sauber rein. */
     .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:20px;padding:12px 22px;display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
-    .hud-big-pill#hudTurboPill{width:170px;min-width:170px;justify-content:center}
-    .hud-big-pill:not(#hudTurboPill){width:200px;min-width:200px;justify-content:center}
-    .hud-big-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent3);line-height:1;min-width:80px;max-width:110px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';overflow:hidden}
+    .hud-big-pill#hudTurboPill{width:220px;min-width:220px;justify-content:center}
+    .hud-big-pill:not(#hudTurboPill){width:250px;min-width:250px;justify-content:center}
+    .hud-big-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent3);line-height:1;min-width:104px;max-width:160px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';overflow:visible}
+    /* Schmale Geräte: leicht kompakter (aber Schrift bleibt gleich, nur Padding/Min-Width).
+       So bleibt das Layout auch auf iPhone SE / 4.7" Geräten sauber nebeneinander. */
+    @media(max-width:520px){
+      .hud-big-pill{padding:10px 14px;gap:8px;height:66px}
+      .hud-big-pill#hudTurboPill{width:170px;min-width:170px}
+      .hud-big-pill:not(#hudTurboPill){width:190px;min-width:190px}
+      .hud-big-val{min-width:90px;max-width:130px}
+    }
     .hud-big-label{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase;flex-shrink:0}
     .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
     /* Minimap: rechts oben unter dem Status; --mm-size ist in JS skalierbar (Settings).
@@ -178,7 +188,9 @@
     @keyframes countPop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
 
     /* ── TOUCH CONTROLS ── */
-    #controls{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(var(--sa-bottom) + 16px);display:none;z-index:11;pointer-events:auto;height:160px}
+    /* height: passt sich automatisch an die Button-Größe an (Slider 52..180 px).
+       Vorher fix 160 → Buttons über 100 px wurden unten abgeschnitten. */
+    #controls{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(var(--sa-bottom) + 16px);display:none;z-index:11;pointer-events:auto;height:auto;min-height:160px}
     #controls.active{display:flex;align-items:flex-end;gap:12px}
     .ctrl-side{display:flex;gap:10px;align-items:flex-end;flex:1}
     .ctrl-side.right{justify-content:flex-end}
@@ -226,7 +238,9 @@
       <span class="game-title">🏎️ Turbo Rush</span>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
+      <!-- Fullscreen-Button: per JS nur auf Touch-Geräten (Handy/Tablet) eingeblendet.
+           Auf Desktop existiert F11 → Button bleibt aus. -->
+      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten" style="display:none">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -460,8 +474,8 @@
         <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Größe der Touch-Buttons anpassen</p>
         <div style="display:flex;align-items:center;gap:12px">
           <span style="font-size:12px;color:var(--muted);width:60px">Größe</span>
-          <input type="range" id="trCtrlSize" min="52" max="100" step="4" style="flex:1;accent-color:var(--accent)">
-          <span id="trCtrlSizeVal" style="font-size:12px;color:var(--ink);min-width:32px;text-align:right">72px</span>
+          <input type="range" id="trCtrlSize" min="52" max="180" step="4" style="flex:1;accent-color:var(--accent)">
+          <span id="trCtrlSizeVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">72px</span>
         </div>
       </div>
       <div id="trMinimapSection" style="margin-top:14px">
@@ -538,26 +552,48 @@
 <script src="multiplayer.js"></script>
 <script src="game.js"></script>
 <script>
-// ── Device Detection (Mobile vs Desktop) ──
+// ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){
+  function hasTouch(){
+    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  }
+  function isIPadDevice(){
+    const ua = navigator.userAgent || '';
+    // Klassisches iPad
+    if (/iPad/i.test(ua)) return true;
+    // iPadOS 13+: meldet sich als MacIntel mit Touch → muss separat erkannt werden.
+    if (/Macintosh/i.test(ua) && hasTouch() && navigator.maxTouchPoints > 1) return true;
+    return false;
+  }
   function isMobileDevice(){
-    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    // Touch-Support + (mobile UA ODER schmaler/quadratischer Viewport).
+    // Reine Touch-Erkennung greift auch bei Touch-Notebooks → daher die Kombi.
+    const ua = navigator.userAgent || '';
+    const mobileUA = /Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua);
+    const tabletByGeom = hasTouch() && Math.min(window.innerWidth, window.innerHeight) <= 1366;
+    return mobileUA || tabletByGeom || isIPadDevice();
   }
   function applyDevice(){
     const mobile = isMobileDevice();
+    const ipad   = isIPadDevice();
     document.body.classList.toggle('desktop', !mobile);
     document.body.classList.toggle('mobile', mobile);
+    document.body.classList.toggle('ipad', ipad);
     // Touch controls: only show when mobile AND racing (game.js handles .active)
     // Desktop: force-hide them regardless
     const ctrl = document.getElementById('controls');
     if(ctrl && !mobile) ctrl.style.display = 'none';
     else if(ctrl && mobile) ctrl.style.removeProperty('display');
+    // Fullscreen-Button: NUR auf Handy, NICHT auf iPad (geht beim App-Wechsel kaputt)
+    // und NICHT auf Desktop (F11). Praktisch: nur Phones.
+    const fs = document.getElementById('btnFullscreen');
+    if(fs) fs.style.display = (mobile && !ipad) ? '' : 'none';
   }
   applyDevice();
   window.addEventListener('resize', applyDevice);
   // Expose for game.js
   window.TR_isMobile = isMobileDevice;
+  window.TR_isIPad   = isIPadDevice;
 })();
 
 // ── Theme System (1:1 Spioniro) ──
@@ -593,12 +629,13 @@ document.getElementById('overlaySettings').addEventListener('click',e=>{if(e.tar
 const TR_DEFAULT_KEYS={left:'ArrowLeft',right:'ArrowRight',accel:'ArrowUp',brake:'ArrowDown'};
 const TR_KEY_LABELS={left:'Links',right:'Rechts',accel:'Gas',brake:'Bremse'};
 let _trKeys=Object.assign({},TR_DEFAULT_KEYS);
-let _trCtrlSize=72;
+// iPad-Default deutlich größer als Phone (mehr Platz, größere Finger-Erreichbarkeit).
+let _trCtrlSize=(window.TR_isIPad && window.TR_isIPad()) ? 110 : 72;
 let _trListeningFor=null;
 
 function trLoadKeys(){try{const s=localStorage.getItem('trKeys');if(s)_trKeys=Object.assign({},TR_DEFAULT_KEYS,JSON.parse(s))}catch(e){}}
 function trSaveKeys(){try{localStorage.setItem('trKeys',JSON.stringify(_trKeys))}catch(e){}}
-function trLoadCtrlSize(){try{const v=parseInt(localStorage.getItem('trCtrlSize'));if(v>=52&&v<=100)_trCtrlSize=v}catch(e){}}
+function trLoadCtrlSize(){try{const v=parseInt(localStorage.getItem('trCtrlSize'));if(v>=52&&v<=180)_trCtrlSize=v}catch(e){}}
 function trSaveCtrlSize(){try{localStorage.setItem('trCtrlSize',String(_trCtrlSize))}catch(e){}}
 
 let _trMmSize=96;
