@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Spioniro" />
+  <meta name="application-name" content="Spioniro" />
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Spielehub – Deine Spieleplattform</title>
+  <meta name="description" content="Spielehub: Wähle dein Spiel! Spioniro und mehr – kostenlose Party-Spiele für Gruppen." />
+  <link rel="canonical" href="https://spioniro.de/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://spioniro.de/" />
+  <meta property="og:title" content="Spielehub – Deine Spieleplattform" />
+  <meta property="og:description" content="Spioniro und mehr – kostenlose Party-Spiele für Gruppen." />
+  <meta property="og:image" content="https://spioniro.de/logo-512.png?v=8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=8">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=8">
+  <link rel="shortcut icon" href="/favicon-32.png?v=8">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=8">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
+  <link rel="apple-touch-icon-precomposed" href="/apple-touch-icon.png?v=8">
+  <link rel="mask-icon" href="/favicon.svg?v=8" color="#7c5cfc">
+  <link rel="manifest" href="/manifest.webmanifest?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;
+      --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
+      --ink:#ededf5;--muted:#7878a0;
+      --accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
+      --grid-color:rgba(124,92,252,.04);
+      --sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);
+      --sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);
+    }
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a;--grid-color:rgba(109,63,245,.05)}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0;--grid-color:rgba(196,126,255,.06)}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0;--grid-color:rgba(196,126,255,.05)}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4;--grid-color:rgba(61,192,136,.06)}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4;--grid-color:rgba(61,192,136,.05)}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d;--grid-color:rgba(255,138,101,.07)}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d;--grid-color:rgba(255,138,101,.05)}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--grid-color:rgba(74,144,226,.06)}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--grid-color:rgba(74,144,226,.05)}
+
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    html{background:var(--bg);transition:background .3s}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow-x:hidden;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased;-webkit-overflow-scrolling:touch}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+    .page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:calc(var(--sa-top) + 72px) calc(var(--sa-right) + 20px) calc(var(--sa-bottom) + 40px) calc(var(--sa-left) + 20px);min-height:100dvh;display:flex;flex-direction:column}
+
+    .hub-settings-btn{position:fixed;top:calc(var(--sa-top) + 14px);right:calc(var(--sa-right) + 14px);z-index:50;width:44px;height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s cubic-bezier(.2,.8,.2,1)}
+    .hub-settings-btn:hover,.hub-settings-btn:active{color:var(--ink);border-color:var(--border2);transform:rotate(30deg) scale(1.05)}
+
+    .hub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:200;padding:calc(var(--sa-top) + 20px) 20px calc(var(--sa-bottom) + 20px);opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1)}
+    .hub-overlay.show{display:flex}
+    .hub-overlay.visible{opacity:1}
+    .hub-overlay-box{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border2);border-radius:24px;padding:24px;max-height:calc(100dvh - var(--sa-top) - var(--sa-bottom) - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(20px) scale(.96);transition:transform .3s cubic-bezier(.32,.72,0,1),opacity .25s;opacity:0}
+    .hub-overlay.visible .hub-overlay-box{transform:translateY(0) scale(1);opacity:1}
+    .hub-overlay-box h3{font-family:'Syne',sans-serif;font-size:18px;margin-bottom:16px}
+
+    .mode-toggle{display:flex;width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;gap:4px;margin-bottom:16px}
+    .mode-toggle button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;min-height:40px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit}
+    .mode-toggle button.on{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(124,92,252,.25)}
+    .theme-chip{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;min-height:40px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--ink);font-family:inherit}
+    .theme-chip.active{border-color:var(--accent)}
+    .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+    .hub-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;min-height:48px;border-radius:999px;border:none;font-family:'DM Sans',sans-serif;font-weight:600;font-size:15px;cursor:pointer;transition:opacity .15s,transform .1s;background:var(--accent);color:#fff;margin-top:16px;touch-action:manipulation}
+    .hub-btn:active{transform:scale(.97)}
+
+    .hero{text-align:center;padding:20px 0 32px}
+    .hero-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:11px;color:var(--muted);margin-bottom:14px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+    .hero-badge span{width:6px;height:6px;background:#5cf490;border-radius:50%;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+    .hero h1{font-family:'Syne',sans-serif;font-size:clamp(38px,8vw,72px);font-weight:800;line-height:.95;letter-spacing:-.03em;background:linear-gradient(135deg,var(--ink) 30%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:16px}
+    .hero p{font-size:16px;color:var(--muted);max-width:380px;margin:0 auto;line-height:1.6}
+
+    .games-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:8px}
+
+    .game-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .25s;text-decoration:none;color:inherit;display:flex;flex-direction:column;opacity:0;animation:cardIn .45s cubic-bezier(.2,.8,.2,1) forwards}
+    .game-card:nth-child(1){animation-delay:.06s}
+    .game-card:nth-child(2){animation-delay:.13s}
+    .game-card:nth-child(3){animation-delay:.2s}
+    @keyframes cardIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+    .game-card:hover{transform:translateY(-5px);border-color:rgba(124,92,252,.5);box-shadow:0 24px 64px rgba(124,92,252,.18)}
+    .game-card.coming-soon{cursor:default}
+    .game-card.coming-soon:hover{transform:none;border-color:var(--border);box-shadow:none}
+
+    .card-header{height:160px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}
+    .card-header-spioniro{background:linear-gradient(135deg,#1a0d3a 0%,#2d1b6b 50%,#1a0d3a 100%)}
+    .card-header-soon{background:linear-gradient(135deg,#1a1a2a 0%,#232333 100%)}
+    .card-header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(124,92,252,.3) 0%,transparent 70%)}
+    .card-header .emoji{position:relative;z-index:1;filter:drop-shadow(0 4px 20px rgba(124,92,252,.6));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+    .game-card:not(.coming-soon):hover .card-header .emoji{transform:scale(1.12) translateY(-5px)}
+
+    .card-body{padding:20px;flex:1;display:flex;flex-direction:column;gap:8px}
+    .card-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
+    .card-desc{font-size:13px;color:var(--muted);line-height:1.5;flex:1}
+    .card-meta{display:flex;align-items:center;gap:8px;margin-top:4px}
+    .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
+    .badge-live{background:rgba(92,244,92,.12);color:#5cf490;border:1px solid rgba(92,244,92,.2)}
+    .badge-soon{background:rgba(240,240,248,.06);color:var(--muted);border:1px solid var(--border)}
+    .badge-players{background:rgba(124,92,252,.12);color:#a88bfd;border:1px solid rgba(124,92,252,.2)}
+    .card-arrow{width:36px;height:36px;border-radius:10px;background:rgba(124,92,252,.15);border:1px solid rgba(124,92,252,.25);display:inline-flex;align-items:center;justify-content:center;color:#a88bfd;font-size:16px;margin-left:auto;transition:all .2s cubic-bezier(.2,.8,.2,1)}
+    .game-card:not(.coming-soon):hover .card-arrow{background:rgba(124,92,252,.3);transform:translateX(3px)}
+
+    .hub-footer{margin-top:60px;text-align:center;font-size:12px;color:var(--muted)}
+    .hub-footer a{color:var(--accent);text-decoration:none}
+    .theme-section-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;font-weight:600}
+
+    @media(max-width:400px){.hero{padding:20px 0 24px}.games-grid{grid-template-columns:1fr}}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+  </style>
+</head>
+<body>
+  <button class="hub-settings-btn" id="hubSettingsBtn" aria-label="Design">🎨</button>
+
+  <div class="hub-overlay" id="hubOverlay" aria-hidden="true">
+    <div class="hub-overlay-box" role="dialog" aria-label="Design">
+      <h3>Design</h3>
+      <div class="theme-section-label">Modus</div>
+      <div class="mode-toggle" id="modeToggle">
+        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+      </div>
+      <div class="theme-section-label">Farbe</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+        <button class="theme-chip" type="button" data-family="neutral"><span class="theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+        <button class="theme-chip" type="button" data-family="pastel"><span class="theme-dot" style="background:#c47eff"></span>Pastell</button>
+        <button class="theme-chip" type="button" data-family="mint"><span class="theme-dot" style="background:#3dc088"></span>Mint</button>
+        <button class="theme-chip" type="button" data-family="peach"><span class="theme-dot" style="background:#ff8a65"></span>Peach</button>
+        <button class="theme-chip" type="button" data-family="sky"><span class="theme-dot" style="background:#4a90e2"></span>Sky</button>
+      </div>
+      <button class="hub-btn" id="hubCloseSettings" type="button">Fertig</button>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="hero">
+      <div class="hero-badge"><span></span> Game Hub</div>
+      <h1>Spieleabend<br>beginnt hier</h1>
+      <p>Wähle ein Spiel – starte sofort, offline oder online mit Freunden.</p>
+    </div>
+    <div class="games-grid">
+      <a class="game-card" href="./games/spioniro/" role="button" aria-label="Spioniro spielen">
+        <div class="card-header card-header-spioniro"><span class="emoji">🕵️</span></div>
+        <div class="card-body">
+          <div class="card-title">Spioniro</div>
+          <div class="card-desc">Einer ist der Spion – alle anderen kennen das geheime Wort. Findet den Spion, bevor er euch entlarvt!</div>
+          <div class="card-meta">
+            <span class="badge badge-live">Live</span>
+            <span class="badge badge-players">3–10 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
+      <a class="game-card" href="./games/uno/" role="button" aria-label="Color Clash spielen">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#2f1438 0%,#6b1f68 42%,#24376f 100%)"><span class="emoji">🃏</span></div>
+        <div class="card-body">
+          <div class="card-title">Color Clash</div>
+          <div class="card-desc">UNO-ähnliches Kartenspiel mit moderner Tischansicht, Gegner-Kartenanzahl, Local Play und Online-Lobby.</div>
+          <div class="card-meta">
+            <span class="badge badge-live">Neu</span>
+            <span class="badge badge-players">2–4 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
+      <a class="game-card" href="./games/turborush/" role="button" aria-label="Turbo Rush spielen">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#0e1a2e 0%,#1a3a5c 42%,#0d2140 100%)"><span class="emoji">🏎️</span></div>
+        <div class="card-body">
+          <div class="card-title">Turbo Rush</div>
+          <div class="card-desc">3D Arcade-Rennen mit kurvigen Strecken, progressivem Speed-System und Online-Multiplayer für bis zu 4 Spieler.</div>
+          <div class="card-meta">
+            <span class="badge badge-live">Neu</span>
+            <span class="badge badge-players">1–4 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
+    </div>
+    <footer class="hub-footer">
+      <p>Spioniro.de · <a href="mailto:support@spioniro.de">support@spioniro.de</a></p>
+    </footer>
+  </div>
+
+  <script>
+  (function(){
+    const FAMILIES=['neutral','pastel','mint','peach','sky'];
+    const MATRIX={'neutral:dark':{key:'dark',bg:'#0a0a0f'},'neutral:light':{key:'light',bg:'#f4f4f8'},'pastel:light':{key:'pastel',bg:'#fdf4fb'},'pastel:dark':{key:'pastel-dark',bg:'#1a1326'},'mint:light':{key:'mint',bg:'#effaf4'},'mint:dark':{key:'mint-dark',bg:'#0f2018'},'peach:light':{key:'peach',bg:'#fff5f0'},'peach:dark':{key:'peach-dark',bg:'#1e1410'},'sky:light':{key:'sky',bg:'#eff6fd'},'sky:dark':{key:'sky-dark',bg:'#0d1722'}};
+    let _mode='dark',_family='neutral';
+    function loadPrefs(){let mode='dark',family='neutral';try{mode=localStorage.getItem('spyMode')||'dark';family=localStorage.getItem('spyFamily')||'neutral';const leg=localStorage.getItem('spyTheme');if(leg&&!localStorage.getItem('spyMode')){if(leg==='dark'){mode='dark';family='neutral'}else if(leg==='light'){mode='light';family='neutral'}else if(FAMILIES.includes(leg)){mode='light';family=leg}}}catch(_){}if(!['light','dark'].includes(mode))mode='dark';if(!FAMILIES.includes(family))family='neutral';return{mode,family}}
+    function applyTheme(mode,family){const e=MATRIX[family+':'+mode]||MATRIX['neutral:dark'];document.documentElement.setAttribute('data-theme',e.key);try{localStorage.setItem('spyMode',mode);localStorage.setItem('spyFamily',family);localStorage.setItem('spyTheme',e.key)}catch(_){}const m=document.getElementById('metaThemeColor');if(m)m.setAttribute('content',e.bg);const sb=document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');if(sb)sb.setAttribute('content',mode==='dark'?'black-translucent':'default');document.querySelectorAll('#modeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));_mode=mode;_family=family}
+    const p=loadPrefs();_mode=p.mode;_family=p.family;applyTheme(p.mode,p.family);
+    document.querySelectorAll('#modeToggle button').forEach(b=>{b.onclick=()=>applyTheme(b.dataset.mode,_family)});
+    document.querySelectorAll('[data-family]').forEach(b=>{b.onclick=()=>applyTheme(_mode,b.dataset.family)});
+    const ov=document.getElementById('hubOverlay');
+    function openOv(){ov.classList.add('show');ov.setAttribute('aria-hidden','false');requestAnimationFrame(()=>requestAnimationFrame(()=>ov.classList.add('visible')))}
+    function closeOv(){ov.classList.remove('visible');setTimeout(()=>{if(!ov.classList.contains('visible'))ov.classList.remove('show')},280);ov.setAttribute('aria-hidden','true')}
+    document.getElementById('hubSettingsBtn').onclick=openOv;
+    document.getElementById('hubCloseSettings').onclick=closeOv;
+    ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+    if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+  })();
+  </script>
+</body>
+</html>

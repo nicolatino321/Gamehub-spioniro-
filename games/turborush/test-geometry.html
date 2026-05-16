@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Turbo Rush – Geometrie-Test</title>
+  <style>
+    body { font-family: ui-monospace, Menlo, Consolas, monospace; background:#0a0a0f; color:#ededf5; padding:20px; }
+    h1 { font-size:18px; }
+    pre { background:#13131f; border:1px solid #2a2a3a; border-radius:8px; padding:12px; white-space:pre-wrap; word-break:break-word; max-height:70vh; overflow:auto; }
+    .ok  { color:#5cf490; }
+    .bad { color:#fc5c7d; }
+  </style>
+</head>
+<body>
+  <h1>Turbo Rush – Geometrie-Determinismus-Test</h1>
+  <p>Baut zweimal denselben Track mit demselben Seed und vergleicht NodeGraph + Wall-Segmente + Startposition.</p>
+  <p id="status">Lade Three.js…</p>
+  <pre id="out"></pre>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script type="module">
+    import('./src/geometry-test.js').then(() => {
+      const out = window.__turboGeometryTest;
+      const pre = document.getElementById('out');
+      const st  = document.getElementById('status');
+      pre.textContent = JSON.stringify(out, null, 2);
+      st.innerHTML = out?.pass
+        ? '<span class="ok">✅ Alle Geometrie-Tests bestanden.</span>'
+        : '<span class="bad">❌ Mindestens ein Geometrie-Test ist fehlgeschlagen.</span>';
+    }).catch(err => {
+      document.getElementById('status').innerHTML = '<span class="bad">❌ Modul-Fehler: ' + err.message + '</span>';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

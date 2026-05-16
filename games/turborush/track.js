@@ -1,0 +1,29 @@
+/**
+ * track.js v15 – Bridge zur neuen NodeGraph-Pipeline.
+ *
+ * Diese Datei ist jetzt ein ES-Modul (Eintragspunkt) und importiert
+ * ausschließlich aus src/. Sie veröffentlicht weiterhin `window.TrackGen`
+ * mit der unveränderten Signatur
+ *     TrackGen.generate(scene, seed, difficulty) → { group, segments, ... }
+ * damit car.js, race.js und game.js OHNE Anpassung weiterlaufen.
+ *
+ * Streckenlänge und Track-Typ werden aus `window.TurboConfig.track`
+ * gelesen (trackLength: 0..3, trackType: string). Damit kann die bestehende
+ * Lobby-UI das neue System steuern.
+ *
+ * Determinismus & Tests: siehe games/turborush/test.html und
+ * games/turborush/test-geometry.html.
+ */
+
+import { legacyGenerate } from './src/track/legacyAdapter.js';
+import { generateTrack, buildTopology } from './src/track/index.js';
+
+window.TrackGen = {
+  // Legacy-API (von game.js verwendet)
+  generate: legacyGenerate,
+
+  // Neue API – optional von späteren Refactors nutzbar
+  generateTrack,
+  buildTopology,
+  version: 15,
+};

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Turbo Rush – Seed-Test</title>
+  <style>
+    body { font-family: ui-monospace, Menlo, Consolas, monospace; background:#0a0a0f; color:#ededf5; padding:20px; }
+    h1 { font-size:18px; }
+    pre { background:#13131f; border:1px solid #2a2a3a; border-radius:8px; padding:12px; white-space:pre-wrap; word-break:break-word; }
+    .ok  { color:#5cf490; }
+    .bad { color:#fc5c7d; }
+  </style>
+</head>
+<body>
+  <h1>Turbo Rush – Determinismus-Selbsttest</h1>
+  <p>Lädt nur <code>src/</code>-Module. Three.js wird NICHT geladen.</p>
+  <p id="status">Lade…</p>
+  <pre id="out"></pre>
+
+  <script type="module">
+    import('./src/seed-test.js').then(() => {
+      const out = window.__turboSeedTest;
+      const pre = document.getElementById('out');
+      const st  = document.getElementById('status');
+      pre.textContent = JSON.stringify(out, null, 2);
+      const pass = out
+        && out.deterministic?.equal
+        && out.differentSeedDiffers
+        && out.namespacedIsolated?.equal
+        && (out.repairStats?.fellBack ?? 0) < 5;
+      st.innerHTML = pass
+        ? '<span class="ok">✅ Alle Tests bestanden – Strecken-Topologie ist deterministisch.</span>'
+        : '<span class="bad">❌ Mindestens ein Test ist fehlgeschlagen. Details unten.</span>';
+    }).catch(err => {
+      document.getElementById('status').innerHTML = '<span class="bad">❌ Modul-Fehler: ' + err.message + '</span>';
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

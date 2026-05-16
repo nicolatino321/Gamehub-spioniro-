@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Turbo Rush" />
+  <title>Turbo Rush – 3D Rennen</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="manifest" href="/manifest.webmanifest?v=8">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* ═══ THEME – 1:1 Spioniro ═══ */
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent-glow:rgba(124,92,252,.3);--accent2:#fc5c8a;--accent3:#5cfcbc;--red:#f05050;--green:#40c878;--orange:#fc9d3c;--radius:16px;--radius-lg:22px;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);--tap:44px}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent-glow:rgba(109,63,245,.2);--accent2:#e0386a;--accent3:#18a87a;--red:#d93535;--green:#1a9e5e}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent-glow:rgba(196,126,255,.2);--accent2:#ff87c0;--accent3:#72e8c0;--red:#e05070;--green:#40b880}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent-glow:rgba(196,126,255,.28);--accent2:#ff87c0;--accent3:#72e8c0;--red:#e05070;--green:#40b880}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent-glow:rgba(61,192,136,.25);--accent2:#f59e5b;--accent3:#5cc0d4;--red:#d93535;--green:#1a9e5e}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent-glow:rgba(61,192,136,.3);--accent2:#f59e5b;--accent3:#5cc0d4;--red:#e05050;--green:#40c878}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent-glow:rgba(255,138,101,.25);--accent2:#f06292;--accent3:#ffb74d;--red:#d93535;--green:#1a9e5e}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent-glow:rgba(255,138,101,.3);--accent2:#f06292;--accent3:#ffb74d;--red:#e05050;--green:#40c878}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent-glow:rgba(74,144,226,.25);--accent2:#a878e0;--accent3:#6cc8b5;--red:#d93535;--green:#1a9e5e}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent-glow:rgba(74,144,226,.3);--accent2:#a878e0;--accent3:#6cc8b5;--red:#e05050;--green:#40c878}
+
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{background:var(--bg);transition:background .25s;height:100%}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;transition:background .25s,color .25s;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+    body.racing{overflow:hidden;touch-action:none}
+    #app{min-height:100dvh;display:flex;flex-direction:column;padding-left:var(--sa-left);padding-right:var(--sa-right)}
+    body.overlay-open{overflow:hidden;position:fixed;inset:0;width:100%}
+
+    /* ── TOPBAR – 1:1 Spioniro ── */
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);position:sticky;top:0;z-index:50;transition:background .25s,border-color .25s}
+    .topbar.hidden{display:none}
+    .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;flex-shrink:0;cursor:pointer;font-family:inherit}
+    .back-btn:hover,.back-btn:active{color:var(--ink);border-color:var(--border2)}
+    .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar-actions{display:flex;gap:8px;flex-shrink:0}
+    .icon-btn{width:var(--tap);height:var(--tap);border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all .15s}
+    .icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--ink)}
+
+    /* ── SCREENS ── */
+    .screen{flex:1;padding:16px 16px calc(var(--sa-bottom) + 24px);animation:screenFade .28s cubic-bezier(.2,.8,.2,1)}
+    .screen.hidden{display:none!important}
+    @keyframes screenFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .inner{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:8px 0}
+
+    /* ── CARDS – 1:1 Spioniro ── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;transition:background .25s,border-color .25s}
+    .card-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px}
+    h2{font-family:'Syne',sans-serif;font-weight:700;font-size:22px;letter-spacing:-.02em;margin-bottom:4px}
+
+    /* ── BUTTONS – 1:1 Spioniro ── */
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;min-height:48px;border-radius:999px;border:none;font-family:'DM Sans',sans-serif;font-weight:600;font-size:15px;cursor:pointer;transition:opacity .15s,transform .1s,background .2s;white-space:nowrap;touch-action:manipulation}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:var(--accent);color:#fff;box-shadow:0 8px 24px var(--accent-glow)}
+    .btn-primary:hover{opacity:.9}
+    .btn-primary:disabled{opacity:.38;cursor:not-allowed;transform:none}
+    .btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border)}
+    .btn-danger{background:rgba(240,80,80,.1);color:var(--red);border:1px solid rgba(240,80,80,.16)}
+    .btn-sm{padding:10px 14px;font-size:13px;width:auto;border-radius:12px;min-height:40px}
+
+    /* ── INPUT – 1:1 Spioniro ── */
+    .input{width:100%;padding:14px 16px;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:16px;outline:none;transition:border-color .15s,background .25s}
+    .input:focus{border-color:var(--accent)}
+    .input::placeholder{color:var(--muted)}
+
+    /* ── CHIPS ── */
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{display:inline-flex;align-items:center;gap:5px;padding:10px 14px;min-height:40px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s;user-select:none;touch-action:manipulation}
+    .chip.active{border-color:var(--accent);background:rgba(124,92,252,.1);color:var(--ink)}
+
+    /* ── CODE BADGE – 1:1 Spioniro ── */
+    .code-badge{display:inline-flex;align-items:center;justify-content:center;padding:14px 22px;border-radius:14px;border:1px dashed rgba(124,92,252,.4);background:rgba(124,92,252,.07);font-family:'Syne',monospace;font-size:24px;font-weight:800;letter-spacing:5px;color:var(--accent);transition:background .15s;font-variant-numeric:tabular-nums;min-height:var(--tap);cursor:pointer;width:100%;text-align:center}
+    .code-badge:hover,.code-badge:active{background:rgba(124,92,252,.13)}
+
+    /* ── PLAYER LIST – 1:1 Spioniro ── */
+    .player-list{display:flex;flex-direction:column;gap:8px}
+    .online-player-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--surface2);border:1px solid var(--border);transition:background .2s}
+    .avatar{width:44px;height:44px;border-radius:50%;background:var(--surface);border:2px solid var(--border2);display:grid;place-items:center;font-size:22px;flex-shrink:0}
+    .you-chip{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(124,92,252,.1);border:1px solid rgba(124,92,252,.22);color:var(--accent);font-weight:700;white-space:nowrap}
+    .host-chip{font-size:10px;padding:3px 8px;border-radius:999px;background:rgba(252,92,138,.08);border:1px solid rgba(252,92,138,.2);color:var(--accent2);font-weight:700;white-space:nowrap}
+
+    /* ── OVERLAY / SHEET – 1:1 Spioniro ── */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;z-index:200;padding:0;opacity:0;transition:opacity .2s ease;pointer-events:none}
+    .overlay:not(.hidden){opacity:1;pointer-events:auto}
+    .overlay.hidden{display:none!important}
+    .sheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--border2);border-radius:24px 24px 0 0;padding:20px 20px calc(20px + var(--sa-bottom));max-height:calc(100dvh - var(--sa-top) - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transition:transform .3s cubic-bezier(.32,.72,0,1),background .25s;will-change:transform;transform:translateY(30px)}
+    .overlay:not(.hidden) .sheet{transform:translateY(0)}
+    .sheet-handle{width:40px;height:4px;background:var(--border2);border-radius:999px;margin:0 auto 16px;cursor:grab}
+    .sheet-title{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:16px}
+
+    /* ── SETTINGS TABS ── */
+    .tabs{display:flex;gap:4px;padding:4px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;margin-bottom:16px}
+    .tab-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;min-height:40px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+    .tab-btn.active{background:var(--accent);color:#fff;box-shadow:0 2px 10px var(--accent-glow)}
+    .tab-panel{display:none;animation:screenFade .25s ease}
+    .tab-panel.active{display:block}
+    .section-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;font-weight:600}
+    .mode-toggle{display:flex;width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;gap:4px;margin-bottom:10px}
+    .mode-toggle button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;min-height:40px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit}
+    .mode-toggle button.on{background:var(--accent);color:#fff;box-shadow:0 2px 10px var(--accent-glow)}
+    .theme-chip{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;min-height:40px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--ink);font-family:inherit}
+    .theme-chip.active{border-color:var(--accent)}
+    .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+
+    /* ── EMOJI PICKER ── */
+    .emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+    .emoji-btn{aspect-ratio:1;min-height:44px;border-radius:12px;border:2px solid transparent;background:var(--surface2);font-size:22px;cursor:pointer;display:grid;place-items:center;transition:all .15s;touch-action:manipulation}
+    .emoji-btn:hover,.emoji-btn:active{border-color:var(--border2);transform:scale(1.05)}
+
+    /* ── NOTICE ── */
+    #notice{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:500;padding:calc(var(--sa-top) + 20px) 20px calc(var(--sa-bottom) + 20px)}
+    .notice-box{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:20px}
+    .notice-box h3{font-family:'Syne',sans-serif;font-size:17px;margin-bottom:8px}
+    .notice-box p{font-size:14px;color:var(--muted);margin-bottom:16px;line-height:1.5}
+
+    /* ── TOAST ── */
+    .toast{position:fixed;bottom:calc(var(--sa-bottom) + 24px);left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .2s ease;z-index:9999;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    /* ── HOME BRAND ── */
+    .brand{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(38px,11vw,70px);line-height:1;letter-spacing:-.03em;text-align:center;background:linear-gradient(135deg,#fff 20%,var(--accent3) 60%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+    .brand-sub{font-size:14px;color:var(--muted);text-align:center;margin-bottom:0}
+    .beta-badge{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(252,157,60,.3);background:rgba(252,157,60,.1);color:var(--orange);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+
+    /* ── COLOR PICKER ── */
+    .color-picker{display:flex;gap:10px;flex-wrap:wrap}
+    .color-swatch{--swatch:#fff;width:42px;height:42px;border-radius:50%;border:3px solid transparent;background:var(--swatch);cursor:pointer;transition:transform .12s,border-color .12s;box-shadow:0 0 0 1px rgba(255,255,255,.15) inset}
+    .color-swatch.active{transform:scale(1.08);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.1),0 0 0 1px rgba(0,0,0,.3) inset}
+
+    /* ── RACE CANVAS + HUD ── */
+    #gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0;display:none}
+    #gameCanvas.active{display:block}
+    #hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
+    #hud.active{display:block}
+    /* Oben links: Runde + Pos */
+    .hud-top{position:absolute;top:calc(var(--sa-top) + 12px);left:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+    /* HUD-Pills: opak (kein Backdrop-Blur mehr) + feste Größen.
+       Hintergrund komplett blickdicht, damit das Auto nicht durchscheint. */
+    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;height:36px;width:auto;min-width:78px;box-sizing:border-box}
+    .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3)}
+    .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange)}
+    /* Unten Mitte: Speed + Boost – über den Controls. Feste Größen,
+       opaker Hintergrund, kein Backdrop-Blur (sah halbtransparent aus). */
+    #hudBottomCenter{position:absolute;bottom:calc(var(--sa-bottom) + 172px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12}
+    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:8px;height:54px;box-sizing:border-box;white-space:nowrap}
+    .hud-big-pill#hudTurboPill{min-width:112px;justify-content:center}
+    .hud-big-pill:not(#hudTurboPill){min-width:130px;justify-content:center}
+    .hud-big-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent3);line-height:1;min-width:34px;text-align:right;display:inline-block}
+    .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+    #minimap{position:absolute;bottom:calc(var(--sa-bottom) + 172px);right:16px;width:76px;height:76px;background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+    #minimapCanvas{width:76px;height:76px}
+    #raceStatus{position:absolute;top:calc(var(--sa-top) + 12px);right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
+    .status-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+    #countdown{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
+    #countdown-num{font-family:'Syne',sans-serif;font-size:120px;font-weight:800;color:#fff;text-shadow:0 0 60px var(--accent),0 0 120px var(--accent);animation:countPop .6s ease-out}
+    @keyframes countPop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+    /* ── TOUCH CONTROLS ── */
+    #controls{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(var(--sa-bottom) + 16px);display:none;z-index:11;pointer-events:auto;height:160px}
+    #controls.active{display:flex;align-items:flex-end;gap:12px}
+    .ctrl-side{display:flex;gap:10px;align-items:flex-end;flex:1}
+    .ctrl-side.right{justify-content:flex-end}
+    .ctrl-btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--border2);background:rgba(19,19,31,.75);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;transition:background .1s,transform .1s;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.4)}
+    .ctrl-btn.pressed{background:rgba(124,92,252,.35);transform:scale(.93);border-color:var(--accent)}
+    .ctrl-btn-accel{width:80px;height:80px;background:rgba(64,200,120,.15);border-color:rgba(64,200,120,.4)}
+    .ctrl-btn-accel.pressed{background:rgba(64,200,120,.4);border-color:var(--green)}
+    .ctrl-btn-brake{background:rgba(252,92,138,.1);border-color:rgba(252,92,138,.3)}
+    .ctrl-btn-brake.pressed{background:rgba(252,92,138,.35);border-color:var(--accent2)}
+    #btnRaceExit{position:fixed;top:calc(var(--sa-top) + 14px);right:16px;z-index:16;display:none;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:42px;border-radius:999px;border:1px solid var(--border2);background:rgba(10,10,15,.82);color:var(--ink);backdrop-filter:blur(10px);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
+
+    /* ── RESULTS ── */
+    .result-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+    .result-rank{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;min-width:32px;text-align:center}
+    .result-rank.gold{color:#ffd700}
+    .result-rank.silver{color:#c0c0c0}
+    .result-rank.bronze{color:#cd7f32}
+
+    /* ── DIFF CHIPS ── */
+    .diff-row{display:flex;gap:8px;flex-wrap:wrap}
+    .diff-chip{flex:1;min-width:60px;padding:10px 8px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;text-align:center}
+    .diff-chip.active{border-color:var(--accent);background:rgba(124,92,252,.1);color:var(--ink)}
+
+    /* loading */
+    #loadingScreen{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+    .loading-spinner{width:40px;height:40px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--accent);animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+  </style>
+</head>
+<body>
+<div id="loadingScreen">
+  <div class="loading-spinner"></div>
+  <div style="font-size:14px;color:var(--muted)">Wird geladen…</div>
+</div>
+
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar" id="topbar">
+    <div class="topbar-left">
+      <button class="back-btn" id="backBtn">←</button>
+      <span class="game-title">🏎️ Turbo Rush</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen hidden" id="screenHome">
+    <div class="inner">
+      <div class="card" style="text-align:center;padding:28px 20px">
+        <div class="beta-badge">Beta</div>
+        <div class="brand">TURBO<br>RUSH</div>
+        <div class="brand-sub">3D Arcade-Rennen · Online-Multiplayer</div>
+      </div>
+      <button class="btn btn-primary" id="btnSolo">🏎️ Solo fahren</button>
+      <button class="btn btn-secondary" id="btnOnline">🌐 Online spielen</button>
+    </div>
+  </div>
+
+  <!-- SOLO SETUP -->
+  <div class="screen hidden" id="screenSoloSetup">
+    <div class="inner">
+      <div class="card">
+        <div class="card-title">Dein Fahrer</div>
+        <input class="input" id="soloNameInput" type="text" maxlength="16" placeholder="Fahrer" autocomplete="off" autocorrect="off" spellcheck="false" readonly style="cursor:default;opacity:.6" title="Name nur im Online-Modus änderbar">
+        <p style="font-size:12px;color:var(--muted);margin-top:6px">Im Solo-Modus ist der Name fest. Online-Modus für eigenen Namen.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">Autofarbe</div>
+        <div class="color-picker" id="soloColorPicker"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Schwierigkeit</div>
+        <div class="diff-row" id="soloDiffPicker">
+          <button class="diff-chip" data-diff="0">🟢 Leicht</button>
+          <button class="diff-chip active" data-diff="1">🟡 Mittel</button>
+          <button class="diff-chip" data-diff="2">🟠 Schwer</button>
+          <button class="diff-chip" data-diff="3">🔴 Extrem</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Streckenlänge</div>
+        <div class="diff-row" id="soloLengthPicker">
+          <button class="diff-chip" data-len="0">🔹 Kurz</button>
+          <button class="diff-chip active" data-len="1">🔷 Mittel</button>
+          <button class="diff-chip" data-len="2">🔵 Lang</button>
+          <button class="diff-chip" data-len="3">🌐 Sehr Lang</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btnSoloStart">▶ Starten</button>
+    </div>
+  </div>
+
+  <!-- ONLINE MENU – als Modal über Home, kein separater Screen -->
+  <div class="screen hidden" id="screenOnlineMenu">
+    <div class="inner" style="align-items:center;justify-content:center;min-height:calc(100dvh - 80px)">
+      <div class="card" style="width:100%;text-align:center;padding:24px">
+        <div style="font-size:36px;margin-bottom:10px">🌐</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:6px">Online spielen</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Erstelle eine Lobby oder tritt einer bei</p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-primary" id="btnCreate" style="font-size:16px;padding:16px 20px">➕ Lobby erstellen</button>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="input" id="joinCodeInput" type="text" maxlength="6" placeholder="6-stelliger Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
+            <button class="btn btn-secondary btn-sm" id="btnJoinConfirm" style="flex-shrink:0">Beitreten</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAME INPUT (für Online) -->
+  <div class="screen hidden" id="screenName">
+    <div class="inner">
+      <div class="card">
+        <div class="card-title" id="nameCardTitle">Lobby erstellen</div>
+        <input class="input" id="nameInput" type="text" maxlength="16" placeholder="Dein Name…" autocomplete="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="card">
+        <div class="card-title">Autofarbe</div>
+        <div class="color-picker" id="onlineColorPicker"></div>
+      </div>
+      <button class="btn btn-primary" id="btnNameConfirm">Weiter →</button>
+    </div>
+  </div>
+
+  <!-- ONLINE LOBBY – 1:1 Spioniro-Design -->
+  <div class="screen hidden" id="screenLobby">
+    <div class="inner">
+      <!-- Code -->
+      <div class="card" style="text-align:center">
+        <div class="code-badge" id="lobbyCodeDisplay">– – –</div>
+      </div>
+      <!-- Einstellungen (Host: klickbar; Guest: read-only) -->
+      <div class="card">
+        <div class="card-title">Einstellungen</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Schwierigkeit</div>
+            <div class="chips" id="lobbyDiffChips"></div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Streckenlänge</div>
+            <div class="chips" id="lobbyLengthChips"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Spieler -->
+      <div class="card">
+        <div class="card-title">Spieler</div>
+        <div class="player-list" id="onlinePlayerList"></div>
+      </div>
+      <button class="btn btn-primary" id="btnStartRace" style="display:none">▶ Rennen starten</button>
+      <button class="btn btn-secondary" id="btnReady">✓ Bereit</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="screen hidden" id="screenResults">
+    <div class="inner">
+      <div class="card" style="text-align:center;padding:20px">
+        <div style="font-size:40px;margin-bottom:8px">🏆</div>
+        <h2>Ergebnis</h2>
+      </div>
+      <div class="card">
+        <div id="resultsList"></div>
+      </div>
+      <button class="btn btn-primary" id="btnPlayAgain">🔄 Nochmal</button>
+      <button class="btn btn-secondary" id="btnResultsHome">Zum Hub</button>
+    </div>
+  </div>
+</div>
+
+<!-- 3D CANVAS -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <!-- Oben links: Runde + Platz -->
+  <div class="hud-top">
+    <div class="hud-pill">
+      <span style="color:var(--muted);font-size:11px">Runde</span>
+      <span class="hud-speed-val" id="hudLap">1/3</span>
+    </div>
+    <div class="hud-pill">
+      <span style="color:var(--muted);font-size:11px">Pos</span>
+      <span class="hud-rank-val" id="hudRank">1</span>
+    </div>
+  </div>
+  <!-- Oben rechts: Race-Status (Meldungen) -->
+  <div id="raceStatus"></div>
+  <!-- Unten Mitte: Speed + Boost – gut sichtbar, über Controls -->
+  <div id="hudBottomCenter">
+    <div class="hud-big-pill">
+      <span class="hud-big-val" id="hudSpeed">0</span>
+      <span class="hud-big-label">km/h</span>
+    </div>
+    <div class="hud-big-pill" id="hudTurboPill">
+      <span style="font-size:18px">⚡</span>
+      <span class="hud-big-val" id="hudTurbo" style="color:var(--accent3)">0%</span>
+    </div>
+  </div>
+  <!-- Minimap rechts unten -->
+  <div id="minimap"><canvas id="minimapCanvas" width="76" height="76"></canvas></div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdown" style="display:none">
+  <div id="countdown-num">3</div>
+</div>
+
+<button id="btnRaceExit" type="button" style="display:none">✕ Verlassen</button>
+
+<!-- EXIT CONFIRM -->
+<div id="exitConfirm">
+  <div class="notice-box" style="text-align:center">
+    <div style="font-size:32px;margin-bottom:8px">🏎️</div>
+    <h3>Rennen verlassen?</h3>
+    <p>Du verlässt das aktuelle Rennen.</p>
+    <div style="display:flex;gap:8px">
+      <button id="exitConfirmCancel" class="btn btn-secondary" style="flex:1">Abbrechen</button>
+      <button id="exitConfirmOk" class="btn btn-danger" style="flex:1">Verlassen</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOUCH CONTROLS -->
+<div id="controls">
+  <div class="ctrl-side left">
+    <div class="ctrl-btn" id="ctrlLeft">◀</div>
+    <div class="ctrl-btn" id="ctrlRight">▶</div>
+  </div>
+  <div class="ctrl-side right">
+    <div class="ctrl-btn ctrl-btn-accel" id="ctrlAccel">▲</div>
+    <div class="ctrl-btn ctrl-btn-brake" id="ctrlBrake">▼</div>
+  </div>
+</div>
+
+<!-- SETTINGS OVERLAY -->
+<div id="overlaySettings" class="overlay hidden">
+  <div class="sheet" id="sheetSettings">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Einstellungen</div>
+    <div class="tabs">
+      <button class="tab-btn active" type="button" data-tab="design">🎨 Design</button>
+      <button class="tab-btn" type="button" data-tab="misc">⚙️ Mehr</button>
+    </div>
+    <div class="tab-panel active" id="trTabDesign">
+      <div class="section-label">Modus</div>
+      <div class="mode-toggle" id="trModeToggle">
+        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+      </div>
+      <div class="section-label">Farbe</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <button class="theme-chip" type="button" data-family="neutral"><span class="theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+        <button class="theme-chip" type="button" data-family="pastel"><span class="theme-dot" style="background:#c47eff"></span>Pastell</button>
+        <button class="theme-chip" type="button" data-family="mint"><span class="theme-dot" style="background:#3dc088"></span>Mint</button>
+        <button class="theme-chip" type="button" data-family="peach"><span class="theme-dot" style="background:#ff8a65"></span>Peach</button>
+        <button class="theme-chip" type="button" data-family="sky"><span class="theme-dot" style="background:#4a90e2"></span>Sky</button>
+      </div>
+    </div>
+    <div class="tab-panel" id="trTabMisc">
+      <div class="section-label">Impressum &amp; Datenschutz</div>
+      <div style="font-size:12px;line-height:1.6;color:var(--muted)">
+        Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--accent)">support@spioniro.de</a><br>
+        Online-Modus: anonyme Supabase-Sessions (EU, Frankfurt).<br>
+        Turbo Rush Beta – lokale Steuerung, Supabase-Realtime Multiplayer.
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnCloseSettings" style="margin-top:16px">Fertig</button>
+  </div>
+</div>
+
+<!-- EMOJI OVERLAY (for future use) -->
+<div id="overlayEmoji" class="overlay hidden">
+  <div class="sheet" id="sheetEmoji">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Emoji wählen</div>
+    <input id="emojiPickerSearch" class="input" placeholder="🔍 Emoji suchen…" style="font-size:14px;padding:10px 14px;min-height:42px;margin-bottom:8px"/>
+    <div id="emojiPickerTabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px"></div>
+    <div id="emojiPickerGrid" class="emoji-grid"></div>
+    <button id="btnCloseEmoji" class="btn btn-secondary" style="margin-top:12px">Schließen</button>
+  </div>
+</div>
+
+<!-- NOTICE -->
+<div id="notice">
+  <div class="notice-box">
+    <h3 id="noticeTitle">Hinweis</h3>
+    <p id="noticeMsg">–</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button id="noticeOk" class="btn btn-primary" style="flex:1">OK</button>
+      <button id="noticeCancel" class="btn btn-secondary" style="flex:1;display:none">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- GAME SCRIPTS -->
+<script src="config.js"></script>
+<script type="module" src="track.js"></script>
+<script src="car.js"></script>
+<script src="race.js"></script>
+<script src="multiplayer.js"></script>
+<script src="game.js"></script>
+<script>
+// ── Theme System (1:1 Spioniro) ──
+const TR_FAMILIES=['neutral','pastel','mint','peach','sky'];
+const TR_THEME_MATRIX={'neutral:dark':{key:'dark',bg:'#0a0a0f'},'neutral:light':{key:'light',bg:'#f4f4f8'},'pastel:light':{key:'pastel',bg:'#fdf4fb'},'pastel:dark':{key:'pastel-dark',bg:'#1a1326'},'mint:light':{key:'mint',bg:'#effaf4'},'mint:dark':{key:'mint-dark',bg:'#0f2018'},'peach:light':{key:'peach',bg:'#fff5f0'},'peach:dark':{key:'peach-dark',bg:'#1e1410'},'sky:light':{key:'sky',bg:'#eff6fd'},'sky:dark':{key:'sky-dark',bg:'#0d1722'}};
+let _trMode='dark',_trFamily='neutral';
+function trLoadTheme(){let m='dark',f='neutral';try{m=localStorage.getItem('trMode')||'dark';f=localStorage.getItem('trFamily')||'neutral'}catch(e){}if(!['light','dark'].includes(m))m='dark';if(!TR_FAMILIES.includes(f))f='neutral';return{mode:m,family:f}}
+function trApplyTheme(mode,family){const e=TR_THEME_MATRIX[family+':'+mode]||TR_THEME_MATRIX['neutral:dark'];document.documentElement.setAttribute('data-theme',e.key);try{localStorage.setItem('trMode',mode);localStorage.setItem('trFamily',family)}catch(e){}document.querySelectorAll('#trModeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));_trMode=mode;_trFamily=family}
+(()=>{const p=trLoadTheme();trApplyTheme(p.mode,p.family)})();
+document.querySelectorAll('#trModeToggle button').forEach(b=>{b.onclick=()=>trApplyTheme(b.dataset.mode,_trFamily)});
+document.querySelectorAll('[data-family]').forEach(b=>{b.onclick=()=>trApplyTheme(_trMode,b.dataset.family)});
+
+// ── Settings overlay ──
+let _trSettingsTab='design';
+function trOpenSettings(){trSetTab(_trSettingsTab);document.getElementById('overlaySettings').classList.remove('hidden');document.body.classList.add('overlay-open')}
+function trSetTab(tab){_trSettingsTab=tab;document.querySelectorAll('.tabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('#sheetSettings .tab-panel').forEach(p=>{p.classList.toggle('active',(p.id==='trTabDesign'&&tab==='design')||(p.id==='trTabMisc'&&tab==='misc'))})}
+document.querySelectorAll('.tabs .tab-btn').forEach(b=>{b.onclick=()=>trSetTab(b.dataset.tab)});
+document.getElementById('btnSettings').onclick=()=>trOpenSettings();
+document.getElementById('btnCloseSettings').onclick=()=>{document.getElementById('overlaySettings').classList.add('hidden');document.body.classList.remove('overlay-open')};
+document.getElementById('overlaySettings').addEventListener('click',e=>{if(e.target.id==='overlaySettings'){document.getElementById('overlaySettings').classList.add('hidden');document.body.classList.remove('overlay-open')}});
+
+// swipe-to-close settings
+(()=>{const sheet=document.getElementById('sheetSettings'),overlay=document.getElementById('overlaySettings');let sy=0,dr=false;sheet.addEventListener('touchstart',e=>{if(sheet.scrollTop>8)return;sy=e.touches[0].clientY;dr=true;sheet.style.transition='none'},{passive:true});sheet.addEventListener('touchmove',e=>{if(!dr)return;const dy=e.touches[0].clientY-sy;if(dy>0)sheet.style.transform=`translateY(${dy}px)`},{passive:true});sheet.addEventListener('touchend',e=>{if(!dr)return;dr=false;const dy=e.changedTouches[0].clientY-sy;sheet.style.transition='';if(dy>90){sheet.style.transform='';overlay.classList.add('hidden');document.body.classList.remove('overlay-open')}else sheet.style.transform=''})})();
+</script>
+</body>
+</html>

@@ -1,0 +1,361 @@
+/**
+ * car.js v6
+ *
+ * Fixes vs v5:
+ * - Smooth steering: steerAmount lerps with capped lerp-factor → no jitter
+ * - Counter-steering no longer causes overcorrection (direction change resets hold gradually)
+ * - Wall collision: speed reduced + direction preserved (no spinning)
+ * - Boost charges ~3× faster; off-road / wall contact penalise it
+ * - Camera: driven by race.js (smooth lerp), car.js does not touch camera directly
+ * - tiltZ: gentle, capped, no oscillation
+ */
+window.CarFactory = (function () {
+  'use strict';
+
+  const COLORS = [0xfc5c7d, 0x5cf4fc, 0xffd700, 0x40c878, 0xff8c00, 0xc47eff];
+
+  // Read from global config if available
+  const CFG = (window.TurboConfig && window.TurboConfig.car) || {};
+
+  const ACCEL        = CFG.accel         ?? 40;
+  const DECEL        = CFG.decel         ?? 55;
+  const DRAG         = CFG.drag          ?? 10;
+  const BASE_MAX_SPD = CFG.baseMaxSpeed  ?? 58;
+  const BOOST_MAX    = CFG.boostMax      ?? 28;
+  const MAX_REV      = CFG.maxReverse    ?? 14;
+
+  const BOOST_RATE       = CFG.boostRate      ?? 0.055;
+  const BOOST_DECAY_WALL = CFG.boostDecayWall ?? 0.45;
+  const BOOST_DECAY_COLL = CFG.boostDecayColl ?? 0.28;
+
+  const TURN_MAX   = CFG.turnMax  ?? 1.95;
+  const TURN_MIN   = CFG.turnMin  ?? 1.10;
+  const CAR_R      = CFG.carRadius ?? 2.05;
+
+  // Smooth steer – from config or fallback (no jitter)
+  const STEER_LERP_ON  = CFG.steerLerpOn  ?? 8.0;
+  const STEER_LERP_OFF = CFG.steerLerpOff ?? 10.0;
+  const MAX_STEER      = 1.0;
+
+  // Drift (light, arcade feel)
+  const DRIFT_IN   = 0.55;
+  const DRIFT_FULL = 1.10;
+  const MAX_SLIP   = 0.20;
+  const SKID_LIMIT = 70;
+
+  const WHEEL_MAT = new THREE.MeshLambertMaterial({ color: 0x14141c });
+  const HUB_MAT   = new THREE.MeshLambertMaterial({ color: 0xd8d8e0 });
+  const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0x88bbff, transparent: true, opacity: 0.45 });
+  const TRIM_MAT  = new THREE.MeshLambertMaterial({ color: 0x202028 });
+
+  function buildMesh(colorIdx) {
+    const col     = COLORS[colorIdx % COLORS.length];
+    const bodyMat = new THREE.MeshLambertMaterial({ color: col });
+    const root    = new THREE.Group();
+
+    // ── Karosserie: aufgeräumte Low-Poly-Form ──
+    // Unterer Body breiter, Hood-Bereich und Heck deutlich getrennt.
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 4.2), bodyMat);
+    body.position.y = 0.42; root.add(body);
+
+    // Front-Hood (etwas niedriger als Cabin)
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.30, 1.5), bodyMat);
+    hood.position.set(0, 0.80, 1.15); root.add(hood);
+
+    // Heck-Deck (symmetrisch zur Hood)
+    const trunk = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.30, 1.3), bodyMat);
+    trunk.position.set(0, 0.80, -1.30); root.add(trunk);
+
+    // Cabin (Greenhouse), leicht trapezoid via Skalierung
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 2.0), GLASS_MAT);
+    cabin.position.set(0, 1.18, -0.05); root.add(cabin);
+
+    // Dach (matt, klar von Glas getrennt)
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.10, 1.9), bodyMat);
+    roof.position.set(0, 1.50, -0.05); root.add(roof);
+
+    // Untere Seiten-Trim (lässt das Auto am Boden cleaner wirken)
+    [-1.10, 1.10].forEach(x => {
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 3.6), TRIM_MAT);
+      sill.position.set(x, 0.18, 0); root.add(sill);
+    });
+
+    // Heckflügel (kleiner, sauberer Doppelpost)
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.45), bodyMat);
+    sp.position.set(0, 1.25, -1.90); root.add(sp);
+    [-0.80, 0.80].forEach(x => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, 0.10), TRIM_MAT);
+      post.position.set(x, 1.05, -1.90); root.add(post);
+    });
+
+    // ── Räder: einheitliche Vorder-/Hinterachse, mit sichtbarer Hub ──
+    const wheelGeo  = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 14);
+    const hubGeo    = new THREE.CylinderGeometry(0.16, 0.16, 0.40, 8);
+    const wheelDefs = [
+      { x: -1.05, y: 0.42, z:  1.40, steer: true  },
+      { x:  1.05, y: 0.42, z:  1.40, steer: true  },
+      { x: -1.05, y: 0.42, z: -1.40, steer: false },
+      { x:  1.05, y: 0.42, z: -1.40, steer: false },
+    ];
+    const wheelMeshes = [], steerPivots = [];
+    wheelDefs.forEach(def => {
+      const pivot = new THREE.Group();
+      pivot.position.set(def.x, def.y, def.z);
+      // Reifen
+      const wheel = new THREE.Mesh(wheelGeo, WHEEL_MAT);
+      wheel.rotation.z = Math.PI / 2;
+      pivot.add(wheel);
+      // Felgen-Hub (kontrastfarben, macht Rotation gut sichtbar)
+      const hub = new THREE.Mesh(hubGeo, HUB_MAT);
+      hub.rotation.z = Math.PI / 2;
+      wheel.add(hub);                  // Hub teilt Rotation mit Reifen
+      root.add(pivot);
+      wheelMeshes.push(wheel);
+      if (def.steer) steerPivots.push(pivot);
+    });
+
+    // Headlights (vorne)
+    [[-0.65, 0.42, 2.12], [0.65, 0.42, 2.12]].forEach(([x, y, z]) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.08),
+        new THREE.MeshLambertMaterial({ color: 0xfffce0, emissive: 0xfffce0, emissiveIntensity: 0.7 }));
+      hl.position.set(x, y, z); root.add(hl);
+    });
+    // Tail lights (hinten)
+    [[-0.65, 0.42, -2.12], [0.65, 0.42, -2.12]].forEach(([x, y, z]) => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.08),
+        new THREE.MeshLambertMaterial({ color: 0xff1010, emissive: 0xff1010, emissiveIntensity: 0.6 }));
+      tl.position.set(x, y, z); root.add(tl);
+    });
+
+    return { root, wheelMeshes, steerPivots,
+      rearAnchors: [new THREE.Vector3(-1.05, 0.05, -1.40), new THREE.Vector3(1.05, 0.05, -1.40)] };
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function create(scene, colorIdx, name, wallSegs, obstacles) {
+    colorIdx = (colorIdx || 0) % COLORS.length;
+    const { root, wheelMeshes, steerPivots, rearAnchors } = buildMesh(colorIdx);
+    scene.add(root);
+
+    const skidGroup  = new THREE.Group();
+    scene.add(skidGroup);
+    const skidMarks  = [];
+
+    const state = {
+      x: 0, z: 0, y: 0.4, yaw: 0,
+      speed: 0, rank: 1, lap: 1, wpIdx: 0,
+      distanceTravelled: 0,
+      hasFinished: false, finishTime: null,
+      colorIdx, name: name || 'Fahrer',
+      boostLevel: 0,
+    };
+
+    let wheelRot     = 0;
+    let tiltZ        = 0;
+    let steerAmount  = 0;   // -1..1, smooth
+    let driftAmount  = 0;
+    let slipAngle    = 0;
+    let skidTimer    = 0;
+    let steerHold    = 0;   // seconds key held in same direction
+
+    // ── Skid marks ───────────────────────────────────────────────────────
+    function spawnSkidMark(localAnchor, moveYaw) {
+      const world = localAnchor.clone().applyMatrix4(root.matrixWorld);
+      const mat   = new THREE.MeshBasicMaterial({ color: 0x0f1013, transparent: true, opacity: 0.38 });
+      const mark  = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.01, 1.2), mat);
+      mark.position.set(world.x, 0.02, world.z);
+      mark.rotation.y = moveYaw;
+      skidGroup.add(mark);
+      skidMarks.push({ mesh: mark, life: 0.9 });
+      while (skidMarks.length > SKID_LIMIT) {
+        const old = skidMarks.shift();
+        skidGroup.remove(old.mesh);
+        old.mesh.material.dispose(); old.mesh.geometry.dispose();
+      }
+    }
+
+    function updateSkids(dt, moveYaw) {
+      for (let i = skidMarks.length - 1; i >= 0; i--) {
+        const mark = skidMarks[i];
+        mark.life -= dt;
+        if (mark.life <= 0) {
+          skidGroup.remove(mark.mesh);
+          mark.mesh.material.dispose(); mark.mesh.geometry.dispose();
+          skidMarks.splice(i, 1);
+          continue;
+        }
+        mark.mesh.material.opacity = Math.max(0, Math.min(0.38, mark.life * 0.40));
+      }
+      const shouldSkid = Math.abs(state.speed) > 14 && driftAmount > 0.15 && Math.abs(steerAmount) > 0.18;
+      if (!shouldSkid) { skidTimer = 0; return; }
+      skidTimer += dt;
+      if (skidTimer < 0.06) return;
+      skidTimer = 0;
+      rearAnchors.forEach(a => spawnSkidMark(a, moveYaw));
+    }
+
+    // ── Physics update ────────────────────────────────────────────────────
+    function update(dt, inp) {
+      if (dt <= 0) return;
+      dt = Math.min(dt, 1/30); // safety cap
+
+      const MAX_SPD = BASE_MAX_SPD + state.boostLevel * BOOST_MAX;
+
+      // ── Speed ──
+      if (inp.accel && !inp.brake) {
+        state.speed = Math.min(state.speed + ACCEL * dt, MAX_SPD);
+        state.boostLevel = Math.min(1, state.boostLevel + BOOST_RATE * dt);
+      } else if (inp.brake && !inp.accel) {
+        if (state.speed > 0.5) state.speed = Math.max(state.speed - DECEL * dt, 0);
+        else                   state.speed = Math.max(state.speed - ACCEL * 0.6 * dt, -MAX_REV);
+      } else {
+        if (state.speed > 0) state.speed = Math.max(state.speed - DRAG * dt, 0);
+        else if (state.speed < 0) state.speed = Math.min(state.speed + DRAG * dt, 0);
+      }
+
+      const absSpd = Math.abs(state.speed);
+
+      // ── Steering (smooth lerp, no jitter) ──
+      let steerTarget = 0;
+      if (inp.left  && !inp.right) steerTarget =  1;
+      if (inp.right && !inp.left)  steerTarget = -1;
+      if (state.speed < -0.5) steerTarget = -steerTarget;
+
+      // Track how long in same direction (for drift trigger)
+      if (steerTarget !== 0 && Math.sign(steerTarget) === Math.sign(steerAmount || steerTarget)) {
+        steerHold += dt;
+      } else {
+        steerHold = 0;
+      }
+
+      // Smooth lerp: ramp on/off separately
+      const lerpFactor = steerTarget !== 0 ? STEER_LERP_ON : STEER_LERP_OFF;
+      steerAmount += (steerTarget - steerAmount) * Math.min(1, lerpFactor * dt);
+      steerAmount  = clamp(steerAmount, -MAX_STEER, MAX_STEER);
+
+      // ── Turning rate ──
+      const canTurn = absSpd > 0.45;
+      if (canTurn) {
+        const speedFrac = Math.min(absSpd / 22, 1);
+        const turnRate  = TURN_MIN + (TURN_MAX - TURN_MIN) * speedFrac;
+        state.yaw += steerAmount * turnRate * dt;
+      }
+
+      // ── Drift ──
+      const driftSpeedF = clamp((absSpd - 10) / 16, 0, 1);
+      const driftTarget = (steerTarget !== 0 && state.speed > 0 && steerHold > DRIFT_IN)
+        ? clamp((steerHold - DRIFT_IN) / (DRIFT_FULL - DRIFT_IN), 0, 1) * driftSpeedF
+        : 0;
+      driftAmount += (driftTarget - driftAmount) * Math.min(1, 3.4 * dt);
+
+      const slipTarget = Math.sign(steerAmount) * MAX_SLIP * driftAmount;
+      const slipLerp   = driftAmount > 0.02 ? 3.4 : 10.0;
+      slipAngle += (slipTarget - slipAngle) * Math.min(1, slipLerp * dt);
+
+      // ── Movement ──
+      const moveYaw = state.yaw - slipAngle;
+      const moveX   = Math.sin(moveYaw);
+      const moveZ   = Math.cos(moveYaw);
+      let   newX    = state.x + moveX * state.speed * dt;
+      let   newZ    = state.z + moveZ * state.speed * dt;
+
+      // ── Wall collisions ──
+      if (wallSegs) {
+        for (let i = 0; i < wallSegs.length; i++) {
+          const w = wallSegs[i];
+          // AABB pre-check
+          if (newX < Math.min(w.ax,w.bx)-CAR_R || newX > Math.max(w.ax,w.bx)+CAR_R) continue;
+          if (newZ < Math.min(w.az,w.bz)-CAR_R || newZ > Math.max(w.az,w.bz)+CAR_R) continue;
+          const dx = w.bx-w.ax, dz = w.bz-w.az;
+          const lenSq = dx*dx+dz*dz;
+          if (lenSq < 0.0001) continue;
+          const t  = clamp(((newX-w.ax)*dx + (newZ-w.az)*dz) / lenSq, 0, 1);
+          const cx = w.ax+t*dx, cz = w.az+t*dz;
+          const ex = newX-cx,   ez = newZ-cz;
+          const dot = ex*w.nx + ez*w.nz;
+          if (dot < CAR_R) {
+            const push = CAR_R - dot;
+            newX += w.nx*push;
+            newZ += w.nz*push;
+            // Reflect velocity along wall tangent (preserve sliding, no spinning)
+            const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
+            if (velDotN < 0) {
+              // Remove normal component, keep 88% of tangential
+              state.speed = Math.sign(state.speed) *
+                Math.min(Math.hypot(
+                  moveX*state.speed - w.nx*velDotN,
+                  moveZ*state.speed - w.nz*velDotN
+                ) * 0.88, Math.abs(state.speed) * 0.92);
+            }
+            state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL);
+            driftAmount *= 0.88; slipAngle *= 0.80;
+          }
+        }
+      }
+
+      // ── Obstacle collisions ──
+      if (obstacles) {
+        for (let i = 0; i < obstacles.length; i++) {
+          const o = obstacles[i];
+          const dx = newX-o.x, dz = newZ-o.z;
+          const minDist = CAR_R+o.radius;
+          const distSq  = dx*dx+dz*dz;
+          if (distSq >= minDist*minDist) continue;
+          const dist = Math.sqrt(distSq) || 0.0001;
+          const nx = dx/dist, nz = dz/dist;
+          newX += nx*(minDist-dist)*0.82;
+          newZ += nz*(minDist-dist)*0.82;
+          state.speed *= 0.80;
+          state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_COLL);
+          driftAmount *= 0.75; slipAngle *= 0.72;
+        }
+      }
+
+      state.x = newX; state.z = newZ; state.y = 0.4;
+
+      // ── Visual tilt (gentle, no oscillation) ──
+      const tiltTarget = -steerAmount * 0.045 - Math.sign(steerAmount || 0)*driftAmount*0.028;
+      tiltZ += (tiltTarget - tiltZ) * Math.min(1, 7.0*dt);
+      tiltZ  = clamp(tiltZ, -0.08, 0.08);
+
+      root.position.set(state.x, state.y, state.z);
+      root.rotation.y = state.yaw;
+      root.rotation.z = tiltZ;
+      root.updateMatrixWorld(true);
+
+      // Wheel spin & steer pivot
+      // Vorzeichen so gewählt, dass bei Vorwärtsfahrt die obere Seite der
+      // Räder NACH HINTEN wandert (= optisch korrekte Vorwärtsrotation).
+      // Drehung wird in der lokalen X-Achse des Rades angewendet; nach
+      // dem rotation.z = π/2 verschiebt rotation.x den Z-Punkt in Richtung
+      // -Y bei positivem Winkel. Wir wollen das genau umgekehrt → minus.
+      wheelRot -= state.speed * dt * 0.44;
+      wheelMeshes.forEach(w => { w.rotation.x = wheelRot; });
+      steerPivots.forEach(p => { p.rotation.y = steerAmount * 0.40; });
+
+      updateSkids(dt, moveYaw);
+      state.distanceTravelled += Math.abs(state.speed) * dt;
+    }
+
+    function setPos(x, z, yaw) {
+      state.x=x; state.z=z; state.y=0.4; state.yaw=yaw;
+      state.speed=0; state.hasFinished=false; state.finishTime=null; state.boostLevel=0;
+      steerAmount=0; driftAmount=0; slipAngle=0; steerHold=0; tiltZ=0;
+      root.position.set(x, 0.4, z);
+      root.rotation.y=yaw; root.rotation.z=0;
+      root.updateMatrixWorld(true);
+    }
+
+    function setVisible(v) { root.visible = v; }
+    function dispose() {
+      scene.remove(root);
+      skidMarks.forEach(m => { m.mesh.material.dispose(); m.mesh.geometry.dispose(); });
+      scene.remove(skidGroup);
+    }
+
+    return { root, state, update, setPos, setVisible, dispose };
+  }
+
+  return { create, COLORS };
+})();

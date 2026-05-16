@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Turbo Rush – Seed-Lab</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; background:#0a0a0f; color:#ededf5;
+                 font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+    h1 { font-size:16px; margin:0; padding:10px 14px; background:#13131f; border-bottom:1px solid #2a2a3a; }
+    .layout { display: grid; grid-template-columns: 1fr 320px; height: calc(100% - 40px); }
+    .main { position: relative; overflow:auto; padding: 14px; }
+    .sidebar { background:#13131f; border-left:1px solid #2a2a3a; overflow-y: auto; padding: 12px; font-size: 11px; }
+
+    .toolbar {
+      display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px;
+      background:#13131f; border:1px solid #2a2a3a; border-radius:10px;
+      padding:10px; margin-bottom:12px; font-size:12px;
+    }
+    .field { display:flex; flex-direction:column; gap:3px; }
+    .field label { font-size:10px; color:#7878a0; }
+    .field input, .field select {
+      background:#0a0a0f; color:#ededf5; border:1px solid #2a2a3a;
+      border-radius:5px; padding:5px 7px; font: inherit; min-width: 90px;
+    }
+    .field input[type="text"] { min-width: 130px; }
+    button {
+      background:#7c5cfc; color:#fff; border:none; border-radius:5px;
+      padding:6px 10px; font: inherit; cursor:pointer; font-size:11px;
+    }
+    button.secondary { background:#2a2a3a; color:#ededf5; }
+    button.danger    { background:#fc5c7d; }
+    button.accent    { background:#5cf490; color:#0a0a0f; font-weight:bold; }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: translateY(1px); }
+
+    /* Grid für Top-Down Preview Cards */
+    #grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap:10px; }
+    .card { background:#13131f; border:1px solid #2a2a3a; border-radius:8px; padding:8px; }
+    .card .title { font-size:11px; color:#a3a3c0; margin-bottom:5px; display:flex; justify-content:space-between; gap:6px; }
+    .card .title .seed { color:#ededf5; }
+    .card .title .fb { color:#fc5c7d; }
+    canvas.preview { width:100%; height:auto; aspect-ratio:1/1; border-radius:5px; background:#0a0a0f; display:block; }
+    pre { font-size:10px; color:#a3a3c0; margin:6px 0 0 0; white-space:pre-wrap; max-height:160px; overflow:auto; line-height:1.4; }
+    .card .actions { display:flex; gap:4px; margin-top:5px; flex-wrap: wrap; }
+    .card .actions button { font-size:10px; padding:3px 7px; }
+
+    /* Drive Mode Overlay */
+    #driveOverlay { position: fixed; inset: 40px 0 0 0; background:#000; display:none; z-index: 50; }
+    #driveOverlay.active { display:block; }
+    #driveCanvas { width:100%; height:100%; display:block; }
+    #driveExit  { position:absolute; top:10px; right:10px; z-index:52; }
+    #driveHud   { position:absolute; top:10px; left:10px; z-index:51;
+                  background:rgba(19,19,31,0.88); border-radius:8px; padding:8px 10px;
+                  font-size:11px; line-height:1.55; color:#ededf5; pointer-events:none; max-width:240px;
+                  border:1px solid #2a2a3a; }
+    #driveHud .row { display:flex; justify-content:space-between; gap:8px; }
+    #driveHud .row span:last-child { color:#7c5cfc; }
+    #driveHud .row.warn span:last-child { color:#fc5c7d; }
+    #driveHud .row.good span:last-child { color:#5cf490; }
+    #driveHud .sec  { color:#7878a0; font-size:10px; text-transform:uppercase; letter-spacing:.5px;
+                      margin:6px 0 3px 0; padding-bottom:2px; border-bottom:1px solid #2a2a3a; }
+
+    #drivePanel { position:absolute; top:10px; right:60px; z-index:51;
+                  background:rgba(19,19,31,0.88); border-radius:8px; padding:8px 10px;
+                  font-size:11px; line-height:1.55; color:#ededf5; min-width:230px;
+                  border:1px solid #2a2a3a; max-height: calc(100% - 30px); overflow-y:auto; }
+    #drivePanel .row { display:flex; justify-content:space-between; gap:8px; }
+    #drivePanel .row span:last-child { color:#a8a8c8; }
+    #drivePanel .sec  { color:#7878a0; font-size:10px; text-transform:uppercase; letter-spacing:.5px;
+                        margin:6px 0 3px 0; padding-bottom:2px; border-bottom:1px solid #2a2a3a; }
+    #drivePanel .sec:first-child { margin-top: 0; }
+
+    #driveControls { position:absolute; bottom:10px; left:10px; z-index:51;
+                     background:rgba(19,19,31,0.88); border-radius:8px; padding:7px 10px;
+                     font-size:11px; color:#a3a3c0; border:1px solid #2a2a3a; }
+    #driveToggles { position:absolute; bottom:10px; right:10px; z-index:51;
+                    background:rgba(19,19,31,0.88); border-radius:8px; padding:7px 10px;
+                    font-size:11px; color:#ededf5; border:1px solid #2a2a3a; max-width:280px; }
+    #driveToggles label { display:inline-flex; gap:4px; align-items:center;
+                          margin: 1px 4px 1px 0; padding:2px 6px;
+                          background:#0a0a0f; border:1px solid #2a2a3a; border-radius:4px; cursor:pointer; }
+
+    /* Sidebar */
+    .sb-h { color:#7878a0; font-size:11px; text-transform:uppercase; letter-spacing:.5px;
+            margin:12px 0 6px 0; padding-bottom:3px; border-bottom:1px solid #2a2a3a; }
+    .sb-h:first-child { margin-top:0; }
+    .kv { display:flex; justify-content:space-between; padding:2px 0; }
+    .kv .k { color:#7878a0; }
+    .kv .v { color:#ededf5; }
+    .kv.warn .v { color:#fc5c7d; }
+    .kv.good .v { color:#5cf490; }
+
+    .legend { color:#7878a0; font-size:11px; margin: 4px 0 10px 0; }
+    .legend .dot { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin-right:3px; }
+    .l-start { background:#fc5c7d; }
+    .l-check { background:#5cf4fc; }
+    .l-mid   { background:#7c5cfc; }
+    .l-anchor{ background:#ffb84d; }
+    a { color: #7c5cfc; }
+  </style>
+</head>
+<body>
+  <h1>Turbo Rush · Seed-Lab <span style="color:#7878a0; font-weight:normal; font-size:11px;">— Debug-Tool, Spielseite bleibt unangetastet</span></h1>
+  <div class="layout">
+    <div class="main">
+      <div class="toolbar">
+        <div class="field">
+          <label>Seed (hex/dec/text)</label>
+          <input id="seedInput" type="text" value="cafe1234" />
+        </div>
+        <div class="field">
+          <label>Difficulty</label>
+          <select id="diffInput">
+            <option value="0">0 – Einfach</option>
+            <option value="1" selected>1 – Mittel</option>
+            <option value="2">2 – Schwer</option>
+            <option value="3">3 – Extrem</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Length</label>
+          <select id="lenInput">
+            <option value="0">0 – Kurz</option>
+            <option value="1" selected>1 – Mittel</option>
+            <option value="2">2 – Lang</option>
+            <option value="3">3 – Sehr Lang</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select id="typeInput">
+            <option value="classic" selected>classic</option>
+            <option value="flowing">flowing</option>
+            <option value="technical">technical</option>
+            <option value="oval">oval</option>
+          </select>
+        </div>
+        <button id="btnGen">Generate</button>
+        <button id="btnRandom" class="secondary">🎲 Seed</button>
+        <button id="btnRandomAll" class="accent">🎰 Alles randomisieren</button>
+        <button id="btnBatch" class="secondary">8× Random</button>
+        <button id="btnSweep" class="secondary">Diff-Sweep</button>
+        <button id="btnLen" class="secondary">Length-Sweep</button>
+        <button id="btnClear" class="secondary">Leeren</button>
+      </div>
+
+      <div class="legend">
+        <span class="dot l-start"></span> Start &nbsp;
+        <span class="dot l-check"></span> Checkpoint &nbsp;
+        <span class="dot l-mid"></span> Mittellinie &nbsp;
+        <span class="dot l-anchor"></span> Sektor-Anker
+      </div>
+
+      <div id="grid"></div>
+    </div>
+    <aside class="sidebar" id="sidebar">
+      <div id="sbInfo" style="color:#7878a0;">Karte anklicken → Strecken-Daten anzeigen.</div>
+    </aside>
+  </div>
+
+  <!-- Fahr-Modus Overlay – jetzt full-screen mit eingebettetem Debug-Panel rechts -->
+  <div id="driveOverlay">
+    <button id="driveExit" class="danger">✕ Beenden (Esc)</button>
+    <div id="driveHud"></div>
+    <div id="drivePanel"></div>
+    <div id="driveControls">WASD/Pfeile: Lenken · Space: Boost · R: Respawn · C: Kamera · Esc: Beenden</div>
+    <div id="driveToggles">
+      <label><input type="checkbox" id="tgCheckpoints" checked> Checkpoints</label>
+      <label><input type="checkbox" id="tgNodes"> Nodes</label>
+      <label><input type="checkbox" id="tgAnchors"> Anker</label>
+      <label><input type="checkbox" id="tgArrows"> Pfeile</label>
+      <label><input type="checkbox" id="tgHeatmap"> Heat-Map</label>
+      <label><input type="checkbox" id="tgWalls"> Wand-Linien</label>
+      <label><input type="checkbox" id="tgStartline" checked> Start-Linie</label>
+    </div>
+    <canvas id="driveCanvas"></canvas>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Spielphysik wiederverwenden (kein Modul, sondern global) -->
+  <script src="config.js"></script>
+  <script src="car.js"></script>
+  <script type="module" src="src/seed-lab.js"></script>
+</body>
+</html>
