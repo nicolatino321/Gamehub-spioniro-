@@ -256,10 +256,13 @@
   }
 
   function leaveCurrentRace() {
-    if (gameMode === 'multi') MultiplayerManager.leave();
+    const wasMulti = gameMode === 'multi';
+    gameMode = 'solo';                  // sofort umstellen → kein launchMulti mehr
+    _lastLaunchedSeed = null;
+    if (wasMulti) MultiplayerManager.leave();
     clearRace();
     showScreen('screenHome');
-    _navStack = [];
+    _navStack = ['home'];
   }
 
   // Ghost-Lifecycle: nur bei Lobby-State-Änderungen, NICHT pro Frame.
@@ -615,8 +618,12 @@
         if (!validIds.has(id)) removeGhostCar(id);
       });
     }
-    // Race-Start via DB-Flag (Backup für Broadcast)
-    if (state.started && !isRacing && gameMode === 'multi' && typeof state.seed === 'number') {
+    // Race-Start via DB-Flag (Backup für Broadcast).
+    // WICHTIG: nur triggern, wenn ich aktuell auf dem Lobby-Screen bin —
+    // sonst springt der Spieler aus Home/Setup/Results in ein neues Race.
+    const lobbyVisible = !document.getElementById('screenLobby')?.classList.contains('hidden');
+    if (state.started && !isRacing && gameMode === 'multi' &&
+        typeof state.seed === 'number' && lobbyVisible) {
       launchMulti(state.seed, state.startsAt || 0);
     }
   }

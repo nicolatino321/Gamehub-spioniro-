@@ -219,6 +219,12 @@
     document.getElementById('hubCloseSettings').onclick=closeOv;
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+    /* Refresh-Block: F5/Ctrl+R abfangen */
+    document.addEventListener('keydown',e=>{
+      if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&(e.key==='r'||e.key==='R'))){
+        e.preventDefault();e.stopPropagation();return false;
+      }
+    },{capture:true});
   })();
   </script>
 </body>

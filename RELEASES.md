@@ -1,5 +1,27 @@
 # 📦 Spioniro Game Hub – Releases
 
+## [v1.4.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.4.0) – Fullscreen-Hardening, HUD-Größe, kleinere UX-Fixes
+**Release Date:** 2026-05-16
+**Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.4.0.zip)
+
+### ✨ Neue Features
+- **App-Fullscreen** (immun gegen ESC): eigener Vollbild-Modus über CSS-Klasse `body.app-fullscreen`. Verlassen NUR über großen X-Button oben rechts.
+- **Refresh/Reload-Block**: F5 und Ctrl/Cmd+R werden überall blockiert (Hub + alle 3 Spiele). beforeunload-Confirmation wenn man eine Lobby/ein Spiel verlassen würde.
+
+### 🐛 Behobene Fehler
+- **Turbo Rush HUD-Pills unten**: Vergrößert auf 72 px Höhe, 36 px Schrift (vorher 60/28). 200×170 px breit — dreistellige KMH + 100 % Boost passen komfortabel.
+- **"Farbe"-Beschriftung weg** im UNO Wild-Card-Picker und Turbo Rush Color-Picker (Solo-Setup, Online-Setup, Identity-Sheet).
+- **Turbo Rush: Verlassen öffnet manchmal neues Spiel**: Race-Start-Trigger prüft jetzt, ob `screenLobby` sichtbar ist. Beim Verlassen wird `gameMode` sofort auf `'solo'` gesetzt + `_lastLaunchedSeed=null`. Kein versehentliches Re-Spawn ins Race mehr.
+- **Turbo Rush Home-Screen mittig**: Wie bei UNO Setup — Buttons zentriert, einheitliches Layout.
+
+### 📊 Technische Details
+- `games/uno/index.html`, `games/spioniro/index.html`, `games/turborush/index.html`: `window.AppFullscreen` mit CSS-Klasse statt Browser-Fullscreen-only; floating Exit-X-Button.
+- Refresh-Block: keydown-capture + beforeunload.
+- `games/turborush/index.html`: HUD `.hud-big-pill` 72×170-200 px, `.hud-big-val` 36 px / min-width 80; Home-Screen `align-items:center;justify-content:center`.
+- `games/turborush/game.js`: `leaveCurrentRace()` setzt `gameMode='solo'` zuerst; `onLobbyStateChange` prüft `screenLobby`-Sichtbarkeit vor `launchMulti`.
+
+---
+
 ## [v1.3.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.3.0) – UNO-Politur, Suika, Kick-Funktion, Fullscreen
 **Release Date:** 2026-05-16
 **Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.3.0.zip)
