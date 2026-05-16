@@ -165,8 +165,9 @@
     .opp-nameplate.active .opp-turn-dot{background:var(--accent);box-shadow:0 0 5px var(--accent)}
 
     /* Center cards */
-    .center-zone{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;z-index:2}
-    .stack-col{display:flex;flex-direction:column;align-items:center;gap:5px}
+    .center-zone{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:16px;z-index:2;width:max-content;max-width:96%}
+    .stack-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+    .stack-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
     .stack-label{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
     .stack-btn{border:none;background:none;cursor:pointer;padding:0;transition:transform .15s}
     .stack-btn:hover{transform:scale(1.04)}
@@ -193,9 +194,15 @@
     .play-card.blue{background:linear-gradient(160deg,#7fc1ff,#1e73e3)}
     .play-card.wild{background:conic-gradient(from 210deg,#ff5a6b 0 25%,#f4c244 25% 50%,#34c97b 50% 75%,#4ea1ff 75% 100%)}
 
-    /* Pile (draw deck) */
-    .pile-card{border-radius:14px;background:linear-gradient(145deg,#6f51f6,#38227d 58%,#1d1539);border:2px solid rgba(255,255,255,.14);box-shadow:0 8px 18px rgba(0,0,0,.2);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;letter-spacing:.08em;cursor:pointer;transition:transform .15s}
+    /* Pile (draw deck) – exakt gleiche Rückseite wie back-card der Gegnerhände,
+       aber größer und mit Stapel-Effekt (Layer-Schatten). */
+    .pile-card{border-radius:14px;background:linear-gradient(145deg,#6f51f6,#38227d 58%,#1d1539);border:2px solid rgba(255,255,255,.14);box-shadow:0 8px 18px rgba(0,0,0,.2),0 -4px 0 -2px #4a2eaa,0 -7px 0 -4px #3a228a;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s}
+    .pile-card::before{content:'';position:absolute;inset:6px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 4px,rgba(255,255,255,0) 4px 9px)}
+    .pile-card::after{content:'';position:absolute;inset:14px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18);background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.08) 0,transparent 60%)}
     .pile-card:hover{transform:scale(1.04)}
+    .pile-card.empty{opacity:.4;cursor:not-allowed}
+    .pile-card.empty::before{display:none}
+    .pile-card.empty::after{content:'∅';font-size:24px;color:#aaa;border:none;background:none;inset:auto;display:flex;align-items:center;justify-content:center}
 
     /* Back fan */
     .back-fan{position:relative;display:flex;align-items:center;justify-content:center}
@@ -209,7 +216,8 @@
     .hand-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
     .hand-title{font-size:13px;font-weight:700}
     .hand-sub{font-size:12px;color:var(--muted)}
-    .hand{display:flex;padding:4px 4px 14px;overflow-x:auto;overflow-y:visible;min-height:100px;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:flex-start;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+    /* Hand: mittig zentriert, falls Karten reinpassen; sonst scrollbar */
+    .hand{display:flex;padding:4px 4px 14px;overflow-x:auto;overflow-y:visible;min-height:120px;-webkit-overflow-scrolling:touch;scrollbar-width:none;justify-content:center;scroll-snap-type:x mandatory}
     .hand::-webkit-scrollbar{display:none}
     .hand-card{position:relative;flex:0 0 auto;border:none;background:none;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .16s ease}
     .hand-card:not(.disabled):hover,.hand-card.selected{transform:translateY(-18px) rotate(0deg)!important;z-index:8!important}
@@ -250,11 +258,12 @@
       .sheet-handle{display:none}
       .emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}
       #screen-game{height:calc(100dvh - 80px)}
-      .center-zone{gap:16px}
+      .center-zone{gap:22px}
     }
     @media(max-width:480px){
-      .center-zone{flex-direction:column;gap:6px;top:44%}
-      .center-info{min-width:0;align-items:center;text-align:center}
+      /* Mobile: Stapel nebeneinander mittig, Info-Bereich UNTER den Stapeln */
+      .center-zone{flex-wrap:wrap;justify-content:center;gap:14px;top:46%}
+      .center-info{min-width:0;width:100%;align-items:center;text-align:center;order:99;margin-top:6px}
     }
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
@@ -267,6 +276,7 @@
       <span class="game-title">🃏 Color Clash</span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -305,20 +315,19 @@
         <div class="center-zone">
           <div class="stack-col">
             <div class="stack-label">Stapel</div>
-            <button class="stack-btn" id="drawDeckBtn" style="width:70px;height:100px">
-              <div class="pile-card" style="width:70px;height:100px;font-size:28px">🂠</div>
+            <button class="stack-btn" id="drawDeckBtn" style="width:92px;height:130px">
+              <div class="pile-card" id="drawDeckCard" style="width:92px;height:130px"></div>
             </button>
           </div>
           <div class="stack-col">
             <div class="stack-label">Ablage</div>
-            <div id="discardMount" style="width:70px;height:100px"></div>
+            <div id="discardMount" style="width:92px;height:130px"></div>
           </div>
           <div class="center-info">
             <div class="turn-banner" id="turnBanner"><strong>–</strong><span>–</span></div>
             <div class="info-pills">
               <div class="info-pill" id="dirPill">↻</div>
               <div class="info-pill" id="colorPill">–</div>
-              <div class="info-pill" id="deckPill">–</div>
             </div>
           </div>
         </div>
@@ -735,10 +744,15 @@ function render(){
   const others=g.players.filter(p=>p.id!==me.id);
   const oppArea=document.getElementById('opponentsArea');
   if(oppArea)oppArea.innerHTML=others.map(p=>buildOpponentSeat(p,active?.id===p.id)).join('');
-  document.getElementById('discardMount').innerHTML=renderCard(topCard(g),56,80);
+  // Ablage und Stapel größer, einheitliche Größe
+  document.getElementById('discardMount').innerHTML=renderCard(topCard(g),92,130);
+  const deckEl=document.getElementById('drawDeckCard');
+  if(deckEl){
+    const empty=(g.drawPile?.length||0)===0;
+    deckEl.classList.toggle('empty',empty);
+  }
   document.getElementById('dirPill').textContent=g.direction===1?'↻ Uhrzeiger':'↺ Gegenuhrzeiger';
   const cp=document.getElementById('colorPill');cp.textContent=CL[g.currentColor]||'Wild';cp.className='info-pill'+(g.currentColor?' c'+g.currentColor:'');
-  document.getElementById('deckPill').textContent=`${g.drawPile?.length??'?'} Karten`;
   const myTurn=isMyTurn(g)&&!g.winnerId;
   const meEmoji=getEmoji(me.id);
   const turnTxt=myTurn?`${meEmoji} Du bist dran`:`${getEmoji(active?.id||'')} ${active?.name||'–'}`;
@@ -749,7 +763,11 @@ function render(){
   document.getElementById('drawDeckBtn').disabled=!myTurn;
   document.getElementById('unoBtn').disabled=!myTurn||me.hand.length!==1||me.saidUno;
   const playable=myTurn?me.hand.map(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw)):me.hand.map(()=>false);
-  const cW=68,cH=98,mL=-18;
+  // Hand-Karten dynamisch: bei wenig Karten = groß, bei vielen = etwas schmaler.
+  const handN=me.hand.length;
+  const cW=handN<=7?80:(handN<=10?72:64);
+  const cH=Math.round(cW*1.43);
+  const mL=handN<=7?-12:(handN<=10?-22:-30);
   document.getElementById('hand').innerHTML=me.hand.map((card,i)=>`<button class="hand-card ${playable[i]?'':'disabled'} ${state.selectedCard===card.id?'selected':''}" style="width:${cW}px;height:${cH}px;margin-left:${i===0?0:mL}px;${handStyle(i,me.hand.length)}" data-id="${card.id}" aria-label="${cardLabel(card)}">${renderCard(card,cW,cH)}</button>`).join('');
   document.querySelectorAll('#hand .hand-card').forEach((btn,idx)=>btn.onclick=()=>onHandCard(me.hand[idx]));
   if(g.winnerId){
@@ -823,10 +841,17 @@ function randomCode(){let o='';for(let i=0;i<6;i++)o+=Math.floor(Math.random()*1
 async function openChannel(code){
   if(state.channel){try{await state.supabase.removeChannel(state.channel)}catch(_){}}
   state.channel=state.supabase.channel(`uno-${code}`)
+    .on('broadcast',{event:'kick'},({payload})=>{
+      if(payload&&payload.id===state.myPlayerId){handleSelfKicked()}
+    })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'uno_rooms',filter:`code=eq.${code}`},payload=>{
       if(!payload.new?.state)return;
       const remote=payload.new.state,local=state.game;
       if(local&&(remote.turn||0)<(local.turn||0))return;
+      // Wurde ich gekickt? (Sichtbar via state.kicked-Liste + nicht in players)
+      const kickedMe=Array.isArray(remote.kicked)&&remote.kicked.some(k=>k.id===state.myPlayerId);
+      const stillIn=Array.isArray(remote.players)&&remote.players.some(p=>p.id===state.myPlayerId);
+      if(kickedMe&&!stillIn){handleSelfKicked();return}
       if(local&&remote.players&&local.players){
         const leftPlayer=local.players.find(lp=>!remote.players.find(rp=>rp.id===lp.id));
         if(leftPlayer&&leftPlayer.id!==state.myPlayerId){document.getElementById('playerLeftMsg').textContent=`${getEmoji(leftPlayer.id)} ${leftPlayer.name} hat die Lobby verlassen.`;show('overlayPlayerLeft')}
@@ -850,7 +875,23 @@ async function openChannel(code){
       {code:state.roomCode,player_id:state.myPlayerId,name:myName,last_seen:new Date().toISOString()},
       {onConflict:'code,player_id',ignoreDuplicates:false}
     )}catch(_){}
-  },12000);
+    // Offline-Erkennung: members mit alter last_seen markieren
+    if(state.isHost&&state.game?.players){
+      try{
+        const {data}=await state.supabase.from('uno_room_members').select('player_id,last_seen').eq('code',state.roomCode);
+        const seenMap=new Map((data||[]).map(r=>[r.player_id,new Date(r.last_seen).getTime()]));
+        const now=Date.now();
+        let changed=false;
+        state.game.players.forEach(p=>{
+          if(p.id===state.myPlayerId||p.isBot)return;
+          const last=seenMap.get(p.id)||0;
+          const online=(now-last)<30000;
+          if(p.connected!==online){p.connected=online;changed=true}
+        });
+        if(changed)renderLobbyPlayers();
+      }catch(_){}
+    }
+  },10000);
 }
 
 async function createRoom(){
@@ -883,8 +924,18 @@ async function joinRoom(code){
   if(data.state?.lobby?.started)return showNotice('Läuft bereits','Das Spiel hat bereits begonnen.');
   let g=data.state;let idx=g.players.findIndex(p=>p.id===state.myPlayerId);
   const myEmoji=state.myOnlineEmoji||'';
-  if(idx>=0){g.players[idx].connected=true;g.players[idx].name=name;if(myEmoji)g.players[idx].emoji=myEmoji}
-  else{if(g.players.length>=4)return showNotice('Voll','Die Lobby ist bereits voll (max. 4 Spieler).');g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined})}
+  if(idx>=0){
+    // Rejoin: Falls in der DB schon ein Emoji für mich steht, übernehmen wir den.
+    // Nur wenn dort gar nichts steht, schreiben wir unser lokales rein.
+    g.players[idx].connected=true;g.players[idx].name=name;
+    if(!g.players[idx].emoji&&myEmoji)g.players[idx].emoji=myEmoji;
+    // Eigenen Emoji-Cache an Lobby-State anpassen
+    if(g.players[idx].emoji)state.myOnlineEmoji=g.players[idx].emoji;
+  }
+  else{
+    if(g.players.length>=4)return showNotice('Voll','Die Lobby ist bereits voll (max. 4 Spieler).');
+    g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined});
+  }
   await state.supabase.from('uno_rooms').update({state:g,updated_at:new Date().toISOString()}).eq('code',code);
   state.playerEmojis={};assignEmojis(g.players||[]);  state.roomCode=code;state.isHost=g.lobby?.hostId===state.myPlayerId;state.game=g;
   await openChannel(code);enterLobby();toast(`Lobby ${code} beigetreten.`);
@@ -943,8 +994,39 @@ function renderLobbyPlayers(){
     row.append(av,info);
     if(isMe){const yc=document.createElement('span');yc.className='you-chip';yc.textContent='Du';row.appendChild(yc)}
     if(isHost){const hc=document.createElement('span');hc.className='host-chip';hc.textContent='Host';row.appendChild(hc)}
+    if(p.connected===false&&!isMe){const oc=document.createElement('span');oc.style.cssText='font-size:10px;color:var(--muted);font-weight:700;margin-left:4px';oc.textContent='offline';row.appendChild(oc)}
+    // Kick-Button: nur Host sieht ihn, nicht für sich selbst
+    if(state.isHost&&!isMe){
+      const kb=document.createElement('button');kb.className='btn btn-danger btn-sm';kb.textContent='Kick';
+      kb.style.cssText='margin-left:auto;padding:6px 10px;min-height:32px;font-size:12px';
+      kb.onclick=()=>{if(confirm('Diesen Spieler aus der Lobby entfernen?'))kickUnoPlayer(p.id)};
+      row.appendChild(kb);
+    }
     l.appendChild(row);
   });
+}
+
+async function handleSelfKicked(){
+  showNotice('Aus Lobby entfernt','Du wurdest vom Host aus der Lobby entfernt.',()=>{},null);
+  clearInterval(state.hbTimer);
+  try{if(state.channel)await state.supabase?.removeChannel(state.channel)}catch(_){}
+  state.game=null;state.roomCode=null;state.channel=null;
+  switchTo('setup');
+}
+
+async function kickUnoPlayer(pid){
+  if(!state.isHost||!state.game||pid===state.myPlayerId)return;
+  // 1) Aus Player-Liste entfernen
+  state.game.players=state.game.players.filter(p=>p.id!==pid);
+  // 2) Kick-Liste markieren (für gekickten Client)
+  state.game.kicked=state.game.kicked||[];
+  state.game.kicked.push({id:pid,at:Date.now()});
+  while(state.game.kicked.length>20)state.game.kicked.shift();
+  await saveRoom();
+  // 3) Broadcast (sofortige Meldung)
+  try{state.channel?.send({type:'broadcast',event:'kick',payload:{id:pid}})}catch(_){}
+  renderLobbyPlayers();
+  toast('Spieler entfernt.');
 }
 function renderLobbySettingsDisplay(){
   renderToggles();
@@ -1050,7 +1132,32 @@ document.getElementById('lobbyRuleJump').onclick=()=>{if(!state.isHost)return;se
 
 // Spiel-Aktionen
 document.getElementById('drawBtn').onclick=()=>{if(!state.game||!isMyTurn(state.game))return toast('Nicht dein Zug.');commit(drawAction(state.game,state.myPlayerId))}
-document.getElementById('drawDeckBtn').onclick=()=>document.getElementById('drawBtn').click()
+document.getElementById('drawDeckBtn').onclick=()=>document.getElementById('drawBtn').click();
+
+/* ── Fullscreen-Toggle (Lobby/Spiel) ── */
+(function(){
+  const btn=document.getElementById('btnFullscreen');if(!btn)return;
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement}
+  function update(){btn.textContent=fsEl()?'⤓':'⛶';btn.title=fsEl()?'Vollbild verlassen':'Vollbild'}
+  async function toggle(){
+    try{
+      if(fsEl()){
+        if(document.exitFullscreen)await document.exitFullscreen();
+        else if(document.webkitExitFullscreen)document.webkitExitFullscreen();
+      }else{
+        const el=document.documentElement;
+        if(el.requestFullscreen)await el.requestFullscreen();
+        else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+        else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();
+        else if(typeof document.body.webkitRequestFullscreen==='function')document.body.webkitRequestFullscreen();
+      }
+    }catch(e){console.warn('Fullscreen nicht möglich',e)}
+    setTimeout(update,80);
+  }
+  btn.onclick=toggle;
+  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,update));
+  update();
+})();
 document.getElementById('unoBtn').onclick=()=>{if(state.game)commit(markUno(state.game,state.myPlayerId))}
 document.querySelectorAll('#overlayColor .color-btn').forEach(btn=>btn.onclick=()=>{const id=state.pendingWild;hide('overlayColor');if(!id)return;state.selectedCard=null;commit(playCard(state.game,state.myPlayerId,id,btn.dataset.color));state.pendingWild=null})
 document.getElementById('winnerRestartBtn').onclick=()=>{hide('overlayWinner');startNewRound()}

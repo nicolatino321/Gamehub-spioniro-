@@ -218,23 +218,40 @@ window.RaceManager = (function () {
         mmCtx.fill();
       }
 
-      // Ghosts (cyan)
+      // Spieler-Farben (Hex-Strings) — aus globaler CarFactory.COLORS, falls vorhanden
+      function colByIdx(idx) {
+        const arr = (window.CarFactory && window.CarFactory.COLORS) || [];
+        const c = arr[(idx|0) % arr.length];
+        if (typeof c === 'number') return '#' + c.toString(16).padStart(6, '0');
+        return '#bdbdbd';
+      }
+
+      // Ghosts: in ihrer echten Farbe; finished Ghosts werden NICHT gezeichnet
+      // (Schutz vor „Geister auf der Karte"-Bug)
       ghostPos.forEach(g => {
-        if (g.x == null || g.finished) return;
+        if (g.x == null) return;
+        if (g.finished) return;
         const [x, y] = toMM(g.x, g.z);
         mmCtx.beginPath();
-        mmCtx.arc(x * SX, y * SY, 3, 0, Math.PI * 2);
-        mmCtx.fillStyle = '#5cf4fc';
+        mmCtx.arc(x * SX, y * SY, 4, 0, Math.PI * 2);
+        mmCtx.fillStyle = colByIdx(g.colorIdx);
         mmCtx.fill();
+        mmCtx.strokeStyle = 'rgba(0,0,0,0.6)';
+        mmCtx.lineWidth = 1;
+        mmCtx.stroke();
       });
 
-      // Eigener Spieler (rosa, größer)
+      // Eigener Spieler: in EIGENER Farbe (nicht mehr hart rot). Größer + weißer Ring.
       if (playerCar) {
         const [px, py] = toMM(playerCar.state.x, playerCar.state.z);
+        const myCol = colByIdx(playerCar.state.colorIdx);
         mmCtx.beginPath();
-        mmCtx.arc(px * SX, py * SY, 5, 0, Math.PI * 2);
-        mmCtx.fillStyle = '#fc5c7d';
+        mmCtx.arc(px * SX, py * SY, 6, 0, Math.PI * 2);
+        mmCtx.fillStyle = myCol;
         mmCtx.fill();
+        mmCtx.strokeStyle = '#ffffff';
+        mmCtx.lineWidth = 1.5;
+        mmCtx.stroke();
       }
     }
 

@@ -104,17 +104,54 @@
   }
 
   // ── Input ──
+  // Touch-stabile Implementierung: pro Button wird genau eine pointerId verfolgt.
+  // Andere Pointer (z.B. zweiter Finger über den Button) werden ignoriert.
+  // pointerleave triggert NICHT mehr up — das war die Hauptquelle des „Anfangs-Rucklers"
+  // auf iOS (kurzes Verlassen der Hitbox beim ersten Touch).
   function setupInput() {
     const map = { ctrlLeft:'left', ctrlRight:'right', ctrlAccel:'accel', ctrlBrake:'brake' };
     Object.entries(map).forEach(([elId, key]) => {
       const el = document.getElementById(elId);
       if (!el) return;
-      const dn = e => { e.preventDefault(); if (!inputLocked) input[key] = true; el.classList.add('pressed'); };
-      const up = e => { e.preventDefault(); input[key] = false; el.classList.remove('pressed'); };
-      el.addEventListener('pointerdown', dn, { passive: false });
-      el.addEventListener('pointerup', up, { passive: false });
-      el.addEventListener('pointerleave', up, { passive: false });
-      el.addEventListener('pointercancel', up, { passive: false });
+      let activePointer = null;
+      const press = () => { if (!inputLocked) input[key] = true; el.classList.add('pressed'); };
+      const release = () => { input[key] = false; el.classList.remove('pressed'); activePointer = null; };
+
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (activePointer !== null) return;
+        activePointer = e.pointerId;
+        // Pointer capture: sorgt dafür, dass alle weiteren Events bis pointerup an
+        // diesem Element ankommen — auch wenn der Finger den Button verlässt.
+        // Damit kann „aus der Hitbox gleiten" das Lenken NICHT mehr abrupt beenden.
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        press();
+      }, { passive: false });
+
+      el.addEventListener('pointerup', e => {
+        if (e.pointerId !== activePointer) return;
+        e.preventDefault();
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        release();
+      }, { passive: false });
+
+      el.addEventListener('pointercancel', e => {
+        if (e.pointerId !== activePointer) return;
+        release();
+      }, { passive: false });
+
+      // KEIN pointerleave-Handler! Dank setPointerCapture brauchen wir das nicht,
+      // und iOS Safari triggert ihn manchmal kurz nach pointerdown fälschlich.
+
+      // Mouse-Fallback für ältere Browser ohne Pointer Events (Desktop)
+      el.addEventListener('mousedown', e => {
+        if (window.PointerEvent) return;   // moderne Browser nutzen pointerdown
+        e.preventDefault(); press();
+      });
+      el.addEventListener('mouseup', e => {
+        if (window.PointerEvent) return;
+        e.preventDefault(); release();
+      });
     });
     // Build keymap: custom binds from TR_KEYS + permanent WASD fallback
     function buildKmap() {
@@ -360,23 +397,44 @@
     const el = document.getElementById('onlinePlayerList');
     if (!el) return;
     const COL_MOD = COLS.length;
+    const iAmHost = gameMode === 'multi' && MultiplayerManager.isHost();
     el.innerHTML = list.map(p => {
       const col = COLS[p.colorIdx % COL_MOD];
       const clickable = p.isMe ? ' data-edit="1" style="cursor:pointer"' : '';
+      const kickBtn = (iAmHost && !p.isMe)
+        ? `<button class="btn btn-danger btn-sm" data-kick="${p.id}" style="margin-left:auto;padding:6px 10px;min-height:32px;font-size:12px">Kick</button>`
+        : '';
+      const offline = p.online === false ? '<span style="font-size:10px;color:var(--muted);font-weight:700;margin-left:6px">offline</span>' : '';
       return `
       <div class="online-player-row"${clickable}>
         <div class="avatar" style="background:${col}20;border-color:${col}50">
           <span style="font-size:18px">🏎️</span>
         </div>
-        <div style="flex:1;font-weight:500;font-size:15px">${esc(p.name)}</div>
+        <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${offline}</div>
         ${p.isMe ? '<span class="you-chip">Du ✎</span>' : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}
         ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">✓ Bereit</span>' : ''}
+        ${kickBtn}
       </div>`;
     }).join('');
     // Click auf eigene Row → Identity-Sheet öffnen
     el.querySelectorAll('[data-edit="1"]').forEach(row => {
-      row.onclick = () => openIdentitySheet();
+      row.onclick = (e) => {
+        // Kick-Button-Klick nicht als Row-Klick interpretieren
+        if (e.target && e.target.matches('[data-kick]')) return;
+        openIdentitySheet();
+      };
+    });
+    // Kick-Buttons
+    el.querySelectorAll('[data-kick]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const pid = btn.getAttribute('data-kick');
+        if (!pid) return;
+        if (confirm('Diesen Spieler aus der Lobby entfernen?')) {
+          MultiplayerManager.kickPlayer(pid);
+        }
+      };
     });
 
     renderLobbySettings();
@@ -569,8 +627,20 @@
       onRaceStart:        launchMulti,
       onPositionUpdate:   applyGhosts,
       onLobbyStateChange: onLobbyStateChange,
-      onPlayerFinish:     onRemoteFinish
+      onPlayerFinish:     onRemoteFinish,
+      onKicked:           onIWasKicked
     };
+  }
+
+  function onIWasKicked() {
+    showToast('Du wurdest vom Host aus der Lobby entfernt');
+    // Race ggf. beenden, dann zurück zum Home
+    isRacing = false;
+    clearRace();
+    try { MultiplayerManager.leave(); } catch (_) {}
+    gameMode = 'solo';
+    _navStack = ['home'];
+    showScreen('screenHome');
   }
 
   function onRemoteFinish(payload) {
@@ -727,28 +797,26 @@
     };
     // btnLeaveLobby removed from HTML - back button handles leave
 
-    // Results
-    document.getElementById('btnPlayAgain').onclick = () => {
-      if (gameMode === 'solo') startRace(Date.now(), []);
-      else {
-        _lastLaunchedSeed = null;
-        // Host setzt Lobby zurück (started=false, neue Seed beim nächsten Klick auf Start)
-        if (MultiplayerManager.isHost()) {
-          MultiplayerManager.resetLobby();
-        } else {
-          MultiplayerManager.setReady(false);
-        }
-        resetReadyButton();
-        _navStack = ['home', 'onlineMenu', 'lobby'];
-        showScreen('screenLobby');
+    // Results: nur EIN Button — „Zurück zur Lobby"
+    document.getElementById('btnBackToLobby').onclick = () => {
+      if (gameMode === 'solo') {
+        // Solo: Lobby gibt's nicht → zurück zum Solo-Setup
+        clearRace();
+        _navStack = ['home', 'soloSetup'];
+        showScreen('screenSoloSetup');
+        return;
       }
-    };
-    document.getElementById('btnResultsHome').onclick = () => {
-      if (gameMode === 'multi') MultiplayerManager.leave();
-      clearRace();
+      // Multi: zurück in dieselbe Lobby. Lobby bleibt bestehen.
+      _lastLaunchedSeed = null;
+      if (MultiplayerManager.isHost()) {
+        MultiplayerManager.resetLobby();
+      } else {
+        MultiplayerManager.setReady(false);
+      }
       resetReadyButton();
-      _navStack = ['home'];
-      showScreen('screenHome');
+      clearRace();
+      _navStack = ['home', 'onlineMenu', 'lobby'];
+      showScreen('screenLobby');
     };
 
     // In-race exit

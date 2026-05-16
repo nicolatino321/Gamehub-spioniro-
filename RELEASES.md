@@ -1,5 +1,52 @@
 # 📦 Spioniro Game Hub – Releases
 
+## [v1.3.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.3.0) – UNO-Politur, Suika, Kick-Funktion, Fullscreen
+**Release Date:** 2026-05-16
+**Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.3.0.zip)
+
+### ✨ Neue Features
+- **Suika** im Game-Hub mit Blaubeer-Logo (Platzhalterseite, „In Entwicklung")
+- **Fullscreen-Modus** in der Topbar aller drei Spiele (UNO, Spioniero, Turbo Rush)
+- **Kick-Funktion (Host)** in allen Online-Lobbys:
+  - Turbo Rush: `kickPlayer` im MP-Manager, Kick-Button in der Spielerliste
+  - UNO: Kick-Broadcast + DB-Update, gekickter Client sieht „Aus Lobby entfernt"-Meldung
+  - Spioniero: erweiterter Kick-Mechanismus (Broadcast + DB-Delete + Confirm)
+- **Offline-Anzeige** in der UNO-Lobby: Spieler ohne Heartbeat (>30 s) werden als „offline" markiert
+- **Endscreen-Button** „Zurück zur Lobby" (statt „Nochmal" + „Zum Hub")
+
+### 🐛 Behobene Fehler
+- **UNO Nachziehstapel**: Einheitliche Rückseite mit Pattern + Stapel-Effekt (kein 🂠-Emoji mehr)
+- **UNO Karten-im-Spiel-Anzeige entfernt** (deckPill gestrichen)
+- **UNO Karten zentriert + größer**: Stapel 92×130 px, Hand-Karten dynamisch 64-80 px, mittig zentriert
+- **Emoji-Sync bei Lobby-Beitritt**: 
+  - UNO: Server-Emoji hat Vorrang vor lokalem Cache, kein Überschreiben
+  - Spioniero: Host nutzt gespeicherten `spyMyEmoji` aus localStorage statt deterministischen Default
+- **Turbo Rush Touch-Lenkruckler auf iOS/iPad**:
+  - `setPointerCapture()` hält Pointer-Events am Button (auch wenn Finger rausgleitet)
+  - `pointerleave` ENTFERNT (war Hauptquelle des Anfangs-Rucklers)
+  - Pointer-IDs werden getrackt → keine doppelten Events
+- **Turbo Rush HUD oben links zu klein**: Pills jetzt 118×46 px (statt 88×36), 22 px Schrift, min-width 50 px auf Wert-Span → dreistellige KMH passen rein
+- **Map: Eigene Spielerfarbe statt rot**: Marker liest jetzt `playerCar.state.colorIdx` aus `CarFactory.COLORS`
+- **Map: Ghost-Spieler-Farben**: Remote-Spieler werden in ihrer echten Farbe gezeichnet
+- **Map: Finished-Spieler werden NICHT mehr auf Map gezeichnet** (kein Geister-Bug mehr)
+- **Spioniero Voting**: 
+  - `dbUpsertMember` direkt beim Voting-Start → eigener Spieler immer als „aktiv" gezählt
+  - Tie-Detection: bei Gleichstand → kein Resultat (= Spieler-Sieg statt falschem Leader)
+  - Sauberer `resolveVoteLeader`-Helper, der den Algorithmus zentral hält
+- **Zombie-Spieler in UNO**: Host-Heartbeat-Tick prüft `last_seen` aller Members, markiert verspätete (>30 s) als `connected:false`
+
+### 📊 Technische Details
+- `games/uno/index.html`: pile-card CSS überarbeitet (Pattern statt Emoji), deckPill entfernt, Hand-Sizing dynamisch, Kick-Button + Broadcast-Empfänger, Offline-Detection, Fullscreen-JS
+- `games/spioniro/index.html`: Voting `resolveVoteLeader`, Host-Kick mit Confirm + DB-Delete, Fullscreen-JS, Host-Emoji-Fix
+- `games/turborush/multiplayer.js`: `kickPlayer`, `getKickList`, `kicked`-Broadcast, `onKicked`-Callback
+- `games/turborush/game.js`: Touch-Input rewrite mit Pointer-Capture, Map-Farbe via CarFactory.COLORS, Endscreen-Button-Logik, Kick-Buttons in renderOnlinePlayers, `onIWasKicked`
+- `games/turborush/race.js`: Map-Farben aus Spieler-Daten, finished-Spieler nicht gezeichnet
+- `games/turborush/index.html`: HUD oben links 118×46, Fullscreen-Button, Endscreen-Button geändert
+- `games/suika/index.html`: NEU – Platzhalterseite mit Blaubeer-Logo
+- `index.html`: Suika-Karte im Game-Hub
+
+---
+
 ## [v1.2.0](https://github.com/nicolatino321/Gamehub-spioniro-/releases/tag/v1.2.0) – Sync-Politur, Finish-Flow, Mobile-HUD
 **Release Date:** 2026-05-16
 **Download:** [ZIP](https://github.com/nicolatino321/Gamehub-spioniro-/archive/refs/tags/v1.2.0.zip)

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Suika" />
+  <meta name="theme-color" content="#0a0a0f" />
+  <title>Suika – Spielehub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="manifest" href="/manifest.webmanifest?v=8">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;
+      --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);
+      --ink:#ededf5;--muted:#7878a0;
+      --accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;--orange:#fc9d3c;
+      --sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);
+      --sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);
+      --tap:44px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh}
+    body{padding-left:var(--sa-left);padding-right:var(--sa-right)}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-family:inherit}
+    .back-btn:hover{color:var(--ink);border-color:var(--border2)}
+    .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+    .screen{padding:16px 16px calc(var(--sa-bottom) + 24px);min-height:calc(100dvh - 80px);display:flex;align-items:center;justify-content:center}
+    .inner{max-width:520px;width:100%;display:flex;flex-direction:column;gap:14px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:32px 22px;text-align:center}
+    .logo{font-size:84px;line-height:1;margin-bottom:14px;filter:drop-shadow(0 0 32px rgba(124,92,252,.4))}
+    h1{font-family:'Syne',sans-serif;font-weight:800;font-size:36px;letter-spacing:-.02em;margin-bottom:8px;background:linear-gradient(135deg,#fff 20%,var(--accent3) 60%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .sub{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;border:1px solid rgba(252,157,60,.3);background:rgba(252,157,60,.12);color:var(--orange);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:24px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;min-height:48px;border-radius:999px;border:none;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;background:var(--accent);color:#fff;box-shadow:0 8px 24px rgba(124,92,252,.3)}
+    .btn:hover{opacity:.92}
+    .preview-row{display:flex;justify-content:center;gap:8px;margin:8px 0 18px;flex-wrap:wrap}
+    .preview-fruit{font-size:28px;opacity:.85;transition:transform .3s ease}
+    .preview-fruit:nth-child(1){animation:bob 2.5s ease-in-out infinite}
+    .preview-fruit:nth-child(2){animation:bob 2.5s ease-in-out infinite .3s}
+    .preview-fruit:nth-child(3){animation:bob 2.5s ease-in-out infinite .6s}
+    .preview-fruit:nth-child(4){animation:bob 2.5s ease-in-out infinite .9s}
+    .preview-fruit:nth-child(5){animation:bob 2.5s ease-in-out infinite 1.2s}
+    .preview-fruit:nth-child(6){animation:bob 2.5s ease-in-out infinite 1.5s}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @media(min-width:900px){.card{padding:48px 32px}.logo{font-size:108px}h1{font-size:44px}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back-btn" href="/" aria-label="Zurück zum Hub">← Hub</a>
+    <span class="game-title">🫐 Suika</span>
+    <div style="width:64px"></div>
+  </div>
+  <div class="screen">
+    <div class="inner">
+      <div class="card">
+        <div class="logo">🫐</div>
+        <h1>Suika</h1>
+        <div class="badge">In Entwicklung</div>
+        <p class="sub">Früchte-Merge-Puzzle.<br>Stapele und kombiniere — aus kleinen Beeren werden große Früchte.<br>Kommt bald.</p>
+        <div class="preview-row" aria-hidden="true">
+          <span class="preview-fruit">🫐</span>
+          <span class="preview-fruit">🍓</span>
+          <span class="preview-fruit">🍇</span>
+          <span class="preview-fruit">🍊</span>
+          <span class="preview-fruit">🍎</span>
+          <span class="preview-fruit">🍉</span>
+        </div>
+        <a class="btn" href="/">Zurück zum Hub</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

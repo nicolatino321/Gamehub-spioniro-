@@ -144,9 +144,11 @@
     .hud-top{position:absolute;top:calc(var(--sa-top) + 12px);left:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
     /* HUD-Pills: opak (kein Backdrop-Blur mehr) + feste Größen.
        Hintergrund komplett blickdicht, damit das Auto nicht durchscheint. */
-    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;height:36px;width:88px;min-width:88px;box-sizing:border-box}
-    .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:32px;display:inline-block;text-align:right}
-    .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:18px;display:inline-block;text-align:right}
+    /* Obere Pills (Runde, Position): groß genug für 2-stellige Werte. */
+    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:14px;padding:9px 14px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;height:46px;width:118px;min-width:118px;box-sizing:border-box;white-space:nowrap}
+    .hud-pill > span:first-child{font-size:11px}
+    .hud-speed-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:50px;display:inline-block;text-align:right;line-height:1}
+    .hud-rank-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:28px;display:inline-block;text-align:right;line-height:1}
     /* Unten Mitte: Speed + Boost.
        Mobile: ganz unten, links neben den Controls (vorher: über den Controls → verdeckte Sicht).
        Desktop: zentriert unten.
@@ -224,6 +226,7 @@
       <span class="game-title">🏎️ Turbo Rush</span>
     </div>
     <div class="topbar-actions">
+      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -350,8 +353,7 @@
       <div class="card">
         <div id="resultsList"></div>
       </div>
-      <button class="btn btn-primary" id="btnPlayAgain">🔄 Nochmal</button>
-      <button class="btn btn-secondary" id="btnResultsHome">Zum Hub</button>
+      <button class="btn btn-primary" id="btnBackToLobby">← Zurück zur Lobby</button>
     </div>
   </div>
 </div>
@@ -692,6 +694,26 @@ function trStartListening(action,btn){
   }
   document.addEventListener('keydown',onKey,true);
 }
+
+/* ── Fullscreen-Toggle ── */
+(function(){
+  const btn=document.getElementById('btnFullscreen');if(!btn)return;
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement}
+  function update(){btn.textContent=fsEl()?'⤓':'⛶';btn.title=fsEl()?'Vollbild verlassen':'Vollbild'}
+  async function toggle(){
+    try{
+      if(fsEl()){if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen()}
+      else{const el=document.documentElement;
+        if(el.requestFullscreen)await el.requestFullscreen();
+        else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+        else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();}
+    }catch(e){console.warn('Fullscreen nicht möglich',e)}
+    setTimeout(update,80);
+  }
+  btn.onclick=toggle;
+  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,update));
+  update();
+})();
 </script>
 </body>
 </html>

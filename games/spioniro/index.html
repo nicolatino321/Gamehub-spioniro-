@@ -224,6 +224,7 @@
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btnOnline" title="Online">🌐</button>
+      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -896,6 +897,26 @@ $('#btnCloseSettings').onclick=()=>hide('overlaySettings');
 $('#btnResetAllData').onclick=()=>{hide('overlaySettings');document.getElementById('resetConfirm').style.display='flex'};
 $('#btnCancelReset').onclick=()=>{document.getElementById('resetConfirm').style.display='none'};
 $('#btnConfirmReset').onclick=()=>fullReset();
+
+/* ── Fullscreen-Toggle (Lobby/Spiel) ── */
+(function(){
+  const btn=document.getElementById('btnFullscreen');if(!btn)return;
+  function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement}
+  function update(){btn.textContent=fsEl()?'⤓':'⛶';btn.title=fsEl()?'Vollbild verlassen':'Vollbild'}
+  async function toggle(){
+    try{
+      if(fsEl()){if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen()}
+      else{const el=document.documentElement;
+        if(el.requestFullscreen)await el.requestFullscreen();
+        else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+        else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();}
+    }catch(e){console.warn('Fullscreen nicht möglich',e)}
+    setTimeout(update,80);
+  }
+  btn.onclick=toggle;
+  ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,update));
+  update();
+})();
 async function fullReset(){try{localStorage.clear();sessionStorage.clear();if(window.caches){const k=await caches.keys();await Promise.all(k.map(k=>caches.delete(k)))}if('serviceWorker'in navigator){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(r=>r.unregister()))}}catch(e){}location.href=location.origin+location.pathname+'?reset='+Date.now()}
 
 // ── Emoji Picker ──
@@ -1112,7 +1133,16 @@ function renderOnlinePlayers(){
     row.append(av,info);
     if(isMe){const yc=document.createElement('span');yc.className='you-chip';yc.textContent='Du';row.appendChild(yc)}
     if(m.isHost){const hc=document.createElement('span');hc.className='you-chip';hc.style.cssText='background:rgba(252,92,138,.1);color:var(--accent2);border-color:rgba(252,92,138,.2)';hc.textContent='Host';row.appendChild(hc)}
-    if(isHost()&&!isMe){const k=document.createElement('button');k.className='btn btn-danger btn-sm';k.textContent='Kick';k.onclick=()=>rtc?.send({type:'broadcast',event:'kick',payload:{id:m.id}});row.appendChild(k)}
+    if(isHost()&&!isMe){const k=document.createElement('button');k.className='btn btn-danger btn-sm';k.textContent='Kick';k.onclick=async()=>{
+      if(!confirm('Diesen Spieler aus der Lobby entfernen?'))return;
+      // 1) Broadcast → gekickter Client sieht Meldung + verlässt
+      try{rtc?.send({type:'broadcast',event:'kick',payload:{id:m.id}})}catch(_){}
+      // 2) DB: Spieler aus lobby_members entfernen (falls vorhanden)
+      try{if(supa&&online.code&&m.userUid){await supa.from('lobby_members').delete().eq('code',online.code).eq('uid',m.userUid)}}catch(_){}
+      // 3) Lokal entfernen
+      online.members=online.members.filter(x=>x.id!==m.id);
+      renderOnlinePlayers();
+    };row.appendChild(k)}
     l.appendChild(row);
   });
 }
@@ -1185,9 +1215,11 @@ async function fetchOnlineVotes(){if(!supa||!online.code)return{tallies:[],activ
 function startOnlineVoting(){
   clearInterval(timerIv);timerIv=null;clearInterval(pollIv);pollIv=null;switchTo('voting');
   _voteMap={};myOnlineVote=null;
+  // Heartbeat sofort senden, damit der eigene Spieler als „aktiv" gezählt wird
+  try{dbUpsertMember()}catch(_){}
   const confirmBtn=document.getElementById('btnConfirmVote');if(confirmBtn)confirmBtn.style.display='none';
   const skipBtn=document.getElementById('btnSkipVoting');
-  if(skipBtn){skipBtn.style.display=isHost()?'':'none';skipBtn.textContent='Abstimmung beenden (Host)';skipBtn.onclick=async()=>{if(!isHost())return;const{tallies}=await fetchOnlineVotes();const leader=tallies[0]||null;rtc?.send({type:'broadcast',event:'vote_result',payload:{accusedUid:leader?.uid||null}});handleVoteResult(leader?.uid||null)}}
+  if(skipBtn){skipBtn.style.display=isHost()?'':'none';skipBtn.textContent='Abstimmung beenden (Host)';skipBtn.onclick=async()=>{if(!isHost())return;const{tallies}=await fetchOnlineVotes();const leader=resolveVoteLeader(tallies);rtc?.send({type:'broadcast',event:'vote_result',payload:{accusedUid:leader}});handleVoteResult(leader)}}
   const progEl=document.getElementById('voteProgress');if(progEl){progEl.style.display='';progEl.textContent='0/0 abgestimmt'}
   renderOnlineVoteGrid();clearInterval(onlineVotePollIv);
   onlineVotePollIv=setInterval(async()=>{
@@ -1195,8 +1227,25 @@ function startOnlineVoting(){
     const{tallies,active,voted}=await fetchOnlineVotes();
     _voteMap={};tallies.forEach(t=>{_voteMap[t.uid]=t.count});renderOnlineVoteGrid();
     if(progEl)progEl.textContent=`${voted}/${active} abgestimmt`;
-    if(isHost()&&active>=2&&voted>=active){clearInterval(onlineVotePollIv);onlineVotePollIv=null;const leader=tallies[0]||null;rtc?.send({type:'broadcast',event:'vote_result',payload:{accusedUid:leader?.uid||null}});handleVoteResult(leader?.uid||null)}
+    // Host beendet Voting, wenn alle aktiven Spieler abgestimmt haben
+    if(isHost()&&active>=2&&voted>=active){
+      clearInterval(onlineVotePollIv);onlineVotePollIv=null;
+      const leader=resolveVoteLeader(tallies);
+      rtc?.send({type:'broadcast',event:'vote_result',payload:{accusedUid:leader}});
+      handleVoteResult(leader);
+    }
   },1000);
+}
+
+// Gleichstand: bei Tie wird KEIN eindeutiger Spieler markiert → Voting endet
+// als "kein Konsens" (gilt als Spieler-Sieg, da Spion nicht eindeutig).
+function resolveVoteLeader(tallies){
+  if(!Array.isArray(tallies)||tallies.length===0)return null;
+  const top=tallies[0];if(!top)return null;
+  // Tie?
+  const tied=tallies.filter(t=>t.count===top.count);
+  if(tied.length>1)return null;   // Gleichstand → kein Resultat
+  return top.uid||null;
 }
 
 function renderOnlineVoteGrid(){
@@ -1251,7 +1300,10 @@ $('#btnHost').onclick=async()=>{
   online.code=String(Math.floor(100000+Math.random()*900000));
   online.meId=crypto.randomUUID();online.hostId=online.meId;online.joinedAt=Date.now();
   online.selectedCats=selectedCats.slice();online.selectedMinutes=selectedMinutes;online.selectedSpyCount=selectedSpyCount;online.spyHintEnabled=spyHintEnabled;online.votingEnabled=votingEnabled;online.isPublic=false;
-  online.members=[{id:online.meId,name:players[0]||'Host',emoji:pickEmoji(players[0]||'Host'),isHost:true,isSpy:false,joinedAt:online.joinedAt}];
+  // Host-Emoji: erst gespeicherten Wert aus localStorage nutzen, sonst deterministisch
+  let _hostEmoji='';try{_hostEmoji=localStorage.getItem('spyMyEmoji')||''}catch(_){}
+  if(!_hostEmoji)_hostEmoji=pickEmoji(players[0]||'Host');
+  online.members=[{id:online.meId,name:players[0]||'Host',emoji:_hostEmoji,isHost:true,isSpy:false,joinedAt:online.joinedAt}];
   await dbCreate(online.code);const ok=await joinRealtime(online.code);if(ok===false)return showNotice('Fehler','Hosting fehlgeschlagen.');
   startHb();enterLobby();broadcastSettings();
 };

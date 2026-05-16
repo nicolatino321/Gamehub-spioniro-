@@ -61,6 +61,7 @@ window.MultiplayerManager = (function () {
   let _onPosition    = () => {};
   let _onLobbyState  = () => {};
   let _onFinish      = () => {};
+  let _onKicked      = () => {};
 
   // ── Helpers ─────────────────────────────────────────────────────────────
   function genCode() {
@@ -200,6 +201,20 @@ window.MultiplayerManager = (function () {
       ch.on('broadcast', { event: 'go' }, ({ payload }) => {
         if (payload && typeof payload.seed === 'number') {
           _onStart(payload.seed, payload.startsAt || 0);
+        }
+      });
+
+      // ─ Broadcast: Spieler wurde gekickt ─
+      ch.on('broadcast', { event: 'kicked' }, ({ payload }) => {
+        if (!payload || !payload.id) return;
+        if (payload.id === myId) {
+          // Selbst gekickt → komplett ausloggen + Hinweis anzeigen
+          manuallyLeft = true;
+          _onKicked();
+        } else {
+          // Anderer Spieler gekickt → lokal entfernen
+          delete players[payload.id];
+          _onPlayers(_playerList());
         }
       });
 
@@ -570,6 +585,7 @@ window.MultiplayerManager = (function () {
     _onPosition   = cbs.onPositionUpdate   || (() => {});
     _onLobbyState = cbs.onLobbyStateChange || (() => {});
     _onFinish     = cbs.onPlayerFinish     || (() => {});
+    _onKicked     = cbs.onKicked           || (() => {});
   }
 
   // ── Public: Ready-Toggle ────────────────────────────────────────────────
@@ -612,6 +628,37 @@ window.MultiplayerManager = (function () {
       return state;
     });
     _send('go', { seed, startsAt });
+  }
+
+  // ── Public: Liste aller Player-IDs in der Lobby ─────────────────────────
+  function getKickList() {
+    return (lobbyState && Array.isArray(lobbyState.kicked))
+      ? lobbyState.kicked.map(k => k.id) : [];
+  }
+
+  // ── Public: Spieler kicken (Host) ───────────────────────────────────────
+  async function kickPlayer(playerId) {
+    if (!amHost || !playerId || playerId === myId) return false;
+    // 1) DB: aus state.players entfernen
+    await dbUpdateLobbyState(state => {
+      state.players = (state.players || []).filter(p => p.id !== playerId);
+      state.kicked = state.kicked || [];
+      // Kick-Liste persistieren (für 60 s), damit der gekickte Client weiß, dass er rausgeflogen ist
+      state.kicked.push({ id: playerId, at: now() });
+      // Kick-Liste auf max. 20 begrenzen
+      while (state.kicked.length > 20) state.kicked.shift();
+      return state;
+    });
+    // 2) Eigene Position aus race_positions löschen
+    try {
+      if (sb && code) await sb.from('race_positions').delete().eq('lobby_code', code).eq('player_id', playerId);
+    } catch (_) {}
+    // 3) Broadcast → Client zeigt Meldung
+    _send('kicked', { id: playerId });
+    // 4) Local-State aufräumen
+    delete players[playerId];
+    _onPlayers(_playerList());
+    return true;
   }
 
   // ── Public: Lobby resetten (Host, nach Race) ────────────────────────────
@@ -780,6 +827,7 @@ window.MultiplayerManager = (function () {
     init,
     createLobby, joinLobby,
     setReady, setDifficulty, setLength, setIdentity,
+    kickPlayer, getKickList,
     startRace, resetLobby, startSync, stopSync,
     sendFinish, leave,
     getMyColorIdx: () => myColorIdx,
