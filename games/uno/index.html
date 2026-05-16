@@ -629,8 +629,16 @@ function renderCard(card,w=56,h=80){
 }
 
 function assignEmojis(players){
+  // Server-authoritative Emoji-Sync: Wenn der Player ein emoji-Feld hat (von DB),
+  // verwenden wir das immer. Fallback nur für Bots oder fehlende Werte.
   const used=new Set();const pool=[...EMOJI_POOL].sort(()=>Math.random()-.5);
-  players.forEach(p=>{if(!state.playerEmojis[p.id]){if(p.id===state.myPlayerId)state.playerEmojis[p.id]=state.myOnlineEmoji||EMOJI_POOL[0]||'🙂';else if(p.isBot)state.playerEmojis[p.id]='🤖';else state.playerEmojis[p.id]=pool.find(e=>!used.has(e))||'🙂'}used.add(state.playerEmojis[p.id])});
+  players.forEach(p=>{
+    if(p.emoji){state.playerEmojis[p.id]=p.emoji}
+    else if(p.id===state.myPlayerId){state.playerEmojis[p.id]=state.myOnlineEmoji||EMOJI_POOL[0]||'🙂'}
+    else if(p.isBot){state.playerEmojis[p.id]='🤖'}
+    else if(!state.playerEmojis[p.id]){state.playerEmojis[p.id]=pool.find(e=>!used.has(e))||'🙂'}
+    used.add(state.playerEmojis[p.id]);
+  });
 }
 function getEmoji(pid){return state.playerEmojis[pid]||'🙂'}
 
@@ -874,8 +882,9 @@ async function joinRoom(code){
   if(error||!data)return showNotice('Nicht gefunden','Keine Lobby mit diesem Code.');
   if(data.state?.lobby?.started)return showNotice('Läuft bereits','Das Spiel hat bereits begonnen.');
   let g=data.state;let idx=g.players.findIndex(p=>p.id===state.myPlayerId);
-  if(idx>=0){g.players[idx].connected=true;g.players[idx].name=name}
-  else{if(g.players.length>=4)return showNotice('Voll','Die Lobby ist bereits voll (max. 4 Spieler).');g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[]})}
+  const myEmoji=state.myOnlineEmoji||'';
+  if(idx>=0){g.players[idx].connected=true;g.players[idx].name=name;if(myEmoji)g.players[idx].emoji=myEmoji}
+  else{if(g.players.length>=4)return showNotice('Voll','Die Lobby ist bereits voll (max. 4 Spieler).');g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined})}
   await state.supabase.from('uno_rooms').update({state:g,updated_at:new Date().toISOString()}).eq('code',code);
   state.playerEmojis={};assignEmojis(g.players||[]);  state.roomCode=code;state.isHost=g.lobby?.hostId===state.myPlayerId;state.game=g;
   await openChannel(code);enterLobby();toast(`Lobby ${code} beigetreten.`);
@@ -971,8 +980,16 @@ async function updateLobbyName(){
 async function updateLobbyEmoji(em){
   state.myOnlineEmoji=em;state.playerEmojis[state.myPlayerId]=em;
   try{localStorage.setItem('ccOnlineEmoji',em)}catch(_){}
-  if(state.game){await saveRoom();renderLobbyPlayers()}
-  else renderLobbyPlayers();
+  // Server-authoritativer Sync: emoji im Player-Objekt der Game-Players speichern,
+  // damit alle Clients beim nächsten DB-Update den gleichen Emoji sehen.
+  if(state.game&&state.game.players){
+    const pi=state.game.players.findIndex(q=>q.id===state.myPlayerId);
+    if(pi>=0)state.game.players[pi].emoji=em;
+    await saveRoom();
+    renderLobbyPlayers();
+  }else{
+    renderLobbyPlayers();
+  }
 }
 function startOnlineRound(){
   const g=state.game;if(!g||!state.isHost)return;

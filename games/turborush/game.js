@@ -63,10 +63,21 @@
   let _navStack = [];
 
   const input = { left: false, right: false, accel: false, brake: false };
-  // Mehr Farben (12 statt 6); Index 0..11
+  // 12 Farben, klar unterschiedlich (Hue-Wheel + Schwarz/Weiß).
+  // Keine zwei benachbarten Hues mit ähnlicher Helligkeit.
   const COLS  = [
-    '#fc5c7d','#5cf4fc','#ffd700','#40c878','#ff8c00','#c47eff',
-    '#ff5050','#50a0ff','#a0ff50','#ff80c0','#80ffd0','#e0e0e0'
+    '#e53935', // Rot
+    '#fb8c00', // Orange
+    '#fdd835', // Gelb
+    '#43a047', // Grün
+    '#26c6da', // Cyan
+    '#1e88e5', // Blau
+    '#5e35b1', // Violett
+    '#e91e63', // Pink
+    '#6d4c41', // Braun
+    '#ffffff', // Weiß
+    '#212121', // Schwarz
+    '#bdbdbd', // Hellgrau
   ];
 
   // ── Screen management ──
@@ -233,50 +244,53 @@
     delete ghostCars[id];
   }
 
+  // applyGhosts handelt NUR Metadaten/Lifecycle. Position/Yaw werden ausschließlich
+  // im Render-Loop via refreshInterpolatedGhosts gesetzt — damit gibt es keine zwei
+  // konkurrierenden Schreibwege, die sich gegenseitig überschreiben (Rubberbanding).
   function applyGhosts(positions) {
-    // Lifecycle: nur Spieler hinzufügen, die noch fehlen — KEIN dispose pro Frame!
-    // (Disposal passiert in onLobbyStateChange oder bei explizitem Leave.)
     if (gameMode === 'multi' && trackData) {
       positions.forEach(rp => {
         if (!ghostCars[rp.id]) ensureGhostCar(rp.id, rp.colorIdx, rp.name);
       });
     }
     if (raceManager) raceManager.setGhostPositions(positions);
-
-    // Sanfte Positionskorrektur: Bei großer Distanz teleport-snap, sonst lerpen.
-    // Das eliminiert harte Mikro-Sprünge bei kleinen Updates.
+    // Sichtbarkeit (finished) und Identity-Metadaten aktualisieren — Position NICHT hier
     positions.forEach(rp => {
       const g = ghostCars[rp.id];
-      if (!g || rp.x == null) return;
-      const dx = rp.x - g.state.x;
-      const dz = rp.z - g.state.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 12) {
-        // Großer Sprung (Lap-Wechsel, Reset, Lag-Spike): direkt setzen
-        g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
-      } else {
-        // Smoothing: Position interpoliert, Yaw via Angle-Lerp
-        g.state.x = rp.x;
-        g.state.z = rp.z;
-        // Yaw smooth (Wrap-around-sicher)
-        let dy = (rp.yaw || 0) - g.state.yaw;
-        while (dy >  Math.PI) dy -= 2 * Math.PI;
-        while (dy < -Math.PI) dy += 2 * Math.PI;
-        g.state.yaw += dy;
-      }
-      g.root.position.set(g.state.x, 0.4, g.state.z);
-      g.root.rotation.y = g.state.yaw;
-      // Sichtbarkeit: finished-Spieler werden für andere unsichtbar
+      if (!g) return;
       const finished = !!rp.finished;
       if (g.root.visible === finished) g.root.visible = !finished;
     });
   }
 
-  // Ghost-Refresh (interpolierte Snapshots) – wird im Render-Loop aufgerufen
+  function applyInterpolatedGhost(rp) {
+    const g = ghostCars[rp.id];
+    if (!g || rp.x == null) return;
+    // Großer Sprung (Lap-Reset, sehr langer Lag) → direkt setzen, keine sichtbare Lerp.
+    const dx = rp.x - g.state.x;
+    const dz = rp.z - g.state.z;
+    const dist2 = dx * dx + dz * dz;
+    if (dist2 > 144) {
+      // > 12 m Distanz → harter Snap
+      g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
+    } else {
+      g.state.x = rp.x;
+      g.state.z = rp.z;
+      // Yaw wrap-safe: direkt setzen — Quelle ist bereits geglättet (lerpAngle in MP)
+      g.state.yaw = rp.yaw || 0;
+    }
+    g.root.position.set(g.state.x, 0.4, g.state.z);
+    g.root.rotation.y = g.state.yaw;
+  }
+
+  // Ghost-Refresh (interpolierte Snapshots) – wird pro Frame aufgerufen.
+  // Hier passiert das EINZIGE Schreiben der Position auf das Ghost-Mesh.
   function refreshInterpolatedGhosts() {
     if (gameMode !== 'multi' || !MultiplayerManager.interpolatedRemote) return;
     const snap = MultiplayerManager.interpolatedRemote(Date.now());
-    if (snap) applyGhosts(snap);
+    if (!snap) return;
+    snap.forEach(rp => applyInterpolatedGhost(rp));
+    if (raceManager) raceManager.setGhostPositions(snap);
   }
 
   // ── UI Rendering ──
@@ -396,19 +410,32 @@
   function openIdentitySheet() {
     const ov = document.getElementById('overlayIdentity');
     if (!ov) return;
-    // Name-Input mit aktuellem Wert füllen — lokal halten, erst bei Save syncen
     const ni = document.getElementById('identNameInput');
     if (ni) ni.value = playerName || '';
-    // Color-Picker rendern
+    // Belegte Farben aus Lobby-State holen (außer eigene)
+    const lobbyState = MultiplayerManager.getLobbyState?.();
+    const myId = MultiplayerManager.getMyId?.();
+    const taken = new Set();
+    if (lobbyState && Array.isArray(lobbyState.players)) {
+      lobbyState.players.forEach(p => { if (p.id !== myId) taken.add(p.colorIdx); });
+    }
     const cp = document.getElementById('identColorPicker');
     if (cp) {
       cp.innerHTML = '';
       COLS.forEach((c, idx) => {
         const btn = document.createElement('button');
-        btn.className = 'color-swatch' + (idx === selectedColorIdx ? ' active' : '');
+        const isTaken = taken.has(idx) && idx !== selectedColorIdx;
+        btn.className = 'color-swatch' + (idx === selectedColorIdx ? ' active' : '') + (isTaken ? ' taken' : '');
         btn.type = 'button';
         btn.style.setProperty('--swatch', c);
+        if (isTaken) {
+          btn.style.opacity = '0.32';
+          btn.style.cursor = 'not-allowed';
+          btn.title = 'Bereits vergeben';
+          btn.disabled = true;
+        }
         btn.onclick = () => {
+          if (isTaken) return;
           selectedColorIdx = idx;
           cp.querySelectorAll('.color-swatch').forEach((b, i) => b.classList.toggle('active', i === idx));
         };
@@ -417,7 +444,6 @@
     }
     ov.classList.remove('hidden');
     document.body.classList.add('overlay-open');
-    // Focus erst nach kurzem Delay (Sheet-Animation)
     setTimeout(() => { if (ni) ni.focus(); }, 200);
   }
   function closeIdentitySheet() {
@@ -429,7 +455,20 @@
     const newName = (ni?.value || '').trim().slice(0, 16) || 'Fahrer';
     playerName = newName;
     saveName(playerName);
-    // Sync zur Lobby
+    // Farb-Kollisionsschutz: falls jemand inzwischen die gewählte Farbe genommen hat,
+    // automatisch auf eine freie Farbe umschalten.
+    if (gameMode === 'multi') {
+      const lobby = MultiplayerManager.getLobbyState?.();
+      const myId  = MultiplayerManager.getMyId?.();
+      if (lobby && Array.isArray(lobby.players)) {
+        const taken = new Set();
+        lobby.players.forEach(p => { if (p.id !== myId) taken.add(p.colorIdx); });
+        if (taken.has(selectedColorIdx)) {
+          for (let i = 0; i < COLS.length; i++) if (!taken.has(i)) { selectedColorIdx = i; break; }
+          showToast('Farbe war vergeben – andere gewählt');
+        }
+      }
+    }
     if (gameMode === 'multi' && MultiplayerManager.setIdentity) {
       MultiplayerManager.setIdentity({ name: playerName, colorIdx: selectedColorIdx });
     }
@@ -520,7 +559,7 @@
     }
     // Race-Start via DB-Flag (Backup für Broadcast)
     if (state.started && !isRacing && gameMode === 'multi' && typeof state.seed === 'number') {
-      launchMulti(state.seed);
+      launchMulti(state.seed, state.startsAt || 0);
     }
   }
 
@@ -580,11 +619,36 @@
   }
 
   let _lastLaunchedSeed = null;
-  function launchMulti(seed) {
-    // Doppel-Start verhindern (Broadcast „go" + Postgres-Change kommen kurz nacheinander).
+  function launchMulti(seed, startsAt) {
     if (_lastLaunchedSeed === seed && isRacing) return;
+    const resultsVisible = !document.getElementById('screenResults')?.classList.contains('hidden');
+    if (resultsVisible) return;
     _lastLaunchedSeed = seed;
-    startRace(seed, MultiplayerManager.remotePositions());
+    // Synchroner Start: Wenn startsAt aus der Lobby kommt, zeige Ladebildschirm
+    // bis zu diesem Zeitpunkt, dann startet das Race + Countdown.
+    const waitMs = startsAt ? Math.max(0, startsAt - Date.now()) : 0;
+    if (waitMs > 200) {
+      showStartLoader(waitMs, () => startRace(seed, MultiplayerManager.remotePositions()));
+    } else {
+      startRace(seed, MultiplayerManager.remotePositions());
+    }
+  }
+
+  // Ladebildschirm bis startsAt: zeigt Countdown der noch verbleibenden Sekunden.
+  function showStartLoader(waitMs, done) {
+    const el = document.getElementById('countdown');
+    const num = document.getElementById('countdown-num');
+    if (!el || !num) { setTimeout(done, waitMs); return; }
+    el.style.display = 'flex';
+    const t0 = Date.now();
+    function tick() {
+      const left = Math.max(0, waitMs - (Date.now() - t0));
+      if (left < 30) { el.style.display = 'none'; done(); return; }
+      num.textContent = 'Lädt…';
+      num.style.fontSize = '54px';
+      requestAnimationFrame(tick);
+    }
+    tick();
   }
 
   function resetReadyButton() {
@@ -653,13 +717,13 @@
       btn.style.opacity = '0.5';
     };
     document.getElementById('btnStartRace').onclick = () => {
-      // Seed kommt aus der Lobby-DB (vom Host bei Lobby-Erstellung initialisiert).
-      // Falls aus irgendeinem Grund nicht vorhanden → neuen erzeugen.
       const state = MultiplayerManager.getLobbyState?.();
       const seed = (state && typeof state.seed === 'number') ? state.seed : Date.now();
+      // MultiplayerManager.startRace schreibt seed + startsAt in DB und broadcastet.
+      // Der Host wartet anschließend ebenfalls bis startsAt (synchroner Start).
       MultiplayerManager.startRace(seed);
-      // Host startet sein Race lokal sofort (Guest folgt via onRaceStart-Broadcast).
-      launchMulti(seed);
+      const startsAt = Date.now() + 4500;
+      launchMulti(seed, startsAt);
     };
     // btnLeaveLobby removed from HTML - back button handles leave
 

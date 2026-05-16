@@ -1018,7 +1018,15 @@ async function joinRealtime(code){
   rtc.on('broadcast',{event:'kick'},({payload})=>{if(payload.all){showNotice('Lobby beendet','Host hat Lobby geschlossen.',leaveOnline);return}if(payload.id===online.meId)showNotice('Gekickt','Vom Host entfernt.',leaveOnline)});
   rtc.on('broadcast',{event:'host_transfer'},({payload})=>{if(!payload?.id)return;online.hostId=payload.id;if(payload.id===online.meId)promoteHost();renderOnlinePlayers()});
 
-  await rtc.subscribe(async status=>{if(status==='SUBSCRIBED'){const me=online.members.find(m=>m.id===online.meId)||{name:'Gast',emoji:'🙂'};await rtc.track({id:online.meId,name:me.name||'Gast',emoji:me.emoji||'🙂',isHost:isHost(),isSpy:false,joinedAt:online.joinedAt})}});
+  await rtc.subscribe(async status=>{
+    if(status!=='SUBSCRIBED')return;
+    // Initial-Track: nutze gespeicherten Emoji aus localStorage, sonst Member-State.
+    let storedEmoji='';try{storedEmoji=localStorage.getItem('spyMyEmoji')||''}catch(_){}
+    const me=online.members.find(m=>m.id===online.meId)||{};
+    const myEmoji=me.emoji||storedEmoji||'🙂';
+    if(me)me.emoji=myEmoji;
+    await rtc.track({id:online.meId,name:me.name||'Gast',emoji:myEmoji,isHost:isHost(),isSpy:false,joinedAt:online.joinedAt});
+  });
   if(!isHost()){
     setTimeout(()=>rtc.send({type:'broadcast',event:'hello',payload:{id:online.meId}}),200);
     const deadline=Date.now()+5000;
@@ -1087,6 +1095,7 @@ function renderOnlinePlayers(){
     const isMe=m.id===online.meId;
     if(isMe){av.style.borderColor='var(--accent)';if(!inGame){av.style.cursor='pointer';av.onclick=()=>openEmojiPicker(async em=>{
       const old=av.textContent;m.emoji=em;
+      try{localStorage.setItem('spyMyEmoji',em)}catch(_){}
       av.classList.remove('emoji-changed');av.textContent=em;
       requestAnimationFrame(()=>requestAnimationFrame(()=>av.classList.add('emoji-changed')));
       try{await rtc?.track({id:online.meId,name:m.name,emoji:em,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}

@@ -198,7 +198,9 @@ window.MultiplayerManager = (function () {
 
       // ─ Broadcast: Race-Start ─
       ch.on('broadcast', { event: 'go' }, ({ payload }) => {
-        if (payload && typeof payload.seed === 'number') _onStart(payload.seed);
+        if (payload && typeof payload.seed === 'number') {
+          _onStart(payload.seed, payload.startsAt || 0);
+        }
       });
 
       // ─ Broadcast: Spieler hat das Ziel überquert ─
@@ -250,20 +252,28 @@ window.MultiplayerManager = (function () {
         warn('Lobby gelöscht.');
       });
 
-      // Position-Snapshots aus DB (für Latecomer/Reconnect)
+      // Position-Snapshots aus DB (für Latecomer/Reconnect).
+      // WICHTIG: DB-Snapshots haben keinen Sender-Zeitstempel und sind durchschnittlich
+      // älter als Realtime-Broadcasts. Wir nutzen sie NUR als Fallback, wenn wir noch
+      // keinen Broadcast-Sample für diesen Spieler haben (Late-Join, Reconnect).
+      // Damit verhindern wir, dass alte Snapshots aktuelle Positionen zurücksetzen.
       ch.on('postgres_changes', {
         event: '*', schema: 'public', table: 'race_positions',
         filter: `lobby_code=eq.${code}`
       }, ({ new: row }) => {
         if (!row || row.player_id === myId) return;
         const p = players[row.player_id] || (players[row.player_id] = {});
-        p.x = row.x; p.z = row.z; p.yaw = row.yaw;
-        p.speed = row.speed; p.lap = row.lap;
-        p.finished = !!row.finished;
-        p.finishTime = row.finish_time;
-        ensureGhostBuffer(p);
-        pushGhostSample(p, row.x, row.z, row.yaw);
-        _onPosition(_remoteSnapshot());
+        // Finished-Flag immer übernehmen (autoritativ aus DB)
+        if (typeof row.finished === 'boolean') p.finished = row.finished;
+        if (row.finish_time != null) p.finishTime = row.finish_time;
+        // Position nur als Initial-Sample, wenn Buffer noch leer ODER kein Broadcast bekannt
+        if (!p._buf || p._buf.length === 0) {
+          p.x = row.x; p.z = row.z; p.yaw = row.yaw;
+          p.speed = row.speed; p.lap = row.lap;
+          ensureGhostBuffer(p);
+          pushGhostSample(p, row.x, row.z, row.yaw);
+          _onPosition(_remoteSnapshot());
+        }
       });
 
       ch.subscribe(async (status) => {
@@ -353,7 +363,8 @@ window.MultiplayerManager = (function () {
   // Smoothstep für sanftere Übergänge zwischen Samples (statt purem Linear)
   function smoothstep(t) { return t * t * (3 - 2 * t); }
 
-  // Wird vom Renderer aufgerufen → liefert interpolierte Ghost-Positionen
+  // Wird vom Renderer aufgerufen → liefert interpolierte Ghost-Positionen.
+  // Garantie: monoton vorwärts entlang der Sample-Timeline – kein Rückspringen.
   function interpolatedRemote(renderTimeMs) {
     const target = (renderTimeMs || now()) - GHOST_BUFFER_MS;
     const out = [];
@@ -367,37 +378,68 @@ window.MultiplayerManager = (function () {
         return;
       }
       const buf = p._buf;
+
+      // Verhindere Rücksprünge: target darf nie kleiner werden als das vorherige.
+      // Dadurch wirkt der Renderer wie ein monoton wachsender „Spielkopf" auf der
+      // Sample-Timeline. Verspätete oder durcheinander geratene Frames können den
+      // Ghost nicht zurückbeamen.
+      const safeTarget = Math.max(target, p._lastRenderT || 0);
+      p._lastRenderT = safeTarget;
+
+      // Buffer-Cleanup: Samples deutlich vor dem Render-Kopf (>250 ms) wegwerfen.
+      // Das hält den Buffer klein und Out-of-order-Späteinkommer landen darunter
+      // → sie können nicht mehr ausgewählt werden.
+      while (buf.length > 2 && buf[0].t < safeTarget - 250) buf.shift();
+
       // Finde Sample-Paar zum Interpolieren
       let a = buf[0], b = buf[buf.length - 1];
       for (let i = 0; i < buf.length - 1; i++) {
-        if (buf[i].t <= target && buf[i + 1].t >= target) {
+        if (buf[i].t <= safeTarget && buf[i + 1].t >= safeTarget) {
           a = buf[i]; b = buf[i + 1]; break;
         }
       }
       let x, z, yaw;
       if (a === b || b.t === a.t) {
         x = b.x; z = b.z; yaw = b.yaw;
-      } else if (target < a.t) {
+      } else if (safeTarget < a.t) {
         x = a.x; z = a.z; yaw = a.yaw;
-      } else if (target > b.t) {
-        // Extrapolation: nur sehr kurz (max 80 ms), sonst auf letztem Sample einfrieren.
-        // Kürzere Extrapolation = weniger „rückwärts springen" wenn Sample nachkommt.
-        const overshoot = target - b.t;
-        if (overshoot > 80) { x = b.x; z = b.z; yaw = b.yaw; }
-        else {
-          const dt = b.t - a.t || 1;
-          const k = overshoot / dt;
-          x = b.x + (b.x - a.x) * k;
-          z = b.z + (b.z - a.z) * k;
-          yaw = lerpAngle(a.yaw, b.yaw, 1 + k);
-        }
+      } else if (safeTarget > b.t) {
+        // Sample reichen nicht aus: auf letztem Sample einfrieren (keine Extrapolation
+        // mehr → eliminiert das „erst weit, dann zurück"-Verhalten beim Sample-Hit).
+        x = b.x; z = b.z; yaw = b.yaw;
       } else {
-        const kLin = clamp((target - a.t) / (b.t - a.t), 0, 1);
-        const k    = smoothstep(kLin);   // sanftere Übergänge
+        const kLin = clamp((safeTarget - a.t) / (b.t - a.t), 0, 1);
+        const k    = smoothstep(kLin);
         x = a.x + (b.x - a.x) * k;
         z = a.z + (b.z - a.z) * k;
         yaw = lerpAngle(a.yaw, b.yaw, k);
       }
+
+      // Letzten ausgegebenen Punkt merken — falls neuer Punkt kürzer wäre als die
+      // bereits ausgegebene Strecke entlang des Tangenten-Vektors (= Rückwärts),
+      // verwerfen wir diesen Frame und behalten den alten Punkt.
+      const last = p._lastOut;
+      if (last) {
+        // Rückwärts-Schritt erkennen: Punkt liegt deutlich in Gegen-Bewegungs-Richtung.
+        const mvx = x - last.x, mvz = z - last.z;
+        if (last.vx != null) {
+          const dot = mvx * last.vx + mvz * last.vz;
+          if (dot < -0.05) {
+            // Rückwärts → alten Punkt behalten
+            x = last.x; z = last.z; yaw = last.yaw;
+          }
+        }
+        // Bewegungs-Richtung aktualisieren
+        const dx = x - last.x, dz = z - last.z;
+        const mlen = Math.hypot(dx, dz);
+        if (mlen > 0.01) {
+          last.vx = dx / mlen; last.vz = dz / mlen;
+        }
+        last.x = x; last.z = z; last.yaw = yaw;
+      } else {
+        p._lastOut = { x, z, yaw, vx: 0, vz: 0 };
+      }
+
       out.push({ id, name: p.name, colorIdx: p.colorIdx, x, z, yaw,
                  finished: !!p.finished, lap: p.lap || 1, progress: p.progress || 0 });
     });
@@ -552,22 +594,24 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Public: Race starten (Host) ─────────────────────────────────────────
+  // Setzt einen synchronen Startzeitpunkt (now + LEAD_MS). Alle Clients lesen
+  // diesen Wert aus der DB / Broadcast und starten ihre Countdowns synchron.
+  const START_LEAD_MS = 4500;
   async function startRace(seedOverride) {
     if (!amHost) return;
-    // Bei jedem Race-Start neuen Seed erzeugen (außer explizit übergeben),
-    // damit „Nochmal spielen" eine neue Strecke generiert.
     let seed = (typeof seedOverride === 'number')
       ? seedOverride
       : Math.floor(Math.random() * 0x7fffffff);
+    const startsAt = now() + START_LEAD_MS;
     await dbUpdateLobbyState(state => {
       state.seed = seed;
       state.started = true;
       state.startedAt = now();
+      state.startsAt = startsAt;       // synchroner Start-Timestamp
       (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; });
       return state;
     });
-    // Sofortiges Broadcast → kein Warten auf postgres_changes-Latency
-    _send('go', { seed });
+    _send('go', { seed, startsAt });
   }
 
   // ── Public: Lobby resetten (Host, nach Race) ────────────────────────────

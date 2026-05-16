@@ -148,22 +148,27 @@
     .hud-speed-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:32px;display:inline-block;text-align:right}
     .hud-rank-val{font-family:'Syne',sans-serif;font-size:18px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:18px;display:inline-block;text-align:right}
     /* Unten Mitte: Speed + Boost.
-       Mobile: direkt über den Controls (tief).
-       Desktop: weiter oben, da keine Touch-Controls.
-       WICHTIG: Position immer FIXED auf den Viewport, keine Größenänderung der Pills
-       wenn sich Zahlen ändern (min-width + tabular-nums). */
-    #hudBottomCenter{position:fixed;bottom:calc(var(--sa-bottom) + 172px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12;will-change:auto}
+       Mobile: ganz unten, links neben den Controls (vorher: über den Controls → verdeckte Sicht).
+       Desktop: zentriert unten.
+       WICHTIG: feste Pill-Größen + tabular-nums = nichts wackelt. */
+    #hudBottomCenter{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12;will-change:auto;
+      /* Mobile-Default: ganz unten, zentriert über den Touch-Controls aber nahe am Rand */
+      bottom:calc(var(--sa-bottom) + 8px)}
     body.desktop #hudBottomCenter{bottom:calc(var(--sa-bottom) + 24px)}
-    body.desktop #minimap{bottom:calc(var(--sa-bottom) + 24px)}
-    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:16px;padding:10px 18px;display:flex;align-items:center;gap:8px;height:54px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
-    .hud-big-pill#hudTurboPill{width:128px;min-width:128px;justify-content:center}
-    .hud-big-pill:not(#hudTurboPill){width:148px;min-width:148px;justify-content:center}
-    /* tabular-nums = jede Ziffer gleich breit → Zahlen wackeln nicht.
-       min-width auf 3 Ziffern (0..999) garantiert konstante Pill-Größe. */
-    .hud-big-val{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--accent3);line-height:1;min-width:54px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum'}
+    /* Mobile/iPad mit Touch-Controls: HUD knapp über dem unteren Rand, zwischen den Daumen.
+       Vorher (172 px) war es zu hoch und verdeckte das Auto. Jetzt: 12 px über safe-area. */
+    body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%)}
+    /* Pills größer: 60 px hoch, mehr Padding */
+    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:18px;padding:10px 20px;display:flex;align-items:center;gap:10px;height:60px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
+    .hud-big-pill#hudTurboPill{width:138px;min-width:138px;justify-content:center}
+    .hud-big-pill:not(#hudTurboPill){width:162px;min-width:162px;justify-content:center}
+    .hud-big-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;color:var(--accent3);line-height:1;min-width:60px;max-width:80px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';overflow:hidden}
+    .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;flex-shrink:0}
     .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-    #minimap{position:absolute;bottom:calc(var(--sa-bottom) + 172px);right:16px;width:76px;height:76px;background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;overflow:hidden}
-    #minimapCanvas{width:76px;height:76px}
+    /* Minimap: rechts oben unter dem Status; --mm-size ist in JS skalierbar (Settings).
+       Default 96 px, früher 76 px. */
+    #minimap{position:fixed;top:calc(var(--sa-top) + 70px);right:16px;width:var(--mm-size,96px);height:var(--mm-size,96px);background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:11}
+    #minimapCanvas{width:100%;height:100%}
     #raceStatus{position:absolute;top:calc(var(--sa-top) + 12px);right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
     .status-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
     #countdown{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -457,6 +462,15 @@
           <span id="trCtrlSizeVal" style="font-size:12px;color:var(--ink);min-width:32px;text-align:right">72px</span>
         </div>
       </div>
+      <div id="trMinimapSection" style="margin-top:14px">
+        <div class="section-label">Minimap</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Größe der Minimap-Anzeige</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--muted);width:60px">Größe</span>
+          <input type="range" id="trMmSize" min="72" max="180" step="4" style="flex:1;accent-color:var(--accent)">
+          <span id="trMmSizeVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">96px</span>
+        </div>
+      </div>
     </div>
     <div class="tab-panel" id="trTabMisc">
       <div class="section-label">Impressum &amp; Datenschutz</div>
@@ -585,7 +599,12 @@ function trLoadKeys(){try{const s=localStorage.getItem('trKeys');if(s)_trKeys=Ob
 function trSaveKeys(){try{localStorage.setItem('trKeys',JSON.stringify(_trKeys))}catch(e){}}
 function trLoadCtrlSize(){try{const v=parseInt(localStorage.getItem('trCtrlSize'));if(v>=52&&v<=100)_trCtrlSize=v}catch(e){}}
 function trSaveCtrlSize(){try{localStorage.setItem('trCtrlSize',String(_trCtrlSize))}catch(e){}}
-trLoadKeys(); trLoadCtrlSize();
+
+let _trMmSize=96;
+function trLoadMmSize(){try{const v=parseInt(localStorage.getItem('trMmSize'));if(v>=72&&v<=180)_trMmSize=v}catch(e){}}
+function trSaveMmSize(){try{localStorage.setItem('trMmSize',String(_trMmSize))}catch(e){}}
+function trApplyMmSize(){document.documentElement.style.setProperty('--mm-size',_trMmSize+'px')}
+trLoadKeys(); trLoadCtrlSize(); trLoadMmSize(); trApplyMmSize();
 
 // Apply loaded keybinds to game input (hooks into game.js keydown/keyup)
 function trApplyKeys(){
@@ -637,6 +656,19 @@ function trInitControlsTab(){
     valLbl.textContent=_trCtrlSize+'px';
     trApplyCtrlSize();trSaveCtrlSize();
   };
+
+  // Minimap size slider (immer sichtbar, nicht nur mobil)
+  const mmSlider=document.getElementById('trMmSize');
+  const mmLbl=document.getElementById('trMmSizeVal');
+  if(mmSlider&&mmLbl){
+    mmSlider.value=_trMmSize;
+    mmLbl.textContent=_trMmSize+'px';
+    mmSlider.oninput=()=>{
+      _trMmSize=parseInt(mmSlider.value);
+      mmLbl.textContent=_trMmSize+'px';
+      trApplyMmSize();trSaveMmSize();
+    };
+  }
 
   // Reset
   document.getElementById('btnResetKeys').onclick=()=>{

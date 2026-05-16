@@ -13,8 +13,8 @@ window.CarFactory = (function () {
   'use strict';
 
   const COLORS = [
-    0xfc5c7d, 0x5cf4fc, 0xffd700, 0x40c878, 0xff8c00, 0xc47eff,
-    0xff5050, 0x50a0ff, 0xa0ff50, 0xff80c0, 0x80ffd0, 0xe0e0e0
+    0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x26c6da, 0x1e88e5,
+    0x5e35b1, 0xe91e63, 0x6d4c41, 0xffffff, 0x212121, 0xbdbdbd
   ];
 
   // Read from global config if available
@@ -38,9 +38,10 @@ window.CarFactory = (function () {
   // Tighter obstacle hitbox radius (visual ≈ physical)
   const OBS_R_SHRINK = 0.72; // multiply obstacle.radius by this
 
-  // Smooth steer – from config or fallback (no jitter)
-  const STEER_LERP_ON  = CFG.steerLerpOn  ?? 7.0;   // slightly slower ramp-on = more control
-  const STEER_LERP_OFF = CFG.steerLerpOff ?? 12.0;  // faster return = crisp release
+  // Smooth steer – sanfter Ramp-on um „erster Frame"-Ruckler zu vermeiden.
+  // Vorher 7.0 → spürbarer Sprung beim Lenk-Beginn. 5.5 = weicherer Einsatz.
+  const STEER_LERP_ON  = CFG.steerLerpOn  ?? 5.5;
+  const STEER_LERP_OFF = CFG.steerLerpOff ?? 12.0;
   const MAX_STEER      = 1.0;
 
   // Drift (light, arcade feel)
@@ -244,10 +245,14 @@ window.CarFactory = (function () {
       const canTurn = absSpd > 0.45;
       if (canTurn) {
         const speedFrac = Math.min(absSpd / 26, 1);
-        // Turn rate peaks early then falls slightly at top speed for stability
         const turnCurve = speedFrac < 0.5 ? speedFrac * 2 : 1.0 - (speedFrac - 0.5) * 0.3;
         const turnRate  = TURN_MIN + (TURN_MAX - TURN_MIN) * turnCurve;
-        state.yaw += steerAmount * turnRate * dt;
+        // Sanfte Anstiegs-Dämpfung: für kleine steerAmount (Lerp-Anlauf) den Effekt
+        // zusätzlich reduzieren. Vermeidet den ersten-Frame-Knick beim Lenkbeginn.
+        const steerDamp = Math.abs(steerAmount) < 0.15
+          ? (Math.abs(steerAmount) / 0.15) * 0.7 + 0.3
+          : 1.0;
+        state.yaw += steerAmount * turnRate * steerDamp * dt;
       }
 
       // ── Drift ── (cleaner, less random slide)

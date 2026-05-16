@@ -11,6 +11,9 @@ window.RaceManager = (function () {
 
   const TOTAL_LAPS = 3;
   const WP_R       = 25;
+  // Strenger Radius für die Ziellinie (waypoints[0] beim Lap-Übergang),
+  // damit „im Ziel"-State nicht 25 m zu früh getriggert wird.
+  const FINISH_R   = 9;
 
   const CAM_BACK   = 12;
   const CAM_HEIGHT = 5.5;
@@ -70,7 +73,15 @@ window.RaceManager = (function () {
       const wp = waypoints[tr.wpIdx];
       const dx = tr.car.state.x - wp.pos.x;
       const dz = tr.car.state.z - wp.pos.z;
-      if (Math.sqrt(dx * dx + dz * dz) >= WP_R) return;
+      // Strenger Radius beim Ziel-Übergang (letzter WP → 0): nur akzeptieren,
+      // wenn das Auto wirklich nah ist UND in Streckenrichtung fährt. Vermeidet
+      // „Finish wird schon 25 m vorher getriggert".
+      const isFinishCross = (tr.wpIdx === 0 && tr.lap >= TOTAL_LAPS && tr.lapStarted);
+      const radius = isFinishCross ? FINISH_R : WP_R;
+      const dist2 = dx * dx + dz * dz;
+      if (dist2 >= radius * radius) return;
+      // Bei Finish: zusätzlich die Bewegungsrichtung prüfen (Auto fährt vorwärts).
+      if (isFinishCross && tr.car.state.speed < 0.5) return;
 
       const prevIdx = tr.wpIdx;
       tr.wpIdx = (tr.wpIdx + 1) % NUM_WP;
@@ -156,31 +167,72 @@ window.RaceManager = (function () {
 
     function drawMinimap() {
       if (!mmCtx) return;
-      mmCtx.clearRect(0, 0, MM, MM);
+      // Skaliere Canvas-Auflösung mit aktueller CSS-Größe (für Slider-Größe)
+      const cssW = mmCanvas.clientWidth || MM;
+      const cssH = mmCanvas.clientHeight || MM;
+      if (mmCanvas.width !== cssW)  mmCanvas.width  = cssW;
+      if (mmCanvas.height !== cssH) mmCanvas.height = cssH;
+      const SX = cssW / MM, SY = cssH / MM;
 
+      mmCtx.clearRect(0, 0, cssW, cssH);
+
+      // Streckenlinie
       mmCtx.beginPath();
       mmPts.forEach((p, i) => {
         const [x, y] = toMM(p.x, p.z);
-        i === 0 ? mmCtx.moveTo(x, y) : mmCtx.lineTo(x, y);
+        const px = x * SX, py = y * SY;
+        i === 0 ? mmCtx.moveTo(px, py) : mmCtx.lineTo(px, py);
       });
       mmCtx.closePath();
       mmCtx.strokeStyle = 'rgba(255,255,255,0.25)';
       mmCtx.lineWidth = 5;
       mmCtx.stroke();
 
+      // Ziel-Marker: weiße Linie quer zur Strecke am Startpunkt (= Ziel pro Runde).
+      // Nutzt waypoints[0] und die Tangente zum nächsten Wegpunkt.
+      const wpStart = waypoints[0];
+      const wpNext  = waypoints[1] || waypoints[0];
+      if (wpStart && wpNext) {
+        const tx = wpNext.pos.x - wpStart.pos.x;
+        const tz = wpNext.pos.z - wpStart.pos.z;
+        const len = Math.hypot(tx, tz) || 1;
+        // Rechtwinklig zur Tangente
+        const nx = -tz / len, nz = tx / len;
+        const halfW = (wpStart.width || 16) * 0.55;
+        const ax = wpStart.pos.x + nx * halfW, az = wpStart.pos.z + nz * halfW;
+        const bx = wpStart.pos.x - nx * halfW, bz = wpStart.pos.z - nz * halfW;
+        const [aX, aY] = toMM(ax, az);
+        const [bX, bY] = toMM(bx, bz);
+        mmCtx.beginPath();
+        mmCtx.moveTo(aX * SX, aY * SY);
+        mmCtx.lineTo(bX * SX, bY * SY);
+        mmCtx.strokeStyle = '#ffffff';
+        mmCtx.lineWidth = 6;
+        mmCtx.lineCap = 'round';
+        mmCtx.stroke();
+        // Mini-Flag-Dot
+        const [cX, cY] = toMM(wpStart.pos.x, wpStart.pos.z);
+        mmCtx.beginPath();
+        mmCtx.arc(cX * SX, cY * SY, 3.5, 0, Math.PI * 2);
+        mmCtx.fillStyle = '#ffffff';
+        mmCtx.fill();
+      }
+
+      // Ghosts (cyan)
       ghostPos.forEach(g => {
-        if (g.x == null) return;
+        if (g.x == null || g.finished) return;
         const [x, y] = toMM(g.x, g.z);
         mmCtx.beginPath();
-        mmCtx.arc(x, y, 3, 0, Math.PI * 2);
+        mmCtx.arc(x * SX, y * SY, 3, 0, Math.PI * 2);
         mmCtx.fillStyle = '#5cf4fc';
         mmCtx.fill();
       });
 
+      // Eigener Spieler (rosa, größer)
       if (playerCar) {
         const [px, py] = toMM(playerCar.state.x, playerCar.state.z);
         mmCtx.beginPath();
-        mmCtx.arc(px, py, 5, 0, Math.PI * 2);
+        mmCtx.arc(px * SX, py * SY, 5, 0, Math.PI * 2);
         mmCtx.fillStyle = '#fc5c7d';
         mmCtx.fill();
       }
@@ -220,11 +272,14 @@ window.RaceManager = (function () {
       }
     }
 
+    let firstFinishAt = 0;
+    const SAFETY_TIMEOUT_MS = 90000;  // 90 s nach erstem Finish → Race forcen
     function start(cars, cb) {
       active = true;
       finishCb = cb;
       announcedDone = false;
       finishedRank = 0;
+      firstFinishAt = 0;
       trackers.length = 0;
       cars.forEach(c => addCar(c));
       targetFinishers = Math.max(1, Math.min(3, trackers.length));
@@ -289,7 +344,6 @@ window.RaceManager = (function () {
       drawMinimap();
       updateHUD();
 
-      const finishedCount = trackers.filter(t => t.finished).length;
       trackers.forEach(tr => {
         if (tr.finished && !tr.announced) {
           tr.announced = true;
@@ -301,23 +355,38 @@ window.RaceManager = (function () {
             if (isMe) window.showToast(`${rankEmoji} Du bist im Ziel! Platz ${finishedRank}`, 3500);
             else      window.showToast(`${rankEmoji} ${name} ist im Ziel!`, 3000);
           }
-          // Gegner-Autos nach Ziel: unsichtbar machen (für lokalen Spieler)
-          if (!isMe && tr.car.root) tr.car.root.visible = false;
+          if (!isMe && tr.car.root) {
+            // Andere Spieler sehen diesen Ghost nicht mehr
+            tr.car.root.visible = false;
+          } else if (isMe && playerCar && playerCar.root) {
+            // Eigener Spieler: visuell als "Geist" markieren (halbtransparent + weiß-Tint),
+            // damit klar ist, dass das Rennen für einen vorbei ist – aber weiterfahren geht.
+            playerCar.root.traverse(m => {
+              if (m.isMesh && m.material && !m.material._ghostified) {
+                m.material = m.material.clone();
+                m.material.transparent = true;
+                m.material.opacity = 0.55;
+                m.material._ghostified = true;
+              }
+            });
+          }
         }
       });
 
-      // End-Condition: lokaler Spieler ist fertig ODER alle Spieler sind fertig.
-      // (Vorher: nach top-3. Das war zu früh bei vielen Spielern, weil andere
-      // dann mittendrin abgebrochen wurden.)
-      const meTr = trackers.find(t => t.car === playerCar);
-      const meFinished = meTr && meTr.finished;
+      // End-Condition: erst wenn ALLE Spieler fertig sind.
+      // Safety-Net: 90 s nach dem ersten Finish wird das Rennen erzwungen beendet
+      // (verhindert ewiges Warten auf hängende Spieler).
+      const finishedCt = trackers.filter(t => t.finished).length;
+      if (finishedCt > 0 && firstFinishAt === 0) firstFinishAt = performance.now();
       const allFinished = trackers.length > 0 && trackers.every(t => t.finished);
-      if (!announcedDone && (meFinished || allFinished) && finishCb) {
+      const timedOut    = firstFinishAt > 0 && (performance.now() - firstFinishAt) > SAFETY_TIMEOUT_MS;
+      if (!announcedDone && (allFinished || timedOut) && finishCb) {
         announcedDone = true;
         const cb = finishCb;
         finishCb = null;
-        // Etwas warten, damit der „Du bist im Ziel"-Toast lesbar ist
-        setTimeout(() => cb(getResults()), meFinished ? 2200 : 900);
+        // Bei Timeout: alle nicht-fertigen als „nicht beendet" markieren
+        if (timedOut) trackers.forEach(t => { if (!t.finished) t.finished = false; /* bleibt time = '—' */ });
+        setTimeout(() => cb(getResults()), 1100);
       }
     }
 
