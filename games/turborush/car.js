@@ -43,8 +43,9 @@ window.CarFactory = (function () {
   const CAR_R       = CFG.carRadius      ?? 1.15;   // Seiten-Radius (halbe Breite)
   const CAR_HALF_L  = CFG.carHalfLength  ?? 1.55;   // halbe Länge des Chassis (Body=4.2m → 2.1, ohne Spoiler ~1.55)
   const CAR_R_END   = CFG.carEndRadius   ?? 0.85;   // Radius am Front-/Heckpunkt (etwas schmaler als Seite)
-  // Tighter obstacle hitbox radius (visual ≈ physical)
-  const OBS_R_SHRINK = 0.72; // multiply obstacle.radius by this
+  // Obstacle-Hitbox auf VISUELLER Größe. Vorher 0.72 → Auto fuhr optisch
+  // durch den Reifenstapel hindurch. 1.00 = exakt sichtbar.
+  const OBS_R_SHRINK = 1.00;
 
   // Smooth steer – sanfter Ramp-on um „erster Frame"-Ruckler zu vermeiden.
   // Vorher 7.0 → spürbarer Sprung beim Lenk-Beginn. 5.5 = weicherer Einsatz.
@@ -318,16 +319,27 @@ window.CarFactory = (function () {
               newZ += w.nz*push;
               const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
               if (velDotN < 0) {
-                // Arcade wall-slide: tangentialen Speed behalten, normalen killen
+                // Smooth Wall-Slide:
+                // - normaler Speed wird über Einschlagswinkel SANFT gedämpft
+                //   (steiler Winkel → mehr Speed-Verlust, flacher → fast nichts)
+                // - tangentialer Speed bleibt nahezu erhalten (~98%)
+                // - keine harte Math.min-Klammerung mehr → kein "Anhaftungs"-Ruck
                 const tanX = moveX*state.speed - w.nx*velDotN;
                 const tanZ = moveZ*state.speed - w.nz*velDotN;
-                const tanSpd = Math.hypot(tanX, tanZ) * 0.96;
-                state.speed = Math.sign(state.speed) * Math.min(tanSpd, Math.abs(state.speed) * 0.97);
+                const tanSpd = Math.hypot(tanX, tanZ);
+                // Einschlags-Anteil = wie stark "frontal" der Stoß war (0..1)
+                const totalSpd = Math.max(0.001, Math.abs(state.speed));
+                const impactRatio = Math.min(1, Math.abs(velDotN) / totalSpd);
+                // Bei voller Frontal-Kollision verlieren wir ~25% Speed,
+                // beim Streifen nur ~2%. Lineare Mischung.
+                const keepFactor = 1 - (0.02 + impactRatio * 0.23);
+                const newSpeed = tanSpd * keepFactor;
+                state.speed = Math.sign(state.speed) * newSpeed;
                 const impactFrac = Math.min(1, Math.abs(velDotN) / 20);
                 state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
               }
-              driftAmount *= 0.92; slipAngle *= 0.88;
-              // Andere Punkte werden im nächsten Wand-Loop ggf. mit-verschoben
+              // Drift/Slip sanfter ausdämpfen (war 0.92/0.88 → jetzt 0.95/0.92)
+              driftAmount *= 0.95; slipAngle *= 0.92;
             }
           }
         }

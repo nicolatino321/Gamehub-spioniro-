@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker – v76
-const CACHE = 'spy-platform-v76';
+// Spioniro Platform Service Worker – v77
+const CACHE = 'spy-platform-v77';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -19,6 +19,16 @@ const PRECACHE = [
   '/games/suika/index.html',
   '/games/suika/game.js',
   '/games/suika/leaderboard.js',
+  '/games/suika/assets/01-grape.svg',
+  '/games/suika/assets/02-cherry.svg',
+  '/games/suika/assets/03-strawberry.svg',
+  '/games/suika/assets/04-mandarine.svg',
+  '/games/suika/assets/05-apple.svg',
+  '/games/suika/assets/06-plum.svg',
+  '/games/suika/assets/07-peach.svg',
+  '/games/suika/assets/08-pineapple.svg',
+  '/games/suika/assets/09-coconut.svg',
+  '/games/suika/assets/10-watermelon.svg',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/favicon-32.png',

@@ -237,7 +237,10 @@ export function buildTires(nodes, rng, settings = null) {
 
     stack.position.set(px, 0, pz);
     group.add(stack);
-    obstacles.push({ x: px, z: pz, radius: 1.0 });
+    // Reifen-Radius: optisches Außenmaß des Reifenstapels (~1.15m).
+    // Die Auto-Collision shrinkt nicht mehr (OBS_R_SHRINK=1.0) → Hitbox
+    // entspricht dem was du siehst.
+    obstacles.push({ x: px, z: pz, radius: 1.15 });
   }
   return { group, obstacles };
 }

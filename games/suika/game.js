@@ -25,9 +25,11 @@ window.SuikaGame = (function(){
   'use strict';
 
   // ── Konfiguration (zentral, leicht zu tunen) ────────────────────────────
+  // Physik orientiert sich am brainplay.com-Suika-Feel:
+  //   - spürbarere Gravitation, Früchte "wollen" runter
+  //   - wenig Bounce, aber gute Rollreibung
+  //   - Pair-Friction sorgt für realistisches Stapeln statt Rutschen
   const CFG = {
-    // Logische (virtuelle) Spielfeld-Maße. Schmaler & höher (420×620), so
-    // wie auf dem Referenzbild. Aspect ≈ 0.68 → moderates Hochformat.
     fieldW: 420,
     fieldH: 620,
     floorY:  620,
@@ -36,53 +38,81 @@ window.SuikaGame = (function(){
     dangerDwellMs: 1200,
 
     physics: {
-      // Realistischere Gravitation – nicht so windstill wie zuvor. Trotzdem
-      // weicher als ein echter Stein, damit Merge-Reaktion noch fair ist.
-      gravity: 0.55,
-      airDamp: 0.997,
-      restitution: 0.04,       // sehr wenig Bounce
-      wallFriction: 0.78,       // tangentialer Speed-Verlust an Wänden
-      // Coulomb-Friction-Koeffizient zwischen Bodies. Wirkt auf die ECHTE
-      // Kontaktpunkt-Geschwindigkeit (v_rel + ω×r), nicht nur auf lineare
-      // v_rel – dadurch entsteht echtes Rollen und keine Endlos-Rotation.
-      pairFriction: 0.45,
-      // Rolling-Friction: zusätzliches Spin-Dämpfungsmoment SOLANGE ein
-      // Kontakt besteht. Bremst Spin gegen 0 wenn Körper liegt, ohne
-      // Translations-Bewegung zu beeinflussen. Höher = stoppt schneller.
-      rollingFriction: 0.06,
-      angularDamp: 0.985,
-      iterations: 6,            // Pair-Solver-Iterationen pro Substep
-      substeps: 3,              // physik substeps pro Frame
+      gravity: 0.70,            // brainplay-like: spürbar nach unten ziehend
+      airDamp: 0.998,
+      restitution: 0.03,        // praktisch kein Bounce → Frucht plumst, prallt nicht
+      wallFriction: 0.74,
+      pairFriction: 0.55,
+      rollingFriction: 0.075,
+      angularDamp: 0.982,
+      iterations: 7,
+      substeps: 3,
       sleepVel: 0.015,
-      mergeDelayMs: 100,
+      mergeDelayMs: 90,
     },
 
     drop: {
       cooldownMs: 360,
-      // Spawn-Verteilung (gewichtete Indizes 0..4). Kleine Früchte werden
-      // SELTENER, mittlere häufiger. Damit hat das Brett mehr Substanz und
-      // man kann Beeren nicht mehr trivial wegschieben.
-      spawnWeights: [0.18, 0.22, 0.28, 0.22, 0.10],
+      // Spawn-Verteilung (0..4 = grape, cherry, strawberry, mandarine, apple).
+      // Brainplay spawnt v.a. die ersten 4 Stufen, Apfel nur selten.
+      spawnWeights: [0.20, 0.25, 0.28, 0.20, 0.07],
     },
+
+    // SVG-Asset-Pfade pro Stufe. Geladen via loadSvgImages().
+    assets: [
+      './assets/01-grape.svg',
+      './assets/02-cherry.svg',
+      './assets/03-strawberry.svg',
+      './assets/04-mandarine.svg',
+      './assets/05-apple.svg',
+      './assets/06-plum.svg',
+      './assets/07-peach.svg',
+      './assets/08-pineapple.svg',
+      './assets/09-coconut.svg',
+      './assets/10-watermelon.svg',
+    ],
   };
 
-  // Frucht-Definitionen – Index = "Reife-Stufe". Beim Merge erhöht sich der
-  // Index um 1. Radius UND Masse wachsen mit; Masse skaliert m ~ r² damit
-  // große Früchte spürbar dominieren.
+  // Frucht-Definitionen – jetzt 10 Stufen (brainplay-Standard). Werte aus
+  // der README des SVG-Sets: Wachstumsfaktor ~1.25× pro Stufe.
+  // visualRadius   = optische Größe (was gerendert wird)
+  // hitRadius      = Kollisions-Radius (kleiner → nur der Frucht-KÖRPER zählt,
+  //                   Stiel/Krone werden absichtlich NICHT mitkollidiert)
+  //
+  // Hit-Radien aus der README übernommen: [18,24,31,39,48,59,71,85,100,116].
+  // Visuelle Diameter aus der README: [36,48,62,78,96,118,142,170,200,232].
+  // → Wir nutzen visualRadius = visualDiameter/2. Achtung: für die
+  // Wassermelone ist die ViewBox 240, die anderen 220. Wir kompensieren
+  // intern beim Render (ViewBox-zu-Logik-Skalierung).
   const FRUITS = [
-    { emoji: '🫐', radius: 14, color: '#4f6bdd', scoreMerge: 2 },
-    { emoji: '🍓', radius: 19, color: '#e34c5b', scoreMerge: 4 },
-    { emoji: '🍇', radius: 25, color: '#7c43c7', scoreMerge: 8 },
-    { emoji: '🍊', radius: 32, color: '#f08a2c', scoreMerge: 16 },
-    { emoji: '🍎', radius: 40, color: '#d62a3a', scoreMerge: 32 },
-    { emoji: '🍐', radius: 48, color: '#9bcf3d', scoreMerge: 64 },
-    { emoji: '🍑', radius: 56, color: '#ff8c7a', scoreMerge: 128 },
-    { emoji: '🍍', radius: 66, color: '#e7c64a', scoreMerge: 256 },
-    { emoji: '🥥', radius: 78, color: '#9a6e3f', scoreMerge: 512 },
-    { emoji: '🍈', radius: 92, color: '#cfe06a', scoreMerge: 1024 },
-    { emoji: '🍉', radius:110, color: '#3aaf5b', scoreMerge: 2048 },
+    { key:'grape',      vbox:220, visualRadius: 18, hitRadius: 14, popColor:'#9B66E0', scoreMerge:   2 },
+    { key:'cherry',     vbox:220, visualRadius: 24, hitRadius: 19, popColor:'#F0455B', scoreMerge:   4 },
+    { key:'strawberry', vbox:220, visualRadius: 31, hitRadius: 25, popColor:'#F25668', scoreMerge:   8 },
+    { key:'mandarine',  vbox:220, visualRadius: 39, hitRadius: 31, popColor:'#FFA336', scoreMerge:  16 },
+    { key:'apple',      vbox:220, visualRadius: 48, hitRadius: 39, popColor:'#FF584A', scoreMerge:  32 },
+    { key:'plum',       vbox:220, visualRadius: 59, hitRadius: 48, popColor:'#5B48A0', scoreMerge:  64 },
+    { key:'peach',      vbox:220, visualRadius: 71, hitRadius: 58, popColor:'#FF8A85', scoreMerge: 128 },
+    { key:'pineapple',  vbox:220, visualRadius: 85, hitRadius: 70, popColor:'#F2A832', scoreMerge: 256 },
+    { key:'coconut',    vbox:220, visualRadius:100, hitRadius: 85, popColor:'#7E4E28', scoreMerge: 512 },
+    { key:'watermelon', vbox:240, visualRadius:116, hitRadius:100, popColor:'#4FA85F', scoreMerge:1024 },
   ];
   const MAX_FRUIT = FRUITS.length - 1;
+
+  // ── SVG-Loader ──────────────────────────────────────────────────────────
+  // Lädt alle 10 SVGs vor Spielstart in HTMLImageElements. Das Render nutzt
+  // ctx.drawImage() → schnell, GPU-beschleunigt, scharf in jeder Größe.
+  // SVGs werden vom Browser einmal gerastert und dann gecached.
+  const FRUIT_IMG = new Array(FRUITS.length).fill(null);
+  let imgsLoaded = 0;
+  function loadSvgImages(onAllReady) {
+    let done = 0;
+    CFG.assets.forEach((src, i) => {
+      const im = new Image();
+      im.onload  = () => { FRUIT_IMG[i] = im; imgsLoaded++; if (++done === FRUITS.length) onAllReady?.(); };
+      im.onerror = ()  => { console.warn('[Suika] SVG load failed:', src); if (++done === FRUITS.length) onAllReady?.(); };
+      im.src = src;
+    });
+  }
 
   // ── DOM ─────────────────────────────────────────────────────────────────
   const canvas = document.getElementById('stage');
@@ -139,22 +169,28 @@ window.SuikaGame = (function(){
   // ── Body-Konstruktor ────────────────────────────────────────────────────
   // Trägheitsmoment einer Vollkreisscheibe: I = (1/2) m r²
   // → invInertia = 2 / (m r²) = 2 · invMass / r²
+  //
+  // Wichtig: b.r ist der HITBOX-Radius (kleiner als visueller Radius),
+  // damit Stiel/Krone der SVG nicht mit-kollidieren. Visual-Radius
+  // separat als b.vr für den Renderer.
   function makeBody(idx, x, y, vx, vy, angle, angularVel, now, mergeCdUntil) {
     const f = FRUITS[idx];
-    const r = f.radius;
-    const m = r * r;            // Masse ~ Fläche
+    const r  = f.hitRadius;
+    const vr = f.visualRadius;
+    const m = r * r;            // Masse ~ Fläche (quadratisch)
     const invM = 1 / m;
     return {
       id: nextBodyId++,
       idx,
       x, y, vx, vy,
       angle, angularVel,
-      r,
+      r,                        // HITBOX-Radius (Physik)
+      vr,                       // VISUELLER Radius (Render)
       mass: m,
       invMass: invM,
       invInertia: 2 * invM / (r * r),
       sleepC: 0,
-      inContact: false,         // wird im Solver gesetzt; für Rolling-Friction
+      inContact: false,
       createdAt: now,
       mergeCooldownUntil: mergeCdUntil || 0,
       mergedFlag: 0,
@@ -184,8 +220,10 @@ window.SuikaGame = (function(){
     const now = performance.now();
     if (now - lastDropAt < CFG.drop.cooldownMs) return;
     const f = FRUITS[pending.idx];
-    const x = Math.max(f.radius + 2, Math.min(CFG.fieldW - f.radius - 2, dropX));
-    const r = f.radius;
+    // Drop-X innerhalb der Wand-Grenzen halten (visueller Radius +Puffer,
+    // damit auch der Stiel nicht in die Glas-Wand stößt).
+    const margin = f.visualRadius + 2;
+    const x = Math.max(margin, Math.min(CFG.fieldW - margin, dropX));
     bodies.push(makeBody(pending.idx, x, CFG.spawnY, 0, 0, (Math.random() - 0.5) * 0.4, 0, now, 0));
     pending = null;
     lastDropAt = now;
@@ -420,7 +458,7 @@ window.SuikaGame = (function(){
         const now = performance.now();
         survivors.push(makeBody(newIdx, nx, ny, nvx, nvy, nAng, nAv, now, now + CFG.physics.mergeDelayMs));
         addScore(f.scoreMerge);
-        emitPopFx(nx, ny, f.color);
+        emitPopFx(nx, ny, f.popColor);
         if (newIdx === MAX_FRUIT) addScore(1000);
       }
       bodies = bodies.filter(b => !toRemove.has(b.id)).concat(survivors);
@@ -524,9 +562,11 @@ window.SuikaGame = (function(){
     // Pending-Frucht hängend (dreht sich nicht – ist ja noch nicht gefallen)
     if (pending && running) {
       const f = FRUITS[pending.idx];
-      const px = scaleX(Math.max(f.radius + 2, Math.min(CFG.fieldW - f.radius - 2, dropX)));
+      const margin = f.visualRadius + 2;
+      const dropClamped = Math.max(margin, Math.min(CFG.fieldW - margin, dropX));
+      const px = scaleX(dropClamped);
       const py = scaleY(CFG.spawnY);
-      drawFruit(px, py, 0, f, 0.92);
+      drawFruit(px, py, 0, pending.idx, 0.92);
       // dünne Fall-Linie
       ctx.save();
       ctx.beginPath();
@@ -534,14 +574,14 @@ window.SuikaGame = (function(){
       ctx.globalAlpha = 0.5;
       ctx.setLineDash([3, 6]);
       ctx.lineWidth = 1;
-      ctx.moveTo(px, py + scaleR(f.radius));
+      ctx.moveTo(px, py + scaleR(f.visualRadius));
       ctx.lineTo(px, H - 2);
       ctx.stroke();
       ctx.restore();
     }
 
     // Bodies
-    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), b.angle, FRUITS[b.idx], 1);
+    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), b.angle, b.idx, 1);
 
     // FX
     for (const p of fx) {
@@ -555,48 +595,32 @@ window.SuikaGame = (function(){
     ctx.globalAlpha = 1;
   }
 
-  function drawFruit(cx, cy, angle, f, alpha) {
-    const r = scaleR(f.radius);
+  function drawFruit(cx, cy, angle, idx, alpha) {
+    const f  = FRUITS[idx];
+    const img = FRUIT_IMG[idx];
+    const visR = scaleR(f.visualRadius);
+    if (!img) {
+      // Fallback solange SVG noch lädt: einfacher Kreis
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.fillStyle = '#888';
+      ctx.beginPath();
+      ctx.arc(cx, cy, visR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    // SVG-ViewBox-Größe (220 oder 240 px) → wir wollen, dass der visuelle
+    // Frucht-Körper-Radius ≈ scaleR(visualRadius) ist. Das SVG hat den
+    // Frucht-Körper bei ~60-66 % der ViewBox-Breite. Wir skalieren so,
+    // dass die ViewBox-Breite = 2 × visualRadius × (vbox/200) entspricht.
+    // → Größe in Canvas-px = visualRadius * 2 * (vbox/200) * scale
+    const drawSize = scaleR(f.visualRadius) * 2 * (f.vbox / 200);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
     ctx.globalAlpha = alpha;
-
-    // Schatten unter der Frucht (im Welt-Raum, nicht rotiert)
-    ctx.save();
-    ctx.rotate(-angle);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.beginPath();
-    ctx.ellipse(r * 0.05, r * 0.22, r * 0.95, r * 0.32, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Frucht-Kugel mit Radial-Gradient
-    const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
-    grad.addColorStop(0,    mix(f.color, '#ffffff', 0.45));
-    grad.addColorStop(0.55, f.color);
-    grad.addColorStop(1,    mix(f.color, '#000000', 0.30));
-    ctx.beginPath();
-    ctx.fillStyle = grad;
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Glanzpunkt – dreht sich mit
-    ctx.beginPath();
-    ctx.fillStyle = 'rgba(255,255,255,0.38)';
-    ctx.arc(-r * 0.35, -r * 0.4, r * 0.22, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Emoji-Sticker – rotiert mit der Frucht (suika-typischer Look)
-    const fz = Math.round(r * 1.15);
-    ctx.font = fz + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    // dezenter Outline-Schatten damit Emoji auf hellen Themes lesbar bleibt
-    ctx.shadowColor = 'rgba(0,0,0,0.25)';
-    ctx.shadowBlur  = 2;
-    ctx.fillText(f.emoji, 0, 0);
-    ctx.shadowBlur = 0;
+    ctx.drawImage(img, -drawSize/2, -drawSize/2, drawSize, drawSize);
     ctx.globalAlpha = 1;
 
     ctx.restore();
@@ -627,40 +651,39 @@ window.SuikaGame = (function(){
     const R  = Math.min(W, H) * 0.5 - sz - 4;
     ctxW.clearRect(0, 0, W, H);
 
-    // 11 kleine Früchte im Kreis
+    // 10 kleine Früchte im Kreis – SVG-Bilder; Fallback = einfacher Kreis
     const n = FRUITS.length;
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
       const px = cx + Math.cos(ang) * R;
       const py = cy + Math.sin(ang) * R;
-      const f = FRUITS[i];
-      // Kreis hinter Emoji
-      ctxW.beginPath();
-      const g = ctxW.createRadialGradient(px - sz * 0.3, py - sz * 0.4, sz * 0.1, px, py, sz);
-      g.addColorStop(0, mix(f.color, '#ffffff', 0.4));
-      g.addColorStop(1, mix(f.color, '#000000', 0.2));
-      ctxW.fillStyle = g;
-      ctxW.arc(px, py, sz, 0, Math.PI * 2);
-      ctxW.fill();
-      ctxW.font = Math.round(sz * 1.2) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
-      ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
-      ctxW.fillText(f.emoji, px, py);
+      const f  = FRUITS[i];
+      const im = FRUIT_IMG[i];
+      if (im) {
+        const ds = sz * 2.2 * (f.vbox / 200);
+        ctxW.drawImage(im, px - ds/2, py - ds/2, ds, ds);
+      } else {
+        ctxW.fillStyle = 'rgba(255,255,255,0.18)';
+        ctxW.beginPath();
+        ctxW.arc(px, py, sz, 0, Math.PI * 2);
+        ctxW.fill();
+      }
     }
 
-    // Mitte: nächste Frucht groß
+    // Mitte: nächste Frucht groß (etwa 2× der Kreis-Früchte)
     if (nextIdx != null) {
-      const f = FRUITS[nextIdx];
-      const sz = Math.min(W, H) * 0.22;
-      const g = ctxW.createRadialGradient(cx - sz * 0.3, cy - sz * 0.4, sz * 0.1, cx, cy, sz);
-      g.addColorStop(0, mix(f.color, '#ffffff', 0.45));
-      g.addColorStop(1, mix(f.color, '#000000', 0.25));
-      ctxW.beginPath();
-      ctxW.fillStyle = g;
-      ctxW.arc(cx, cy, sz, 0, Math.PI * 2);
-      ctxW.fill();
-      ctxW.font = Math.round(sz * 1.3) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
-      ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
-      ctxW.fillText(f.emoji, cx, cy);
+      const f  = FRUITS[nextIdx];
+      const im = FRUIT_IMG[nextIdx];
+      const bigSz = Math.min(W, H) * 0.20;
+      if (im) {
+        const ds = bigSz * 2 * (f.vbox / 200);
+        ctxW.drawImage(im, cx - ds/2, cy - ds/2, ds, ds);
+      } else {
+        ctxW.fillStyle = 'rgba(255,255,255,0.32)';
+        ctxW.beginPath();
+        ctxW.arc(cx, cy, bigSz, 0, Math.PI * 2);
+        ctxW.fill();
+      }
     }
   }
 
@@ -748,12 +771,13 @@ window.SuikaGame = (function(){
   // ── Init ────────────────────────────────────────────────────────────────
   function init() {
     hudBest.textContent = best.toLocaleString('de-DE');
-    spawnPending();
     fitCanvas();
-    // Wheel-Canvas auch initial einmal aufs Display-Format einstellen
     sizeWheelCanvas();
-    drawWheel();
     window.addEventListener('resize', () => { fitCanvas(); sizeWheelCanvas(); drawWheel(); });
+    // SVGs vorladen, dann spawnen + Loop starten. Render-Loop läuft sowieso
+    // ab Start (zeigt Fallback-Kreise bis Bilder fertig sind).
+    loadSvgImages(() => { drawWheel(); });
+    spawnPending();
     requestAnimationFrame(loop);
   }
 
