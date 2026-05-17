@@ -57,11 +57,11 @@ window.SuikaGame = (function(){
       // Spin wird unter dieser Schwelle hart auf 0 gesetzt – verhindert
       // das endlose Mikro-Rotieren bei dauer-Kontakt.
       angularStopThreshold: 0.04,
-      iterations: 8,
+      iterations: 12,           // mehr Iterationen → exaktere Stapel
       substeps: 3,
-      // Position-Slop: kleine Überlappung tolerieren ohne weiter zu
-      // korrigieren → kein Jittering bei aufeinanderliegenden Stapeln.
-      positionSlop: 0.6,
+      // Position-Slop = 0: keine Restüberlappung tolerieren. Früchte sollen
+      // sich exakt mit Körper-Rand berühren, nicht ineinander stecken.
+      positionSlop: 0,
       sleepVel: 0.015,
       mergeDelayMs: 90,
     },
@@ -246,14 +246,15 @@ window.SuikaGame = (function(){
     const now = performance.now();
     if (now - lastDropAt < CFG.drop.cooldownMs) return;
     const f = FRUITS[pending.idx];
-    // Drop-X innerhalb der Wand-Grenzen halten (visueller Radius +Puffer,
-    // damit auch der Stiel nicht in die Glas-Wand stößt).
+    // Drop-X innerhalb der Wand-Grenzen halten (visueller Radius + Puffer)
     const margin = f.visualRadius + 2;
     const x = Math.max(margin, Math.min(CFG.fieldW - margin, dropX));
     bodies.push(makeBody(pending.idx, x, CFG.spawnY, 0, 0, (Math.random() - 0.5) * 0.4, 0, now, 0));
     pending = null;
     lastDropAt = now;
-    setTimeout(() => { if (running) spawnPending(); }, 120);
+    // Pending erscheint erst NACH Cooldown wieder oben – während des
+    // Cooldowns ist die Spawn-Zone leer (zeigt visuell den Cooldown an).
+    setTimeout(() => { if (running) spawnPending(); }, CFG.drop.cooldownMs);
   }
 
   // Statisches Kontakt-Resolver (Wand/Boden). nx/ny zeigt VOM Kontaktpunkt
@@ -371,11 +372,11 @@ window.SuikaGame = (function(){
           a.inContact = true;
           c.inContact = true;
 
-          // Position-Slop: kleine Restüberlappung tolerieren ohne weiter
-          // zu korrigieren. Verhindert Jittering bei dauer-Kontakt (Stapel
-          // wackelt nicht endlos vor sich hin). 80 % der Überlappung
-          // korrigieren ist Stabilitäts-Erfahrungswert.
-          const overlap = Math.max(0, rawOverlap - P.positionSlop) * 0.8;
+          // Volle Überlappungs-Korrektur: Früchte dürfen sich NICHT
+          // dauerhaft überlappen. positionSlop=0 + Faktor 1.0 → harte
+          // Trennung. Bei zu starkem Jittering: positionSlop minimal
+          // erhöhen (z.B. 0.3).
+          const overlap = Math.max(0, rawOverlap - P.positionSlop);
           const totalInv = a.invMass + c.invMass;
           a.x -= nx * (a.invMass / totalInv) * overlap;
           a.y -= ny * (a.invMass / totalInv) * overlap;
@@ -506,22 +507,21 @@ window.SuikaGame = (function(){
     for (const b of bodies) if (b.mergedFlag) b.mergedFlag = 0;
 
     // ── Game-Over-Check ─────────────────────────────────────────────────
-    // Bedingungen:
-    //   1) Frucht ist mind. dropGracePerBodyMs alt (frisch gedroppte zählen
-    //      NICHT – kein "sofortiges Verlieren beim Hochwerfen").
-    //   2) Frucht-Oberkante (y - hitRadius) liegt ÜBER der Danger-Linie.
-    //   3) Frucht ist RUHEND (|vy| < 0.5, hat schon mehrere Sleep-Ticks).
-    // Wenn alle Bedingungen 1500 ms am Stück erfüllt sind → Game-Over.
+    // Bedingungen (deutlich lockerer als zuvor):
+    //   1) Frucht ist mind. dropGracePerBodyMs alt (frisch gedroppte
+    //      zählen NICHT – kein "sofortiges Verlieren beim Werfen").
+    //   2) Frucht-Oberkante (y - hitRadius) ist ÜBER der Danger-Linie.
+    //   3) Frucht bewegt sich nicht mehr stark nach unten (|vy| < 1.5).
+    // Wenn diese Bedingungen 1500 ms am Stück erfüllt → Game-Over.
+    // Stapel der oben WACKELT zählt jetzt auch – nicht nur perfekte Ruhe.
     const now = performance.now();
     let anyOverLine = false;
     for (const b of bodies) {
       if (now - b.createdAt < CFG.dropGracePerBodyMs) continue;
       const top = b.y - b.r;
       if (top >= CFG.dangerLineY) continue;
-      // Wirklich ruhend: vertikal + horizontal langsam, mind. 8 Sleep-Ticks
-      const restingY = Math.abs(b.vy) < 0.5;
-      const restingX = Math.abs(b.vx) < 0.8;
-      if (restingY && restingX && b.sleepC > 8) { anyOverLine = true; break; }
+      // Lockerer: nicht aktiv nach unten fliegend
+      if (Math.abs(b.vy) < 1.5) { anyOverLine = true; break; }
     }
     if (anyOverLine) {
       if (!dangerSince) dangerSince = now;

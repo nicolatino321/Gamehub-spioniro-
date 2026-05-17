@@ -33,7 +33,10 @@
     [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--orange:#fc9d3c}
 
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:none}
+    /* Scroll-Lock: Spiel soll nicht gescrollt werden können. Body bekommt
+       feste Viewport-Höhe + overflow:hidden, touch-action verhindert auch
+       pull-to-refresh + horizontale Touch-Swipes. */
+    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;height:100dvh;max-height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none}
     body{padding-left:var(--sa-left);padding-right:var(--sa-right);transition:background .25s,color .25s}
 
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50;transition:background .25s,border-color .25s}
