@@ -188,14 +188,16 @@
     #minimapCanvas{width:100%;height:100%;display:block}
     #raceStatus{position:absolute;top:calc(var(--sa-top) + 12px);right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
     .status-pill{background:var(--surface);border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
-    /* Countdown – Glass-Pill mit Theme-Farben.
-       Auf Handy etwas kleiner als auf Desktop, damit das Auto nicht
-       verdeckt wird. Hintergrund frostet leicht und nutzt Theme-Surface,
-       Zahl nutzt --accent statt hartkodiertem Weiß/Schwarz. */
+    /* Countdown – nur die Zahl mit kräftigem Schatten/Glow, KEIN
+       Hintergrund-Container. Sicht auf das Auto bleibt frei. Akzent + Ink
+       erzeugen automatischen Light/Dark-Look. */
     #countdown{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
-    .countdown-pill{display:inline-flex;align-items:center;justify-content:center;min-width:160px;min-height:160px;padding:24px 32px;border-radius:32px;background:color-mix(in srgb, var(--surface) 78%, transparent);border:1px solid var(--border2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 60px rgba(0,0,0,.22),0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent)}
-    #countdown-num{font-family:'Syne',sans-serif;font-size:96px;font-weight:800;color:var(--accent);line-height:1;letter-spacing:-.02em;text-shadow:0 4px 24px color-mix(in srgb, var(--accent) 55%, transparent);animation:countPop .55s cubic-bezier(.22,1.2,.36,1)}
-    @media(min-width:700px){.countdown-pill{min-width:200px;min-height:200px}#countdown-num{font-size:130px}}
+    #countdown-num{font-family:'Syne',sans-serif;font-size:140px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-.02em;
+                   text-shadow:0 0 18px color-mix(in srgb, var(--bg) 80%, transparent),
+                               0 0 48px var(--accent),
+                               0 0 96px color-mix(in srgb, var(--accent) 60%, transparent);
+                   animation:countPop .55s cubic-bezier(.22,1.2,.36,1)}
+    @media(max-width:700px){#countdown-num{font-size:108px}}
     @keyframes countPop{from{transform:scale(1.55);opacity:0}60%{transform:scale(.95);opacity:1}to{transform:scale(1);opacity:1}}
 
     /* ── TOUCH CONTROLS ── */
@@ -400,7 +402,7 @@
 
 <!-- COUNTDOWN -->
 <div id="countdown" style="display:none">
-  <div class="countdown-pill"><div id="countdown-num">3</div></div>
+  <div id="countdown-num">3</div>
 </div>
 
 <button id="btnRaceExit" type="button" style="display:none">✕ Verlassen</button>

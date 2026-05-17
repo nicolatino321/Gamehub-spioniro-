@@ -22,6 +22,10 @@ function THREE() { return globalThis.THREE; }
 
 let _cache = null;
 
+// Naturgrün-Töne für die Wiese: ähnlich echtem Rasen einer Rennstrecke.
+// Im Dark-Mode etwas dunkler/satter (Abendlicht), im Light-Mode tageshell
+// aber nicht giftig. Beide Werte sind nah am gleichen H/S, nur Lightness
+// unterscheidet sich → fühlt sich konsistent an.
 const THEME_PALETTES = {
   dark: {
     road:      0x2e3138,
@@ -29,19 +33,19 @@ const THEME_PALETTES = {
     curbWhite: 0xeeeeee,
     edgeLine:  0xe0e0e4,
     wall:      0x787c88,
-    grass:     0x355f3a,  // gedämpftes Waldgrün statt giftig
+    grass:     0x3e7a3b,  // Rasen-Grün, mittel-satt, leicht dunkler für Nacht-Atmo
     startW:    0xffffff,
     startB:    0x111111,
     arch:      0x18202c,
     archAcc:   0xeeeeee,
   },
   light: {
-    road:      0x3a3f48,  // dunkler Asphalt, aber nicht schwarz
+    road:      0x3a3f48,
     curbRed:   0xc83838,
     curbWhite: 0xf2f2f2,
     edgeLine:  0xc8ccd4,
     wall:      0x8e95a3,
-    grass:     0x88b27a,  // weiche Wiese, kein grelles Hellgrün
+    grass:     0x4f9648,  // Rasen-Grün, tageshell – natürlich, kein Pastell
     startW:    0xffffff,
     startB:    0x1a1a22,
     arch:      0x2b3340,

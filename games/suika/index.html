@@ -43,8 +43,8 @@
     .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
     .icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--ink)}
 
-    .screen{padding:14px 16px calc(var(--sa-bottom) + 16px);min-height:calc(100dvh - 76px);display:flex;justify-content:center}
-    .inner{max-width:520px;width:100%;display:flex;flex-direction:column;gap:14px}
+    .screen{padding:10px 14px calc(var(--sa-bottom) + 12px);min-height:calc(100dvh - 76px);display:flex;justify-content:center;align-items:flex-start}
+    .inner{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:10px}
 
     .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px}
     .card-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
@@ -54,20 +54,65 @@
     .btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 18px rgba(124,92,252,.28)}
     .btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border)}
 
-    /* HUD */
-    .hud-row{display:flex;gap:10px;align-items:stretch}
-    .hud-pill{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;min-height:60px}
+    /* HUD-Reihe: Score links, Next-Wheel rechts */
+    .top-row{display:flex;gap:10px;align-items:stretch;width:100%}
+    .hud-stack{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+    .hud-pill{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;min-height:50px}
     .hud-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:2px}
-    .hud-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+    .hud-val{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.05}
     .hud-val.accent{color:var(--accent)}
 
-    /* Spielfeld-Wrapper */
-    .stage-wrap{position:relative;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:10px;overflow:hidden}
-    /* Canvas wird per JS auf passende Pixel-Größe gesetzt. CSS-Aspect bleibt 5:7. */
-    canvas#stage{display:block;width:100%;height:auto;aspect-ratio:5/7;background:transparent;touch-action:none}
-    /* Next-Frucht-Vorschau klein oben */
-    .next-preview{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;background:color-mix(in srgb, var(--surface) 80%, transparent);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:12px;padding:6px 10px;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-    .next-preview .next-fruit{font-size:20px;line-height:1}
+    /* Next-Wheel oben rechts – Kreis mit allen Früchten, Mitte = nächste Frucht */
+    .next-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+    .next-wheel-wrap .next-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+    canvas#nextWheel{display:block;width:108px;height:108px;background:transparent}
+    @media(max-width:380px){canvas#nextWheel{width:96px;height:96px}}
+
+    /* ── Glasglocke (Bottich-Look wie auf dem Referenzbild) ────────────────
+       Die ganze Konstruktion sitzt zentriert. Spielfeld-Aspect 360:620 ≈ 0.58.
+       Wir limitieren die Höhe per max-height an den Viewport, damit ALLES
+       (HUD oben + Buttons unten) ohne Scroll auf jedes Display passt. */
+    .bowl{position:relative;width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;margin-top:4px}
+    .bowl-glass{position:relative;width:100%;aspect-ratio:360/620;
+                background:linear-gradient(to bottom,
+                  color-mix(in srgb, var(--ink) 6%, transparent) 0%,
+                  color-mix(in srgb, var(--ink) 2%, transparent) 60%,
+                  color-mix(in srgb, var(--ink) 5%, transparent) 100%);
+                border:2px solid color-mix(in srgb, var(--ink) 16%, transparent);
+                border-bottom:none;
+                border-radius:14px 14px 0 0;
+                box-shadow:inset 0 0 24px color-mix(in srgb, var(--ink) 7%, transparent),
+                           0 6px 24px rgba(0,0,0,.18);
+                overflow:hidden;
+                backdrop-filter:blur(2px)}
+    /* Glas-Highlight oben + an den Seiten */
+    .bowl-glass::before{content:'';position:absolute;left:6%;top:2%;width:8%;height:90%;
+                       background:linear-gradient(to bottom, rgba(255,255,255,.34), rgba(255,255,255,.02));
+                       border-radius:50%;filter:blur(2px);pointer-events:none}
+    .bowl-glass::after{content:'';position:absolute;right:0;top:0;width:14%;height:100%;
+                       background:linear-gradient(to left, rgba(255,255,255,.10), transparent);
+                       pointer-events:none}
+    canvas#stage{display:block;width:100%;height:100%;background:transparent;touch-action:none;position:absolute;inset:0}
+    .bowl-base{width:84%;height:34px;
+               background:linear-gradient(180deg, #a36b3b 0%, #7f4d24 65%, #5e3614 100%);
+               border:1px solid rgba(0,0,0,.25);
+               border-radius:6px 6px 14px 14px;
+               box-shadow:0 8px 18px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.22);
+               margin-top:-2px}
+    [data-theme="light"] .bowl-base,
+    [data-theme="pastel"] .bowl-base,
+    [data-theme="mint"] .bowl-base,
+    [data-theme="peach"] .bowl-base,
+    [data-theme="sky"] .bowl-base{
+      background:linear-gradient(180deg,#b87a47 0%,#8a5429 65%,#623614 100%);
+    }
+
+    /* Höhen-Cap: damit das Bowl + HUD + Buttons immer in den Viewport passen,
+       skalieren wir die Bowl-Breite passend zur Höhe. */
+    @media (max-height: 760px){ .bowl{max-width:320px} }
+    @media (max-height: 680px){ .bowl{max-width:280px} }
+    @media (max-height: 600px){ .bowl{max-width:240px} canvas#nextWheel{width:88px;height:88px} }
+    @media (min-width:900px){ .bowl{max-width:420px} }
 
     /* Game-Over Overlay */
     .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
@@ -109,26 +154,31 @@
   <div class="screen">
     <div class="inner">
 
-      <div class="hud-row">
-        <div class="hud-pill">
-          <div class="hud-label">Score</div>
-          <div class="hud-val accent" id="hudScore">0</div>
+      <div class="top-row">
+        <div class="hud-stack">
+          <div class="hud-pill">
+            <div class="hud-label">Score</div>
+            <div class="hud-val accent" id="hudScore">0</div>
+          </div>
+          <div class="hud-pill">
+            <div class="hud-label">Best</div>
+            <div class="hud-val" id="hudBest">0</div>
+          </div>
         </div>
-        <div class="hud-pill">
-          <div class="hud-label">Best</div>
-          <div class="hud-val" id="hudBest">0</div>
-        </div>
-      </div>
-
-      <div class="stage-wrap">
-        <canvas id="stage" width="500" height="700"></canvas>
-        <div class="next-preview">
-          <span>Next</span>
-          <span class="next-fruit" id="nextFruit">🫐</span>
+        <div class="next-wheel-wrap">
+          <canvas id="nextWheel" width="216" height="216" aria-label="Nächste Frucht"></canvas>
+          <span class="next-label">Next</span>
         </div>
       </div>
 
-      <div style="display:flex;gap:10px">
+      <div class="bowl">
+        <div class="bowl-glass">
+          <canvas id="stage" width="360" height="620"></canvas>
+        </div>
+        <div class="bowl-base"></div>
+      </div>
+
+      <div style="display:flex;gap:10px;width:100%">
         <button class="btn btn-secondary" id="btnRestart" style="flex:1">↻ Neu starten</button>
         <button class="btn btn-primary" id="btnHowto" style="flex:1">? Wie spielen</button>
       </div>

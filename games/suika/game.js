@@ -1,23 +1,24 @@
 /**
  * Suika – Merge-Physics Spiel.
  *
- * Eigene minimale 2D-Physik:
- *   - Kreise mit Gravitation
- *   - Position-Verlet-Schritte mit klemmender Wand-/Floor-Collision
- *   - Pairweise Circle-Circle-Korrektur (Separation + leichte Restitution)
- *   - Merge-Pass nach Collision: zwei gleich indizierte Früchte verschmelzen
- *     verzögert (mergeDelayMs) zur nächstgrößeren
+ * Eigene 2D-Physik mit Rotation:
+ *   - Kreise (Position, Linear-Geschwindigkeit, Drehwinkel, Drehgeschwindigkeit)
+ *   - Masse skaliert quadratisch mit Radius (m ~ r²) → große Früchte schieben
+ *     kleine spürbar zur Seite, kleine rollen leicht weg.
+ *   - Semi-implizite Euler-Integration mit Substeps für Stabilität.
+ *   - Pair-Collision: massengewichtete Position-Separation + Restitution +
+ *     tangentialer Reibungs-Impuls, der echte Rotation erzeugt (Rollen).
+ *   - Wand-/Boden-Kollisionen erzeugen ebenfalls Spin.
+ *   - Merge: zwei gleich indizierte Früchte verschmelzen verzögert
+ *     (mergeDelayMs) zur nächstgrößeren Frucht.
  *
  * Steuerung:
  *   - Pointer (Maus/Touch) bewegt die "Drop-Position" oben
- *   - Loslassen (Click/Touch-end) wirft die aktuelle Frucht ab
- *   - Erst nach einem kurzen Cooldown ist die nächste Frucht verfügbar
+ *   - Loslassen / Tap auf Stage = aktuelle Frucht abwerfen
+ *   - Kurzer Cooldown verhindert Spam
  *
- * Theme: liest CSS-Variablen aus :root – passt sich Light/Dark automatisch
- * an, neu zeichnen wird via onThemeChange ausgelöst.
- *
- * Performance: requestAnimationFrame Loop mit festen Physik-Schritten
- * (60 Hz Sub-Steps). Funktioniert flüssig auf Handy ab Mittelklasse.
+ * Theme: liest CSS-Variablen aus :root – Light/Dark + Familien-Themes
+ * funktionieren automatisch. Render passt sich pro Frame an.
  */
 
 window.SuikaGame = (function(){
@@ -25,47 +26,59 @@ window.SuikaGame = (function(){
 
   // ── Konfiguration (zentral, leicht zu tunen) ────────────────────────────
   const CFG = {
-    // Logische (virtuelle) Spielfeld-Maße. Canvas wird per CSS skaliert.
-    fieldW: 500,
-    fieldH: 700,
-    wallThickness: 0,         // visuell durch Container, logisch 0
-    floorY:  700,
-    spawnY:  60,              // Y-Position, an der neue Früchte hängen
-    dangerLineY: 90,          // Linie über der ein Stapel "Game-Over zählt"
-    dangerDwellMs: 1100,      // wie lange muss eine Frucht über der Linie liegen?
+    // Logische (virtuelle) Spielfeld-Maße. Schmaler als zuvor (360 statt 500),
+    // wirkt mehr wie eine Glasglocke und macht es spürbar schwerer Früchte
+    // zur Seite zu schieben.
+    fieldW: 360,
+    fieldH: 620,
+    floorY:  620,
+    spawnY:  56,              // Y-Position, an der neue Früchte hängen
+    dangerLineY: 88,          // über dieser Linie → Game-Over-Karenz läuft
+    dangerDwellMs: 1200,
 
     physics: {
-      gravity: 0.42,          // px / Step² (moderate Gravitation, weicheres Fallen)
-      airDamp: 0.998,
-      restitution: 0.05,
-      friction: 0.92,         // tangential bei Wand-Kollision
-      iterations: 5,          // Pair-Collision-Iterationen pro Frame
-      substeps: 2,            // Physik-Substeps pro Frame (Stabilität)
-      sleepVel: 0.012,
-      sleepFrames: 24,
-      mergeDelayMs: 110,
+      // Gravitation deutlich weicher als vorher (0.42 → 0.28). Es soll sich
+      // anfühlen wie schwere Glaskugeln in Honig, nicht wie Felsen im Vakuum.
+      gravity: 0.28,
+      airDamp: 0.997,
+      restitution: 0.04,       // sehr wenig Bounce
+      wallFriction: 0.78,       // tangentialer Speed-Verlust an Wänden
+      pairFriction: 0.55,       // Coulomb-Friction-Koeffizient zwischen Bodies
+      angularDamp: 0.985,
+      iterations: 6,            // Pair-Solver-Iterationen pro Substep
+      substeps: 3,              // physik substeps pro Frame
+      sleepVel: 0.015,
+      mergeDelayMs: 100,
+      // Rotation, die durch tangentialen Wand-/Boden-Kontakt entsteht.
+      // Kopplungsfaktor zwischen Linear-Geschwindigkeit am Kontakt und
+      // angularVel-Änderung. Höher = rollt williger.
+      rollCoupling: 0.012,
     },
 
     drop: {
-      cooldownMs: 380,        // Zeit zwischen zwei Drops (etwas Atem)
-      maxSpawnIndex: 4,       // welche Früchte können neu spawnen? (0..4)
+      cooldownMs: 360,
+      // Spawn-Verteilung (gewichtete Indizes 0..4). Kleine Früchte werden
+      // SELTENER, mittlere häufiger. Damit hat das Brett mehr Substanz und
+      // man kann Beeren nicht mehr trivial wegschieben.
+      spawnWeights: [0.18, 0.22, 0.28, 0.22, 0.10],
     },
   };
 
-  // Frucht-Definitionen – Index = "Reife-Stufe". Beim Merge erhöht sich
-  // der Index um 1. Stufe 0 ist die kleinste, MAX die größte.
+  // Frucht-Definitionen – Index = "Reife-Stufe". Beim Merge erhöht sich der
+  // Index um 1. Radius UND Masse wachsen mit; Masse skaliert m ~ r² damit
+  // große Früchte spürbar dominieren.
   const FRUITS = [
-    { emoji: '🫐', radius: 16, color: '#4f6bdd', name: 'Blueberry',  scoreMerge: 2  },
-    { emoji: '🍓', radius: 22, color: '#e34c5b', name: 'Erdbeere',   scoreMerge: 4  },
-    { emoji: '🍇', radius: 30, color: '#7c43c7', name: 'Traube',     scoreMerge: 8  },
-    { emoji: '🍊', radius: 38, color: '#f08a2c', name: 'Orange',     scoreMerge: 16 },
-    { emoji: '🍎', radius: 46, color: '#d62a3a', name: 'Apfel',      scoreMerge: 32 },
-    { emoji: '🍐', radius: 54, color: '#9bcf3d', name: 'Birne',      scoreMerge: 64 },
-    { emoji: '🍑', radius: 64, color: '#ff8c7a', name: 'Pfirsich',   scoreMerge: 128 },
-    { emoji: '🍍', radius: 76, color: '#e7c64a', name: 'Ananas',     scoreMerge: 256 },
-    { emoji: '🥥', radius: 90, color: '#9a6e3f', name: 'Kokos',      scoreMerge: 512 },
-    { emoji: '🍈', radius: 108,color: '#cfe06a', name: 'Honigmelone',scoreMerge: 1024 },
-    { emoji: '🍉', radius: 128,color: '#3aaf5b', name: 'Wassermelone',scoreMerge: 2048 },
+    { emoji: '🫐', radius: 14, color: '#4f6bdd', scoreMerge: 2 },
+    { emoji: '🍓', radius: 19, color: '#e34c5b', scoreMerge: 4 },
+    { emoji: '🍇', radius: 25, color: '#7c43c7', scoreMerge: 8 },
+    { emoji: '🍊', radius: 32, color: '#f08a2c', scoreMerge: 16 },
+    { emoji: '🍎', radius: 40, color: '#d62a3a', scoreMerge: 32 },
+    { emoji: '🍐', radius: 48, color: '#9bcf3d', scoreMerge: 64 },
+    { emoji: '🍑', radius: 56, color: '#ff8c7a', scoreMerge: 128 },
+    { emoji: '🍍', radius: 66, color: '#e7c64a', scoreMerge: 256 },
+    { emoji: '🥥', radius: 78, color: '#9a6e3f', scoreMerge: 512 },
+    { emoji: '🍈', radius: 92, color: '#cfe06a', scoreMerge: 1024 },
+    { emoji: '🍉', radius:110, color: '#3aaf5b', scoreMerge: 2048 },
   ];
   const MAX_FRUIT = FRUITS.length - 1;
 
@@ -74,19 +87,19 @@ window.SuikaGame = (function(){
   const ctx    = canvas.getContext('2d');
   const hudScore = document.getElementById('hudScore');
   const hudBest  = document.getElementById('hudBest');
-  const nextEl   = document.getElementById('nextFruit');
+  const wheelEl  = document.getElementById('nextWheel');
 
   // ── State ───────────────────────────────────────────────────────────────
-  let bodies = [];          // {x,y,vx,vy,r,idx,id,sleepC,mergedFlag,createdAt}
+  let bodies = [];
   let nextBodyId = 1;
   let dropX = CFG.fieldW * 0.5;
-  let pending = null;       // die hängende Frucht ganz oben {idx}
-  let nextIdx = null;       // Vorschau "Next"
+  let pending = null;
+  let nextIdx = null;
   let lastDropAt = 0;
   let score = 0;
   let best = readBest();
-  let running = true;       // false = Game Over
-  let dangerSince = 0;      // Zeitstempel ab dem ein Body kontinuierlich über Linie liegt
+  let running = true;
+  let dangerSince = 0;
   let lastFrameMs = performance.now();
   let pixelRatio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
 
@@ -101,13 +114,6 @@ window.SuikaGame = (function(){
       canvas.width = w;
       canvas.height = h;
     }
-  }
-
-  function scaleToCanvas(x) {
-    return x * (canvas.width / CFG.fieldW);
-  }
-  function unscaleFromCanvas(px) {
-    return px * (CFG.fieldW / canvas.width);
   }
 
   // ── Score / Storage ─────────────────────────────────────────────────────
@@ -130,19 +136,20 @@ window.SuikaGame = (function(){
 
   // ── Spawn / Drop ────────────────────────────────────────────────────────
   function pickSpawnIdx() {
-    // Frühe Früchte wahrscheinlicher, max ist CFG.drop.maxSpawnIndex
     const r = Math.random();
-    if (r < 0.45) return 0;
-    if (r < 0.78) return 1;
-    if (r < 0.92) return 2;
-    if (r < 0.98) return 3;
-    return Math.min(CFG.drop.maxSpawnIndex, 4);
+    const w = CFG.drop.spawnWeights;
+    let acc = 0;
+    for (let i = 0; i < w.length; i++) {
+      acc += w[i];
+      if (r < acc) return i;
+    }
+    return w.length - 1;
   }
   function spawnPending() {
     if (pending) return;
     pending = { idx: nextIdx == null ? pickSpawnIdx() : nextIdx };
     nextIdx = pickSpawnIdx();
-    nextEl.textContent = FRUITS[nextIdx].emoji;
+    drawWheel();
   }
 
   function dropPending() {
@@ -150,57 +157,72 @@ window.SuikaGame = (function(){
     const now = performance.now();
     if (now - lastDropAt < CFG.drop.cooldownMs) return;
     const f = FRUITS[pending.idx];
-    // Drop-X innerhalb Wand-Grenzen halten
     const x = Math.max(f.radius + 2, Math.min(CFG.fieldW - f.radius - 2, dropX));
+    const r = f.radius;
     bodies.push({
       id: nextBodyId++,
       idx: pending.idx,
       x, y: CFG.spawnY,
       vx: 0, vy: 0,
-      r: f.radius,
+      angle: (Math.random() - 0.5) * 0.4,
+      angularVel: 0,
+      r,
+      mass: r * r,            // ~ Fläche (Radius²)
+      invMass: 1 / (r * r),
       sleepC: 0,
       createdAt: now,
       mergeCooldownUntil: 0,
     });
     pending = null;
     lastDropAt = now;
-    // Nach kurzem Atemschnauf das nächste Pending zeigen
     setTimeout(() => { if (running) spawnPending(); }, 120);
   }
 
   // ── Physik ──────────────────────────────────────────────────────────────
   function physicsStep(dt) {
     const P = CFG.physics;
+
     // Integrate
     for (const b of bodies) {
       b.vy += P.gravity * dt;
       b.vx *= P.airDamp;
       b.vy *= P.airDamp;
+      b.angularVel *= P.angularDamp;
       b.x  += b.vx * dt;
       b.y  += b.vy * dt;
+      b.angle += b.angularVel * dt;
 
-      // Wand-Kollision (links/rechts)
+      // Wand-Kollision (links/rechts) – tangentialer Speed erzeugt Spin
       if (b.x - b.r < 0) {
         b.x = b.r;
         b.vx = -b.vx * P.restitution;
-        b.vy *= P.friction;
+        const tang = b.vy; // tangential = parallel zur Wand
+        b.vy *= P.wallFriction;
+        // Spin: positiver tangentialer Speed an linker Wand → Rotation rechtsrum
+        b.angularVel += (tang - b.vy) * P.rollCoupling / b.r;
       } else if (b.x + b.r > CFG.fieldW) {
         b.x = CFG.fieldW - b.r;
         b.vx = -b.vx * P.restitution;
-        b.vy *= P.friction;
+        const tang = b.vy;
+        b.vy *= P.wallFriction;
+        b.angularVel -= (tang - b.vy) * P.rollCoupling / b.r;
       }
-      // Boden
+      // Boden – tangentialer Speed (vx) erzeugt Roll-Spin
       if (b.y + b.r > CFG.floorY) {
         b.y = CFG.floorY - b.r;
         b.vy = -b.vy * P.restitution;
-        b.vx *= P.friction;
+        const tang = b.vx;
+        b.vx *= P.wallFriction;
+        // Rollen: nach rechts → angularVel positiv
+        b.angularVel += (tang - b.vx) * P.rollCoupling / b.r;
       }
+
       // Sleeping-Heuristik
-      if (Math.hypot(b.vx, b.vy) < P.sleepVel) b.sleepC++;
+      if (Math.hypot(b.vx, b.vy) < P.sleepVel && Math.abs(b.angularVel) < 0.02) b.sleepC++;
       else b.sleepC = 0;
     }
 
-    // Pair-Collisions + Merge
+    // Pair-Collisions (massengewichtet) + Merge-Markierung
     for (let it = 0; it < P.iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
@@ -213,31 +235,45 @@ window.SuikaGame = (function(){
           const overlap = rSum - dist;
           const nx = dx / dist, ny = dy / dist;
 
-          // Positions-Korrektur (gleichmäßig auf beide)
-          a.x -= nx * overlap * 0.5;
-          a.y -= ny * overlap * 0.5;
-          c.x += nx * overlap * 0.5;
-          c.y += ny * overlap * 0.5;
+          // Positions-Korrektur, massengewichtet
+          const totalInv = a.invMass + c.invMass;
+          const aPush = (a.invMass / totalInv) * overlap;
+          const cPush = (c.invMass / totalInv) * overlap;
+          a.x -= nx * aPush;
+          a.y -= ny * aPush;
+          c.x += nx * cPush;
+          c.y += ny * cPush;
 
           // Geschwindigkeits-Korrektur entlang der Normalen
-          const vRelN = (c.vx - a.vx) * nx + (c.vy - a.vy) * ny;
+          const vRelX = c.vx - a.vx;
+          const vRelY = c.vy - a.vy;
+          const vRelN = vRelX * nx + vRelY * ny;
           if (vRelN < 0) {
             const e = P.restitution;
-            const jImp = -(1 + e) * vRelN * 0.5;
+            const jImp = -(1 + e) * vRelN / totalInv;
             const ix = jImp * nx, iy = jImp * ny;
-            a.vx -= ix; a.vy -= iy;
-            c.vx += ix; c.vy += iy;
+            a.vx -= ix * a.invMass; a.vy -= iy * a.invMass;
+            c.vx += ix * c.invMass; c.vy += iy * c.invMass;
+
+            // Tangentialer Impuls (Reibung) → erzeugt Rotation
+            const tx = -ny, ty = nx;
+            const vRelT = vRelX * tx + vRelY * ty;
+            const maxFr = Math.abs(jImp) * P.pairFriction;
+            const jFr = Math.max(-maxFr, Math.min(maxFr, -vRelT / totalInv));
+            a.vx -= jFr * tx * a.invMass; a.vy -= jFr * ty * a.invMass;
+            c.vx += jFr * tx * c.invMass; c.vy += jFr * ty * c.invMass;
+            // Spin-Beitrag: Impuls am Rand → angularVel
+            a.angularVel -= jFr * a.invMass * 0.6;
+            c.angularVel += jFr * c.invMass * 0.6;
           }
 
-          // Merge wenn gleicher Index UND beide nicht schon im Merge-Cooldown
+          // Merge-Markierung wenn gleiche Stufe + außerhalb Cooldown
           if (a.idx === c.idx && a.idx < MAX_FRUIT) {
             const now = performance.now();
-            if (now >= a.mergeCooldownUntil && now >= c.mergeCooldownUntil) {
-              // Markiere für Merge nach diesem Pass (mid-iteration splice ist riskant)
-              if (!a.mergedFlag && !c.mergedFlag) {
-                a.mergedFlag = c.id;
-                c.mergedFlag = a.id;
-              }
+            if (now >= a.mergeCooldownUntil && now >= c.mergeCooldownUntil &&
+                !a.mergedFlag && !c.mergedFlag) {
+              a.mergedFlag = c.id;
+              c.mergedFlag = a.id;
             }
           }
         }
@@ -256,41 +292,45 @@ window.SuikaGame = (function(){
         if (!partner) { b.mergedFlag = 0; continue; }
         handled.add(b.id); handled.add(partner.id);
         toRemove.add(b.id); toRemove.add(partner.id);
-        // Neue Frucht entsteht am Mittelpunkt mit gemittelter Geschwindigkeit
         const newIdx = Math.min(MAX_FRUIT, b.idx + 1);
         const f = FRUITS[newIdx];
         const nx = (b.x + partner.x) * 0.5;
         const ny = (b.y + partner.y) * 0.5;
         const nvx = (b.vx + partner.vx) * 0.5;
-        const nvy = (b.vy + partner.vy) * 0.5 - 1.5; // leichter Pop nach oben
+        const nvy = (b.vy + partner.vy) * 0.5 - 1.0;  // leichter Pop nach oben
+        const nAng = (b.angle + partner.angle) * 0.5;
+        const nAv  = (b.angularVel + partner.angularVel) * 0.5;
         const now = performance.now();
+        const r = f.radius;
         survivors.push({
           id: nextBodyId++,
           idx: newIdx,
           x: nx, y: ny,
           vx: nvx, vy: nvy,
-          r: f.radius,
+          angle: nAng,
+          angularVel: nAv,
+          r,
+          mass: r * r,
+          invMass: 1 / (r * r),
           sleepC: 0,
           createdAt: now,
           mergeCooldownUntil: now + CFG.physics.mergeDelayMs,
         });
         addScore(f.scoreMerge);
         emitPopFx(nx, ny, f.color);
-        // Bonus für Wassermelone
         if (newIdx === MAX_FRUIT) addScore(1000);
       }
-      // Bodies entfernen + Survivors einfügen
       bodies = bodies.filter(b => !toRemove.has(b.id)).concat(survivors);
     }
 
-    // Mergedflag zurücksetzen falls etwas übrig blieb
+    // Reset Merge-Flags
     for (const b of bodies) if (b.mergedFlag) b.mergedFlag = 0;
 
-    // Game-Over-Check: Body, der über Danger-Linie liegt UND praktisch schläft
+    // Game-Over-Check
     const now = performance.now();
     let anyOverLine = false;
     for (const b of bodies) {
-      if (now - b.createdAt < 700) continue; // Spawn-Karenz
+      if (now - b.createdAt < 700) continue;
       if (b.y - b.r < CFG.dangerLineY) {
         if (b.sleepC > 6 || Math.abs(b.vy) < 0.4) { anyOverLine = true; break; }
       }
@@ -312,9 +352,9 @@ window.SuikaGame = (function(){
   }
 
   // ── Pop-FX (kurze Partikel) ─────────────────────────────────────────────
-  const fx = []; // {x,y,r,color,age,life}
+  const fx = [];
   function emitPopFx(x, y, color) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       fx.push({
         x, y,
         vx: (Math.random() - 0.5) * 6,
@@ -336,7 +376,7 @@ window.SuikaGame = (function(){
     for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
   }
 
-  // ── Render ──────────────────────────────────────────────────────────────
+  // ── Theme + Render ──────────────────────────────────────────────────────
   function readThemeColors() {
     const cs = getComputedStyle(document.documentElement);
     return {
@@ -350,56 +390,55 @@ window.SuikaGame = (function(){
     };
   }
 
+  function scaleX(x) { return x * (canvas.width  / CFG.fieldW); }
+  function scaleY(y) { return y * (canvas.height / CFG.fieldH); }
+  function scaleR(r) { return r * (canvas.width  / CFG.fieldW); }
+
   function draw() {
     fitCanvas();
     const W = canvas.width, H = canvas.height;
     const C = readThemeColors();
 
-    // Hintergrund (im Container ist schon var(--surface)); leichter Gradient
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, C.surface);
-    bgGrad.addColorStop(1, C.surface2);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+    // Transparent ausschneiden – HTML-Container hat schon Glas/Holz-Look
+    ctx.clearRect(0, 0, W, H);
 
-    // Innenrahmen mit Rundung simulieren (border-radius des Canvas-Wrappers reicht visuell)
-    // Subtile Grid-Linien
-    ctx.strokeStyle = C.border;
-    ctx.lineWidth = 1;
-    for (let gx = 0; gx <= 5; gx++) {
-      const x = (gx / 5) * W;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-    }
+    // Innenraum dezent abdunkeln/aufhellen (Glas-Tint)
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(0, 0, W, H);
 
     // Danger-Linie
     const dy = scaleY(CFG.dangerLineY);
+    ctx.save();
     ctx.beginPath();
-    ctx.setLineDash([6, 6]);
+    ctx.setLineDash([8, 6]);
     ctx.strokeStyle = C.accent2;
+    ctx.globalAlpha = 0.55;
     ctx.lineWidth = 1.5;
     ctx.moveTo(0, dy); ctx.lineTo(W, dy);
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.restore();
 
-    // Pending-Frucht hängend
+    // Pending-Frucht hängend (dreht sich nicht – ist ja noch nicht gefallen)
     if (pending && running) {
       const f = FRUITS[pending.idx];
       const px = scaleX(Math.max(f.radius + 2, Math.min(CFG.fieldW - f.radius - 2, dropX)));
       const py = scaleY(CFG.spawnY);
-      drawFruit(px, py, f, 0.85);
-      // Fall-Linie
+      drawFruit(px, py, 0, f, 0.92);
+      // dünne Fall-Linie
+      ctx.save();
       ctx.beginPath();
       ctx.strokeStyle = C.accent;
+      ctx.globalAlpha = 0.5;
       ctx.setLineDash([3, 6]);
       ctx.lineWidth = 1;
-      ctx.moveTo(px, py + f.radius * (W / CFG.fieldW));
-      ctx.lineTo(px, H - 4);
+      ctx.moveTo(px, py + scaleR(f.radius));
+      ctx.lineTo(px, H - 2);
       ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.restore();
     }
 
     // Bodies
-    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), FRUITS[b.idx], 1);
+    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), b.angle, FRUITS[b.idx], 1);
 
     // FX
     for (const p of fx) {
@@ -413,40 +452,51 @@ window.SuikaGame = (function(){
     ctx.globalAlpha = 1;
   }
 
-  function scaleX(x) { return x * (canvas.width  / CFG.fieldW); }
-  function scaleY(y) { return y * (canvas.height / CFG.fieldH); }
-  function scaleR(r) { return r * (canvas.width  / CFG.fieldW); }
-
-  function drawFruit(cx, cy, f, alpha) {
+  function drawFruit(cx, cy, angle, f, alpha) {
     const r = scaleR(f.radius);
-    // Schatten
-    ctx.beginPath();
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.arc(cx + r * 0.08, cy + r * 0.18, r, 0, Math.PI * 2);
-    ctx.fill();
-    // Frucht-Kugel
-    const grad = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.1, cx, cy, r);
-    grad.addColorStop(0, mix(f.color, '#ffffff', 0.45));
-    grad.addColorStop(0.55, f.color);
-    grad.addColorStop(1, mix(f.color, '#000000', 0.30));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
     ctx.globalAlpha = alpha;
+
+    // Schatten unter der Frucht (im Welt-Raum, nicht rotiert)
+    ctx.save();
+    ctx.rotate(-angle);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.05, r * 0.22, r * 0.95, r * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Frucht-Kugel mit Radial-Gradient
+    const grad = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    grad.addColorStop(0,    mix(f.color, '#ffffff', 0.45));
+    grad.addColorStop(0.55, f.color);
+    grad.addColorStop(1,    mix(f.color, '#000000', 0.30));
     ctx.beginPath();
     ctx.fillStyle = grad;
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.fill();
-    // Glanzpunkt
+
+    // Glanzpunkt – dreht sich mit
     ctx.beginPath();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    ctx.arc(cx - r * 0.35, cy - r * 0.4, r * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.38)';
+    ctx.arc(-r * 0.35, -r * 0.4, r * 0.22, 0, Math.PI * 2);
     ctx.fill();
-    // Emoji-Sticker drauf (für Wiedererkennbarkeit)
-    ctx.font = (Math.round(r * 1.1)) + 'px serif';
+
+    // Emoji-Sticker – rotiert mit der Frucht (suika-typischer Look)
+    const fz = Math.round(r * 1.15);
+    ctx.font = fz + 'px serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
-    ctx.globalAlpha = alpha * 0.95;
-    ctx.fillText(f.emoji, cx, cy);
+    // dezenter Outline-Schatten damit Emoji auf hellen Themes lesbar bleibt
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur  = 2;
+    ctx.fillText(f.emoji, 0, 0);
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = 1;
+
+    ctx.restore();
   }
 
   function mix(hexA, hexB, t) {
@@ -461,10 +511,58 @@ window.SuikaGame = (function(){
     return { r: parseInt(s.slice(0,2),16), g: parseInt(s.slice(2,4),16), b: parseInt(s.slice(4,6),16) };
   }
 
+  // ── Next-Wheel (oben rechts) ────────────────────────────────────────────
+  // Zeigt 11 Früchte im Kreis + die NÄCHSTE groß in der Mitte.
+  function drawWheel() {
+    if (!wheelEl) return;
+    const ctxW = wheelEl.getContext('2d');
+    const W = wheelEl.width, H = wheelEl.height;
+    const cx = W * 0.5, cy = H * 0.5;
+    const R = Math.min(W, H) * 0.42;
+    ctxW.clearRect(0, 0, W, H);
+
+    // 11 kleine Früchte im Kreis
+    const n = FRUITS.length;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const px = cx + Math.cos(ang) * R;
+      const py = cy + Math.sin(ang) * R;
+      const f = FRUITS[i];
+      const sz = Math.min(W, H) * 0.13;
+      // Kreis hinter Emoji
+      ctxW.beginPath();
+      const g = ctxW.createRadialGradient(px - sz * 0.3, py - sz * 0.4, sz * 0.1, px, py, sz);
+      g.addColorStop(0, mix(f.color, '#ffffff', 0.4));
+      g.addColorStop(1, mix(f.color, '#000000', 0.2));
+      ctxW.fillStyle = g;
+      ctxW.arc(px, py, sz, 0, Math.PI * 2);
+      ctxW.fill();
+      ctxW.font = Math.round(sz * 1.2) + 'px serif';
+      ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
+      ctxW.fillText(f.emoji, px, py);
+    }
+
+    // Mitte: nächste Frucht groß
+    if (nextIdx != null) {
+      const f = FRUITS[nextIdx];
+      const sz = Math.min(W, H) * 0.22;
+      const g = ctxW.createRadialGradient(cx - sz * 0.3, cy - sz * 0.4, sz * 0.1, cx, cy, sz);
+      g.addColorStop(0, mix(f.color, '#ffffff', 0.45));
+      g.addColorStop(1, mix(f.color, '#000000', 0.25));
+      ctxW.beginPath();
+      ctxW.fillStyle = g;
+      ctxW.arc(cx, cy, sz, 0, Math.PI * 2);
+      ctxW.fill();
+      ctxW.font = Math.round(sz * 1.3) + 'px serif';
+      ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
+      ctxW.fillText(f.emoji, cx, cy);
+    }
+  }
+
   // ── Main loop ───────────────────────────────────────────────────────────
   function loop() {
     const now = performance.now();
-    let dt = (now - lastFrameMs) / (1000 / 60);  // Schritte á 1/60 s
+    let dt = (now - lastFrameMs) / (1000 / 60);
     if (dt > 3) dt = 3;
     lastFrameMs = now;
     if (running) {
@@ -497,7 +595,6 @@ window.SuikaGame = (function(){
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!pointerDown) {
-      // Auch ohne Druck (Maus auf Desktop): hover bewegt die Pending
       dropX = pointerToFieldX(e);
       return;
     }
@@ -508,19 +605,16 @@ window.SuikaGame = (function(){
   function pointerEnd(e) {
     if (!pointerDown) return;
     pointerDown = false;
-    // Touch-Geräte: kurzer Tipp = Drop. Längeres Wischen = nur Positionieren.
-    // Desktop-Maus: jeder Click endet mit Drop.
     const isTouchLike = (e.pointerType === 'touch') || ('ontouchstart' in window);
     if (!isTouchLike || pointerMovedDist < 18) dropPending();
   }
   canvas.addEventListener('pointerup', pointerEnd);
   canvas.addEventListener('pointercancel', pointerEnd);
 
-  // Desktop-Tastatur: Pfeile links/rechts + Space zum Drop
   window.addEventListener('keydown', (e) => {
     if (!running) return;
-    if (e.code === 'ArrowLeft')  { dropX -= 28; e.preventDefault(); }
-    else if (e.code === 'ArrowRight') { dropX += 28; e.preventDefault(); }
+    if (e.code === 'ArrowLeft')  { dropX -= 24; e.preventDefault(); }
+    else if (e.code === 'ArrowRight') { dropX += 24; e.preventDefault(); }
     else if (e.code === 'Space')      { dropPending(); e.preventDefault(); }
     dropX = Math.max(0, Math.min(CFG.fieldW, dropX));
   });
@@ -542,19 +636,32 @@ window.SuikaGame = (function(){
   }
 
   function onThemeChange() {
-    // Nichts spezielles: draw liest CSS-Variablen pro Frame.
-    // Hier nur einmal forcen, falls Spiel gerade pausiert.
     if (!running) draw();
+    drawWheel();
   }
 
   // ── Init ────────────────────────────────────────────────────────────────
   function init() {
     hudBest.textContent = best.toLocaleString('de-DE');
     spawnPending();
-    nextEl.textContent = FRUITS[nextIdx || 0].emoji;
     fitCanvas();
-    window.addEventListener('resize', fitCanvas);
+    // Wheel-Canvas auch initial einmal aufs Display-Format einstellen
+    sizeWheelCanvas();
+    drawWheel();
+    window.addEventListener('resize', () => { fitCanvas(); sizeWheelCanvas(); drawWheel(); });
     requestAnimationFrame(loop);
+  }
+
+  function sizeWheelCanvas() {
+    if (!wheelEl) return;
+    const cssW = wheelEl.clientWidth || 120;
+    const cssH = wheelEl.clientHeight || 120;
+    const w = Math.round(cssW * pixelRatio);
+    const h = Math.round(cssH * pixelRatio);
+    if (wheelEl.width !== w || wheelEl.height !== h) {
+      wheelEl.width = w;
+      wheelEl.height = h;
+    }
   }
 
   init();
