@@ -47,25 +47,26 @@ window.SuikaGame = (function(){
     dropGracePerBodyMs: 1500,
 
     physics: {
-      // Weichere Gravitation → Früchte schweben gemächlicher.
-      gravity: 0.58,
+      // Sehr weiche Gravitation – Früchte fallen ruhig.
+      gravity: 0.38,
       airDamp: 0.999,
-      // Etwas Bounce. Kleine Früchte hüpfen über bounceMassExponent
-      // proportional MEHR als große. Wird NUR in der ersten Solver-
-      // Iteration angewandt damit Bounce-Impulse sich nicht aufstapeln.
-      restitution: 0.14,
+      // Bounce: kleine hüpfen mehr (Massen-Skalierung in restitutionFor).
+      // Nur in 1. Solver-Iteration angewandt damit nichts aufstapelt.
+      restitution: 0.16,
       bounceMassExponent: -0.5,
-      // Wand-Friction: hoch = klebrige Wand, niedrig = rutschig. Mittel.
-      wallFriction: 0.85,
-      // Pair-Friction zwischen Früchten:
-      // Höher = mehr ROLLEN (Tangential-Impuls erzeugt Spin, Kontaktpunkt-
-      // Geschwindigkeit wird zu 0 gebracht → reine Rollbewegung).
-      // Niedriger = mehr SLIDEN (Frucht rutscht ohne zu drehen).
-      // 0.7 ist ein guter Wert für echtes Rollen ohne zu kleben.
-      pairFriction: 0.70,
-      // Rolling-Friction (bremst Spin im Kontakt): leicht damit Roll-
-      // bewegung nicht endlos läuft, aber Früchte sichtbar rollen können.
-      rollingFriction: 0.025,
+      // Wand-Friction: niedrig damit Frucht von Wand abrutscht statt
+      // klebt. Auch hier ist der Tangential-Impuls eigentlich der Spin-
+      // Generator – das Limit ist nur die Coulomb-Obergrenze.
+      wallFriction: 0.70,
+      // Pair-Friction: maxFr = |jN| × pairFriction. HÖHER → mehr ROLLEN
+      // (Impuls hat Kapazität den Kontaktpunkt zu 0 zu bringen → Spin).
+      // NIEDRIGER → Impuls wird vorzeitig gekappt → Slide statt Roll.
+      // 0.85 → Reibung ist hoch genug für Rollen, aber kein Kleben da
+      // im Ruhekontakt Spin via Rolling-Friction abgebaut wird.
+      pairFriction: 0.85,
+      // Rolling-Friction (Spin-Dämpfung im Kontakt): sehr leicht
+      // damit Rollbewegung läuft, aber kein Endlos-Spinnen.
+      rollingFriction: 0.018,
       angularDamp: 0.99,
       angularStopThreshold: 0.04,
       iterations: 12,
@@ -362,11 +363,18 @@ window.SuikaGame = (function(){
     // Integrate
     for (const b of bodies) {
       b.vy += P.gravity * dt;
-      b.vx *= P.airDamp;
+      // Größere Früchte bekommen leicht mehr Air-Damping → wirken
+      // träger/schwerer. Beere fast 1.0 (kein Damping), Wassermelone
+      // ~0.996 pro Substep. So fallen alle gleich schnell, aber Große
+      // bewegen sich horizontal weniger zackig.
+      const massDamp = 1 - (b.mass / (b.mass + 8000)) * 0.005;
+      b.vx *= P.airDamp * massDamp;
       b.vy *= P.airDamp;
-      // Angular Damping pro Substep (zeitabhängig). Mit dt = 1/(60*3) ist
-      // pow(angularDamp, dt) ≈ 1 - (1-angularDamp)*dt → richtige Stärke.
-      b.angularVel *= Math.pow(P.angularDamp, dt);
+      // Angular Damping pro Substep (zeitabhängig).
+      // Große Früchte rollen langsamer aus, weil sie mehr "Masse-Trägheit"
+      // visualisieren. Skaliert ebenfalls mit Masse.
+      const angDampScaled = P.angularDamp - (b.mass / (b.mass + 6000)) * 0.015;
+      b.angularVel *= Math.pow(angDampScaled, dt);
       // Spin unter Schwelle hart auf 0 → kein endloses Mikro-Drehen
       if (Math.abs(b.angularVel) < P.angularStopThreshold) b.angularVel = 0;
       // Spin generell deckeln (verhindert spinnende "Tornados" bei
