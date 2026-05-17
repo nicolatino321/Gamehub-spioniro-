@@ -110,13 +110,16 @@ window.SuikaGame = (function(){
   // Frucht zu klein/groß rendern → `visualRadius` ändern (Hitbox folgt).
   // Bei eigener SVG: bodyR, bodyCy, vbox aus dem <circle>/<ellipse>/<path>
   // direkt ablesen.
+  // Werte aus den 10 SVG-Dateien gemessen (alle Body-Shapes sind jetzt
+  // runde circles → perfekte Kreis-Hitbox). bodyR ist der Radius im SVG
+  // in vbox-px, bodyCy der vertikale Body-Mittelpunkt.
   const FRUITS = [
     { key:'grape',      vbox:220, bodyR: 66, bodyCy:138, visualRadius: 22, popColor:'#9B66E0', scoreMerge:   2 },
     { key:'cherry',     vbox:220, bodyR: 62, bodyCy:140, visualRadius: 28, popColor:'#F0455B', scoreMerge:   4 },
-    { key:'strawberry', vbox:220, bodyR: 62, bodyCy:132, visualRadius: 35, popColor:'#F25668', scoreMerge:   8 },
-    { key:'mandarine',  vbox:220, bodyR: 82, bodyCy:128, visualRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
+    { key:'strawberry', vbox:220, bodyR: 76, bodyCy:130, visualRadius: 35, popColor:'#F25668', scoreMerge:   8 },
+    { key:'mandarine',  vbox:220, bodyR: 78, bodyCy:128, visualRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
     { key:'apple',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 50, popColor:'#FF584A', scoreMerge:  32 },
-    { key:'plum',       vbox:220, bodyR: 74, bodyCy:128, visualRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
+    { key:'plum',       vbox:220, bodyR: 76, bodyCy:128, visualRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
     { key:'peach',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 72, popColor:'#FF8A85', scoreMerge: 128 },
     { key:'pineapple',  vbox:220, bodyR: 76, bodyCy:138, visualRadius: 85, popColor:'#F2A832', scoreMerge: 256 },
     { key:'coconut',    vbox:220, bodyR: 86, bodyCy:125, visualRadius:100, popColor:'#7E4E28', scoreMerge: 512 },
