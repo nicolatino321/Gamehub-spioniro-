@@ -114,45 +114,23 @@ window.SuikaGame = (function(){
   ];
   const MAX_FRUIT = FRUITS.length - 1;
 
-  // ── SVG-Loader (mit Shadow-Stripping) ───────────────────────────────────
-  // Lädt alle 10 SVGs, entfernt die internen Drop-Shadow-Filter und den
-  // Bodenschatten-Ellipse, dann wird das modifizierte SVG als Blob-URL
-  // ins Image geladen. Damit haben die Früchte KEINE Schatten mehr – weder
-  // SVG-intern noch render-seitig (siehe drawFruit unten).
+  // ── SVG-Loader ──────────────────────────────────────────────────────────
+  // Lädt alle 10 SVGs DIREKT als <img>. Robuster Pfad ohne fetch/Regex-
+  // Manipulation. Browser cached die SVG → Bitmap nach erstem Raster.
   //
-  // Performance: pro Frucht ein einmaliger Fetch + Regex-Pass + Blob-URL.
-  // Browser cached die finale Bitmap nach dem ersten Raster-Pass.
+  // Die SVG-internen Drop-Shadows sind sehr dezent (siehe stdDeviation=6,
+  // slope=0.35 in den <filter>-Tags). Falls sie später ganz weg sollen:
+  // einfach in den SVG-Dateien die `filter="url(#*-drop)"` Attribute auf
+  // den <g>-Tags entfernen.
   const FRUIT_IMG = new Array(FRUITS.length).fill(null);
-  function stripSvgShadows(svgText) {
-    let s = svgText;
-    // Bodenschatten-Ellipse direkt unter dem <defs> raus (immer die erste
-    // <ellipse> mit fill="#1a0e1f" / "#0e1a12"; sicherheitshalber regex
-    // auf die Schatten-Charakteristik).
-    s = s.replace(/<ellipse[^>]*cy="2(0[0-9]|1[0-9])"[^>]*opacity="0\.(2[0-9]|3[0-9])"[^/>]*\/?>/g, '');
-    // filter="url(#...-drop)" auf Body-Gruppen entfernen
-    s = s.replace(/\s+filter="url\(#[a-z]+-drop\)"/g, '');
-    return s;
-  }
   function loadSvgImages(onAllReady) {
     let done = 0;
     const finish = () => { if (++done === FRUITS.length) onAllReady?.(); };
     CFG.assets.forEach((src, i) => {
-      fetch(src).then(r => r.text()).then(txt => {
-        const cleaned = stripSvgShadows(txt);
-        const blob = new Blob([cleaned], { type: 'image/svg+xml' });
-        const url  = URL.createObjectURL(blob);
-        const im = new Image();
-        im.onload = () => { FRUIT_IMG[i] = im; URL.revokeObjectURL(url); finish(); };
-        im.onerror = () => { console.warn('[Suika] SVG raster failed:', src); URL.revokeObjectURL(url); finish(); };
-        im.src = url;
-      }).catch(err => {
-        console.warn('[Suika] SVG fetch failed:', src, err);
-        // Fallback: direkt das Original laden (mit Schatten)
-        const im = new Image();
-        im.onload = () => { FRUIT_IMG[i] = im; finish(); };
-        im.onerror = () => finish();
-        im.src = src;
-      });
+      const im = new Image();
+      im.onload  = () => { FRUIT_IMG[i] = im; finish(); };
+      im.onerror = () => { console.warn('[Suika] SVG load failed:', src); finish(); };
+      im.src = src;
     });
   }
 
