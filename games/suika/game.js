@@ -26,33 +26,35 @@ window.SuikaGame = (function(){
 
   // ── Konfiguration (zentral, leicht zu tunen) ────────────────────────────
   const CFG = {
-    // Logische (virtuelle) Spielfeld-Maße. Schmaler als zuvor (360 statt 500),
-    // wirkt mehr wie eine Glasglocke und macht es spürbar schwerer Früchte
-    // zur Seite zu schieben.
-    fieldW: 360,
+    // Logische (virtuelle) Spielfeld-Maße. Breiteres Aspekt-Verhältnis
+    // (560:620) wie auf dem Referenzbild – passt perfekt in den Glaskasten
+    // und gibt großen Früchten genug Platz nebeneinander.
+    fieldW: 560,
     fieldH: 620,
     floorY:  620,
-    spawnY:  56,              // Y-Position, an der neue Früchte hängen
-    dangerLineY: 88,          // über dieser Linie → Game-Over-Karenz läuft
+    spawnY:  60,
+    dangerLineY: 92,
     dangerDwellMs: 1200,
 
     physics: {
-      // Gravitation deutlich weicher als vorher (0.42 → 0.28). Es soll sich
-      // anfühlen wie schwere Glaskugeln in Honig, nicht wie Felsen im Vakuum.
+      // Gravitation weich (Glaskugeln in Honig-Feel).
       gravity: 0.28,
       airDamp: 0.997,
       restitution: 0.04,       // sehr wenig Bounce
       wallFriction: 0.78,       // tangentialer Speed-Verlust an Wänden
-      pairFriction: 0.55,       // Coulomb-Friction-Koeffizient zwischen Bodies
+      // Coulomb-Friction-Koeffizient zwischen Bodies. Wirkt auf die ECHTE
+      // Kontaktpunkt-Geschwindigkeit (v_rel + ω×r), nicht nur auf lineare
+      // v_rel – dadurch entsteht echtes Rollen und keine Endlos-Rotation.
+      pairFriction: 0.45,
+      // Rolling-Friction: zusätzliches Spin-Dämpfungsmoment SOLANGE ein
+      // Kontakt besteht. Bremst Spin gegen 0 wenn Körper liegt, ohne
+      // Translations-Bewegung zu beeinflussen. Höher = stoppt schneller.
+      rollingFriction: 0.06,
       angularDamp: 0.985,
       iterations: 6,            // Pair-Solver-Iterationen pro Substep
       substeps: 3,              // physik substeps pro Frame
       sleepVel: 0.015,
       mergeDelayMs: 100,
-      // Rotation, die durch tangentialen Wand-/Boden-Kontakt entsteht.
-      // Kopplungsfaktor zwischen Linear-Geschwindigkeit am Kontakt und
-      // angularVel-Änderung. Höher = rollt williger.
-      rollCoupling: 0.012,
     },
 
     drop: {
@@ -134,6 +136,31 @@ window.SuikaGame = (function(){
     }
   }
 
+  // ── Body-Konstruktor ────────────────────────────────────────────────────
+  // Trägheitsmoment einer Vollkreisscheibe: I = (1/2) m r²
+  // → invInertia = 2 / (m r²) = 2 · invMass / r²
+  function makeBody(idx, x, y, vx, vy, angle, angularVel, now, mergeCdUntil) {
+    const f = FRUITS[idx];
+    const r = f.radius;
+    const m = r * r;            // Masse ~ Fläche
+    const invM = 1 / m;
+    return {
+      id: nextBodyId++,
+      idx,
+      x, y, vx, vy,
+      angle, angularVel,
+      r,
+      mass: m,
+      invMass: invM,
+      invInertia: 2 * invM / (r * r),
+      sleepC: 0,
+      inContact: false,         // wird im Solver gesetzt; für Rolling-Friction
+      createdAt: now,
+      mergeCooldownUntil: mergeCdUntil || 0,
+      mergedFlag: 0,
+    };
+  }
+
   // ── Spawn / Drop ────────────────────────────────────────────────────────
   function pickSpawnIdx() {
     const r = Math.random();
@@ -159,23 +186,66 @@ window.SuikaGame = (function(){
     const f = FRUITS[pending.idx];
     const x = Math.max(f.radius + 2, Math.min(CFG.fieldW - f.radius - 2, dropX));
     const r = f.radius;
-    bodies.push({
-      id: nextBodyId++,
-      idx: pending.idx,
-      x, y: CFG.spawnY,
-      vx: 0, vy: 0,
-      angle: (Math.random() - 0.5) * 0.4,
-      angularVel: 0,
-      r,
-      mass: r * r,            // ~ Fläche (Radius²)
-      invMass: 1 / (r * r),
-      sleepC: 0,
-      createdAt: now,
-      mergeCooldownUntil: 0,
-    });
+    bodies.push(makeBody(pending.idx, x, CFG.spawnY, 0, 0, (Math.random() - 0.5) * 0.4, 0, now, 0));
     pending = null;
     lastDropAt = now;
     setTimeout(() => { if (running) spawnPending(); }, 120);
+  }
+
+  // Statisches Kontakt-Resolver (Wand/Boden). nx/ny zeigt VOM Kontaktpunkt
+  // INS Body-Zentrum (also normal des "Statischen Kollisionsgegners" der
+  // unendliche Masse hat). Korrigiert Position, Normalimpuls + Coulomb-
+  // Friction-Impuls am Kontaktpunkt. Erzeugt Spin nur bei tatsächlichem
+  // Schlupf, nicht im Dauerruhekontakt.
+  function resolveStaticContact(b, hit, nx, ny, P) {
+    if (!hit) return;
+    // Position-Korrektur
+    if (nx === 1)  b.x = b.r;
+    if (nx === -1) b.x = CFG.fieldW - b.r;
+    if (ny === -1) b.y = CFG.floorY - b.r;
+    b.inContact = true;
+
+    // Kontaktpunkt relativ zum Zentrum (gegenüber von normal)
+    const rX = -nx * b.r, rY = -ny * b.r;
+    // Tangente
+    const tx = -ny, ty = nx;
+    // Kontaktpunkt-Geschwindigkeit: v + ω × r
+    const vpX = b.vx - b.angularVel * rY;
+    const vpY = b.vy + b.angularVel * rX;
+    const vN = vpX * nx + vpY * ny;
+    const vT = vpX * tx + vpY * ty;
+
+    // Normal-Impuls nur wenn sich Körper in die Wand bewegt
+    if (vN < 0) {
+      const rN = rX * ny - rY * nx;
+      const invMassN = b.invMass + rN * rN * b.invInertia;
+      const jN = -(1 + P.restitution) * vN / invMassN;
+      const ix = jN * nx, iy = jN * ny;
+      b.vx += ix * b.invMass;
+      b.vy += iy * b.invMass;
+      b.angularVel += (rX * iy - rY * ix) * b.invInertia;
+
+      // Tangential-Impuls mit Coulomb-Limit
+      const rT = rX * ty - rY * tx;
+      const invMassT = b.invMass + rT * rT * b.invInertia;
+      let jT = -vT / invMassT;
+      const maxFr = Math.abs(jN) * (1 - P.wallFriction) * 6;
+      if (jT >  maxFr) jT =  maxFr;
+      if (jT < -maxFr) jT = -maxFr;
+      const fx_ = jT * tx, fy_ = jT * ty;
+      b.vx += fx_ * b.invMass;
+      b.vy += fy_ * b.invMass;
+      b.angularVel += (rX * fy_ - rY * fx_) * b.invInertia;
+    } else if (Math.abs(vT) > 1e-4) {
+      // Liegender Kontakt: nur sanftes tangentiales Bremsen (kein Lift)
+      const rT = rX * ty - rY * tx;
+      const invMassT = b.invMass + rT * rT * b.invInertia;
+      const jT = -vT / invMassT * 0.30;
+      const fx_ = jT * tx, fy_ = jT * ty;
+      b.vx += fx_ * b.invMass;
+      b.vy += fy_ * b.invMass;
+      b.angularVel += (rX * fy_ - rY * fx_) * b.invInertia;
+    }
   }
 
   // ── Physik ──────────────────────────────────────────────────────────────
@@ -192,37 +262,26 @@ window.SuikaGame = (function(){
       b.y  += b.vy * dt;
       b.angle += b.angularVel * dt;
 
-      // Wand-Kollision (links/rechts) – tangentialer Speed erzeugt Spin
-      if (b.x - b.r < 0) {
-        b.x = b.r;
-        b.vx = -b.vx * P.restitution;
-        const tang = b.vy; // tangential = parallel zur Wand
-        b.vy *= P.wallFriction;
-        // Spin: positiver tangentialer Speed an linker Wand → Rotation rechtsrum
-        b.angularVel += (tang - b.vy) * P.rollCoupling / b.r;
-      } else if (b.x + b.r > CFG.fieldW) {
-        b.x = CFG.fieldW - b.r;
-        b.vx = -b.vx * P.restitution;
-        const tang = b.vy;
-        b.vy *= P.wallFriction;
-        b.angularVel -= (tang - b.vy) * P.rollCoupling / b.r;
-      }
-      // Boden – tangentialer Speed (vx) erzeugt Roll-Spin
-      if (b.y + b.r > CFG.floorY) {
-        b.y = CFG.floorY - b.r;
-        b.vy = -b.vy * P.restitution;
-        const tang = b.vx;
-        b.vx *= P.wallFriction;
-        // Rollen: nach rechts → angularVel positiv
-        b.angularVel += (tang - b.vx) * P.rollCoupling / b.r;
-      }
+      // Wand/Boden-Kollision per echter Kontaktpunkt-Friction. Damit
+      // entsteht beim Aufprall Spin, aber liegende Früchte drehen sich
+      // nicht von selbst. Wand-Normale zeigt vom Kontakt zum Body-Zentrum.
+      resolveStaticContact(b, b.x - b.r < 0,           1, 0,  P);  // links
+      resolveStaticContact(b, b.x + b.r > CFG.fieldW, -1, 0,  P);  // rechts
+      resolveStaticContact(b, b.y + b.r > CFG.floorY,  0,-1,  P);  // boden
 
       // Sleeping-Heuristik
       if (Math.hypot(b.vx, b.vy) < P.sleepVel && Math.abs(b.angularVel) < 0.02) b.sleepC++;
       else b.sleepC = 0;
     }
 
-    // Pair-Collisions (massengewichtet) + Merge-Markierung
+    // ── Pair-Collisions mit echter Kontaktpunkt-Physik ──────────────────
+    // Wichtig (Endlos-Spin-Fix): Tangential-Impuls wirkt auf die ECHTE
+    // Kontaktpunkt-Geschwindigkeit (v_lin + ω × r_perp). Nur so wird
+    // Spin abgebremst wenn die Körper relativ ruhen → kein Endlos-Spin
+    // mehr zwischen sich berührenden Früchten. Drehmoment-Beitrag korrekt
+    // über das Trägheitsmoment einer Vollkreisscheibe (invInertia).
+    for (const b of bodies) b.inContact = false;
+
     for (let it = 0; it < P.iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
@@ -234,37 +293,85 @@ window.SuikaGame = (function(){
           const dist = Math.sqrt(distSq) || 0.0001;
           const overlap = rSum - dist;
           const nx = dx / dist, ny = dy / dist;
+          // Tangente (senkrecht zur Normale)
+          const tx = -ny, ty = nx;
+
+          a.inContact = true;
+          c.inContact = true;
 
           // Positions-Korrektur, massengewichtet
           const totalInv = a.invMass + c.invMass;
-          const aPush = (a.invMass / totalInv) * overlap;
-          const cPush = (c.invMass / totalInv) * overlap;
-          a.x -= nx * aPush;
-          a.y -= ny * aPush;
-          c.x += nx * cPush;
-          c.y += ny * cPush;
+          a.x -= nx * (a.invMass / totalInv) * overlap;
+          a.y -= ny * (a.invMass / totalInv) * overlap;
+          c.x += nx * (c.invMass / totalInv) * overlap;
+          c.y += ny * (c.invMass / totalInv) * overlap;
 
-          // Geschwindigkeits-Korrektur entlang der Normalen
-          const vRelX = c.vx - a.vx;
-          const vRelY = c.vy - a.vy;
+          // Kontaktpunkte relativ zu den Zentren
+          // r_a zeigt von A-Mittelpunkt zum Kontakt = +nx*a.r
+          // r_c zeigt von C-Mittelpunkt zum Kontakt = -nx*c.r
+          const raX =  nx * a.r,  raY =  ny * a.r;
+          const rcX = -nx * c.r,  rcY = -ny * c.r;
+
+          // Kontaktpunkt-Geschwindigkeiten: v + ω × r (2D: ω × r = (-ω·ry, ω·rx))
+          const vaX = a.vx - a.angularVel * raY;
+          const vaY = a.vy + a.angularVel * raX;
+          const vcX = c.vx - c.angularVel * rcY;
+          const vcY = c.vy + c.angularVel * rcX;
+          const vRelX = vcX - vaX;
+          const vRelY = vcY - vaY;
           const vRelN = vRelX * nx + vRelY * ny;
+          const vRelT = vRelX * tx + vRelY * ty;
+
+          // ── Normal-Impuls (nur wenn sich Körper annähern) ─────────────
           if (vRelN < 0) {
             const e = P.restitution;
-            const jImp = -(1 + e) * vRelN / totalInv;
-            const ix = jImp * nx, iy = jImp * ny;
+            // effektive Masse entlang Normale: 1/(invMa + invMc + (raN)²/Ia + (rcN)²/Ic)
+            // raN = ra × n  in 2D = raX*ny - raY*nx
+            const raN = raX * ny - raY * nx;
+            const rcN = rcX * ny - rcY * nx;
+            const invMassN = a.invMass + c.invMass
+                           + raN * raN * a.invInertia
+                           + rcN * rcN * c.invInertia;
+            const jN = -(1 + e) * vRelN / invMassN;
+            const ix = jN * nx, iy = jN * ny;
             a.vx -= ix * a.invMass; a.vy -= iy * a.invMass;
             c.vx += ix * c.invMass; c.vy += iy * c.invMass;
+            a.angularVel -= (raX * iy - raY * ix) * a.invInertia;
+            c.angularVel += (rcX * iy - rcY * ix) * c.invInertia;
 
-            // Tangentialer Impuls (Reibung) → erzeugt Rotation
-            const tx = -ny, ty = nx;
-            const vRelT = vRelX * tx + vRelY * ty;
-            const maxFr = Math.abs(jImp) * P.pairFriction;
-            const jFr = Math.max(-maxFr, Math.min(maxFr, -vRelT / totalInv));
-            a.vx -= jFr * tx * a.invMass; a.vy -= jFr * ty * a.invMass;
-            c.vx += jFr * tx * c.invMass; c.vy += jFr * ty * c.invMass;
-            // Spin-Beitrag: Impuls am Rand → angularVel
-            a.angularVel -= jFr * a.invMass * 0.6;
-            c.angularVel += jFr * c.invMass * 0.6;
+            // ── Tangential-Impuls (Coulomb-Friction auf Kontaktpunkt) ───
+            const raT = raX * ty - raY * tx;
+            const rcT = rcX * ty - rcY * tx;
+            const invMassT = a.invMass + c.invMass
+                           + raT * raT * a.invInertia
+                           + rcT * rcT * c.invInertia;
+            let jT = -vRelT / invMassT;
+            const maxFr = Math.abs(jN) * P.pairFriction;
+            if (jT >  maxFr) jT =  maxFr;
+            if (jT < -maxFr) jT = -maxFr;
+            const fx_ = jT * tx, fy_ = jT * ty;
+            a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
+            c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
+            a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
+            c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
+          } else {
+            // Ruhe-Kontakt (keine Annäherung): Friction-Impuls trotzdem
+            // anwenden, aber begrenzt – das ist die KLASSISCHE Stelle wo
+            // ohne korrekte Behandlung Endlos-Spin entsteht. Wir gleichen
+            // Tangential-Speed direkt aus, gewichtet vorsichtig.
+            if (Math.abs(vRelT) > 1e-4) {
+              const raT = raX * ty - raY * tx;
+              const rcT = rcX * ty - rcY * tx;
+              const invMassT = a.invMass + c.invMass
+                             + raT * raT * a.invInertia
+                             + rcT * rcT * c.invInertia;
+              const jT = -vRelT / invMassT * 0.35;
+              const fx_ = jT * tx, fy_ = jT * ty;
+              a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
+              c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
+              a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
+              c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
+            }
           }
 
           // Merge-Markierung wenn gleiche Stufe + außerhalb Cooldown
@@ -278,6 +385,16 @@ window.SuikaGame = (function(){
           }
         }
       }
+    }
+
+    // ── Rolling-Friction ────────────────────────────────────────────────
+    // Solange ein Körper in Kontakt ist, wird ein zusätzliches
+    // Spin-Dämpfungsmoment angelegt. Stoppt rotierende Früchte sauber
+    // wenn sie liegen, beeinflusst Translation NICHT. Verhindert das
+    // endlose Drehen ohne sichtbare Ursache.
+    const rfDecay = Math.pow(1 - P.rollingFriction, dt);
+    for (const b of bodies) {
+      if (b.inContact) b.angularVel *= rfDecay;
     }
 
     // Merge-Pass: zusammenfassen
@@ -297,25 +414,11 @@ window.SuikaGame = (function(){
         const nx = (b.x + partner.x) * 0.5;
         const ny = (b.y + partner.y) * 0.5;
         const nvx = (b.vx + partner.vx) * 0.5;
-        const nvy = (b.vy + partner.vy) * 0.5 - 1.0;  // leichter Pop nach oben
+        const nvy = (b.vy + partner.vy) * 0.5 - 1.0;
         const nAng = (b.angle + partner.angle) * 0.5;
         const nAv  = (b.angularVel + partner.angularVel) * 0.5;
         const now = performance.now();
-        const r = f.radius;
-        survivors.push({
-          id: nextBodyId++,
-          idx: newIdx,
-          x: nx, y: ny,
-          vx: nvx, vy: nvy,
-          angle: nAng,
-          angularVel: nAv,
-          r,
-          mass: r * r,
-          invMass: 1 / (r * r),
-          sleepC: 0,
-          createdAt: now,
-          mergeCooldownUntil: now + CFG.physics.mergeDelayMs,
-        });
+        survivors.push(makeBody(newIdx, nx, ny, nvx, nvy, nAng, nAv, now, now + CFG.physics.mergeDelayMs));
         addScore(f.scoreMerge);
         emitPopFx(nx, ny, f.color);
         if (newIdx === MAX_FRUIT) addScore(1000);
@@ -518,7 +621,10 @@ window.SuikaGame = (function(){
     const ctxW = wheelEl.getContext('2d');
     const W = wheelEl.width, H = wheelEl.height;
     const cx = W * 0.5, cy = H * 0.5;
-    const R = Math.min(W, H) * 0.42;
+    // Bahnradius so dass äußere Früchte + ihr eigener Radius KOMPLETT
+    // innerhalb des runden Container-Canvas liegen (keine Abschneider).
+    const sz = Math.min(W, H) * 0.11;
+    const R  = Math.min(W, H) * 0.5 - sz - 4;
     ctxW.clearRect(0, 0, W, H);
 
     // 11 kleine Früchte im Kreis
@@ -528,7 +634,6 @@ window.SuikaGame = (function(){
       const px = cx + Math.cos(ang) * R;
       const py = cy + Math.sin(ang) * R;
       const f = FRUITS[i];
-      const sz = Math.min(W, H) * 0.13;
       // Kreis hinter Emoji
       ctxW.beginPath();
       const g = ctxW.createRadialGradient(px - sz * 0.3, py - sz * 0.4, sz * 0.1, px, py, sz);
