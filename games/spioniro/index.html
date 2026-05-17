@@ -224,7 +224,6 @@
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" id="btnOnline" title="Online">🌐</button>
-      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -914,44 +913,6 @@ $('#btnConfirmReset').onclick=()=>fullReset();
   });
 })();
 
-/* ── App-Fullscreen (immun gegen ESC) ── */
-window.AppFullscreen=(function(){
-  const btn=document.getElementById('btnFullscreen');
-  let active=false;
-  const exitBtn=document.createElement('button');
-  exitBtn.id='appFsExit';exitBtn.type='button';exitBtn.setAttribute('aria-label','Vollbild verlassen');
-  exitBtn.textContent='✕';
-  exitBtn.style.cssText='position:fixed;top:calc(var(--sa-top) + 14px);right:14px;z-index:999;width:44px;height:44px;border-radius:50%;border:1px solid var(--border2);background:rgba(10,10,15,.85);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.4)';
-  exitBtn.onclick=()=>exit();
-  document.body.appendChild(exitBtn);
-  const style=document.createElement('style');
-  style.textContent=`body.app-fullscreen{overflow:hidden}
-    body.app-fullscreen #app{min-height:100dvh}
-    body.app-fullscreen #appFsExit{display:flex}
-    body.app-fullscreen .back-btn{pointer-events:none;opacity:.4}`;
-  document.head.appendChild(style);
-  async function enter(){
-    if(active)return;active=true;document.body.classList.add('app-fullscreen');
-    try{const el=document.documentElement;
-      if(el.requestFullscreen)await el.requestFullscreen();
-      else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
-      else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();
-    }catch(_){}
-    update();
-  }
-  async function exit(){
-    if(!active)return;active=false;document.body.classList.remove('app-fullscreen');
-    try{
-      if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();
-      else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
-    }catch(_){}
-    update();
-  }
-  function update(){if(btn){btn.textContent=active?'⤓':'⛶';btn.title=active?'Vollbild verlassen':'Vollbild'}}
-  function toggle(){active?exit():enter()}
-  if(btn)btn.onclick=toggle;
-  return{enter,exit,toggle,isActive:()=>active};
-})();
 async function fullReset(){try{localStorage.clear();sessionStorage.clear();if(window.caches){const k=await caches.keys();await Promise.all(k.map(k=>caches.delete(k)))}if('serviceWorker'in navigator){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(r=>r.unregister()))}}catch(e){}location.href=location.origin+location.pathname+'?reset='+Date.now()}
 
 // ── Emoji Picker ──

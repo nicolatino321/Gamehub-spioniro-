@@ -153,13 +153,17 @@
        Mobile: ganz unten, links neben den Controls (vorher: über den Controls → verdeckte Sicht).
        Desktop: zentriert unten.
        WICHTIG: feste Pill-Größen + tabular-nums = nichts wackelt. */
-    #hudBottomCenter{position:fixed;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12;will-change:auto;
+    /* --hud-scale wird per Einstellungen-Slider gesetzt (0.6 – 1.4).
+       transform-origin: bottom center → die Pillen wachsen/schrumpfen nach oben
+       und bleiben unten am gleichen Rand. */
+    :root{--hud-scale:1}
+    #hudBottomCenter{position:fixed;left:50%;transform:translateX(-50%) scale(var(--hud-scale));transform-origin:bottom center;display:flex;gap:10px;align-items:center;pointer-events:none;z-index:12;will-change:auto;
       /* Mobile-Default: ganz unten, zentriert über den Touch-Controls aber nahe am Rand */
       bottom:calc(var(--sa-bottom) + 8px)}
     body.desktop #hudBottomCenter{bottom:calc(var(--sa-bottom) + 24px)}
     /* Mobile/iPad mit Touch-Controls: HUD knapp über dem unteren Rand, zwischen den Daumen.
        Vorher (172 px) war es zu hoch und verdeckte das Auto. Jetzt: 12 px über safe-area. */
-    body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%)}
+    body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%) scale(var(--hud-scale))}
     /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift.
        Wichtig: nur die Block-BREITE wurde erhöht, NICHT die Schriftgröße.
        So passen 3-stellige KMH (z.B. 999) und 100% Boost sauber rein. */
@@ -238,9 +242,6 @@
       <span class="game-title">🏎️ Turbo Rush</span>
     </div>
     <div class="topbar-actions">
-      <!-- Fullscreen-Button: per JS nur auf Touch-Geräten (Handy/Tablet) eingeblendet.
-           Auf Desktop existiert F11 → Button bleibt aus. -->
-      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten" style="display:none">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -469,6 +470,15 @@
           <span id="trMmSizeVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">96px</span>
         </div>
       </div>
+      <div id="trHudSizeSection" style="margin-top:14px">
+        <div class="section-label">km/h &amp; Boost</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Größe der km/h- und Boost-Anzeige unten</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--muted);width:60px">Größe</span>
+          <input type="range" id="trHudSize" min="60" max="140" step="5" style="flex:1;accent-color:var(--accent)">
+          <span id="trHudSizeVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">100%</span>
+        </div>
+      </div>
     </div>
     <div class="tab-panel" id="trTabMisc">
       <div class="section-label">Impressum &amp; Datenschutz</div>
@@ -566,10 +576,6 @@
     const ctrl = document.getElementById('controls');
     if(ctrl && !mobile) ctrl.style.display = 'none';
     else if(ctrl && mobile) ctrl.style.removeProperty('display');
-    // Fullscreen-Button: NUR auf Handy, NICHT auf iPad (geht beim App-Wechsel kaputt)
-    // und NICHT auf Desktop (F11). Praktisch: nur Phones.
-    const fs = document.getElementById('btnFullscreen');
-    if(fs) fs.style.display = (mobile && !ipad) ? '' : 'none';
   }
   applyDevice();
   window.addEventListener('resize', applyDevice);
@@ -635,7 +641,14 @@ let _trMmSize=96;
 function trLoadMmSize(){try{const v=parseInt(localStorage.getItem('trMmSize'));if(v>=72&&v<=180)_trMmSize=v}catch(e){}}
 function trSaveMmSize(){try{localStorage.setItem('trMmSize',String(_trMmSize))}catch(e){}}
 function trApplyMmSize(){document.documentElement.style.setProperty('--mm-size',_trMmSize+'px')}
-trLoadKeys(); trLoadCtrlSize(); trLoadMmSize(); trApplyMmSize();
+
+// HUD-Scale: skaliert die unteren km/h- und Boost-Pillen via CSS-Transform.
+// 100 = Originalgröße. Bereich 60–140 (Prozent).
+let _trHudSize=100;
+function trLoadHudSize(){try{const v=parseInt(localStorage.getItem('trHudSize'));if(v>=60&&v<=140)_trHudSize=v}catch(e){}}
+function trSaveHudSize(){try{localStorage.setItem('trHudSize',String(_trHudSize))}catch(e){}}
+function trApplyHudSize(){document.documentElement.style.setProperty('--hud-scale',(_trHudSize/100).toFixed(2))}
+trLoadKeys(); trLoadCtrlSize(); trLoadMmSize(); trLoadHudSize(); trApplyMmSize(); trApplyHudSize();
 
 // Apply loaded keybinds to game input (hooks into game.js keydown/keyup)
 function trApplyKeys(){
@@ -701,6 +714,19 @@ function trInitControlsTab(){
     };
   }
 
+  // HUD-Größe (km/h + Boost) slider
+  const hudSlider=document.getElementById('trHudSize');
+  const hudLbl=document.getElementById('trHudSizeVal');
+  if(hudSlider&&hudLbl){
+    hudSlider.value=_trHudSize;
+    hudLbl.textContent=_trHudSize+'%';
+    hudSlider.oninput=()=>{
+      _trHudSize=parseInt(hudSlider.value);
+      hudLbl.textContent=_trHudSize+'%';
+      trApplyHudSize();trSaveHudSize();
+    };
+  }
+
   // Reset
   document.getElementById('btnResetKeys').onclick=()=>{
     _trKeys=Object.assign({},TR_DEFAULT_KEYS);
@@ -741,44 +767,6 @@ function trStartListening(action,btn){
   });
 })();
 
-/* ── App-Fullscreen (immun gegen ESC) ── */
-window.AppFullscreen=(function(){
-  const btn=document.getElementById('btnFullscreen');
-  let active=false;
-  const exitBtn=document.createElement('button');
-  exitBtn.id='appFsExit';exitBtn.type='button';exitBtn.setAttribute('aria-label','Vollbild verlassen');
-  exitBtn.textContent='✕';
-  exitBtn.style.cssText='position:fixed;top:calc(var(--sa-top) + 14px);right:14px;z-index:999;width:44px;height:44px;border-radius:50%;border:1px solid var(--border2);background:rgba(10,10,15,.85);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.4)';
-  exitBtn.onclick=()=>exit();
-  document.body.appendChild(exitBtn);
-  const style=document.createElement('style');
-  style.textContent=`body.app-fullscreen{overflow:hidden}
-    body.app-fullscreen #app{min-height:100dvh}
-    body.app-fullscreen #appFsExit{display:flex}
-    body.app-fullscreen .back-btn{pointer-events:none;opacity:.4}`;
-  document.head.appendChild(style);
-  async function enter(){
-    if(active)return;active=true;document.body.classList.add('app-fullscreen');
-    try{const el=document.documentElement;
-      if(el.requestFullscreen)await el.requestFullscreen();
-      else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
-      else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();
-    }catch(_){}
-    update();
-  }
-  async function exit(){
-    if(!active)return;active=false;document.body.classList.remove('app-fullscreen');
-    try{
-      if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();
-      else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
-    }catch(_){}
-    update();
-  }
-  function update(){if(btn){btn.textContent=active?'⤓':'⛶';btn.title=active?'Vollbild verlassen':'Vollbild'}}
-  function toggle(){active?exit():enter()}
-  if(btn)btn.onclick=toggle;
-  return{enter,exit,toggle,isActive:()=>active};
-})();
 </script>
 </body>
 </html>
