@@ -245,6 +245,7 @@ window.SuikaGame = (function(){
       sleepC: 0,
       inContact: false,
       contactCount: 0,
+      stuck: false,
       createdAt: now,
       mergeCooldownUntil: mergeCdUntil || 0,
       mergedFlag: 0,
@@ -332,18 +333,23 @@ window.SuikaGame = (function(){
       b.angularVel += (rX * iy - rY * ix) * b.invInertia;
 
       // Tangential-Impuls mit Coulomb-Limit
-      const rT = rX * ty - rY * tx;
-      const invMassT = b.invMass + rT * rT * b.invInertia;
-      let jT = -vT / invMassT;
-      const maxFr = Math.abs(jN) * (1 - P.wallFriction) * 6;
-      if (jT >  maxFr) jT =  maxFr;
-      if (jT < -maxFr) jT = -maxFr;
-      const fx_ = jT * tx, fy_ = jT * ty;
-      b.vx += fx_ * b.invMass;
-      b.vy += fy_ * b.invMass;
-      b.angularVel += (rX * fy_ - rY * fx_) * b.invInertia;
-    } else if (Math.abs(vT) > 1e-4) {
+      // Stuck-Bodies: kein Drehmoment durch Wand-Friction (würde sonst
+      // sichtbaren Spin auf eingeklemmte Frucht aufbauen).
+      if (!b.stuck) {
+        const rT = rX * ty - rY * tx;
+        const invMassT = b.invMass + rT * rT * b.invInertia;
+        let jT = -vT / invMassT;
+        const maxFr = Math.abs(jN) * (1 - P.wallFriction) * 6;
+        if (jT >  maxFr) jT =  maxFr;
+        if (jT < -maxFr) jT = -maxFr;
+        const fx_ = jT * tx, fy_ = jT * ty;
+        b.vx += fx_ * b.invMass;
+        b.vy += fy_ * b.invMass;
+        b.angularVel += (rX * fy_ - rY * fx_) * b.invInertia;
+      }
+    } else if (Math.abs(vT) > 1e-4 && !b.stuck) {
       // Liegender Kontakt: nur sanftes tangentiales Bremsen (kein Lift)
+      // Stuck-Bodies hier auch überspringen.
       const rT = rX * ty - rY * tx;
       const invMassT = b.invMass + rT * rT * b.invInertia;
       const jT = -vT / invMassT * 0.30;
@@ -358,8 +364,17 @@ window.SuikaGame = (function(){
   function physicsStep(dt) {
     const P = CFG.physics;
 
+    // Kontakt-Counter VOR allen Solvern resetten (Wand + Pair). Sonst
+    // löscht der Pair-Reset die Wand-Kontakte und Stuck-Erkennung schlägt
+    // fehl. Wird in resolveStaticContact und Pair-Solver hochgezählt.
+    for (const b of bodies) { b.inContact = false; b.contactCount = 0; }
+
     // Integrate
     for (const b of bodies) {
+      // Body war letzten Substep eingeklemmt: Spin sofort nullen, BEVOR
+      // er in dieser Substep durch neue Kontakt-Impulse aufgebaut wird.
+      // So bekommt eine eingeklemmte Frucht nie sichtbaren Spin.
+      if (b.stuck) b.angularVel = 0;
       b.vy += P.gravity * dt;
       // Größere Früchte bekommen leicht mehr Air-Damping → wirken
       // träger/schwerer. Beere fast 1.0 (kein Damping), Wassermelone
@@ -401,8 +416,6 @@ window.SuikaGame = (function(){
     // Spin abgebremst wenn die Körper relativ ruhen → kein Endlos-Spin
     // mehr zwischen sich berührenden Früchten. Drehmoment-Beitrag korrekt
     // über das Trägheitsmoment einer Vollkreisscheibe (invInertia).
-    for (const b of bodies) { b.inContact = false; b.contactCount = 0; }
-
     for (let it = 0; it < P.iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
@@ -475,20 +488,25 @@ window.SuikaGame = (function(){
             c.angularVel += (rcX * iy - rcY * ix) * c.invInertia;
 
             // ── Tangential-Impuls (Coulomb-Friction auf Kontaktpunkt) ───
-            const raT = raX * ty - raY * tx;
-            const rcT = rcX * ty - rcY * tx;
-            const invMassT = a.invMass + c.invMass
-                           + raT * raT * a.invInertia
-                           + rcT * rcT * c.invInertia;
-            let jT = -vRelT / invMassT;
-            const maxFr = Math.abs(jN) * P.pairFriction;
-            if (jT >  maxFr) jT =  maxFr;
-            if (jT < -maxFr) jT = -maxFr;
-            const fx_ = jT * tx, fy_ = jT * ty;
-            a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
-            c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
-            a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
-            c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
+            // Tangential-Impuls ÜBERSPRINGEN wenn einer der Bodies stuck ist
+            // (verhindert Zahnrad-Effekt: eingeklemmte Frucht reißt Nachbar
+            // mit, und Nachbar gibt Drehmoment zurück → On-the-spot-Spin).
+            if (!a.stuck && !c.stuck) {
+              const raT = raX * ty - raY * tx;
+              const rcT = rcX * ty - rcY * tx;
+              const invMassT = a.invMass + c.invMass
+                             + raT * raT * a.invInertia
+                             + rcT * rcT * c.invInertia;
+              let jT = -vRelT / invMassT;
+              const maxFr = Math.abs(jN) * P.pairFriction;
+              if (jT >  maxFr) jT =  maxFr;
+              if (jT < -maxFr) jT = -maxFr;
+              const fx_ = jT * tx, fy_ = jT * ty;
+              a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
+              c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
+              a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
+              c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
+            }
           }
           // Im Ruhekontakt (vRelN >= 0) wird KEIN Tangential-Impuls
           // mehr appliziert. Vorher hat der den Stuck-Stack erzwungen
@@ -517,13 +535,16 @@ window.SuikaGame = (function(){
     // Eine Frucht die von 2+ Nachbarn berührt wird UND fast still steht,
     // ist eingeklemmt – physikalisch kann sie sich nicht frei drehen, weil
     // jede Rotation an mehreren Punkten Schlupf erzeugen müsste.
-    // Lösung: Spin solcher Bodies hart auf 0 setzen. Verhindert sowohl
-    // das On-the-spot-Drehen als auch den Zahnrad-Effekt (mitgerissene
-    // Nachbarn), weil der Spin gar nicht erst Drehmoment in den Pair-
-    // Solver einspeisen kann.
+    // Lösung: Spin solcher Bodies hart auf 0 setzen UND als "stuck" markieren,
+    // damit im nächsten Substep auch das aufgebaute angularVel vom Solver
+    // gleich wieder gelöscht wird (bevor angle integriert wird).
     for (const b of bodies) {
-      if (b.contactCount >= 2 && Math.hypot(b.vx, b.vy) < 0.6) {
+      const slow = Math.hypot(b.vx, b.vy) < 0.6;
+      if (b.contactCount >= 2 && slow) {
         b.angularVel = 0;
+        b.stuck = true;
+      } else {
+        b.stuck = false;
       }
     }
 
