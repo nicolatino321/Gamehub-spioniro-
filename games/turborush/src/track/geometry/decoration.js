@@ -162,7 +162,7 @@ export function buildTrees(nodes, rng, exclusions = []) {
   return group;
 }
 
-export function buildTires(nodes, rng) {
+export function buildTires(nodes, rng, settings = null) {
   const T = THREE();
   const M = tireMats();
   const group = new T.Group();
@@ -172,18 +172,47 @@ export function buildTires(nodes, rng) {
   const bG = new T.TorusGeometry(0.93, 0.06, 4, 8);
   const used = [];
   const n = nodes.length;
-  // Anzahl Hindernisse: konfigurierbar über TurboConfig.track.obstacleCount.
-  // Default = 5 (gleiches Verhalten wie früher). Nur clampen, nicht extrapolieren.
-  const cfgCount = globalThis.TurboConfig?.track?.obstacleCount;
-  const targetCount = Number.isFinite(cfgCount)
-    ? Math.max(0, Math.min(40, cfgCount | 0))
-    : 5;
+  // Anzahl Hindernisse: Quelle in dieser Reihenfolge:
+  //   1) settings.obstacleConfig (aus difficulty.js → resolveTrackSettings)
+  //   2) TurboConfig.track.obstacleCount (manueller Override, z. B. Seed-Lab)
+  //   3) Default 5
+  // settings.obstacleConfig liefert {min,max}; wir wählen reproduzierbar
+  // mit rng() innerhalb dieser Range, damit gleicher Seed → gleicher Count.
+  let targetCount = 5;
+  const oc = settings && settings.obstacleConfig;
+  if (oc && Number.isFinite(oc.min) && Number.isFinite(oc.max) && oc.max >= oc.min) {
+    targetCount = Math.floor(oc.min + rng() * (oc.max - oc.min + 1));
+  }
+  const override = globalThis.TurboConfig?.track?.obstacleCount;
+  if (Number.isFinite(override)) targetCount = override | 0;
+  targetCount = Math.max(0, Math.min(60, targetCount));
   let guard = 0;
 
-  while (obstacles.length < targetCount && guard < Math.max(40, targetCount * 40)) {
+  // Verbotene Zonen: in den ersten und letzten 10 % der Strecke (Start/Ziel-
+  // Bereich) keine Hindernisse, sowie ein Mindestabstand zueinander.
+  const startZone = Math.floor(n * 0.10);
+  const endZone   = Math.floor(n * 0.90);
+  const minDistIdx = Math.max(2, Math.floor(n * 0.025));
+
+  while (obstacles.length < targetCount && guard < Math.max(80, targetCount * 60)) {
     guard++;
-    const idx = Math.floor(n * 0.1) + Math.floor(rng() * (n * 0.8));
-    if (used.some(v => Math.abs(v - idx) < Math.floor(n * 0.04))) continue;
+    // Index gleichverteilt in der Mitte 80 %.
+    const idx = startZone + Math.floor(rng() * (endZone - startZone));
+    if (used.some(v => Math.abs(v - idx) < minDistIdx)) continue;
+
+    // Kurveneingangs-Filter: nicht direkt VOR oder IM scharfen Kurveneingang
+    // platzieren (sonst extrem unfair). Wir prüfen 2 nodes davor + node selbst:
+    // wenn |curvature| dort hoch ist, lehnen wir ab.
+    const checkIdxs = [
+      Math.max(0, idx - 2),
+      Math.max(0, idx - 1),
+      idx,
+    ];
+    const maxC = Math.max(
+      ...checkIdxs.map(i => Math.abs(nodes[i].curvature || 0)),
+    );
+    if (maxC > 0.035) continue;  // 1/R > 0.035 → R < ~28m → scharf
+
     used.push(idx);
 
     const s = nodes[idx];

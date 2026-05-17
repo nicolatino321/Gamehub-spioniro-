@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Suika" />
-  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor" />
   <title>Suika – Spielehub</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
   <link rel="manifest" href="/manifest.webmanifest?v=8">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root{
       --bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;
@@ -31,73 +31,270 @@
     [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d;--orange:#fc9d3c}
     [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--orange:#e07000}
     [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--orange:#fc9d3c}
+
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh}
-    body{padding-left:var(--sa-left);padding-right:var(--sa-right)}
-    .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50}
+    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:none}
+    body{padding-left:var(--sa-left);padding-right:var(--sa-right);transition:background .25s,color .25s}
+
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50;transition:background .25s,border-color .25s}
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-family:inherit}
-    .back-btn:hover{color:var(--ink);border-color:var(--border2)}
+    .back-btn:hover,.back-btn:active{color:var(--ink);border-color:var(--border2)}
     .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
-    .screen{padding:16px 16px calc(var(--sa-bottom) + 24px);min-height:calc(100dvh - 80px);display:flex;align-items:center;justify-content:center}
+    .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+    .icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--ink)}
+
+    .screen{padding:14px 16px calc(var(--sa-bottom) + 16px);min-height:calc(100dvh - 76px);display:flex;justify-content:center}
     .inner{max-width:520px;width:100%;display:flex;flex-direction:column;gap:14px}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:32px 22px;text-align:center}
-    .logo{font-size:84px;line-height:1;margin-bottom:14px;filter:drop-shadow(0 0 32px rgba(124,92,252,.4))}
-    h1{font-family:'Syne',sans-serif;font-weight:800;font-size:36px;letter-spacing:-.02em;margin-bottom:8px;background:linear-gradient(135deg,var(--ink) 20%,var(--accent3) 60%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-    .sub{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.6}
-    .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;border:1px solid rgba(252,157,60,.3);background:rgba(252,157,60,.12);color:var(--orange);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:24px}
-    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;min-height:48px;border-radius:999px;border:none;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;background:var(--accent);color:#fff;box-shadow:0 8px 24px rgba(124,92,252,.3)}
-    .btn:hover{opacity:.92}
-    .preview-row{display:flex;justify-content:center;gap:8px;margin:8px 0 18px;flex-wrap:wrap}
-    .preview-fruit{font-size:28px;opacity:.85;transition:transform .3s ease}
-    .preview-fruit:nth-child(1){animation:bob 2.5s ease-in-out infinite}
-    .preview-fruit:nth-child(2){animation:bob 2.5s ease-in-out infinite .3s}
-    .preview-fruit:nth-child(3){animation:bob 2.5s ease-in-out infinite .6s}
-    .preview-fruit:nth-child(4){animation:bob 2.5s ease-in-out infinite .9s}
-    .preview-fruit:nth-child(5){animation:bob 2.5s ease-in-out infinite 1.2s}
-    .preview-fruit:nth-child(6){animation:bob 2.5s ease-in-out infinite 1.5s}
-    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-    @media(min-width:900px){.card{padding:48px 32px}.logo{font-size:108px}h1{font-size:44px}}
+
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px}
+    .card-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;min-height:46px;border-radius:14px;border:none;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .15s,transform .1s;width:100%}
+    .btn:active{transform:scale(.98)}
+    .btn-primary{background:var(--accent);color:#fff;box-shadow:0 4px 18px rgba(124,92,252,.28)}
+    .btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border)}
+
+    /* HUD */
+    .hud-row{display:flex;gap:10px;align-items:stretch}
+    .hud-pill{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;min-height:60px}
+    .hud-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:2px}
+    .hud-val{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+    .hud-val.accent{color:var(--accent)}
+
+    /* Spielfeld-Wrapper */
+    .stage-wrap{position:relative;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:10px;overflow:hidden}
+    /* Canvas wird per JS auf passende Pixel-Größe gesetzt. CSS-Aspect bleibt 5:7. */
+    canvas#stage{display:block;width:100%;height:auto;aspect-ratio:5/7;background:transparent;touch-action:none}
+    /* Next-Frucht-Vorschau klein oben */
+    .next-preview{position:absolute;top:14px;right:14px;display:flex;align-items:center;gap:6px;background:color-mix(in srgb, var(--surface) 80%, transparent);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:12px;padding:6px 10px;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+    .next-preview .next-fruit{font-size:20px;line-height:1}
+
+    /* Game-Over Overlay */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+    .overlay.show{display:flex}
+    .overlay-box{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border2);border-radius:24px;padding:24px;text-align:center}
+    .overlay-box h2{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:6px}
+    .overlay-box .big-score{font-family:'Syne',sans-serif;font-size:48px;font-weight:800;color:var(--accent);line-height:1;margin:12px 0}
+    .overlay-box .sub{font-size:13px;color:var(--muted);margin-bottom:14px}
+
+    .input{width:100%;padding:13px 16px;min-height:46px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--ink);font-family:inherit;font-size:15px;outline:none;transition:border-color .15s}
+    .input:focus{border-color:var(--accent)}
+    .input.invalid{border-color:var(--accent2)}
+
+    /* Leaderboard */
+    .lb-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface2);margin-bottom:6px;font-size:13px}
+    .lb-row.me{background:color-mix(in srgb, var(--accent) 14%, var(--surface2) 86%);border:1px solid color-mix(in srgb, var(--accent) 50%, transparent)}
+    .lb-rank{font-family:'Syne',sans-serif;font-weight:800;min-width:24px;text-align:right;color:var(--muted)}
+    .lb-rank.gold{color:#ffd24a}
+    .lb-rank.silver{color:#c8d2da}
+    .lb-rank.bronze{color:#d99a55}
+    .lb-name{flex:1;font-weight:600;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .lb-score{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+    .lb-empty{font-size:13px;color:var(--muted);text-align:center;padding:12px 6px}
+
+    .toast{position:fixed;bottom:calc(var(--sa-bottom) + 24px);left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:all .2s ease;z-index:9999;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    @media(min-width:900px){.screen{padding:24px 24px calc(var(--sa-bottom) + 24px)}.inner{max-width:560px;gap:18px}.card{padding:22px;border-radius:22px}}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
 </head>
 <body>
   <div class="topbar">
     <a class="back-btn" href="/" aria-label="Zurück zum Hub">← Hub</a>
     <span class="game-title">🫐 Suika</span>
-    <div style="width:64px"></div>
+    <button class="icon-btn" id="btnLb" title="Leaderboard" aria-label="Leaderboard">🏆</button>
   </div>
+
   <div class="screen">
     <div class="inner">
-      <div class="card">
-        <div class="logo">🫐</div>
-        <h1>Suika</h1>
-        <div class="badge">In Entwicklung</div>
-        <p class="sub">Früchte-Merge-Puzzle.<br>Stapele und kombiniere — aus kleinen Beeren werden große Früchte.<br>Kommt bald.</p>
-        <div class="preview-row" aria-hidden="true">
-          <span class="preview-fruit">🫐</span>
-          <span class="preview-fruit">🍓</span>
-          <span class="preview-fruit">🍇</span>
-          <span class="preview-fruit">🍊</span>
-          <span class="preview-fruit">🍎</span>
-          <span class="preview-fruit">🍉</span>
+
+      <div class="hud-row">
+        <div class="hud-pill">
+          <div class="hud-label">Score</div>
+          <div class="hud-val accent" id="hudScore">0</div>
         </div>
-        <a class="btn" href="/">Zurück zum Hub</a>
+        <div class="hud-pill">
+          <div class="hud-label">Best</div>
+          <div class="hud-val" id="hudBest">0</div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="stage" width="500" height="700"></canvas>
+        <div class="next-preview">
+          <span>Next</span>
+          <span class="next-fruit" id="nextFruit">🫐</span>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-secondary" id="btnRestart" style="flex:1">↻ Neu starten</button>
+        <button class="btn btn-primary" id="btnHowto" style="flex:1">? Wie spielen</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div class="overlay" id="overlayGameOver" aria-hidden="true">
+    <div class="overlay-box">
+      <h2 id="goTitle">Game Over</h2>
+      <div class="sub" id="goSub">Der Stapel ist über die Linie gewachsen.</div>
+      <div class="big-score" id="goScore">0</div>
+      <div id="goLbForm">
+        <div class="card-title" style="justify-content:center;font-size:13px;margin-bottom:8px;color:var(--muted)">Trag deinen Rekord ins öffentliche Leaderboard ein:</div>
+        <input class="input" id="goName" type="text" maxlength="14" placeholder="Dein Name" autocomplete="off" spellcheck="false" style="margin-bottom:10px">
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" id="btnGoSkip" style="flex:1">Überspringen</button>
+          <button class="btn btn-primary" id="btnGoSubmit" style="flex:2">Eintragen</button>
+        </div>
+      </div>
+      <div id="goAfter" style="display:none">
+        <div class="sub">Eingetragen ✓</div>
+        <button class="btn btn-primary" id="btnGoAgain">Nochmal spielen</button>
       </div>
     </div>
   </div>
+
+  <!-- LEADERBOARD OVERLAY -->
+  <div class="overlay" id="overlayLb" aria-hidden="true">
+    <div class="overlay-box" style="text-align:left">
+      <h2 style="text-align:center;margin-bottom:14px">🏆 Top 50</h2>
+      <div id="lbList" style="max-height:50dvh;overflow-y:auto;margin-bottom:14px"></div>
+      <button class="btn btn-secondary" id="btnLbClose">Schließen</button>
+    </div>
+  </div>
+
+  <!-- HOW-TO OVERLAY -->
+  <div class="overlay" id="overlayHow" aria-hidden="true">
+    <div class="overlay-box" style="text-align:left">
+      <h2 style="text-align:center">So geht's</h2>
+      <div style="font-size:14px;line-height:1.7;color:var(--ink);margin:14px 0">
+        <p style="margin-bottom:10px">🫐 Du lässt Früchte oben fallen. Bewege den Finger / die Maus nach links und rechts, tippe oder klicke zum Loslassen.</p>
+        <p style="margin-bottom:10px">🍎 Treffen zwei gleiche Früchte aufeinander, verschmelzen sie zur nächstgrößeren – und du bekommst Punkte.</p>
+        <p style="margin-bottom:10px">🍉 Größte Frucht ist die Wassermelone. Wer es zur Wassermelone schafft, bekommt Bonuspunkte.</p>
+        <p>⛔ Game Over, wenn der Stapel über die rote Linie wächst.</p>
+      </div>
+      <button class="btn btn-primary" id="btnHowClose">Verstanden</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Globale ENV (für Supabase) -->
+  <script src="/env.js"></script>
+  <!-- Supabase JS Client (für Leaderboard) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="./leaderboard.js"></script>
+  <script src="./game.js"></script>
+
   <script>
-  // Theme aus localStorage übernehmen (gleiche Konvention wie Hub und Color Clash)
+  // ── Theme aus dem Hub übernehmen (Single Source of Truth: spyMode/spyFamily) ──
   (function(){
     const FAMILIES=['neutral','pastel','mint','peach','sky'];
     const MAP={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
-    let mode='dark',family='neutral';
-    try{mode=localStorage.getItem('spyMode')||'dark';family=localStorage.getItem('spyFamily')||'neutral'}catch(_){}
-    if(!['light','dark'].includes(mode))mode='dark';
-    if(!FAMILIES.includes(family))family='neutral';
-    const key=MAP[family+':'+mode]||'dark';
-    document.documentElement.setAttribute('data-theme',key);
-    const m=document.querySelector('meta[name="theme-color"]');
-    if(m){const bgMap={'dark':'#0a0a0f','light':'#f4f4f8','pastel':'#fdf4fb','pastel-dark':'#1a1326','mint':'#effaf4','mint-dark':'#0f2018','peach':'#fff5f0','peach-dark':'#1e1410','sky':'#eff6fd','sky-dark':'#0d1722'};m.setAttribute('content',bgMap[key]||'#0a0a0f')}
+    const BG={dark:'#0a0a0f',light:'#f4f4f8',pastel:'#fdf4fb','pastel-dark':'#1a1326',mint:'#effaf4','mint-dark':'#0f2018',peach:'#fff5f0','peach-dark':'#1e1410',sky:'#eff6fd','sky-dark':'#0d1722'};
+    function apply(){
+      let mode='dark',fam='neutral';
+      try{mode=localStorage.getItem('spyMode')||'dark';fam=localStorage.getItem('spyFamily')||'neutral'}catch(_){}
+      if(!['light','dark'].includes(mode))mode='dark';
+      if(!FAMILIES.includes(fam))fam='neutral';
+      const key=MAP[fam+':'+mode]||'dark';
+      document.documentElement.setAttribute('data-theme',key);
+      const m=document.getElementById('metaThemeColor');
+      if(m)m.setAttribute('content',BG[key]||'#0a0a0f');
+      // Stage neu zeichnen, damit Theme-Farben (Wand/Hintergrund) sofort greifen.
+      if(window.SuikaGame && typeof window.SuikaGame.onThemeChange==='function')window.SuikaGame.onThemeChange();
+    }
+    apply();
+    window.addEventListener('storage',e=>{ if(e.key==='spyMode'||e.key==='spyFamily') apply(); });
   })();
+
+  // ── Toast Helper ──
+  window.showToast = function(msg, ms){
+    const t = document.getElementById('toast');
+    if(!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTm);
+    window._toastTm = setTimeout(()=>t.classList.remove('show'), ms||1800);
+  };
+
+  // ── Overlay-Helpers ──
+  function showOv(id){const el=document.getElementById(id);if(el){el.classList.add('show');el.setAttribute('aria-hidden','false')}}
+  function hideOv(id){const el=document.getElementById(id);if(el){el.classList.remove('show');el.setAttribute('aria-hidden','true')}}
+
+  document.getElementById('btnHowto').onclick = ()=>showOv('overlayHow');
+  document.getElementById('btnHowClose').onclick = ()=>hideOv('overlayHow');
+  document.getElementById('btnLbClose').onclick = ()=>hideOv('overlayLb');
+  document.getElementById('btnLb').onclick = async ()=>{
+    showOv('overlayLb');
+    const list = document.getElementById('lbList');
+    list.innerHTML = '<div class="lb-empty">Lade …</div>';
+    try {
+      const rows = await window.SuikaLeaderboard.fetchTop(50);
+      if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Einträge.</div>'; return; }
+      const myName = (localStorage.getItem('suikaName')||'').trim();
+      list.innerHTML = rows.map((r,i)=>{
+        const rankCls = i===0?' gold':(i===1?' silver':(i===2?' bronze':''));
+        const meCls = (myName && r.name===myName)?' me':'';
+        return `<div class="lb-row${meCls}"><span class="lb-rank${rankCls}">${i+1}</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="lb-score">${r.score.toLocaleString('de-DE')}</span></div>`;
+      }).join('');
+    } catch(e){
+      list.innerHTML = '<div class="lb-empty">Leaderboard nicht erreichbar.</div>';
+    }
+  };
+
+  function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+  // Game-Over UI-Hooks – werden von game.js via Custom-Event 'suika:gameover' getriggert
+  window.addEventListener('suika:gameover', (e) => {
+    const score = e.detail?.score | 0;
+    document.getElementById('goScore').textContent = score.toLocaleString('de-DE');
+    document.getElementById('goAfter').style.display = 'none';
+    document.getElementById('goLbForm').style.display = '';
+    const nameInput = document.getElementById('goName');
+    nameInput.value = localStorage.getItem('suikaName') || '';
+    nameInput.classList.remove('invalid');
+    showOv('overlayGameOver');
+  });
+
+  document.getElementById('btnGoSkip').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
+  document.getElementById('btnGoAgain').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
+  document.getElementById('btnRestart').onclick = ()=>{ if(window.SuikaGame) window.SuikaGame.restart(); };
+
+  document.getElementById('btnGoSubmit').onclick = async ()=>{
+    const nameInput = document.getElementById('goName');
+    const score = parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0;
+    const raw = (nameInput.value||'').trim();
+    if (!raw || raw.length < 2){
+      nameInput.classList.add('invalid');
+      window.showToast('Bitte mindestens 2 Zeichen');
+      return;
+    }
+    // Wortfilter direkt im Frontend (Anzeige sofort, Persistenz auch maskiert)
+    const cleanName = window.SuikaLeaderboard.cleanName(raw);
+    nameInput.classList.remove('invalid');
+    try {
+      localStorage.setItem('suikaName', cleanName);
+    } catch(_){}
+    const btn = document.getElementById('btnGoSubmit');
+    btn.disabled = true; btn.textContent = 'Sende …';
+    try {
+      await window.SuikaLeaderboard.submit(cleanName, score);
+      document.getElementById('goLbForm').style.display = 'none';
+      document.getElementById('goAfter').style.display  = '';
+    } catch(e){
+      window.showToast('Konnte nicht senden – Highscore lokal gespeichert');
+      document.getElementById('goLbForm').style.display = 'none';
+      document.getElementById('goAfter').style.display  = '';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Eintragen';
+    }
+  };
+
+  // Globaler Reload-Block bei F5 nicht nötig – Suika ist ein Single-Page Spiel ohne Lobby-State.
   </script>
 </body>
 </html>

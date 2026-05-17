@@ -182,14 +182,21 @@
     .hud-big-label{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase;flex-shrink:0}
     .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
     /* Minimap: rechts oben unter dem Status; --mm-size ist in JS skalierbar (Settings).
-       Default 96 px, früher 76 px. */
-    #minimap{position:fixed;top:calc(var(--sa-top) + 70px);right:16px;width:var(--mm-size,96px);height:var(--mm-size,96px);background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:11}
-    #minimapCanvas{width:100%;height:100%}
+       Default 96 px. Container hat dezentes Glass + Schatten, damit die Karte
+       auch im Light-Mode nicht mit dem 3D-Himmel verschmilzt. */
+    #minimap{position:fixed;top:calc(var(--sa-top) + 70px);right:16px;width:var(--mm-size,96px);height:var(--mm-size,96px);background:color-mix(in srgb, var(--surface) 88%, transparent);border:1px solid var(--border2);border-radius:14px;overflow:hidden;z-index:11;box-shadow:0 6px 22px rgba(0,0,0,.18);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    #minimapCanvas{width:100%;height:100%;display:block}
     #raceStatus{position:absolute;top:calc(var(--sa-top) + 12px);right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
     .status-pill{background:var(--surface);border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+    /* Countdown – Glass-Pill mit Theme-Farben.
+       Auf Handy etwas kleiner als auf Desktop, damit das Auto nicht
+       verdeckt wird. Hintergrund frostet leicht und nutzt Theme-Surface,
+       Zahl nutzt --accent statt hartkodiertem Weiß/Schwarz. */
     #countdown{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
-    #countdown-num{font-family:'Syne',sans-serif;font-size:120px;font-weight:800;color:#fff;text-shadow:0 0 60px var(--accent),0 0 120px var(--accent);animation:countPop .6s ease-out}
-    @keyframes countPop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
+    .countdown-pill{display:inline-flex;align-items:center;justify-content:center;min-width:160px;min-height:160px;padding:24px 32px;border-radius:32px;background:color-mix(in srgb, var(--surface) 78%, transparent);border:1px solid var(--border2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 60px rgba(0,0,0,.22),0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent)}
+    #countdown-num{font-family:'Syne',sans-serif;font-size:96px;font-weight:800;color:var(--accent);line-height:1;letter-spacing:-.02em;text-shadow:0 4px 24px color-mix(in srgb, var(--accent) 55%, transparent);animation:countPop .55s cubic-bezier(.22,1.2,.36,1)}
+    @media(min-width:700px){.countdown-pill{min-width:200px;min-height:200px}#countdown-num{font-size:130px}}
+    @keyframes countPop{from{transform:scale(1.55);opacity:0}60%{transform:scale(.95);opacity:1}to{transform:scale(1);opacity:1}}
 
     /* ── TOUCH CONTROLS ── */
     /* height: passt sich automatisch an die Button-Größe an (Slider 52..180 px).
@@ -198,14 +205,17 @@
     #controls.active{display:flex;align-items:flex-end;gap:12px}
     .ctrl-side{display:flex;gap:10px;align-items:flex-end;flex:1}
     .ctrl-side.right{justify-content:flex-end}
-    .ctrl-btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--border2);background:rgba(19,19,31,.75);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;transition:background .1s,transform .1s;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.4)}
-    .ctrl-btn.pressed{background:rgba(124,92,252,.35);transform:scale(.93);border-color:var(--accent)}
-    .ctrl-btn-accel{width:80px;height:80px;background:rgba(64,200,120,.15);border-color:rgba(64,200,120,.4)}
-    .ctrl-btn-accel.pressed{background:rgba(64,200,120,.4);border-color:var(--green)}
-    .ctrl-btn-brake{background:rgba(252,92,138,.1);border-color:rgba(252,92,138,.3)}
-    .ctrl-btn-brake.pressed{background:rgba(252,92,138,.35);border-color:var(--accent2)}
-    #btnRaceExit{position:fixed;top:calc(var(--sa-top) + 14px);right:16px;z-index:16;display:none;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:42px;border-radius:999px;border:1px solid var(--border2);background:rgba(10,10,15,.82);color:var(--ink);backdrop-filter:blur(10px);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
-    #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
+    /* Touch-Controls + Race-Buttons: nutzen --surface/--ink, damit Light-
+       und Dark-Themes konsistent funktionieren. Die "pressed"-Varianten
+       greifen weiterhin auf accent-/green-/red-Farben zurück. */
+    .ctrl-btn{width:72px;height:72px;border-radius:50%;border:2px solid var(--border2);background:color-mix(in srgb, var(--surface) 78%, transparent);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--ink);cursor:pointer;transition:background .1s,transform .1s;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.18)}
+    .ctrl-btn.pressed{background:color-mix(in srgb, var(--accent) 35%, var(--surface) 65%);transform:scale(.93);border-color:var(--accent)}
+    .ctrl-btn-accel{width:80px;height:80px;background:color-mix(in srgb, var(--green) 18%, var(--surface) 82%);border-color:color-mix(in srgb, var(--green) 45%, transparent)}
+    .ctrl-btn-accel.pressed{background:color-mix(in srgb, var(--green) 45%, var(--surface) 55%);border-color:var(--green)}
+    .ctrl-btn-brake{background:color-mix(in srgb, var(--accent2) 14%, var(--surface) 86%);border-color:color-mix(in srgb, var(--accent2) 35%, transparent)}
+    .ctrl-btn-brake.pressed{background:color-mix(in srgb, var(--accent2) 38%, var(--surface) 62%);border-color:var(--accent2)}
+    #btnRaceExit{position:fixed;top:calc(var(--sa-top) + 14px);right:16px;z-index:16;display:none;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:42px;border-radius:999px;border:1px solid var(--border2);background:color-mix(in srgb, var(--surface) 86%, transparent);color:var(--ink);backdrop-filter:blur(10px);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
     /* ── RESULTS ── */
     .result-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px}
@@ -390,7 +400,7 @@
 
 <!-- COUNTDOWN -->
 <div id="countdown" style="display:none">
-  <div id="countdown-num">3</div>
+  <div class="countdown-pill"><div id="countdown-num">3</div></div>
 </div>
 
 <button id="btnRaceExit" type="button" style="display:none">✕ Verlassen</button>
@@ -584,26 +594,44 @@
   window.TR_isIPad   = isIPadDevice;
 })();
 
-// ── Theme System (1:1 Spioniro) ──
+// ── Theme System ──
+// Quelle der Wahrheit: localStorage 'spyMode' + 'spyFamily' (gemeinsam mit
+// Hub und allen anderen Spielen). Turbo Rush hat KEINE eigenen Theme-Keys
+// mehr – ändert man hier das Theme, ändert es sich global. 'storage'-Event
+// hält offene Tabs (Hub + Spiele) live in Sync.
 const TR_FAMILIES=['neutral','pastel','mint','peach','sky'];
 const TR_THEME_MATRIX={'neutral:dark':{key:'dark',bg:'#0a0a0f'},'neutral:light':{key:'light',bg:'#f4f4f8'},'pastel:light':{key:'pastel',bg:'#fdf4fb'},'pastel:dark':{key:'pastel-dark',bg:'#1a1326'},'mint:light':{key:'mint',bg:'#effaf4'},'mint:dark':{key:'mint-dark',bg:'#0f2018'},'peach:light':{key:'peach',bg:'#fff5f0'},'peach:dark':{key:'peach-dark',bg:'#1e1410'},'sky:light':{key:'sky',bg:'#eff6fd'},'sky:dark':{key:'sky-dark',bg:'#0d1722'}};
 let _trMode='dark',_trFamily='neutral';
 function trLoadTheme(){
-  // Bevorzugt globalen Hub-Theme-Key (spyMode/spyFamily), fällt auf eigene Keys
-  // zurück. So bleibt der Modus konsistent zwischen Hub und allen Spielen.
   let m='dark',f='neutral';
   try{
-    m=localStorage.getItem('trMode')||localStorage.getItem('spyMode')||'dark';
-    f=localStorage.getItem('trFamily')||localStorage.getItem('spyFamily')||'neutral';
+    m=localStorage.getItem('spyMode')||'dark';
+    f=localStorage.getItem('spyFamily')||'neutral';
   }catch(e){}
   if(!['light','dark'].includes(m))m='dark';
   if(!TR_FAMILIES.includes(f))f='neutral';
   return{mode:m,family:f};
 }
-function trApplyTheme(mode,family){const e=TR_THEME_MATRIX[family+':'+mode]||TR_THEME_MATRIX['neutral:dark'];document.documentElement.setAttribute('data-theme',e.key);try{localStorage.setItem('trMode',mode);localStorage.setItem('trFamily',family);localStorage.setItem('spyMode',mode);localStorage.setItem('spyFamily',family)}catch(e){}document.querySelectorAll('#trModeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));_trMode=mode;_trFamily=family}
-(()=>{const p=trLoadTheme();trApplyTheme(p.mode,p.family)})();
+function trApplyTheme(mode,family,persist=true){
+  const e=TR_THEME_MATRIX[family+':'+mode]||TR_THEME_MATRIX['neutral:dark'];
+  document.documentElement.setAttribute('data-theme',e.key);
+  if(persist){try{localStorage.setItem('spyMode',mode);localStorage.setItem('spyFamily',family)}catch(_){}}
+  // metaThemeColor aktualisieren (PWA-Statusbar/Browser-Chrome)
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',e.bg);
+  document.querySelectorAll('#trModeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));
+  _trMode=mode;_trFamily=family;
+}
+(()=>{const p=trLoadTheme();trApplyTheme(p.mode,p.family,false)})();
 document.querySelectorAll('#trModeToggle button').forEach(b=>{b.onclick=()=>trApplyTheme(b.dataset.mode,_trFamily)});
 document.querySelectorAll('[data-family]').forEach(b=>{b.onclick=()=>trApplyTheme(_trMode,b.dataset.family)});
+// Live-Sync: anderer Tab (z. B. Hub) ändert Theme → hier sofort übernehmen.
+window.addEventListener('storage',e=>{
+  if(e.key==='spyMode'||e.key==='spyFamily'){
+    const p=trLoadTheme();trApplyTheme(p.mode,p.family,false);
+  }
+});
 
 // ── Settings overlay ──
 let _trSettingsTab='design';

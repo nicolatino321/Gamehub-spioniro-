@@ -97,7 +97,14 @@ function smoothPointsRing(pts, k) {
   return out;
 }
 
-export function buildTopology({ seed, difficulty, length, type }) {
+/**
+ * tryBuildTopology – ein einzelner Generierungs-Versuch mit gegebenem Seed.
+ * Liefert {ok, topo} – ok=false wenn die Strecke nach internen Smoothing-
+ * Versuchen noch immer Wand-/Korridor-Kollisionen hat ODER spitze Knicke
+ * unter dem Mindestradius enthält. Der Aufrufer entscheidet dann, ob ein
+ * neuer Seed probiert (Reroll) oder der Oval-Fallback genommen wird.
+ */
+function tryBuildTopology({ seed, difficulty, length, type }, allowFallback) {
   const settings = resolveTrackSettings({ difficulty, length, type });
   const usedSeed = toSeed(seed);
   const trackRng = namespaced(usedSeed, 'track');
@@ -131,6 +138,13 @@ export function buildTopology({ seed, difficulty, length, type }) {
       if (ok) { resolved = true; break; }
     }
     if (!resolved) {
+      if (!allowFallback) {
+        // Versuch fehlgeschlagen – Reroll erlauben.
+        return {
+          ok: false,
+          reason: polylineSelfIntersects(resampled.samples) ? 'self-intersection' : 'corridor-clash',
+        };
+      }
       const baseRadius = settings.baseRadius
         || ((settings.minCornerRadius + settings.maxCornerRadius) * 0.6) || 140;
       const ovalPts = generateOvalFallback(Math.max(24, repair.points.length), baseRadius, 1.4, 0.75);
@@ -146,7 +160,76 @@ export function buildTopology({ seed, difficulty, length, type }) {
   }
 
   const graph = buildNodeGraph(resampled, settings, { checkpoints: 8 });
-  return { graph, settings, seed: usedSeed, repair, controlPoints: repair.points, segmentMeta, anchors };
+
+  // RADIUS-CHECK: wenn der engste Kurvenradius zu klein ist, würde das
+  // Auto an der Innenkante in die Wand klemmen. minDriveableRadius
+  // skaliert mit der Straßenbreite, damit auf schmalen Strecken
+  // (Extrem-Schwierigkeit) etwas mehr Toleranz nötig ist.
+  // Faustregel: minR = max( roadWidth*0.5 + 6m Puffer , 12m absolut ).
+  if (!repair.fellBack) {
+    const minDriveableRadius = Math.max(12, settings.roadWidth * 0.55 + 5);
+    let tightestRadius = Infinity;
+    for (const nd of graph.nodes) {
+      const c = Math.abs(nd.curvature);
+      if (c > 1e-6) {
+        const r = 1 / c;
+        if (r < tightestRadius) tightestRadius = r;
+      }
+    }
+    if (tightestRadius < minDriveableRadius) {
+      if (!allowFallback) {
+        return { ok: false, reason: 'tight-radius', tightestRadius };
+      }
+      // letzter Versuch: trotzdem akzeptieren, damit wir nicht im Fallback
+      // hängenbleiben. Spieler bekommt im Notfall den Oval-Fallback aus
+      // dem Korridor-Pfad, wenn der nochmal zuschlägt – hier ist die
+      // Strecke wenigstens schnittfrei.
+    }
+  }
+
+  return {
+    ok: true,
+    topo: { graph, settings, seed: usedSeed, repair, controlPoints: repair.points, segmentMeta, anchors },
+  };
+}
+
+export function buildTopology({ seed, difficulty, length, type }) {
+  // Auto-Reroll: bis zu 10 verschiedene Sub-Seeds probieren, wenn die
+  // generierte Strecke Wand-/Korridor-Konflikte hat. Sub-Seeds werden
+  // deterministisch aus dem Original-Seed abgeleitet, damit dasselbe
+  // Resultat reproduzierbar bleibt (gleicher Original-Seed → gleicher
+  // ggf. nach Reroll gewählter Sub-Seed).
+  const MAX_REROLLS = 10;
+  const origSeed = toSeed(seed);
+  let lastReason = null;
+  let rerollSeed = origSeed;
+
+  for (let attempt = 0; attempt < MAX_REROLLS; attempt++) {
+    const isLast = attempt === MAX_REROLLS - 1;
+    const result = tryBuildTopology(
+      { seed: rerollSeed, difficulty, length, type },
+      isLast, // Beim letzten Versuch Oval-Fallback erlauben
+    );
+    if (result.ok) {
+      const topo = result.topo;
+      if (attempt > 0) {
+        topo.repair = {
+          ...topo.repair,
+          rerollAttempts: attempt,
+          rerolledFromSeed: origSeed,
+        };
+      }
+      return topo;
+    }
+    lastReason = result.reason;
+    // Neuer Sub-Seed: mische Attempt-Index per FNV-ähnlicher Operation
+    // ein. Deterministisch, aber sicher anders als der Original-Seed.
+    rerollSeed = toSeed(((origSeed ^ (0x9E3779B1 * (attempt + 1))) >>> 0) + attempt * 2654435761) >>> 0;
+  }
+
+  // Sollte nie passieren (letzter Versuch hat allowFallback=true), aber
+  // als sicherer Notnagel: einfacher Oval mit Original-Seed.
+  return tryBuildTopology({ seed: origSeed, difficulty, length, type }, true).topo;
 }
 
 /**
@@ -190,8 +273,9 @@ export function generateTrack({ scene, seed, difficulty, length, type }) {
   const treeExclusions = stands.positions.map(p => ({ x: p.x, z: p.z, r: 22 }));
   group.add(buildTrees(nodes, decoRng, treeExclusions));
 
-  // Reifenstapel → liefern Obstacles für Auto-Kollision
-  const tires = buildTires(nodes, decoRng);
+  // Reifenstapel → liefern Obstacles für Auto-Kollision. Anzahl skaliert
+  // über settings.obstacleConfig je nach Difficulty.
+  const tires = buildTires(nodes, decoRng, settings);
   group.add(tires.group);
 
   // Bandenmesh + Collider-Segmente

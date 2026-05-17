@@ -391,6 +391,58 @@ end $$;
 
 
 -- ═══════════════════════════════════════════════════════════════════════
+-- TEIL 4: SUIKA – Public Highscore Board
+-- ─────────────────────────────────────────────────────────────────────
+-- Eine flache Score-Tabelle: jeder Anonymous-Client kann lesen und
+-- einfügen. Server-Constraint prüft Score-Range + Name-Länge.
+-- Anti-Beleidigung: Client maskiert vor dem Insert (siehe
+-- games/suika/leaderboard.js). Wer den Client umgeht, kann nur in
+-- harmlose Grenzen schreiben (Längen-/Bereichs-Check).
+-- ═══════════════════════════════════════════════════════════════════════
+
+create table if not exists public.suika_scores (
+  id          bigserial primary key,
+  name        text not null,
+  score       integer not null,
+  created_at  timestamptz not null default now(),
+  constraint  suika_name_len  check (char_length(name) between 1 and 14),
+  constraint  suika_score_range check (score >= 0 and score <= 50000000)
+);
+
+create index if not exists suika_scores_score_idx
+  on public.suika_scores (score desc, created_at desc);
+
+alter table public.suika_scores enable row level security;
+
+drop policy if exists "suika_select_any" on public.suika_scores;
+drop policy if exists "suika_insert_any" on public.suika_scores;
+
+create policy "suika_select_any"
+  on public.suika_scores for select to anon, authenticated using (true);
+create policy "suika_insert_any"
+  on public.suika_scores for insert to anon, authenticated with check (true);
+
+-- Cleanup: nach 1 Jahr werden Einträge mit Score < 500 entfernt, damit
+-- die Tabelle nicht mit Trash-Versuchen vollläuft. Optional – wer sie
+-- nicht aufruft, behält alles. Aufruf via pg_cron möglich.
+create or replace function public.cleanup_old_suika_scores()
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  delete from public.suika_scores
+   where created_at < (now() - interval '365 days')
+     and score < 500;
+end;
+$$;
+
+revoke all on function public.cleanup_old_suika_scores() from public, anon, authenticated;
+grant execute on function public.cleanup_old_suika_scores() to service_role;
+
+
+-- ═══════════════════════════════════════════════════════════════════════
 -- SCHRITT FINAL: Alle alten separaten SQL-Dateien sind hiermit ersetzt.
 -- Die Dateien supabase_voting.sql, supabase_active_reveal.sql,
 -- supabase_patch_start_ready_reset.sql und supabase_uno_setup.sql

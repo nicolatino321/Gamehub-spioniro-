@@ -193,6 +193,27 @@ window.RaceManager = (function () {
       camera.lookAt(_camLookCurrent);
     }
 
+    // Liest Theme-Farben aus den CSS-Variablen des Root-Elements. Wird vor
+    // jedem Minimap-Draw aufgerufen – so reagiert die Karte sofort auf
+    // einen Theme-Wechsel während des Rennens, ohne extra Observer.
+    function readThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const ink   = cs.getPropertyValue('--ink').trim()   || '#ededf5';
+      const muted = cs.getPropertyValue('--muted').trim() || '#7878a0';
+      const acc   = cs.getPropertyValue('--accent').trim()|| '#7c5cfc';
+      const acc2  = cs.getPropertyValue('--accent2').trim()|| '#fc5c8a';
+      const surf  = cs.getPropertyValue('--surface').trim()|| '#13131f';
+      const isLight = (document.documentElement.getAttribute('data-theme') || 'dark').indexOf('dark') === -1
+                  && (document.documentElement.getAttribute('data-theme') || 'dark') !== 'dark';
+      return {
+        road:   isLight ? muted : 'rgba(255,255,255,0.32)',
+        finish: ink,
+        flag:   acc2,
+        ring:   surf,
+        me:     acc,
+      };
+    }
+
     function drawMinimap() {
       if (!mmCtx) return;
       // Skaliere Canvas-Auflösung mit aktueller CSS-Größe (für Slider-Größe)
@@ -202,9 +223,10 @@ window.RaceManager = (function () {
       if (mmCanvas.height !== cssH) mmCanvas.height = cssH;
       const SX = cssW / MM, SY = cssH / MM;
 
+      const C = readThemeColors();
       mmCtx.clearRect(0, 0, cssW, cssH);
 
-      // Streckenlinie
+      // Streckenlinie – Theme-Farbe statt hartem Weiß
       mmCtx.beginPath();
       mmPts.forEach((p, i) => {
         const [x, y] = toMM(p.x, p.z);
@@ -212,19 +234,17 @@ window.RaceManager = (function () {
         i === 0 ? mmCtx.moveTo(px, py) : mmCtx.lineTo(px, py);
       });
       mmCtx.closePath();
-      mmCtx.strokeStyle = 'rgba(255,255,255,0.25)';
+      mmCtx.strokeStyle = C.road;
       mmCtx.lineWidth = 5;
       mmCtx.stroke();
 
-      // Ziel-Marker: weiße Linie quer zur Strecke am Startpunkt (= Ziel pro Runde).
-      // Nutzt waypoints[0] und die Tangente zum nächsten Wegpunkt.
+      // Ziel-Marker: kurze Linie quer zur Strecke + farbiger Flag-Dot (--accent2).
       const wpStart = waypoints[0];
       const wpNext  = waypoints[1] || waypoints[0];
       if (wpStart && wpNext) {
         const tx = wpNext.pos.x - wpStart.pos.x;
         const tz = wpNext.pos.z - wpStart.pos.z;
         const len = Math.hypot(tx, tz) || 1;
-        // Rechtwinklig zur Tangente
         const nx = -tz / len, nz = tx / len;
         const halfW = (wpStart.width || 16) * 0.55;
         const ax = wpStart.pos.x + nx * halfW, az = wpStart.pos.z + nz * halfW;
@@ -234,19 +254,17 @@ window.RaceManager = (function () {
         mmCtx.beginPath();
         mmCtx.moveTo(aX * SX, aY * SY);
         mmCtx.lineTo(bX * SX, bY * SY);
-        mmCtx.strokeStyle = '#ffffff';
+        mmCtx.strokeStyle = C.finish;
         mmCtx.lineWidth = 6;
         mmCtx.lineCap = 'round';
         mmCtx.stroke();
-        // Mini-Flag-Dot
         const [cX, cY] = toMM(wpStart.pos.x, wpStart.pos.z);
         mmCtx.beginPath();
-        mmCtx.arc(cX * SX, cY * SY, 3.5, 0, Math.PI * 2);
-        mmCtx.fillStyle = '#ffffff';
+        mmCtx.arc(cX * SX, cY * SY, 4, 0, Math.PI * 2);
+        mmCtx.fillStyle = C.flag;
         mmCtx.fill();
       }
 
-      // Spieler-Farben (Hex-Strings) — aus globaler CarFactory.COLORS, falls vorhanden
       function colByIdx(idx) {
         const arr = (window.CarFactory && window.CarFactory.COLORS) || [];
         const c = arr[(idx|0) % arr.length];
@@ -254,8 +272,6 @@ window.RaceManager = (function () {
         return '#bdbdbd';
       }
 
-      // Ghosts: in ihrer echten Farbe; finished Ghosts werden NICHT gezeichnet
-      // (Schutz vor „Geister auf der Karte"-Bug)
       ghostPos.forEach(g => {
         if (g.x == null) return;
         if (g.finished) return;
@@ -264,12 +280,12 @@ window.RaceManager = (function () {
         mmCtx.arc(x * SX, y * SY, 4, 0, Math.PI * 2);
         mmCtx.fillStyle = colByIdx(g.colorIdx);
         mmCtx.fill();
-        mmCtx.strokeStyle = 'rgba(0,0,0,0.6)';
+        mmCtx.strokeStyle = C.ring;
         mmCtx.lineWidth = 1;
         mmCtx.stroke();
       });
 
-      // Eigener Spieler: in EIGENER Farbe (nicht mehr hart rot). Größer + weißer Ring.
+      // Eigener Spieler: in EIGENER Farbe, dicker Theme-Ring außenrum
       if (playerCar) {
         const [px, py] = toMM(playerCar.state.x, playerCar.state.z);
         const myCol = colByIdx(playerCar.state.colorIdx);
@@ -277,8 +293,8 @@ window.RaceManager = (function () {
         mmCtx.arc(px * SX, py * SY, 6, 0, Math.PI * 2);
         mmCtx.fillStyle = myCol;
         mmCtx.fill();
-        mmCtx.strokeStyle = '#ffffff';
-        mmCtx.lineWidth = 1.5;
+        mmCtx.strokeStyle = C.ring;
+        mmCtx.lineWidth = 2;
         mmCtx.stroke();
       }
     }

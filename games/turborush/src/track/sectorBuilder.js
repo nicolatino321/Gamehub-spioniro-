@@ -39,14 +39,38 @@ const SECTOR_CHARS = ['straight', 'fast', 'flow', 'tech', 'hairpin', 'mixed'];
 
 /* ─── Sektor-Charakter-Auswahl mit Rhythmus-Constraints ─────────────── */
 
+// Mapping Bucket → Charaktere. Wird ergänzend zur weights-Logik genutzt:
+// Wenn settings.curveConfig vorhanden ist, kombinieren wir Bucket-Gewicht
+// MIT den weichen weights, damit difficulty.curveConfig wirklich greift.
+const BUCKET_CHARS = {
+  easy:   ['fast', 'flow', 'mixed'],
+  medium: ['flow', 'tech', 'mixed'],
+  hard:   ['tech', 'hairpin'],
+};
+
 function pickSectorCharacter(rng, settings, lastChar, beforeLastChar) {
   const w = settings.weights || {};
+  const cc = settings.curveConfig || null;
+  // Bucket-Multiplikatoren aus curveConfig ableiten. Jeder Charakter kann
+  // in mehreren Buckets vorkommen – wir summieren die anteiligen Beiträge.
+  const bucketMul = { fast: 1, flow: 1, tech: 1, hairpin: 1, mixed: 1 };
+  if (cc) {
+    const total = (cc.easy?.weight || 0) + (cc.medium?.weight || 0) + (cc.hard?.weight || 0) || 1;
+    const e = (cc.easy?.weight   || 0) / total;
+    const m = (cc.medium?.weight || 0) / total;
+    const h = (cc.hard?.weight   || 0) / total;
+    bucketMul.fast    = 0.4 + e * 2.2;
+    bucketMul.flow    = 0.4 + e * 1.4 + m * 1.6;
+    bucketMul.mixed   = 0.4 + e * 1.0 + m * 1.0;
+    bucketMul.tech    = 0.3 + m * 1.6 + h * 1.6;
+    bucketMul.hairpin = 0.2 + h * 2.6;
+  }
   const weights = {
-    fast:    (w.straight  || 0.5) * 0.7 + (w.longCurve || 0.4) * 0.9,
-    flow:    (w.longCurve || 0.4) * 1.4 + (w.curve     || 1.0) * 0.7,
-    tech:    (w.sCurve    || 0.5) * 1.2 + (w.chicane   || 0.3) * 1.4,
-    hairpin: (w.hairpin   || 0.2) * 2.0,
-    mixed:   0.4 + (w.curve || 1.0) * 0.4,
+    fast:    ((w.straight  || 0.5) * 0.7 + (w.longCurve || 0.4) * 0.9) * bucketMul.fast,
+    flow:    ((w.longCurve || 0.4) * 1.4 + (w.curve     || 1.0) * 0.7) * bucketMul.flow,
+    tech:    ((w.sCurve    || 0.5) * 1.2 + (w.chicane   || 0.3) * 1.4) * bucketMul.tech,
+    hairpin: ((w.hairpin   || 0.2) * 2.0)                              * bucketMul.hairpin,
+    mixed:   (0.4 + (w.curve || 1.0) * 0.4)                            * bucketMul.mixed,
   };
 
   // Kein gleicher Charakter direkt hintereinander
@@ -453,27 +477,39 @@ function buildStraightPath(rng, from, to, dist) {
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function buildFastPath(rng, from, to, dist) {
-  // Sanfte Schwingung. Auf längeren Sektoren stärkerer Sweep (S-artig)
-  // damit keine Mega-Gerade entsteht.
+// Liest den Min/Max-Lateral-Bereich aus settings.curveConfig[bucket]. Fällt
+// auf sinnvolle Defaults zurück, wenn keine Config gesetzt ist.
+function bucketLateral(settings, bucket, defaultMin, defaultMax) {
+  const c = settings && settings.curveConfig && settings.curveConfig[bucket];
+  if (!c || typeof c.minLateral !== 'number' || typeof c.maxLateral !== 'number') {
+    return { min: defaultMin, max: defaultMax };
+  }
+  return { min: c.minLateral, max: c.maxLateral };
+}
+
+function buildFastPath(rng, from, to, dist, settings) {
+  // Sanfte Schwingung. Auf längeren Sektoren stärkerer Sweep (S-artig).
+  // Lateral aus curveConfig.easy.
   const longSector = dist > 180;
   const veryLong   = dist > 320;
   const side = rng() < 0.5 ? 1 : -1;
+  const e = bucketLateral(settings, 'easy', 0.05, 0.14);
   let lFrom, lTo;
-  if (veryLong)      { lFrom =  side * dist * randRange(rng, 0.16, 0.22); lTo = -side * dist * randRange(rng, 0.04, 0.10); }
-  else if (longSector){ lFrom =  side * dist * randRange(rng, 0.10, 0.16); lTo =  side * dist * randRange(rng, 0.08, 0.14); }
-  else                { lFrom =  side * dist * randRange(rng, 0.03, 0.08); lTo =  side * dist * randRange(rng, 0.02, 0.06); }
+  if (veryLong)      { lFrom =  side * dist * randRange(rng, e.min * 1.4, e.max * 1.6); lTo = -side * dist * randRange(rng, e.min * 0.3, e.max * 0.7); }
+  else if (longSector){ lFrom =  side * dist * randRange(rng, e.min, e.max);            lTo =  side * dist * randRange(rng, e.min * 0.6, e.max); }
+  else                { lFrom =  side * dist * randRange(rng, e.min * 0.4, e.max * 0.6); lTo =  side * dist * randRange(rng, e.min * 0.3, e.max * 0.4); }
   const bz = buildBezierFromTangents(from, to, {
     handleScale: 0.40, lateralFrom: lFrom, lateralTo: lTo,
   });
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function buildFlowPath(rng, from, to, dist, diffMul = 1) {
-  // Ein weiter Bogen. Beide Laterals auf der gleichen Seite.
+function buildFlowPath(rng, from, to, dist, diffMul = 1, settings) {
+  // Ein weiter Bogen – Lateral aus medium-Bucket (beide Seiten gleich).
   const side = rng() < 0.5 ? 1 : -1;
-  const a1 = randRange(rng, 0.12, 0.20) * diffMul;
-  const a2 = randRange(rng, 0.16, 0.26) * diffMul;
+  const m = bucketLateral(settings, 'medium', 0.14, 0.26);
+  const a1 = randRange(rng, m.min, m.max * 0.85) * diffMul;
+  const a2 = randRange(rng, m.min * 1.1, m.max) * diffMul;
   const bz = buildBezierFromTangents(from, to, {
     handleScale: 0.46,
     lateralFrom: side * a1 * dist,
@@ -482,11 +518,12 @@ function buildFlowPath(rng, from, to, dist, diffMul = 1) {
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function buildTechPath(rng, from, to, dist, diffMul = 1) {
-  // Eine S-Kurve: Lateral wechselt Vorzeichen → echte Wechselkurve.
+function buildTechPath(rng, from, to, dist, diffMul = 1, settings) {
+  // S-Kurve: medium-Bucket, Vorzeichen wechselt.
   const side = rng() < 0.5 ? 1 : -1;
-  const a = randRange(rng, 0.14, 0.22) * diffMul;
-  const b = randRange(rng, 0.14, 0.22) * diffMul;
+  const m = bucketLateral(settings, 'medium', 0.14, 0.22);
+  const a = randRange(rng, m.min, m.max) * diffMul;
+  const b = randRange(rng, m.min, m.max) * diffMul;
   const bz = buildBezierFromTangents(from, to, {
     handleScale: 0.46,
     lateralFrom:  side * a * dist,
@@ -495,12 +532,12 @@ function buildTechPath(rng, from, to, dist, diffMul = 1) {
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function buildHairpinPath(rng, from, to, dist, diffMul = 1) {
-  // Hairpin = ausladende U-Kurve. Handles weit nach außen entlang der
-  // Anker-Tangente, ZUSÄTZLICH starke Lateral-Wölbung auf einer Seite.
-  // Damit dreht die Bezier-Kurve "weit aus" wie eine echte Haarnadel.
+function buildHairpinPath(rng, from, to, dist, diffMul = 1, settings) {
+  // Hairpin = U-Kurve, hard-Bucket. Lateral kann groß werden – wird durch
+  // Korridor-Check in track/index.js bei Bedarf weichgespült.
   const side = rng() < 0.5 ? 1 : -1;
-  const lo = 0.30 * diffMul, hi = 0.46 * diffMul;
+  const h = bucketLateral(settings, 'hard', 0.30, 0.46);
+  const lo = h.min * diffMul, hi = h.max * diffMul;
   const a = randRange(rng, lo, hi) * dist;
   const b = randRange(rng, lo, hi) * dist;
   const bz = buildBezierFromTangents(from, to, {
@@ -511,11 +548,12 @@ function buildHairpinPath(rng, from, to, dist, diffMul = 1) {
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function buildMixedPath(rng, from, to, dist) {
-  // Sanfte S-Kurve mit geringerer Amplitude
+function buildMixedPath(rng, from, to, dist, settings) {
+  // Sanfte S-Kurve, easy-Bucket.
   const side = rng() < 0.5 ? 1 : -1;
-  const a = randRange(rng, 0.06, 0.12);
-  const b = randRange(rng, 0.08, 0.14);
+  const e = bucketLateral(settings, 'easy', 0.06, 0.12);
+  const a = randRange(rng, e.min, e.max);
+  const b = randRange(rng, e.min * 1.1, e.max * 1.2);
   const bz = buildBezierFromTangents(from, to, {
     handleScale: 0.42,
     lateralFrom:  side * a * dist,
@@ -524,19 +562,19 @@ function buildMixedPath(rng, from, to, dist) {
   return sampleBezier(bz.p0, bz.p1, bz.p2, bz.p3, DENSE_SAMPLES);
 }
 
-function fillSectorBetween(rng, from, to, char, sectorMeta, diffMul = 1) {
+function fillSectorBetween(rng, from, to, char, sectorMeta, diffMul = 1, settings = null) {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
   const dist = Math.hypot(dx, dz);
 
   let pathPoints;
   switch (char) {
-    case 'straight': pathPoints = buildStraightPath(rng, from, to, dist);           break;
-    case 'fast':     pathPoints = buildFastPath(rng, from, to, dist);               break;
-    case 'flow':     pathPoints = buildFlowPath(rng, from, to, dist, diffMul);      break;
-    case 'tech':     pathPoints = buildTechPath(rng, from, to, dist, diffMul);      break;
-    case 'hairpin':  pathPoints = buildHairpinPath(rng, from, to, dist, diffMul);   break;
-    default:         pathPoints = buildMixedPath(rng, from, to, dist);              break;
+    case 'straight': pathPoints = buildStraightPath(rng, from, to, dist);                     break;
+    case 'fast':     pathPoints = buildFastPath(rng, from, to, dist, settings);               break;
+    case 'flow':     pathPoints = buildFlowPath(rng, from, to, dist, diffMul, settings);      break;
+    case 'tech':     pathPoints = buildTechPath(rng, from, to, dist, diffMul, settings);      break;
+    case 'hairpin':  pathPoints = buildHairpinPath(rng, from, to, dist, diffMul, settings);   break;
+    default:         pathPoints = buildMixedPath(rng, from, to, dist, settings);              break;
   }
 
   sectorMeta.push({ char, length: dist, waypoints: pathPoints.length });
@@ -915,14 +953,14 @@ function hasSelfIntersection(pts) {
  * buildPolylineFromAnchors – baut die geschlossene Polyline aus den
  * fertig konfigurierten Ankern (mit Tangenten und Charakteren).
  */
-function buildPolylineFromAnchors(rng, anchors, curveMul) {
+function buildPolylineFromAnchors(rng, anchors, curveMul, settings = null) {
   const points = [{ x: anchors[0].x, z: anchors[0].z }];
   const sectorMeta = [];
   const N = anchors.length;
   for (let i = 0; i < N; i++) {
     const from = anchors[i];
     const to   = anchors[(i + 1) % N];
-    const segPts = fillSectorBetween(rng, from, to, from.char, sectorMeta, curveMul);
+    const segPts = fillSectorBetween(rng, from, to, from.char, sectorMeta, curveMul, settings);
     for (const p of segPts) points.push(p);
   }
   if (points.length > 1) {
@@ -1028,7 +1066,7 @@ export function generateSectorTrack(rng, settings) {
     const tryAnchors = tryGenerateAnchorSet(
       rng, settings, sectorCount, baseR, minAnchorSpacing * spacingBoost, diffId,
     );
-    const { points, sectorMeta } = buildPolylineFromAnchors(rng, tryAnchors, curveMul);
+    const { points, sectorMeta } = buildPolylineFromAnchors(rng, tryAnchors, curveMul, settings);
 
     // 4 starke Glättungs-Pässe direkt nach dem Bauen → Übergänge werden
     // weich, Mikro-Knicke verschwinden.
@@ -1071,7 +1109,7 @@ export function generateSectorTrack(rng, settings) {
       if (bestAnchors[i].char !== 'straight') bestAnchors[i].char = 'flow';
     }
     computeAnchorTangents(bestAnchors);
-    const rebuilt = buildPolylineFromAnchors(rng, bestAnchors, 0.7);
+    const rebuilt = buildPolylineFromAnchors(rng, bestAnchors, 0.7, settings);
     bestPoints = smoothControlPoints(rebuilt.points, 5, 0.24);
     bestMeta = rebuilt.sectorMeta;
   }

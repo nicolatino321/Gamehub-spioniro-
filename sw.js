@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker – v75
-const CACHE = 'spy-platform-v75';
+// Spioniro Platform Service Worker – v76
+const CACHE = 'spy-platform-v76';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -15,6 +15,10 @@ const PRECACHE = [
   '/games/turborush/race.js',
   '/games/turborush/multiplayer.js',
   '/games/turborush/game.js',
+  '/games/suika/',
+  '/games/suika/index.html',
+  '/games/suika/game.js',
+  '/games/suika/leaderboard.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/favicon-32.png',

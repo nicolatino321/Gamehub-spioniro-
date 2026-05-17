@@ -40,10 +40,40 @@
   fill.position.set(-80, 20, -70);
   scene.add(fill);
 
-  scene.add(new THREE.Mesh(
-    new THREE.SphereGeometry(700, 18, 10),
-    new THREE.MeshBasicMaterial({ color: 0x101426, side: THREE.BackSide })
-  ));
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0x101426, side: THREE.BackSide });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(700, 18, 10), skyMat));
+
+  // Light/Dark-Theme für 3D-Szene: ClearColor, Fog, Himmelskuppel UND
+  // die Track-Materials (Asphalt, Curbs, Wiese …) reagieren auf das
+  // data-theme-Attribut. Damit ist die ganze 3D-Welt mit der UI im
+  // Einklang. Light-Werte sind bewusst gedämpft (Pastell-Sky statt grell)
+  // damit Strecke und Hintergrund visuell zusammenpassen.
+  const SKY_PRESETS = {
+    dark:         { sky: 0x101426, fog: 0x14182a },
+    light:        { sky: 0xc8d6e6, fog: 0xd9e0e8 },
+    'pastel':     { sky: 0xe5cfee, fog: 0xeadcef },
+    'pastel-dark':{ sky: 0x1f152e, fog: 0x1a1126 },
+    'mint':       { sky: 0xc2e0cb, fog: 0xd2e6d8 },
+    'mint-dark':  { sky: 0x12241a, fog: 0x0f2018 },
+    'peach':      { sky: 0xf5d2bf, fog: 0xeed8c8 },
+    'peach-dark': { sky: 0x21160f, fog: 0x1e1410 },
+    'sky':        { sky: 0xbcd0e6, fog: 0xc8d6e6 },
+    'sky-dark':   { sky: 0x101e2c, fog: 0x0d1722 },
+  };
+  function applySceneTheme() {
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const p = SKY_PRESETS[theme] || SKY_PRESETS.dark;
+    renderer.setClearColor(p.fog);
+    if (scene.fog) scene.fog.color.setHex(p.fog);
+    skyMat.color.setHex(p.sky);
+    // Track-Materials (Asphalt/Curbs/Wiese …) ebenfalls neu setzen.
+    // window.TrackGen wird in track.js (Modul) gesetzt – beim ersten
+    // Aufruf ggf. noch nicht vorhanden, dann silently skippen.
+    try { window.TrackGen?.applyThemeToMaterials?.(theme); } catch (_) {}
+  }
+  applySceneTheme();
+  const themeObserver = new MutationObserver(applySceneTheme);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // ── State ──
   let playerCar   = null;

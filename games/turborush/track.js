@@ -17,6 +17,7 @@
 
 import { legacyGenerate } from './src/track/legacyAdapter.js';
 import { generateTrack, buildTopology } from './src/track/index.js';
+import { applyThemeToMaterials } from './src/track/geometry/materials.js';
 
 window.TrackGen = {
   // Legacy-API (von game.js verwendet)
@@ -25,5 +26,7 @@ window.TrackGen = {
   // Neue API – optional von späteren Refactors nutzbar
   generateTrack,
   buildTopology,
-  version: 15,
+  // Theme-Hook für game.js (Light/Dark Switch in laufender Szene)
+  applyThemeToMaterials,
+  version: 16,
 };

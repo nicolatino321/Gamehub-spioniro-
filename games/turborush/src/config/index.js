@@ -57,6 +57,13 @@ export function resolveTrackSettings({ difficulty, length, type } = {}) {
     generator:       tt.generator,
     targetSegments,
     weights:         applyBias(diff.weights, tt.bias),
+    // Kurven-Konfiguration (Buckets easy/medium/hard) – wird vom
+    // sectorBuilder genutzt, um Charakter-Wahl + Lateral-Stärke der
+    // Bezier-Pfade pro Schwierigkeit zu steuern.
+    curveConfig:     diff.curveConfig || null,
+    // Hindernis-Konfiguration pro Schwierigkeit (min/max Range, finaler
+    // Count wird im track/index.js berechnet).
+    obstacleConfig:  diff.obstacleConfig || null,
 
     // Längen (Meter)
     startStraightLength:  diff.startStraightLength  * lenMul * scale,
