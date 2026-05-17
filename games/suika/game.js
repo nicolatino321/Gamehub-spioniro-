@@ -27,34 +27,48 @@ window.SuikaGame = (function(){
   // ── Konfiguration (zentral, leicht zu tunen) ────────────────────────────
   // Physik orientiert sich am brainplay.com-Suika-Feel:
   //   - spürbarere Gravitation, Früchte "wollen" runter
-  //   - wenig Bounce, aber gute Rollreibung
+  //   - wenig Bounce, gute Rollreibung
   //   - Pair-Friction sorgt für realistisches Stapeln statt Rutschen
+  //   - Position-Slop verhindert Jittering bei Dauer-Kontakt
   const CFG = {
     fieldW: 420,
     fieldH: 620,
     floorY:  620,
     spawnY:  60,
-    dangerLineY: 92,
-    dangerDwellMs: 1200,
+    // Game-Over-Linie deutlich tiefer (vorher 92 → war kaum unter Spawn).
+    // Bei spawnY=60 und Frucht-Radius bis 40 würde Spawn-Frucht sofort
+    // unter 92 liegen → triggert beim Drop. Jetzt 130 = klar UNTER der
+    // Spawn-Zone und über dem Stapel-Bereich.
+    dangerLineY: 130,
+    // Karenz zwischen "Frucht über Linie ENTDECKT" und "Game-Over auslösen".
+    dangerDwellMs: 1500,
+    // Direkt nach einem Drop: diese Frucht zählt für 1500 ms NICHT für
+    // Game-Over – Spieler darf hoch werfen ohne sofort zu verlieren.
+    dropGracePerBodyMs: 1500,
 
     physics: {
-      gravity: 0.70,            // brainplay-like: spürbar nach unten ziehend
+      gravity: 0.62,
       airDamp: 0.998,
-      restitution: 0.03,        // praktisch kein Bounce → Frucht plumst, prallt nicht
+      restitution: 0.02,        // praktisch kein Bounce → Frucht plumst
       wallFriction: 0.74,
       pairFriction: 0.55,
-      rollingFriction: 0.075,
-      angularDamp: 0.982,
-      iterations: 7,
+      rollingFriction: 0.10,
+      angularDamp: 0.96,        // stärker als zuvor (0.982)
+      // Spin wird unter dieser Schwelle hart auf 0 gesetzt – verhindert
+      // das endlose Mikro-Rotieren bei dauer-Kontakt.
+      angularStopThreshold: 0.04,
+      iterations: 8,
       substeps: 3,
+      // Position-Slop: kleine Überlappung tolerieren ohne weiter zu
+      // korrigieren → kein Jittering bei aufeinanderliegenden Stapeln.
+      positionSlop: 0.6,
       sleepVel: 0.015,
       mergeDelayMs: 90,
     },
 
     drop: {
-      cooldownMs: 360,
-      // Spawn-Verteilung (0..4 = grape, cherry, strawberry, mandarine, apple).
-      // Brainplay spawnt v.a. die ersten 4 Stufen, Apfel nur selten.
+      // Strikter Cooldown wie gefordert: max. 1 Drop pro Sekunde.
+      cooldownMs: 1000,
       spawnWeights: [0.20, 0.25, 0.28, 0.20, 0.07],
     },
 
@@ -73,44 +87,72 @@ window.SuikaGame = (function(){
     ],
   };
 
-  // Frucht-Definitionen – jetzt 10 Stufen (brainplay-Standard). Werte aus
-  // der README des SVG-Sets: Wachstumsfaktor ~1.25× pro Stufe.
-  // visualRadius   = optische Größe (was gerendert wird)
-  // hitRadius      = Kollisions-Radius (kleiner → nur der Frucht-KÖRPER zählt,
-  //                   Stiel/Krone werden absichtlich NICHT mitkollidiert)
+  // ── FRUCHT-DEFINITIONEN ─────────────────────────────────────────────────
+  // visualRadius   = optische Frucht-Halbgröße (Render-Skala)
+  // hitRadius      = Kollisions-Radius. NUR der Frucht-KÖRPER, ohne Stiel,
+  //                  Blätter, Krone. Pro Frucht individuell kalibriert.
   //
-  // Hit-Radien aus der README übernommen: [18,24,31,39,48,59,71,85,100,116].
-  // Visuelle Diameter aus der README: [36,48,62,78,96,118,142,170,200,232].
-  // → Wir nutzen visualRadius = visualDiameter/2. Achtung: für die
-  // Wassermelone ist die ViewBox 240, die anderen 220. Wir kompensieren
-  // intern beim Render (ViewBox-zu-Logik-Skalierung).
+  // Faustregel: hitRadius ≈ 0.88 × visualRadius. Ananas (große Krone) und
+  // Erdbeere (Blattkrone) bekommen kleinere Werte, Coconut/Watermelon
+  // (kaum Deko) etwas größere. So fühlt sich jede Frucht "richtig" an.
+  //
+  // ── Wie justierst du eine einzelne Frucht? ──
+  // Wenn z.B. die Pflaume zu früh kollidiert: hitRadius senken.
+  // Wenn der Apfel optisch durch andere durchgeht: hitRadius erhöhen.
+  // Visual ändert sich NICHT, nur die Physik-Kreisgröße.
   const FRUITS = [
-    { key:'grape',      vbox:220, visualRadius: 18, hitRadius: 14, popColor:'#9B66E0', scoreMerge:   2 },
-    { key:'cherry',     vbox:220, visualRadius: 24, hitRadius: 19, popColor:'#F0455B', scoreMerge:   4 },
-    { key:'strawberry', vbox:220, visualRadius: 31, hitRadius: 25, popColor:'#F25668', scoreMerge:   8 },
-    { key:'mandarine',  vbox:220, visualRadius: 39, hitRadius: 31, popColor:'#FFA336', scoreMerge:  16 },
-    { key:'apple',      vbox:220, visualRadius: 48, hitRadius: 39, popColor:'#FF584A', scoreMerge:  32 },
-    { key:'plum',       vbox:220, visualRadius: 59, hitRadius: 48, popColor:'#5B48A0', scoreMerge:  64 },
-    { key:'peach',      vbox:220, visualRadius: 71, hitRadius: 58, popColor:'#FF8A85', scoreMerge: 128 },
-    { key:'pineapple',  vbox:220, visualRadius: 85, hitRadius: 70, popColor:'#F2A832', scoreMerge: 256 },
-    { key:'coconut',    vbox:220, visualRadius:100, hitRadius: 85, popColor:'#7E4E28', scoreMerge: 512 },
-    { key:'watermelon', vbox:240, visualRadius:116, hitRadius:100, popColor:'#4FA85F', scoreMerge:1024 },
+    { key:'grape',      vbox:220, visualRadius: 18, hitRadius: 16, popColor:'#9B66E0', scoreMerge:   2 },
+    { key:'cherry',     vbox:220, visualRadius: 24, hitRadius: 21, popColor:'#F0455B', scoreMerge:   4 },
+    { key:'strawberry', vbox:220, visualRadius: 31, hitRadius: 26, popColor:'#F25668', scoreMerge:   8 },  // Blattkrone → -0.84
+    { key:'mandarine',  vbox:220, visualRadius: 39, hitRadius: 35, popColor:'#FFA336', scoreMerge:  16 },
+    { key:'apple',      vbox:220, visualRadius: 48, hitRadius: 43, popColor:'#FF584A', scoreMerge:  32 },  // Stiel
+    { key:'plum',       vbox:220, visualRadius: 59, hitRadius: 54, popColor:'#5B48A0', scoreMerge:  64 },
+    { key:'peach',      vbox:220, visualRadius: 71, hitRadius: 64, popColor:'#FF8A85', scoreMerge: 128 },  // Stiel
+    { key:'pineapple',  vbox:220, visualRadius: 85, hitRadius: 70, popColor:'#F2A832', scoreMerge: 256 },  // große Krone → 0.82
+    { key:'coconut',    vbox:220, visualRadius:100, hitRadius: 94, popColor:'#7E4E28', scoreMerge: 512 },  // keine Deko
+    { key:'watermelon', vbox:240, visualRadius:116, hitRadius:108, popColor:'#4FA85F', scoreMerge:1024 },  // kleiner Stiel
   ];
   const MAX_FRUIT = FRUITS.length - 1;
 
-  // ── SVG-Loader ──────────────────────────────────────────────────────────
-  // Lädt alle 10 SVGs vor Spielstart in HTMLImageElements. Das Render nutzt
-  // ctx.drawImage() → schnell, GPU-beschleunigt, scharf in jeder Größe.
-  // SVGs werden vom Browser einmal gerastert und dann gecached.
+  // ── SVG-Loader (mit Shadow-Stripping) ───────────────────────────────────
+  // Lädt alle 10 SVGs, entfernt die internen Drop-Shadow-Filter und den
+  // Bodenschatten-Ellipse, dann wird das modifizierte SVG als Blob-URL
+  // ins Image geladen. Damit haben die Früchte KEINE Schatten mehr – weder
+  // SVG-intern noch render-seitig (siehe drawFruit unten).
+  //
+  // Performance: pro Frucht ein einmaliger Fetch + Regex-Pass + Blob-URL.
+  // Browser cached die finale Bitmap nach dem ersten Raster-Pass.
   const FRUIT_IMG = new Array(FRUITS.length).fill(null);
-  let imgsLoaded = 0;
+  function stripSvgShadows(svgText) {
+    let s = svgText;
+    // Bodenschatten-Ellipse direkt unter dem <defs> raus (immer die erste
+    // <ellipse> mit fill="#1a0e1f" / "#0e1a12"; sicherheitshalber regex
+    // auf die Schatten-Charakteristik).
+    s = s.replace(/<ellipse[^>]*cy="2(0[0-9]|1[0-9])"[^>]*opacity="0\.(2[0-9]|3[0-9])"[^/>]*\/?>/g, '');
+    // filter="url(#...-drop)" auf Body-Gruppen entfernen
+    s = s.replace(/\s+filter="url\(#[a-z]+-drop\)"/g, '');
+    return s;
+  }
   function loadSvgImages(onAllReady) {
     let done = 0;
+    const finish = () => { if (++done === FRUITS.length) onAllReady?.(); };
     CFG.assets.forEach((src, i) => {
-      const im = new Image();
-      im.onload  = () => { FRUIT_IMG[i] = im; imgsLoaded++; if (++done === FRUITS.length) onAllReady?.(); };
-      im.onerror = ()  => { console.warn('[Suika] SVG load failed:', src); if (++done === FRUITS.length) onAllReady?.(); };
-      im.src = src;
+      fetch(src).then(r => r.text()).then(txt => {
+        const cleaned = stripSvgShadows(txt);
+        const blob = new Blob([cleaned], { type: 'image/svg+xml' });
+        const url  = URL.createObjectURL(blob);
+        const im = new Image();
+        im.onload = () => { FRUIT_IMG[i] = im; URL.revokeObjectURL(url); finish(); };
+        im.onerror = () => { console.warn('[Suika] SVG raster failed:', src); URL.revokeObjectURL(url); finish(); };
+        im.src = url;
+      }).catch(err => {
+        console.warn('[Suika] SVG fetch failed:', src, err);
+        // Fallback: direkt das Original laden (mit Schatten)
+        const im = new Image();
+        im.onload = () => { FRUIT_IMG[i] = im; finish(); };
+        im.onerror = () => finish();
+        im.src = src;
+      });
     });
   }
 
@@ -295,7 +337,15 @@ window.SuikaGame = (function(){
       b.vy += P.gravity * dt;
       b.vx *= P.airDamp;
       b.vy *= P.airDamp;
-      b.angularVel *= P.angularDamp;
+      // Angular Damping pro Substep (zeitabhängig). Mit dt = 1/(60*3) ist
+      // pow(angularDamp, dt) ≈ 1 - (1-angularDamp)*dt → richtige Stärke.
+      b.angularVel *= Math.pow(P.angularDamp, dt);
+      // Spin unter Schwelle hart auf 0 → kein endloses Mikro-Drehen
+      if (Math.abs(b.angularVel) < P.angularStopThreshold) b.angularVel = 0;
+      // Spin generell deckeln (verhindert spinnende "Tornados" bei
+      // ungünstigen Mehrfach-Stößen)
+      if (b.angularVel >  6) b.angularVel =  6;
+      if (b.angularVel < -6) b.angularVel = -6;
       b.x  += b.vx * dt;
       b.y  += b.vy * dt;
       b.angle += b.angularVel * dt;
@@ -329,7 +379,7 @@ window.SuikaGame = (function(){
           const rSum = a.r + c.r;
           if (distSq >= rSum * rSum) continue;
           const dist = Math.sqrt(distSq) || 0.0001;
-          const overlap = rSum - dist;
+          const rawOverlap = rSum - dist;
           const nx = dx / dist, ny = dy / dist;
           // Tangente (senkrecht zur Normale)
           const tx = -ny, ty = nx;
@@ -337,7 +387,11 @@ window.SuikaGame = (function(){
           a.inContact = true;
           c.inContact = true;
 
-          // Positions-Korrektur, massengewichtet
+          // Position-Slop: kleine Restüberlappung tolerieren ohne weiter
+          // zu korrigieren. Verhindert Jittering bei dauer-Kontakt (Stapel
+          // wackelt nicht endlos vor sich hin). 80 % der Überlappung
+          // korrigieren ist Stabilitäts-Erfahrungswert.
+          const overlap = Math.max(0, rawOverlap - P.positionSlop) * 0.8;
           const totalInv = a.invMass + c.invMass;
           a.x -= nx * (a.invMass / totalInv) * overlap;
           a.y -= ny * (a.invMass / totalInv) * overlap;
@@ -467,14 +521,23 @@ window.SuikaGame = (function(){
     // Reset Merge-Flags
     for (const b of bodies) if (b.mergedFlag) b.mergedFlag = 0;
 
-    // Game-Over-Check
+    // ── Game-Over-Check ─────────────────────────────────────────────────
+    // Bedingungen:
+    //   1) Frucht ist mind. dropGracePerBodyMs alt (frisch gedroppte zählen
+    //      NICHT – kein "sofortiges Verlieren beim Hochwerfen").
+    //   2) Frucht-Oberkante (y - hitRadius) liegt ÜBER der Danger-Linie.
+    //   3) Frucht ist RUHEND (|vy| < 0.5, hat schon mehrere Sleep-Ticks).
+    // Wenn alle Bedingungen 1500 ms am Stück erfüllt sind → Game-Over.
     const now = performance.now();
     let anyOverLine = false;
     for (const b of bodies) {
-      if (now - b.createdAt < 700) continue;
-      if (b.y - b.r < CFG.dangerLineY) {
-        if (b.sleepC > 6 || Math.abs(b.vy) < 0.4) { anyOverLine = true; break; }
-      }
+      if (now - b.createdAt < CFG.dropGracePerBodyMs) continue;
+      const top = b.y - b.r;
+      if (top >= CFG.dangerLineY) continue;
+      // Wirklich ruhend: vertikal + horizontal langsam, mind. 8 Sleep-Ticks
+      const restingY = Math.abs(b.vy) < 0.5;
+      const restingX = Math.abs(b.vx) < 0.8;
+      if (restingY && restingX && b.sleepC > 8) { anyOverLine = true; break; }
     }
     if (anyOverLine) {
       if (!dangerSince) dangerSince = now;
@@ -610,19 +673,17 @@ window.SuikaGame = (function(){
       ctx.restore();
       return;
     }
-    // SVG-ViewBox-Größe (220 oder 240 px) → wir wollen, dass der visuelle
-    // Frucht-Körper-Radius ≈ scaleR(visualRadius) ist. Das SVG hat den
-    // Frucht-Körper bei ~60-66 % der ViewBox-Breite. Wir skalieren so,
-    // dass die ViewBox-Breite = 2 × visualRadius × (vbox/200) entspricht.
-    // → Größe in Canvas-px = visualRadius * 2 * (vbox/200) * scale
-    const drawSize = scaleR(f.visualRadius) * 2 * (f.vbox / 200);
+    // drawSize = visualRadius × 2 (Diameter). Die SVG-ViewBox enthält
+    // den Frucht-Körper plus etwas Padding für Stiel/Blätter – damit
+    // unsere visuelle Größe konsistent zur README ist (36..232 px),
+    // verzichten wir auf den vbox-Faktor.
+    const drawSize = scaleR(f.visualRadius) * 2;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, -drawSize/2, -drawSize/2, drawSize, drawSize);
     ctx.globalAlpha = 1;
-
     ctx.restore();
   }
 
@@ -660,7 +721,7 @@ window.SuikaGame = (function(){
       const f  = FRUITS[i];
       const im = FRUIT_IMG[i];
       if (im) {
-        const ds = sz * 2.2 * (f.vbox / 200);
+        const ds = sz * 2.2;
         ctxW.drawImage(im, px - ds/2, py - ds/2, ds, ds);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.18)';
@@ -670,13 +731,12 @@ window.SuikaGame = (function(){
       }
     }
 
-    // Mitte: nächste Frucht groß (etwa 2× der Kreis-Früchte)
+    // Mitte: nächste Frucht groß
     if (nextIdx != null) {
-      const f  = FRUITS[nextIdx];
       const im = FRUIT_IMG[nextIdx];
       const bigSz = Math.min(W, H) * 0.20;
       if (im) {
-        const ds = bigSz * 2 * (f.vbox / 200);
+        const ds = bigSz * 2;
         ctxW.drawImage(im, cx - ds/2, cy - ds/2, ds, ds);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.32)';
@@ -710,34 +770,36 @@ window.SuikaGame = (function(){
     return Math.max(0, Math.min(CFG.fieldW, ratio * CFG.fieldW));
   }
   let pointerDown = false;
-  let pointerMovedDist = 0;
-  let lastPointerX = 0;
 
+  // ── Touch/Mouse: Hold-to-Drag, Release-to-Drop ────────────────────────
+  // Desktop:  Maus über Stage = Pending folgt, Click droppt.
+  // Mobile:   Finger drücken & halten = Pending folgt dem Finger,
+  //           Loslassen droppt. Wischen ohne Loslassen droppt NICHT.
+  // pointercancel (z.B. Browser interrupts) droppt NICHT, damit man
+  // nicht unfair seine Frucht "verliert".
   canvas.addEventListener('pointerdown', (e) => {
+    if (!running) return;
     e.preventDefault();
     pointerDown = true;
-    pointerMovedDist = 0;
-    lastPointerX = e.clientX;
     dropX = pointerToFieldX(e);
     try { canvas.setPointerCapture(e.pointerId); } catch(_){}
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (!pointerDown) {
-      dropX = pointerToFieldX(e);
-      return;
-    }
-    pointerMovedDist += Math.abs(e.clientX - lastPointerX);
-    lastPointerX = e.clientX;
+    // Auch ohne Druck (Desktop-Hover) Pending bewegen
     dropX = pointerToFieldX(e);
   });
-  function pointerEnd(e) {
+  canvas.addEventListener('pointerup', (e) => {
     if (!pointerDown) return;
     pointerDown = false;
-    const isTouchLike = (e.pointerType === 'touch') || ('ontouchstart' in window);
-    if (!isTouchLike || pointerMovedDist < 18) dropPending();
-  }
-  canvas.addEventListener('pointerup', pointerEnd);
-  canvas.addEventListener('pointercancel', pointerEnd);
+    // Beim Loslassen IMMER droppen – auf Desktop und Mobile gleich.
+    // Cooldown verhindert Spam (siehe CFG.drop.cooldownMs = 1000).
+    dropPending();
+  });
+  canvas.addEventListener('pointercancel', () => {
+    // Z.B. wenn iOS-Safari den Pointer wegnimmt (Notification, App-Switch).
+    // Pending behalten, NICHT droppen.
+    pointerDown = false;
+  });
 
   window.addEventListener('keydown', (e) => {
     if (!running) return;
