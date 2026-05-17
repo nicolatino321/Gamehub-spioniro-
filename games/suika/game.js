@@ -87,37 +87,55 @@ window.SuikaGame = (function(){
     ],
   };
 
-  // ── FRUCHT-DEFINITIONEN ─────────────────────────────────────────────────
-  // visualRadius   = sichtbarer Frucht-Körper-Halbradius in Spielfeld-px.
-  //                  Das ist die *gerenderte* Körpergröße – Stiel/Blatt liegen
-  //                  zusätzlich oben drauf (sind im SVG außerhalb).
-  // hitRadius      = Kollisions-Radius. Etwas kleiner als visualRadius,
-  //                  damit Früchte sich sichtbar berühren ohne hart zu
-  //                  überlappen (~0.92 × visualRadius).
-  // bodyFraction   = SVG-Körper-Durchmesser / SVG-ViewBox-Breite.
-  //                  Wird genutzt um drawSize so zu wählen, dass der
-  //                  *sichtbare Körper* genau visualRadius×2 groß wird.
-  //                  Aus den Original-SVGs gemessen.
+  // ── FRUCHT-DEFINITIONEN (zentrale Collider-Konfiguration) ──────────────
+  //
+  // visualRadius   = Spielfeld-Halbradius des Frucht-Körpers (= hitRadius).
+  //                  Stiel/Blatt liegen optisch OBEN darüber, zählen NICHT
+  //                  zur Hitbox.
+  //
+  // SVG-Geometrie (in ViewBox-Pixel, direkt aus den 10 SVG-Dateien gemessen):
+  //   vbox      = ViewBox-Größe (220 oder 240)
+  //   bodyR     = Body-Halbradius im SVG (horizontal, in vbox-px)
+  //   bodyCy    = vertikale Body-Center-Position im SVG (in vbox-px)
+  //   bodyCx    = horizontale Body-Center-Position (immer mittig = vbox/2)
+  //
+  // Daraus zur Laufzeit:
+  //   scale     = visualRadius / bodyR    (wie groß muss das SVG gezeichnet werden)
+  //   drawSize  = vbox * scale            (Image-Größe in Spielfeld-px)
+  //   offsetY   = (vbox/2 - bodyCy) * scale  (Versatz NACH OBEN, damit der
+  //               Body-Mittelpunkt am Physik-Punkt sitzt; Stiel/Blatt
+  //               ragen über die Hitbox hinaus aber tragen nicht bei)
   //
   // ── Wie justierst du eine einzelne Frucht? ──
-  // Frucht ZU GROSS rendern: visualRadius senken.
-  // Frucht kollidiert ZU FRÜH: hitRadius senken.
-  // Frucht durchdringt andere optisch: hitRadius erhöhen.
-  // hitRadius = visualRadius (NUR der Frucht-Körper, da Stiel/Blätter im
-  // SVG außerhalb des Körper-Bereichs liegen und durch bodyFraction beim
-  // Render ausgespart werden). 1:1 Match zwischen Sichtbar und Physik.
+  // Frucht zu klein/groß rendern → `visualRadius` ändern (Hitbox folgt).
+  // Bei eigener SVG: bodyR, bodyCy, vbox aus dem <circle>/<ellipse>/<path>
+  // direkt ablesen.
   const FRUITS = [
-    { key:'grape',      vbox:220, bodyFraction:0.60, visualRadius: 22, hitRadius: 22, popColor:'#9B66E0', scoreMerge:   2 },
-    { key:'cherry',     vbox:220, bodyFraction:0.564,visualRadius: 28, hitRadius: 28, popColor:'#F0455B', scoreMerge:   4 },
-    { key:'strawberry', vbox:220, bodyFraction:0.564,visualRadius: 35, hitRadius: 35, popColor:'#F25668', scoreMerge:   8 },
-    { key:'mandarine',  vbox:220, bodyFraction:0.745,visualRadius: 42, hitRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
-    { key:'apple',      vbox:220, bodyFraction:0.709,visualRadius: 50, hitRadius: 50, popColor:'#FF584A', scoreMerge:  32 },
-    { key:'plum',       vbox:220, bodyFraction:0.673,visualRadius: 60, hitRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
-    { key:'peach',      vbox:220, bodyFraction:0.709,visualRadius: 72, hitRadius: 72, popColor:'#FF8A85', scoreMerge: 128 },
-    { key:'pineapple',  vbox:220, bodyFraction:0.691,visualRadius: 85, hitRadius: 85, popColor:'#F2A832', scoreMerge: 256 },
-    { key:'coconut',    vbox:220, bodyFraction:0.782,visualRadius:100, hitRadius:100, popColor:'#7E4E28', scoreMerge: 512 },
-    { key:'watermelon', vbox:240, bodyFraction:0.717,visualRadius:118, hitRadius:118, popColor:'#4FA85F', scoreMerge:1024 },
+    { key:'grape',      vbox:220, bodyR: 66, bodyCy:138, visualRadius: 22, popColor:'#9B66E0', scoreMerge:   2 },
+    { key:'cherry',     vbox:220, bodyR: 62, bodyCy:140, visualRadius: 28, popColor:'#F0455B', scoreMerge:   4 },
+    { key:'strawberry', vbox:220, bodyR: 62, bodyCy:132, visualRadius: 35, popColor:'#F25668', scoreMerge:   8 },
+    { key:'mandarine',  vbox:220, bodyR: 82, bodyCy:128, visualRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
+    { key:'apple',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 50, popColor:'#FF584A', scoreMerge:  32 },
+    { key:'plum',       vbox:220, bodyR: 74, bodyCy:128, visualRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
+    { key:'peach',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 72, popColor:'#FF8A85', scoreMerge: 128 },
+    { key:'pineapple',  vbox:220, bodyR: 76, bodyCy:138, visualRadius: 85, popColor:'#F2A832', scoreMerge: 256 },
+    { key:'coconut',    vbox:220, bodyR: 86, bodyCy:125, visualRadius:100, popColor:'#7E4E28', scoreMerge: 512 },
+    { key:'watermelon', vbox:240, bodyR: 86, bodyCy:125, visualRadius:118, popColor:'#4FA85F', scoreMerge:1024 },
   ];
+  // hitRadius = visualRadius. Wird in makeBody() automatisch verwendet.
+  // → Hitbox === sichtbarer Frucht-Körper, exakt.
+  for (const f of FRUITS) {
+    f.hitRadius = f.visualRadius;
+    // Vorberechnete Render-Parameter (in ViewBox-Verhältnissen):
+    //   renderScale: drawSize-Faktor pro visualRadius
+    //   renderOffsetY: vertikaler Versatz pro visualRadius (negativ = nach oben)
+    f._renderScale   = f.vbox / f.bodyR;          // drawSize = visualR * 2 * scale * (bodyR/vbox)? wir simplifizieren beim Draw
+    // Body-Center liegt im SVG um (bodyCy - vbox/2) unter der ViewBox-Mitte.
+    // Wir müssen das SVG entsprechend NACH OBEN verschieben, damit der
+    // Body-Center am Physik-Origin sitzt. Im drawImage-Aufruf wird das als
+    // drawY = -drawSize/2 - offsetY angewandt, daher hier positiv-Wert.
+    f._renderOffsetY = (f.bodyCy - f.vbox / 2) / f.bodyR;
+  }
   const MAX_FRUIT = FRUITS.length - 1;
 
   // ── SVG-Loader ──────────────────────────────────────────────────────────
@@ -657,16 +675,26 @@ window.SuikaGame = (function(){
       ctx.restore();
       return;
     }
-    // drawSize so wählen, dass der SICHTBARE Frucht-Körper im SVG genau
-    // visualRadius × 2 Pixel groß ist. Da der Körper im SVG nur bodyFraction
-    // der ViewBox einnimmt, muss die SVG entsprechend größer gezeichnet
-    // werden – Stiel/Blätter ragen dann oben aus dem Hitbox-Bereich heraus.
-    const drawSize = scaleR(f.visualRadius) * 2 / f.bodyFraction;
+    // drawSize: damit der SICHTBARE Frucht-Körper im SVG genau visualRadius
+    // × 2 Pixel groß ist (Body-R = visualR → SVG-Skalierung = visualR/bodyR).
+    // offsetY: Body-Center im SVG ist nicht in der ViewBox-Mitte (Stiel
+    // braucht Platz oben). Wir schieben das SVG NACH OBEN, damit der
+    // Body-Mittelpunkt am Physik-Center sitzt.
+    const vr = scaleR(f.visualRadius);
+    const drawSize = vr * f._renderScale;       // ganzes SVG in Spielfeld-px
+    const offsetY  = vr * f._renderOffsetY;     // negativ = nach oben
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(angle);
+    // Innerhalb der Rotation: Body-Center ist (0,0); SVG-Center liegt um
+    // offsetY DARUNTER (im rotierten Frame zeigt "unten" relativ). Wir
+    // zeichnen das Bild zentriert um (0, +offsetY) (positiv = body-cy
+    // > vbox-mitte → SVG nach unten verschoben in rotated frame).
+    // Korrektes Vorzeichen: bodyCy > vbox/2 bedeutet Body sitzt UNTERHALB
+    // der ViewBox-Mitte. Wir wollen Body am Origin (0,0). Also muss das
+    // SVG nach OBEN gezogen werden: drawY = -drawSize/2 - offsetY.
     ctx.globalAlpha = alpha;
-    ctx.drawImage(img, -drawSize/2, -drawSize/2, drawSize, drawSize);
+    ctx.drawImage(img, -drawSize/2, -drawSize/2 - offsetY, drawSize, drawSize);
     ctx.globalAlpha = 1;
     ctx.restore();
   }
@@ -705,9 +733,10 @@ window.SuikaGame = (function(){
       const f  = FRUITS[i];
       const im = FRUIT_IMG[i];
       if (im) {
-        // Wheel-Slot soll Körper-Diameter = 2×sz haben. drawSize entsprechend.
-        const ds = (sz * 2) / f.bodyFraction;
-        ctxW.drawImage(im, px - ds/2, py - ds/2, ds, ds);
+        // Wheel-Slot: Körper-Radius = sz. Gleiche Mathematik wie Stage-Render.
+        const ds = sz * f._renderScale;
+        const oy = sz * f._renderOffsetY;
+        ctxW.drawImage(im, px - ds/2, py - ds/2 - oy, ds, ds);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.18)';
         ctxW.beginPath();
@@ -722,8 +751,9 @@ window.SuikaGame = (function(){
       const im = FRUIT_IMG[nextIdx];
       const bigSz = Math.min(W, H) * 0.20;
       if (im) {
-        const ds = (bigSz * 2) / f.bodyFraction;
-        ctxW.drawImage(im, cx - ds/2, cy - ds/2, ds, ds);
+        const ds = bigSz * f._renderScale;
+        const oy = bigSz * f._renderOffsetY;
+        ctxW.drawImage(im, cx - ds/2, cy - ds/2 - oy, ds, ds);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.32)';
         ctxW.beginPath();
