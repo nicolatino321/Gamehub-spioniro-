@@ -145,7 +145,7 @@
     /* HUD-Pills: opak (kein Backdrop-Blur mehr) + feste Größen.
        Hintergrund komplett blickdicht, damit das Auto nicht durchscheint. */
     /* Obere Pills (Runde, Position): groß genug für 2-stellige Werte. */
-    .hud-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:14px;padding:9px 14px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;height:46px;width:118px;min-width:118px;box-sizing:border-box;white-space:nowrap}
+    .hud-pill{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:9px 14px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;height:46px;width:118px;min-width:118px;box-sizing:border-box;white-space:nowrap}
     .hud-pill > span:first-child{font-size:11px}
     .hud-speed-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:50px;display:inline-block;text-align:right;line-height:1}
     .hud-rank-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:28px;display:inline-block;text-align:right;line-height:1}
@@ -163,7 +163,7 @@
     /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift.
        Wichtig: nur die Block-BREITE wurde erhöht, NICHT die Schriftgröße.
        So passen 3-stellige KMH (z.B. 999) und 100% Boost sauber rein. */
-    .hud-big-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:20px;padding:12px 22px;display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
+    .hud-big-pill{background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:12px 22px;display:flex;align-items:center;gap:12px;height:72px;box-sizing:border-box;white-space:nowrap;flex-shrink:0}
     .hud-big-pill#hudTurboPill{width:220px;min-width:220px;justify-content:center}
     .hud-big-pill:not(#hudTurboPill){width:250px;min-width:250px;justify-content:center}
     .hud-big-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent3);line-height:1;min-width:104px;max-width:160px;text-align:right;display:inline-block;font-variant-numeric:tabular-nums;font-feature-settings:'tnum';overflow:visible}
@@ -179,10 +179,10 @@
     .hud-big-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
     /* Minimap: rechts oben unter dem Status; --mm-size ist in JS skalierbar (Settings).
        Default 96 px, früher 76 px. */
-    #minimap{position:fixed;top:calc(var(--sa-top) + 70px);right:16px;width:var(--mm-size,96px);height:var(--mm-size,96px);background:#0a0a0f;border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:11}
+    #minimap{position:fixed;top:calc(var(--sa-top) + 70px);right:16px;width:var(--mm-size,96px);height:var(--mm-size,96px);background:var(--surface);border:1px solid var(--border2);border-radius:12px;overflow:hidden;z-index:11}
     #minimapCanvas{width:100%;height:100%}
     #raceStatus{position:absolute;top:calc(var(--sa-top) + 12px);right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}
-    .status-pill{background:#0a0a0f;border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+    .status-pill{background:var(--surface);border:1px solid var(--border2);border-radius:999px;padding:6px 14px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
     #countdown{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;pointer-events:none}
     #countdown-num{font-family:'Syne',sans-serif;font-size:120px;font-weight:800;color:#fff;text-shadow:0 0 60px var(--accent),0 0 120px var(--accent);animation:countPop .6s ease-out}
     @keyframes countPop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
@@ -600,8 +600,19 @@
 const TR_FAMILIES=['neutral','pastel','mint','peach','sky'];
 const TR_THEME_MATRIX={'neutral:dark':{key:'dark',bg:'#0a0a0f'},'neutral:light':{key:'light',bg:'#f4f4f8'},'pastel:light':{key:'pastel',bg:'#fdf4fb'},'pastel:dark':{key:'pastel-dark',bg:'#1a1326'},'mint:light':{key:'mint',bg:'#effaf4'},'mint:dark':{key:'mint-dark',bg:'#0f2018'},'peach:light':{key:'peach',bg:'#fff5f0'},'peach:dark':{key:'peach-dark',bg:'#1e1410'},'sky:light':{key:'sky',bg:'#eff6fd'},'sky:dark':{key:'sky-dark',bg:'#0d1722'}};
 let _trMode='dark',_trFamily='neutral';
-function trLoadTheme(){let m='dark',f='neutral';try{m=localStorage.getItem('trMode')||'dark';f=localStorage.getItem('trFamily')||'neutral'}catch(e){}if(!['light','dark'].includes(m))m='dark';if(!TR_FAMILIES.includes(f))f='neutral';return{mode:m,family:f}}
-function trApplyTheme(mode,family){const e=TR_THEME_MATRIX[family+':'+mode]||TR_THEME_MATRIX['neutral:dark'];document.documentElement.setAttribute('data-theme',e.key);try{localStorage.setItem('trMode',mode);localStorage.setItem('trFamily',family)}catch(e){}document.querySelectorAll('#trModeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));_trMode=mode;_trFamily=family}
+function trLoadTheme(){
+  // Bevorzugt globalen Hub-Theme-Key (spyMode/spyFamily), fällt auf eigene Keys
+  // zurück. So bleibt der Modus konsistent zwischen Hub und allen Spielen.
+  let m='dark',f='neutral';
+  try{
+    m=localStorage.getItem('trMode')||localStorage.getItem('spyMode')||'dark';
+    f=localStorage.getItem('trFamily')||localStorage.getItem('spyFamily')||'neutral';
+  }catch(e){}
+  if(!['light','dark'].includes(m))m='dark';
+  if(!TR_FAMILIES.includes(f))f='neutral';
+  return{mode:m,family:f};
+}
+function trApplyTheme(mode,family){const e=TR_THEME_MATRIX[family+':'+mode]||TR_THEME_MATRIX['neutral:dark'];document.documentElement.setAttribute('data-theme',e.key);try{localStorage.setItem('trMode',mode);localStorage.setItem('trFamily',family);localStorage.setItem('spyMode',mode);localStorage.setItem('spyFamily',family)}catch(e){}document.querySelectorAll('#trModeToggle button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family===family));_trMode=mode;_trFamily=family}
 (()=>{const p=trLoadTheme();trApplyTheme(p.mode,p.family)})();
 document.querySelectorAll('#trModeToggle button').forEach(b=>{b.onclick=()=>trApplyTheme(b.dataset.mode,_trFamily)});
 document.querySelectorAll('[data-family]').forEach(b=>{b.onclick=()=>trApplyTheme(_trMode,b.dataset.family)});

@@ -154,15 +154,34 @@
     .game-layout{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:8px 12px calc(var(--sa-bottom) + 6px)}
     .table{flex:1;position:relative;background:radial-gradient(circle at 50% 30%,rgba(124,92,252,.05),transparent 60%),var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;min-height:0}
 
-    /* Opponents at top */
-    .opponents-area{position:absolute;top:8px;left:0;right:0;display:flex;justify-content:space-evenly;align-items:flex-start;padding:0 8px;z-index:3;pointer-events:none}
+    /* Circular seating: opponents positioned absolute around the table */
+    .opponents-area{position:absolute;inset:0;z-index:3;pointer-events:none}
     .opponents-area>*{pointer-events:auto}
-    .opp-seat{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:33%}
-    .opp-nameplate{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:999px;backdrop-filter:blur(8px);font-size:11px;font-weight:700;transition:border-color .2s;white-space:nowrap;max-width:100%;overflow:hidden}
-    .opp-nameplate.active{border-color:rgba(124,92,252,.5);box-shadow:0 0 0 2px rgba(124,92,252,.12)}
-    .opp-nameplate.uno-warn{border-color:rgba(240,80,80,.5)}
-    .opp-turn-dot{width:5px;height:5px;border-radius:50%;background:transparent;flex-shrink:0;transition:background .2s}
-    .opp-nameplate.active .opp-turn-dot{background:var(--accent);box-shadow:0 0 5px var(--accent)}
+    .opp-seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;transition:filter .25s ease}
+    .opp-seat[data-pos="top"]{top:8px;left:50%;transform:translateX(-50%)}
+    .opp-seat[data-pos="topLeft"]{top:8px;left:6%}
+    .opp-seat[data-pos="topRight"]{top:8px;right:6%}
+    .opp-seat[data-pos="left"]{top:42%;left:6px;transform:translateY(-50%)}
+    .opp-seat[data-pos="right"]{top:42%;right:6px;transform:translateY(-50%)}
+    .opp-seat[data-pos="bottomLeft"]{bottom:8px;left:8%}
+    .opp-seat[data-pos="bottomRight"]{bottom:8px;right:8%}
+    .opp-seat.spectator{filter:grayscale(.7) opacity(.55)}
+    .opp-nameplate{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:999px;backdrop-filter:blur(8px);font-size:11px;font-weight:700;transition:border-color .25s,box-shadow .25s,background .2s;white-space:nowrap;max-width:140px;overflow:hidden;position:relative}
+    .opp-nameplate.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow,rgba(124,92,252,.18));background:color-mix(in srgb,var(--surface) 80%,var(--accent) 4%)}
+    .opp-nameplate.uno-warn{border-color:rgba(240,80,80,.55)}
+    .opp-turn-dot{width:6px;height:6px;border-radius:50%;background:transparent;flex-shrink:0;transition:background .2s,box-shadow .2s}
+    .opp-nameplate.active .opp-turn-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+    .opp-badge{position:absolute;top:-9px;right:-9px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--accent);color:#fff;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px var(--accent-glow,rgba(124,92,252,.3));pointer-events:none;white-space:nowrap}
+    .opp-badge.next{background:var(--surface2);color:var(--accent);border:1px solid var(--accent);box-shadow:none}
+    .opp-badge.win{background:#ffc800;color:#3a2700;box-shadow:0 2px 6px rgba(255,200,0,.35)}
+    .opp-badge.spec{background:var(--surface2);color:var(--muted);border:1px solid var(--border2);box-shadow:none}
+    .opp-badge.draw-anim{animation:popBadge .55s ease}
+    @keyframes popBadge{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+    /* Bottom self-seat indicator (active/next/winner) */
+    .me-status{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);font-size:11px;font-weight:700;z-index:4;pointer-events:none;transition:border-color .25s,box-shadow .25s,background .2s}
+    .me-status.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow,rgba(124,92,252,.18));background:color-mix(in srgb,var(--surface) 80%,var(--accent) 4%)}
+    .me-status .me-dot{width:6px;height:6px;border-radius:50%;background:transparent;transition:background .2s,box-shadow .2s}
+    .me-status.active .me-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
 
     /* Center cards */
     .center-zone{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:16px;z-index:2;width:max-content;max-width:96%}
@@ -193,6 +212,15 @@
     .play-card.green{background:linear-gradient(160deg,#68e3a2,#1da460)}
     .play-card.blue{background:linear-gradient(160deg,#7fc1ff,#1e73e3)}
     .play-card.wild{background:conic-gradient(from 210deg,#ff5a6b 0 25%,#f4c244 25% 50%,#34c97b 50% 75%,#4ea1ff 75% 100%)}
+
+    /* Animationen: gespielte Karte hüpft kurz, Stapel wackelt beim Ziehen */
+    @keyframes cardPlayPop{0%{transform:scale(.6) translateY(-12px);opacity:.0}50%{transform:scale(1.12) translateY(0);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+    .play-card.played-anim{animation:cardPlayPop .42s cubic-bezier(.2,.8,.2,1)}
+    @keyframes drawShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,-2px) rotate(-1deg)}50%{transform:translate(2px,1px) rotate(.5deg)}75%{transform:translate(-1px,2px) rotate(-.4deg)}}
+    .pile-card.draw-anim{animation:drawShake .38s ease}
+    @keyframes actionFloat{0%{opacity:0;transform:translate(-50%,4px) scale(.94)}10%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,-12px) scale(1)}100%{opacity:0;transform:translate(-50%,-24px) scale(.98)}}
+    .action-float{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:8;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;padding:8px 14px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.25);max-width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:actionFloat 2.2s ease forwards}
+    @media(prefers-reduced-motion:reduce){.play-card.played-anim,.pile-card.draw-anim,.action-float,.opp-badge.draw-anim{animation:none!important}}
 
     /* Pile (draw deck) – exakt gleiche Rückseite wie back-card der Gegnerhände,
        aber größer und mit Stapel-Effekt (Layer-Schatten). */
@@ -287,7 +315,12 @@
       <div class="card" style="text-align:center;padding:32px 24px;width:100%">
         <div style="font-size:52px;margin-bottom:12px">🃏</div>
         <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">Color Clash</div>
-        <div style="font-size:14px;color:var(--muted);margin-bottom:28px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:20px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
+        <!-- Profil-Vorwahl: Emoji + Name werden mit in die Lobby genommen -->
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;margin-bottom:14px">
+          <button id="setupEmojiBtn" class="avatar" type="button" aria-label="Emoji wählen" style="width:44px;height:44px;font-size:22px;flex-shrink:0">🙂</button>
+          <input id="setupNameInput" class="inline-input" placeholder="Dein Name" maxlength="18" style="font-size:15px;font-weight:600"/>
+        </div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">🌐 Lobby erstellen</button>
           <button id="btnJoinOpen" class="btn btn-secondary" style="font-size:16px;padding:16px 20px">🔑 Lobby beitreten</button>
@@ -309,8 +342,10 @@
   <div id="screen-game" class="screen hidden">
     <div class="game-layout">
       <div class="table" id="gameTable">
-        <!-- Opponents top -->
+        <!-- Opponents positioned around the table (circular layout) -->
         <div class="opponents-area" id="opponentsArea"></div>
+        <!-- Eigene Status-Pille unten am Tisch -->
+        <div class="me-status" id="meStatus" style="display:none"><span class="me-dot"></span><span id="meStatusText">Du bist dran</span></div>
         <!-- Center (click deck to draw) -->
         <div class="center-zone">
           <div class="stack-col">
@@ -638,12 +673,13 @@ function renderCard(card,w=56,h=80){
 }
 
 function assignEmojis(players){
-  // Server-authoritative Emoji-Sync: Wenn der Player ein emoji-Feld hat (von DB),
-  // verwenden wir das immer. Fallback nur für Bots oder fehlende Werte.
+  // Server-authoritativer Emoji-Sync: Spieler-Objekt aus dem DB-State (p.emoji)
+  // hat IMMER Vorrang. Lokaler Cache wird durch DB-Werte überschrieben, damit
+  // alle Clients dasselbe sehen. Nur wenn DB nichts hat, greift der Fallback.
   const used=new Set();const pool=[...EMOJI_POOL].sort(()=>Math.random()-.5);
   players.forEach(p=>{
     if(p.emoji){state.playerEmojis[p.id]=p.emoji}
-    else if(p.id===state.myPlayerId){state.playerEmojis[p.id]=state.myOnlineEmoji||EMOJI_POOL[0]||'🙂'}
+    else if(p.id===state.myPlayerId&&state.myOnlineEmoji){state.playerEmojis[p.id]=state.myOnlineEmoji}
     else if(p.isBot){state.playerEmojis[p.id]='🤖'}
     else if(!state.playerEmojis[p.id]){state.playerEmojis[p.id]=pool.find(e=>!used.has(e))||'🙂'}
     used.add(state.playerEmojis[p.id]);
@@ -665,46 +701,98 @@ function isPlayable(card,top,color,pendingDraw){
   if(card.type!=='number'&&card.type===top.type)return true;
   return false;
 }
-function nextIdx(g,step=1){const len=g.players.length;let idx=g.currentIndex;for(let i=0;i<step;i++)idx=(idx+g.direction+len)%len;return idx}
+function nextIdx(g,step=1){
+  const len=g.players.length;let idx=g.currentIndex;
+  for(let i=0;i<step;i++){
+    // Mindestens einen Schritt, dann weiter, bis aktiver Spieler erreicht ist
+    let guard=len;
+    do{idx=(idx+g.direction+len)%len;guard--}while(!isActive(g.players[idx])&&guard>0);
+  }
+  return idx;
+}
+function nextActiveAfter(g,fromIdx,dir){
+  const len=g.players.length;let idx=fromIdx,guard=len;
+  do{idx=(idx+dir+len)%len;guard--}while(!isActive(g.players[idx])&&guard>0);
+  return idx;
+}
 function refill(g){if(g.drawPile.length>0||g.discard.length<=1)return;const top=g.discard.pop();g.drawPile=shuffle(g.discard.splice(0));g.discard=[top]}
 function drawCards(g,idx,n){for(let i=0;i<n;i++){refill(g);if(!g.drawPile.length)return;g.players[idx].hand.push(g.drawPile.pop())}}
 function bestColor(hand){const t={red:0,yellow:0,green:0,blue:0};hand.forEach(c=>{if(t[c.color]!=null)t[c.color]++});return Object.entries(t).sort((a,b)=>b[1]-a[1])[0][0]||'red'}
-function advance(g,steps=1){g.currentIndex=nextIdx(g,steps);g.drawnThisTurn=false;g.turn=(g.turn||0)+1;g.players.forEach(p=>{if(p.hand.length!==1)p.saidUno=false});if(g.mode==='local'&&!curPlayer(g).isBot)g.requiresPass=true}
+function advance(g,steps=1){g.currentIndex=nextIdx(g,steps);g.drawnThisTurn=false;g.turn=(g.turn||0)+1;g.players.forEach(p=>{if(p.hand?.length!==1)p.saidUno=false});if(g.mode==='local'&&curPlayer(g)&&!curPlayer(g).isBot)g.requiresPass=true}
 function applyFirst(g,card){if(card.type==='skip'){g.currentIndex=nextIdx(g,1);g.lastAction='Erste Karte: Aussetzen.'}else if(card.type==='reverse'){if(g.players.length===2)g.currentIndex=nextIdx(g,1);else g.direction*=-1;g.lastAction='Erste Karte: Richtungswechsel.'}else if(card.type==='draw2')g.pendingDraw=2;else if(card.type==='wild')g.currentColor='red'}
 function createGame({players,mode='local',roomCode=null,hostId=null}){
   const drawPile=buildDeck();
-  players=players.map((p,i)=>({id:p.id||crypto.randomUUID(),name:(p.name||`Spieler ${i+1}`).slice(0,18),hand:[],saidUno:false,isBot:!!p.isBot,connected:p.connected!==false}));
+  // seat = deterministische Sitznummer (Join-Reihenfolge). Bleibt für die ganze Runde gleich.
+  players=players.map((p,i)=>({
+    id:p.id||crypto.randomUUID(),
+    name:(p.name||`Spieler ${i+1}`).slice(0,18),
+    emoji:p.emoji||undefined,
+    seat:typeof p.seat==='number'?p.seat:i,
+    hand:[],saidUno:false,
+    isBot:!!p.isBot,connected:p.connected!==false,
+    rank:0  // 0 = aktiv, >0 = Platzierung (1=Erster, 2=Zweiter, ...)
+  }));
+  // Sort by seat so currentIndex always references the same player on all clients
+  players.sort((a,b)=>a.seat-b.seat);
   for(let r=0;r<settings.startCards;r++)players.forEach(p=>p.hand.push(drawPile.pop()));
   let first=drawPile.pop();
   while(first.type==='wild4'){drawPile.unshift(first);shuffle(drawPile);first=drawPile.pop()}
-  const g={version:11,mode,roomCode,hostId,players,drawPile,discard:[first],currentColor:first.color==='wild'?'red':first.color,currentIndex:0,direction:1,pendingDraw:0,winnerId:null,lastAction:`${players[0].name} beginnt.`,turn:1,drawnThisTurn:false,requiresPass:false,stackDraws:settings.stackDraws,jumpIn:settings.jumpIn};
+  const g={version:12,mode,roomCode,hostId,players,drawPile,discard:[first],currentColor:first.color==='wild'?'red':first.color,currentIndex:0,direction:1,pendingDraw:0,winnerId:null,winners:[],lastAction:`${players[0].name} beginnt.`,turn:1,drawnThisTurn:false,requiresPass:false,stackDraws:settings.stackDraws,jumpIn:settings.jumpIn,lastEvent:null};
   applyFirst(g,first);assignEmojis(players);return g;
 }
+// Hilfsfunktion: ist Spieler noch aktiv (rank===0)?
+function isActive(p){return p&&p.rank===0&&p.hand!==undefined}
+function activeCount(g){return g.players.filter(isActive).length}
 function syncSettings(g){if(g.stackDraws!==undefined)settings.stackDraws=g.stackDraws;if(g.jumpIn!==undefined)settings.jumpIn=g.jumpIn;if(g.startCards!==undefined)settings.startCards=g.startCards}
 function playCard(game,playerId,cardId,chosenColor=null){
   const g=clone(game);if(g.winnerId)return g;syncSettings(g);
   const pi=g.players.findIndex(p=>p.id===playerId);if(pi!==g.currentIndex)return game;
-  const player=g.players[pi];const ci=player.hand.findIndex(c=>c.id===cardId);if(ci<0)return game;
+  const player=g.players[pi];if(!isActive(player))return game;
+  const ci=player.hand.findIndex(c=>c.id===cardId);if(ci<0)return game;
   const card=player.hand[ci],top=topCard(g);
   if(!isPlayable(card,top,g.currentColor,g.pendingDraw))return game;
   player.hand.splice(ci,1);g.discard.push(card);
   g.currentColor=card.color==='wild'?(chosenColor||'red'):card.color;
-  let steps=1,txt=`${player.name} spielt ${cardLabel(card)}.`;
-  if(card.type==='skip'){steps=2;txt=`${player.name} setzt aus.`}
-  if(card.type==='reverse'){if(g.players.length===2){steps=2;txt=`${player.name}: Richtung (wie Aussetzen).`}else{g.direction*=-1;txt=`${player.name} dreht die Richtung.`}}
-  if(card.type==='draw2'){g.pendingDraw+=2;txt=`${player.name} legt +2.`}
-  if(card.type==='wild'){txt=`${player.name} wählt ${CL[g.currentColor]}.`}
-  if(card.type==='wild4'){g.pendingDraw+=4;txt=`${player.name} legt +4, wählt ${CL[g.currentColor]}.`}
+  let steps=1,txt=`${player.name} spielt ${cardLabel(card)}.`,ev={type:'play',playerId,card};
+  if(card.type==='skip'){steps=2;txt=`${player.name} setzt aus.`;ev.type='skip';ev.skippedId=g.players[nextActiveAfter(g,pi,g.direction)]?.id}
+  if(card.type==='reverse'){if(activeCount(g)===2){steps=2;txt=`${player.name}: Richtung (wie Aussetzen).`}else{g.direction*=-1;txt=`${player.name} dreht die Richtung.`}ev.type='reverse'}
+  if(card.type==='draw2'){g.pendingDraw+=2;txt=`${player.name} legt +2.`;ev.type='draw2'}
+  if(card.type==='wild'){txt=`${player.name} wählt ${CL[g.currentColor]}.`;ev.type='wild';ev.color=g.currentColor}
+  if(card.type==='wild4'){g.pendingDraw+=4;txt=`${player.name} legt +4, wählt ${CL[g.currentColor]}.`;ev.type='wild4';ev.color=g.currentColor}
   if(player.hand.length===1)txt+=' UNO!';
-  g.lastAction=txt;
-  if(player.hand.length===0){g.winnerId=player.id;return g}
+  // Spieler gewinnt: Zuschauer-Status setzen, aber Spiel weiterlaufen lassen
+  if(player.hand.length===0){
+    const rank=(g.winners?.length||0)+1;
+    player.rank=rank;
+    g.winners=g.winners||[];g.winners.push({id:player.id,name:player.name,rank});
+    txt=`🏆 ${player.name} gewinnt (Platz ${rank})!`;
+    ev={type:'win',playerId,rank};
+    // Game endet, wenn nur noch ≤1 aktiver Spieler übrig
+    if(activeCount(g)<=1){
+      // Letzten als Letztplatzierten aufnehmen
+      const last=g.players.find(isActive);
+      if(last){last.rank=(g.winners?.length||0)+1;g.winners.push({id:last.id,name:last.name,rank:last.rank})}
+      g.winnerId=g.winners[0]?.id||player.id;
+      g.lastAction=txt;g.lastEvent=ev;g.lastEventAt=Date.now();
+      return g;
+    }
+    // currentIndex auf nächsten aktiven Spieler (vom Gewinner aus)
+    g.currentIndex=nextActiveAfter(g,pi,g.direction);
+    g.drawnThisTurn=false;g.turn=(g.turn||0)+1;
+    if(g.mode==='local'&&!curPlayer(g).isBot)g.requiresPass=true;
+    g.lastAction=txt;g.lastEvent=ev;g.lastEventAt=Date.now();
+    return g;
+  }
+  g.lastAction=txt;g.lastEvent=ev;g.lastEventAt=Date.now();
   advance(g,steps);return g;
 }
 function drawAction(game,playerId){
   const g=clone(game);if(g.winnerId)return g;
   const pi=g.players.findIndex(p=>p.id===playerId);if(pi!==g.currentIndex)return game;
+  if(!isActive(g.players[pi]))return game;
   const amount=g.pendingDraw>0?g.pendingDraw:1;
   drawCards(g,pi,amount);g.lastAction=`${g.players[pi].name} zieht ${amount} Karte${amount>1?'n':''}.`;
+  g.lastEvent={type:'draw',playerId,amount};g.lastEventAt=Date.now();
   g.pendingDraw=0;advance(g,1);return g;
 }
 function markUno(game,playerId){const g=clone(game);const p=g.players.find(x=>x.id===playerId);if(p&&p.hand.length===1){p.saidUno=true;g.lastAction=`${p.name} ruft UNO!`}return g}
@@ -727,25 +815,83 @@ function buildFan(count,orient){
   const cards=Array.from({length:n}).map((_,i)=>{const off=i-(n-1)/2,tx=horiz?off*sp:0,ty=horiz?Math.abs(off)*1.5:off*sp,rot=horiz?off*4:off*3;return`<div class="back-card" style="width:${W}px;height:${H}px;transform:translate(${tx}px,${ty}px) rotate(${rot}deg)"></div>`}).join('');
   return`<div class="back-fan" style="width:${totalW}px;height:${totalH}px">${cards}</div>`;
 }
-function buildOpponentSeat(player,active){
+function buildOpponentSeat(player,active,pos,opts={}){
   if(!player)return'';
-  const em=getEmoji(player.id),isWarn=player.hand.length===1&&!player.saidUno;
-  const nm=player.name.length>8?player.name.slice(0,8)+'…':player.name;
-  return`<div class="opp-seat"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span>${nm}</span><span style="font-size:10px;color:var(--muted)">${player.hand.length}</span></div>${buildFan(player.hand.length,'top')}</div>`;
+  const em=getEmoji(player.id),hand=player.hand||[],isWarn=hand.length===1&&!player.saidUno;
+  const nm=player.name.length>9?player.name.slice(0,9)+'…':player.name;
+  const isSpec=!isActive(player);
+  let badge='';
+  if(isSpec&&player.rank>0)badge=`<span class="opp-badge win">🏆 ${player.rank}.</span>`;
+  else if(isSpec)badge=`<span class="opp-badge spec">Zuschauer</span>`;
+  else if(opts.next&&!active)badge=`<span class="opp-badge next">Nächster</span>`;
+  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span>${nm}</span><span style="font-size:10px;color:var(--muted)">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
 }
 function handStyle(i,total){const c=(total-1)/2,d=i-c,rot=d*4.2,lift=Math.min(Math.abs(d)*1.6,7);return`transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i+1}`}
 
+/* Karten-Sortierung: Farbe → Wert; Wild-Karten am Ende */
+const COLOR_ORDER={red:0,yellow:1,green:2,blue:3,wild:4};
+const TYPE_ORDER={number:0,skip:1,reverse:2,draw2:3,wild:4,wild4:5};
+function sortHand(hand){
+  return[...hand].sort((a,b)=>{
+    const ca=COLOR_ORDER[a.color]??9,cb=COLOR_ORDER[b.color]??9;
+    if(ca!==cb)return ca-cb;
+    if(a.type==='number'&&b.type==='number')return(a.value||0)-(b.value||0);
+    const ta=TYPE_ORDER[a.type]??9,tb=TYPE_ORDER[b.type]??9;
+    if(ta!==tb)return ta-tb;
+    return(a.value||0)-(b.value||0);
+  });
+}
+
+/* Sitz-Positionen abhängig von Anzahl Gegner.
+   Eigener Spieler ist immer "unten" (über bottom-zone). Gegner werden im Uhrzeigersinn
+   ab dem nächsten Sitz nach mir verteilt. */
+const SEAT_LAYOUTS={
+  1:['top'],
+  2:['left','right'],
+  3:['left','top','right'],
+  4:['left','topLeft','topRight','right'],
+  5:['left','topLeft','top','topRight','right'],
+  6:['bottomLeft','left','topLeft','top','topRight','right'],
+  7:['bottomLeft','left','topLeft','top','topRight','right','bottomRight']
+};
+function opponentSeatOrder(g,me){
+  // Deterministische Reihenfolge: ab mir im Uhrzeiger (direction=1 ist +1, sonst -1)
+  // Für die Anzeige verwenden wir IMMER +1 (im Uhrzeigersinn), damit alle Clients
+  // dasselbe Layout sehen – die Spielrichtung wird separat per Pfeil dargestellt.
+  const len=g.players.length;
+  const myIdx=g.players.findIndex(p=>p.id===me.id);
+  const order=[];
+  for(let i=1;i<len;i++){order.push(g.players[(myIdx+i)%len])}
+  return order;
+}
+
 /* ── RENDER ── */
+let _lastEventAtRendered=0,_lastTopCardId=null,_lastMyHandLen=null;
 function render(){
   const g=state.game;
   if(!g){switchTo('setup');return}
   if(!isHidden('screen-lobby')&&g.lobby?.started){switchTo('game')}
   const me=myPlayer(g),active=curPlayer(g);
-  const others=g.players.filter(p=>p.id!==me.id);
+  const meIsSpec=!isActive(me);
+  // Deterministische Sitzreihenfolge ab mir im Uhrzeigersinn
+  const others=opponentSeatOrder(g,me);
+  const seatLayout=SEAT_LAYOUTS[others.length]||SEAT_LAYOUTS[4];
+  // Wer ist der nächste aktive Spieler (für Badge)?
+  const nextActiveId=g.winnerId?null:g.players[nextActiveAfter(g,g.currentIndex,g.direction)]?.id;
   const oppArea=document.getElementById('opponentsArea');
-  if(oppArea)oppArea.innerHTML=others.map(p=>buildOpponentSeat(p,active?.id===p.id)).join('');
-  // Ablage und Stapel größer, einheitliche Größe
-  document.getElementById('discardMount').innerHTML=renderCard(topCard(g),92,130);
+  if(oppArea){
+    oppArea.innerHTML=others.map((p,i)=>buildOpponentSeat(p,active?.id===p.id&&!g.winnerId,seatLayout[i]||'top',{next:p.id===nextActiveId})).join('');
+  }
+  // Animation: neue Top-Karte → pop. Erkennen wir an ID-Wechsel.
+  const top=topCard(g);
+  const discardMount=document.getElementById('discardMount');
+  if(discardMount){
+    discardMount.innerHTML=renderCard(top,92,130);
+    if(_lastTopCardId!==null&&_lastTopCardId!==top.id){
+      const pc=discardMount.querySelector('.play-card');if(pc)pc.classList.add('played-anim');
+    }
+  }
+  _lastTopCardId=top.id;
   const deckEl=document.getElementById('drawDeckCard');
   if(deckEl){
     const empty=(g.drawPile?.length||0)===0;
@@ -753,33 +899,90 @@ function render(){
   }
   document.getElementById('dirPill').textContent=g.direction===1?'↻ Uhrzeiger':'↺ Gegenuhrzeiger';
   const cp=document.getElementById('colorPill');cp.textContent=CL[g.currentColor]||'Wild';cp.className='info-pill'+(g.currentColor?' c'+g.currentColor:'');
-  const myTurn=isMyTurn(g)&&!g.winnerId;
+  const myTurn=isMyTurn(g)&&!g.winnerId&&!meIsSpec;
   const meEmoji=getEmoji(me.id);
-  const turnTxt=myTurn?`${meEmoji} Du bist dran`:`${getEmoji(active?.id||'')} ${active?.name||'–'}`;
-  const subTxt=g.pendingDraw>0?`⚠️ +${g.pendingDraw} Strafkarten`:g.lastAction||'';
+  const turnTxt=myTurn?`${meEmoji} Du bist dran`:(active?`${getEmoji(active.id)} ${active.name}`:'–');
+  const subTxt=meIsSpec?'👀 Du bist Zuschauer – das Spiel läuft weiter.':(g.pendingDraw>0?`⚠️ +${g.pendingDraw} Strafkarten`:(g.lastAction||''));
   document.getElementById('turnBanner').innerHTML=`<strong>${turnTxt}</strong><span>${subTxt}</span>`;
-  document.getElementById('handCount').textContent=`${me?.hand.length||0} Karten`;
+  // Eigene Status-Pille unten am Tisch
+  const meStatus=document.getElementById('meStatus');
+  const meStatusText=document.getElementById('meStatusText');
+  if(meStatus&&meStatusText){
+    if(meIsSpec&&me.rank>0){meStatus.style.display='';meStatus.classList.remove('active');meStatusText.textContent=`🏆 Du – Platz ${me.rank}`}
+    else if(myTurn){meStatus.style.display='';meStatus.classList.add('active');meStatusText.textContent='Du bist dran'}
+    else if(nextActiveId===me.id){meStatus.style.display='';meStatus.classList.remove('active');meStatusText.textContent='Nächster: Du'}
+    else{meStatus.style.display='none'}
+  }
+  // Floating action-Hint bei neuem Event (sichtbar für alle, gibt Animation für Special-Karten)
+  if(g.lastEvent&&g.lastEventAt&&g.lastEventAt!==_lastEventAtRendered){
+    showActionFloat(g.lastEvent,g.players);
+    _lastEventAtRendered=g.lastEventAt;
+    // Beim Draw: Stapel wackeln, beim Gegner-Draw: Badge poppt
+    if(g.lastEvent.type==='draw'){
+      const pc=document.querySelector('#drawDeckCard');if(pc){pc.classList.remove('draw-anim');void pc.offsetWidth;pc.classList.add('draw-anim')}
+    }
+  }
+  // Hand sortieren und rendern
+  const meHand=isActive(me)?sortHand(me.hand||[]):[];
+  document.getElementById('handCount').textContent=`${meHand.length} Karten`;
   document.getElementById('drawBtn').disabled=!myTurn;
   document.getElementById('drawDeckBtn').disabled=!myTurn;
-  document.getElementById('unoBtn').disabled=!myTurn||me.hand.length!==1||me.saidUno;
-  const playable=myTurn?me.hand.map(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw)):me.hand.map(()=>false);
-  // Hand-Karten dynamisch: bei wenig Karten = groß, bei vielen = etwas schmaler.
-  const handN=me.hand.length;
+  const unoBtn=document.getElementById('unoBtn');
+  unoBtn.disabled=!myTurn||meHand.length!==1||me.saidUno;
+  unoBtn.style.display=meIsSpec?'none':'';
+  const drawBtn=document.getElementById('drawBtn');drawBtn.style.display=meIsSpec?'none':drawBtn.style.display;
+  const playable=myTurn?meHand.map(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw)):meHand.map(()=>false);
+  const handN=meHand.length;
   const cW=handN<=7?80:(handN<=10?72:64);
   const cH=Math.round(cW*1.43);
   const mL=handN<=7?-12:(handN<=10?-22:-30);
-  document.getElementById('hand').innerHTML=me.hand.map((card,i)=>`<button class="hand-card ${playable[i]?'':'disabled'} ${state.selectedCard===card.id?'selected':''}" style="width:${cW}px;height:${cH}px;margin-left:${i===0?0:mL}px;${handStyle(i,me.hand.length)}" data-id="${card.id}" aria-label="${cardLabel(card)}">${renderCard(card,cW,cH)}</button>`).join('');
-  document.querySelectorAll('#hand .hand-card').forEach((btn,idx)=>btn.onclick=()=>onHandCard(me.hand[idx]));
+  const handEl=document.getElementById('hand');
+  if(meIsSpec){
+    handEl.innerHTML=`<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px">👀 Du bist Zuschauer (Platz ${me.rank||'–'})</div>`;
+    document.getElementById('handTitle').textContent='Zuschauer';
+  }else{
+    document.getElementById('handTitle').textContent='Deine Karten';
+    handEl.innerHTML=meHand.map((card,i)=>`<button class="hand-card ${playable[i]?'':'disabled'} ${state.selectedCard===card.id?'selected':''}" style="width:${cW}px;height:${cH}px;margin-left:${i===0?0:mL}px;${handStyle(i,meHand.length)}" data-id="${card.id}" aria-label="${cardLabel(card)}">${renderCard(card,cW,cH)}</button>`).join('');
+    document.querySelectorAll('#hand .hand-card').forEach((btn,idx)=>btn.onclick=()=>onHandCard(meHand[idx]));
+  }
+  // Hand-Längen-Toast bei eigenem Draw (visuelles Feedback)
+  if(_lastMyHandLen!==null&&meHand.length>_lastMyHandLen){
+    handEl.animate?.([{filter:'brightness(1.4)'},{filter:'brightness(1)'}],{duration:380,easing:'ease-out'});
+  }
+  _lastMyHandLen=meHand.length;
   if(g.winnerId){
-    const w=g.players.find(p=>p.id===g.winnerId);
-    document.getElementById('winnerName').textContent=`${getEmoji(g.winnerId)} ${w?.name||'–'} gewinnt!`;
-    document.getElementById('winnerSub').textContent=`${w?.name||'–'} hat alle Karten abgelegt! 🎉`;
+    // Endgame – zeige Sieger + Platzierungen
+    const w=g.winners?.[0]||g.players.find(p=>p.id===g.winnerId);
+    document.getElementById('winnerName').textContent=`${getEmoji(w?.id)} ${w?.name||'–'} gewinnt!`;
+    const ranks=(g.winners||[]).map(x=>`${x.rank}. ${x.name}`).join(' · ');
+    document.getElementById('winnerSub').textContent=ranks||`${w?.name||'–'} hat alle Karten abgelegt! 🎉`;
     if(isHidden('overlayWinner'))show('overlayWinner');
   }
   const needPass=g.requiresPass&&g.mode==='local'&&active&&!active.isBot&&active.id!==state.myPlayerId&&!g.winnerId;
   if(needPass){document.getElementById('passTitle').textContent=`${getEmoji(active.id)} ${active.name} ist dran`;document.getElementById('passText').textContent='Gib das Gerät weiter und tippe Bereit.';if(isHidden('overlayPass'))show('overlayPass')}
   else if(!isHidden('overlayPass')&&!g.winnerId)hide('overlayPass');
   botMoveIfNeeded();
+}
+
+/* Floating-Hint über dem Tisch bei einem Spielereignis. */
+function showActionFloat(ev,players){
+  const table=document.getElementById('gameTable');if(!table)return;
+  const p=players.find(x=>x.id===ev.playerId);if(!p)return;
+  const em=getEmoji(p.id);
+  let txt='';
+  if(ev.type==='play'){const c=ev.card;txt=`${em} ${p.name} spielt ${cardLabel(c)}`}
+  else if(ev.type==='skip'){const sk=players.find(x=>x.id===ev.skippedId);txt=sk?`${em} ${p.name} setzt ${sk.name} aus`:`${em} ${p.name} setzt aus`}
+  else if(ev.type==='reverse'){txt=`${em} ${p.name} – Richtungswechsel ↺`}
+  else if(ev.type==='draw2'){txt=`${em} ${p.name} legt +2 ⚠️`}
+  else if(ev.type==='wild'){txt=`${em} ${p.name} wählt ${CL[ev.color]||'Farbe'}`}
+  else if(ev.type==='wild4'){txt=`${em} ${p.name} legt +4 ⚠️ (${CL[ev.color]||'Farbe'})`}
+  else if(ev.type==='draw'){txt=`${em} ${p.name} zieht ${ev.amount} Karte${ev.amount>1?'n':''}`}
+  else if(ev.type==='win'){txt=`🏆 ${p.name} – Platz ${ev.rank}`}
+  if(!txt)return;
+  const old=table.querySelector('.action-float');if(old)old.remove();
+  const fl=document.createElement('div');fl.className='action-float';fl.textContent=txt;
+  table.appendChild(fl);
+  setTimeout(()=>{fl.remove()},2300);
 }
 
 function onHandCard(card){
@@ -854,7 +1057,15 @@ async function openChannel(code){
       if(kickedMe&&!stillIn){handleSelfKicked();return}
       if(local&&remote.players&&local.players){
         const leftPlayer=local.players.find(lp=>!remote.players.find(rp=>rp.id===lp.id));
-        if(leftPlayer&&leftPlayer.id!==state.myPlayerId){document.getElementById('playerLeftMsg').textContent=`${getEmoji(leftPlayer.id)} ${leftPlayer.name} hat die Lobby verlassen.`;show('overlayPlayerLeft')}
+        if(leftPlayer&&leftPlayer.id!==state.myPlayerId){
+          const isKicked=Array.isArray(remote.kicked)&&remote.kicked.some(k=>k.id===leftPlayer.id&&Date.now()-k.at<10000);
+          const msg=isKicked
+            ? `${getEmoji(leftPlayer.id)} ${leftPlayer.name} wurde vom Host entfernt.`
+            : `${getEmoji(leftPlayer.id)} ${leftPlayer.name} hat das Spiel verlassen.`;
+          toast(msg,2800);
+          // Im aktiven Spiel zusätzlich Overlay zeigen (für Entscheidung)
+          if(local.lobby?.started){document.getElementById('playerLeftMsg').textContent=msg;show('overlayPlayerLeft')}
+        }
       }
       const active=document.activeElement;
       const isTypingName=active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.isMe;
@@ -902,7 +1113,8 @@ async function createRoom(){
   }
   const code=randomCode();
   const name=(state.myOnlineName||settings.localPlayers[0]||'Spieler').slice(0,18);
-  const players=[{id:state.myPlayerId,name,isBot:false,connected:true}];
+  // Eigenes Emoji in DB-Player schreiben, damit andere Clients es sofort sehen.
+  const players=[{id:state.myPlayerId,name,isBot:false,connected:true,emoji:state.myOnlineEmoji||undefined,seat:0}];
   state.playerEmojis={};assignEmojis(players);
   const game=createGame({players,mode:'online',roomCode:code,hostId:state.myPlayerId});
   game.lobby={hostId:state.myPlayerId,started:false};game.lastAction='Lobby erstellt – warte auf Spieler.';
@@ -934,7 +1146,9 @@ async function joinRoom(code){
   }
   else{
     if(g.players.length>=4)return showNotice('Voll','Die Lobby ist bereits voll (max. 4 Spieler).');
-    g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined});
+    // Seat = höchster vergebener Sitz +1 → deterministisch für alle Clients
+    const maxSeat=g.players.reduce((m,p)=>Math.max(m,typeof p.seat==='number'?p.seat:-1),-1);
+    g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined,seat:maxSeat+1});
   }
   await state.supabase.from('uno_rooms').update({state:g,updated_at:new Date().toISOString()}).eq('code',code);
   state.playerEmojis={};assignEmojis(g.players||[]);  state.roomCode=code;state.isHost=g.lobby?.hostId===state.myPlayerId;state.game=g;
@@ -1075,7 +1289,13 @@ async function updateLobbyEmoji(em){
 }
 function startOnlineRound(){
   const g=state.game;if(!g||!state.isHost)return;
-  const actual=g.players.filter(p=>!String(p.id).startsWith('slot-')).map(p=>({id:p.id,name:p.name,isBot:p.isBot,connected:true}));
+  // seat + emoji aus der Lobby übernehmen, damit alle Clients dieselbe Reihenfolge
+  // und dieselben Emojis sehen.
+  const actual=g.players.filter(p=>!String(p.id).startsWith('slot-')).map(p=>({
+    id:p.id,name:p.name,isBot:p.isBot,connected:true,
+    emoji:p.emoji||undefined,
+    seat:typeof p.seat==='number'?p.seat:0
+  }));
   if(actual.length<2)return showNotice('Zu wenige Spieler','Mindestens 2 Spieler werden benötigt.');
   const ng=createGame({players:actual,mode:'online',roomCode:state.roomCode,hostId:g.lobby?.hostId||state.myPlayerId});
   ng.lobby={...g.lobby,started:true};ng.requiresPass=false;ng.stackDraws=settings.stackDraws;ng.jumpIn=settings.jumpIn;ng.startCards=settings.startCards;
@@ -1204,7 +1424,7 @@ window.AppFullscreen=(function(){
 })();
 document.getElementById('unoBtn').onclick=()=>{if(state.game)commit(markUno(state.game,state.myPlayerId))}
 document.querySelectorAll('#overlayColor .color-btn').forEach(btn=>btn.onclick=()=>{const id=state.pendingWild;hide('overlayColor');if(!id)return;state.selectedCard=null;commit(playCard(state.game,state.myPlayerId,id,btn.dataset.color));state.pendingWild=null})
-document.getElementById('winnerRestartBtn').onclick=()=>{hide('overlayWinner');startNewRound()}
+document.getElementById('winnerRestartBtn').onclick=()=>{hide('overlayWinner');if(state.isHost)startOnlineRound();else toast('Warte auf den Host, der die neue Runde startet.',2400)}
 document.getElementById('winnerHomeBtn').onclick=()=>{hide('overlayWinner');state.game=null;switchTo('setup')}
 document.getElementById('leaveBtn').onclick=()=>show('overlayLeave')
 document.getElementById('leaveConfirmBtn').onclick=async()=>{hide('overlayLeave');clearInterval(state.hbTimer);if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup')}
@@ -1216,7 +1436,8 @@ document.getElementById('btnSettings').onclick=()=>{setTab('design');show('overl
 document.getElementById('btnCloseSettings').onclick=()=>hide('overlaySettings')
 document.getElementById('onlineCode').onclick=()=>{const c=String(state.roomCode||'');if(!c||c==='–')return;navigator.clipboard?.writeText(c).then(()=>toast('Code kopiert ✓')).catch(()=>{})}
 document.getElementById('btnStartOnline').onclick=startOnlineRound
-document.getElementById('btnLeaveLobby').onclick=async()=>{const confirmed=await new Promise(resolve=>showNotice('Lobby verlassen?','Möchtest du die Lobby wirklich verlassen?',()=>resolve(true),()=>resolve(false)));if(confirmed)await leaveLobby()}
+// btnLeaveLobby existiert nicht (mehr) im HTML – defensive Bindung
+document.getElementById('btnLeaveLobby')?.addEventListener('click',async()=>{const confirmed=await new Promise(resolve=>showNotice('Lobby verlassen?','Möchtest du die Lobby wirklich verlassen?',()=>resolve(true),()=>resolve(false)));if(confirmed)await leaveLobby()})
 
 document.getElementById('backBtn').addEventListener('click',async e=>{
   e.preventDefault();
@@ -1228,10 +1449,39 @@ document.getElementById('backBtn').addEventListener('click',async e=>{
 });
 
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&state.roomCode&&state.onlineAvailable){
-    setTimeout(async()=>{const{data}=await state.supabase.from('uno_rooms').select('*').eq('code',state.roomCode).maybeSingle();if(data?.state){state.game=data.state;syncSettings(data.state);assignEmojis(data.state.players||[]);scheduleRender()}},200);
-  }
+  // Realtime-Subscription hält den State live. Beim Wiederkehren fetchen wir
+  // den State NUR wenn er offensichtlich veraltet ist (z. B. weil ein Update
+  // verpasst wurde, während der Tab schlief). Wir überschreiben nichts, wenn
+  // der lokale Turn-Counter gleich oder neuer ist – sonst „flackert" die UI.
+  if(document.visibilityState!=='visible'||!state.roomCode||!state.onlineAvailable)return;
+  setTimeout(async()=>{
+    try{
+      const{data}=await state.supabase.from('uno_rooms').select('state,updated_at').eq('code',state.roomCode).maybeSingle();
+      if(!data?.state)return;
+      const remote=data.state,local=state.game;
+      if(local&&(remote.turn||0)<=(local.turn||0))return;  // lokal aktueller → nichts tun
+      state.game=remote;syncSettings(remote);assignEmojis(remote.players||[]);scheduleRender();
+    }catch(_){}
+  },300);
 });
+
+/* ── SETUP-PROFIL (Emoji+Name vor Lobby) ── */
+(function(){
+  const ne=document.getElementById('setupNameInput');
+  const ee=document.getElementById('setupEmojiBtn');
+  if(!ne||!ee)return;
+  // Defaults: gespeicherte Werte oder Fallback
+  if(!state.myOnlineEmoji){state.myOnlineEmoji=EMOJI_POOL[Math.floor(Math.random()*EMOJI_POOL.length)]||'🙂';try{localStorage.setItem('ccOnlineEmoji',state.myOnlineEmoji)}catch(_){}}
+  ee.textContent=state.myOnlineEmoji;
+  ne.value=state.myOnlineName||'';
+  ne.placeholder='Dein Name';
+  ne.oninput=()=>{const n=(ne.value||'').slice(0,18);state.myOnlineName=n;try{localStorage.setItem('ccOnlineName',n)}catch(_){}};
+  ee.onclick=()=>openEmojiPicker(em=>{
+    state.myOnlineEmoji=em;state.playerEmojis[state.myPlayerId]=em;
+    try{localStorage.setItem('ccOnlineEmoji',em)}catch(_){}
+    ee.textContent=em;
+  });
+})();
 
 /* ── BOOT ── */
 switchTo('setup',true);

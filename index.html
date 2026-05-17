@@ -92,10 +92,19 @@
     .game-card.coming-soon{cursor:default}
     .game-card.coming-soon:hover{transform:none;border-color:var(--border);box-shadow:none}
 
-    .card-header{height:160px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden}
+    .card-header{height:160px;display:flex;align-items:center;justify-content:center;font-size:72px;position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,var(--surface) 78%) 0%,color-mix(in srgb,var(--accent) 38%,var(--surface) 62%) 50%,color-mix(in srgb,var(--accent) 22%,var(--surface) 78%) 100%)}
     .card-header-spioniro{background:linear-gradient(135deg,#1a0d3a 0%,#2d1b6b 50%,#1a0d3a 100%)}
+    [data-theme="light"] .card-header-spioniro,[data-theme="pastel"] .card-header-spioniro,[data-theme="mint"] .card-header-spioniro,[data-theme="peach"] .card-header-spioniro,[data-theme="sky"] .card-header-spioniro{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--surface) 84%) 0%,color-mix(in srgb,var(--accent) 32%,var(--surface) 68%) 50%,color-mix(in srgb,var(--accent) 16%,var(--surface) 84%) 100%)}
     .card-header-soon{background:linear-gradient(135deg,#1a1a2a 0%,#232333 100%)}
-    .card-header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(124,92,252,.3) 0%,transparent 70%)}
+    .card-header::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--accent) 30%,transparent) 0%,transparent 70%)}
+    /* Inline-style backgrounds aus dem Markup im hellen Modus überschreiben */
+    [data-theme="light"] .game-card .card-header[style*="background:linear-gradient"],
+    [data-theme="pastel"] .game-card .card-header[style*="background:linear-gradient"],
+    [data-theme="mint"] .game-card .card-header[style*="background:linear-gradient"],
+    [data-theme="peach"] .game-card .card-header[style*="background:linear-gradient"],
+    [data-theme="sky"] .game-card .card-header[style*="background:linear-gradient"]{
+      background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--surface) 84%) 0%,color-mix(in srgb,var(--accent2,var(--accent)) 30%,var(--surface) 70%) 50%,color-mix(in srgb,var(--accent3,var(--accent)) 16%,var(--surface) 84%) 100%)!important;
+    }
     .card-header .emoji{position:relative;z-index:1;filter:drop-shadow(0 4px 20px rgba(124,92,252,.6));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
     .game-card:not(.coming-soon):hover .card-header .emoji{transform:scale(1.12) translateY(-5px)}
 
