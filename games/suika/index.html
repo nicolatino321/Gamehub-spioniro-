@@ -170,7 +170,7 @@
 </head>
 <body>
   <div class="topbar">
-    <a class="back-btn" href="/" aria-label="Zurück zum Hub">← Hub</a>
+    <a class="back-btn" href="/" id="backBtn" aria-label="Zurück zum Hub">← Hub</a>
     <span class="game-title">🫐 Suika</span>
     <div style="display:flex;gap:8px">
       <button class="icon-btn" id="btnLb" title="Leaderboard" aria-label="Leaderboard">🏆</button>
@@ -279,7 +279,6 @@
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">
         <button class="btn btn-primary"   id="btnSetRestart">↻ Neu starten</button>
         <button class="btn btn-secondary" id="btnSetHowto">? Wie spielen</button>
-        <a       class="btn btn-secondary" href="/" style="text-decoration:none">← Zurück zum Hub</a>
       </div>
 
       <button class="btn btn-secondary" id="btnSetClose" style="margin-top:14px">Schließen</button>
@@ -418,6 +417,15 @@
   };
 
   // Globaler Reload-Block bei F5 nicht nötig – Suika ist ein Single-Page Spiel ohne Lobby-State.
+
+  // ── Hub-Back: Warnung bei laufendem Spiel ──
+  // Suika hat Score >0 → läuft. Confirm bevor wir zum Hub gehen.
+  document.getElementById('backBtn')?.addEventListener('click', (e) => {
+    const sc = parseInt((document.getElementById('hudScore')?.textContent||'0').replace(/\D/g,''),10) || 0;
+    if (sc > 0 && !confirm('Möchtest du das Spiel wirklich verlassen? Dein aktueller Score geht verloren.')){
+      e.preventDefault();
+    }
+  });
 
   // ── Zoom-Block für Mobile/iPad ──
   // iOS-Safari ignoriert teilweise maximum-scale=1 im viewport meta.

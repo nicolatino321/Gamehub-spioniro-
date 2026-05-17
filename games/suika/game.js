@@ -59,9 +59,12 @@ window.SuikaGame = (function(){
       // aber bei niedrigem Wert läuft Rollen sauber + Stuck-Stacks
       // entspannen sich von selbst.
       wallFriction: 0.4,
-      pairFriction: 0.15,
-      angularDamp: 0.994,
-      angularStopThreshold: 0.04,
+      pairFriction: 0.30,
+      angularDamp: 0.995,
+      // Threshold deutlich niedriger: vorher 0.04 hat selbst leichten
+      // Roll-Spin (z.B. beim sanften Abrollen) sofort gestoppt → keine
+      // sichtbare Roll-Animation. Jetzt 0.005 erlaubt langsames Rollen.
+      angularStopThreshold: 0.005,
       iterations: 12,
       substeps: 3,
       positionSlop: 0,

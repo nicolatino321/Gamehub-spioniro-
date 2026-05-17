@@ -238,7 +238,10 @@ window.RaceManager = (function () {
       mmCtx.lineWidth = 5;
       mmCtx.stroke();
 
-      // Ziel-Marker: kurze Linie quer zur Strecke + farbiger Flag-Dot (--accent2).
+      // Ziel-Marker: GERADER Strich quer zur Strecke. Theme-aware:
+      // Dark = heller Ink-Strich, Light = dunkler Ink-Strich. butt-cap
+      // verhindert oval/runde Enden (vorher lineCap:round → wirkte wie
+      // gestaucht-rund).
       const wpStart = waypoints[0];
       const wpNext  = waypoints[1] || waypoints[0];
       if (wpStart && wpNext) {
@@ -246,39 +249,44 @@ window.RaceManager = (function () {
         const tz = wpNext.pos.z - wpStart.pos.z;
         const len = Math.hypot(tx, tz) || 1;
         const nx = -tz / len, nz = tx / len;
-        const halfW = (wpStart.width || 16) * 0.55;
+        const halfW = (wpStart.width || 16) * 0.65;
         const ax = wpStart.pos.x + nx * halfW, az = wpStart.pos.z + nz * halfW;
         const bx = wpStart.pos.x - nx * halfW, bz = wpStart.pos.z - nz * halfW;
         const [aX, aY] = toMM(ax, az);
         const [bX, bY] = toMM(bx, bz);
+        mmCtx.save();
+        mmCtx.lineCap = 'butt';
+        mmCtx.strokeStyle = C.finish;
+        mmCtx.lineWidth = 4;
         mmCtx.beginPath();
         mmCtx.moveTo(aX * SX, aY * SY);
         mmCtx.lineTo(bX * SX, bY * SY);
-        mmCtx.strokeStyle = C.finish;
-        mmCtx.lineWidth = 6;
-        mmCtx.lineCap = 'round';
         mmCtx.stroke();
-        const [cX, cY] = toMM(wpStart.pos.x, wpStart.pos.z);
-        mmCtx.beginPath();
-        mmCtx.arc(cX * SX, cY * SY, 4, 0, Math.PI * 2);
-        mmCtx.fillStyle = C.flag;
-        mmCtx.fill();
+        mmCtx.restore();
       }
 
+      // Nur ghosts mit gültiger Farbe rendern. Kein grauer Fallback mehr –
+      // sonst entstehen "geisterhafte" Punkte für Spieler ohne korrekte
+      // Identität. Wenn colorIdx fehlt → Spieler ist nicht ready, nicht
+      // zeichnen.
       function colByIdx(idx) {
         const arr = (window.CarFactory && window.CarFactory.COLORS) || [];
+        if (!arr.length || idx == null) return null;
         const c = arr[(idx|0) % arr.length];
         if (typeof c === 'number') return '#' + c.toString(16).padStart(6, '0');
-        return '#bdbdbd';
+        return null;
       }
 
       ghostPos.forEach(g => {
         if (g.x == null) return;
         if (g.finished) return;
+        if (g.colorIdx == null) return;
+        const col = colByIdx(g.colorIdx);
+        if (!col) return;
         const [x, y] = toMM(g.x, g.z);
         mmCtx.beginPath();
         mmCtx.arc(x * SX, y * SY, 4, 0, Math.PI * 2);
-        mmCtx.fillStyle = colByIdx(g.colorIdx);
+        mmCtx.fillStyle = col;
         mmCtx.fill();
         mmCtx.strokeStyle = C.ring;
         mmCtx.lineWidth = 1;
@@ -288,7 +296,7 @@ window.RaceManager = (function () {
       // Eigener Spieler: in EIGENER Farbe, dicker Theme-Ring außenrum
       if (playerCar) {
         const [px, py] = toMM(playerCar.state.x, playerCar.state.z);
-        const myCol = colByIdx(playerCar.state.colorIdx);
+        const myCol = colByIdx(playerCar.state.colorIdx) || C.me;
         mmCtx.beginPath();
         mmCtx.arc(px * SX, py * SY, 6, 0, Math.PI * 2);
         mmCtx.fillStyle = myCol;

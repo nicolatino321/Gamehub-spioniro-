@@ -171,7 +171,14 @@
     .opp-nameplate.uno-warn{border-color:rgba(240,80,80,.55)}
     .opp-turn-dot{width:6px;height:6px;border-radius:50%;background:transparent;flex-shrink:0;transition:background .2s,box-shadow .2s}
     .opp-nameplate.active .opp-turn-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
-    .opp-badge{position:absolute;top:-9px;right:-9px;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--accent);color:#fff;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 2px 6px var(--accent-glow,rgba(124,92,252,.3));pointer-events:none;white-space:nowrap}
+    /* Badge sitzt INNERHALB der Nameplate (vorher absolut mit -9/-9 →
+       ragte aus dem Spieler-Fenster). Jetzt als inline-flex-Element
+       direkt in der Pill rechts integriert. */
+    .opp-badge{display:inline-flex;align-items:center;flex-shrink:0;
+               font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;
+               background:var(--accent);color:#fff;letter-spacing:.04em;text-transform:uppercase;
+               box-shadow:0 2px 6px var(--accent-glow,rgba(124,92,252,.3));
+               pointer-events:none;white-space:nowrap;margin-left:4px}
     .opp-badge.next{background:var(--surface2);color:var(--accent);border:1px solid var(--accent);box-shadow:none}
     .opp-badge.win{background:#ffc800;color:#3a2700;box-shadow:0 2px 6px rgba(255,200,0,.35)}
     .opp-badge.spec{background:var(--surface2);color:var(--muted);border:1px solid var(--border2);box-shadow:none}
@@ -365,7 +372,7 @@
         <!-- Center (click deck to draw) -->
         <div class="center-zone">
           <div class="stack-col">
-            <div class="stack-label">Stapel</div>
+            <div class="stack-label">Stapel <span id="drawDeckCount" style="opacity:.75;font-variant-numeric:tabular-nums">0</span></div>
             <button class="stack-btn" id="drawDeckBtn" style="width:92px;height:130px">
               <div class="pile-card" id="drawDeckCard" style="width:92px;height:130px"></div>
             </button>
@@ -388,7 +395,6 @@
         <div class="action-row">
           <button class="btn btn-secondary" id="drawBtn" style="display:none">Karte ziehen</button>
           <button class="btn btn-secondary" id="passBtn" style="display:none">Zug beenden</button>
-          <button class="btn btn-secondary btn-sm" id="unoBtn" style="display:none">UNO!</button>
           <button class="btn btn-danger btn-sm" id="leaveBtn" style="display:none">✕</button>
         </div>
         <div class="hand-wrap" id="handWrap">
@@ -719,6 +725,8 @@ const isMyTurn=g=>curPlayer(g)?.id===state.myPlayerId;
 function isPlayable(card,top,color,pendingDraw){
   if(pendingDraw>0&&settings.stackDraws)return card.type==='draw2'||card.type==='wild4';
   if(pendingDraw>0)return false;
+  // Null-State: leere Ablage zu Rundenbeginn → erste Karte darf alles sein
+  if(!top) return true;
   if(card.type==='wild'||card.type==='wild4')return true;
   if(card.color===color)return true;
   if(card.type==='number'&&top.type==='number'&&card.value===top.value)return true;
@@ -759,10 +767,10 @@ function createGame({players,mode='local',roomCode=null,hostId=null}){
   // Sort by seat so currentIndex always references the same player on all clients
   players.sort((a,b)=>a.seat-b.seat);
   for(let r=0;r<settings.startCards;r++)players.forEach(p=>p.hand.push(drawPile.pop()));
-  let first=drawPile.pop();
-  while(first.type==='wild4'){drawPile.unshift(first);shuffle(drawPile);first=drawPile.pop()}
-  const g={version:12,mode,roomCode,hostId,players,drawPile,discard:[first],currentColor:first.color==='wild'?'red':first.color,currentIndex:0,direction:1,pendingDraw:0,winnerId:null,winners:[],lastAction:`${players[0].name} beginnt.`,turn:1,drawnThisTurn:false,requiresPass:false,stackDraws:settings.stackDraws,jumpIn:settings.jumpIn,lastEvent:null};
-  applyFirst(g,first);assignEmojis(players);return g;
+  // Ablage startet LEER (Null-State). Die erste Karte des ersten Spielers
+  // darf eine beliebige sein – isPlayable() prüft auf leere Ablage.
+  const g={version:12,mode,roomCode,hostId,players,drawPile,discard:[],currentColor:null,currentIndex:0,direction:1,pendingDraw:0,winnerId:null,winners:[],lastAction:`${players[0].name} beginnt.`,turn:1,drawnThisTurn:false,requiresPass:false,stackDraws:settings.stackDraws,jumpIn:settings.jumpIn,lastEvent:null};
+  assignEmojis(players);return g;
 }
 // Hilfsfunktion: ist Spieler noch aktiv (rank===0)?
 function isActive(p){return p&&p.rank===0&&p.hand!==undefined}
@@ -857,9 +865,41 @@ function passAction(game,playerId){
 function commit(newGame){
   if(!newGame)return;
   if(newGame.mode==='local'&&!newGame.winnerId){const a=curPlayer(newGame);if(a&&!a.isBot)newGame.requiresPass=true}
+  // ── AUTO-UNO ───────────────────────────────────────────────────────────
+  // saidUno wird automatisch gesetzt, sobald ein Spieler genau 1 Karte hat.
+  // Kein manueller UNO-Knopf mehr nötig – wird auch für andere Spieler
+  // (auch Bots) konsistent gehandhabt.
+  if(newGame.players){
+    for(const p of newGame.players){
+      if(p.hand && p.hand.length === 1) p.saidUno = true;
+      else if(p.hand && p.hand.length !== 1) p.saidUno = false;
+    }
+  }
+  // ── Karten-Konsistenz-Check (Sanity) ──────────────────────────────────
+  validateCardCount(newGame);
   state.game=newGame;state.selectedCard=null;
   if(newGame.mode==='online'&&state.roomCode){clearTimeout(state.saveDebounce);state.saveDebounce=setTimeout(saveRoom,200)}
   scheduleRender();
+}
+function validateCardCount(g){
+  if(!g||!g.players)return;
+  const all=new Map();
+  let dup=0;
+  for(const p of g.players){
+    for(const c of (p.hand||[])){
+      if(all.has(c.id)) dup++;
+      else all.set(c.id, {where:'hand:'+p.id});
+    }
+  }
+  for(const c of (g.discardPile||[])){
+    if(all.has(c.id)) dup++;
+    else all.set(c.id, {where:'discard'});
+  }
+  for(const c of (g.drawPile||[])){
+    if(all.has(c.id)) dup++;
+    else all.set(c.id, {where:'draw'});
+  }
+  if(dup>0) console.warn('[UNO] Card duplicates detected:', dup, '— state may be corrupt');
 }
 function scheduleRender(){if(state.renderPending)return;state.renderPending=true;requestAnimationFrame(()=>{state.renderPending=false;render()})}
 
@@ -943,19 +983,26 @@ function render(){
   const top=topCard(g);
   const discardMount=document.getElementById('discardMount');
   if(discardMount){
-    discardMount.innerHTML=renderCard(top,92,130);
-    if(_lastTopCardId!==null&&_lastTopCardId!==top.id){
-      const pc=discardMount.querySelector('.play-card');if(pc)pc.classList.add('played-anim');
+    if(!top){
+      // Null-State: leerer Platzhalter-Rahmen (keine echte Karte).
+      discardMount.innerHTML='<div class="pile-card empty" style="width:92px;height:130px;opacity:.35"></div>';
+    } else {
+      discardMount.innerHTML=renderCard(top,92,130);
+      if(_lastTopCardId!==null&&_lastTopCardId!==top.id){
+        const pc=discardMount.querySelector('.play-card');if(pc)pc.classList.add('played-anim');
+      }
     }
   }
-  _lastTopCardId=top.id;
+  _lastTopCardId = top ? top.id : null;
   const deckEl=document.getElementById('drawDeckCard');
+  const deckCountEl=document.getElementById('drawDeckCount');
+  const drawLen=(g.drawPile?.length||0);
   if(deckEl){
-    const empty=(g.drawPile?.length||0)===0;
-    deckEl.classList.toggle('empty',empty);
+    deckEl.classList.toggle('empty', drawLen===0);
   }
+  if(deckCountEl) deckCountEl.textContent = drawLen;
   document.getElementById('dirPill').textContent=g.direction===1?'↻ Uhrzeiger':'↺ Gegenuhrzeiger';
-  const cp=document.getElementById('colorPill');cp.textContent=CL[g.currentColor]||'Wild';cp.className='info-pill'+(g.currentColor?' c'+g.currentColor:'');
+  const cp=document.getElementById('colorPill');cp.textContent=g.currentColor?(CL[g.currentColor]||'Wild'):'–';cp.className='info-pill'+(g.currentColor?' c'+g.currentColor:'');
   const myTurn=isMyTurn(g)&&!g.winnerId&&!meIsSpec;
   const meEmoji=getEmoji(me.id);
   const turnTxt=myTurn?`${meEmoji} Du bist dran`:(active?`${getEmoji(active.id)} ${active.name}`:'–');
@@ -1013,9 +1060,7 @@ function render(){
     passBtn.style.display = showPass ? '' : 'none';
     passBtn.disabled = !showPass;
   }
-  const unoBtn=document.getElementById('unoBtn');
-  unoBtn.disabled=!myTurn||meHand.length!==1||me.saidUno;
-  unoBtn.style.display=meIsSpec?'none':'';
+  // UNO-Button entfernt – saidUno wird automatisch in commit() gesetzt.
   const drawBtn=document.getElementById('drawBtn');drawBtn.style.display=meIsSpec?'none':drawBtn.style.display;
   const playable=myTurn?meHand.map(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw)):meHand.map(()=>false);
   const handN=meHand.length;
@@ -1483,7 +1528,7 @@ document.getElementById('passBtn').onclick=()=>{
   });
 })();
 
-document.getElementById('unoBtn').onclick=()=>{if(state.game)commit(markUno(state.game,state.myPlayerId))}
+// unoBtn entfernt – Auto-UNO via commit()
 document.querySelectorAll('#overlayColor .color-btn').forEach(btn=>btn.onclick=()=>{const id=state.pendingWild;hide('overlayColor');if(!id)return;state.selectedCard=null;commit(playCard(state.game,state.myPlayerId,id,btn.dataset.color));state.pendingWild=null})
 // Farbauswahl abbrechen: Karte zurücklegen, andere Karte wählen können
 function cancelColorPick(){state.pendingWild=null;state.selectedCard=null;hide('overlayColor');scheduleRender()}

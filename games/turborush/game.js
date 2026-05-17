@@ -669,11 +669,23 @@
       document.getElementById('exitConfirm').style.display = 'flex';
       return;
     }
-    // Wenn Stack leer oder nur 'home' → zurück zum Hub
+    // Online-Lobby aktiv → Warnung bevor verlassen
+    const inOnlineLobby = (gameMode === 'multi') &&
+                          _navStack && _navStack[_navStack.length - 1] === 'lobby';
+    // Wenn Stack leer oder nur 'home' → zurück zum Hub. Bei Online-Lobby
+    // erst Bestätigung einholen.
     if (_navStack.length <= 1) {
+      const proceed = inOnlineLobby
+        ? confirm('Möchtest du das Spiel wirklich verlassen?')
+        : true;
+      if (!proceed) return;
       if (gameMode === 'multi') MultiplayerManager.leave();
       window.location.href = '/';
       return;
+    }
+    if (inOnlineLobby) {
+      const proceed = confirm('Möchtest du die Lobby wirklich verlassen?');
+      if (!proceed) return;
     }
     _navStack.pop(); // remove current
     const prev = _navStack[_navStack.length - 1];
