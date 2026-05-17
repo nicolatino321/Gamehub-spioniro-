@@ -26,10 +26,9 @@ window.SuikaGame = (function(){
 
   // ── Konfiguration (zentral, leicht zu tunen) ────────────────────────────
   const CFG = {
-    // Logische (virtuelle) Spielfeld-Maße. Breiteres Aspekt-Verhältnis
-    // (560:620) wie auf dem Referenzbild – passt perfekt in den Glaskasten
-    // und gibt großen Früchten genug Platz nebeneinander.
-    fieldW: 560,
+    // Logische (virtuelle) Spielfeld-Maße. Schmaler & höher (420×620), so
+    // wie auf dem Referenzbild. Aspect ≈ 0.68 → moderates Hochformat.
+    fieldW: 420,
     fieldH: 620,
     floorY:  620,
     spawnY:  60,
@@ -37,8 +36,9 @@ window.SuikaGame = (function(){
     dangerDwellMs: 1200,
 
     physics: {
-      // Gravitation weich (Glaskugeln in Honig-Feel).
-      gravity: 0.28,
+      // Realistischere Gravitation – nicht so windstill wie zuvor. Trotzdem
+      // weicher als ein echter Stein, damit Merge-Reaktion noch fair ist.
+      gravity: 0.55,
       airDamp: 0.997,
       restitution: 0.04,       // sehr wenig Bounce
       wallFriction: 0.78,       // tangentialer Speed-Verlust an Wänden
@@ -589,7 +589,7 @@ window.SuikaGame = (function(){
 
     // Emoji-Sticker – rotiert mit der Frucht (suika-typischer Look)
     const fz = Math.round(r * 1.15);
-    ctx.font = fz + 'px serif';
+    ctx.font = fz + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // dezenter Outline-Schatten damit Emoji auf hellen Themes lesbar bleibt
@@ -642,7 +642,7 @@ window.SuikaGame = (function(){
       ctxW.fillStyle = g;
       ctxW.arc(px, py, sz, 0, Math.PI * 2);
       ctxW.fill();
-      ctxW.font = Math.round(sz * 1.2) + 'px serif';
+      ctxW.font = Math.round(sz * 1.2) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
       ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
       ctxW.fillText(f.emoji, px, py);
     }
@@ -658,7 +658,7 @@ window.SuikaGame = (function(){
       ctxW.fillStyle = g;
       ctxW.arc(cx, cy, sz, 0, Math.PI * 2);
       ctxW.fill();
-      ctxW.font = Math.round(sz * 1.3) + 'px serif';
+      ctxW.font = Math.round(sz * 1.3) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla","EmojiOne Color",serif';
       ctxW.textAlign = 'center'; ctxW.textBaseline = 'middle';
       ctxW.fillText(f.emoji, cx, cy);
     }

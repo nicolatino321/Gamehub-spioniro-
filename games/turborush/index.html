@@ -216,7 +216,14 @@
     .ctrl-btn-accel.pressed{background:color-mix(in srgb, var(--green) 45%, var(--surface) 55%);border-color:var(--green)}
     .ctrl-btn-brake{background:color-mix(in srgb, var(--accent2) 14%, var(--surface) 86%);border-color:color-mix(in srgb, var(--accent2) 35%, transparent)}
     .ctrl-btn-brake.pressed{background:color-mix(in srgb, var(--accent2) 38%, var(--surface) 62%);border-color:var(--accent2)}
-    #btnRaceExit{position:fixed;top:calc(var(--sa-top) + 14px);right:16px;z-index:16;display:none;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:42px;border-radius:999px;border:1px solid var(--border2);background:color-mix(in srgb, var(--surface) 86%, transparent);color:var(--ink);backdrop-filter:blur(10px);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    /* Ingame-Settings: kleines Zahnrad oben rechts (gleicher Stil wie
+       Menü-Icon). Ersetzt den großen roten Verlassen-Button. */
+    #btnRaceSettings{position:fixed;top:calc(var(--sa-top) + 12px);right:14px;z-index:16;display:none;align-items:center;justify-content:center;
+                     width:42px;height:42px;border-radius:12px;border:1px solid var(--border2);
+                     background:color-mix(in srgb, var(--surface) 86%, transparent);color:var(--ink);
+                     backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+                     font-family:inherit;font-size:18px;cursor:pointer;transition:background .15s}
+    #btnRaceSettings:hover{background:color-mix(in srgb, var(--surface) 96%, transparent)}
     #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
     /* ── RESULTS ── */
@@ -405,7 +412,7 @@
   <div id="countdown-num">3</div>
 </div>
 
-<button id="btnRaceExit" type="button" style="display:none">✕ Verlassen</button>
+<button id="btnRaceSettings" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
 
 <!-- EXIT CONFIRM -->
 <div id="exitConfirm">
@@ -500,7 +507,9 @@
         Turbo Rush Beta – lokale Steuerung, Supabase-Realtime Multiplayer.
       </div>
     </div>
-    <button class="btn btn-primary" id="btnCloseSettings" style="margin-top:16px">Fertig</button>
+    <!-- Rennen verlassen – nur sichtbar wenn ingame, wird per game.js getoggelt -->
+    <button class="btn btn-danger" id="btnLeaveRace" style="margin-top:16px;display:none">✕ Rennen verlassen</button>
+    <button class="btn btn-primary" id="btnCloseSettings" style="margin-top:12px">Fertig</button>
   </div>
 </div>
 
@@ -638,6 +647,7 @@ window.addEventListener('storage',e=>{
 // ── Settings overlay ──
 let _trSettingsTab='design';
 function trOpenSettings(){trSetTab(_trSettingsTab);document.getElementById('overlaySettings').classList.remove('hidden');document.body.classList.add('overlay-open')}
+window.trOpenSettings = trOpenSettings;
 function trSetTab(tab){
   _trSettingsTab=tab;
   document.querySelectorAll('.tabs .tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));

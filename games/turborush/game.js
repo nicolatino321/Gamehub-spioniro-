@@ -120,8 +120,11 @@
     });
     const tb = document.getElementById('topbar');
     if (tb) tb.classList.toggle('hidden', id === '__racing__');
-    const raceExit = document.getElementById('btnRaceExit');
-    if (raceExit) raceExit.style.display = (id === '__racing__') ? 'inline-flex' : 'none';
+    const raceGear = document.getElementById('btnRaceSettings');
+    if (raceGear) raceGear.style.display = (id === '__racing__') ? 'inline-flex' : 'none';
+    // "Rennen verlassen"-Button im Settings-Sheet nur während des Rennens zeigen
+    const leaveBtn = document.getElementById('btnLeaveRace');
+    if (leaveBtn) leaveBtn.style.display = (id === '__racing__') ? 'inline-flex' : 'none';
 
     // canvas visibility
     canvas.classList.toggle('active', id === '__racing__');
@@ -994,14 +997,24 @@
       showScreen('screenLobby');
     };
 
-    // In-race exit
-    const exitBtn = document.getElementById('btnRaceExit');
-    if (exitBtn) exitBtn.onclick = () => { document.getElementById('exitConfirm').style.display = 'flex'; };
-    document.getElementById('exitConfirmCancel').onclick = () => { document.getElementById('exitConfirm').style.display = 'none'; };
-    document.getElementById('exitConfirmOk').onclick = () => {
-      document.getElementById('exitConfirm').style.display = 'none';
+    // In-race: Zahnrad öffnet das normale Settings-Sheet. Im Sheet sitzt
+    // ein "Rennen verlassen"-Button (nur während des Rennens sichtbar).
+    const raceGear = document.getElementById('btnRaceSettings');
+    if (raceGear && typeof window.trOpenSettings === 'function') {
+      raceGear.onclick = () => window.trOpenSettings();
+    } else if (raceGear) {
+      // Fallback: Settings über existierenden Klick öffnen
+      raceGear.onclick = () => document.getElementById('btnSettings')?.click();
+    }
+    const leaveBtn = document.getElementById('btnLeaveRace');
+    if (leaveBtn) leaveBtn.onclick = () => {
+      document.getElementById('overlaySettings').classList.add('hidden');
+      document.body.classList.remove('overlay-open');
       leaveCurrentRace();
     };
+    // Altes exitConfirm-Overlay: falls noch vorhanden, sicherheitshalber abklemmen
+    const oc = document.getElementById('exitConfirm');
+    if (oc) oc.style.display = 'none';
 
     // Lobby code copy
     document.getElementById('lobbyCodeDisplay').onclick = () => {
