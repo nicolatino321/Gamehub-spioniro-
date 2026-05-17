@@ -120,13 +120,22 @@ export function buildWalls(nodes) {
       const ldx = ib.x - ia.x, ldz = ib.z - ia.z;
       const cLen = Math.hypot(ldx, ldz);
       if (cLen >= MIN_LEN) {
-        // Normale zeigt von der Wand zur Strecke (Auto wird in Richtung Mitte
-        // weggedrückt). Right zeigt nach +side rechts, also Strecke liegt
-        // bei -side*right vom Wandsegment aus.
-        const nx = -side * a.right.x;
-        const nz = -side * a.right.z;
-        const nlen = Math.hypot(nx, nz) || 1;
-        segs.push({ ax: ia.x, az: ia.z, bx: ib.x, bz: ib.z, nx: nx / nlen, nz: nz / nlen });
+        // ── Wand-Normale aus dem SEGMENT-VEKTOR selbst berechnen ────────
+        // Vorher: Normale aus a.right – das ist NICHT senkrecht zum
+        // tatsächlichen Wandsegment, sobald sich a.right und b.right
+        // unterscheiden (Kurven). In eckigen Übergängen erzeugte das
+        // unsichtbare Stufen + Ping-Pong-Push zwischen zwei Segmenten.
+        //
+        // Jetzt: perpendicular to (ib-ia), so dass die Normale zur
+        // Streckenmitte zeigt. Konsistent für JEDES Segment.
+        const tlen = cLen;
+        const tx = ldx / tlen, tz = ldz / tlen;
+        // Normale zeigt von der Wand zur Strecke-Mitte.
+        // Rechte Wand (side=+1): Normale zeigt nach LINKS = (-tz, +tx)
+        // Linke  Wand (side=-1): Normale zeigt nach RECHTS = (+tz, -tx)
+        const nx = side > 0 ? -tz :  tz;
+        const nz = side > 0 ?  tx : -tx;
+        segs.push({ ax: ia.x, az: ia.z, bx: ib.x, bz: ib.z, nx, nz });
       }
     }
     // Visuelle Wand: ein einziger massiver Block-Strip pro Seite.

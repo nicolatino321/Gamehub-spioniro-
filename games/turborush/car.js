@@ -293,56 +293,65 @@ window.CarFactory = (function () {
         { ox:  fwdX*CAR_HALF_L,  oz:  fwdZ*CAR_HALF_L,  r: CAR_R_END }   // Front
       ];
 
-      // ── Wall collisions (alle 3 Punkte gegen alle Wand-Segmente) ──
+      // ── Wall collisions (2-Pass-Solver) ────────────────────────────────
+      // Pass 1: nur Position korrigieren (alle Segmente + alle 3 Hitpoints)
+      //         → bei Stack-Overlap (eckige Kurve, zwei Wände gleichzeitig)
+      //           wird beide Pushes appliziert ohne Speed-Verlust zwischen
+      //           den Iterationen → kein Ping-Pong.
+      // Pass 2: nur SPEED-Verlust + Boost-Drain einmalig pro Frame, mit
+      //         dem TIEFSTEN Eindringtiefe-Stoß. Damit gibt es nicht
+      //         mehrere mini-Brems-Impulse pro Touch entlang einer Wand.
+      let deepestImpact = null;  // {velDotN: number}
       if (wallSegs) {
-        for (let i = 0; i < wallSegs.length; i++) {
-          const w = wallSegs[i];
-          // AABB pre-check (großzügig: max Radius + halbe Länge des Autos)
-          const maxR = CAR_R + CAR_HALF_L;
-          if (newX < Math.min(w.ax,w.bx)-maxR || newX > Math.max(w.ax,w.bx)+maxR) continue;
-          if (newZ < Math.min(w.az,w.bz)-maxR || newZ > Math.max(w.az,w.bz)+maxR) continue;
-          const dx = w.bx-w.ax, dz = w.bz-w.az;
-          const lenSq = dx*dx+dz*dz;
-          if (lenSq < 0.0001) continue;
-          // Pro Hitbox-Punkt prüfen
-          for (let hp = 0; hp < hitPoints.length; hp++) {
-            const HP = hitPoints[hp];
-            const px = newX + HP.ox, pz = newZ + HP.oz;
-            const t  = clamp(((px-w.ax)*dx + (pz-w.az)*dz) / lenSq, 0, 1);
-            const cx = w.ax+t*dx, cz = w.az+t*dz;
-            const ex = px-cx,     ez = pz-cz;
-            const dot = ex*w.nx + ez*w.nz;
-            if (dot < HP.r) {
-              const push = HP.r - dot;
-              // Karosserie als Ganzes schieben (Punkte sind starr mit dem Auto verbunden)
-              newX += w.nx*push;
-              newZ += w.nz*push;
-              const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
-              if (velDotN < 0) {
-                // Smooth Wall-Slide:
-                // - normaler Speed wird über Einschlagswinkel SANFT gedämpft
-                //   (steiler Winkel → mehr Speed-Verlust, flacher → fast nichts)
-                // - tangentialer Speed bleibt nahezu erhalten (~98%)
-                // - keine harte Math.min-Klammerung mehr → kein "Anhaftungs"-Ruck
-                const tanX = moveX*state.speed - w.nx*velDotN;
-                const tanZ = moveZ*state.speed - w.nz*velDotN;
-                const tanSpd = Math.hypot(tanX, tanZ);
-                // Einschlags-Anteil = wie stark "frontal" der Stoß war (0..1)
-                const totalSpd = Math.max(0.001, Math.abs(state.speed));
-                const impactRatio = Math.min(1, Math.abs(velDotN) / totalSpd);
-                // Bei voller Frontal-Kollision verlieren wir ~25% Speed,
-                // beim Streifen nur ~2%. Lineare Mischung.
-                const keepFactor = 1 - (0.02 + impactRatio * 0.23);
-                const newSpeed = tanSpd * keepFactor;
-                state.speed = Math.sign(state.speed) * newSpeed;
-                const impactFrac = Math.min(1, Math.abs(velDotN) / 20);
-                state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
+        const maxR = CAR_R + CAR_HALF_L;
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < wallSegs.length; i++) {
+            const w = wallSegs[i];
+            if (newX < Math.min(w.ax,w.bx)-maxR || newX > Math.max(w.ax,w.bx)+maxR) continue;
+            if (newZ < Math.min(w.az,w.bz)-maxR || newZ > Math.max(w.az,w.bz)+maxR) continue;
+            const dx = w.bx-w.ax, dz = w.bz-w.az;
+            const lenSq = dx*dx+dz*dz;
+            if (lenSq < 0.0001) continue;
+            for (let hp = 0; hp < hitPoints.length; hp++) {
+              const HP = hitPoints[hp];
+              const px = newX + HP.ox, pz = newZ + HP.oz;
+              const t  = clamp(((px-w.ax)*dx + (pz-w.az)*dz) / lenSq, 0, 1);
+              const cx = w.ax+t*dx, cz = w.az+t*dz;
+              const ex = px-cx,     ez = pz-cz;
+              const dot = ex*w.nx + ez*w.nz;
+              if (dot < HP.r) {
+                const push = HP.r - dot;
+                newX += w.nx*push;
+                newZ += w.nz*push;
+                // Im ersten Pass: tiefsten Stoß für Speed-Berechnung merken
+                if (pass === 0) {
+                  const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
+                  if (!deepestImpact || velDotN < deepestImpact.velDotN) {
+                    deepestImpact = { velDotN, wx: w.nx, wz: w.nz };
+                  }
+                }
               }
-              // Drift/Slip sanfter ausdämpfen (war 0.92/0.88 → jetzt 0.95/0.92)
-              driftAmount *= 0.95; slipAngle *= 0.92;
             }
           }
         }
+      }
+
+      // ── Speed/Boost-Auswirkung NUR EINMAL pro Frame, mit dem
+      //    tiefsten echten Stoß. Plus HYSTERESE: nur wenn velDotN
+      //    spürbar negativ ist (≤ -0.6), nicht bei jedem Mikro-Touch.
+      //    Damit verschwindet das "Auto-vibriert-beim-Lenken"-Gefühl.
+      if (deepestImpact && deepestImpact.velDotN < -0.6) {
+        const w = deepestImpact;
+        const tanX = moveX*state.speed - w.wx*w.velDotN;
+        const tanZ = moveZ*state.speed - w.wz*w.velDotN;
+        const tanSpd = Math.hypot(tanX, tanZ);
+        const totalSpd = Math.max(0.001, Math.abs(state.speed));
+        const impactRatio = Math.min(1, Math.abs(w.velDotN) / totalSpd);
+        const keepFactor = 1 - (0.02 + impactRatio * 0.23);
+        state.speed = Math.sign(state.speed) * (tanSpd * keepFactor);
+        const impactFrac = Math.min(1, Math.abs(w.velDotN) / 20);
+        state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
+        driftAmount *= 0.95; slipAngle *= 0.92;
       }
 
       // ── Obstacle collisions (alle 3 Punkte gegen jedes Hindernis) ──

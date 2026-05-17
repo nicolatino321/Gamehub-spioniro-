@@ -402,18 +402,31 @@
   function applyInterpolatedGhost(rp) {
     const g = ghostCars[rp.id];
     if (!g || rp.x == null) return;
-    // Großer Sprung (Lap-Reset, sehr langer Lag) → direkt setzen, keine sichtbare Lerp.
-    const dx = rp.x - g.state.x;
-    const dz = rp.z - g.state.z;
-    const dist2 = dx * dx + dz * dz;
-    if (dist2 > 144) {
-      // > 12 m Distanz → harter Snap
+    // Initialisierung: erstes Sample → direkt setzen ohne Lerp
+    if (g.state.x == null || g.state.x === 0 && g.state.z === 0) {
       g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
     } else {
-      g.state.x = rp.x;
-      g.state.z = rp.z;
-      // Yaw wrap-safe: direkt setzen — Quelle ist bereits geglättet (lerpAngle in MP)
-      g.state.yaw = rp.yaw || 0;
+      const dx = rp.x - g.state.x;
+      const dz = rp.z - g.state.z;
+      const dist2 = dx * dx + dz * dz;
+      if (dist2 > 144) {
+        // > 12 m Distanz (Lap-Reset / sehr langer Lag) → harter Snap
+        g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
+      } else {
+        // Sanfter Catch-up: Lerp-Faktor abhängig von Distanz. Bei großer
+        // Abweichung schneller (0.5), bei kleinen Korrekturen langsam (0.20).
+        // Das mathematische `interpolatedRemote` in multiplayer.js liefert
+        // schon eine geglättete Zielposition; dieser zusätzliche Lerp
+        // poliert die letzten Rest-Sprünge weg.
+        const k = dist2 > 16 ? 0.5 : 0.25;   // 4m Schwelle für stärkeren Catchup
+        g.state.x += dx * k;
+        g.state.z += dz * k;
+        // Yaw shortest-arc lerp
+        let dyaw = (rp.yaw || 0) - (g.state.yaw || 0);
+        while (dyaw >  Math.PI) dyaw -= 2 * Math.PI;
+        while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
+        g.state.yaw = (g.state.yaw || 0) + dyaw * k;
+      }
     }
     g.root.position.set(g.state.x, 0.4, g.state.z);
     g.root.rotation.y = g.state.yaw;

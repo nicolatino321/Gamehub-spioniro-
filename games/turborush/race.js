@@ -126,25 +126,35 @@ window.RaceManager = (function () {
       }
     }
 
-    // Feingranularer Fortschritt: lap*NUM_WP + wpIdx + frac in [0,1),
-    // wobei frac = projizierter Anteil zwischen letztem und nächstem Waypoint.
-    // Damit zählt nicht nur die Rundenzahl, sondern auch wie weit das Auto
-    // zwischen den Waypoints schon gefahren ist.
+    // ── ZENTRALE POSITIONS-LOGIK ────────────────────────────────────────
+    // progressScore liefert eine monoton wachsende Zahl: lap*NUM_WP + wpIdx
+    // plus interpoliertem Anteil zwischen vorherigem und nächstem Waypoint.
+    // Höher = weiter vorne im Rennen. Funktioniert für eigenes Auto UND
+    // Ghosts (sofern tr.car.state.x/z gesetzt – wird im applyInterpolatedGhost
+    // gemacht).
+    //
+    // Fallback wenn Position nicht verfügbar: nur base (lap+wpIdx).
+    // Letzter Fallback in compareForRank: Remote-progress (0..1, gesendet
+    // vom Owner-Client) – ersetzt das unzuverlässige distanceTravelled.
     function progressScore(tr) {
-      const lap   = tr.lap   || 1;
+      const lap   = Math.max(1, tr.lap   || 1);
       const wpIdx = tr.wpIdx || 0;
       const base  = lap * NUM_WP + wpIdx;
       const next  = waypoints[wpIdx];
       const prev  = waypoints[(wpIdx - 1 + NUM_WP) % NUM_WP];
       if (!next || !prev || !tr.car || !tr.car.state) return base;
+      const cx = tr.car.state.x, cz = tr.car.state.z;
+      // Eigenes Auto vor erstem Spawn / Ghost ohne Position → nur base
+      if (cx == null || cz == null) {
+        return base + (tr._remoteFrac || 0);
+      }
       const sx = prev.pos.x, sz = prev.pos.z;
       const ex = next.pos.x, ez = next.pos.z;
       const dx = ex - sx,    dz = ez - sz;
       const lenSq = dx * dx + dz * dz;
       if (lenSq < 0.0001) return base;
-      // Skalare Projektion der Auto-Position auf das Segment prev→next, geclamped auf [0,1].
-      const px = tr.car.state.x - sx;
-      const pz = tr.car.state.z - sz;
+      const px = cx - sx;
+      const pz = cz - sz;
       let t = (px * dx + pz * dz) / lenSq;
       if (t < 0) t = 0; else if (t > 1) t = 1;
       return base + t;
@@ -152,14 +162,19 @@ window.RaceManager = (function () {
 
     // Vergleich für Ranking – höhere progressScore = besserer Platz.
     // Finished-Cars stehen immer vor unfertigen, nach Finish-Zeit sortiert.
+    // Tie-Breaker: Player-ID (deterministisch) statt distanceTravelled
+    // (das war bei Ghosts unzuverlässig).
     function compareForRank(a, b) {
       if (a.finished && b.finished) return a.finishTime - b.finishTime;
       if (a.finished) return -1;
       if (b.finished) return 1;
-      const ps = progressScore(b) - progressScore(a);
-      if (ps !== 0) return ps;
-      // Letzter Fallback: tatsächlich gefahrene Distanz
-      return (b.car.state.distanceTravelled || 0) - (a.car.state.distanceTravelled || 0);
+      const psA = progressScore(a), psB = progressScore(b);
+      if (psA !== psB) return psB - psA;
+      // Tie: deterministischer Tie-Breaker damit Reihenfolge auf allen
+      // Clients gleich ist (keine Renderreihenfolge-Abhängigkeit)
+      const idA = (a.car && a.car.state && a.car.state._mpId) || a.id || '';
+      const idB = (b.car && b.car.state && b.car.state._mpId) || b.id || '';
+      return idA < idB ? -1 : idA > idB ? 1 : 0;
     }
 
     function rankAll() {
@@ -382,7 +397,10 @@ window.RaceManager = (function () {
         if (!tr) return;
         if (typeof rp.lap === 'number')      tr.lap   = rp.lap;
         if (typeof rp.wpIdx === 'number')    tr.wpIdx = rp.wpIdx;
-        if (typeof rp.progress === 'number') tr.car.state.distanceTravelled = rp.progress;
+        // _remoteFrac: Inter-WP-Anteil (0..1), wird in progressScore als
+        // Fallback genutzt wenn x/z-Position noch nicht via Interpolation
+        // gesetzt wurde. Damit ist Ranking auch in den ersten Frames sauber.
+        if (typeof rp.progress === 'number') tr._remoteFrac = rp.progress;
       });
     }
 

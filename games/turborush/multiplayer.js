@@ -489,6 +489,11 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Lobby-Players ↔ players[] ───────────────────────────────────────────
+  // SOFT-DELETE: Spieler die NICHT in der DB-Liste sind, werden nicht sofort
+  // gelöscht — stattdessen wird _lostAt gesetzt. Erst nach LOST_TIMEOUT_MS
+  // (siehe cleanupTicker) werden sie wirklich entfernt. Das verhindert
+  // "Spieler verschwinden plötzlich" bei kurzen DB-Inkonsistenzen oder
+  // veralteten Snapshots, die noch unterwegs sind.
   function syncPlayersFromState() {
     if (!lobbyState || !Array.isArray(lobbyState.players)) return;
     const seen = new Set();
@@ -501,9 +506,19 @@ window.MultiplayerManager = (function () {
       cur.host  = !!lp.host;
       cur.finished = !!lp.finished;
       cur.finishTime = lp.finishTime;
+      // Spieler ist gesehen → _lostAt zurücksetzen (er ist NICHT verloren)
+      cur._lostAt = 0;
     });
-    // Spieler entfernen, die nicht mehr in der DB-Liste sind
-    Object.keys(players).forEach(id => { if (!seen.has(id)) delete players[id]; });
+    // Nicht-mehr-gesehene Spieler nur markieren, nicht löschen.
+    // Cleanup-Ticker (in startPresenceHeartbeat) räumt sie nach
+    // LOST_TIMEOUT_MS endgültig weg falls sie wirklich weg sind.
+    const ts = now();
+    Object.keys(players).forEach(id => {
+      if (id === myId) return;
+      if (!seen.has(id) && !players[id]._lostAt) {
+        players[id]._lostAt = ts;
+      }
+    });
     _onPlayers(_playerList());
   }
 
