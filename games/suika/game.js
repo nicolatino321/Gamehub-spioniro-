@@ -377,6 +377,13 @@ window.SuikaGame = (function(){
       // ungünstigen Mehrfach-Stößen)
       if (b.angularVel >  6) b.angularVel =  6;
       if (b.angularVel < -6) b.angularVel = -6;
+      // Kein Spin wenn Frucht feststeckt (zwischen Früchten/Wand eingeklemmt):
+      // Wenn Translationsgeschwindigkeit sehr niedrig aber angularVel vorhanden,
+      // sanft abbremsen – die Frucht soll nicht auf der Stelle drehen.
+      const transSpd = Math.hypot(b.vx, b.vy);
+      if (transSpd < 0.4 && Math.abs(b.angularVel) > P.angularStopThreshold) {
+        b.angularVel *= 0.98;
+      }
       b.x  += b.vx * dt;
       b.y  += b.vy * dt;
       b.angle += b.angularVel * dt;
