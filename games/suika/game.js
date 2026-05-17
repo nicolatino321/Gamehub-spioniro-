@@ -529,6 +529,39 @@ window.SuikaGame = (function(){
     // weggerutscht statt zu rollen. Spin läuft jetzt nur über angularDamp
     // (globaler Luft-Effekt) aus.
 
+    // ── Anti-Stick: hartnäckig überlappende ruhende Früchte trennen ──
+    // Wenn nach dem Solver noch echte Überlappung > 0.5 px besteht UND
+    // beide Bodies fast bewegungslos sind, gab's einen Stuck-Contact.
+    // Wir geben einen sanften Auseinander-Push damit der Stapel sich
+    // entspannt und nichts "klebt".
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = i + 1; j < bodies.length; j++) {
+        const a = bodies[i], c = bodies[j];
+        const dx = c.x - a.x, dy = c.y - a.y;
+        const distSq = dx*dx + dy*dy;
+        const rSum = a.r + c.r;
+        if (distSq >= rSum * rSum) continue;
+        const dist = Math.sqrt(distSq) || 0.0001;
+        const overlap = rSum - dist;
+        if (overlap < 0.5) continue;
+        const aSpd = Math.hypot(a.vx, a.vy);
+        const cSpd = Math.hypot(c.vx, c.vy);
+        if (aSpd > 0.5 || cSpd > 0.5) continue;
+        // Beide ruhen + Überlappung > 0.5 px → Stuck. Trennen + Mini-
+        // Kick auf den oberen Body (positives dy = c sitzt UNTER a).
+        const nx = dx / dist, ny = dy / dist;
+        const totalInv = a.invMass + c.invMass;
+        const push = overlap * 1.05;
+        a.x -= nx * (a.invMass / totalInv) * push;
+        a.y -= ny * (a.invMass / totalInv) * push;
+        c.x += nx * (c.invMass / totalInv) * push;
+        c.y += ny * (c.invMass / totalInv) * push;
+        // Mini-Kick damit es nicht direkt wieder klemmt
+        a.vx -= nx * 0.15; a.vy -= ny * 0.15;
+        c.vx += nx * 0.15; c.vy += ny * 0.15;
+      }
+    }
+
     // Merge-Pass: zusammenfassen
     if (bodies.some(b => b.mergedFlag)) {
       const toRemove = new Set();

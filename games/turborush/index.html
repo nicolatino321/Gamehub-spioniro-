@@ -226,6 +226,31 @@
     #btnRaceSettings:hover{background:color-mix(in srgb, var(--surface) 96%, transparent)}
     #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
+    /* ── QUERFORMAT/Landscape auf Handy (niedrige Höhe) ───────────────────
+       HUD, Minimap, Wheel, Touch-Controls deutlich kompakter damit auf
+       schmalem Hochbild-Querformat alles passt und das Auto sichtbar bleibt. */
+    @media (max-height: 520px) and (orientation: landscape){
+      /* HUD-Pillen kleiner */
+      .hud-pill{height:36px;width:96px;min-width:96px;padding:6px 10px;font-size:11px}
+      .hud-pill > span:first-child{font-size:10px}
+      .hud-speed-val,.hud-rank-val{font-size:16px;min-width:36px}
+      .hud-top{top:calc(var(--sa-top) + 6px);left:10px;gap:4px}
+      /* Status oben rechts */
+      #raceStatus{top:calc(var(--sa-top) + 6px);right:10px;gap:4px}
+      .status-pill{padding:4px 10px;font-size:11px}
+      /* Minimap kleiner */
+      #minimap{top:calc(var(--sa-top) + 52px);right:10px;
+               width:min(var(--mm-size,96px), 72px);
+               height:min(var(--mm-size,96px), 72px)}
+      /* Bottom-HUD (km/h + Boost) ~70 % */
+      :root{--hud-scale:0.72}
+      body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 6px)}
+      /* Settings-Zahnrad rechts oben kleiner */
+      #btnRaceSettings{top:calc(var(--sa-top) + 6px);right:10px;width:36px;height:36px;font-size:16px}
+      /* Touch-Controls näher zueinander + kleiner */
+      #controls{padding:0 10px calc(var(--sa-bottom) + 8px)}
+    }
+
     /* ── RESULTS ── */
     .result-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px}
     .result-rank{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;min-width:32px;text-align:center}
@@ -474,10 +499,16 @@
       <div id="trControlsMobile" style="margin-top:14px">
         <div class="section-label">Touch-Buttons</div>
         <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Größe der Touch-Buttons anpassen</p>
-        <div style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
           <span style="font-size:12px;color:var(--muted);width:60px">Größe</span>
           <input type="range" id="trCtrlSize" min="52" max="180" step="4" style="flex:1;accent-color:var(--accent)">
           <span id="trCtrlSizeVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">72px</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Vertikaler Abstand vom unteren Rand</p>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="font-size:12px;color:var(--muted);width:60px">Höhe</span>
+          <input type="range" id="trCtrlY" min="0" max="240" step="5" style="flex:1;accent-color:var(--accent)">
+          <span id="trCtrlYVal" style="font-size:12px;color:var(--ink);min-width:42px;text-align:right">0px</span>
         </div>
       </div>
       <div id="trMinimapSection" style="margin-top:14px">
@@ -677,6 +708,15 @@ function trSaveKeys(){try{localStorage.setItem('trKeys',JSON.stringify(_trKeys))
 function trLoadCtrlSize(){try{const v=parseInt(localStorage.getItem('trCtrlSize'));if(v>=52&&v<=180)_trCtrlSize=v}catch(e){}}
 function trSaveCtrlSize(){try{localStorage.setItem('trCtrlSize',String(_trCtrlSize))}catch(e){}}
 
+// Touch-Controls vertikaler Offset (px nach OBEN vom unteren Rand)
+let _trCtrlY=0;
+function trLoadCtrlY(){try{const v=parseInt(localStorage.getItem('trCtrlY'));if(v>=0&&v<=240)_trCtrlY=v}catch(e){}}
+function trSaveCtrlY(){try{localStorage.setItem('trCtrlY',String(_trCtrlY))}catch(e){}}
+function trApplyCtrlY(){
+  const el=document.getElementById('controls');
+  if(el)el.style.paddingBottom='calc(var(--sa-bottom) + '+(16+_trCtrlY)+'px)';
+}
+
 let _trMmSize=96;
 function trLoadMmSize(){try{const v=parseInt(localStorage.getItem('trMmSize'));if(v>=72&&v<=180)_trMmSize=v}catch(e){}}
 function trSaveMmSize(){try{localStorage.setItem('trMmSize',String(_trMmSize))}catch(e){}}
@@ -688,7 +728,7 @@ let _trHudSize=100;
 function trLoadHudSize(){try{const v=parseInt(localStorage.getItem('trHudSize'));if(v>=60&&v<=140)_trHudSize=v}catch(e){}}
 function trSaveHudSize(){try{localStorage.setItem('trHudSize',String(_trHudSize))}catch(e){}}
 function trApplyHudSize(){document.documentElement.style.setProperty('--hud-scale',(_trHudSize/100).toFixed(2))}
-trLoadKeys(); trLoadCtrlSize(); trLoadMmSize(); trLoadHudSize(); trApplyMmSize(); trApplyHudSize();
+trLoadKeys(); trLoadCtrlSize(); trLoadCtrlY(); trLoadMmSize(); trLoadHudSize(); trApplyMmSize(); trApplyHudSize(); trApplyCtrlY();
 
 // Apply loaded keybinds to game input (hooks into game.js keydown/keyup)
 function trApplyKeys(){
@@ -740,6 +780,19 @@ function trInitControlsTab(){
     valLbl.textContent=_trCtrlSize+'px';
     trApplyCtrlSize();trSaveCtrlSize();
   };
+
+  // Touch-Höhe slider (vertikaler Offset für Touch-Controls)
+  const ySlider=document.getElementById('trCtrlY');
+  const yLbl=document.getElementById('trCtrlYVal');
+  if(ySlider&&yLbl){
+    ySlider.value=_trCtrlY;
+    yLbl.textContent=_trCtrlY+'px';
+    ySlider.oninput=()=>{
+      _trCtrlY=parseInt(ySlider.value);
+      yLbl.textContent=_trCtrlY+'px';
+      trApplyCtrlY();trSaveCtrlY();
+    };
+  }
 
   // Minimap size slider (immer sichtbar, nicht nur mobil)
   const mmSlider=document.getElementById('trMmSize');
