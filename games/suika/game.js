@@ -103,17 +103,20 @@ window.SuikaGame = (function(){
   // Frucht ZU GROSS rendern: visualRadius senken.
   // Frucht kollidiert ZU FRÜH: hitRadius senken.
   // Frucht durchdringt andere optisch: hitRadius erhöhen.
+  // hitRadius = visualRadius (NUR der Frucht-Körper, da Stiel/Blätter im
+  // SVG außerhalb des Körper-Bereichs liegen und durch bodyFraction beim
+  // Render ausgespart werden). 1:1 Match zwischen Sichtbar und Physik.
   const FRUITS = [
-    { key:'grape',      vbox:220, bodyFraction:0.60, visualRadius: 22, hitRadius: 20, popColor:'#9B66E0', scoreMerge:   2 },
-    { key:'cherry',     vbox:220, bodyFraction:0.564,visualRadius: 28, hitRadius: 26, popColor:'#F0455B', scoreMerge:   4 },
-    { key:'strawberry', vbox:220, bodyFraction:0.564,visualRadius: 35, hitRadius: 31, popColor:'#F25668', scoreMerge:   8 },
-    { key:'mandarine',  vbox:220, bodyFraction:0.745,visualRadius: 42, hitRadius: 39, popColor:'#FFA336', scoreMerge:  16 },
-    { key:'apple',      vbox:220, bodyFraction:0.709,visualRadius: 50, hitRadius: 46, popColor:'#FF584A', scoreMerge:  32 },
-    { key:'plum',       vbox:220, bodyFraction:0.673,visualRadius: 60, hitRadius: 56, popColor:'#5B48A0', scoreMerge:  64 },
-    { key:'peach',      vbox:220, bodyFraction:0.709,visualRadius: 72, hitRadius: 67, popColor:'#FF8A85', scoreMerge: 128 },
-    { key:'pineapple',  vbox:220, bodyFraction:0.691,visualRadius: 85, hitRadius: 78, popColor:'#F2A832', scoreMerge: 256 },
-    { key:'coconut',    vbox:220, bodyFraction:0.782,visualRadius:100, hitRadius: 95, popColor:'#7E4E28', scoreMerge: 512 },
-    { key:'watermelon', vbox:240, bodyFraction:0.717,visualRadius:118, hitRadius:112, popColor:'#4FA85F', scoreMerge:1024 },
+    { key:'grape',      vbox:220, bodyFraction:0.60, visualRadius: 22, hitRadius: 22, popColor:'#9B66E0', scoreMerge:   2 },
+    { key:'cherry',     vbox:220, bodyFraction:0.564,visualRadius: 28, hitRadius: 28, popColor:'#F0455B', scoreMerge:   4 },
+    { key:'strawberry', vbox:220, bodyFraction:0.564,visualRadius: 35, hitRadius: 35, popColor:'#F25668', scoreMerge:   8 },
+    { key:'mandarine',  vbox:220, bodyFraction:0.745,visualRadius: 42, hitRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
+    { key:'apple',      vbox:220, bodyFraction:0.709,visualRadius: 50, hitRadius: 50, popColor:'#FF584A', scoreMerge:  32 },
+    { key:'plum',       vbox:220, bodyFraction:0.673,visualRadius: 60, hitRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
+    { key:'peach',      vbox:220, bodyFraction:0.709,visualRadius: 72, hitRadius: 72, popColor:'#FF8A85', scoreMerge: 128 },
+    { key:'pineapple',  vbox:220, bodyFraction:0.691,visualRadius: 85, hitRadius: 85, popColor:'#F2A832', scoreMerge: 256 },
+    { key:'coconut',    vbox:220, bodyFraction:0.782,visualRadius:100, hitRadius:100, popColor:'#7E4E28', scoreMerge: 512 },
+    { key:'watermelon', vbox:240, bodyFraction:0.717,visualRadius:118, hitRadius:118, popColor:'#4FA85F', scoreMerge:1024 },
   ];
   const MAX_FRUIT = FRUITS.length - 1;
 
