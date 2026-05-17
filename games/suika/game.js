@@ -244,6 +244,7 @@ window.SuikaGame = (function(){
       invInertia: 2 * invM / (r * r),
       sleepC: 0,
       inContact: false,
+      contactCount: 0,
       createdAt: now,
       mergeCooldownUntil: mergeCdUntil || 0,
       mergedFlag: 0,
@@ -305,6 +306,7 @@ window.SuikaGame = (function(){
     if (nx === -1) b.x = CFG.fieldW - b.r;
     if (ny === -1) b.y = CFG.floorY - b.r;
     b.inContact = true;
+    b.contactCount++;
 
     // Kontaktpunkt relativ zum Zentrum (gegenüber von normal)
     const rX = -nx * b.r, rY = -ny * b.r;
@@ -377,13 +379,6 @@ window.SuikaGame = (function(){
       // ungünstigen Mehrfach-Stößen)
       if (b.angularVel >  6) b.angularVel =  6;
       if (b.angularVel < -6) b.angularVel = -6;
-      // Kein Spin wenn Frucht feststeckt (zwischen Früchten/Wand eingeklemmt):
-      // Wenn Translationsgeschwindigkeit sehr niedrig aber angularVel vorhanden,
-      // sanft abbremsen – die Frucht soll nicht auf der Stelle drehen.
-      const transSpd = Math.hypot(b.vx, b.vy);
-      if (transSpd < 0.4 && Math.abs(b.angularVel) > P.angularStopThreshold) {
-        b.angularVel *= 0.98;
-      }
       b.x  += b.vx * dt;
       b.y  += b.vy * dt;
       b.angle += b.angularVel * dt;
@@ -406,7 +401,7 @@ window.SuikaGame = (function(){
     // Spin abgebremst wenn die Körper relativ ruhen → kein Endlos-Spin
     // mehr zwischen sich berührenden Früchten. Drehmoment-Beitrag korrekt
     // über das Trägheitsmoment einer Vollkreisscheibe (invInertia).
-    for (const b of bodies) b.inContact = false;
+    for (const b of bodies) { b.inContact = false; b.contactCount = 0; }
 
     for (let it = 0; it < P.iterations; it++) {
       for (let i = 0; i < bodies.length; i++) {
@@ -424,6 +419,7 @@ window.SuikaGame = (function(){
 
           a.inContact = true;
           c.inContact = true;
+          if (it === 0) { a.contactCount++; c.contactCount++; }
 
           // Volle Überlappungs-Korrektur: Früchte dürfen sich NICHT
           // dauerhaft überlappen. positionSlop=0 + Faktor 1.0 → harte
@@ -516,6 +512,20 @@ window.SuikaGame = (function(){
     // weggebremst, während die Translation blieb → Früchte sind seitlich
     // weggerutscht statt zu rollen. Spin läuft jetzt nur über angularDamp
     // (globaler Luft-Effekt) aus.
+
+    // ── STUCK-SPIN-FIX ──────────────────────────────────────────────────
+    // Eine Frucht die von 2+ Nachbarn berührt wird UND fast still steht,
+    // ist eingeklemmt – physikalisch kann sie sich nicht frei drehen, weil
+    // jede Rotation an mehreren Punkten Schlupf erzeugen müsste.
+    // Lösung: Spin solcher Bodies hart auf 0 setzen. Verhindert sowohl
+    // das On-the-spot-Drehen als auch den Zahnrad-Effekt (mitgerissene
+    // Nachbarn), weil der Spin gar nicht erst Drehmoment in den Pair-
+    // Solver einspeisen kann.
+    for (const b of bodies) {
+      if (b.contactCount >= 2 && Math.hypot(b.vx, b.vy) < 0.6) {
+        b.angularVel = 0;
+      }
+    }
 
     // ── Anti-Stick: hartnäckig überlappende ruhende Früchte trennen ──
     // Wenn nach dem Solver noch echte Überlappung > 0.5 px besteht UND
