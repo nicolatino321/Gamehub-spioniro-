@@ -51,9 +51,9 @@ window.SuikaGame = (function(){
       gravity: 0.58,
       airDamp: 0.999,
       // Etwas Bounce. Kleine Früchte hüpfen über bounceMassExponent
-      // unten in resolveStaticContact + Pair-Solver proportional MEHR
-      // als große (m^(-0.5) Skalierung).
-      restitution: 0.18,
+      // proportional MEHR als große. Wird NUR in der ersten Solver-
+      // Iteration angewandt damit Bounce-Impulse sich nicht aufstapeln.
+      restitution: 0.14,
       bounceMassExponent: -0.5,
       // Wand-Friction: hoch = klebrige Wand, niedrig = rutschig. Mittel.
       wallFriction: 0.85,
@@ -288,14 +288,11 @@ window.SuikaGame = (function(){
   }
 
   // Massenabhängiger Bounce: kleine Früchte hüpfen MEHR als große.
-  // restitutionFor(b) gibt effektives e zurück. Faktor = (m/refMass)^exp
-  // mit exp negativ → kleine m liefern größeren Faktor.
-  // refMass = Masse der Mandarine (index 3, r=42 → m=1764), als "Standard".
+  // Enger Clamp damit nichts wild hüpft (Beere max ~1.6× Basis).
   const REF_MASS = 42 * 42;
   function restitutionFor(b, P) {
     const factor = Math.pow(b.mass / REF_MASS, P.bounceMassExponent);
-    // factor clampen damit Beere nicht 5× hüpft, Wassermelone nicht 0.05
-    const f = Math.max(0.6, Math.min(2.4, factor));
+    const f = Math.max(0.4, Math.min(1.6, factor));
     return P.restitution * f;
   }
 
@@ -326,7 +323,9 @@ window.SuikaGame = (function(){
     if (vN < 0) {
       const rN = rX * ny - rY * nx;
       const invMassN = b.invMass + rN * rN * b.invInertia;
-      const e = restitutionFor(b, P);
+      // Bounce nur bei spürbarem Aufprall (|vN| > 0.4). Kleine Wackler
+      // im Stillstand führen sonst zu Mikro-Hüpfern.
+      const e = (Math.abs(vN) > 0.4) ? restitutionFor(b, P) : 0;
       const jN = -(1 + e) * vN / invMassN;
       const ix = jN * nx, iy = jN * ny;
       b.vx += ix * b.invMass;
@@ -445,10 +444,15 @@ window.SuikaGame = (function(){
           // ── Normal-Impuls (nur wenn sich Körper annähern) ─────────────
           if (vRelN < 0) {
             // Bounce für die LEICHTERE der beiden Früchte → kleine
-            // springen mehr ab als große (große drücken durch).
-            const eA = restitutionFor(a, P);
-            const eC = restitutionFor(c, P);
-            const e  = Math.max(eA, eC);
+            // springen mehr ab als große. WICHTIG: nur in der ERSTEN
+            // Solver-Iteration, sonst stapeln sich Bounce-Impulse über
+            // mehrere Passes und Früchte schießen weg.
+            let e = 0;
+            if (it === 0) {
+              const eA = restitutionFor(a, P);
+              const eC = restitutionFor(c, P);
+              e = Math.max(eA, eC);
+            }
             // effektive Masse entlang Normale: 1/(invMa + invMc + (raN)²/Ia + (rcN)²/Ic)
             // raN = ra × n  in 2D = raX*ny - raY*nx
             const raN = raX * ny - raY * nx;
@@ -479,17 +483,19 @@ window.SuikaGame = (function(){
             a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
             c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
           } else {
-            // Ruhe-Kontakt (keine Annäherung): Friction-Impuls trotzdem
-            // anwenden, aber begrenzt – das ist die KLASSISCHE Stelle wo
-            // ohne korrekte Behandlung Endlos-Spin entsteht. Wir gleichen
-            // Tangential-Speed direkt aus, gewichtet vorsichtig.
+            // Ruhe-Kontakt (keine Annäherung, aber sich berührend):
+            // Hier passiert das ROLLEN. Eine Frucht die seitlich an einer
+            // anderen abrutscht hat hier vRelT ≠ 0. Wir bringen den
+            // Kontaktpunkt zur Ruhe → der Tangential-Impuls erzeugt
+            // dabei Spin (über raX*fy - raY*fx Drehmoment). Voller
+            // Impuls (1.0) statt vorher 0.35 → echtes Rollen.
             if (Math.abs(vRelT) > 1e-4) {
               const raT = raX * ty - raY * tx;
               const rcT = rcX * ty - rcY * tx;
               const invMassT = a.invMass + c.invMass
                              + raT * raT * a.invInertia
                              + rcT * rcT * c.invInertia;
-              const jT = -vRelT / invMassT * 0.35;
+              const jT = -vRelT / invMassT;
               const fx_ = jT * tx, fy_ = jT * ty;
               a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
               c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
