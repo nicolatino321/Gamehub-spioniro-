@@ -64,10 +64,9 @@ window.SuikaGame = (function(){
       // 0.85 → Reibung ist hoch genug für Rollen, aber kein Kleben da
       // im Ruhekontakt Spin via Rolling-Friction abgebaut wird.
       pairFriction: 0.85,
-      // Rolling-Friction (Spin-Dämpfung im Kontakt): sehr leicht
-      // damit Rollbewegung läuft, aber kein Endlos-Spinnen.
-      rollingFriction: 0.018,
-      angularDamp: 0.99,
+      // rollingFriction wurde entfernt – sie bremste Spin im Kontakt
+      // schneller als Translation → Sliden statt Rollen.
+      angularDamp: 0.994,
       angularStopThreshold: 0.04,
       iterations: 12,
       substeps: 3,
@@ -525,15 +524,10 @@ window.SuikaGame = (function(){
       }
     }
 
-    // ── Rolling-Friction ────────────────────────────────────────────────
-    // Solange ein Körper in Kontakt ist, wird ein zusätzliches
-    // Spin-Dämpfungsmoment angelegt. Stoppt rotierende Früchte sauber
-    // wenn sie liegen, beeinflusst Translation NICHT. Verhindert das
-    // endlose Drehen ohne sichtbare Ursache.
-    const rfDecay = Math.pow(1 - P.rollingFriction, dt);
-    for (const b of bodies) {
-      if (b.inContact) b.angularVel *= rfDecay;
-    }
+    // Rolling-Friction wurde entfernt: sie hat im Kontakt aktiv den Spin
+    // weggebremst, während die Translation blieb → Früchte sind seitlich
+    // weggerutscht statt zu rollen. Spin läuft jetzt nur über angularDamp
+    // (globaler Luft-Effekt) aus.
 
     // Merge-Pass: zusammenfassen
     if (bodies.some(b => b.mergedFlag)) {
