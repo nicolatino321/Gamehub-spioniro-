@@ -59,7 +59,7 @@ window.SuikaGame = (function(){
       // aber bei niedrigem Wert läuft Rollen sauber + Stuck-Stacks
       // entspannen sich von selbst.
       wallFriction: 0.4,
-      pairFriction: 0.30,
+      pairFriction: 0.12,
       angularDamp: 0.995,
       // Threshold deutlich niedriger: vorher 0.04 hat selbst leichten
       // Roll-Spin (z.B. beim sanften Abrollen) sofort gestoppt → keine
@@ -592,10 +592,16 @@ window.SuikaGame = (function(){
     // Stapel der oben WACKELT zählt jetzt auch – nicht nur perfekte Ruhe.
     const now = performance.now();
     let anyOverLine = false;
+    // Toleranz: Frucht muss DEUTLICH über die Linie ragen, nicht nur
+    // hauchdünn drüber. Erst wenn die Frucht-Oberkante 25 % des Radius
+    // ÜBER die Linie hinaus geht (= top < dangerLineY - 0.25*r) → zählt
+    // als "über der Linie". So verliert man nicht schon wenn die Frucht
+    // die Linie gerade so berührt.
+    const dangerTol = 0.25;
     for (const b of bodies) {
       if (now - b.createdAt < CFG.dropGracePerBodyMs) continue;
       const top = b.y - b.r;
-      if (top >= CFG.dangerLineY) continue;
+      if (top >= CFG.dangerLineY - b.r * dangerTol) continue;
       // Lockerer: nicht aktiv nach unten fliegend
       if (Math.abs(b.vy) < 1.5) { anyOverLine = true; break; }
     }
