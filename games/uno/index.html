@@ -240,7 +240,29 @@
     /* Bottom zone */
     .bottom-zone{flex-shrink:0;display:flex;flex-direction:column;gap:7px;margin-top:7px}
     .action-row{display:flex;gap:8px;align-items:center}
-    .hand-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px 10px 8px}
+    .hand-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px 10px 8px;transition:box-shadow .25s,border-color .25s}
+    /* Turn-Aura: Hand-Frame leuchtet wenn du am Zug bist */
+    .hand-wrap.glow-turn{border-color:color-mix(in srgb, var(--accent) 70%, transparent);
+      box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent),
+                 0 0 28px color-mix(in srgb, var(--accent) 38%, transparent),
+                 0 0 50px color-mix(in srgb, var(--accent) 18%, transparent);
+      animation:turnPulse 2.4s ease-in-out infinite}
+    @keyframes turnPulse{
+      0%,100%{box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent),0 0 28px color-mix(in srgb, var(--accent) 38%, transparent),0 0 50px color-mix(in srgb, var(--accent) 18%, transparent)}
+      50%{box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent),0 0 40px color-mix(in srgb, var(--accent) 55%, transparent),0 0 70px color-mix(in srgb, var(--accent) 28%, transparent)}
+    }
+    /* Draw-Aura: Spielstapel leuchtet wenn du ziehen musst/kannst */
+    .pile-card.glow-draw{
+      animation:drawPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes drawPulse{
+      0%,100%{box-shadow:0 8px 18px rgba(0,0,0,.2),0 -4px 0 -2px #4a2eaa,0 -7px 0 -4px #3a228a,
+                         0 0 0 2px color-mix(in srgb, var(--accent2) 50%, transparent),
+                         0 0 30px color-mix(in srgb, var(--accent2) 45%, transparent)}
+      50%{box-shadow:0 8px 18px rgba(0,0,0,.2),0 -4px 0 -2px #4a2eaa,0 -7px 0 -4px #3a228a,
+                     0 0 0 3px color-mix(in srgb, var(--accent2) 70%, transparent),
+                     0 0 48px color-mix(in srgb, var(--accent2) 60%, transparent)}
+    }
     .hand-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
     .hand-title{font-size:13px;font-weight:700}
     .hand-sub{font-size:12px;color:var(--muted)}
@@ -365,10 +387,11 @@
       <div class="bottom-zone">
         <div class="action-row">
           <button class="btn btn-secondary" id="drawBtn" style="display:none">Karte ziehen</button>
+          <button class="btn btn-secondary" id="passBtn" style="display:none">Zug beenden</button>
           <button class="btn btn-secondary btn-sm" id="unoBtn" style="display:none">UNO!</button>
           <button class="btn btn-danger btn-sm" id="leaveBtn" style="display:none">✕</button>
         </div>
-        <div class="hand-wrap">
+        <div class="hand-wrap" id="handWrap">
           <div class="hand-head">
             <div class="hand-title" id="handTitle">Deine Karten</div>
             <div class="hand-sub" id="handCount">0 Karten</div>
@@ -798,12 +821,38 @@ function drawAction(game,playerId){
     const hasPlayable=(g.players[pi].hand||[]).some(c=>isPlayable(c,top,g.currentColor,0));
     if(hasPlayable)return game;
   }
-  const amount=g.pendingDraw>0?g.pendingDraw:1;
+  const isPenalty = g.pendingDraw>0;
+  const amount = isPenalty ? g.pendingDraw : 1;
+  const handBefore = g.players[pi].hand.length;
   drawCards(g,pi,amount);g.lastAction=`${g.players[pi].name} zieht ${amount} Karte${amount>1?'n':''}.`;
   g.lastEvent={type:'draw',playerId,amount};g.lastEventAt=Date.now();
-  g.pendingDraw=0;advance(g,1);return g;
+  g.pendingDraw=0;
+  // Stay-Turn-Logik: wenn nur EINE Karte regulär gezogen wurde (kein
+  // Strafzug) und sie spielbar ist → Spieler bleibt am Zug. Sonst Zug
+  // weitergeben wie zuvor.
+  if (!isPenalty && amount === 1 && g.players[pi].hand.length === handBefore + 1) {
+    const drawnCard = g.players[pi].hand[g.players[pi].hand.length - 1];
+    const top = topCard(g);
+    if (drawnCard && isPlayable(drawnCard, top, g.currentColor, 0)) {
+      // Bleibt dran. drawnThisTurn=true verhindert nochmaliges Ziehen
+      // im selben Zug (Ziehen-Button wird im UI gesperrt).
+      g.drawnThisTurn = true;
+      return g;
+    }
+  }
+  advance(g,1);return g;
 }
 function markUno(game,playerId){const g=clone(game);const p=g.players.find(x=>x.id===playerId);if(p&&p.hand.length===1){p.saidUno=true;g.lastAction=`${p.name} ruft UNO!`}return g}
+function passAction(game,playerId){
+  // Nur erlaubt wenn Spieler dran ist UND schon gezogen hat. Beendet den Zug.
+  const g=clone(game);if(g.winnerId)return g;
+  const pi=g.players.findIndex(p=>p.id===playerId);
+  if(pi!==g.currentIndex)return game;
+  if(!g.drawnThisTurn)return game;
+  g.lastAction=`${g.players[pi].name} beendet den Zug.`;
+  g.lastEvent={type:'pass',playerId};g.lastEventAt=Date.now();
+  advance(g,1);return g;
+}
 
 function commit(newGame){
   if(!newGame)return;
@@ -936,9 +985,34 @@ function render(){
   // „Zwang zu legen": Ziehen sperren, wenn eine spielbare Karte vorhanden ist (außer +2/+4-Strafzug)
   const hasPlayableNow=myTurn&&meHand.some(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw));
   const drawBlocked=settings.forcePlay&&g.pendingDraw===0&&hasPlayableNow;
-  document.getElementById('drawBtn').disabled=!myTurn||drawBlocked;
-  document.getElementById('drawDeckBtn').disabled=!myTurn||drawBlocked;
+
+  // ── Aura/Glow ──
+  // Hand-Frame leuchtet wenn DU am Zug bist (egal ob spielen oder ziehen).
+  // Spielstapel leuchtet wenn DU ziehen MUSST/KANNST – also du am Zug bist
+  // und entweder pendingDraw>0 oder keine Karte spielbar oder Hausregel
+  // "forcePlay" aus.
+  const handWrapEl=document.getElementById('handWrap');
+  if(handWrapEl) handWrapEl.classList.toggle('glow-turn', myTurn);
+  const drawDeckEl=document.getElementById('drawDeckCard');
+  if(drawDeckEl){
+    const mustDraw = myTurn && g.pendingDraw>0;
+    const canDraw  = myTurn && !drawBlocked && !mustDraw && !hasPlayableNow;
+    drawDeckEl.classList.toggle('glow-draw', mustDraw || canDraw);
+  }
+  const alreadyDrew = !!g.drawnThisTurn;
+  document.getElementById('drawBtn').disabled=!myTurn||drawBlocked||alreadyDrew;
+  document.getElementById('drawDeckBtn').disabled=!myTurn||drawBlocked||alreadyDrew;
   if(drawBlocked)document.getElementById('drawBtn').title='Du musst legen – Ziehen ist gesperrt.';
+  else if(alreadyDrew)document.getElementById('drawBtn').title='Bereits gezogen – jetzt Karte spielen oder Pass.';
+  // Pass-Button: nur sichtbar wenn DU am Zug bist und schon gezogen hast.
+  // Damit kannst du den Zug freiwillig beenden auch wenn die Karte spielbar
+  // wäre (außer Hausregel "Muss legen" greift).
+  const passBtn=document.getElementById('passBtn');
+  if(passBtn){
+    const showPass = myTurn && alreadyDrew && !meIsSpec;
+    passBtn.style.display = showPass ? '' : 'none';
+    passBtn.disabled = !showPass;
+  }
   const unoBtn=document.getElementById('unoBtn');
   unoBtn.disabled=!myTurn||meHand.length!==1||me.saidUno;
   unoBtn.style.display=meIsSpec?'none':'';
@@ -1383,6 +1457,11 @@ document.getElementById('drawBtn').onclick=()=>{
   commit(drawAction(g,state.myPlayerId));
 }
 document.getElementById('drawDeckBtn').onclick=()=>document.getElementById('drawBtn').click();
+document.getElementById('passBtn').onclick=()=>{
+  const g=state.game;if(!g||!isMyTurn(g))return toast('Nicht dein Zug.');
+  if(!g.drawnThisTurn)return toast('Du musst erst ziehen.');
+  commit(passAction(g,state.myPlayerId));
+};
 
 /* ── App-Fullscreen (immun gegen ESC) ── */
 /* ── Refresh-Block (F5/Ctrl+R + beforeunload-Confirm) ── */

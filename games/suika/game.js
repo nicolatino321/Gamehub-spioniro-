@@ -54,18 +54,12 @@ window.SuikaGame = (function(){
       // Nur in 1. Solver-Iteration angewandt damit nichts aufstapelt.
       restitution: 0.16,
       bounceMassExponent: -0.5,
-      // Wand-Friction: niedrig damit Frucht von Wand abrutscht statt
-      // klebt. Auch hier ist der Tangential-Impuls eigentlich der Spin-
-      // Generator – das Limit ist nur die Coulomb-Obergrenze.
-      wallFriction: 0.70,
-      // Pair-Friction: maxFr = |jN| × pairFriction. HÖHER → mehr ROLLEN
-      // (Impuls hat Kapazität den Kontaktpunkt zu 0 zu bringen → Spin).
-      // NIEDRIGER → Impuls wird vorzeitig gekappt → Slide statt Roll.
-      // 0.85 → Reibung ist hoch genug für Rollen, aber kein Kleben da
-      // im Ruhekontakt Spin via Rolling-Friction abgebaut wird.
-      pairFriction: 0.85,
-      // rollingFriction wurde entfernt – sie bremste Spin im Kontakt
-      // schneller als Translation → Sliden statt Rollen.
+      // Sehr wenig Reibung – Früchte sollen leicht abrutschen UND rollen
+      // statt aufeinander zu kleben. Friction bremst Tangential-Speed,
+      // aber bei niedrigem Wert läuft Rollen sauber + Stuck-Stacks
+      // entspannen sich von selbst.
+      wallFriction: 0.4,
+      pairFriction: 0.15,
       angularDamp: 0.994,
       angularStopThreshold: 0.04,
       iterations: 12,
@@ -489,27 +483,11 @@ window.SuikaGame = (function(){
             c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
             a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
             c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
-          } else {
-            // Ruhe-Kontakt (keine Annäherung, aber sich berührend):
-            // Hier passiert das ROLLEN. Eine Frucht die seitlich an einer
-            // anderen abrutscht hat hier vRelT ≠ 0. Wir bringen den
-            // Kontaktpunkt zur Ruhe → der Tangential-Impuls erzeugt
-            // dabei Spin (über raX*fy - raY*fx Drehmoment). Voller
-            // Impuls (1.0) statt vorher 0.35 → echtes Rollen.
-            if (Math.abs(vRelT) > 1e-4) {
-              const raT = raX * ty - raY * tx;
-              const rcT = rcX * ty - rcY * tx;
-              const invMassT = a.invMass + c.invMass
-                             + raT * raT * a.invInertia
-                             + rcT * rcT * c.invInertia;
-              const jT = -vRelT / invMassT;
-              const fx_ = jT * tx, fy_ = jT * ty;
-              a.vx -= fx_ * a.invMass; a.vy -= fy_ * a.invMass;
-              c.vx += fx_ * c.invMass; c.vy += fy_ * c.invMass;
-              a.angularVel -= (raX * fy_ - raY * fx_) * a.invInertia;
-              c.angularVel += (rcX * fy_ - rcY * fx_) * c.invInertia;
-            }
           }
+          // Im Ruhekontakt (vRelN >= 0) wird KEIN Tangential-Impuls
+          // mehr appliziert. Vorher hat der den Stuck-Stack erzwungen
+          // (statisches Halten). Jetzt rutscht die obere Frucht durch
+          // Gravity natürlich seitlich ab → rollt sauber.
 
           // Merge-Markierung wenn gleiche Stufe + außerhalb Cooldown
           if (a.idx === c.idx && a.idx < MAX_FRUIT) {

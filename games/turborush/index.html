@@ -226,30 +226,6 @@
     #btnRaceSettings:hover{background:color-mix(in srgb, var(--surface) 96%, transparent)}
     #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
-    /* ── QUERFORMAT/Landscape auf Handy (niedrige Höhe) ───────────────────
-       HUD, Minimap, Wheel, Touch-Controls deutlich kompakter damit auf
-       schmalem Hochbild-Querformat alles passt und das Auto sichtbar bleibt. */
-    @media (max-height: 520px) and (orientation: landscape){
-      /* HUD-Pillen kleiner */
-      .hud-pill{height:36px;width:96px;min-width:96px;padding:6px 10px;font-size:11px}
-      .hud-pill > span:first-child{font-size:10px}
-      .hud-speed-val,.hud-rank-val{font-size:16px;min-width:36px}
-      .hud-top{top:calc(var(--sa-top) + 6px);left:10px;gap:4px}
-      /* Status oben rechts */
-      #raceStatus{top:calc(var(--sa-top) + 6px);right:10px;gap:4px}
-      .status-pill{padding:4px 10px;font-size:11px}
-      /* Minimap kleiner */
-      #minimap{top:calc(var(--sa-top) + 52px);right:10px;
-               width:min(var(--mm-size,96px), 72px);
-               height:min(var(--mm-size,96px), 72px)}
-      /* Bottom-HUD (km/h + Boost) ~70 % */
-      :root{--hud-scale:0.72}
-      body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 6px)}
-      /* Settings-Zahnrad rechts oben kleiner */
-      #btnRaceSettings{top:calc(var(--sa-top) + 6px);right:10px;width:36px;height:36px;font-size:16px}
-      /* Touch-Controls näher zueinander + kleiner */
-      #controls{padding:0 10px calc(var(--sa-bottom) + 8px)}
-    }
 
     /* ── RESULTS ── */
     .result-item{display:flex;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px}
@@ -269,6 +245,42 @@
     @keyframes spin{to{transform:rotate(360deg)}}
 
     @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
+
+    /* ── Phone-Kompakt (≤ 600px Breite, gilt NICHT für iPad ≥ 768px) ─────
+       Pre-Lobby, Setup-Screens und Settings-Sheet werden enger gepackt
+       damit auf Phones nicht alles riesig wirkt. */
+    @media (max-width: 600px){
+      .screen{padding:10px 12px calc(var(--sa-bottom) + 12px)}
+      .inner{gap:10px}
+      .card{padding:14px 16px;border-radius:16px}
+      .card-title{font-size:14px;margin-bottom:8px}
+      .btn{padding:11px 16px;min-height:42px;font-size:14px}
+      .btn-primary[style*="font-size:16px"],.btn-secondary[style*="font-size:16px"]{font-size:14px !important;padding:13px 16px !important}
+      .diff-chip{padding:8px 6px;font-size:12px;min-width:50px}
+      /* Sheet (Settings) kompakter */
+      .sheet{padding:14px 14px calc(var(--sa-bottom) + 14px);border-radius:18px 18px 0 0}
+      .sheet-title{font-size:16px;margin-bottom:10px}
+      .tabs{margin-bottom:10px}
+      .tab-btn{padding:8px 10px;font-size:12px;min-height:36px}
+      .section-label{font-size:11px;margin:10px 0 6px}
+      .theme-chip{padding:7px 10px;font-size:12px;min-height:34px}
+      .mode-toggle button{padding:7px 10px;min-height:34px;font-size:12px}
+      /* Querformat (Landscape) auf Phone: noch enger */
+      @media (orientation: landscape) and (max-height: 500px){
+        .topbar{padding:calc(var(--sa-top) + 4px) 12px 4px}
+        .game-title{font-size:14px}
+        .icon-btn{width:36px;height:36px;font-size:16px}
+        .screen{padding:6px 12px calc(var(--sa-bottom) + 8px);min-height:auto}
+        .inner{gap:8px}
+        .card{padding:10px 12px}
+        .card-title{font-size:13px;margin-bottom:6px}
+        .btn{padding:9px 14px;min-height:38px;font-size:13px}
+        .diff-chip{padding:6px 4px;font-size:11px}
+        .sheet{padding:10px 12px calc(var(--sa-bottom) + 10px);max-height:90dvh}
+        .sheet-title{font-size:14px;margin-bottom:8px}
+      }
+    }
+
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
 </head>
