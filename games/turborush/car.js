@@ -34,9 +34,15 @@ window.CarFactory = (function () {
 
   const TURN_MAX   = CFG.turnMax  ?? 1.85;
   const TURN_MIN   = CFG.turnMin  ?? 0.90;
-  // Schmalere Hitbox: sichtbares Auto bleibt 2.2 m breit, Kollision nutzt 1.55.
+  // Schmalere Hitbox: sichtbares Auto bleibt 2.2 m breit, Kollision nutzt 1.15.
   // Das gibt links/rechts mehr Spielraum, ohne dass man durch Wände fahren kann.
-  const CAR_R      = CFG.carRadius ?? 1.55;
+  // ── Multi-Punkt-Hitbox (Chassis-Approximation) ──
+  // CAR_R ist der Seiten-Radius (≈ halbe Karosseriebreite ohne Spoiler/Reifen).
+  // Zusätzlich prüfen wir Front- und Heckpunkt entlang der Fahrrichtung mit
+  // kleinerem Radius, damit Auto vorne/hinten nicht durchfahrbar ist.
+  const CAR_R       = CFG.carRadius      ?? 1.15;   // Seiten-Radius (halbe Breite)
+  const CAR_HALF_L  = CFG.carHalfLength  ?? 1.55;   // halbe Länge des Chassis (Body=4.2m → 2.1, ohne Spoiler ~1.55)
+  const CAR_R_END   = CFG.carEndRadius   ?? 0.85;   // Radius am Front-/Heckpunkt (etwas schmaler als Seite)
   // Tighter obstacle hitbox radius (visual ≈ physical)
   const OBS_R_SHRINK = 0.72; // multiply obstacle.radius by this
 
@@ -276,60 +282,78 @@ window.CarFactory = (function () {
       let   newX    = state.x + moveX * state.speed * dt;
       let   newZ    = state.z + moveZ * state.speed * dt;
 
-      // ── Wall collisions ──
+      // ── Multi-Punkt-Hitbox: Mitte + Front + Heck (entlang Fahrzeug-Yaw) ──
+      // Fahrtrichtungsvektor (Forward): sin(yaw)/cos(yaw)
+      const fwdX = Math.sin(state.yaw), fwdZ = Math.cos(state.yaw);
+      // 3 Hitbox-Punkte: hinten (-CAR_HALF_L), Mitte (0), vorne (+CAR_HALF_L)
+      const hitPoints = [
+        { ox: -fwdX*CAR_HALF_L, oz: -fwdZ*CAR_HALF_L, r: CAR_R_END },  // Heck
+        { ox: 0,                 oz: 0,                 r: CAR_R     },  // Mitte (Seite)
+        { ox:  fwdX*CAR_HALF_L,  oz:  fwdZ*CAR_HALF_L,  r: CAR_R_END }   // Front
+      ];
+
+      // ── Wall collisions (alle 3 Punkte gegen alle Wand-Segmente) ──
       if (wallSegs) {
         for (let i = 0; i < wallSegs.length; i++) {
           const w = wallSegs[i];
-          // AABB pre-check
-          if (newX < Math.min(w.ax,w.bx)-CAR_R || newX > Math.max(w.ax,w.bx)+CAR_R) continue;
-          if (newZ < Math.min(w.az,w.bz)-CAR_R || newZ > Math.max(w.az,w.bz)+CAR_R) continue;
+          // AABB pre-check (großzügig: max Radius + halbe Länge des Autos)
+          const maxR = CAR_R + CAR_HALF_L;
+          if (newX < Math.min(w.ax,w.bx)-maxR || newX > Math.max(w.ax,w.bx)+maxR) continue;
+          if (newZ < Math.min(w.az,w.bz)-maxR || newZ > Math.max(w.az,w.bz)+maxR) continue;
           const dx = w.bx-w.ax, dz = w.bz-w.az;
           const lenSq = dx*dx+dz*dz;
           if (lenSq < 0.0001) continue;
-          const t  = clamp(((newX-w.ax)*dx + (newZ-w.az)*dz) / lenSq, 0, 1);
-          const cx = w.ax+t*dx, cz = w.az+t*dz;
-          const ex = newX-cx,   ez = newZ-cz;
-          const dot = ex*w.nx + ez*w.nz;
-          if (dot < CAR_R) {
-            const push = CAR_R - dot;
-            newX += w.nx*push;
-            newZ += w.nz*push;
-            const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
-            if (velDotN < 0) {
-              // Arcade wall-slide: keep ~96% of tangential speed, kill only normal component.
-              // Wall friction is very low so the car glides along the wall.
-              const tanX = moveX*state.speed - w.nx*velDotN;
-              const tanZ = moveZ*state.speed - w.nz*velDotN;
-              const tanSpd = Math.hypot(tanX, tanZ) * 0.96;
-              // Speed becomes the tangential magnitude — car slides, not stops
-              state.speed = Math.sign(state.speed) * Math.min(tanSpd, Math.abs(state.speed) * 0.97);
-              // Partial boost loss scaled by impact intensity
-              const impactFrac = Math.min(1, Math.abs(velDotN) / 20);
-              state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
+          // Pro Hitbox-Punkt prüfen
+          for (let hp = 0; hp < hitPoints.length; hp++) {
+            const HP = hitPoints[hp];
+            const px = newX + HP.ox, pz = newZ + HP.oz;
+            const t  = clamp(((px-w.ax)*dx + (pz-w.az)*dz) / lenSq, 0, 1);
+            const cx = w.ax+t*dx, cz = w.az+t*dz;
+            const ex = px-cx,     ez = pz-cz;
+            const dot = ex*w.nx + ez*w.nz;
+            if (dot < HP.r) {
+              const push = HP.r - dot;
+              // Karosserie als Ganzes schieben (Punkte sind starr mit dem Auto verbunden)
+              newX += w.nx*push;
+              newZ += w.nz*push;
+              const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
+              if (velDotN < 0) {
+                // Arcade wall-slide: tangentialen Speed behalten, normalen killen
+                const tanX = moveX*state.speed - w.nx*velDotN;
+                const tanZ = moveZ*state.speed - w.nz*velDotN;
+                const tanSpd = Math.hypot(tanX, tanZ) * 0.96;
+                state.speed = Math.sign(state.speed) * Math.min(tanSpd, Math.abs(state.speed) * 0.97);
+                const impactFrac = Math.min(1, Math.abs(velDotN) / 20);
+                state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
+              }
+              driftAmount *= 0.92; slipAngle *= 0.88;
+              // Andere Punkte werden im nächsten Wand-Loop ggf. mit-verschoben
             }
-            driftAmount *= 0.92; slipAngle *= 0.88;
           }
         }
       }
 
-      // ── Obstacle collisions (tighter hitbox + gentle pushback) ──
+      // ── Obstacle collisions (alle 3 Punkte gegen jedes Hindernis) ──
       if (obstacles) {
         for (let i = 0; i < obstacles.length; i++) {
           const o = obstacles[i];
-          const dx = newX-o.x, dz = newZ-o.z;
-          const minDist = CAR_R + o.radius * OBS_R_SHRINK;
-          const distSq  = dx*dx+dz*dz;
-          if (distSq >= minDist*minDist) continue;
-          const dist = Math.sqrt(distSq) || 0.0001;
-          const nx = dx/dist, nz = dz/dist;
-          newX += nx*(minDist-dist)*0.90;
-          newZ += nz*(minDist-dist)*0.90;
-          // Slow down proportionally to impact depth, not instant full stop
-          const impactDepth = clamp((minDist - dist) / minDist, 0, 1);
-          state.speed *= (1 - impactDepth * 0.35);  // max ~35% speed loss
-          const impactFrac = Math.min(1, impactDepth * 1.5);
-          state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_COLL * impactFrac);
-          driftAmount *= 0.85; slipAngle *= 0.80;
+          for (let hp = 0; hp < hitPoints.length; hp++) {
+            const HP = hitPoints[hp];
+            const px = newX + HP.ox, pz = newZ + HP.oz;
+            const dx = px-o.x, dz = pz-o.z;
+            const minDist = HP.r + o.radius * OBS_R_SHRINK;
+            const distSq  = dx*dx+dz*dz;
+            if (distSq >= minDist*minDist) continue;
+            const dist = Math.sqrt(distSq) || 0.0001;
+            const nx = dx/dist, nz = dz/dist;
+            newX += nx*(minDist-dist)*0.90;
+            newZ += nz*(minDist-dist)*0.90;
+            const impactDepth = clamp((minDist - dist) / minDist, 0, 1);
+            state.speed *= (1 - impactDepth * 0.35);
+            const impactFrac = Math.min(1, impactDepth * 1.5);
+            state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_COLL * impactFrac);
+            driftAmount *= 0.85; slipAngle *= 0.80;
+          }
         }
       }
 

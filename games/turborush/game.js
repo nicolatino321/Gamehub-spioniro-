@@ -81,7 +81,7 @@
   ];
 
   // ── Screen management ──
-  const SCREENS = ['screenHome','screenSoloSetup','screenOnlineMenu','screenName','screenLobby','screenResults'];
+  const SCREENS = ['screenHome','screenSoloSetup','screenOnlineMenu','screenLobby','screenResults'];
 
   function showScreen(id) {
     SCREENS.forEach(s => {
@@ -653,7 +653,8 @@
     } else if (prev === 'onlineMenu') {
       showScreen('screenOnlineMenu');
     } else if (prev === 'name') {
-      showScreen('screenName');
+      // screenName entfernt – führt direkt zum Online-Menü
+      showScreen('screenOnlineMenu');
     } else if (prev === 'lobby') {
       if (gameMode === 'multi') MultiplayerManager.leave();
       _navStack = ['home', 'onlineMenu'];
@@ -1029,25 +1030,11 @@
     wireUI();
 
     const n = loadName();
-    if (n) {
-      playerName = n;
-      // soloNameInput ist read-only – zeigt gespeicherten Namen an
-      const sni = document.getElementById('soloNameInput');
-      if (sni) sni.value = n || 'Fahrer';
-      document.getElementById('nameInput').value = n;
-    } else {
-      const sni = document.getElementById('soloNameInput');
-      if (sni) sni.value = 'Fahrer';
-    }
+    if (n) playerName = n;
     try {
       const ci = Number(localStorage.getItem('trColorIdx'));
       if (Number.isFinite(ci)) setSelectedColor(ci);
     } catch (_) {}
-
-    ['nameInput'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener('input', () => saveName(el.value));
-    });
 
     setTimeout(() => {
       document.getElementById('loadingScreen').style.display = 'none';

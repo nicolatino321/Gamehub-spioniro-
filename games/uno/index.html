@@ -304,7 +304,6 @@
       <span class="game-title">🃏 Color Clash</span>
     </div>
     <div class="topbar-actions">
-      <button class="icon-btn" id="btnFullscreen" title="Vollbild" aria-label="Vollbild umschalten">⛶</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -315,12 +314,7 @@
       <div class="card" style="text-align:center;padding:32px 24px;width:100%">
         <div style="font-size:52px;margin-bottom:12px">🃏</div>
         <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">Color Clash</div>
-        <div style="font-size:14px;color:var(--muted);margin-bottom:20px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
-        <!-- Profil-Vorwahl: Emoji + Name werden mit in die Lobby genommen -->
-        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;margin-bottom:14px">
-          <button id="setupEmojiBtn" class="avatar" type="button" aria-label="Emoji wählen" style="width:44px;height:44px;font-size:22px;flex-shrink:0">🙂</button>
-          <input id="setupNameInput" class="inline-input" placeholder="Dein Name" maxlength="18" style="font-size:15px;font-weight:600"/>
-        </div>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:24px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">🌐 Lobby erstellen</button>
           <button id="btnJoinOpen" class="btn btn-secondary" style="font-size:16px;padding:16px 20px">🔑 Lobby beitreten</button>
@@ -411,6 +405,10 @@
               <div id="lobbyRuleJump" class="toggle-row">
                 <span class="toggle-row-label">⚡ Jump-In</span>
                 <div id="lobbyJumpInd" class="toggle-ind"></div>
+              </div>
+              <div id="lobbyRuleForce" class="toggle-row" title="Wenn du eine spielbare Karte hast, musst du sie spielen – Ziehen ist gesperrt.">
+                <span class="toggle-row-label">🚫 Zwang zu legen</span>
+                <div id="lobbyForceInd" class="toggle-ind"></div>
               </div>
             </div>
           </div>
@@ -508,13 +506,17 @@
 <div id="overlayColor" class="overlay hidden">
   <div class="sheet" id="sheetColor">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Farbe wählen</div>
+    <div class="sheet-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span>Farbe wählen</span>
+      <button id="colorCancelBtn" type="button" class="icon-btn" aria-label="Abbrechen" style="width:36px;height:36px;border-radius:10px;font-size:16px">✕</button>
+    </div>
     <div class="color-grid">
       <button class="color-btn red" data-color="red" aria-label="Rot"></button>
       <button class="color-btn yellow" data-color="yellow" aria-label="Gelb"></button>
       <button class="color-btn green" data-color="green" aria-label="Grün"></button>
       <button class="color-btn blue" data-color="blue" aria-label="Blau"></button>
     </div>
+    <button id="colorCancelBtnBig" type="button" class="btn btn-secondary" style="margin-top:14px">Abbrechen – andere Karte wählen</button>
   </div>
 </div>
 
@@ -527,8 +529,7 @@
       <div class="outcome-sub" id="winnerSub">–</div>
     </div>
     <div style="display:flex;flex-direction:column;gap:10px">
-      <button id="winnerRestartBtn" class="btn btn-primary">🔄 Nochmal</button>
-      <button id="winnerHomeBtn" class="btn btn-secondary">Zur Übersicht</button>
+      <button id="winnerLobbyBtn" class="btn btn-primary">↩︎ Zur Lobby</button>
     </div>
   </div>
 </div>
@@ -634,9 +635,9 @@ const COLORS=['red','yellow','green','blue'];
 const CL={red:'Rot',yellow:'Gelb',green:'Grün',blue:'Blau'};
 const SYM={skip:'⦸',reverse:'⟳',draw2:'+2',wild:'W',wild4:'+4'};
 
-let settings={localPlayers:['Spieler 1','Spieler 2'],startCards:7,stackDraws:true,jumpIn:false};
+let settings={localPlayers:['Spieler 1','Spieler 2'],startCards:7,stackDraws:true,jumpIn:false,forcePlay:false};
 function saveSettings(){try{localStorage.setItem('ccSettings3',JSON.stringify(settings))}catch(_){}}
-function loadSettings(){try{const s=JSON.parse(localStorage.getItem('ccSettings3')||'{}');if(s.localPlayers&&Array.isArray(s.localPlayers))settings.localPlayers=s.localPlayers;if(s.startCards)settings.startCards=s.startCards;if(s.stackDraws!==undefined)settings.stackDraws=s.stackDraws;if(s.jumpIn!==undefined)settings.jumpIn=s.jumpIn}catch(_){}}
+function loadSettings(){try{const s=JSON.parse(localStorage.getItem('ccSettings3')||'{}');if(s.localPlayers&&Array.isArray(s.localPlayers))settings.localPlayers=s.localPlayers;if(s.startCards)settings.startCards=s.startCards;if(s.stackDraws!==undefined)settings.stackDraws=s.stackDraws;if(s.jumpIn!==undefined)settings.jumpIn=s.jumpIn;if(s.forcePlay!==undefined)settings.forcePlay=s.forcePlay}catch(_){}}
 loadSettings();
 if(!settings.localPlayers||settings.localPlayers.length<1)settings.localPlayers=['Spieler 1','Spieler 2'];
 
@@ -743,7 +744,7 @@ function createGame({players,mode='local',roomCode=null,hostId=null}){
 // Hilfsfunktion: ist Spieler noch aktiv (rank===0)?
 function isActive(p){return p&&p.rank===0&&p.hand!==undefined}
 function activeCount(g){return g.players.filter(isActive).length}
-function syncSettings(g){if(g.stackDraws!==undefined)settings.stackDraws=g.stackDraws;if(g.jumpIn!==undefined)settings.jumpIn=g.jumpIn;if(g.startCards!==undefined)settings.startCards=g.startCards}
+function syncSettings(g){if(g.stackDraws!==undefined)settings.stackDraws=g.stackDraws;if(g.jumpIn!==undefined)settings.jumpIn=g.jumpIn;if(g.startCards!==undefined)settings.startCards=g.startCards;if(g.forcePlay!==undefined)settings.forcePlay=g.forcePlay}
 function playCard(game,playerId,cardId,chosenColor=null){
   const g=clone(game);if(g.winnerId)return g;syncSettings(g);
   const pi=g.players.findIndex(p=>p.id===playerId);if(pi!==g.currentIndex)return game;
@@ -787,9 +788,16 @@ function playCard(game,playerId,cardId,chosenColor=null){
   advance(g,steps);return g;
 }
 function drawAction(game,playerId){
-  const g=clone(game);if(g.winnerId)return g;
+  const g=clone(game);if(g.winnerId)return g;syncSettings(g);
   const pi=g.players.findIndex(p=>p.id===playerId);if(pi!==g.currentIndex)return game;
   if(!isActive(g.players[pi]))return game;
+  // Hausregel „Zwang zu legen": wenn der Spieler eine spielbare Karte hat,
+  // darf er nicht ziehen. Pending-Draw (Strafkarten von +2/+4) bleibt erlaubt.
+  if(settings.forcePlay&&g.pendingDraw===0){
+    const top=topCard(g);
+    const hasPlayable=(g.players[pi].hand||[]).some(c=>isPlayable(c,top,g.currentColor,0));
+    if(hasPlayable)return game;
+  }
   const amount=g.pendingDraw>0?g.pendingDraw:1;
   drawCards(g,pi,amount);g.lastAction=`${g.players[pi].name} zieht ${amount} Karte${amount>1?'n':''}.`;
   g.lastEvent={type:'draw',playerId,amount};g.lastEventAt=Date.now();
@@ -925,8 +933,12 @@ function render(){
   // Hand sortieren und rendern
   const meHand=isActive(me)?sortHand(me.hand||[]):[];
   document.getElementById('handCount').textContent=`${meHand.length} Karten`;
-  document.getElementById('drawBtn').disabled=!myTurn;
-  document.getElementById('drawDeckBtn').disabled=!myTurn;
+  // „Zwang zu legen": Ziehen sperren, wenn eine spielbare Karte vorhanden ist (außer +2/+4-Strafzug)
+  const hasPlayableNow=myTurn&&meHand.some(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw));
+  const drawBlocked=settings.forcePlay&&g.pendingDraw===0&&hasPlayableNow;
+  document.getElementById('drawBtn').disabled=!myTurn||drawBlocked;
+  document.getElementById('drawDeckBtn').disabled=!myTurn||drawBlocked;
+  if(drawBlocked)document.getElementById('drawBtn').title='Du musst legen – Ziehen ist gesperrt.';
   const unoBtn=document.getElementById('unoBtn');
   unoBtn.disabled=!myTurn||meHand.length!==1||me.saidUno;
   unoBtn.style.display=meIsSpec?'none':'';
@@ -1014,6 +1026,7 @@ function renderToggles(){
   const ch='✓';
   const lsi=document.getElementById('lobbyStackInd');if(lsi){lsi.textContent=settings.stackDraws?ch:'';lsi.classList.toggle('on',settings.stackDraws)}
   const lji=document.getElementById('lobbyJumpInd');if(lji){lji.textContent=settings.jumpIn?ch:'';lji.classList.toggle('on',settings.jumpIn)}
+  const lfi=document.getElementById('lobbyForceInd');if(lfi){lfi.textContent=settings.forcePlay?ch:'';lfi.classList.toggle('on',settings.forcePlay)}
 }
 
 /* ── SUPABASE ── */
@@ -1070,11 +1083,18 @@ async function openChannel(code){
       const active=document.activeElement;
       const isTypingName=active&&active.classList&&active.classList.contains('inline-input')&&active.dataset&&active.dataset.isMe;
       const wasLobby=local?.lobby&&!local.lobby.started,nowStarted=remote?.lobby?.started;
+      const wasStarted=local?.lobby?.started,nowLobby=remote?.lobby&&!remote.lobby.started;
       state.game=remote;state.roomCode=code;state.isHost=remote.hostId===state.myPlayerId;
       // Meinen lokalen Namen schützen wenn gerade getippt wird
       if(isTypingName&&state.myOnlineName){const pi=state.game.players.findIndex(p=>p.id===state.myPlayerId);if(pi>=0)state.game.players[pi].name=state.myOnlineName}
       syncSettings(remote);assignEmojis(remote.players||[]);
       if(wasLobby&&nowStarted&&!state.isHost){switchTo('game');scheduleRender()}
+      else if(wasStarted&&nowLobby){
+        // Host hat das Spiel beendet und kehrt in die Lobby zurück → alle Clients folgen
+        _lastEventAtRendered=0;_lastTopCardId=null;_lastMyHandLen=null;
+        hide('overlayWinner');hide('overlayColor');hide('overlayPass');
+        switchTo('lobby');renderLobbyPlayers();renderLobbySettingsDisplay();
+      }
       else if(!isHidden('screen-lobby')){renderLobbyPlayers();renderLobbySettingsDisplay()}
       else scheduleRender();
     }).subscribe();
@@ -1263,10 +1283,12 @@ function renderLobbySettingsDisplay(){
   // Hausregeln Toggle-Rows: read-only für Guest
   const ruleStack=document.getElementById('lobbyRuleStack');
   const ruleJump=document.getElementById('lobbyRuleJump');
-  if(ruleStack)ruleStack.style.opacity=state.isHost?'1':'0.6';
-  if(ruleJump)ruleJump.style.opacity=state.isHost?'1':'0.6';
-  if(!state.isHost){if(ruleStack)ruleStack.style.pointerEvents='none';if(ruleJump)ruleJump.style.pointerEvents='none';}
-  else{if(ruleStack)ruleStack.style.pointerEvents='';if(ruleJump)ruleJump.style.pointerEvents='';}
+  const ruleForce=document.getElementById('lobbyRuleForce');
+  [ruleStack,ruleJump,ruleForce].forEach(el=>{
+    if(!el)return;
+    el.style.opacity=state.isHost?'1':'0.6';
+    el.style.pointerEvents=state.isHost?'':'none';
+  });
 }
 async function updateLobbyName(){
   const inp=document.getElementById('lobbyNameInput');const name=(inp?.value||'').trim().slice(0,18)||'Spieler';
@@ -1298,7 +1320,7 @@ function startOnlineRound(){
   }));
   if(actual.length<2)return showNotice('Zu wenige Spieler','Mindestens 2 Spieler werden benötigt.');
   const ng=createGame({players:actual,mode:'online',roomCode:state.roomCode,hostId:g.lobby?.hostId||state.myPlayerId});
-  ng.lobby={...g.lobby,started:true};ng.requiresPass=false;ng.stackDraws=settings.stackDraws;ng.jumpIn=settings.jumpIn;ng.startCards=settings.startCards;
+  ng.lobby={...g.lobby,started:true};ng.requiresPass=false;ng.stackDraws=settings.stackDraws;ng.jumpIn=settings.jumpIn;ng.startCards=settings.startCards;ng.forcePlay=settings.forcePlay;
   state.game=ng;saveRoom();switchTo('game');scheduleRender();hide('overlayWinner');toast('Spiel gestartet!');
 }
 async function leaveLobby(){
@@ -1349,9 +1371,17 @@ document.getElementById('joinCode').addEventListener('keydown',e=>{if(e.key==='E
 // Lobby-Regeln (nur Host)
 document.getElementById('lobbyRuleStack').onclick=()=>{if(!state.isHost)return;settings.stackDraws=!settings.stackDraws;saveSettings();if(state.game)state.game.stackDraws=settings.stackDraws;saveRoom();renderToggles();renderLobbySettingsDisplay()}
 document.getElementById('lobbyRuleJump').onclick=()=>{if(!state.isHost)return;settings.jumpIn=!settings.jumpIn;saveSettings();if(state.game)state.game.jumpIn=settings.jumpIn;saveRoom();renderToggles();renderLobbySettingsDisplay()}
+document.getElementById('lobbyRuleForce').onclick=()=>{if(!state.isHost)return;settings.forcePlay=!settings.forcePlay;saveSettings();if(state.game)state.game.forcePlay=settings.forcePlay;saveRoom();renderToggles();renderLobbySettingsDisplay()}
 
 // Spiel-Aktionen
-document.getElementById('drawBtn').onclick=()=>{if(!state.game||!isMyTurn(state.game))return toast('Nicht dein Zug.');commit(drawAction(state.game,state.myPlayerId))}
+document.getElementById('drawBtn').onclick=()=>{
+  const g=state.game;if(!g||!isMyTurn(g))return toast('Nicht dein Zug.');
+  if(settings.forcePlay&&g.pendingDraw===0){
+    const me=myPlayer(g),top=topCard(g);
+    if((me.hand||[]).some(c=>isPlayable(c,top,g.currentColor,0)))return toast('Du musst legen – Ziehen gesperrt.');
+  }
+  commit(drawAction(g,state.myPlayerId));
+}
 document.getElementById('drawDeckBtn').onclick=()=>document.getElementById('drawBtn').click();
 
 /* ── App-Fullscreen (immun gegen ESC) ── */
@@ -1374,58 +1404,54 @@ document.getElementById('drawDeckBtn').onclick=()=>document.getElementById('draw
   });
 })();
 
-window.AppFullscreen=(function(){
-  const btn=document.getElementById('btnFullscreen');
-  let active=false;
-  // Großer Exit-X-Button — wird nur im Fullscreen sichtbar
-  const exitBtn=document.createElement('button');
-  exitBtn.id='appFsExit';exitBtn.type='button';exitBtn.setAttribute('aria-label','Vollbild verlassen');
-  exitBtn.textContent='✕';
-  exitBtn.style.cssText='position:fixed;top:calc(var(--sa-top) + 14px);right:14px;z-index:999;width:44px;height:44px;border-radius:50%;border:1px solid var(--border2);background:rgba(10,10,15,.85);color:var(--ink);font-size:18px;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 16px rgba(0,0,0,.4)';
-  exitBtn.onclick=()=>exit();
-  document.body.appendChild(exitBtn);
-  // Style für app-fullscreen
-  const style=document.createElement('style');
-  style.textContent=`body.app-fullscreen{overflow:hidden}
-    body.app-fullscreen #app{min-height:100dvh}
-    body.app-fullscreen #appFsExit{display:flex}
-    body.app-fullscreen .back-btn{pointer-events:none;opacity:.4}`;
-  document.head.appendChild(style);
-  async function enter(){
-    if(active)return;
-    active=true;
-    document.body.classList.add('app-fullscreen');
-    // Browser-Fullscreen versuchen (Bonus, kein Fehler wenn nicht klappt)
-    try{
-      const el=document.documentElement;
-      if(el.requestFullscreen)await el.requestFullscreen();
-      else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
-      else if(el.webkitEnterFullscreen)el.webkitEnterFullscreen();
-    }catch(_){}
-    update();
-  }
-  async function exit(){
-    if(!active)return;
-    active=false;
-    document.body.classList.remove('app-fullscreen');
-    try{
-      if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();
-      else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
-    }catch(_){}
-    update();
-  }
-  function update(){if(btn){btn.textContent=active?'⤓':'⛶';btn.title=active?'Vollbild verlassen':'Vollbild'}}
-  function toggle(){active?exit():enter()}
-  if(btn)btn.onclick=toggle;
-  // Wenn Browser-Fullscreen via ESC verlassen wird, NICHT automatisch
-  // app-fullscreen verlassen. Der User muss aktiv das X klicken.
-  // → bewusst kein fullscreenchange-Listener, der active=false setzt.
-  return {enter,exit,toggle,isActive:()=>active};
-})();
 document.getElementById('unoBtn').onclick=()=>{if(state.game)commit(markUno(state.game,state.myPlayerId))}
 document.querySelectorAll('#overlayColor .color-btn').forEach(btn=>btn.onclick=()=>{const id=state.pendingWild;hide('overlayColor');if(!id)return;state.selectedCard=null;commit(playCard(state.game,state.myPlayerId,id,btn.dataset.color));state.pendingWild=null})
-document.getElementById('winnerRestartBtn').onclick=()=>{hide('overlayWinner');if(state.isHost)startOnlineRound();else toast('Warte auf den Host, der die neue Runde startet.',2400)}
-document.getElementById('winnerHomeBtn').onclick=()=>{hide('overlayWinner');state.game=null;switchTo('setup')}
+// Farbauswahl abbrechen: Karte zurücklegen, andere Karte wählen können
+function cancelColorPick(){state.pendingWild=null;state.selectedCard=null;hide('overlayColor');scheduleRender()}
+document.getElementById('colorCancelBtn')?.addEventListener('click',cancelColorPick);
+document.getElementById('colorCancelBtnBig')?.addEventListener('click',cancelColorPick);
+// „Zur Lobby" nach Spielende: kompletter Reset (Karten, Discard, Spectator-Status, Pending-Draw, lastEvent).
+// Host schreibt den neuen Lobby-State in die DB → alle Clients landen sauber zurück in der Lobby.
+async function returnToLobbyAfterWin(){
+  hide('overlayWinner');
+  // Lokale Render-State-Marker zurücksetzen, damit alte Animationen nicht wieder triggern.
+  _lastEventAtRendered=0;_lastTopCardId=null;_lastMyHandLen=null;
+  if(state.game){
+    if(state.isHost){
+      // Lobby-Skeleton mit den aktuellen Spielern aus dem letzten Spiel.
+      // Keine Hände, keine Discard, keine ranks, keine winners – alles sauber.
+      const players=state.game.players.map(p=>({
+        id:p.id,name:p.name,emoji:p.emoji||undefined,
+        seat:typeof p.seat==='number'?p.seat:0,
+        isBot:!!p.isBot,connected:p.connected!==false
+      }));
+      const lobby={
+        version:12,mode:'online',roomCode:state.roomCode,
+        hostId:state.game.hostId||state.myPlayerId,
+        players,
+        drawPile:[],discard:[],
+        currentColor:null,currentIndex:0,direction:1,pendingDraw:0,
+        winnerId:null,winners:[],
+        lastAction:'Zurück in der Lobby – Host kann eine neue Runde starten.',
+        turn:(state.game.turn||0)+1,  // höhere turn-Nummer als das beendete Spiel → triggert Sync
+        drawnThisTurn:false,requiresPass:false,
+        stackDraws:settings.stackDraws,jumpIn:settings.jumpIn,
+        startCards:settings.startCards,forcePlay:settings.forcePlay,
+        lobby:{hostId:state.game.hostId||state.myPlayerId,started:false},
+        lastEvent:null,lastEventAt:null
+      };
+      state.game=lobby;
+      await saveRoom();
+    }else{
+      // Guest: einfach in die Lobby wechseln; der Host-Update kommt per Realtime.
+      // Lokal trotzdem aufräumen, damit nichts altes herumliegt.
+      if(state.game.lobby)state.game.lobby.started=false;
+    }
+  }
+  switchTo('lobby');
+  renderLobbyPlayers();renderLobbySettingsDisplay();
+}
+document.getElementById('winnerLobbyBtn').onclick=returnToLobbyAfterWin;
 document.getElementById('leaveBtn').onclick=()=>show('overlayLeave')
 document.getElementById('leaveConfirmBtn').onclick=async()=>{hide('overlayLeave');clearInterval(state.hbTimer);if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup')}
 document.getElementById('leaveCancelBtn').onclick=()=>hide('overlayLeave')
@@ -1465,22 +1491,12 @@ document.addEventListener('visibilitychange',()=>{
   },300);
 });
 
-/* ── SETUP-PROFIL (Emoji+Name vor Lobby) ── */
+/* ── SETUP: Default-Emoji sicherstellen (kein UI vor der Lobby) ── */
 (function(){
-  const ne=document.getElementById('setupNameInput');
-  const ee=document.getElementById('setupEmojiBtn');
-  if(!ne||!ee)return;
-  // Defaults: gespeicherte Werte oder Fallback
-  if(!state.myOnlineEmoji){state.myOnlineEmoji=EMOJI_POOL[Math.floor(Math.random()*EMOJI_POOL.length)]||'🙂';try{localStorage.setItem('ccOnlineEmoji',state.myOnlineEmoji)}catch(_){}}
-  ee.textContent=state.myOnlineEmoji;
-  ne.value=state.myOnlineName||'';
-  ne.placeholder='Dein Name';
-  ne.oninput=()=>{const n=(ne.value||'').slice(0,18);state.myOnlineName=n;try{localStorage.setItem('ccOnlineName',n)}catch(_){}};
-  ee.onclick=()=>openEmojiPicker(em=>{
-    state.myOnlineEmoji=em;state.playerEmojis[state.myPlayerId]=em;
-    try{localStorage.setItem('ccOnlineEmoji',em)}catch(_){}
-    ee.textContent=em;
-  });
+  if(!state.myOnlineEmoji){
+    state.myOnlineEmoji=EMOJI_POOL[Math.floor(Math.random()*EMOJI_POOL.length)]||'🙂';
+    try{localStorage.setItem('ccOnlineEmoji',state.myOnlineEmoji)}catch(_){}
+  }
 })();
 
 /* ── BOOT ── */
