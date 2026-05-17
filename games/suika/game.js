@@ -47,20 +47,23 @@ window.SuikaGame = (function(){
     dropGracePerBodyMs: 1500,
 
     physics: {
-      gravity: 0.62,
-      airDamp: 0.998,
-      restitution: 0.02,        // praktisch kein Bounce → Frucht plumst
-      wallFriction: 0.74,
-      pairFriction: 0.55,
-      rollingFriction: 0.10,
-      angularDamp: 0.96,        // stärker als zuvor (0.982)
-      // Spin wird unter dieser Schwelle hart auf 0 gesetzt – verhindert
-      // das endlose Mikro-Rotieren bei dauer-Kontakt.
+      // Stärkere Gravity → Früchte fallen entschiedener nach unten.
+      gravity: 0.90,
+      airDamp: 0.999,
+      restitution: 0.02,
+      // Wand-Friction: tangentialer Speed-Verlust an der Wand. Hoch = klebt.
+      // Niedrig = rutscht. Wir wollen rutschen.
+      wallFriction: 0.92,
+      // Pair-Friction (zwischen Früchten): niedriger = rollen leichter
+      // übereinander statt sich gegenseitig festzubremsen.
+      pairFriction: 0.25,
+      // Rolling-Friction (bremst Spin im Kontakt): leicht aktiv damit
+      // Früchte nicht endlos rollen, aber rollen schon ein bisschen.
+      rollingFriction: 0.04,
+      angularDamp: 0.985,
       angularStopThreshold: 0.04,
-      iterations: 12,           // mehr Iterationen → exaktere Stapel
+      iterations: 12,
       substeps: 3,
-      // Position-Slop = 0: keine Restüberlappung tolerieren. Früchte sollen
-      // sich exakt mit Körper-Rand berühren, nicht ineinander stecken.
       positionSlop: 0,
       sleepVel: 0.015,
       mergeDelayMs: 90,
