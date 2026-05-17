@@ -126,16 +126,44 @@ window.RaceManager = (function () {
       }
     }
 
+    // Feingranularer Fortschritt: lap*NUM_WP + wpIdx + frac in [0,1),
+    // wobei frac = projizierter Anteil zwischen letztem und nächstem Waypoint.
+    // Damit zählt nicht nur die Rundenzahl, sondern auch wie weit das Auto
+    // zwischen den Waypoints schon gefahren ist.
+    function progressScore(tr) {
+      const lap   = tr.lap   || 1;
+      const wpIdx = tr.wpIdx || 0;
+      const base  = lap * NUM_WP + wpIdx;
+      const next  = waypoints[wpIdx];
+      const prev  = waypoints[(wpIdx - 1 + NUM_WP) % NUM_WP];
+      if (!next || !prev || !tr.car || !tr.car.state) return base;
+      const sx = prev.pos.x, sz = prev.pos.z;
+      const ex = next.pos.x, ez = next.pos.z;
+      const dx = ex - sx,    dz = ez - sz;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 0.0001) return base;
+      // Skalare Projektion der Auto-Position auf das Segment prev→next, geclamped auf [0,1].
+      const px = tr.car.state.x - sx;
+      const pz = tr.car.state.z - sz;
+      let t = (px * dx + pz * dz) / lenSq;
+      if (t < 0) t = 0; else if (t > 1) t = 1;
+      return base + t;
+    }
+
+    // Vergleich für Ranking – höhere progressScore = besserer Platz.
+    // Finished-Cars stehen immer vor unfertigen, nach Finish-Zeit sortiert.
+    function compareForRank(a, b) {
+      if (a.finished && b.finished) return a.finishTime - b.finishTime;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      const ps = progressScore(b) - progressScore(a);
+      if (ps !== 0) return ps;
+      // Letzter Fallback: tatsächlich gefahrene Distanz
+      return (b.car.state.distanceTravelled || 0) - (a.car.state.distanceTravelled || 0);
+    }
+
     function rankAll() {
-      const sorted = [...trackers].sort((a, b) => {
-        if (a.finished && b.finished) return a.finishTime - b.finishTime;
-        if (a.finished) return -1;
-        if (b.finished) return 1;
-        const aScore = a.lap * NUM_WP + a.wpIdx;
-        const bScore = b.lap * NUM_WP + b.wpIdx;
-        if (aScore !== bScore) return bScore - aScore;
-        return b.car.state.distanceTravelled - a.car.state.distanceTravelled;
-      });
+      const sorted = [...trackers].sort(compareForRank);
       sorted.forEach((tr, i) => { tr.car.state.rank = i + 1; });
     }
 
@@ -350,12 +378,7 @@ window.RaceManager = (function () {
     function getResults() {
       const start = window._raceStartTime || 0;
       return [...trackers]
-        .sort((a, b) => {
-          if (a.finished && b.finished) return a.finishTime - b.finishTime;
-          if (a.finished) return -1;
-          if (b.finished) return 1;
-          return b.car.state.distanceTravelled - a.car.state.distanceTravelled;
-        })
+        .sort(compareForRank)  // einheitliches Ranking: lap + wpIdx + Inter-WP-Progress
         .map((tr, i) => {
           let timeStr = '—';
           if (tr.finished) {
