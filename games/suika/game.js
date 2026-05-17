@@ -47,20 +47,26 @@ window.SuikaGame = (function(){
     dropGracePerBodyMs: 1500,
 
     physics: {
-      // Stärkere Gravity → Früchte fallen entschiedener nach unten.
-      gravity: 0.90,
+      // Weichere Gravitation → Früchte schweben gemächlicher.
+      gravity: 0.58,
       airDamp: 0.999,
-      restitution: 0.02,
-      // Wand-Friction: tangentialer Speed-Verlust an der Wand. Hoch = klebt.
-      // Niedrig = rutscht. Wir wollen rutschen.
-      wallFriction: 0.92,
-      // Pair-Friction (zwischen Früchten): niedriger = rollen leichter
-      // übereinander statt sich gegenseitig festzubremsen.
-      pairFriction: 0.25,
-      // Rolling-Friction (bremst Spin im Kontakt): leicht aktiv damit
-      // Früchte nicht endlos rollen, aber rollen schon ein bisschen.
-      rollingFriction: 0.04,
-      angularDamp: 0.985,
+      // Etwas Bounce. Kleine Früchte hüpfen über bounceMassExponent
+      // unten in resolveStaticContact + Pair-Solver proportional MEHR
+      // als große (m^(-0.5) Skalierung).
+      restitution: 0.18,
+      bounceMassExponent: -0.5,
+      // Wand-Friction: hoch = klebrige Wand, niedrig = rutschig. Mittel.
+      wallFriction: 0.85,
+      // Pair-Friction zwischen Früchten:
+      // Höher = mehr ROLLEN (Tangential-Impuls erzeugt Spin, Kontaktpunkt-
+      // Geschwindigkeit wird zu 0 gebracht → reine Rollbewegung).
+      // Niedriger = mehr SLIDEN (Frucht rutscht ohne zu drehen).
+      // 0.7 ist ein guter Wert für echtes Rollen ohne zu kleben.
+      pairFriction: 0.70,
+      // Rolling-Friction (bremst Spin im Kontakt): leicht damit Roll-
+      // bewegung nicht endlos läuft, aber Früchte sichtbar rollen können.
+      rollingFriction: 0.025,
+      angularDamp: 0.99,
       angularStopThreshold: 0.04,
       iterations: 12,
       substeps: 3,
@@ -281,6 +287,18 @@ window.SuikaGame = (function(){
     setTimeout(() => { if (running) spawnPending(); }, CFG.drop.cooldownMs);
   }
 
+  // Massenabhängiger Bounce: kleine Früchte hüpfen MEHR als große.
+  // restitutionFor(b) gibt effektives e zurück. Faktor = (m/refMass)^exp
+  // mit exp negativ → kleine m liefern größeren Faktor.
+  // refMass = Masse der Mandarine (index 3, r=42 → m=1764), als "Standard".
+  const REF_MASS = 42 * 42;
+  function restitutionFor(b, P) {
+    const factor = Math.pow(b.mass / REF_MASS, P.bounceMassExponent);
+    // factor clampen damit Beere nicht 5× hüpft, Wassermelone nicht 0.05
+    const f = Math.max(0.6, Math.min(2.4, factor));
+    return P.restitution * f;
+  }
+
   // Statisches Kontakt-Resolver (Wand/Boden). nx/ny zeigt VOM Kontaktpunkt
   // INS Body-Zentrum (also normal des "Statischen Kollisionsgegners" der
   // unendliche Masse hat). Korrigiert Position, Normalimpuls + Coulomb-
@@ -308,7 +326,8 @@ window.SuikaGame = (function(){
     if (vN < 0) {
       const rN = rX * ny - rY * nx;
       const invMassN = b.invMass + rN * rN * b.invInertia;
-      const jN = -(1 + P.restitution) * vN / invMassN;
+      const e = restitutionFor(b, P);
+      const jN = -(1 + e) * vN / invMassN;
       const ix = jN * nx, iy = jN * ny;
       b.vx += ix * b.invMass;
       b.vy += iy * b.invMass;
@@ -425,7 +444,11 @@ window.SuikaGame = (function(){
 
           // ── Normal-Impuls (nur wenn sich Körper annähern) ─────────────
           if (vRelN < 0) {
-            const e = P.restitution;
+            // Bounce für die LEICHTERE der beiden Früchte → kleine
+            // springen mehr ab als große (große drücken durch).
+            const eA = restitutionFor(a, P);
+            const eC = restitutionFor(c, P);
+            const e  = Math.max(eA, eC);
             // effektive Masse entlang Normale: 1/(invMa + invMc + (raN)²/Ia + (rcN)²/Ic)
             // raN = ra × n  in 2D = raX*ny - raY*nx
             const raN = raX * ny - raY * nx;
