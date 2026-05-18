@@ -536,18 +536,19 @@ window.SuikaGame = (function(){
     // |angularVel| ≈ |v_translation| / r. Wenn der Spin viel größer ist
     // als das Rollen erlauben würde, wäre der Kontaktpunkt im Schlupf –
     // bei einer eingeklemmten Frucht physikalisch unmöglich.
-    // Lösung: Bei jedem Body mit Kontakt clampen wir |angularVel| auf
-    // das Roll-Limit. Eine still stehende Frucht (v≈0) wird so auch
-    // garantiert nicht mehr rotieren – egal woher der Spin kam (Solver,
-    // Nachbar-Drehmoment, Reset-Glitch).
     for (const b of bodies) {
       if (b.contactCount > 0) {
         const transSpd = Math.hypot(b.vx, b.vy);
-        // Erlaubter Spin = Rollgeschwindigkeit + minimale Toleranz für
-        // realistische Roll-Animation bei kleinem Wackeln.
-        const maxSpin = transSpd / b.r + 0.05;
-        if (b.angularVel >  maxSpin) b.angularVel =  maxSpin;
-        if (b.angularVel < -maxSpin) b.angularVel = -maxSpin;
+        // Body in Ruhe (sehr kleine Translation): HART auf 0 setzen.
+        // Kleine Toleranzen erlauben sonst ~0.5 rad/s = sichtbarer Spin.
+        if (transSpd < 0.5) {
+          b.angularVel = 0;
+        } else {
+          // Rollende Frucht: Spin auf exaktes Roll-Limit clampen (kein "+ε").
+          const maxSpin = transSpd / b.r;
+          if (b.angularVel >  maxSpin) b.angularVel =  maxSpin;
+          if (b.angularVel < -maxSpin) b.angularVel = -maxSpin;
+        }
       }
       // stuck-Flag bleibt für Tangential-Impuls-Block bei wirklich
       // eingeklemmten Früchten (2+ Kontakte + sehr langsam).
