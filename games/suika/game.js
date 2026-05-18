@@ -539,12 +539,14 @@ window.SuikaGame = (function(){
     for (const b of bodies) {
       if (b.contactCount > 0) {
         const transSpd = Math.hypot(b.vx, b.vy);
-        // Body in Ruhe (sehr kleine Translation): HART auf 0 setzen.
-        // Kleine Toleranzen erlauben sonst ~0.5 rad/s = sichtbarer Spin.
-        if (transSpd < 0.5) {
+        // Body bewegt sich kaum: HART auf 0 setzen. Schwelle großzügig
+        // (1.5), weil selbst minimales Wackeln visuell sichtbaren Spin
+        // erzeugt (Roll-Limit v/r liefert bei v=0.5 schon ~30°/s).
+        // Eine WIRKLICH rollende Frucht hat v deutlich > 1.5.
+        if (transSpd < 1.5) {
           b.angularVel = 0;
         } else {
-          // Rollende Frucht: Spin auf exaktes Roll-Limit clampen (kein "+ε").
+          // Rollende Frucht: Spin auf exaktes Roll-Limit clampen.
           const maxSpin = transSpd / b.r;
           if (b.angularVel >  maxSpin) b.angularVel =  maxSpin;
           if (b.angularVel < -maxSpin) b.angularVel = -maxSpin;
