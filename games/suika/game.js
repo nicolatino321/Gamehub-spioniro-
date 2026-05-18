@@ -531,21 +531,28 @@ window.SuikaGame = (function(){
     // weggerutscht statt zu rollen. Spin läuft jetzt nur über angularDamp
     // (globaler Luft-Effekt) aus.
 
-    // ── STUCK-SPIN-FIX ──────────────────────────────────────────────────
-    // Eine Frucht die von 2+ Nachbarn berührt wird UND fast still steht,
-    // ist eingeklemmt – physikalisch kann sie sich nicht frei drehen, weil
-    // jede Rotation an mehreren Punkten Schlupf erzeugen müsste.
-    // Lösung: Spin solcher Bodies hart auf 0 setzen UND als "stuck" markieren,
-    // damit im nächsten Substep auch das aufgebaute angularVel vom Solver
-    // gleich wieder gelöscht wird (bevor angle integriert wird).
+    // ── NO-SLIP-FIX (verhindert On-the-spot-Drehen) ─────────────────────
+    // Physik-Prinzip: Ein Ball in Kontakt darf nur ROLLEN. Rollen heißt
+    // |angularVel| ≈ |v_translation| / r. Wenn der Spin viel größer ist
+    // als das Rollen erlauben würde, wäre der Kontaktpunkt im Schlupf –
+    // bei einer eingeklemmten Frucht physikalisch unmöglich.
+    // Lösung: Bei jedem Body mit Kontakt clampen wir |angularVel| auf
+    // das Roll-Limit. Eine still stehende Frucht (v≈0) wird so auch
+    // garantiert nicht mehr rotieren – egal woher der Spin kam (Solver,
+    // Nachbar-Drehmoment, Reset-Glitch).
     for (const b of bodies) {
-      const slow = Math.hypot(b.vx, b.vy) < 0.6;
-      if (b.contactCount >= 2 && slow) {
-        b.angularVel = 0;
-        b.stuck = true;
-      } else {
-        b.stuck = false;
+      if (b.contactCount > 0) {
+        const transSpd = Math.hypot(b.vx, b.vy);
+        // Erlaubter Spin = Rollgeschwindigkeit + minimale Toleranz für
+        // realistische Roll-Animation bei kleinem Wackeln.
+        const maxSpin = transSpd / b.r + 0.05;
+        if (b.angularVel >  maxSpin) b.angularVel =  maxSpin;
+        if (b.angularVel < -maxSpin) b.angularVel = -maxSpin;
       }
+      // stuck-Flag bleibt für Tangential-Impuls-Block bei wirklich
+      // eingeklemmten Früchten (2+ Kontakte + sehr langsam).
+      const slow = Math.hypot(b.vx, b.vy) < 0.6;
+      b.stuck = (b.contactCount >= 2 && slow);
     }
 
     // ── Anti-Stick: hartnäckig überlappende ruhende Früchte trennen ──
