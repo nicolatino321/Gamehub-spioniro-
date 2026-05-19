@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Casino · Spielehub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Theme-Variablen aus dem Hub übernehmen -->
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);transition:background .3s}
+  </style>
+  <link rel="stylesheet" href="./shared/ui.css">
+  <style>
+    .casino-hero {
+      margin-top: 18px;
+      padding: 22px 22px 24px;
+      background:
+        radial-gradient(ellipse at 100% 0%, rgba(240,200,96,.12), transparent 60%),
+        radial-gradient(ellipse at 0% 100%, rgba(124,92,252,.16), transparent 60%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--casino-radius-lg);
+      position: relative;
+      overflow: hidden;
+    }
+    .casino-hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,.18));
+      pointer-events: none;
+    }
+    .casino-hero h1 {
+      position: relative; z-index: 1;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(28px, 6.5vw, 38px);
+      letter-spacing: -.02em;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+    .casino-hero .tagline { position: relative; z-index: 1; font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 380px; }
+    .casino-section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 22px 4px 8px;
+    }
+  </style>
+</head>
+<body class="casino">
+  <div class="casino-page">
+    <div class="casino-topbar">
+      <a class="casino-back-btn" href="../../" aria-label="Zurück zum Hub">←</a>
+      <div class="casino-title">Casino</div>
+      <div class="casino-topbar-actions">
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+      </div>
+    </div>
+
+    <div class="casino-hero">
+      <h1>Casino</h1>
+      <p class="tagline">Spiele klug. Cash Out für das Leaderboard.</p>
+    </div>
+
+    <div class="casino-section-label">Spiele</div>
+    <div class="casino-tile-grid">
+      <a class="casino-tile" href="./blackjack/" aria-label="Blackjack spielen">
+        <div class="casino-tile-header"><span class="ico">🂡</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Blackjack</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./roulette/" aria-label="Roulette spielen">
+        <div class="casino-tile-header"><span class="ico">🎡</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Roulette</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./plinko/" aria-label="Plinko spielen">
+        <div class="casino-tile-header"><span class="ico">⚪</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Plinko</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./mines/" aria-label="Mines spielen">
+        <div class="casino-tile-header"><span class="ico">💣</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Mines</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <div class="casino-tile disabled" aria-disabled="true">
+        <div class="casino-tile-header"><span class="ico">♠️</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Poker</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-soon">Demnächst</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="casino-section-label">Verlauf</div>
+    <div class="casino-history" id="historyPanel">
+      <div class="casino-history-head">
+        <div class="h-title">Letzte Hände</div>
+        <div class="h-net" id="historyNet">±0 €</div>
+      </div>
+      <svg class="casino-history-chart" id="historyChart" viewBox="0 0 200 64" preserveAspectRatio="none"></svg>
+      <div class="casino-history-list" id="historyList">
+        <div class="casino-history-empty">Spiel eine Runde und dein Verlauf erscheint hier.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard-Modal (überall via 🏆 erreichbar) -->
+  <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
+      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+      <div class="casino-lb-scroll">
+        <div class="casino-lb" id="leaderboardBox">
+          <div class="casino-lb-empty">Lade Leaderboard…</div>
+        </div>
+      </div>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cash-Out-Overlay -->
+  <div class="casino-overlay" id="cashoutOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog" aria-label="Cashout">
+      <div class="casino-cashout-title">Cashout</div>
+      <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
+      <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
+      <input class="casino-input" id="cashoutName" type="text" maxlength="14" autocomplete="off" placeholder="Dein Name (2–14 Zeichen)">
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+        <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings-Modal -->
+  <div class="casino-overlay" id="settingsOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog" aria-label="Einstellungen">
+      <h3>Einstellungen</h3>
+
+      <div class="casino-settings-label">Modus</div>
+      <div class="casino-mode-toggle" id="settingsModeToggle">
+        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+      </div>
+
+      <div class="casino-settings-label">Farbe</div>
+      <div class="casino-theme-chips">
+        <button class="casino-theme-chip" type="button" data-family="neutral"><span class="casino-theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+        <button class="casino-theme-chip" type="button" data-family="pastel"><span class="casino-theme-dot" style="background:#c47eff"></span>Pastell</button>
+        <button class="casino-theme-chip" type="button" data-family="mint"><span class="casino-theme-dot" style="background:#3dc088"></span>Mint</button>
+        <button class="casino-theme-chip" type="button" data-family="peach"><span class="casino-theme-dot" style="background:#ff8a65"></span>Peach</button>
+        <button class="casino-theme-chip" type="button" data-family="sky"><span class="casino-theme-dot" style="background:#4a90e2"></span>Sky</button>
+      </div>
+
+      <div class="casino-settings-label">Run</div>
+      <div class="casino-settings-actions">
+        <button class="casino-btn casino-btn-danger" id="btnResetRun">↻ Run zurücksetzen</button>
+      </div>
+
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="settingsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset-Bestätigung -->
+  <div class="casino-overlay" id="resetConfirmOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog" aria-label="Reset bestätigen">
+      <h3>Run zurücksetzen?</h3>
+      <p>Dein aktueller Stand <strong id="resetBalancePreview">— €</strong> geht verloren. Du startest mit frischen <strong>1.000 €</strong>. Verlauf wird ebenfalls geleert.</p>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="resetCancel">Abbrechen</button>
+        <button class="casino-btn casino-btn-danger" id="resetConfirm">Ja, zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="casino-toast" id="toast"></div>
+
+  <!-- Theme früh anwenden, damit kein Flash -->
+  <script>
+    (function(){
+      const MATRIX={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{
+        const mode=localStorage.getItem('spyMode')||'dark';
+        const fam=localStorage.getItem('spyFamily')||'neutral';
+        const key=MATRIX[fam+':'+mode]||'dark';
+        document.documentElement.setAttribute('data-theme',key);
+      }catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+
+  <script src="/no-zoom.js"></script>
+  <script src="/env.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="./shared/bank.js"></script>
+  <script src="./shared/history.js"></script>
+  <script src="./shared/leaderboard.js"></script>
+  <script>
+  (function(){
+    'use strict';
+    const Bank = window.CasinoBank;
+    const LB   = window.CasinoLeaderboard;
+    const Hist = window.CasinoHistory;
+
+    Bank.init();
+    // Auto-Recovery: Wenn der letzte Run pleite endete (Balance 0), erhält
+    // der Spieler beim erneuten Aufruf automatisch ein frisches Startgeld.
+    // Die alte Historie bleibt sichtbar bis zum ersten neuen Einsatz.
+    if (Bank.snapshot().balance <= 0) Bank.softReset();
+    // Phantom-Locks aus abgebrochenen Runden lösen
+    if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
+
+    const $ = (id) => document.getElementById(id);
+    const hudValue  = $('hudBalanceValue');
+    const hudBox    = $('hudBalance');
+    const toast     = $('toast');
+
+    // ── HUD-Update mit Flash-Animation ────────────────────────────────────
+    let lastBalance = -1;
+    function renderBalance() {
+      const snap = Bank.snapshot();
+      const txt = Bank.fmtShort(snap.balance);
+      hudValue.textContent = txt;
+      if (lastBalance >= 0 && snap.balance !== lastBalance) {
+        hudBox.classList.remove('flash-up','flash-down');
+        void hudBox.offsetWidth;
+        hudBox.classList.add(snap.balance > lastBalance ? 'flash-up' : 'flash-down');
+      }
+      lastBalance = snap.balance;
+    }
+    renderBalance();
+    Bank.subscribe(renderBalance);
+
+    // ── History-Panel ─────────────────────────────────────────────────────
+    function renderHistory() {
+      const list = $('historyList');
+      const net  = $('historyNet');
+      const chart = $('historyChart');
+      const entries = Hist.recent(50);     // neueste zuerst
+      const summary = Hist.summary();
+
+      // Netto-Pille
+      const netEur = Math.floor(summary.net / 100);
+      net.textContent = (netEur >= 0 ? '+' : '−') + Math.abs(netEur).toLocaleString('de-DE') + ' €';
+      net.className = 'h-net' + (netEur > 0 ? ' pos' : netEur < 0 ? ' neg' : '');
+
+      // Sparkline aus balanceSeries (älteste zuerst)
+      drawSparkline(chart, Hist.balanceSeries());
+
+      // Liste
+      if (entries.length === 0) {
+        list.innerHTML = '<div class="casino-history-empty">Spiel eine Runde und dein Verlauf erscheint hier.</div>';
+        return;
+      }
+      list.innerHTML = entries.map(e => {
+        const cls = e.result === 'bj' ? 'bj' :
+                    e.result === 'win' ? 'win' :
+                    e.result === 'push' ? 'push' : 'lose';
+        const tag = e.result === 'bj' ? 'BJ' :
+                    e.result === 'win' ? 'Win' :
+                    e.result === 'push' ? 'Push' :
+                    e.result === 'bust' ? 'Bust' : 'Lose';
+        const dEur = Math.floor(e.deltaCents / 100);
+        const dCls = dEur > 0 ? 'pos' : dEur < 0 ? 'neg' : '';
+        const dStr = (dEur >= 0 ? '+' : '−') + Math.abs(dEur).toLocaleString('de-DE') + ' €';
+        const betEur = Math.floor(e.betCents / 100);
+        const gm = Hist.meta(e.game);
+        return `<div class="casino-history-item ${cls}">
+          <span class="h-game" title="${gm.label}">${gm.icon}</span>
+          <div class="h-bet">${betEur.toLocaleString('de-DE')} €</div>
+          <span class="h-result">${tag}</span>
+          <div class="h-delta ${dCls}">${dStr}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function drawSparkline(svg, series) {
+      if (!svg) return;
+      svg.innerHTML = '';
+      if (!series || series.length < 2) return;
+      const W = 200, H = 64, pad = 4;
+      const min = Math.min(...series);
+      const max = Math.max(...series);
+      const range = Math.max(1, max - min);
+      const step = (W - pad * 2) / (series.length - 1);
+      const pts = series.map((v, i) => {
+        const x = pad + i * step;
+        const y = H - pad - ((v - min) / range) * (H - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const last = series[series.length - 1];
+      const first = series[0];
+      const accent = last >= first ? 'var(--casino-success)' : 'var(--casino-danger)';
+      const ns = 'http://www.w3.org/2000/svg';
+      const area = document.createElementNS(ns, 'polyline');
+      area.setAttribute('points', `${pad},${H-pad} ${pts} ${pad + (series.length-1)*step},${H-pad}`);
+      area.setAttribute('fill', accent);
+      area.setAttribute('fill-opacity', '0.10');
+      area.setAttribute('stroke', 'none');
+      svg.appendChild(area);
+      const line = document.createElementNS(ns, 'polyline');
+      line.setAttribute('points', pts);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke', accent);
+      line.setAttribute('stroke-width', '2');
+      line.setAttribute('stroke-linejoin', 'round');
+      line.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(line);
+    }
+
+    renderHistory();
+    Hist.subscribe(renderHistory);
+
+    // ── Toast ─────────────────────────────────────────────────────────────
+    let toastTimer = 0;
+    function showToast(msg, kind) {
+      clearTimeout(toastTimer);
+      toast.textContent = msg;
+      toast.className = 'casino-toast show' + (kind ? ' ' + kind : '');
+      toastTimer = setTimeout(() => { toast.classList.remove('show'); }, 2400);
+    }
+
+    // ── Overlay-Helper ────────────────────────────────────────────────────
+    function openOverlay(id) {
+      const ov = document.getElementById(id);
+      ov.classList.add('show');
+      requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('visible')));
+      ov.setAttribute('aria-hidden','false');
+    }
+    function closeOverlay(id) {
+      const ov = document.getElementById(id);
+      ov.classList.remove('visible');
+      setTimeout(() => { if (!ov.classList.contains('visible')) ov.classList.remove('show'); }, 280);
+      ov.setAttribute('aria-hidden','true');
+    }
+    document.querySelectorAll('.casino-overlay').forEach(ov => {
+      ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('visible'); setTimeout(()=>{if(!ov.classList.contains('visible'))ov.classList.remove('show');},280); ov.setAttribute('aria-hidden','true'); });
+    });
+
+    // ── Cash Out ──────────────────────────────────────────────────────────
+    const cashOutBtn = $('btnCashout');
+    cashOutBtn.addEventListener('click', () => {
+      const snap = Bank.snapshot();
+      if (snap.balance <= 0) { showToast('Nichts zum Auszahlen.', 'danger'); return; }
+      if (snap.lockedBet > 0) { showToast('Du hast noch offene Wetten.', 'danger'); return; }
+      $('cashoutAmount').textContent = Bank.fmtShort(snap.balance);
+      try { $('cashoutName').value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
+      openOverlay('cashoutOverlay');
+      setTimeout(() => $('cashoutName').focus(), 320);
+    });
+    $('cashoutCancel').addEventListener('click', () => closeOverlay('cashoutOverlay'));
+    $('cashoutConfirm').addEventListener('click', async () => {
+      const nameInput = $('cashoutName');
+      const cleaned = LB.cleanName(nameInput.value);
+      if (cleaned.length < 2) { nameInput.focus(); showToast('Name zu kurz.', 'danger'); return; }
+      try { localStorage.setItem('casinoLastName', cleaned); } catch(_) {}
+      const snap = Bank.snapshot();
+      const balance = snap.balance;
+      const btn = $('cashoutConfirm');
+      btn.disabled = true;
+      btn.textContent = 'Sende…';
+      let submitOK = false;
+      let errorReason = '';
+      try {
+        await LB.submit(cleaned, balance);
+        submitOK = true;
+      } catch (e) {
+        console.error('[Cashout submit]', e);
+        errorReason = (e && e.message) ? e.message : String(e);
+      }
+      // Cashout LOKAL immer durchführen, auch wenn Leaderboard-Submit fehlschlug.
+      // Sonst sitzt der User fest und versteht nicht warum der Knopf "nicht geht".
+      Bank.cashOut();
+      Hist.clear();
+      closeOverlay('cashoutOverlay');
+      btn.disabled = false;
+      btn.textContent = 'Eintragen';
+      if (submitOK) {
+        showToast('🎉 Eingetragen mit ' + Bank.fmtShort(balance), 'success');
+      } else {
+        showToast('Cashout ohne Leaderboard-Eintrag (' + errorReason + ')', 'danger');
+      }
+      try { await loadLeaderboard(); } catch (_) {}
+    });
+
+    // (Reset wird über Pleite-Overlay im Blackjack-Spiel ausgelöst)
+
+    // ── Leaderboard laden ─────────────────────────────────────────────────
+    async function loadLeaderboard() {
+      const box = $('leaderboardBox');
+      box.innerHTML = '<div class="casino-lb-empty">Lade Leaderboard…</div>';
+      try {
+        const rows = await LB.fetchTop(50);
+        if (!rows || rows.length === 0) {
+          box.innerHTML = '<div class="casino-lb-empty">Noch keine Cashouts. Sei der Erste!</div>';
+          return;
+        }
+        const html = rows.map((r, i) => {
+          const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+          return `<div class="casino-lb-row ${cls}">
+            <div class="casino-lb-pos">${i + 1}</div>
+            <div class="casino-lb-name">${escapeHtml(r.name)}</div>
+            <div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div>
+          </div>`;
+        }).join('');
+        box.innerHTML = html;
+      } catch (e) {
+        console.warn('[Leaderboard]', e);
+        box.innerHTML = '<div class="casino-lb-empty">Leaderboard gerade nicht erreichbar.</div>';
+      }
+    }
+    function escapeHtml(s) {
+      return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    // Leaderboard-Modal-Toggle
+    $('btnLeaderboard').addEventListener('click', () => {
+      openOverlay('leaderboardOverlay');
+      loadLeaderboard();
+    });
+    $('leaderboardClose').addEventListener('click', () => closeOverlay('leaderboardOverlay'));
+
+    // ── Settings-Modal ────────────────────────────────────────────────────
+    // Theme-Auswahl synchronisiert mit globalem Hub-Schema (spyMode/spyFamily).
+    const FAMILIES = ['neutral','pastel','mint','peach','sky'];
+    const THEME_MATRIX = {
+      'neutral:dark':'dark','neutral:light':'light',
+      'pastel:light':'pastel','pastel:dark':'pastel-dark',
+      'mint:light':'mint','mint:dark':'mint-dark',
+      'peach:light':'peach','peach:dark':'peach-dark',
+      'sky:light':'sky','sky:dark':'sky-dark',
+    };
+    let curMode = 'dark', curFamily = 'neutral';
+    try {
+      curMode   = localStorage.getItem('spyMode')   || 'dark';
+      curFamily = localStorage.getItem('spyFamily') || 'neutral';
+    } catch (_) {}
+    if (!['light','dark'].includes(curMode)) curMode = 'dark';
+    if (!FAMILIES.includes(curFamily))       curFamily = 'neutral';
+
+    function applyTheme(mode, family) {
+      const key = THEME_MATRIX[family + ':' + mode] || 'dark';
+      document.documentElement.setAttribute('data-theme', key);
+      try {
+        localStorage.setItem('spyMode',  mode);
+        localStorage.setItem('spyFamily', family);
+        localStorage.setItem('spyTheme', key);
+      } catch (_) {}
+      curMode = mode; curFamily = family;
+      document.querySelectorAll('#settingsModeToggle button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+      document.querySelectorAll('.casino-theme-chip').forEach(b => b.classList.toggle('active', b.dataset.family === family));
+    }
+    applyTheme(curMode, curFamily);
+
+    document.querySelectorAll('#settingsModeToggle button').forEach(b => {
+      b.addEventListener('click', () => applyTheme(b.dataset.mode, curFamily));
+    });
+    document.querySelectorAll('.casino-theme-chip').forEach(b => {
+      b.addEventListener('click', () => applyTheme(curMode, b.dataset.family));
+    });
+
+    $('btnSettings').addEventListener('click', () => openOverlay('settingsOverlay'));
+    $('settingsClose').addEventListener('click', () => closeOverlay('settingsOverlay'));
+
+    // Reset-Run mit Bestätigung
+    $('btnResetRun').addEventListener('click', () => {
+      $('resetBalancePreview').textContent = Bank.fmtShort(Bank.snapshot().balance);
+      closeOverlay('settingsOverlay');
+      setTimeout(() => openOverlay('resetConfirmOverlay'), 280);
+    });
+    $('resetCancel').addEventListener('click', () => closeOverlay('resetConfirmOverlay'));
+    $('resetConfirm').addEventListener('click', () => {
+      Bank.resetRun();
+      Hist.clear();
+      closeOverlay('resetConfirmOverlay');
+      showToast('Neuer Run mit 1.000 €', 'success');
+    });
+  })();
+  </script>
+</body>
+</html>

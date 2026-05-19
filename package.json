@@ -1,0 +1,15 @@
+{
+  "name": "spioniro-platform",
+  "version": "2.0.0",
+  "description": "Multi-game platform – Spioniro party game hub",
+  "scripts": {
+    "ci:check": "node scripts/ci-check.js",
+    "lint:html": "echo 'HTML validation: add html-validate if needed'",
+    "serve": "npx serve . -l 3000"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["spioniro", "partyspiel", "game", "supabase", "netlify"],
+  "license": "UNLICENSED"
+}

@@ -37,7 +37,7 @@
        abgeschnitten. Nur das Canvas selbst sperrt Touch (siehe canvas#stage
        → touch-action:none weiter unten). overscroll-behavior:none
        verhindert pull-to-refresh ohne das normale Scrollen zu blocken. */
-    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:contain}
+    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:contain;touch-action:manipulation}
     body{padding-left:var(--sa-left);padding-right:var(--sa-right);transition:background .25s,color .25s}
 
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50;transition:background .25s,border-color .25s}
@@ -288,6 +288,7 @@
   <div class="toast" id="toast"></div>
 
   <!-- Globale ENV (für Supabase) -->
+  <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
   <!-- Supabase JS Client (für Leaderboard) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

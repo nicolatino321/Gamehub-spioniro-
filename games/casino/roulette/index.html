@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Roulette · Casino</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);}
+  </style>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    body.casino{background:var(--bg);}
+    .ro-wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);}
+
+    /* Layout:
+       Mobile = vertical stack: Wheel → Board
+       Desktop ≥ 980px = Board links, Wheel rechts (sticky) */
+    .ro-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .ro-board-col{display:flex;flex-direction:column;gap:8px;min-width:0;}
+    .ro-wheel-col{display:flex;flex-direction:column;gap:8px;min-width:0;}
+    @media (min-width:980px){
+      .ro-layout{
+        display:grid;
+        grid-template-columns:minmax(0,1fr) 340px;
+        gap:14px;
+        align-items:start;
+      }
+      .ro-wheel-col{
+        order:2;
+        position:sticky;
+        top:calc(env(safe-area-inset-top,0px) + 78px);
+      }
+      .ro-board-col{ order:1; }
+    }
+
+    /* ── Wheel-Bühne (kompakter) ──────────────────────────────────────── */
+    .ro-stage{
+      position:relative;
+      display:flex;align-items:center;justify-content:center;
+      flex-direction:column;
+      padding:10px 10px 8px;
+      border-radius:22px;
+      background:var(--casino-felt);
+      border:1px solid rgba(0,0,0,.5);
+      box-shadow:
+        inset 0 0 0 6px rgba(0,0,0,.18),
+        inset 0 0 0 7px rgba(240,200,96,.22),
+        inset 0 0 40px rgba(0,0,0,.55),
+        0 18px 40px rgba(0,0,0,.35);
+      overflow:hidden;
+    }
+    .ro-stage::after{content:'';position:absolute;inset:0;pointer-events:none;
+      background:radial-gradient(ellipse at 50% -15%,rgba(255,255,255,.10),transparent 55%),radial-gradient(ellipse at 50% 120%,rgba(0,0,0,.55),transparent 60%);}
+
+    /* width gleichzeitig per vh begrenzen, damit iPad-Landscape nicht scrollen muss */
+    .ro-wheel-box{position:relative;width:min(72vw,320px,55vh);aspect-ratio:1/1;cursor:pointer;transition:transform .15s cubic-bezier(.2,.8,.2,1);}
+    .ro-wheel-box:not(.spinning):active{transform:scale(.97);}
+    .ro-wheel-box.spinning{cursor:default;}
+    .ro-wheel-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 36px rgba(0,0,0,.55));}
+    .ro-wheel-rotor{transform-origin:180px 180px;transform-box:view-box;will-change:transform;}
+    .ro-ball{
+      position:absolute;
+      width:12px;height:12px;
+      left:50%;top:50%;
+      margin:-6px 0 0 -6px;
+      pointer-events:none;
+      will-change:transform,opacity;
+      background:radial-gradient(circle at 35% 30%,#ffffff 0%,#e6e6ec 40%,#999 100%);
+      border-radius:50%;
+      box-shadow:0 2px 4px rgba(0,0,0,.6),inset -1px -1px 2px rgba(0,0,0,.3);
+      transform:translate(0,0);
+      z-index:2;
+      opacity:0;
+      transition:opacity .25s ease-out;
+    }
+    .ro-ball.visible{opacity:1;}
+
+    /* Result-Indikator */
+    .ro-pointer{
+      position:absolute;
+      top:6px;left:50%;
+      width:0;height:0;
+      transform:translateX(-50%);
+      border-left:9px solid transparent;
+      border-right:9px solid transparent;
+      border-top:14px solid var(--casino-gold);
+      filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+      z-index:3;
+    }
+    .ro-last-bar{
+      display:flex;align-items:center;gap:6px;
+      padding:8px 12px;
+      overflow-x:auto;
+      -webkit-overflow-scrolling:touch;
+      width:100%;
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:12px;
+    }
+    .ro-last-bar:empty{display:none;}
+    .ro-last-num{
+      flex-shrink:0;
+      width:26px;height:26px;
+      border-radius:50%;
+      display:inline-flex;align-items:center;justify-content:center;
+      font-family:'Syne',sans-serif;font-weight:800;font-size:12px;
+      color:#fff;
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:inset 0 -2px 3px rgba(0,0,0,.25);
+    }
+    .ro-last-num.red{background:linear-gradient(135deg,#e54848,#a01818);}
+    .ro-last-num.black{background:linear-gradient(135deg,#26262e,#0a0a10);}
+    .ro-last-num.green{background:linear-gradient(135deg,#34a85a,#1b6438);}
+
+    .ro-result-banner{
+      position:absolute;
+      top:50%;left:50%;
+      transform:translate(-50%,-50%) scale(.6);
+      opacity:0;
+      padding:14px 28px;
+      border-radius:22px;
+      background:rgba(0,0,0,.85);
+      border:2px solid rgba(240,200,96,.6);
+      font-family:'Syne',sans-serif;font-weight:800;
+      font-size:18px;letter-spacing:.16em;text-transform:uppercase;
+      color:var(--casino-gold);
+      pointer-events:none;
+      backdrop-filter:blur(4px);
+      transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;
+      z-index:5;
+      white-space:nowrap;
+    }
+    .ro-result-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+
+    /* ── Wett-Tisch (Inside + Outside) ─────────────────────────────────── */
+    .ro-table{
+      background:linear-gradient(180deg,#0b3a26 0%,#082a1c 100%);
+      border:1px solid rgba(0,0,0,.4);
+      border-radius:14px;
+      padding:6px;
+      box-shadow:inset 0 0 20px rgba(0,0,0,.5);
+      overflow:hidden;
+    }
+
+    /* Inside-Block: 0 als zeile links, dann 3x12 Grid */
+    .ro-inside{display:grid;grid-template-columns:38px repeat(12,minmax(0,1fr)) 38px;gap:3px;}
+    .ro-cell-zero{grid-column:1;grid-row:1/4;background:linear-gradient(135deg,#34a85a,#1b6438);}
+    .ro-num{
+      position:relative;
+      aspect-ratio:1/1.1;
+      display:flex;align-items:center;justify-content:center;
+      color:#fff;
+      font-family:'Syne',sans-serif;font-weight:800;
+      font-size:clamp(11px,2.6vw,16px);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:6px;
+      cursor:pointer;
+      transition:transform .12s,filter .15s;
+      user-select:none;
+      letter-spacing:-.02em;
+    }
+    .ro-num.red{background:linear-gradient(135deg,#e54848,#a01818);}
+    .ro-num.black{background:linear-gradient(135deg,#26262e,#0a0a10);}
+    .ro-num.green{background:linear-gradient(135deg,#34a85a,#1b6438);font-size:clamp(14px,3vw,18px);}
+    .ro-num:active{transform:scale(.92);}
+    .ro-num:hover{filter:brightness(1.18);}
+    .ro-num .chip-on{
+      position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      pointer-events:none;
+    }
+    .ro-col-bet{grid-column:14;background:linear-gradient(135deg,#1a4a30,#0d3322);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:11px;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;border:1px solid rgba(255,255,255,.08);position:relative;transition:transform .12s;}
+    .ro-col-bet:active{transform:scale(.94);}
+    .ro-col-bet.col1{grid-row:3;}
+    .ro-col-bet.col2{grid-row:2;}
+    .ro-col-bet.col3{grid-row:1;}
+
+    /* Outside-Bets */
+    .ro-outside{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:3px;}
+    .ro-outside .ro-half{
+      padding:10px 6px;
+      background:linear-gradient(135deg,#1a4a30,#0d3322);
+      color:#fff;
+      font-family:'Syne',sans-serif;font-weight:800;
+      font-size:clamp(11px,2.4vw,14px);
+      text-align:center;border-radius:6px;cursor:pointer;
+      border:1px solid rgba(255,255,255,.08);
+      letter-spacing:.05em;
+      position:relative;transition:transform .12s,filter .15s;
+    }
+    .ro-outside .ro-half:active{transform:scale(.96);}
+    .ro-outside .ro-half:hover{filter:brightness(1.18);}
+    .ro-outside .ro-half.red{background:linear-gradient(135deg,#e54848,#a01818);}
+    .ro-outside .ro-half.black{background:linear-gradient(135deg,#26262e,#0a0a10);}
+
+    /* Chip-Wert auf Tisch (klein) */
+    .ro-bet-marker{
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%);
+      width:28px;height:28px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--casino-gold),var(--casino-gold-dark));
+      color:#1a1408;
+      font-family:'DM Sans',sans-serif;font-weight:800;font-size:11px;
+      display:inline-flex;align-items:center;justify-content:center;
+      box-shadow:0 3px 8px rgba(0,0,0,.55),inset 0 -2px 3px rgba(0,0,0,.2),inset 0 2px 2px rgba(255,255,255,.45);
+      pointer-events:none;
+      z-index:5;
+      animation:chipDrop .35s cubic-bezier(.2,.8,.2,1);
+    }
+    @keyframes chipDrop{from{transform:translate(-50%,-90px) scale(.6);opacity:0;}to{transform:translate(-50%,-50%) scale(1);opacity:1;}}
+
+    /* ── Controls ──────────────────────────────────────────────────────── */
+    .ro-controls{
+      padding:10px 12px 12px;
+      background:linear-gradient(180deg,var(--surface),color-mix(in srgb,var(--surface) 85%,var(--bg)));
+      border:1px solid var(--border);
+      border-radius:14px;
+      box-shadow:0 6px 18px rgba(0,0,0,.18);
+    }
+    .ro-chip-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:2px 0;}
+    .ro-chip-btn{
+      position:relative;cursor:pointer;background:none;border:none;padding:0;
+      display:flex;flex-direction:column;align-items:center;gap:6px;
+      transition:transform .18s cubic-bezier(.2,.8,.2,1);
+    }
+    .ro-chip-btn .casino-chip{
+      transition:filter .25s, box-shadow .25s;
+    }
+    /* Aktiver Chip: heller Aura-Glow rundherum + Skalierung */
+    .ro-chip-btn.active{transform:translateY(-3px) scale(1.1);}
+    .ro-chip-btn.active .casino-chip{
+      filter:drop-shadow(0 0 14px rgba(240,200,96,.85)) drop-shadow(0 0 28px rgba(240,200,96,.4));
+    }
+    .ro-chip-btn.active .casino-chip-inner{
+      box-shadow:0 0 0 2px rgba(240,200,96,.95), 0 0 24px rgba(240,200,96,.5),
+                 inset 0 -2px 4px rgba(0,0,0,.25), inset 0 2px 3px rgba(255,255,255,.45);
+    }
+    .ro-chip-btn:active{transform:scale(.92);}
+    .ro-chip-btn-label{font-family:'DM Sans',sans-serif;font-weight:700;font-size:11px;color:var(--muted);}
+    .ro-chip-btn.active .ro-chip-btn-label{color:var(--casino-gold);}
+
+    .ro-action-row{display:flex;gap:8px;margin-top:10px;}
+    .ro-action-row .casino-btn{flex:1;}
+    .ro-btn-spin{
+      background:linear-gradient(135deg,var(--casino-gold),var(--casino-gold-dark));
+      color:#1a1408;border-color:transparent;
+      box-shadow:0 8px 22px rgba(240,200,96,.32),inset 0 1px 0 rgba(255,255,255,.4);
+      font-size:14px;letter-spacing:.06em;font-weight:800;
+    }
+    .ro-btn-spin:disabled{opacity:.4;pointer-events:none;box-shadow:none;}
+
+    .ro-bet-summary{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px;gap:10px;}
+    .ro-bet-summary .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--muted);}
+    .ro-bet-summary .val{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--casino-gold);}
+
+    @media (max-width:480px){
+      .ro-num{font-size:10px;}
+      .ro-col-bet{font-size:9.5px;}
+    }
+  </style>
+</head>
+<body class="casino">
+  <div class="ro-wrap">
+    <div class="casino-topbar">
+      <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
+      <div class="casino-title">Roulette</div>
+      <div class="casino-topbar-actions">
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+      </div>
+    </div>
+
+    <div class="ro-layout">
+    <div class="ro-wheel-col">
+      <div class="ro-stage" id="roStage">
+        <div class="ro-pointer"></div>
+        <div class="ro-wheel-box">
+          <svg class="ro-wheel-svg" viewBox="0 0 360 360">
+            <defs>
+              <radialGradient id="ro-rim" cx="50%" cy="50%" r="50%">
+                <stop offset="78%" stop-color="#3a2410"/>
+                <stop offset="92%" stop-color="#5a3618"/>
+                <stop offset="100%" stop-color="#2a1808"/>
+              </radialGradient>
+              <radialGradient id="ro-hub" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f0c860"/>
+                <stop offset="60%" stop-color="#b88526"/>
+                <stop offset="100%" stop-color="#5e4313"/>
+              </radialGradient>
+            </defs>
+            <!-- Rim -->
+            <circle cx="180" cy="180" r="178" fill="url(#ro-rim)"/>
+            <circle cx="180" cy="180" r="162" fill="#0a0a10"/>
+            <!-- Rotor: alle Pockets -->
+            <g class="ro-wheel-rotor" id="roRotor"></g>
+            <!-- Hub -->
+            <circle cx="180" cy="180" r="38" fill="url(#ro-hub)" stroke="#3a2410" stroke-width="2"/>
+            <circle cx="180" cy="180" r="14" fill="#1a0e04"/>
+          </svg>
+          <div class="ro-ball" id="roBall"></div>
+          <div class="ro-result-banner" id="roBanner">— —</div>
+        </div>
+      </div>
+      <div class="ro-last-bar" id="roLastBar"></div>
+    </div><!-- /.ro-wheel-col -->
+
+    <div class="ro-board-col">
+      <!-- Wett-Tisch -->
+      <div class="ro-table">
+        <div class="ro-inside" id="roInside"></div>
+        <div class="ro-outside">
+          <div class="ro-half" data-bet="dozen1">1–12</div>
+          <div class="ro-half" data-bet="dozen2">13–24</div>
+          <div class="ro-half" data-bet="dozen3">25–36</div>
+        </div>
+        <div class="ro-outside" style="grid-template-columns:repeat(6,minmax(0,1fr));">
+          <div class="ro-half" data-bet="low">1–18</div>
+          <div class="ro-half" data-bet="even">Gerade</div>
+          <div class="ro-half red" data-bet="red">Rot</div>
+          <div class="ro-half black" data-bet="black">Schwarz</div>
+          <div class="ro-half" data-bet="odd">Ungerade</div>
+          <div class="ro-half" data-bet="high">19–36</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="ro-controls">
+        <div class="ro-bet-summary">
+          <div><div class="lbl">Eingesetzt</div><div class="val"><span id="roTotalBet">0</span> €</div></div>
+        </div>
+        <div class="ro-chip-row" id="roChipRow"></div>
+        <div class="ro-action-row">
+          <button class="casino-btn casino-btn-ghost" id="roBtnClear">Zurücksetzen</button>
+          <button class="casino-btn casino-btn-ghost" id="roBtnUndo">↶ Undo</button>
+          <button class="casino-btn ro-btn-spin" id="roBtnSpin">🎯 Drehen</button>
+        </div>
+      </div>
+    </div><!-- /.ro-board-col -->
+    </div><!-- /.ro-layout -->
+
+    <!-- Bust / Pleite Overlay -->
+    <div class="casino-overlay" id="bustOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog">
+        <h3>Pleite</h3>
+        <p>Dein Run ist beendet.</p>
+        <div class="casino-overlay-actions">
+          <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
+          <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard-Modal -->
+    <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
+        <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+        <div class="casino-lb-scroll">
+          <div class="casino-lb" id="leaderboardBox">
+            <div class="casino-lb-empty">Lade Leaderboard…</div>
+          </div>
+        </div>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cashout-Modal -->
+    <div class="casino-overlay" id="cashoutOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Cashout">
+        <div class="casino-cashout-title">Cashout</div>
+        <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
+        <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
+        <input class="casino-input" id="cashoutName" type="text" maxlength="14" autocomplete="off" placeholder="Dein Name (2–14 Zeichen)">
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+          <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings-Modal -->
+    <div class="casino-overlay" id="settingsOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Einstellungen">
+        <h3>Einstellungen</h3>
+        <div class="casino-settings-label">Modus</div>
+        <div class="casino-mode-toggle" id="settingsModeToggle">
+          <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+          <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        </div>
+        <div class="casino-settings-label">Farbe</div>
+        <div class="casino-theme-chips">
+          <button class="casino-theme-chip" type="button" data-family="neutral"><span class="casino-theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+          <button class="casino-theme-chip" type="button" data-family="pastel"><span class="casino-theme-dot" style="background:#c47eff"></span>Pastell</button>
+          <button class="casino-theme-chip" type="button" data-family="mint"><span class="casino-theme-dot" style="background:#3dc088"></span>Mint</button>
+          <button class="casino-theme-chip" type="button" data-family="peach"><span class="casino-theme-dot" style="background:#ff8a65"></span>Peach</button>
+          <button class="casino-theme-chip" type="button" data-family="sky"><span class="casino-theme-dot" style="background:#4a90e2"></span>Sky</button>
+        </div>
+        <div class="casino-settings-label">Run</div>
+        <div class="casino-settings-actions">
+          <button class="casino-btn casino-btn-danger" id="btnResetRun">↻ Run zurücksetzen</button>
+        </div>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="settingsClose">Schließen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset-Bestätigung -->
+    <div class="casino-overlay" id="resetConfirmOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Reset bestätigen">
+        <h3>Run zurücksetzen?</h3>
+        <p>Dein aktueller Stand <strong id="resetBalancePreview">— €</strong> geht verloren. Du startest mit frischen <strong>1.000 €</strong>. Verlauf wird geleert.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="resetCancel">Abbrechen</button>
+          <button class="casino-btn casino-btn-danger" id="resetConfirm">Ja, zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="casino-toast" id="toast"></div>
+
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+  <script src="/no-zoom.js"></script>
+  <script src="/env.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="../shared/bank.js"></script>
+  <script src="../shared/anim.js"></script>
+  <script src="../shared/chips.js"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../shared/leaderboard.js"></script>
+  <script src="../shared/roulette.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

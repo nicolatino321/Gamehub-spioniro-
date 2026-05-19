@@ -51,7 +51,7 @@
 
     *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
     html{background:var(--bg);transition:background .3s}
-    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow-x:hidden;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased;-webkit-overflow-scrolling:touch}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overflow-x:hidden;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased;-webkit-overflow-scrolling:touch;touch-action:manipulation}
     body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid-color) 1px,transparent 1px),linear-gradient(90deg,var(--grid-color) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
     .page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:calc(var(--sa-top) + 72px) calc(var(--sa-right) + 20px) calc(var(--sa-bottom) + 40px) calc(var(--sa-left) + 20px);min-height:100dvh;display:flex;flex-direction:column}
 
@@ -193,6 +193,18 @@
           </div>
         </div>
       </a>
+      <a class="game-card" href="./games/casino/" role="button" aria-label="Casino spielen">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#0d1f15 0%,#1a3a26 45%,#2a5238 100%)"><span class="emoji">🎰</span></div>
+        <div class="card-body">
+          <div class="card-title">Casino</div>
+          <div class="card-desc">Blackjack, Roulette und Poker in einem Luxus-Casino. Setze virtuelle Chips, spiele clever und cashe out für das globale Leaderboard.</div>
+          <div class="card-meta">
+            <span class="badge badge-live">Neu</span>
+            <span class="badge badge-players">1 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
       <a class="game-card" href="./games/suika/" role="button" aria-label="Suika spielen">
         <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#1c1338 0%,#2d2160 45%,#3a3a8a 100%)"><span class="emoji">🫐</span></div>
         <div class="card-body">
@@ -228,6 +240,8 @@
     document.getElementById('hubCloseSettings').onclick=closeOv;
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+    /* Globaler No-Zoom-Schutz (iOS Doppeltipp + Pinch) */
+    const noZoom=document.createElement('script');noZoom.src='/no-zoom.js';document.head.appendChild(noZoom);
     /* Refresh-Block: F5/Ctrl+R abfangen */
     document.addEventListener('keydown',e=>{
       if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&(e.key==='r'||e.key==='R'))){

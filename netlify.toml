@@ -1,0 +1,84 @@
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+    Pragma = "no-cache"
+    Expires = "0"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/env.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/*.png"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+
+[[headers]]
+  for = "/*.ico"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[redirects]]
+  from = "/games/spioniro"
+  to = "/games/spioniro/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/spioniro/"
+  to = "/games/spioniro/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/spioniro/lobby/*"
+  to = "/games/spioniro/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/turborush"
+  to = "/games/turborush/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/turborush/"
+  to = "/games/turborush/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/uno"
+  to = "/games/uno/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/uno/"
+  to = "/games/uno/index.html"
+  status = 200
