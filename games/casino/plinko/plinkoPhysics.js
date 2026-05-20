@@ -211,12 +211,12 @@ window.PlinkoPhysics = (function () {
       b.x = from.x + (to.x - from.x) * ex;
       b.y = from.y + (to.y - from.y) * ey;
 
-      // Mini-Bogen: Ball "hopst" über die Peg-Reihe (außer im letzten Drop-Segment).
+      // Bogen: Ball "hopst" sichtbar über die Peg-Reihe (außer im letzten Drop-Segment).
       if (!isLastSeg) {
-        const arch = Math.min(7, this.board.rowGap * 0.22);
+        const arch = Math.min(22, this.board.rowGap * 0.55);
         b.y -= Math.sin(t * Math.PI) * arch;
         // Leichte horizontale Wackler durch Pseudo-Reibung
-        const jitter = Math.sin(t * Math.PI * 3 + b.wobblePhase) * 0.6;
+        const jitter = Math.sin(t * Math.PI * 3 + b.wobblePhase) * 0.8;
         b.x += jitter;
       }
 

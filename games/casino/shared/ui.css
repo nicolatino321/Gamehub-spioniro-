@@ -14,6 +14,9 @@
   --casino-success: #5cf490;
   --casino-warn: #ffba5a;
   --casino-danger: #ff5c7d;
+  /* Hintergrund-Glows: passen sich per Theme-Overrides an */
+  --casino-glow-a: rgba(124,92,252,.12);
+  --casino-glow-b: rgba(240,200,96,.08);
 
   /* Karten-Größe per vh limitieren, damit Dealer + Spieler-Hand zusammen
      auf iPad in den Viewport passen (keine vertikale Scroll-Notwendigkeit). */
@@ -29,6 +32,80 @@
 [data-theme="light"]:root, [data-theme="pastel"]:root, [data-theme="mint"]:root,
 [data-theme="peach"]:root, [data-theme="sky"]:root {
   --casino-felt: radial-gradient(ellipse at 50% 0%, #2b5f44 0%, #1d4d34 55%, #0e3322 100%);
+}
+
+/* ── Hintergrund-Glow je Theme ──────────────────────────────────────── */
+[data-theme="dark"]:root {
+  --casino-glow-a: rgba(124,92,252,.12);
+  --casino-glow-b: rgba(240,200,96,.08);
+}
+[data-theme="light"]:root {
+  --casino-glow-a: rgba(109,63,245,.10);
+  --casino-glow-b: rgba(240,200,96,.10);
+  /* Gedämpft, mit deutlichem Kontrast für Text/UI */
+  --bg: #c8c5d2 !important;
+  --surface: #d6d3e0 !important;
+  --surface2: #bcb8c8 !important;
+  --border: rgba(0,0,0,.16) !important;
+  --border2: rgba(0,0,0,.24) !important;
+  --ink: #0e0c18 !important;
+  --muted: #4d4866 !important;
+}
+[data-theme="pastel"]:root {
+  --casino-glow-a: rgba(196,126,255,.18);
+  --casino-glow-b: rgba(255,135,192,.12);
+  --bg: #d6c4e6 !important;
+  --surface: #e0d0ec !important;
+  --surface2: #c8b2dc !important;
+  --border: rgba(120,60,160,.18) !important;
+  --ink: #20102e !important;
+  --muted: #5a3f7a !important;
+}
+[data-theme="pastel-dark"]:root {
+  --casino-glow-a: rgba(196,126,255,.16);
+  --casino-glow-b: rgba(255,135,192,.10);
+}
+[data-theme="mint"]:root {
+  --casino-glow-a: rgba(61,192,136,.14);
+  --casino-glow-b: rgba(92,192,212,.10);
+  --bg: #b8d8c6 !important;
+  --surface: #c8e0d0 !important;
+  --surface2: #a8c8b8 !important;
+  --border: rgba(40,140,100,.22) !important;
+  --ink: #0a2818 !important;
+  --muted: #386858 !important;
+}
+[data-theme="mint-dark"]:root {
+  --casino-glow-a: rgba(61,192,136,.16);
+  --casino-glow-b: rgba(92,192,212,.10);
+}
+[data-theme="peach"]:root {
+  --casino-glow-a: rgba(255,138,101,.16);
+  --casino-glow-b: rgba(240,98,146,.10);
+  --bg: #e6c4b0 !important;
+  --surface: #eed0c0 !important;
+  --surface2: #d8b298 !important;
+  --border: rgba(180,80,40,.22) !important;
+  --ink: #2c1208 !important;
+  --muted: #7a4a38 !important;
+}
+[data-theme="peach-dark"]:root {
+  --casino-glow-a: rgba(255,138,101,.16);
+  --casino-glow-b: rgba(240,98,146,.10);
+}
+[data-theme="sky"]:root {
+  --casino-glow-a: rgba(74,144,226,.16);
+  --casino-glow-b: rgba(168,120,224,.10);
+  --bg: #b6cce0 !important;
+  --surface: #c6dae8 !important;
+  --surface2: #a8becc !important;
+  --border: rgba(40,90,160,.22) !important;
+  --ink: #08182c !important;
+  --muted: #3a5876 !important;
+}
+[data-theme="sky-dark"]:root {
+  --casino-glow-a: rgba(74,144,226,.16);
+  --casino-glow-b: rgba(168,120,224,.10);
 }
 
 /* ── Layout / Background ─────────────────────────────────────────────── */
@@ -48,8 +125,8 @@ body.casino::before {
   content: '';
   position: fixed; inset: 0;
   background:
-    radial-gradient(ellipse at 80% -10%, rgba(124,92,252,.12), transparent 50%),
-    radial-gradient(ellipse at 20% 110%, rgba(240,200,96,.08), transparent 50%);
+    radial-gradient(ellipse at 80% -10%, var(--casino-glow-a), transparent 50%),
+    radial-gradient(ellipse at 20% 110%, var(--casino-glow-b), transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
@@ -250,18 +327,44 @@ body.casino::before {
   height: 140px;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.08), transparent 60%),
-    linear-gradient(160deg, #0d3022 0%, #1a3a26 45%, #0c2718 100%);
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 60%, #000) 0%, color-mix(in srgb, var(--accent) 40%, #000) 45%, color-mix(in srgb, var(--accent) 25%, #000) 100%);
   display: flex; align-items: center; justify-content: center;
   font-size: 56px;
   position: relative;
   overflow: hidden;
+}
+/* Helle Themes: deutlicher Kontrast durch dunkleres Mix mit accent2 statt #fff */
+[data-theme="light"] .casino-tile-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.12), transparent 60%),
+    linear-gradient(160deg, #5a4fc8 0%, #4a3da8 45%, #382d88 100%);
+}
+[data-theme="pastel"] .casino-tile-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.12), transparent 60%),
+    linear-gradient(160deg, #8a52c4 0%, #6e3fb0 45%, #5a2e98 100%);
+}
+[data-theme="mint"] .casino-tile-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.12), transparent 60%),
+    linear-gradient(160deg, #1f7a52 0%, #155c3e 45%, #0d4630 100%);
+}
+[data-theme="peach"] .casino-tile-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.12), transparent 60%),
+    linear-gradient(160deg, #c45a3a 0%, #a04428 45%, #7a3018 100%);
+}
+[data-theme="sky"] .casino-tile-header {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.12), transparent 60%),
+    linear-gradient(160deg, #2d5c9c 0%, #1f4680 45%, #133460 100%);
 }
 .casino-tile-header::before {
   content: '';
   position: absolute; inset: 0;
   background:
     radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.5), transparent 60%),
-    radial-gradient(circle at 50% 35%, rgba(240,200,96,.18), transparent 55%);
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 55%);
   pointer-events: none;
 }
 .casino-tile-header::after {
@@ -343,6 +446,78 @@ body.casino::before {
 .casino-overlay-box p { color: var(--muted); font-size: 13.5px; line-height: 1.55; margin-bottom: 12px; }
 .casino-overlay-actions { display: flex; gap: 10px; margin-top: 14px; }
 .casino-overlay-actions .casino-btn { flex: 1; }
+
+/* ── Beta-Badge ──────────────────────────────────────────────────────────── */
+.casino-beta-badge {
+  display: inline-block;
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 10px;
+  letter-spacing: .12em;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--casino-gold), var(--casino-gold-dark));
+  color: #1a1408;
+  vertical-align: middle;
+  margin-left: 6px;
+  box-shadow: 0 2px 6px rgba(240,200,96,.35), inset 0 1px 0 rgba(255,255,255,.4);
+}
+.casino-beta-badge-lg {
+  font-size: 14px;
+  padding: 5px 11px;
+  letter-spacing: .14em;
+  margin-left: 10px;
+  vertical-align: 6px;
+}
+
+/* ── PLEITE / BUST – großer roter Schock-Header ──────────────────────────── */
+.casino-bust-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 7vw, 56px);
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--casino-danger);
+  text-shadow:
+    0 0 18px rgba(255, 92, 125, .55),
+    0 0 36px rgba(255, 92, 125, .35),
+    0 3px 0 rgba(0, 0, 0, .35);
+  margin: 8px 0 4px;
+  line-height: 1;
+  animation: casinoBustPulse 1.4s ease-in-out infinite;
+}
+.casino-bust-emoji {
+  text-align: center;
+  font-size: clamp(40px, 9vw, 64px);
+  margin-bottom: 4px;
+  animation: casinoBustShake .6s cubic-bezier(.36,.07,.19,.97) 1;
+  transform-origin: 50% 70%;
+}
+.casino-bust-sub {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+.casino-overlay.bust .casino-overlay-box {
+  border: 2px solid rgba(255, 92, 125, .55);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, .6),
+    0 0 0 1px rgba(255, 92, 125, .25),
+    0 0 60px rgba(255, 92, 125, .3);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 85%, #ff5c7d 10%) 0%, var(--surface) 100%);
+}
+@keyframes casinoBustPulse {
+  0%, 100% { transform: scale(1); text-shadow: 0 0 24px rgba(255,92,125,.55), 0 0 48px rgba(255,92,125,.35), 0 4px 0 rgba(0,0,0,.35); }
+  50%      { transform: scale(1.04); text-shadow: 0 0 32px rgba(255,92,125,.8), 0 0 64px rgba(255,92,125,.5), 0 4px 0 rgba(0,0,0,.35); }
+}
+@keyframes casinoBustShake {
+  10%,90% { transform: translateX(-2px) rotate(-3deg); }
+  20%,80% { transform: translateX(3px) rotate(4deg); }
+  30%,50%,70% { transform: translateX(-5px) rotate(-6deg); }
+  40%,60% { transform: translateX(5px) rotate(6deg); }
+}
 
 .casino-input {
   width: 100%;

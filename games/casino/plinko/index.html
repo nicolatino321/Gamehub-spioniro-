@@ -31,7 +31,9 @@
     /* Layout: Mobile = Stack; iPad Portrait (≥760px) bereits 2-Spalten;
        iPad Landscape / Desktop bekommen breitere Spalten. */
     .pl-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
-    .pl-sidebar{display:flex;flex-direction:column;gap:10px;}
+    .pl-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
+    .pl-main{min-width:0;}
+    .pl-controls{min-width:0;overflow:hidden;}
     @media (min-width:760px){
       .pl-layout{
         display:grid;
@@ -46,9 +48,19 @@
     }
 
     /* Board */
+    :root{--casino-stage-bg:linear-gradient(180deg,#181a26 0%,#0e1019 100%);}
+    [data-theme="light"]{--casino-stage-bg:linear-gradient(180deg,#e8eaf2 0%,#d4d8e8 100%);}
+    [data-theme="pastel"]{--casino-stage-bg:linear-gradient(180deg,#ede0f8 0%,#ddd0ef 100%);}
+    [data-theme="pastel-dark"]{--casino-stage-bg:linear-gradient(180deg,#241a33 0%,#180f26 100%);}
+    [data-theme="mint"]{--casino-stage-bg:linear-gradient(180deg,#d8f2e6 0%,#c4e8d8 100%);}
+    [data-theme="mint-dark"]{--casino-stage-bg:linear-gradient(180deg,#0f2018 0%,#081510 100%);}
+    [data-theme="peach"]{--casino-stage-bg:linear-gradient(180deg,#fde8dc 0%,#f5d4c4 100%);}
+    [data-theme="peach-dark"]{--casino-stage-bg:linear-gradient(180deg,#2a1c16 0%,#1a100c 100%);}
+    [data-theme="sky"]{--casino-stage-bg:linear-gradient(180deg,#d8eaf8 0%,#c4daf0 100%);}
+    [data-theme="sky-dark"]{--casino-stage-bg:linear-gradient(180deg,#0d1722 0%,#080f18 100%);}
     .pl-stage{
       position:relative;padding:12px;border-radius:18px;
-      background:linear-gradient(180deg,#181a26 0%,#0e1019 100%);
+      background:var(--casino-stage-bg);
       border:1px solid var(--border);
       box-shadow:inset 0 0 32px rgba(0,0,0,.5);
       overflow:hidden;
@@ -98,27 +110,23 @@
     .pl-bet-balance{font-size:11px;color:var(--muted);float:right;margin-bottom:6px;font-weight:600;}
 
     .pl-bet-row{
-      display:flex;align-items:center;gap:4px;margin-bottom:14px;
+      display:flex;align-items:center;gap:3px;margin-bottom:6px;
       background:var(--surface2);border:1px solid var(--border);
       border-radius:10px;padding:2px;
     }
+    .pl-bet-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;}
     .pl-bet-input{
       flex:1;background:transparent;border:none;outline:none;
-      padding:10px 12px;color:var(--ink);
-      font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;min-width:0;
+      padding:10px 8px;color:var(--ink);
+      font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;width:100%;
     }
-    .pl-bet-coin{
-      width:24px;height:24px;border-radius:50%;
-      background:linear-gradient(135deg,var(--casino-gold),var(--casino-gold-dark));
-      display:inline-flex;align-items:center;justify-content:center;
-      color:#1a1408;font-weight:800;font-size:13px;
-      box-shadow:inset 0 -2px 3px rgba(0,0,0,.18);margin-right:4px;
-    }
+    .pl-bet-prefix{padding:0 4px 0 10px;color:var(--muted);font-weight:700;font-size:16px;flex-shrink:0;}
     .pl-bet-step{
-      padding:8px 10px;background:var(--surface);
+      padding:10px 8px;background:var(--surface2);
       color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;
-      border-radius:8px;cursor:pointer;font-size:12px;
-      border:1px solid var(--border);transition:background .15s;
+      border-radius:8px;cursor:pointer;font-size:14px;
+      border:1px solid var(--border);transition:background .15s;white-space:nowrap;
+      text-align:center;
     }
     .pl-bet-step:hover{background:var(--surface2);}
     .pl-bet-step:active{transform:scale(.94);}
@@ -191,7 +199,7 @@
   <div class="pl-wrap">
     <div class="casino-topbar">
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
-      <div class="casino-title">Plinko</div>
+      <div class="casino-title">Plinko <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
@@ -213,10 +221,13 @@
             <span class="pl-bet-balance" id="plBetBalance">— €</span>
           </div>
           <div class="pl-bet-row">
+            <span class="pl-bet-prefix">€</span>
             <input class="pl-bet-input" id="plBetInput" type="text" inputmode="decimal" value="1,00">
-            <span class="pl-bet-coin">€</span>
+          </div>
+          <div class="pl-bet-actions">
             <button class="pl-bet-step" id="plBtnHalf" type="button">½</button>
             <button class="pl-bet-step" id="plBtnDouble" type="button">2×</button>
+            <button class="pl-bet-step" id="plBtnMax" type="button">Max</button>
           </div>
 
           <div class="pl-field-label">Risiko</div>
@@ -257,15 +268,17 @@
         <div class="pl-stage">
           <canvas class="pl-canvas" id="plCanvas" width="600" height="540"></canvas>
           <div class="pl-result-banner" id="plBanner">—</div>
+          <div class="pl-bins" id="plBins"></div>
         </div>
-        <div class="pl-bins" id="plBins"></div>
       </div>
     </div>
 
     <!-- Standard Casino-Overlays (Bust, Leaderboard, Cashout, Settings, Reset) -->
-    <div class="casino-overlay" id="bustOverlay" aria-hidden="true">
+    <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog">
-        <h3>Pleite</h3><p>Dein Run ist beendet.</p>
+        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-title">PLEITE</div>
+        <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
           <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
           <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>

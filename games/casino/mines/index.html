@@ -30,7 +30,8 @@
 
     /* Layout: Mobile = Stack; iPad ≥ 760px = 2-Spalten */
     .mn-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
-    .mn-sidebar{display:flex;flex-direction:column;gap:10px;}
+    .mn-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
+    .mn-main{min-width:0;}
     @media (min-width:760px){
       .mn-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}
       .mn-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
@@ -43,32 +44,29 @@
     .mn-controls{
       padding:14px;background:var(--surface);
       border:1px solid var(--border);border-radius:14px;
+      min-width:0;overflow:hidden;
     }
     .mn-field-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:6px;}
     .mn-bet-balance{font-size:11px;color:var(--muted);float:right;margin-bottom:6px;font-weight:600;}
 
     .mn-bet-row{
-      display:flex;align-items:center;gap:4px;margin-bottom:14px;
+      display:flex;align-items:center;gap:3px;margin-bottom:6px;
       background:var(--surface2);border:1px solid var(--border);
       border-radius:10px;padding:2px;
     }
     .mn-bet-input{
       flex:1;background:transparent;border:none;outline:none;
-      padding:10px 12px;color:var(--ink);
-      font-family:'DM Sans',sans-serif;font-weight:700;font-size:15px;min-width:0;
+      padding:10px 8px;color:var(--ink);
+      font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;width:100%;
     }
-    .mn-bet-coin{
-      width:24px;height:24px;border-radius:50%;
-      background:linear-gradient(135deg,var(--casino-gold),var(--casino-gold-dark));
-      display:inline-flex;align-items:center;justify-content:center;
-      color:#1a1408;font-weight:800;font-size:13px;
-      box-shadow:inset 0 -2px 3px rgba(0,0,0,.18);margin-right:4px;
-    }
+    .mn-bet-prefix{padding:0 4px 0 10px;color:var(--muted);font-weight:700;font-size:16px;flex-shrink:0;}
+    .mn-bet-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;}
     .mn-bet-step{
-      padding:8px 10px;background:var(--surface);
+      padding:10px 8px;background:var(--surface2);
       color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;
-      border-radius:8px;cursor:pointer;font-size:12px;
-      border:1px solid var(--border);transition:background .15s;
+      border-radius:8px;cursor:pointer;font-size:14px;
+      border:1px solid var(--border);transition:background .15s;white-space:nowrap;
+      text-align:center;
     }
     .mn-bet-step:hover{background:var(--surface2);}
     .mn-bet-step:active{transform:scale(.94);}
@@ -150,23 +148,23 @@
       box-shadow:0 8px 22px rgba(240,200,96,.32),inset 0 1px 0 rgba(255,255,255,.4);
     }
 
-    /* Achievements-Button */
-    .mn-achievements-btn{
-      width:100%;padding:9px;
-      background:var(--surface2);border:1px solid var(--border);
-      color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;
-      font-size:12px;border-radius:10px;cursor:pointer;
-      margin-top:10px;display:flex;align-items:center;justify-content:center;gap:6px;
-      transition:background .15s;
-    }
-    .mn-achievements-btn:hover{background:var(--surface);}
 
     /* ── Mines-Grid ───────────────────────────────────────────────────── */
+    :root{--casino-stage-bg:linear-gradient(180deg,#181a26 0%,#0e1019 100%);}
+    [data-theme="light"]{--casino-stage-bg:linear-gradient(180deg,#e8eaf2 0%,#d4d8e8 100%);}
+    [data-theme="pastel"]{--casino-stage-bg:linear-gradient(180deg,#ede0f8 0%,#ddd0ef 100%);}
+    [data-theme="pastel-dark"]{--casino-stage-bg:linear-gradient(180deg,#241a33 0%,#180f26 100%);}
+    [data-theme="mint"]{--casino-stage-bg:linear-gradient(180deg,#d8f2e6 0%,#c4e8d8 100%);}
+    [data-theme="mint-dark"]{--casino-stage-bg:linear-gradient(180deg,#0f2018 0%,#081510 100%);}
+    [data-theme="peach"]{--casino-stage-bg:linear-gradient(180deg,#fde8dc 0%,#f5d4c4 100%);}
+    [data-theme="peach-dark"]{--casino-stage-bg:linear-gradient(180deg,#2a1c16 0%,#1a100c 100%);}
+    [data-theme="sky"]{--casino-stage-bg:linear-gradient(180deg,#d8eaf8 0%,#c4daf0 100%);}
+    [data-theme="sky-dark"]{--casino-stage-bg:linear-gradient(180deg,#0d1722 0%,#080f18 100%);}
     .mn-stage{
       position:relative;
       padding:clamp(8px,1.5vw,16px);
       border-radius:18px;
-      background:linear-gradient(180deg,#181a26 0%,#0e1019 100%);
+      background:var(--casino-stage-bg);
       border:1px solid var(--border);
       box-shadow:inset 0 0 32px rgba(0,0,0,.5);
       overflow:hidden;
@@ -179,10 +177,16 @@
       max-height:min(70vh,640px);
       margin:0 auto;
     }
+    :root{--casino-tile-bg:linear-gradient(180deg,#2a2d3f 0%,#1d2030 100%);--casino-tile-bg-hover:linear-gradient(180deg,#343748 0%,#252839 100%);--casino-tile-border:rgba(255,255,255,.06);}
+    [data-theme="light"]{--casino-tile-bg:linear-gradient(180deg,#dfe3ef 0%,#c8cee0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#eaeef8 0%,#d4d9ea 100%);--casino-tile-border:rgba(0,0,0,.08);}
+    [data-theme="pastel"]{--casino-tile-bg:linear-gradient(180deg,#e3d2ee 0%,#d0bce0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#ecdef4 0%,#dcc8ea 100%);--casino-tile-border:rgba(140,80,180,.12);}
+    [data-theme="mint"]{--casino-tile-bg:linear-gradient(180deg,#c6e8d6 0%,#aed8c0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#d4eee0 0%,#bce0c8 100%);--casino-tile-border:rgba(40,140,100,.15);}
+    [data-theme="peach"]{--casino-tile-bg:linear-gradient(180deg,#f4d4c4 0%,#e6bca8 100%);--casino-tile-bg-hover:linear-gradient(180deg,#f9e0d2 0%,#eec8b4 100%);--casino-tile-border:rgba(210,100,60,.15);}
+    [data-theme="sky"]{--casino-tile-bg:linear-gradient(180deg,#c8dcef 0%,#aec6e0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#d6e6f5 0%,#bcd2e8 100%);--casino-tile-border:rgba(50,110,200,.15);}
     .mn-tile{
       position:relative;
-      background:linear-gradient(180deg,#2a2d3f 0%,#1d2030 100%);
-      border:1px solid rgba(255,255,255,.06);
+      background:var(--casino-tile-bg);
+      border:1px solid var(--casino-tile-border);
       border-radius:clamp(6px,1.2vw,10px);
       cursor:pointer;
       transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .15s,background .2s;
@@ -194,7 +198,7 @@
     }
     .mn-tile:not(.revealed):not(.locked):hover{
       transform:translateY(-1px);
-      background:linear-gradient(180deg,#343748 0%,#252839 100%);
+      background:var(--casino-tile-bg-hover);
       box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);
     }
     .mn-tile:not(.revealed):not(.locked):active{transform:scale(.95);}
@@ -265,52 +269,13 @@
     .mn-result-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
     .mn-result-banner.danger{border-color:rgba(255,92,125,.6);color:var(--casino-danger);}
 
-    /* Achievement-Toast (zusätzlich zum normalen Toast) */
-    .mn-achievement-toast{
-      position:fixed;top:80px;right:50%;
-      transform:translateX(50%) translateY(-20px);
-      max-width:380px;
-      padding:14px 18px;
-      background:linear-gradient(135deg,var(--casino-gold),var(--casino-gold-dark));
-      color:#1a1408;border-radius:14px;
-      box-shadow:0 16px 40px rgba(240,200,96,.45);
-      font-family:'DM Sans',sans-serif;font-weight:700;font-size:13px;
-      z-index:600;
-      opacity:0;
-      transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1);
-      pointer-events:none;
-      display:flex;align-items:center;gap:10px;
-    }
-    .mn-achievement-toast.show{opacity:1;transform:translateX(50%) translateY(0);}
-    .mn-achievement-toast .ico{font-size:24px;}
-    .mn-achievement-toast .ach-title{font-family:'Syne',sans-serif;font-weight:800;font-size:13px;}
-    .mn-achievement-toast .ach-desc{font-size:11.5px;opacity:.85;}
-
-    /* Achievements-Modal Liste */
-    .mn-ach-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
-    .mn-ach-item{
-      display:flex;gap:10px;align-items:center;
-      padding:10px 12px;border-radius:10px;
-      background:var(--surface2);border:1px solid var(--border);
-    }
-    .mn-ach-item .ico{font-size:24px;filter:grayscale(.7);opacity:.55;}
-    .mn-ach-item.done{background:linear-gradient(135deg,rgba(240,200,96,.12),rgba(240,200,96,.04));border-color:rgba(240,200,96,.4);}
-    .mn-ach-item.done .ico{filter:none;opacity:1;}
-    .mn-ach-item .meta{flex:1;}
-    .mn-ach-item .title{font-family:'Syne',sans-serif;font-weight:800;font-size:13px;}
-    .mn-ach-item .desc{font-size:12px;color:var(--muted);}
-
-    .mn-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
-    .mn-stat-box{padding:9px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;}
-    .mn-stat-box .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:2px;}
-    .mn-stat-box .val{font-family:'Syne',sans-serif;font-weight:800;font-size:15px;}
   </style>
 </head>
 <body class="casino">
   <div class="mn-wrap">
     <div class="casino-topbar">
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
-      <div class="casino-title">Mines</div>
+      <div class="casino-title">Mines <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
@@ -327,10 +292,13 @@
             <span class="mn-bet-balance" id="mnBetBalance">— €</span>
           </div>
           <div class="mn-bet-row">
+            <span class="mn-bet-prefix">€</span>
             <input class="mn-bet-input" id="mnBetInput" type="text" inputmode="decimal" value="1,00">
-            <span class="mn-bet-coin">€</span>
+          </div>
+          <div class="mn-bet-actions">
             <button class="mn-bet-step" id="mnBtnHalf" type="button">½</button>
             <button class="mn-bet-step" id="mnBtnDouble" type="button">2×</button>
+            <button class="mn-bet-step" id="mnBtnMax" type="button">Max</button>
           </div>
 
           <div class="mn-field-label">Boardgröße</div>
@@ -353,7 +321,6 @@
 
           <button class="mn-btn-primary" id="mnBtnStart">Wetten</button>
 
-          <button class="mn-achievements-btn" id="mnBtnAchievements">🏅 Stats & Achievements</button>
         </div>
       </aside>
 
@@ -365,21 +332,12 @@
       </div>
     </div>
 
-    <!-- Achievements-Modal -->
-    <div class="casino-overlay" id="achievementsOverlay" aria-hidden="true">
-      <div class="casino-overlay-box" role="dialog" aria-label="Stats und Achievements">
-        <h3 style="display:flex;align-items:center;gap:10px"><span>🏅</span> Stats & Achievements</h3>
-        <div class="mn-stats-grid" id="mnStatsGrid"></div>
-        <div class="casino-settings-label">Achievements</div>
-        <div class="mn-ach-list" id="mnAchList"></div>
-        <div class="casino-overlay-actions"><button class="casino-btn casino-btn-ghost" id="mnAchClose">Schließen</button></div>
-      </div>
-    </div>
-
     <!-- Standard-Overlays -->
-    <div class="casino-overlay" id="bustOverlay" aria-hidden="true">
+    <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog">
-        <h3>Pleite</h3><p>Dein Run ist beendet.</p>
+        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-title">PLEITE</div>
+        <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
           <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
           <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
@@ -439,14 +397,6 @@
   </div>
 
   <div class="casino-toast" id="toast"></div>
-  <div class="mn-achievement-toast" id="mnAchToast">
-    <span class="ico">🏅</span>
-    <div>
-      <div class="ach-title" id="mnAchToastTitle">—</div>
-      <div class="ach-desc" id="mnAchToastDesc">—</div>
-    </div>
-  </div>
-
   <script>
     (function(){
       const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
@@ -463,7 +413,7 @@
   <script src="../shared/leaderboard.js"></script>
   <script src="./minesMath.js"></script>
   <script src="./minesEngine.js"></script>
-  <script src="./minesAchievements.js"></script>
+
   <script src="./game.js"></script>
 </body>
 </html>

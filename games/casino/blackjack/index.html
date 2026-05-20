@@ -395,7 +395,7 @@
   <div class="bj-wrap">
     <div class="casino-topbar">
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
-      <div class="casino-title">Blackjack</div>
+      <div class="casino-title">Blackjack <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
@@ -460,10 +460,11 @@
     </div><!-- /.bj-layout -->
 
     <!-- Bust / Pleite Overlay – nur 2 Optionen -->
-    <div class="casino-overlay" id="bustOverlay" aria-hidden="true">
+    <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog">
-        <h3>Pleite</h3>
-        <p>Dein Run ist beendet.</p>
+        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-title">PLEITE</div>
+        <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
           <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
           <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>

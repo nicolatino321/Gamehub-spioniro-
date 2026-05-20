@@ -23,10 +23,8 @@
   const LB   = window.CasinoLeaderboard;
   const MM   = window.MinesMath;
   const ME   = window.MinesEngine;
-  const MA   = window.MinesAchievements;
 
   Bank.init();
-  if (Bank.snapshot().balance <= 0) Bank.softReset();
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
   const $ = id => document.getElementById(id);
@@ -38,6 +36,7 @@
     betBalance:   $('mnBetBalance'),
     btnHalf:      $('mnBtnHalf'),
     btnDouble:    $('mnBtnDouble'),
+    btnMax:       $('mnBtnMax'),
     sizeSelect:   $('mnSize'),
     minesInput:   $('mnMinesInput'),
     minesSlider:  $('mnMinesSlider'),
@@ -45,12 +44,6 @@
     mult:         $('mnMult'),
     potential:    $('mnPotential'),
     btnStart:     $('mnBtnStart'),
-    btnAchievements: $('mnBtnAchievements'),
-    achOverlay:   $('achievementsOverlay'),
-    achList:      $('mnAchList'),
-    achClose:     $('mnAchClose'),
-    statsGrid:    $('mnStatsGrid'),
-    achToast:     $('mnAchToast'),
     achToastTitle:$('mnAchToastTitle'),
     achToastDesc: $('mnAchToastDesc'),
     toast:        $('toast'),
@@ -79,7 +72,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 10000,
+    maxBetEur: 1_000_000,
     targetRTP: MM.TARGET_RTP,
   };
 
@@ -93,7 +86,11 @@
   // ── Bet-Input-Helpers ─────────────────────────────────────────────────────
   function parseBet(s) {
     if (!s) return NaN;
-    const t = String(s).trim().replace(/\s|€/g, '').replace(',', '.');
+    // Deutsche Notation: 1.234,56 → Punkte sind Tausendertrenner, Komma ist Dezimal.
+    // Wenn ein Komma vorkommt: Punkte sind Tausender (entfernen), Komma → Punkt.
+    // Wenn kein Komma vorkommt: Punkt ist Dezimaltrenner (belassen).
+    let t = String(s).trim().replace(/\s|€/g, '');
+    if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
     const n = parseFloat(t);
     return isFinite(n) ? n : NaN;
   }
@@ -260,13 +257,6 @@
       balanceAfter: Bank.snapshot().balance,
       result: 'lose',
     });
-    handleAchievements({
-      type: 'mine',
-      safeReveals,
-      multiplier: mult,
-      deltaCents: -g.betCents,
-      mines,
-    });
     state.game = null;
     setControlsRunning(false);
     lockAllTiles();
@@ -291,32 +281,10 @@
       balanceAfter: Bank.snapshot().balance,
       result: delta > 0 ? 'win' : delta === 0 ? 'push' : 'lose',
     });
-    handleAchievements({
-      type, safeReveals, multiplier: mult, deltaCents: delta, mines,
-    });
     state.game = null;
     setControlsRunning(false);
     lockAllTiles();
     renderStatus();
-  }
-
-  // ── Achievements-Trigger ──────────────────────────────────────────────────
-  function handleAchievements(outcome) {
-    const unlocked = MA.recordRound(outcome);
-    if (unlocked && unlocked.length > 0) {
-      // Toasts hintereinander mit kurzem Versatz zeigen
-      unlocked.forEach((a, i) => setTimeout(() => showAchievementToast(a), i * 2200));
-    }
-  }
-
-  let achToastTimer = null;
-  function showAchievementToast(a) {
-    dom.achToast.querySelector('.ico').textContent = a.icon;
-    dom.achToastTitle.textContent = a.label;
-    dom.achToastDesc.textContent = a.desc;
-    dom.achToast.classList.add('show');
-    clearTimeout(achToastTimer);
-    achToastTimer = setTimeout(() => dom.achToast.classList.remove('show'), 2000);
   }
 
   // ── Controls-Visibility während laufender Runde ──────────────────────────
@@ -328,13 +296,13 @@
     dom.betInput.disabled    = running;
     dom.btnHalf.disabled     = running;
     dom.btnDouble.disabled   = running;
+    dom.btnMax.disabled      = running;
 
     if (running) {
-      // Während der Runde: Start-Button zeigt "Cashout"
       dom.btnStart.textContent = 'Cashout';
       dom.btnStart.classList.add('mn-btn-cashout');
       dom.btnStart.onclick = doCashout;
-      dom.btnStart.disabled = false;  // Cashout ist aktiv
+      dom.btnStart.disabled = false;
     } else {
       dom.btnStart.textContent = 'Wetten';
       dom.btnStart.classList.remove('mn-btn-cashout');
@@ -359,11 +327,20 @@
   }
 
   // ── HUD / Toast / Overlay ─────────────────────────────────────────────────
+  let _bustTimer = null;
   function refreshHud() {
     const snap = Bank.snapshot();
-    const display = Math.max(0, snap.balance - snap.lockedBet);
-    dom.hudBalance.textContent = Bank.fmtShort(display);
-    if (dom.betBalance) dom.betBalance.textContent = Bank.fmtShort(display);
+    dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
+    const available = Math.max(0, snap.balance - snap.lockedBet);
+    if (dom.betBalance) dom.betBalance.textContent = Bank.fmtShort(available);
+    // Auto-Pleite mit Verzögerung damit Spieler die letzte Aktion noch sieht.
+    if (snap.balance <= 0 && snap.lockedBet <= 0 && !(state.game && state.game.state === 'playing')) {
+      if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
+        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+      }
+    } else if (_bustTimer) {
+      clearTimeout(_bustTimer); _bustTimer = null;
+    }
   }
   Bank.subscribe(refreshHud);
   refreshHud();
@@ -402,9 +379,10 @@
   });
 
   // ── Wires ─────────────────────────────────────────────────────────────────
-  dom.btnStart.addEventListener('click', startGame); // Start-Click; während Runde wird onclick auf cashout umgehängt
+  dom.btnStart.onclick = startGame;
   dom.btnHalf.addEventListener('click', () => writeBet(Math.max(CFG.minBetEur, +(state.betEur / 2).toFixed(2))));
   dom.btnDouble.addEventListener('click', () => writeBet(Math.min(CFG.maxBetEur, +(state.betEur * 2).toFixed(2))));
+  dom.btnMax.addEventListener('click', () => { const s = Bank.snapshot(); writeBet(Math.min(CFG.maxBetEur, Math.max(CFG.minBetEur, Math.floor((s.balance - s.lockedBet) / 100)))); });
   dom.betInput.addEventListener('change', () => writeBet(readBet()));
   dom.betInput.addEventListener('blur',   () => writeBet(readBet()));
   dom.sizeSelect.addEventListener('change', applySizeAndMines);
@@ -416,35 +394,6 @@
     closeOverlay('bustOverlay');
     refreshHud();
   });
-
-  // ── Achievements-Modal ────────────────────────────────────────────────────
-  function renderAchModal() {
-    const s = MA.get();
-    const wr = MA.winRate();
-    dom.statsGrid.innerHTML = `
-      <div class="mn-stat-box"><div class="lbl">Runden</div><div class="val">${s.totalRounds.toLocaleString('de-DE')}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Cashouts</div><div class="val">${s.cashouts.toLocaleString('de-DE')}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Win-Rate</div><div class="val">${Math.round(wr*100)}%</div></div>
-      <div class="mn-stat-box"><div class="lbl">Mine-Hits</div><div class="val">${s.mineHits.toLocaleString('de-DE')}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Max Multi</div><div class="val">${s.maxMultiplier > 0 ? s.maxMultiplier + '×' : '—'}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Längste Streak</div><div class="val">${s.maxSafeStreak}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Bester Gewinn</div><div class="val">${s.biggestWinCents > 0 ? '+' + Math.floor(s.biggestWinCents/100).toLocaleString('de-DE') + ' €' : '—'}</div></div>
-      <div class="mn-stat-box"><div class="lbl">Max Minen Gew.</div><div class="val">${s.maxMinesWon}</div></div>
-    `;
-    dom.achList.innerHTML = MA.ACHIEVEMENTS.map(a => {
-      const done = s.unlocked.indexOf(a.id) !== -1;
-      return `<div class="mn-ach-item ${done?'done':''}">
-        <span class="ico">${a.icon}</span>
-        <div class="meta"><div class="title">${a.label}</div><div class="desc">${a.desc}</div></div>
-      </div>`;
-    }).join('');
-  }
-  dom.btnAchievements.addEventListener('click', () => {
-    renderAchModal();
-    openOverlay('achievementsOverlay');
-  });
-  dom.achClose.addEventListener('click', () => closeOverlay('achievementsOverlay'));
-  dom.achOverlay.addEventListener('click', e => { if (e.target === dom.achOverlay) closeOverlay('achievementsOverlay'); });
 
   // ── Leaderboard ───────────────────────────────────────────────────────────
   async function openLeaderboard() {

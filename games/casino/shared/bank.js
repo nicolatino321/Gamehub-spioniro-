@@ -271,11 +271,18 @@ window.CasinoBank = (function () {
     return (cents < 0 ? '-' : '') + eu.toLocaleString('de-DE') + ' €';
   }
 
+  /** Wie fmtShort, aber ohne €-Zeichen (für HUD-Ball). */
+  function fmtNum(cents) {
+    cents = Math.floor(cents || 0);
+    const eu = Math.floor(Math.abs(cents) / 100);
+    return (cents < 0 ? '-' : '') + eu.toLocaleString('de-DE');
+  }
+
   return {
     init, snapshot, subscribe,
     lockBet, unlockBet, unlockAll, adjustBet, settle,
     resetRun, softReset, cashOut,
-    fmt, fmtShort,
+    fmt, fmtShort, fmtNum,
     STARTING_BALANCE_CENTS, MAX_BALANCE_CENTS,
   };
 })();

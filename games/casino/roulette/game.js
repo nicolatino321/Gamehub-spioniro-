@@ -23,7 +23,6 @@
   const R     = window.CasinoRoulette;
 
   Bank.init();
-  if (Bank.snapshot().balance <= 0) Bank.softReset();
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
   const $ = id => document.getElementById(id);
@@ -209,11 +208,17 @@
     dom.btnClear.disabled = totalEur === 0 || state.phase !== 'betting';
     dom.btnUndo.disabled = state.history.length === 0 || state.phase !== 'betting';
   }
+  let _bustTimer = null;
   function refreshHud() {
     const snap = Bank.snapshot();
-    const pending = totalBetCents();
-    const display = Math.max(0, snap.balance - snap.lockedBet - pending);
-    dom.hudBalance.textContent = Bank.fmtShort(display);
+    dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
+    if (snap.balance <= 0 && snap.lockedBet <= 0) {
+      if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
+        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+      }
+    } else if (_bustTimer) {
+      clearTimeout(_bustTimer); _bustTimer = null;
+    }
   }
   Bank.subscribe(refreshHud);
   refreshHud();

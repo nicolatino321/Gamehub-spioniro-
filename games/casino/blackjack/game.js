@@ -34,7 +34,6 @@
   // Seite wechselt und zurück kommt, geben wir ihm automatisch ein frisches
   // Startgeld. Die alte Historie bleibt aber sichtbar (Hist.clear erfolgt
   // erst beim ersten neuen Einsatz, getriggert in startRound).
-  if (Bank.snapshot().balance <= 0) Bank.softReset();
   // Phantom-Locks aus abgebrochenen Runden freigeben
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
@@ -93,7 +92,7 @@
     reshuffleAtFraction: 0.25,
     minBetEur: 5,
     maxBetEur: 50000,
-    dealerStandsOnSoft17: true,
+    dealerStandsOnSoft17: false,
     blackjackPayoutNum: 3,
     blackjackPayoutDen: 2,
     maxSplits: 3, // = 4 Hände total
@@ -210,12 +209,17 @@
   // HUD zeigt das "frei verfügbare" Guthaben: bereits gelockte Einsätze sowie
   // der gerade gewählte (noch nicht gegebene) Einsatz werden abgezogen. So
   // sieht der Spieler in Echtzeit, wieviel ihm bleibt, wenn er Chips wählt.
+  let _bustTimer = null;
   function refreshBalanceHud() {
     const snap = Bank.snapshot();
-    let pendingCents = 0;
-    if (state && state.phase === 'betting') pendingCents = (state.betEurCurrent || 0) * 100;
-    const display = Math.max(0, snap.balance - snap.lockedBet - pendingCents);
-    dom.hudBalance.textContent = Bank.fmtShort(display);
+    dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
+    if (snap.balance <= 0 && snap.lockedBet <= 0 && (!state || state.phase === 'betting' || state.phase === 'over')) {
+      if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
+        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+      }
+    } else if (_bustTimer) {
+      clearTimeout(_bustTimer); _bustTimer = null;
+    }
   }
   Bank.subscribe(refreshBalanceHud);
   refreshBalanceHud();

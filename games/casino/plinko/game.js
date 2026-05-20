@@ -29,7 +29,6 @@
   const PP   = window.PlinkoPhysics;
 
   Bank.init();
-  if (Bank.snapshot().balance <= 0) Bank.softReset();
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
   const $ = id => document.getElementById(id);
@@ -45,6 +44,7 @@
     btnDrop:      $('plBtnDrop'),
     btnHalf:      $('plBtnHalf'),
     btnDouble:    $('plBtnDouble'),
+    btnMax:       $('plBtnMax'),
     btnAutoStart: $('plBtnAutoStart'),
     btnAutoStop:  $('plBtnAutoStop'),
     autoCount:    $('plAutoCount'),
@@ -76,7 +76,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 10000,
+    maxBetEur: 1_000_000,
     targetRTP: 0.95,
     autoMinDelayMs: 220,  // Schutz gegen Loop-Spam
   };
@@ -105,8 +105,9 @@
     // Canvas-Höhe per Viewport begrenzen, damit auf iPad NICHT gescrollt
     // werden muss. Reserve: ~ 240 px für Topbar + Bins + Paddings.
     const vh = window.innerHeight || 720;
-    const maxByViewport = Math.max(360, vh - 240);
-    H = Math.min(680, cssWidth, maxByViewport);
+    // Bins (~40px) + Stage-Padding (~24px) + Wrap-Padding (~140px) abziehen
+    const maxByViewport = Math.max(380, vh - 200);
+    H = Math.min(720, Math.max(cssWidth * 0.95, 440), maxByViewport);
     dom.canvas.width  = W * dpr;
     dom.canvas.height = H * dpr;
     dom.canvas.style.width  = W + 'px';
@@ -139,7 +140,8 @@
   // ── Bet-Input-Helpers ─────────────────────────────────────────────────────
   function parseBet(s) {
     if (!s) return NaN;
-    const t = String(s).trim().replace(/\s|€/g, '').replace(',', '.');
+    let t = String(s).trim().replace(/\s|€/g, '');
+    if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
     const n = parseFloat(t);
     return isFinite(n) ? n : NaN;
   }
@@ -253,11 +255,19 @@
   }
 
   // ── HUD / Toast / Overlay ─────────────────────────────────────────────────
+  let _bustTimer = null;
   function refreshHud() {
     const snap = Bank.snapshot();
-    const display = Math.max(0, snap.balance - snap.lockedBet);
-    dom.hudBalance.textContent = Bank.fmtShort(display);
-    if (dom.betBalance) dom.betBalance.textContent = Bank.fmtShort(display);
+    dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
+    const available = Math.max(0, snap.balance - snap.lockedBet);
+    if (dom.betBalance) dom.betBalance.textContent = Bank.fmtShort(available);
+    if (snap.balance <= 0 && snap.lockedBet <= 0) {
+      if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
+        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+      }
+    } else if (_bustTimer) {
+      clearTimeout(_bustTimer); _bustTimer = null;
+    }
   }
   Bank.subscribe(refreshHud);
   refreshHud();
@@ -298,6 +308,7 @@
   dom.btnAutoStop.addEventListener('click', stopAuto);
   dom.btnHalf.addEventListener('click', () => writeBet(Math.max(CFG.minBetEur, +(state.betEur / 2).toFixed(2))));
   dom.btnDouble.addEventListener('click', () => writeBet(Math.min(CFG.maxBetEur, +(state.betEur * 2).toFixed(2))));
+  dom.btnMax.addEventListener('click', () => { const s = Bank.snapshot(); writeBet(Math.min(CFG.maxBetEur, Math.max(CFG.minBetEur, Math.floor((s.balance - s.lockedBet) / 100)))); });
   dom.betInput.addEventListener('change', () => writeBet(readBet()));
   dom.betInput.addEventListener('blur',   () => writeBet(readBet()));
   dom.riskSelect.addEventListener('change', () => {

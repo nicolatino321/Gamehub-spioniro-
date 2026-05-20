@@ -73,7 +73,7 @@
   <div class="casino-page">
     <div class="casino-topbar">
       <a class="casino-back-btn" href="../../" aria-label="Zurück zum Hub">←</a>
-      <div class="casino-title">Casino</div>
+      <div class="casino-title">Casino <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
@@ -120,6 +120,24 @@
         <div class="casino-tile-header"><span class="ico">💣</span></div>
         <div class="casino-tile-body">
           <div class="casino-tile-title">Mines</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./crash/" aria-label="Crash spielen">
+        <div class="casino-tile-header"><span class="ico">🚀</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Crash</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./tower/" aria-label="Tower spielen">
+        <div class="casino-tile-header"><span class="ico">🏯</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Tower</div>
           <div class="casino-tile-meta">
             <span class="casino-tag casino-tag-live">Live</span>
           </div>
@@ -223,6 +241,34 @@
 
   <div class="casino-toast" id="toast"></div>
 
+  <!-- Beta-Warnung beim Reingehen -->
+  <div class="casino-overlay" id="betaOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog" aria-label="Beta-Hinweis">
+      <h3 style="display:flex;align-items:center;gap:10px;font-size:22px;">
+        <span class="casino-beta-badge casino-beta-badge-lg" style="margin-left:0">BETA</span>
+        <span>Casino in der Beta-Phase</span>
+      </h3>
+      <p style="line-height:1.6;font-size:14px;">
+        Das Casino ist neu und wird gerade getestet. Es kann zu Fehlern, falschen Auszahlungen
+        oder Anzeige-Problemen kommen.
+      </p>
+      <p style="line-height:1.6;font-size:14px;margin-top:10px;">
+        <strong>Etwas funktioniert nicht?</strong><br>
+        Melde dich gerne per E-Mail an:<br>
+        <a href="mailto:support@spioniro.de?subject=Casino%20Beta%20Feedback" style="color:var(--casino-gold);text-decoration:none;font-weight:700;">
+          support@spioniro.de
+        </a>
+      </p>
+      <p style="line-height:1.6;font-size:13px;color:var(--muted);margin-top:10px;">
+        Alle Spielstände sind nur lokal gespeichert – kein Echtgeld.
+      </p>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-gold" id="betaConfirm">Verstanden, weiter</button>
+      </div>
+    </div>
+  </div>
+
+
   <!-- Theme früh anwenden, damit kein Flash -->
   <script>
     (function(){
@@ -250,9 +296,8 @@
     const Hist = window.CasinoHistory;
 
     Bank.init();
-    // Auto-Recovery: Wenn der letzte Run pleite endete (Balance 0), erhält
-    // der Spieler beim erneuten Aufruf automatisch ein frisches Startgeld.
-    // Die alte Historie bleibt sichtbar bis zum ersten neuen Einsatz.
+    // Auto-Recovery beim Hub-Besuch: Pleite-Run wird hier zurückgesetzt,
+    // damit der Spieler mit frischen 1.000 € starten kann.
     if (Bank.snapshot().balance <= 0) Bank.softReset();
     // Phantom-Locks aus abgebrochenen Runden lösen
     if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
@@ -277,6 +322,18 @@
     }
     renderBalance();
     Bank.subscribe(renderBalance);
+
+    // ── Beta-Warnung beim Reingehen ───────────────────────────────────────
+    try {
+      const seen = localStorage.getItem('casinoBetaSeenV1');
+      if (!seen) {
+        setTimeout(() => openOverlay('betaOverlay'), 300);
+      }
+    } catch (_) { /* localStorage evtl. blockiert */ }
+    $('betaConfirm').addEventListener('click', () => {
+      try { localStorage.setItem('casinoBetaSeenV1', '1'); } catch (_) {}
+      closeOverlay('betaOverlay');
+    });
 
     // ── History-Panel ─────────────────────────────────────────────────────
     function renderHistory() {
@@ -325,33 +382,44 @@
       if (!svg) return;
       svg.innerHTML = '';
       if (!series || series.length < 2) return;
-      const W = 200, H = 64, pad = 4;
+      const W = 200, H = 64, pad = 6;
       const min = Math.min(...series);
       const max = Math.max(...series);
       const range = Math.max(1, max - min);
       const step = (W - pad * 2) / (series.length - 1);
-      const pts = series.map((v, i) => {
-        const x = pad + i * step;
-        const y = H - pad - ((v - min) / range) * (H - pad * 2);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(' ');
+      const pts = series.map((v, i) => ({
+        x: pad + i * step,
+        y: H - pad - ((v - min) / range) * (H - pad * 2),
+      }));
+      // Gerade Polyline – scharfe Ecken, gleichmäßig dicke Linie
+      const linePath = 'M ' + pts.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ');
       const last = series[series.length - 1];
       const first = series[0];
       const accent = last >= first ? 'var(--casino-success)' : 'var(--casino-danger)';
       const ns = 'http://www.w3.org/2000/svg';
-      const area = document.createElementNS(ns, 'polyline');
-      area.setAttribute('points', `${pad},${H-pad} ${pts} ${pad + (series.length-1)*step},${H-pad}`);
-      area.setAttribute('fill', accent);
-      area.setAttribute('fill-opacity', '0.10');
+      const defs = document.createElementNS(ns, 'defs');
+      const gradId = 'histGrad';
+      defs.innerHTML = `<linearGradient id="${gradId}" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="${accent === 'var(--casino-success)' ? '#5cf490' : '#ff5c7d'}" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="${accent === 'var(--casino-success)' ? '#5cf490' : '#ff5c7d'}" stop-opacity="0"/>
+      </linearGradient>`;
+      svg.appendChild(defs);
+      // Fläche
+      const area = document.createElementNS(ns, 'path');
+      area.setAttribute('d', `${linePath} L ${pts[pts.length-1].x.toFixed(1)} ${H-pad} L ${pts[0].x.toFixed(1)} ${H-pad} Z`);
+      area.setAttribute('fill', `url(#${gradId})`);
       area.setAttribute('stroke', 'none');
       svg.appendChild(area);
-      const line = document.createElementNS(ns, 'polyline');
-      line.setAttribute('points', pts);
+      // Linie – gleichmäßig dick durch non-scaling-stroke, scharfe Ecken (miter)
+      const line = document.createElementNS(ns, 'path');
+      line.setAttribute('d', linePath);
       line.setAttribute('fill', 'none');
       line.setAttribute('stroke', accent);
       line.setAttribute('stroke-width', '2');
-      line.setAttribute('stroke-linejoin', 'round');
-      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('stroke-linejoin', 'miter');
+      line.setAttribute('stroke-linecap', 'square');
+      line.setAttribute('stroke-miterlimit', '4');
+      line.setAttribute('vector-effect', 'non-scaling-stroke');
       svg.appendChild(line);
     }
 

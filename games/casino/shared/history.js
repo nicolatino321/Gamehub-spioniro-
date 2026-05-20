@@ -119,6 +119,8 @@ window.CasinoHistory = (function () {
     poker:        { icon: '♠',  label: 'Poker' },
     plinko:       { icon: '⚪', label: 'Plinko' },
     mines:        { icon: '💣', label: 'Mines' },
+    crash:        { icon: '🚀', label: 'Crash' },
+    tower:        { icon: '🏯', label: 'Tower' },
   };
   function meta(game) {
     return GAME_META[String(game || '').toLowerCase()] || { icon: '🎲', label: String(game || '?') };
