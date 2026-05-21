@@ -67,6 +67,23 @@
       font-weight: 700;
       margin: 22px 4px 8px;
     }
+    /* Online-Counter in der Top-Bar */
+    .casino-online-pill{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:6px 10px;border-radius:999px;
+      background:var(--surface);border:1px solid var(--border);
+      font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;
+      color:var(--ink);white-space:nowrap;
+    }
+    .casino-online-pill .dot{
+      width:7px;height:7px;border-radius:50%;background:#5cf490;
+      box-shadow:0 0 8px rgba(92,244,144,.7);
+      animation:onlineDotPulse 2s infinite;
+    }
+    @keyframes onlineDotPulse{
+      0%,100%{opacity:1;transform:scale(1);}
+      50%    {opacity:.55;transform:scale(.85);}
+    }
   </style>
 </head>
 <body class="casino">
@@ -75,6 +92,7 @@
       <a class="casino-back-btn" href="../../" aria-label="Zurück zum Hub">←</a>
       <div class="casino-title">Casino <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
+        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
@@ -140,6 +158,15 @@
           <div class="casino-tile-title">Tower</div>
           <div class="casino-tile-meta">
             <span class="casino-tag casino-tag-live">Live</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./chicken/" aria-label="Chicken Cross spielen">
+        <div class="casino-tile-header"><span class="ico">🐔</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Chicken Cross</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Neu</span>
           </div>
         </div>
       </a>
@@ -288,6 +315,7 @@
   <script src="./shared/bank.js"></script>
   <script src="./shared/history.js"></script>
   <script src="./shared/leaderboard.js"></script>
+  <script src="./shared/online.js"></script>
   <script>
   (function(){
     'use strict';
@@ -297,9 +325,15 @@
 
     Bank.init();
     // Auto-Recovery beim Hub-Besuch: Pleite-Run wird hier zurückgesetzt,
-    // damit der Spieler mit frischen 1.000 € starten kann.
-    if (Bank.snapshot().balance <= 0) Bank.softReset();
-    // Phantom-Locks aus abgebrochenen Runden lösen
+    // damit der Spieler mit frischen 1.000 € starten kann. Erkennt der
+    // Spieler die Pleite verzögert (z.B. weil ihm die Hub-Tile blockiert
+    // wirkte), bekommt er hier einen kurzen Toast als Hinweis.
+    const _snapAtEntry = Bank.snapshot();
+    const _wasBankrupt = Bank.isBankrupt(_snapAtEntry);
+    if (_wasBankrupt) {
+      console.info('[Casino-Hub] Auto-Recovery von Pleite (<1 €)');
+      Bank.softReset();
+    }
     if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
     const $ = (id) => document.getElementById(id);
@@ -322,6 +356,18 @@
     }
     renderBalance();
     Bank.subscribe(renderBalance);
+
+    // Pleite-Hinweis (einmalig pro Hub-Besuch), wenn der Spieler von einer
+    // Pleite zurückkommt. Klare Meldung, dass er frische 1.000 € erhalten hat.
+    if (_wasBankrupt) {
+      setTimeout(() => showToast('💸 Pleite ausgeglichen – du startest frisch mit 1.000 €', 'success'), 600);
+    }
+
+    // Online-Counter (gemeinsam mit allen Casino-Spielen über denselben Channel)
+    if (window.CasinoOnline) {
+      const oc = $('onlineCount');
+      window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+    }
 
     // ── Beta-Warnung beim Reingehen ───────────────────────────────────────
     try {
@@ -456,7 +502,7 @@
     const cashOutBtn = $('btnCashout');
     cashOutBtn.addEventListener('click', () => {
       const snap = Bank.snapshot();
-      if (snap.balance <= 0) { showToast('Nichts zum Auszahlen.', 'danger'); return; }
+      if (Bank.isBankrupt(snap)) { showToast('Nichts zum Auszahlen.', 'danger'); return; }
       if (snap.lockedBet > 0) { showToast('Du hast noch offene Wetten.', 'danger'); return; }
       $('cashoutAmount').textContent = Bank.fmtShort(snap.balance);
       try { $('cashoutName').value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}

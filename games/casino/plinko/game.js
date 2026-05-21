@@ -217,7 +217,7 @@
 
     refreshHud();
 
-    if (Bank.snapshot().balance <= 0 && PP.BallManager.count() === 0) {
+    if (Bank.isBankrupt(Bank.snapshot()) && PP.BallManager.count() === 0) {
       stopAuto();
       openOverlay('bustOverlay');
       return;
@@ -261,9 +261,13 @@
     dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
     const available = Math.max(0, snap.balance - snap.lockedBet);
     if (dom.betBalance) dom.betBalance.textContent = Bank.fmtShort(available);
-    if (snap.balance <= 0 && snap.lockedBet <= 0) {
+    if (Bank.isBankrupt(snap)) {
       if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
-        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+        console.info('[Plinko Bankrupt] Pleite erkannt (<1 €) – Overlay in 1.2s');
+        _bustTimer = setTimeout(() => {
+          _bustTimer = null;
+          if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+        }, 1200);
       }
     } else if (_bustTimer) {
       clearTimeout(_bustTimer); _bustTimer = null;
@@ -354,7 +358,7 @@
   // ── Cashout ───────────────────────────────────────────────────────────────
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
-    if (snap.balance <= 0) { toast('Nichts zum Auszahlen.', 'danger'); return; }
+    if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0 || PP.BallManager.count() > 0 || state.autoActive) { toast('Beende laufende Drops zuerst.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch (_) {}
@@ -408,6 +412,16 @@
   document.querySelectorAll('.casino-theme-chip').forEach(b => b.addEventListener('click', () => applyTheme(curMode, b.dataset.family)));
   dom.btnSettings.addEventListener('click', () => openOverlay('settingsOverlay'));
   dom.settingsClose.addEventListener('click', () => closeOverlay('settingsOverlay'));
+
+  // Info-Modal
+  const infoBtn = document.getElementById('btnInfo');
+  const infoOv  = document.getElementById('infoOverlay');
+  const infoCls = document.getElementById('infoClose');
+  if (infoBtn && infoOv && infoCls) {
+    infoBtn.addEventListener('click', () => openOverlay('infoOverlay'));
+    infoCls.addEventListener('click', () => closeOverlay('infoOverlay'));
+    infoOv.addEventListener('click', e => { if (e.target === infoOv) closeOverlay('infoOverlay'); });
+  }
   dom.btnResetRun.addEventListener('click', () => {
     dom.resetBalancePreview.textContent = Bank.fmtShort(Bank.snapshot().balance);
     closeOverlay('settingsOverlay');
@@ -514,4 +528,9 @@
 
   // BallManager initial setup
   PP.BallManager.setup(ctx, board, W, H);
+
+  if (window.CasinoOnline) {
+    const oc = document.getElementById('onlineCount');
+    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+  }
 })();

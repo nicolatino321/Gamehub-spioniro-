@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker – v93
-const CACHE = 'spy-platform-v93';
+// Spioniro Platform Service Worker – v97
+const CACHE = 'spy-platform-v97';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -19,6 +19,35 @@ const PRECACHE = [
   '/games/suika/index.html',
   '/games/suika/game.js',
   '/games/suika/leaderboard.js',
+  '/games/casino/',
+  '/games/casino/index.html',
+  '/games/casino/blackjack/',
+  '/games/casino/blackjack/index.html',
+  '/games/casino/blackjack/game.js',
+  '/games/casino/roulette/',
+  '/games/casino/roulette/index.html',
+  '/games/casino/roulette/game.js',
+  '/games/casino/plinko/',
+  '/games/casino/plinko/index.html',
+  '/games/casino/mines/',
+  '/games/casino/mines/index.html',
+  '/games/casino/crash/',
+  '/games/casino/crash/index.html',
+  '/games/casino/tower/',
+  '/games/casino/tower/index.html',
+  '/games/casino/tower/game.js',
+  '/games/casino/chicken/',
+  '/games/casino/chicken/index.html',
+  '/games/casino/chicken/game.js',
+  '/games/casino/shared/bank.js',
+  '/games/casino/shared/cards.js',
+  '/games/casino/shared/ui.css',
+  '/games/casino/shared/history.js',
+  '/games/casino/shared/leaderboard.js',
+  '/games/casino/shared/anim.js',
+  '/games/casino/shared/chips.js',
+  '/games/casino/shared/roulette.js',
+  '/games/casino/shared/online.js',
   '/games/suika/assets/01-grape.svg',
   '/games/suika/assets/02-cherry.svg',
   '/games/suika/assets/03-strawberry.svg',
@@ -69,12 +98,34 @@ self.addEventListener('fetch', e => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Always network-first for HTML (instant updates)
+  // Always network-first for HTML (instant updates).
+  // WICHTIG für Casino-Subseiten (/games/casino/blackjack/ etc.): bei einem
+  // Cache-Miss NICHT auf '/index.html' fallbacken (das verursachte den
+  // beobachteten "Hub-Loop"-Bug, weil der Casino-Hub ohne Pleite-Check sofort
+  // auf die Wurzel verweist). Erst index.html der jeweiligen URL versuchen,
+  // dann den dazugehörigen Ordner (z.B. /games/casino/), und nur im
+  // allerletzten Notfall die Root – aber nur wenn nichts anderes greift.
   if (e.request.mode === 'navigate' || e.request.destination === 'document') {
     e.respondWith(
       fetch(e.request)
         .then(r => { const c = r.clone(); caches.open(CACHE).then(cache => cache.put(e.request, c)); return r; })
-        .catch(() => caches.match(e.request).then(r => r || caches.match('/index.html')))
+        .catch(async () => {
+          const cache = await caches.open(CACHE);
+          const cached = await cache.match(e.request);
+          if (cached) return cached;
+          // Versuche: gleiche URL + 'index.html'
+          const pathWithIndex = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+          const idx = await cache.match(pathWithIndex);
+          if (idx) return idx;
+          // Eltern-Ordner-Index versuchen (z.B. /games/casino/blackjack → /games/casino/)
+          const parentMatch = url.pathname.match(/^(.*\/)[^/]+\/?$/);
+          if (parentMatch) {
+            const parentIdx = await cache.match(parentMatch[1]);
+            if (parentIdx) return parentIdx;
+          }
+          // Letzter Notfall: Root
+          return cache.match('/index.html');
+        })
     );
     return;
   }

@@ -508,6 +508,12 @@
   function renderOnlinePlayers(list) {
     const el = document.getElementById('onlinePlayerList');
     if (!el) return;
+    // Debug-Log: hilft beim Bug-Reporting (undefined-Spieler, Ready-Sync, …)
+    try {
+      console.info('[TurboLobby] renderPlayers', list.map(p => ({
+        id: (p.id || '').slice(0, 8), name: p.name, ready: p.ready, host: p.host, me: p.isMe,
+      })));
+    } catch (_) {}
     const COL_MOD = COLS.length;
     const iAmHost = gameMode === 'multi' && MultiplayerManager.isHost();
     el.innerHTML = list.map(p => {
@@ -967,10 +973,14 @@
 
     // Lobby
     document.getElementById('btnReady').onclick = () => {
-      MultiplayerManager.setReady(true);
       const btn = document.getElementById('btnReady');
+      // UI sofort umschalten, damit der Spieler nicht denkt, der Klick sei
+      // ins Leere gegangen. setReady() macht intern Optimistic-Update +
+      // DB-Sync; der postgres_changes-Hook synchronisiert dann den Host-Client.
       btn.textContent = '✓ Bereit!';
       btn.style.opacity = '0.5';
+      btn.disabled = true;
+      MultiplayerManager.setReady(true);
     };
     document.getElementById('btnStartRace').onclick = () => {
       // MultiplayerManager.startRace schreibt seed + startsAt + raceId + difficulty/length/type

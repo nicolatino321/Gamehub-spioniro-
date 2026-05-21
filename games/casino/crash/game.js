@@ -118,9 +118,13 @@
     dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
     const available = Math.max(0, snap.balance - snap.lockedBet);
     dom.betBalance.textContent = Bank.fmtShort(available);
-    if (snap.balance <= 0 && snap.lockedBet <= 0 && state.phase !== 'flying' && state.phase !== 'countdown') {
+    if (Bank.isBankrupt(snap) && state.phase !== 'flying' && state.phase !== 'countdown') {
       if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
-        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1500);
+        console.info('[Crash Bankrupt] Pleite erkannt (<1 €) – Overlay in 1.5s');
+        _bustTimer = setTimeout(() => {
+          _bustTimer = null;
+          if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+        }, 1500);
       }
     } else if (_bustTimer) {
       clearTimeout(_bustTimer); _bustTimer = null;
@@ -356,7 +360,7 @@
       drawFrame();
     }, 1500);
 
-    if (Bank.snapshot().balance <= 0) { openOverlay('bustOverlay'); return; }
+    if (Bank.isBankrupt(Bank.snapshot())) { openOverlay('bustOverlay'); return; }
   }
 
   function doCashout() {
@@ -494,6 +498,16 @@
 
   dom.bustRestart.addEventListener('click', () => { Bank.softReset(); closeOverlay('bustOverlay'); refreshHud(); });
 
+  // Info-Modal
+  const infoBtn = document.getElementById('btnInfo');
+  const infoOv  = document.getElementById('infoOverlay');
+  const infoCls = document.getElementById('infoClose');
+  if (infoBtn && infoOv && infoCls) {
+    infoBtn.addEventListener('click', () => openOverlay('infoOverlay'));
+    infoCls.addEventListener('click', () => closeOverlay('infoOverlay'));
+    infoOv.addEventListener('click', e => { if (e.target === infoOv) closeOverlay('infoOverlay'); });
+  }
+
   dom.btnLeaderboard.addEventListener('click', async () => {
     openOverlay('leaderboardOverlay');
     dom.lbBox.innerHTML = '<div class="casino-lb-empty">Lade…</div>';
@@ -512,7 +526,7 @@
 
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
-    if (snap.balance <= 0) { toast('Nichts zum Auszahlen.', 'danger'); return; }
+    if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0 || state.betPlaced) { toast('Beende die Runde zuerst.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
@@ -581,4 +595,9 @@
   writeBet(state.betEur);
   updateBetButton();
   startCountdown();
+
+  if (window.CasinoOnline) {
+    const oc = document.getElementById('onlineCount');
+    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+  }
 })();

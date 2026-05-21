@@ -369,9 +369,18 @@ window.MultiplayerManager = (function () {
   // ── Position-Broadcast (eingehend) ──────────────────────────────────────
   function onPosBroadcast(p) {
     if (!p || !p.id || p.id === myId) return;
-    const pl = players[p.id] || (players[p.id] = {
-      name: p.name || '?', colorIdx: p.colorIdx || 0, ready: true, host: false, finished: false
-    });
+    // Spieler MUSS bereits über die DB-Lobby angelegt sein. Wenn nicht, ist
+    // entweder ein Reconnect-Glitch passiert oder der Spieler ist gerade
+    // gekickt worden — wir legen ihn NICHT mehr neu an, damit nach Kick keine
+    // Geister-Ghosts hereinkommen und kein Spieler mit Namen "?" / undefined
+    // in der UI auftaucht.
+    const pl = players[p.id];
+    if (!pl) return;
+    // Falls Name/Color durch Broadcast frisch sind und in DB noch nicht, aktualisieren
+    if (typeof p.name === 'string' && p.name.trim() && (!pl.name || pl.name === 'Player')) {
+      pl.name = p.name.trim();
+    }
+    if (typeof p.colorIdx === 'number' && pl.colorIdx == null) pl.colorIdx = p.colorIdx;
     pl.x = p.x; pl.z = p.z; pl.yaw = p.yaw;
     pl.speed = p.speed; pl.lap = p.lap || 1;
     pl.wpIdx = p.wpIdx || 0;
@@ -489,34 +498,40 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Lobby-Players ↔ players[] ───────────────────────────────────────────
-  // SOFT-DELETE: Spieler die NICHT in der DB-Liste sind, werden nicht sofort
-  // gelöscht — stattdessen wird _lostAt gesetzt. Erst nach LOST_TIMEOUT_MS
-  // (siehe cleanupTicker) werden sie wirklich entfernt. Das verhindert
-  // "Spieler verschwinden plötzlich" bei kurzen DB-Inkonsistenzen oder
-  // veralteten Snapshots, die noch unterwegs sind.
+  // Die DB-Spieler-Liste ist AUTORITATIV. Wer nicht (mehr) in lobbyState.players
+  // steht, wird lokal sofort entfernt — sonst zeigt jede Client-UI veraltete
+  // Spieler-Reihen (z.B. nach Kick, Leave, Lobby-Wechsel).
+  //
+  // Identity-Felder werden defensiv normalisiert:
+  //   - name leer/null → "Player" (verhindert "undefined"-Anzeige)
+  //   - colorIdx ungültig → 0
+  //
+  // ID-basiertes Mapping verhindert Duplikate (zwei Einträge mit demselben
+  // Spieler bei Reconnect-Glitches): players[lp.id] ist immer dieselbe Referenz.
   function syncPlayersFromState() {
     if (!lobbyState || !Array.isArray(lobbyState.players)) return;
     const seen = new Set();
     lobbyState.players.forEach(lp => {
+      if (!lp || !lp.id) return;
       seen.add(lp.id);
       const cur = players[lp.id] || (players[lp.id] = {});
-      cur.name = lp.name;
-      cur.colorIdx = lp.colorIdx;
+      const safeName = (typeof lp.name === 'string' && lp.name.trim()) ? lp.name.trim() : 'Player';
+      cur.name = safeName;
+      cur.colorIdx = (typeof lp.colorIdx === 'number' && lp.colorIdx >= 0) ? lp.colorIdx : 0;
       cur.ready = !!lp.ready;
       cur.host  = !!lp.host;
       cur.finished = !!lp.finished;
       cur.finishTime = lp.finishTime;
-      // Spieler ist gesehen → _lostAt zurücksetzen (er ist NICHT verloren)
       cur._lostAt = 0;
     });
-    // Nicht-mehr-gesehene Spieler nur markieren, nicht löschen.
-    // Cleanup-Ticker (in startPresenceHeartbeat) räumt sie nach
-    // LOST_TIMEOUT_MS endgültig weg falls sie wirklich weg sind.
-    const ts = now();
+    // Nicht-mehr-in-DB-stehende Spieler SOFORT entfernen.
+    // Mich selbst nie aus players[] löschen — meine Presence ist sicher,
+    // aber meine ID kann durch Race-Conditions kurz fehlen.
     Object.keys(players).forEach(id => {
       if (id === myId) return;
-      if (!seen.has(id) && !players[id]._lostAt) {
-        players[id]._lostAt = ts;
+      if (!seen.has(id)) {
+        log('[MP] entferne nicht mehr in Lobby:', id, players[id]?.name);
+        delete players[id];
       }
     });
     _onPlayers(_playerList());
@@ -542,11 +557,19 @@ window.MultiplayerManager = (function () {
   }
 
   function _playerList() {
-    return Object.entries(players).map(([id, p]) => ({
-      id, name: p.name, colorIdx: p.colorIdx,
-      ready: !!p.ready, host: !!p.host,
-      isMe: id === myId, online: p.online !== false
-    }));
+    // Defensiv: Name-Fallback und Color-Sanitizing, damit die UI nie
+    // "undefined" anzeigt. ID-basierter Map → keine Duplikate per Konstruktion.
+    return Object.entries(players).map(([id, p]) => {
+      const safeName = (p && typeof p.name === 'string' && p.name.trim())
+        ? p.name.trim() : 'Player';
+      const safeColor = (p && typeof p.colorIdx === 'number' && p.colorIdx >= 0)
+        ? p.colorIdx : 0;
+      return {
+        id, name: safeName, colorIdx: safeColor,
+        ready: !!(p && p.ready), host: !!(p && p.host),
+        isMe: id === myId, online: !p || p.online !== false
+      };
+    });
   }
 
   function _remoteSnapshot() {
@@ -643,14 +666,25 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Public: Ready-Toggle ────────────────────────────────────────────────
+  // Optimistic Update: Wir feuern _onPlayers SOFORT mit dem lokalen Ready-Status,
+  // damit die UI nicht hunderte ms auf das DB-Update wartet. Der spätere
+  // postgres_changes-Hook bringt dann ggf. Korrekturen (selten — wir sind
+  // Source-of-Truth für den eigenen Ready-Status).
   async function setReady(ready) {
-    if (!players[myId]) players[myId] = {};
+    if (!players[myId]) players[myId] = { name: myName, colorIdx: myColorIdx, host: amHost };
     players[myId].ready = !!ready;
-    await dbUpdateLobbyState(state => {
-      const me = (state.players || []).find(p => p.id === myId);
-      if (me) me.ready = !!ready;
-      return state;
-    });
+    // Sofort feuern, damit lokale UI sofort den neuen Status zeigt.
+    _onPlayers(_playerList());
+    log('[MP] setReady →', !!ready);
+    try {
+      await dbUpdateLobbyState(state => {
+        const me = (state.players || []).find(p => p.id === myId);
+        if (me) me.ready = !!ready;
+        return state;
+      });
+    } catch (e) { warn('setReady DB-Fehler', e); }
+    // Final-Sync nach DB-Schreib-Ack (postgres_changes liefert es auch, das hier
+    // ist Belt+Braces — falls der Channel kurz wackelt sieht die UI trotzdem alles).
     _onPlayers(_playerList());
   }
 

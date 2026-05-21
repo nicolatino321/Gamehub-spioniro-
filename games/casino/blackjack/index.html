@@ -389,6 +389,11 @@
       .bj-table { padding: 14px 10px 12px; }
       .bj-action { font-size: 11px; padding: 10px 4px; min-height: 46px; }
     }
+
+    /* Online-Counter in der Top-Bar */
+    .casino-online-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;}
+    .casino-online-pill .dot{width:7px;height:7px;border-radius:50%;background:#5cf490;box-shadow:0 0 8px rgba(92,244,144,.7);animation:onlineDotPulse 2s infinite;}
+    @keyframes onlineDotPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.85);}}
   </style>
 </head>
 <body class="casino">
@@ -397,6 +402,8 @@
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Blackjack <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
+        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
@@ -458,6 +465,32 @@
     </div><!-- /.bj-main -->
 
     </div><!-- /.bj-layout -->
+
+    <!-- Info-Modal: Wahrscheinlichkeiten + Regeln -->
+    <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
+        <h3>🂡 Blackjack – Regeln &amp; Auszahlungen</h3>
+        <p>6 Decks, Dealer zieht bis 17 (auf Soft-17 weiter ziehen), Blackjack zahlt 3:2.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px">
+          <thead>
+            <tr style="color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px">
+              <th style="text-align:left;padding:6px 4px">Ergebnis</th>
+              <th style="text-align:right;padding:6px 4px">Auszahlung</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">Blackjack (2-Karten-21)</td><td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">2,5×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">Normaler Win</td><td style="padding:7px 4px;text-align:right">2,0×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">Push (Gleichstand)</td><td style="padding:7px 4px;text-align:right">1,0×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">Verloren / Bust</td><td style="padding:7px 4px;text-align:right;color:var(--casino-danger)">0×</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5">Wahrscheinlichkeit für Blackjack zu Beginn: ~4,8 %. Hausvorteil bei Standard-Strategie: ~0,5 %. Double Down und Split nach Standard-Regeln möglich.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Bust / Pleite Overlay – nur 2 Optionen -->
     <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
@@ -563,6 +596,7 @@
   <script src="../shared/chips.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
+  <script src="../shared/online.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

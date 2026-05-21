@@ -169,12 +169,13 @@
     @keyframes twReveal{0%{transform:scale(.5);opacity:0;}60%{transform:scale(1.08);}100%{transform:scale(1);opacity:1;}}
     @keyframes twExplode{0%{transform:scale(1);}30%{transform:scale(1.25);}55%{transform:scale(.92);}100%{transform:scale(1);}}
 
-    /* Multiplier-Label rechts neben jeder Reihe */
+    /* Multiplier-Label rechts neben jeder Reihe (nie unter den Feldern) */
+    .tw-row{align-items:center;}
     .tw-row-mult{
-      width:64px;flex-shrink:0;
+      width:58px;flex-shrink:0;
       display:flex;align-items:center;justify-content:flex-end;
-      padding-right:4px;
-      font-family:'Syne',sans-serif;font-weight:800;font-size:12px;
+      padding:0 6px 0 4px;
+      font-family:'Syne',sans-serif;font-weight:800;font-size:13px;
       color:var(--muted);
       letter-spacing:.02em;white-space:nowrap;
     }
@@ -196,6 +197,24 @@
     }
     .tw-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
     .tw-banner.danger{border-color:rgba(255,92,125,.6);color:var(--casino-danger);}
+
+    /* Online-Counter in der Top-Bar */
+    .casino-online-pill{
+      display:inline-flex;align-items:center;gap:6px;
+      padding:6px 10px;border-radius:999px;
+      background:var(--surface);border:1px solid var(--border);
+      font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;
+      color:var(--ink);white-space:nowrap;
+    }
+    .casino-online-pill .dot{
+      width:7px;height:7px;border-radius:50%;background:#5cf490;
+      box-shadow:0 0 8px rgba(92,244,144,.7);
+      animation:onlineDotPulse 2s infinite;
+    }
+    @keyframes onlineDotPulse{
+      0%,100%{opacity:1;transform:scale(1);}
+      50%    {opacity:.55;transform:scale(.85);}
+    }
   </style>
 </head>
 <body class="casino">
@@ -204,6 +223,8 @@
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Tower <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
+        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
@@ -230,21 +251,19 @@
 
           <div class="tw-config-row">
             <div>
-              <div class="tw-field-label">Stufen</div>
-              <select class="tw-select" id="twRows">
-                <option value="3">3</option>
-                <option value="5">5</option>
-                <option value="7">7</option>
-                <option value="9" selected>9</option>
-                <option value="12">12</option>
-                <option value="15">15</option>
+              <div class="tw-field-label">Breite</div>
+              <select class="tw-select" id="twCols">
+                <option value="2">2 Felder</option>
+                <option value="3" selected>3 Felder</option>
+                <option value="4">4 Felder</option>
               </select>
             </div>
             <div>
               <div class="tw-field-label">Bomben/Reihe</div>
               <select class="tw-select" id="twBombs">
-                <option value="1" selected>1 von 3</option>
-                <option value="2">2 von 3</option>
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
               </select>
             </div>
           </div>
@@ -262,6 +281,30 @@
         <div class="tw-stage" id="twStage">
           <div class="tw-tower" id="twTower"></div>
           <div class="tw-banner" id="twBanner">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info-Modal: Wahrscheinlichkeiten je Breite/Bomben-Kombination -->
+    <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
+        <h3>🏯 Tower – Wahrscheinlichkeiten</h3>
+        <p>Pro Reihe musst du ein sicheres Feld treffen. Die Anzahl Bomben pro Reihe und die Breite (Felder pro Reihe) bestimmen, wie sicher das ist und wie hoch der Multiplikator steigt.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px">
+          <thead>
+            <tr style="color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px">
+              <th style="text-align:left;padding:6px 4px">Breite × Bomben</th>
+              <th style="text-align:right;padding:6px 4px">P(sicher)</th>
+              <th style="text-align:right;padding:6px 4px">Multi 1</th>
+              <th style="text-align:right;padding:6px 4px">Multi 5</th>
+              <th style="text-align:right;padding:6px 4px">Multi 10</th>
+            </tr>
+          </thead>
+          <tbody id="twInfoTable"></tbody>
+        </table>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5">RTP 95 %. Höhe ist unbegrenzt – je weiter du steigst, desto höher der Multiplikator. Cashout jederzeit ab Reihe 1.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
         </div>
       </div>
     </div>
@@ -344,6 +387,7 @@
   <script src="../shared/bank.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
+  <script src="../shared/online.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

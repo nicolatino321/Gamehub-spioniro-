@@ -16,7 +16,7 @@
     btnHalf:       $('twBtnHalf'),
     btnDouble:     $('twBtnDouble'),
     btnMax:        $('twBtnMax'),
-    rowsSelect:    $('twRows'),
+    colsSelect:    $('twCols'),
     bombsSelect:   $('twBombs'),
     multDisplay:   $('twMult'),
     potential:     $('twPotential'),
@@ -43,13 +43,19 @@
     resetConfirm:  $('resetConfirm'),
     btnLeaderboard: $('btnLeaderboard'),
     btnCashout:    $('btnCashout'),
+    btnInfo:       $('btnInfo'),
+    infoOverlay:   $('infoOverlay'),
+    infoClose:     $('infoClose'),
+    infoTable:     $('twInfoTable'),
   };
 
   const CFG = {
     minBetEur: 0.5,
     maxBetEur: 1_000_000,
     targetRTP: 0.95,
-    cols: 3,  // Felder pro Reihe (fest)
+    // cols (Breite) und bombs (Bomben pro Reihe) sind einstellbar.
+    // Rows ist unendlich – Tower wächst beim Hochklettern endlos weiter.
+    PREVIEW_ROWS: 12,
   };
 
   // ── Krypto-RNG ───────────────────────────────────────────────────────────
@@ -62,43 +68,45 @@
   }
 
   // ── Multiplier-Berechnung ────────────────────────────────────────────────
-  // P(sichere Reihe) = (cols - bombs) / cols
-  // P_cum(k) = ((cols-bombs)/cols)^k
-  // mult(k) = RTP / P_cum(k), gerundet auf 2 Stellen
-  function calcMult(level, bombs) {
+  // Pro Reihe: cols Felder, bombs Bomben → P(sichere Reihe) = (cols-bombs)/cols.
+  // P_cum(k) = pSafe^k → mult(k) = RTP / P_cum(k).
+  function calcMult(level, cols, bombs) {
     if (level <= 0) return 1;
-    const pSafe = (CFG.cols - bombs) / CFG.cols;
+    const safe = Math.max(1, cols - bombs);
+    const pSafe = safe / cols;
     const pCum  = Math.pow(pSafe, level);
     return Math.round((CFG.targetRTP / pCum) * 100) / 100;
   }
 
   // ── State ────────────────────────────────────────────────────────────────
+  // rows ist UNENDLICH – der Tower wächst on-demand, sobald der Spieler
+  // sich der oberen Render-Grenze nähert. level ist der Sourcecode für die
+  // Multiplier-Berechnung und für sein Klettern.
   const state = {
     phase: 'idle',       // 'idle' | 'playing' | 'lost' | 'won'
     betEur: 1,
     betCents: 0,
-    rows: 9,
-    bombs: 1,
+    cols: 3,             // einstellbar 2..4
+    bombs: 1,            // 1..cols-1
     level: 0,            // wie viele Reihen bereits sicher geklettert
-    board: [],           // Array von Arrays: board[row][col] = true/false (Mine)
-    game: null,
+    board: [],           // dynamisch wachsendes Array: board[row][col] = true (Mine)
+    renderedRows: 0,
   };
 
   // ── Board-Generierung ────────────────────────────────────────────────────
-  function generateBoard(rows, bombs) {
-    const board = [];
-    for (let r = 0; r < rows; r++) {
-      const row = Array(CFG.cols).fill(false);
-      // bombs zufällige Positionen als Mine setzen
-      const positions = Array.from({length: CFG.cols}, (_, i) => i);
-      for (let b = 0; b < bombs; b++) {
+  function ensureBoardRows(upTo) {
+    while (state.board.length < upTo) {
+      const row = Array(state.cols).fill(false);
+      // bombs zufällige Positionen als Mine setzen (keine Doppelung)
+      const positions = Array.from({length: state.cols}, (_, i) => i);
+      const b = Math.min(state.bombs, state.cols - 1); // Sicherheitsnetz
+      for (let i = 0; i < b; i++) {
         const idx = randomInt(positions.length);
         row[positions[idx]] = true;
         positions.splice(idx, 1);
       }
-      board.push(row);
+      state.board.push(row);
     }
-    return board;
   }
 
   // ── Bet-Input ────────────────────────────────────────────────────────────
@@ -129,9 +137,13 @@
     dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
     const available = Math.max(0, snap.balance - snap.lockedBet);
     dom.betBalance.textContent = Bank.fmtShort(available);
-    if (snap.balance <= 0 && snap.lockedBet <= 0 && state.phase !== 'playing') {
+    if (Bank.isBankrupt(snap) && state.phase !== 'playing') {
       if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
-        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+        console.info('[Tower Bankrupt] Pleite erkannt (<1 €) – Overlay in 1.2s');
+        _bustTimer = setTimeout(() => {
+          _bustTimer = null;
+          if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+        }, 1200);
       }
     } else if (_bustTimer) {
       clearTimeout(_bustTimer); _bustTimer = null;
@@ -142,24 +154,32 @@
 
   function renderStatus() {
     const m = state.phase === 'playing' && state.level > 0
-      ? calcMult(state.level, state.bombs)
-      : calcMult(1, state.bombs);
+      ? calcMult(state.level, state.cols, state.bombs)
+      : calcMult(1, state.cols, state.bombs);
     dom.multDisplay.textContent = m > 0 ? `${m}×` : '—';
     const pot = state.phase === 'playing'
-      ? (state.betCents * (state.level > 0 ? calcMult(state.level, state.bombs) : 1)) / 100
-      : state.betEur * calcMult(1, state.bombs);
+      ? (state.betCents * (state.level > 0 ? calcMult(state.level, state.cols, state.bombs) : 1)) / 100
+      : state.betEur * calcMult(1, state.cols, state.bombs);
     dom.potential.textContent = pot.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
   }
 
   // ── Tower-Rendering ───────────────────────────────────────────────────────
-  function buildTower() {
+  // Append-only: bestehende Reihen behalten ihre Klicks/States, neue Reihen
+  // werden bei Bedarf nachgeschoben. Damit ist "unendliche" Höhe möglich,
+  // ohne den DOM bei jedem Schritt komplett neu zu bauen.
+  function buildTower(initialRows) {
     dom.tower.innerHTML = '';
-    for (let r = 0; r < state.rows; r++) {
+    state.renderedRows = 0;
+    appendRowsUpTo(initialRows);
+  }
+
+  function appendRowsUpTo(targetRows) {
+    for (let r = state.renderedRows; r < targetRows; r++) {
       const rowEl = document.createElement('div');
       rowEl.className = 'tw-row';
       rowEl.dataset.row = r;
 
-      for (let c = 0; c < CFG.cols; c++) {
+      for (let c = 0; c < state.cols; c++) {
         const cell = document.createElement('div');
         cell.className = 'tw-cell locked';
         cell.dataset.row = r;
@@ -167,9 +187,8 @@
         rowEl.appendChild(cell);
       }
 
-      // Multiplier-Label
       const multEl = document.createElement('div');
-      const m = calcMult(r + 1, state.bombs);
+      const m = calcMult(r + 1, state.cols, state.bombs);
       multEl.className = 'tw-row-mult';
       multEl.dataset.row = r;
       multEl.textContent = `${m}×`;
@@ -177,6 +196,7 @@
 
       dom.tower.appendChild(rowEl);
     }
+    state.renderedRows = targetRows;
   }
 
   function activateRow(rowIdx) {
@@ -204,26 +224,32 @@
     const eur = readBet();
     writeBet(eur);
     const cents = Math.round(eur * 100);
-    state.rows  = parseInt(dom.rowsSelect.value, 10) || 9;
-    state.bombs = parseInt(dom.bombsSelect.value, 10) || 1;
+    state.cols  = clampCols(parseInt(dom.colsSelect.value, 10));
+    state.bombs = clampBombs(parseInt(dom.bombsSelect.value, 10), state.cols);
     const snap = Bank.snapshot();
     if (snap.balance - snap.lockedBet < cents) { toast('Nicht genug Guthaben.', 'danger'); return; }
     if (snap.freshFromBust) Hist.clear();
     if (!Bank.lockBet(cents)) { toast('Lock fehlgeschlagen.', 'danger'); return; }
     state.betCents = cents;
     state.level    = 0;
-    state.board    = generateBoard(state.rows, state.bombs);
+    state.board    = [];
+    ensureBoardRows(CFG.PREVIEW_ROWS);
     state.phase    = 'playing';
     dom.banner.classList.remove('show');
-    buildTower();
+    buildTower(CFG.PREVIEW_ROWS);
     activateRow(0);
     setControlsRunning(true);
     renderStatus();
+    console.info('[Tower] Start', { cols: state.cols, bombs: state.bombs, bet: state.betCents });
   }
 
   function onCellClick(rowIdx, colIdx) {
     if (state.phase !== 'playing') return;
     if (rowIdx !== state.level) return;
+
+    // Sicherheitsnetz: Board kann noch nicht weit genug generiert sein,
+    // wenn der Spieler durch einen Klick die nächste Reihe braucht.
+    ensureBoardRows(rowIdx + 1);
 
     const isMine = state.board[rowIdx][colIdx];
     const cell = dom.tower.querySelector(`.tw-cell[data-row="${rowIdx}"][data-col="${colIdx}"]`);
@@ -241,26 +267,17 @@
       renderStatus();
       setControlsRunning(true); // Cashout-Button nach 1. Feld freischalten
 
-      if (state.level >= state.rows) {
-        // Alle Stufen erklommen = Max-Win
-        const mult = calcMult(state.rows, state.bombs);
-        const payoutCents = Math.floor(state.betCents * mult);
-        Bank.settle(state.betCents, payoutCents);
-        Hist.record({ game:'tower', betCents:state.betCents, payoutCents, deltaCents:payoutCents-state.betCents, balanceAfter:Bank.snapshot().balance, result:'win' });
-        showBanner(`Max Win! ${mult}× `, 'gold');
-        revealMines(-1, -1);
-        state.phase = 'won';
-        setControlsRunning(false);
-        if (Bank.snapshot().balance <= 0) openOverlay('bustOverlay');
-      } else {
-        activateRow(state.level);
-      }
+      // Höhe ist unendlich – einfach nächste Reihe aktivieren, ggf. mehr
+      // Reihen vor-rendern (Buffer von 6 Reihen über dem aktuellen Level).
+      ensureBoardRows(state.level + CFG.PREVIEW_ROWS);
+      appendRowsUpTo(state.level + CFG.PREVIEW_ROWS);
+      activateRow(state.level);
     }
   }
 
   function doCashout() {
     if (state.phase !== 'playing' || state.level < 1) return;
-    const mult = calcMult(state.level, state.bombs);
+    const mult = calcMult(state.level, state.cols, state.bombs);
     const payoutCents = Math.floor(state.betCents * mult);
     Bank.settle(state.betCents, payoutCents);
     const delta = payoutCents - state.betCents;
@@ -269,7 +286,59 @@
     revealMines(-1, -1);
     state.phase = 'won';
     setControlsRunning(false);
-    if (Bank.snapshot().balance <= 0) openOverlay('bustOverlay');
+    console.info('[Tower] Cashout', { level: state.level, mult, payout: payoutCents });
+    if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+  }
+
+  function clampCols(v) {
+    if (!Number.isFinite(v)) return 3;
+    return Math.max(2, Math.min(4, v));
+  }
+  function clampBombs(v, cols) {
+    if (!Number.isFinite(v) || v < 1) return 1;
+    // Mindestens 1 sicheres Feld muss bleiben, sonst wäre P(safe) = 0.
+    return Math.max(1, Math.min(cols - 1, v));
+  }
+
+  // Info-Modal-Tabelle befüllen (alle Breite × Bomben-Kombis).
+  function renderInfoTable() {
+    if (!dom.infoTable) return;
+    const rows = [];
+    for (let c = 2; c <= 4; c++) {
+      for (let b = 1; b < c; b++) {
+        const pSafe = (c - b) / c;
+        rows.push({
+          label: `${c} × ${b}`,
+          p: pSafe,
+          m1:  calcMult(1,  c, b),
+          m5:  calcMult(5,  c, b),
+          m10: calcMult(10, c, b),
+        });
+      }
+    }
+    dom.infoTable.innerHTML = rows.map(r => `
+      <tr style="border-top:1px solid var(--border)">
+        <td style="padding:7px 4px;font-weight:700">${r.label}</td>
+        <td style="padding:7px 4px;text-align:right">${Math.round(r.p*100)} %</td>
+        <td style="padding:7px 4px;text-align:right;color:var(--muted)">${r.m1}×</td>
+        <td style="padding:7px 4px;text-align:right">${r.m5}×</td>
+        <td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">${r.m10}×</td>
+      </tr>
+    `).join('');
+  }
+  // Bomben-Select an die aktuelle Spalten-Anzahl anpassen (max = cols-1).
+  function syncBombsOptions() {
+    const max = state.cols - 1;
+    const cur = clampBombs(parseInt(dom.bombsSelect.value, 10) || 1, state.cols);
+    dom.bombsSelect.innerHTML = '';
+    for (let b = 1; b <= max; b++) {
+      const opt = document.createElement('option');
+      opt.value = String(b);
+      opt.textContent = String(b);
+      if (b === cur) opt.selected = true;
+      dom.bombsSelect.appendChild(opt);
+    }
+    state.bombs = cur;
   }
 
   function endGame(reason) {
@@ -277,13 +346,18 @@
     Hist.record({ game:'tower', betCents:state.betCents, payoutCents:0, deltaCents:-state.betCents, balanceAfter:Bank.snapshot().balance, result:'lose' });
     state.phase = 'lost';
     setControlsRunning(false);
-    if (Bank.snapshot().balance <= 0) openOverlay('bustOverlay');
+    if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
   }
 
   function revealMines(skipRow, skipCol) {
-    for (let r = 0; r < state.rows; r++) {
-      for (let c = 0; c < CFG.cols; c++) {
-        if (state.board[r][c] && !(r === skipRow && c === skipCol)) {
+    // Nur die bereits gerenderten Reihen interessieren – ungerenderte
+    // Bombenpositionen können wir gar nicht im DOM markieren.
+    const upTo = Math.min(state.renderedRows, state.board.length);
+    for (let r = 0; r < upTo; r++) {
+      const row = state.board[r];
+      if (!row) continue;
+      for (let c = 0; c < state.cols; c++) {
+        if (row[c] && !(r === skipRow && c === skipCol)) {
           const cell = dom.tower.querySelector(`.tw-cell[data-row="${r}"][data-col="${c}"]`);
           if (cell && !cell.classList.contains('revealed')) {
             cell.classList.add('revealed', 'mine-end');
@@ -292,7 +366,6 @@
         }
       }
     }
-    // Alle aktiven Felder sperren
     dom.tower.querySelectorAll('.tw-cell').forEach(c => {
       c.classList.remove('active');
       c.classList.add('locked');
@@ -305,8 +378,8 @@
     dom.btnHalf.disabled    = running;
     dom.btnDouble.disabled  = running;
     dom.btnMax.disabled     = running;
-    dom.rowsSelect.disabled = running;
-    dom.bombsSelect.disabled= running;
+    dom.colsSelect.disabled = running;
+    dom.bombsSelect.disabled = running;
 
     if (running) {
       dom.btnStart.textContent = state.level < 1 ? 'Cashout (1 Feld nötig)' : 'Cashout';
@@ -344,10 +417,24 @@
   dom.btnMax.addEventListener('click', () => { const s = Bank.snapshot(); writeBet(Math.min(CFG.maxBetEur, Math.max(CFG.minBetEur, Math.floor((s.balance - s.lockedBet) / 100)))); });
   dom.betInput.addEventListener('change', () => writeBet(readBet()));
   dom.betInput.addEventListener('blur', () => writeBet(readBet()));
-  dom.rowsSelect.addEventListener('change', () => { state.rows = parseInt(dom.rowsSelect.value,10)||9; renderStatus(); if (state.phase === 'idle') buildPreview(); });
-  dom.bombsSelect.addEventListener('change', () => { state.bombs = parseInt(dom.bombsSelect.value,10)||1; renderStatus(); if (state.phase === 'idle') buildPreview(); });
+  dom.colsSelect.addEventListener('change', () => {
+    state.cols = clampCols(parseInt(dom.colsSelect.value, 10));
+    syncBombsOptions();
+    renderStatus();
+    if (state.phase === 'idle') buildPreview();
+  });
+  dom.bombsSelect.addEventListener('change', () => {
+    state.bombs = clampBombs(parseInt(dom.bombsSelect.value, 10), state.cols);
+    renderStatus();
+    if (state.phase === 'idle') buildPreview();
+  });
 
   dom.bustRestart.addEventListener('click', () => { Bank.softReset(); closeOverlay('bustOverlay'); refreshHud(); });
+
+  // Info-Modal
+  dom.btnInfo.addEventListener('click', () => openOverlay('infoOverlay'));
+  dom.infoClose.addEventListener('click', () => closeOverlay('infoOverlay'));
+  dom.infoOverlay.addEventListener('click', e => { if (e.target === dom.infoOverlay) closeOverlay('infoOverlay'); });
 
   dom.btnLeaderboard.addEventListener('click', async () => {
     openOverlay('leaderboardOverlay');
@@ -367,7 +454,7 @@
 
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
-    if (snap.balance <= 0) { toast('Nichts zum Auszahlen.', 'danger'); return; }
+    if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0 || state.phase === 'playing') { toast('Beende die Runde zuerst.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
@@ -447,27 +534,38 @@
   }
 
   // ── Vorschau (vor Spielstart) ──────────────────────────────────────────────
+  // Zeigt die ersten PREVIEW_ROWS Stufen mit ihren Multiplikatoren. Im echten
+  // Spiel wachsen weitere Reihen on-demand nach (Höhe ist unendlich).
   function buildPreview() {
     dom.tower.innerHTML = '';
-    for (let r = 0; r < state.rows; r++) {
+    state.renderedRows = 0;
+    for (let r = 0; r < CFG.PREVIEW_ROWS; r++) {
       const rowEl = document.createElement('div');
       rowEl.className = 'tw-row';
-      for (let c = 0; c < CFG.cols; c++) {
+      for (let c = 0; c < state.cols; c++) {
         const cell = document.createElement('div');
         cell.className = 'tw-cell locked';
         rowEl.appendChild(cell);
       }
       const multEl = document.createElement('div');
       multEl.className = 'tw-row-mult';
-      multEl.textContent = `${calcMult(r + 1, state.bombs)}×`;
+      multEl.textContent = `${calcMult(r + 1, state.cols, state.bombs)}×`;
       rowEl.appendChild(multEl);
       dom.tower.appendChild(rowEl);
     }
+    state.renderedRows = CFG.PREVIEW_ROWS;
+  }
+
+  // Online-Counter
+  if (window.CasinoOnline) {
+    const oc = document.getElementById('onlineCount');
+    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────
-  state.rows  = parseInt(dom.rowsSelect.value,  10) || 9;
-  state.bombs = parseInt(dom.bombsSelect.value, 10) || 1;
+  state.cols  = clampCols(parseInt(dom.colsSelect.value, 10));
+  syncBombsOptions();
+  renderInfoTable();
   writeBet(state.betEur);
   renderStatus();
   buildPreview();

@@ -132,6 +132,11 @@
     .cr-chip.low{background:rgba(255,92,125,.12);color:var(--casino-danger);border-color:rgba(255,92,125,.25);}
     .cr-chip.mid{background:rgba(240,200,96,.12);color:var(--casino-gold);border-color:rgba(240,200,96,.25);}
     .cr-chip.high{background:rgba(92,244,144,.12);color:var(--casino-success);border-color:rgba(92,244,144,.25);}
+
+    /* Online-Counter in der Top-Bar */
+    .casino-online-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;}
+    .casino-online-pill .dot{width:7px;height:7px;border-radius:50%;background:#5cf490;box-shadow:0 0 8px rgba(92,244,144,.7);animation:onlineDotPulse 2s infinite;}
+    @keyframes onlineDotPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.85);}}
   </style>
 </head>
 <body class="casino">
@@ -140,6 +145,8 @@
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Crash <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
+        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
@@ -194,6 +201,34 @@
           <div class="cr-mult-display" id="crMultDisplay">1.00×</div>
           <div class="cr-rocket" id="crRocket">🚀</div>
           <div class="cr-status-label" id="crStatusLabel">Bereit</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info-Modal: Crash-Verteilung -->
+    <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
+        <h3>🚀 Crash – Wahrscheinlichkeiten</h3>
+        <p>Die Rakete steigt – du musst vor dem Crash auf Cashout drücken. Der Crash-Punkt ist zufällig nach folgender Verteilung verteilt:</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px">
+          <thead>
+            <tr style="color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px">
+              <th style="text-align:left;padding:6px 4px">Cashout bei</th>
+              <th style="text-align:right;padding:6px 4px">P(rechtzeitig)</th>
+              <th style="text-align:right;padding:6px 4px">Auszahlung</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">1,5×</td><td style="padding:7px 4px;text-align:right">~63 %</td><td style="padding:7px 4px;text-align:right">1,5×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">2×</td><td style="padding:7px 4px;text-align:right">~48 %</td><td style="padding:7px 4px;text-align:right">2×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">5×</td><td style="padding:7px 4px;text-align:right">~19 %</td><td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">5×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">10×</td><td style="padding:7px 4px;text-align:right">~9,5 %</td><td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">10×</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">100×</td><td style="padding:7px 4px;text-align:right">~0,95 %</td><td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">100×</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5">P(Cashout bei ≥ x) ≈ 0,95 / x (RTP 95 %, „Sofort-Crash" bei 1× möglich, ca. 5 % der Runden). Auto-Cashout dreht für dich, sobald der Multi den eingestellten Wert erreicht.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
         </div>
       </div>
     </div>
@@ -276,6 +311,7 @@
   <script src="../shared/bank.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
+  <script src="../shared/online.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

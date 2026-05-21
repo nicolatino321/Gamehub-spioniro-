@@ -18,9 +18,29 @@ window.CasinoBank = (function () {
   'use strict';
 
   const STARTING_BALANCE_CENTS = 100_000;            // 1.000,00 €
-  const MAX_BALANCE_CENTS      = 100_000_000;        // 1.000.000,00 €  (Hard-Cap)
+  // Praktisch unendlich: Number.MAX_SAFE_INTEGER liegt bei 9.007.199.254.740.991.
+  // Wir setzen es auf 10^15 Cent (= 10 Billionen €), was weit unter MAX_SAFE_INTEGER
+  // liegt und alle realistischen Spielstände abdeckt OHNE Float-Präzisionsrisiken.
+  // Ab diesem Wert würden Multiplikationen (z.B. 2× bei Win) gefährlich nah an
+  // die Float-Grenze kommen. So bleibt die Mathematik exakt (Integer-Domain).
+  const MAX_BALANCE_CENTS      = 1_000_000_000_000_000; // 10^15 Cent ≈ 10 Bio. €
+  // Pleite-Schwelle: unter 1 € (= 100 Cent) gilt der Spieler als pleite.
+  // Damit hängt niemand mehr mit ein paar Mini-Cents fest, die für keinen
+  // Mindesteinsatz reichen. Wird zentral genutzt – Game-Code prüft via
+  // Bank.isBankrupt(snapshot) oder snapshot.busted.
+  const BANKRUPT_THRESHOLD_CENTS = 100;
   const STORAGE_KEY            = 'casinoRunV1';
   const SECRET                 = 'spioniro-casino-v1-sig';
+
+  /**
+   * isBankrupt – einheitliche Pleite-Definition für alle Casino-Spiele.
+   * Pleite, sobald sowohl Balance < 1 € als auch keine Wette mehr offen ist.
+   */
+  function isBankrupt(snap) {
+    if (!snap) snap = state ? getView() : null;
+    if (!snap) return false;
+    return snap.balance < BANKRUPT_THRESHOLD_CENTS && snap.lockedBet <= 0;
+  }
 
   // ── Hash (FNV-1a 64-bit, in zwei 32-bit-Hälften) ──────────────────────────
   // Kein Krypto – nur eine Hürde gegen "balance: 999999" im DevTools-Edit.
@@ -54,7 +74,9 @@ window.CasinoBank = (function () {
       balance:   state.balance,
       lockedBet: state.lockedBet,
       available: state.balance - state.lockedBet,
-      busted:    state.balance <= 0 && state.lockedBet <= 0,
+      // Pleite, sobald < 1 € verfügbar und keine offene Wette mehr (siehe
+      // BANKRUPT_THRESHOLD_CENTS). Damit kein Hängenbleiben mit Restcents.
+      busted:    state.balance < BANKRUPT_THRESHOLD_CENTS && state.lockedBet <= 0,
       // freshFromBust = true bedeutet: gerade automatisch nach Pleite resetted,
       // alte Historie soll noch sichtbar bleiben bis zum ersten neuen Einsatz.
       freshFromBust: !!state.freshFromBust,
@@ -282,7 +304,7 @@ window.CasinoBank = (function () {
     init, snapshot, subscribe,
     lockBet, unlockBet, unlockAll, adjustBet, settle,
     resetRun, softReset, cashOut,
-    fmt, fmtShort, fmtNum,
-    STARTING_BALANCE_CENTS, MAX_BALANCE_CENTS,
+    fmt, fmtShort, fmtNum, isBankrupt,
+    STARTING_BALANCE_CENTS, MAX_BALANCE_CENTS, BANKRUPT_THRESHOLD_CENTS,
   };
 })();

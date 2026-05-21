@@ -91,7 +91,8 @@
     numDecks: 6,
     reshuffleAtFraction: 0.25,
     minBetEur: 5,
-    maxBetEur: 50000,
+    // Kein künstliches Tisch-Limit: nur Guthaben begrenzt den Einsatz.
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     dealerStandsOnSoft17: false,
     blackjackPayoutNum: 3,
     blackjackPayoutDen: 2,
@@ -213,9 +214,15 @@
   function refreshBalanceHud() {
     const snap = Bank.snapshot();
     dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
-    if (snap.balance <= 0 && snap.lockedBet <= 0 && (!state || state.phase === 'betting' || state.phase === 'over')) {
+    const inIdlePhase = !state || state.phase === 'betting' || state.phase === 'over' || state.phase === 'postRound';
+    if (Bank.isBankrupt(snap) && inIdlePhase) {
       if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
-        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+        console.info('[BJ Bankrupt] Spieler ist pleite (<1 €) – Overlay erscheint in 1.2s');
+        _bustTimer = setTimeout(() => {
+          _bustTimer = null;
+          // Doppel-Check: durch softReset kann sich der Zustand drehen.
+          if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+        }, 1200);
       }
     } else if (_bustTimer) {
       clearTimeout(_bustTimer); _bustTimer = null;
@@ -250,7 +257,7 @@
     const next = state.betEurCurrent + eur;
     const availableCents = snap.balance - snap.lockedBet;
     if (next * 100 > availableCents) { toast('Nicht genug Guthaben.', 'danger'); return; }
-    if (next > CFG.maxBetEur) { toast('Max. 10.000 €', 'danger'); return; }
+    // Kein Hard-Limit mehr – nur das Guthaben begrenzt.
     state.betEurCurrent = next;
     renderBetSpot();
     flashBetSpot();
@@ -530,9 +537,11 @@
         await revealDealerAndSettle();
         return;
       }
+      state.phase = 'settle';
       state.playerHands[0].result = 'bj';
       state.playerHands[0].finished = true;
-      await endRound();
+      renderPlayer();
+      await finalizeRound();
       return;
     }
 
@@ -556,6 +565,7 @@
    * sowie Dealer-BJ-Peek bei 10er/Ass-Up-Card.
    */
   async function revealDealerAndSettle() {
+    state.phase = 'settle';
     state.dealer.hiddenIndex = -1;
     renderDealer();
     await Anim.delay(CFG.revealDelayMs);
@@ -567,15 +577,18 @@
         h.finished = true;
         h.result = pv.isBlackjack ? 'push' : 'lose';
       }
-      await endRound();
+      renderPlayer();
+      await finalizeRound();
       return;
     }
-    // Dealer kein BJ → Player-BJ-Win zahlen.
+    // Dealer kein BJ → Player-BJ-Win zahlen, Rest verliert (Player ist BJ-Hand,
+    // sonst wären wir nicht hier – Caller setzt nur bei pv0.isBlackjack auf bj).
     for (const h of state.playerHands) {
       const pv = Cards.blackjackValue(h.cards);
       if (pv.isBlackjack) { h.result = 'bj'; h.finished = true; }
     }
-    await endRound();
+    renderPlayer();
+    await finalizeRound();
   }
 
   // ── Player-Aktionen ───────────────────────────────────────────────────────
@@ -730,32 +743,74 @@
   async function settleHands() {
     state.phase = 'settle';
     const dv = Cards.blackjackValue(state.dealer.cards);
-    let totalWon = 0, totalLost = 0;
+    // Pro Hand Ergebnis bestimmen.
+    // Reihenfolge wichtig: 1) Player-Bust ist sofort verloren, egal was Dealer hat.
+    //                      2) Dealer-Bust → alle nicht-busted Player-Hände gewinnen.
+    //                      3) Ansonsten Punkte vergleichen.
     for (const h of state.playerHands) {
-      if (h.result === 'bj') continue; // schon resolved
-      if (h.result === 'bust') continue; // bust = already lost-flag; settle unten
+      if (h.result === 'bj') continue; // schon als BJ resolved (revealDealerAndSettle)
+      // h.result === 'bust' kann aus hit()/doubleDown() bereits gesetzt sein → nicht überschreiben
       const pv = Cards.blackjackValue(h.cards);
-      if (pv.isBust) h.result = 'bust';
-      else if (dv.isBust) h.result = 'win';
-      else if (pv.total > dv.total) h.result = 'win';
-      else if (pv.total < dv.total) h.result = 'lose';
-      else h.result = 'push';
+      if (pv.isBust || h.result === 'bust') { h.result = 'bust'; continue; }
+      if (dv.isBust)                         { h.result = 'win';  continue; }
+      if (pv.total >  dv.total)              { h.result = 'win';  continue; }
+      if (pv.total <  dv.total)              { h.result = 'lose'; continue; }
+      h.result = 'push';
     }
     renderPlayer();
     await Anim.delay(360);
+    await finalizeRound();
+  }
 
-    // Auszahlung pro Hand + History-Eintrag
+  /**
+   * finalizeRound – zahlt für alle Hände aus, schreibt History und setzt
+   * Center-Nachricht. Wird von ALLEN Pfaden aufgerufen (normales Settle,
+   * Player-BJ-Sofortgewinn, Dealer-BJ-Peek). So gibt es nur eine einzige
+   * Stelle, an der Bank.settle() läuft – keine vergessenen Auszahlungen mehr.
+   *
+   * Voraussetzung: jede Hand hat h.result gesetzt (bj/win/push/lose/bust).
+   */
+  async function finalizeRound() {
+    let totalWon = 0, totalLost = 0;
+    let winCount = 0, loseCount = 0, pushCount = 0, bjCount = 0, bustCount = 0;
+    const dv = Cards.blackjackValue(state.dealer.cards);
     for (const h of state.playerHands) {
+      // Sicherheitsnetz: falls Caller h.result nicht gesetzt hat → aus pv/dv ableiten
+      if (!h.result) {
+        const pv = Cards.blackjackValue(h.cards);
+        if (pv.isBust) h.result = 'bust';
+        else if (state.dealer.hiddenIndex < 0 && dv.isBust) h.result = 'win';
+        else if (state.dealer.hiddenIndex < 0 && pv.total > dv.total) h.result = 'win';
+        else if (state.dealer.hiddenIndex < 0 && pv.total < dv.total) h.result = 'lose';
+        else if (state.dealer.hiddenIndex < 0) h.result = 'push';
+        else h.result = 'lose'; // Fallback – sollte nie passieren
+      }
       let payout = 0;
       if (h.result === 'bj') {
+        // 3:2 → Einsatz zurück + 1.5× Einsatz Gewinn
         payout = h.betCents + Math.floor(h.betCents * CFG.blackjackPayoutNum / CFG.blackjackPayoutDen);
+        bjCount++;
       } else if (h.result === 'win') {
         payout = h.betCents * 2;
+        winCount++;
       } else if (h.result === 'push') {
         payout = h.betCents;
+        pushCount++;
+      } else if (h.result === 'bust') {
+        payout = 0;
+        bustCount++;
       } else {
         payout = 0;
+        loseCount++;
       }
+      console.info('[BJ Settle]', {
+        result: h.result,
+        bet: h.betCents,
+        payout,
+        delta: payout - h.betCents,
+        playerTotal: Cards.blackjackValue(h.cards).total,
+        dealerTotal: state.dealer.hiddenIndex < 0 ? dv.total : '(hidden)',
+      });
       Bank.settle(h.betCents, payout);
       if (payout > h.betCents) totalWon += (payout - h.betCents);
       else if (payout < h.betCents) totalLost += (h.betCents - payout);
@@ -768,9 +823,16 @@
         result: h.result,
       });
     }
+    renderPlayer();
 
-    // Center-Nachricht abhängig von Netto-Ergebnis
-    if (totalWon > 0 && totalLost === 0) {
+    // Center-Nachricht abhängig vom Gesamt-Ergebnis.
+    // Wir priorisieren die eindeutigen Spezialfälle (BJ, Bust) vor Netto.
+    if (bjCount > 0 && loseCount === 0 && bustCount === 0 && winCount === 0 && pushCount === 0) {
+      setMessage('Blackjack! +' + Chips.formatEUR(Math.floor(totalWon / 100)) + ' €', 'win');
+      spawnConfetti();
+    } else if (bustCount > 0 && winCount === 0 && bjCount === 0 && pushCount === 0) {
+      setMessage('Bust – Verloren', 'lose');
+    } else if (totalWon > 0 && totalLost === 0) {
       setMessage('Gewonnen +' + Chips.formatEUR(Math.floor(totalWon / 100)) + ' €', 'win');
       spawnConfetti();
     } else if (totalWon === 0 && totalLost > 0) {
@@ -780,16 +842,15 @@
       const prefix = net >= 0 ? 'Netto +' : 'Netto −';
       setMessage(prefix + Chips.formatEUR(Math.floor(Math.abs(net) / 100)) + ' €', net >= 0 ? 'win' : 'lose');
     } else {
-      setMessage('Push', 'push');
+      setMessage('Unentschieden', 'push');
     }
     await endRound();
   }
 
   async function endRound() {
     await Anim.delay(700);
-    // Pleite-Check zuerst – bei Bank = 0 nur Bust-Overlay
-    const snap = Bank.snapshot();
-    if (snap.balance <= 0) {
+    // Pleite-Check zuerst – Restcents < 1 € reichen für keinen Min-Einsatz
+    if (Bank.isBankrupt(Bank.snapshot())) {
       state.phase = 'over';
       applyPhaseUI();
       return;
@@ -886,7 +947,9 @@
   // ── Cashout-Modal (💸) ────────────────────────────────────────────────────
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
-    if (snap.balance <= 0) { toast('Nichts zum Auszahlen.', 'danger'); return; }
+    // Cashout nur, wenn echtes Guthaben da ist (≥ 1 €) – sonst gilt der Spieler
+    // als pleite und es lohnt sich nicht, einen Mini-Eintrag ins Leaderboard zu setzen.
+    if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0) { toast('Beende die Runde zuerst.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch (_) {}
@@ -962,6 +1025,16 @@
 
   dom.btnSettings.addEventListener('click', () => openOverlay('settingsOverlay'));
   dom.settingsClose.addEventListener('click', () => closeOverlay('settingsOverlay'));
+
+  // Info-Modal (Spielregeln + Auszahlungen)
+  const infoBtn = document.getElementById('btnInfo');
+  const infoOv  = document.getElementById('infoOverlay');
+  const infoCls = document.getElementById('infoClose');
+  if (infoBtn && infoOv && infoCls) {
+    infoBtn.addEventListener('click', () => openOverlay('infoOverlay'));
+    infoCls.addEventListener('click', () => closeOverlay('infoOverlay'));
+    infoOv.addEventListener('click', e => { if (e.target === infoOv) closeOverlay('infoOverlay'); });
+  }
 
   // Reset-Run mit Bestätigung
   dom.btnResetRun.addEventListener('click', () => {
@@ -1059,4 +1132,10 @@
   renderChipRow();
   render();
   setMessage('');
+
+  // Online-Counter
+  if (window.CasinoOnline) {
+    const oc = document.getElementById('onlineCount');
+    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+  }
 })();

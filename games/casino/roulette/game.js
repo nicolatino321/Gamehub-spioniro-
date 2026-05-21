@@ -66,7 +66,10 @@
   const CFG = {
     chipChoices: [1, 5, 25, 100, 500, 1000, 5000],
     minBetEur: 1,
-    maxBetEur: 50000,
+    // Kein künstliches Setzlimit mehr – Spieler kann beliebige Beträge setzen,
+    // solange sein Guthaben ausreicht. Die technische Grenze ist
+    // Number.MAX_SAFE_INTEGER (Bank.MAX_BALANCE_CENTS = 10^15 Cent).
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     spinMs: 4200,
     rotorTurns: 5,        // volle Umdrehungen Rotor
     ballTurns: 9,         // volle Umdrehungen Ball (gegenläufig)
@@ -212,9 +215,13 @@
   function refreshHud() {
     const snap = Bank.snapshot();
     dom.hudBalance.textContent = Bank.fmtNum(snap.balance);
-    if (snap.balance <= 0 && snap.lockedBet <= 0) {
+    if (Bank.isBankrupt(snap) && state.phase !== 'spinning') {
       if (!_bustTimer && !dom.bustOverlay.classList.contains('show')) {
-        _bustTimer = setTimeout(() => { _bustTimer = null; openOverlay('bustOverlay'); }, 1200);
+        console.info('[Roulette Bankrupt] Pleite erkannt (<1 €) – Overlay in 1.2s');
+        _bustTimer = setTimeout(() => {
+          _bustTimer = null;
+          if (Bank.isBankrupt(Bank.snapshot())) openOverlay('bustOverlay');
+        }, 1200);
       }
     } else if (_bustTimer) {
       clearTimeout(_bustTimer); _bustTimer = null;
@@ -237,7 +244,8 @@
     if (addCents > available) { toast('Nicht genug Guthaben.', 'danger'); return; }
     const current = state.bets.get(key) || 0;
     const next = current + addCents;
-    if (next > CFG.maxBetEur * 100) { toast('Max. 50.000 € pro Feld', 'danger'); return; }
+    // Roulette hat KEIN Field-Limit mehr – Guthaben-Check oben reicht.
+    console.info('[Roulette Bet]', { key, addCents, total: next });
     pushHistory();
     state.bets.set(key, next);
     renderBetMarker(key);
@@ -416,8 +424,8 @@
     await Anim.delay(2200);
     dom.banner.classList.remove('show');
 
-    // Pleite-Check
-    if (Bank.snapshot().balance <= 0) {
+    // Pleite-Check (< 1 €)
+    if (Bank.isBankrupt(Bank.snapshot())) {
       state.phase = 'over';
       openOverlay('bustOverlay');
       return;
@@ -511,7 +519,7 @@
   // ── Cashout ───────────────────────────────────────────────────────────────
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
-    if (snap.balance <= 0) { toast('Nichts zum Auszahlen.', 'danger'); return; }
+    if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0 || state.phase === 'spinning') { toast('Spin läuft noch.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch (_) {}
@@ -570,6 +578,16 @@
 
   dom.btnSettings.addEventListener('click', () => openOverlay('settingsOverlay'));
   dom.settingsClose.addEventListener('click', () => closeOverlay('settingsOverlay'));
+
+  // Info-Modal
+  const infoBtn = document.getElementById('btnInfo');
+  const infoOv  = document.getElementById('infoOverlay');
+  const infoCls = document.getElementById('infoClose');
+  if (infoBtn && infoOv && infoCls) {
+    infoBtn.addEventListener('click', () => openOverlay('infoOverlay'));
+    infoCls.addEventListener('click', () => closeOverlay('infoOverlay'));
+    infoOv.addEventListener('click', e => { if (e.target === infoOv) closeOverlay('infoOverlay'); });
+  }
   dom.btnResetRun.addEventListener('click', () => {
     dom.resetBalancePreview.textContent = Bank.fmtShort(Bank.snapshot().balance);
     closeOverlay('settingsOverlay');
@@ -662,4 +680,10 @@
   renderTotal();
   // Initial: Rotor mit 0 oben (kein Offset)
   dom.rotor.style.transform = 'rotate(0deg)';
+
+  // Online-Counter
+  if (window.CasinoOnline) {
+    const oc = document.getElementById('onlineCount');
+    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+  }
 })();

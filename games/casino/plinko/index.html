@@ -193,6 +193,11 @@
     /* Mode-specific visibility */
     .pl-mode-section{display:none;}
     .pl-mode-section.active{display:block;}
+
+    /* Online-Counter in der Top-Bar */
+    .casino-online-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;color:var(--ink);white-space:nowrap;}
+    .casino-online-pill .dot{width:7px;height:7px;border-radius:50%;background:#5cf490;box-shadow:0 0 8px rgba(92,244,144,.7);animation:onlineDotPulse 2s infinite;}
+    @keyframes onlineDotPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.85);}}
   </style>
 </head>
 <body class="casino">
@@ -201,6 +206,8 @@
       <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Plinko <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
+        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
@@ -269,6 +276,33 @@
           <canvas class="pl-canvas" id="plCanvas" width="600" height="540"></canvas>
           <div class="pl-result-banner" id="plBanner">—</div>
           <div class="pl-bins" id="plBins"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info-Modal: Verteilungen + Multiplikatoren -->
+    <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
+        <h3>⚪ Plinko – Wahrscheinlichkeiten</h3>
+        <p>Eine Kugel fällt durch ein Pegfeld und landet zufällig in einem von 9–17 Slots am unteren Rand. Mehr Reihen = breitere Streuung und höherer Maximal-Multi am Rand.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px">
+          <thead>
+            <tr style="color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px">
+              <th style="text-align:left;padding:6px 4px">Reihen / Risiko</th>
+              <th style="text-align:right;padding:6px 4px">Mitte (häufig)</th>
+              <th style="text-align:right;padding:6px 4px">Rand (selten)</th>
+              <th style="text-align:right;padding:6px 4px">P(Rand)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">8 Reihen / Low</td><td style="padding:7px 4px;text-align:right;color:var(--muted)">0,5×</td><td style="padding:7px 4px;text-align:right">5,6×</td><td style="padding:7px 4px;text-align:right">0,4 %</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">12 Reihen / Mid</td><td style="padding:7px 4px;text-align:right;color:var(--muted)">0,3×</td><td style="padding:7px 4px;text-align:right">33×</td><td style="padding:7px 4px;text-align:right">0,02 %</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:7px 4px;font-weight:700">16 Reihen / High</td><td style="padding:7px 4px;text-align:right;color:var(--muted)">0,2×</td><td style="padding:7px 4px;text-align:right;color:var(--casino-gold);font-weight:700">1000×</td><td style="padding:7px 4px;text-align:right">0,0015 %</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5">RTP 95 %. Die Wahrscheinlichkeit eines Slots folgt der Binomial-Verteilung – die Mitte ist am wahrscheinlichsten, die äußeren Slots extrem selten aber dafür mit hohem Multi.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
         </div>
       </div>
     </div>
@@ -353,6 +387,7 @@
   <script src="../shared/chips.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
+  <script src="../shared/online.js"></script>
   <!-- Plinko-Module (math/multipliers/physics → game) -->
   <script src="./plinkoMath.js"></script>
   <script src="./plinkoMultipliers.js"></script>
