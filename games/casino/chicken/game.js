@@ -101,7 +101,7 @@
 
   // ── State ────────────────────────────────────────────────────────────────
   const state = {
-    phase: 'idle',        // 'idle' | 'playing' | 'lost' | 'won'
+    phase: 'idle',        // 'idle' | 'playing' | 'resolving' | 'lost' | 'won'
     betEur: 1,
     betCents: 0,
     difficulty: 'medium',
@@ -307,9 +307,9 @@
     dom.btnMax.disabled = playing;
     dom.difficulty.disabled = playing;
     if (playing) {
-      dom.btnPlay.textContent = state.level > 0 ? 'Cashout' : 'Cashout (1 Feld nötig)';
+      dom.btnPlay.textContent = state.pendingStep ? 'Warten...' : (state.level > 0 ? 'Cashout' : 'Cashout (1 Feld nötig)');
       dom.btnPlay.classList.add('ch-btn-cashout');
-      dom.btnPlay.disabled = state.level < 1;
+      dom.btnPlay.disabled = state.pendingStep || state.level < 1;
       dom.btnPlay.onclick = doCashout;
     } else {
       dom.btnPlay.textContent = 'Wetten';
@@ -347,6 +347,8 @@
     if (laneIdx > CFG.MAX_STEPS) return;
 
     state.pendingStep = true;
+    state.phase = 'resolving';
+    setPlaying(true);
     // Multi-Cell der next-Lane sperren während der Animation
     const nextLane = dom.road.querySelector(`.ch-lane[data-lane="${laneIdx}"]`);
     if (nextLane) nextLane.classList.remove('next');
@@ -387,6 +389,7 @@
         return;
       }
 
+      state.phase = 'playing';
       state.pendingStep = false;
       highlightLane(state.level);
       setPlaying(true);
@@ -424,6 +427,10 @@
 
   function doCashout() {
     if (state.phase !== 'playing' || state.level < 1) return;
+    if (state.pendingStep) {
+      toast('Warte, bis die Spur aufgelöst ist.', 'danger');
+      return;
+    }
     const mult = calcMult(state.level, pSafe());
     const payoutCents = Math.floor(state.betCents * mult);
     Bank.settle(state.betCents, payoutCents);
@@ -522,7 +529,10 @@
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
     if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
-    if (snap.lockedBet > 0 || state.phase === 'playing') { toast('Beende die Runde zuerst.', 'danger'); return; }
+    if (snap.lockedBet > 0 || state.phase === 'playing' || state.phase === 'resolving') {
+      toast('Beende die Runde zuerst.', 'danger');
+      return;
+    }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
     try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
     openOverlay('cashoutOverlay');
@@ -531,16 +541,31 @@
   dom.coCancel.addEventListener('click', () => closeOverlay('cashoutOverlay'));
   dom.coOverlay.addEventListener('click', e => { if (e.target === dom.coOverlay) closeOverlay('cashoutOverlay'); });
   dom.coConfirm.addEventListener('click', async () => {
+    const snap = Bank.snapshot();
+    if (snap.lockedBet > 0 || state.phase === 'playing' || state.phase === 'resolving') {
+      closeOverlay('cashoutOverlay');
+      toast('Beende die Runde zuerst.', 'danger');
+      return;
+    }
     const cleaned = LB.cleanName(dom.coName.value);
-    if (cleaned.length < 2) { dom.coName.focus(); toast('Name zu kurz.', 'danger'); return; }
+    if (cleaned.length < 2 && window.SpioniroAccount && !window.SpioniroAccount.get()) {
+      const acc = await window.SpioniroAccount.requireLogin('Melde dich an, danach kannst du deinen Casino-Score hochladen.');
+      if (!acc) return;
+      dom.coName.value = acc.name;
+    } else if (cleaned.length < 2) { dom.coName.focus(); toast('Name zu kurz.', 'danger'); return; }
     try { localStorage.setItem('casinoLastName', cleaned); } catch(_) {}
-    const balance = Bank.snapshot().balance;
+    const balance = snap.balance;
+    const cashoutResult = Bank.cashOut();
+    if (!cashoutResult) {
+      closeOverlay('cashoutOverlay');
+      toast('Beende die Runde zuerst.', 'danger');
+      return;
+    }
     dom.coConfirm.disabled = true;
     dom.coConfirm.textContent = 'Sende…';
     let submitOK = false, err = '';
     try { await LB.submit(cleaned, balance); submitOK = true; }
     catch(e) { console.error('[Cashout submit]', e); err = (e && e.message) ? e.message : String(e); }
-    Bank.cashOut();
     Hist.clear();
     closeOverlay('cashoutOverlay');
     dom.coConfirm.disabled = false;
