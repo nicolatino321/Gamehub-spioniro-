@@ -13,3 +13,7 @@ build/
 .cache/
 coverage/
 *.bak
+env.js
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

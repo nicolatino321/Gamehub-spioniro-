@@ -280,7 +280,7 @@
 <body class="casino">
   <div class="ch-wrap">
     <div class="casino-topbar">
-      <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
+      <a class="casino-back-btn" href="/games/casino/" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Chicken Cross <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
@@ -374,7 +374,7 @@
         <div class="casino-bust-title">PLEITE</div>
         <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
-          <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
+          <a class="casino-btn casino-btn-ghost" href="/">Zum Hub</a>
           <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
         </div>
       </div>
@@ -441,11 +441,12 @@
   </script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/account.js?v=2"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="../shared/bank.js"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
-  <script src="../shared/online.js"></script>
+  <script src="../shared/online.js?v=2"></script>
   <script src="./game.js"></script>
 </body>
 </html>

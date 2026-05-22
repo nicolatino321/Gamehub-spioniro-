@@ -107,3 +107,22 @@ Pflicht-Secrets in GitHub Actions (`Settings → Secrets and variables → Actio
 - `SUPABASE_ANON_KEY` ist öffentlich sicher (JWT mit eingeschränkten Rechten via RLS).
 - **Niemals** `service_role` Key in Frontend oder `env.js` verwenden.
 - Alle Tabellen haben Row Level Security (RLS) aktiviert.
+
+## Upload zu GitHub
+
+Kurze Schritte zum Erstellen eines Repositories und Pushen (Windows / PowerShell):
+
+1. Wenn gewünscht, `env.js` aus dem Index entfernen (falls sensibel):
+
+```powershell
+git rm --cached env.js
+git commit -m "Remove env.js from tracking"
+```
+
+2. Repo initialisieren und mit GitHub verbinden (verwende das mitgelieferte Skript):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\create_github_repo.ps1 -Visibility public
+```
+
+Das Skript nutzt die GitHub CLI (`gh`). Alternativ kannst du `gh repo create` manuell ausführen oder ein Remote-Repo im Web anlegen und dann `git remote add origin <URL>` + `git push -u origin main` verwenden.
