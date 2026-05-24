@@ -82,3 +82,13 @@
   from = "/games/uno/"
   to = "/games/uno/index.html"
   status = 200
+
+[[redirects]]
+  from = "/games/memory"
+  to = "/games/memory/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/memory/"
+  to = "/games/memory/index.html"
+  status = 200
