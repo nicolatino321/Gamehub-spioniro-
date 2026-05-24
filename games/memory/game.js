@@ -302,7 +302,7 @@
   // ── Karten-Logik ─────────────────────────────────────────────────────────
   function handleCardClick(idx) {
     if (state.locked) return;
-    if (state.mode === 'online' && state.onlinePlayers[state.currentPlayer]?.id !== state.myId) return;
+    if (state.mode === 'online' && state.players[state.currentPlayer]?.id !== state.myId) return;
     const card = state.cards[idx];
     if (card.matched || card.flipped) return;
     if (state.flipped.length >= 2) return;
