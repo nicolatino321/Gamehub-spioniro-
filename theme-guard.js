@@ -1,0 +1,103 @@
+/**
+ * theme-guard.js – Hellmodus temporär deaktiviert.
+ *
+ * Während der Hellmodus überarbeitet wird, soll niemand mehr versehentlich
+ * in den Hellmodus wechseln. Der Schalter bleibt sichtbar, ist aber
+ * ausgegraut. Klick zeigt einen Hinweis "in Bearbeitung".
+ *
+ * Was passiert:
+ *   1. Falls localStorage 'spyMode' auf 'light' steht → wird auf 'dark'
+ *      umgestellt und 'spyTheme' entsprechend angepasst.
+ *   2. Alle Buttons mit data-mode="light" werden visuell als deaktiviert
+ *      markiert (.theme-disabled). Click wird abgefangen und ein kleiner
+ *      Toast/Alert erscheint.
+ *   3. MutationObserver fängt Buttons, die später (z.B. dynamisch) ins
+ *      DOM kommen.
+ *
+ * Eingebunden via <script src="/theme-guard.js"></script> – einmal pro Seite.
+ */
+(function () {
+  'use strict';
+
+  const FAMILY_TO_DARK = {
+    'light': 'dark',
+    'pastel': 'pastel-dark',
+    'mint': 'mint-dark',
+    'peach': 'peach-dark',
+    'sky': 'sky-dark',
+  };
+
+  // 1. Force-Migration: wenn aktuell Hellmodus aktiv ist → auf Dunkel zwingen
+  try {
+    const mode = localStorage.getItem('spyMode');
+    if (mode === 'light') {
+      localStorage.setItem('spyMode', 'dark');
+      const family = localStorage.getItem('spyFamily') || 'neutral';
+      const fallbackDark = family === 'neutral' ? 'dark' : (family + '-dark');
+      localStorage.setItem('spyTheme', fallbackDark);
+    }
+    // Falls spyTheme noch auf eine Hell-Variante zeigt (legacy), auch fixen
+    const theme = localStorage.getItem('spyTheme');
+    if (theme && FAMILY_TO_DARK[theme]) {
+      localStorage.setItem('spyTheme', FAMILY_TO_DARK[theme]);
+      localStorage.setItem('spyMode', 'dark');
+    }
+    // data-theme direkt auf html anwenden, falls Seite es noch nicht tat
+    const cur = document.documentElement.getAttribute('data-theme');
+    if (cur && FAMILY_TO_DARK[cur]) {
+      document.documentElement.setAttribute('data-theme', FAMILY_TO_DARK[cur]);
+    }
+  } catch (_) {}
+
+  // 2. CSS für deaktivierte Buttons injizieren
+  const style = document.createElement('style');
+  style.textContent = `
+    [data-mode="light"]{
+      opacity:.45 !important;
+      cursor:not-allowed !important;
+      filter:grayscale(60%);
+      position:relative;
+    }
+    [data-mode="light"]:hover,[data-mode="light"]:active{
+      background:transparent !important;
+      color:inherit !important;
+      box-shadow:none !important;
+      transform:none !important;
+    }
+    .__theme-toast{
+      position:fixed;left:50%;bottom:24px;transform:translateX(-50%);
+      background:#1c1c28;color:#ededf5;border:1px solid rgba(255,255,255,.18);
+      padding:12px 18px;border-radius:999px;
+      font-family:'DM Sans',system-ui,sans-serif;font-weight:600;font-size:14px;
+      box-shadow:0 12px 32px rgba(0,0,0,.4);
+      z-index:99999;opacity:0;transition:opacity .2s;pointer-events:none;
+      max-width:90vw;text-align:center;
+    }
+    .__theme-toast.show{opacity:1}
+  `;
+  document.head.appendChild(style);
+
+  // 3. Toast-Helper (eigener, weil jede Seite ihren eigenen Toast-Style hat)
+  let toastEl = null, toastTimer = 0;
+  function showToast(msg) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = '__theme-toast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = msg;
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  // 4. Click-Handler delegiert, damit auch nachgeladene Buttons greifen
+  document.addEventListener('click', function (e) {
+    const btn = e.target && e.target.closest && e.target.closest('[data-mode="light"]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    showToast('Hellmodus ist in Bearbeitung');
+  }, true);
+})();

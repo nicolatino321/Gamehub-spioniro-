@@ -23,14 +23,13 @@ window.CasinoChips = (function () {
   'use strict';
 
   const DENOMS = [
+    { v: 50000, cls: 'chip-50000', label: '50K' },
     { v: 10000, cls: 'chip-10000', label: '10K' },
     { v: 5000, cls: 'chip-5000', label: '5K' },
     { v: 1000, cls: 'chip-1000', label: '1K' },
     { v:  500, cls: 'chip-500',  label: '500' },
     { v:  100, cls: 'chip-100',  label: '100' },
     { v:   25, cls: 'chip-25',   label: '25' },
-    { v:    5, cls: 'chip-5',    label: '5' },
-    { v:    1, cls: 'chip-1',    label: '1' },
   ];
 
   /** Greedy-Zerlegung eines Euro-Betrags in Chip-Denominationen. */

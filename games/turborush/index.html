@@ -14,6 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/hub-online.css?v=2">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     /* ═══ THEME – 1:1 Spioniro ═══ */
@@ -42,7 +44,7 @@
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;flex-shrink:0;cursor:pointer;font-family:inherit}
     .back-btn:hover,.back-btn:active{color:var(--ink);border-color:var(--border2)}
     .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .topbar-actions{display:flex;gap:8px;flex-shrink:0}
+    .topbar-actions{display:flex;gap:8px;flex-shrink:0;align-items:center}
     .icon-btn{width:var(--tap);height:var(--tap);border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all .15s}
     .icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--ink)}
 
@@ -299,6 +301,7 @@
       <span class="game-title">🏎️ Turbo Rush</span>
     </div>
     <div class="topbar-actions">
+      <div id="hubOnlinePill"></div>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -874,5 +877,7 @@ function trStartListening(action,btn){
 })();
 
 </script>
+<script src="/hub-online.js?v=3"></script>
+<script>if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');</script>
 </body>
 </html>

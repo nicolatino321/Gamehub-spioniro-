@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Over-Under · Casino</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);}
+  </style>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <style>
+    body.casino{background:var(--bg);}
+    .dc-wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);}
+
+    .dc-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .dc-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
+    .dc-main{min-width:0;}
+    .dc-controls{min-width:0;overflow:hidden;}
+    @media (min-width:760px){
+      .dc-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
+      .dc-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
+    }
+    @media (min-width:1024px){
+      .dc-layout{grid-template-columns:280px minmax(0,1fr);}
+    }
+
+    /* Controls */
+    .dc-controls{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+    .dc-field-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:6px;}
+    .dc-bet-balance{font-size:11px;color:var(--muted);float:right;margin-bottom:6px;font-weight:600;}
+    .dc-bet-row{display:flex;align-items:center;gap:3px;margin-bottom:6px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px;}
+    .dc-bet-input{flex:1;background:transparent;border:none;outline:none;padding:10px 8px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;width:100%;}
+    .dc-bet-prefix{padding:0 4px 0 10px;color:var(--muted);font-weight:700;font-size:16px;flex-shrink:0;}
+    .dc-bet-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px;}
+    .dc-bet-step{padding:10px 8px;background:var(--surface2);color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid var(--border);transition:background .15s;white-space:nowrap;text-align:center;}
+    .dc-bet-step:active{transform:scale(.94);}
+
+    /* Stats */
+    .dc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+    .dc-stat-cell{padding:9px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;}
+    .dc-stat-cell .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:2px;}
+    .dc-stat-cell .val{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--casino-gold);}
+
+    /* Mode-Toggle Under/Over (sidebar) */
+    .dc-mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px;}
+    .dc-mode-btn{padding:10px 8px;background:transparent;color:var(--muted);font-family:'Syne',sans-serif;font-weight:800;font-size:13px;letter-spacing:.06em;border:none;border-radius:8px;cursor:pointer;text-transform:uppercase;transition:background .15s,color .15s;}
+    .dc-mode-btn.on{background:var(--accent);color:#fff;box-shadow:0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent);}
+
+    /* Primary button */
+    .dc-btn-primary{display:flex;align-items:center;justify-content:center;width:100%;padding:14px;background:linear-gradient(135deg,#5cf490,#34a85a);color:#062a16;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 22px rgba(92,244,144,.32),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s,filter .15s;}
+    .dc-btn-primary:active{transform:scale(.97);}
+    .dc-btn-primary:hover{filter:brightness(1.08);}
+    .dc-btn-primary:disabled{opacity:.45;pointer-events:none;box-shadow:none;}
+
+    /* Stage */
+    :root{--casino-stage-bg:linear-gradient(180deg,#181a26 0%,#0e1019 100%);}
+    [data-theme="light"]{--casino-stage-bg:linear-gradient(180deg,#e8eaf2 0%,#d4d8e8 100%);}
+    [data-theme="pastel"]{--casino-stage-bg:linear-gradient(180deg,#ede0f8 0%,#ddd0ef 100%);}
+    [data-theme="pastel-dark"]{--casino-stage-bg:linear-gradient(180deg,#241a33 0%,#180f26 100%);}
+    [data-theme="mint"]{--casino-stage-bg:linear-gradient(180deg,#d8f2e6 0%,#c4e8d8 100%);}
+    [data-theme="mint-dark"]{--casino-stage-bg:linear-gradient(180deg,#0f2018 0%,#081510 100%);}
+    [data-theme="peach"]{--casino-stage-bg:linear-gradient(180deg,#fde8dc 0%,#f5d4c4 100%);}
+    [data-theme="peach-dark"]{--casino-stage-bg:linear-gradient(180deg,#2a1c16 0%,#1a100c 100%);}
+    [data-theme="sky"]{--casino-stage-bg:linear-gradient(180deg,#d8eaf8 0%,#c4daf0 100%);}
+    [data-theme="sky-dark"]{--casino-stage-bg:linear-gradient(180deg,#0d1722 0%,#080f18 100%);}
+
+    .dc-stage{
+      position:relative;border-radius:18px;
+      background:var(--casino-stage-bg);
+      border:1px solid var(--border);
+      box-shadow:inset 0 0 32px rgba(0,0,0,.5);
+      padding:clamp(20px,3vw,36px);
+      display:flex;flex-direction:column;
+      gap:clamp(20px,3vw,32px);
+      min-height:clamp(360px,55vh,520px);
+    }
+
+    /* Oberer Bereich: Multiplier · Result · Balance */
+    .dc-topline{
+      display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(8px,2vw,18px);
+      align-items:center;text-align:center;
+    }
+    .dc-info-box{
+      background:rgba(0,0,0,.18);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:clamp(10px,1.6vw,14px) clamp(10px,2vw,18px);
+      min-width:0;
+    }
+    [data-theme="light"] .dc-info-box,
+    [data-theme="pastel"] .dc-info-box,
+    [data-theme="mint"] .dc-info-box,
+    [data-theme="peach"] .dc-info-box,
+    [data-theme="sky"] .dc-info-box{background:rgba(255,255,255,.4);}
+    .dc-info-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:4px;}
+    .dc-info-value{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(20px,4.6vw,28px);color:var(--ink);line-height:1;letter-spacing:-.01em;}
+    .dc-info-value.gold{color:var(--casino-gold);}
+
+    /* Großes Ergebnis-Rad/Bubble in der Mitte */
+    .dc-result{
+      width:clamp(110px,18vw,150px);height:clamp(110px,18vw,150px);
+      border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(circle at 30% 25%,
+        color-mix(in srgb, var(--accent) 32%, var(--surface)) 0%,
+        var(--surface2) 70%);
+      border:3px solid var(--border2);
+      font-family:'Syne',sans-serif;font-weight:800;
+      font-size:clamp(28px,5vw,38px);
+      color:var(--ink);
+      box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 0 24px rgba(0,0,0,.25);
+      transition:transform .25s,border-color .25s,color .25s;
+      position:relative;
+    }
+    .dc-result.win{
+      border-color:var(--casino-success);
+      color:var(--casino-success);
+      box-shadow:0 0 0 4px color-mix(in srgb, var(--casino-success) 25%, transparent),0 12px 30px rgba(92,244,144,.35);
+      animation:dcPulseWin .5s cubic-bezier(.2,.8,.2,1);
+    }
+    .dc-result.lose{
+      border-color:var(--casino-danger);
+      color:var(--casino-danger);
+      box-shadow:0 0 0 4px color-mix(in srgb, var(--casino-danger) 25%, transparent),0 12px 30px rgba(255,92,125,.3);
+      animation:dcPulseLose .5s cubic-bezier(.2,.8,.2,1);
+    }
+    .dc-result.rolling{
+      animation:dcRoll .8s linear infinite;
+      color:var(--accent);
+      border-color:var(--accent);
+    }
+    @keyframes dcPulseWin{0%{transform:scale(.7);}50%{transform:scale(1.12);}100%{transform:scale(1);}}
+    @keyframes dcPulseLose{0%{transform:scale(.9);}50%{transform:scale(.95) rotate(-2deg);}100%{transform:scale(1) rotate(0);}}
+    @keyframes dcRoll{from{transform:rotate(0);}to{transform:rotate(360deg);}}
+
+    /* Slider Section */
+    .dc-slider-wrap{
+      padding:clamp(14px,2vw,22px);
+      background:rgba(0,0,0,.15);
+      border:1px solid var(--border);
+      border-radius:14px;
+      display:flex;flex-direction:column;gap:12px;
+    }
+    [data-theme="light"] .dc-slider-wrap,
+    [data-theme="pastel"] .dc-slider-wrap,
+    [data-theme="mint"] .dc-slider-wrap,
+    [data-theme="peach"] .dc-slider-wrap,
+    [data-theme="sky"] .dc-slider-wrap{background:rgba(255,255,255,.35);}
+
+    .dc-slider-head{
+      display:flex;justify-content:space-between;align-items:baseline;
+      font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+    }
+    .dc-slider-head .val{
+      font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--ink);
+      text-transform:none;letter-spacing:0;
+    }
+
+    /* Custom slider track: links GRÜN (Trefferzone) bis Threshold, dann ROT */
+    .dc-slider-track-wrap{
+      position:relative;
+      padding:14px 0 6px;
+    }
+    .dc-slider-track{
+      position:relative;
+      height:14px;
+      border-radius:99px;
+      background:linear-gradient(90deg,
+        var(--casino-success) 0%,
+        var(--casino-success) var(--threshold,50%),
+        var(--casino-danger) var(--threshold,50%),
+        var(--casino-danger) 100%);
+      box-shadow:inset 0 2px 6px rgba(0,0,0,.5);
+      border:1px solid var(--border);
+    }
+    body[data-mode="over"] .dc-slider-track{
+      background:linear-gradient(90deg,
+        var(--casino-danger) 0%,
+        var(--casino-danger) var(--threshold,50%),
+        var(--casino-success) var(--threshold,50%),
+        var(--casino-success) 100%);
+    }
+
+    /* Slider Thumb-Position via threshold */
+    .dc-slider-thumb{
+      position:absolute;top:50%;
+      left:var(--threshold,50%);
+      transform:translate(-50%,-50%);
+      width:28px;height:28px;border-radius:50%;
+      background:var(--ink);
+      border:3px solid var(--accent);
+      box-shadow:0 4px 12px rgba(0,0,0,.45);
+      pointer-events:none;
+      transition:left .12s;
+    }
+
+    /* Native range input darüberlegen, unsichtbar */
+    .dc-slider-input{
+      position:absolute;inset:0;
+      width:100%;height:100%;
+      opacity:0;cursor:pointer;
+      -webkit-appearance:none;appearance:none;
+      background:transparent;
+      margin:0;padding:0;
+    }
+    .dc-slider-input:disabled{cursor:not-allowed;}
+    .dc-slider-input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:32px;height:32px;background:transparent;}
+    .dc-slider-input::-moz-range-thumb{width:32px;height:32px;background:transparent;border:none;}
+
+    .dc-slider-scale{
+      display:flex;justify-content:space-between;
+      font-size:10px;color:var(--muted);font-weight:700;
+      margin-top:4px;
+    }
+
+    .dc-result-marker{
+      position:absolute;top:-8px;
+      transform:translate(-50%,-100%);
+      font-size:18px;
+      pointer-events:none;
+      opacity:0;transition:left .35s cubic-bezier(.2,.8,.2,1),opacity .25s;
+    }
+    .dc-result-marker.show{opacity:1;}
+
+    /* Under/Over Toggle BIG (unten im Stage) */
+    .dc-direction{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .dc-dir-btn{
+      padding:14px 12px;background:var(--surface2);color:var(--muted);
+      border:2px solid var(--border);
+      border-radius:12px;
+      font-family:'Syne',sans-serif;font-weight:800;font-size:16px;letter-spacing:.08em;
+      cursor:pointer;text-transform:uppercase;
+      transition:background .15s,color .15s,border-color .15s,transform .12s;
+      display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .dc-dir-btn .arrow{font-size:18px;}
+    .dc-dir-btn:hover:not(.on){background:var(--surface);color:var(--ink);}
+    .dc-dir-btn:active{transform:scale(.96);}
+    .dc-dir-btn.on{
+      background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 70%,#000));
+      color:#fff;border-color:var(--accent);
+      box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.25);
+    }
+
+    /* Banner */
+    .dc-banner{
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-50%) scale(.6);opacity:0;
+      padding:16px 28px;border-radius:18px;
+      background:rgba(0,0,0,.88);border:2px solid rgba(240,200,96,.6);
+      font-family:'Syne',sans-serif;font-weight:800;
+      font-size:18px;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--casino-gold);pointer-events:none;
+      backdrop-filter:blur(4px);
+      transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;
+      z-index:5;white-space:nowrap;
+    }
+    .dc-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    .dc-banner.danger{border-color:rgba(255,92,125,.6);color:var(--casino-danger);}
+
+  </style>
+  <link rel="stylesheet" href="/hub-online.css?v=2">
+</head>
+<body class="casino">
+  <div class="dc-wrap">
+    <div class="casino-topbar">
+      <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
+      <div class="casino-title">Over-Under <span class="casino-beta-badge">BETA</span></div>
+      <div class="casino-topbar-actions">
+        <div id="hubOnlinePill"></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+      </div>
+    </div>
+
+    <div class="dc-layout">
+      <aside class="dc-sidebar">
+        <div class="dc-controls">
+          <div>
+            <span class="dc-field-label">Wetteinsatz</span>
+            <span class="dc-bet-balance" id="dcBetBalance">— €</span>
+          </div>
+          <div class="dc-bet-row">
+            <span class="dc-bet-prefix">€</span>
+            <input class="dc-bet-input" id="dcBetInput" type="text" inputmode="decimal" value="1,00">
+          </div>
+          <div class="dc-bet-actions">
+            <button class="dc-bet-step" id="dcBtnHalf" type="button">½</button>
+            <button class="dc-bet-step" id="dcBtnDouble" type="button">2×</button>
+            <button class="dc-bet-step" id="dcBtnMax" type="button">Max</button>
+          </div>
+
+          <div class="dc-field-label">Richtung</div>
+          <div class="dc-mode-toggle" id="dcModeToggle">
+            <button class="dc-mode-btn on" id="dcModeUnder" type="button" data-mode="under">⬇ Under</button>
+            <button class="dc-mode-btn" id="dcModeOver" type="button" data-mode="over">⬆ Over</button>
+          </div>
+
+          <div class="dc-stats">
+            <div class="dc-stat-cell"><div class="lbl">Multiplier</div><div class="val" id="dcMult">2.00×</div></div>
+            <div class="dc-stat-cell"><div class="lbl">Mögl. Gewinn</div><div class="val" id="dcPotential">— €</div></div>
+          </div>
+
+          <button class="dc-btn-primary" id="dcBtnPlay">▶ Play</button>
+        </div>
+      </aside>
+
+      <div class="dc-main">
+        <div class="dc-stage" id="dcStage">
+
+          <div class="dc-topline">
+            <div class="dc-info-box">
+              <div class="dc-info-label">Multiplier</div>
+              <div class="dc-info-value gold" id="dcMultBig">2.00×</div>
+            </div>
+            <div class="dc-result" id="dcResult">00.00</div>
+            <div class="dc-info-box">
+              <div class="dc-info-label">Guthaben</div>
+              <div class="dc-info-value" id="dcBalanceBig">— €</div>
+            </div>
+          </div>
+
+          <div class="dc-slider-wrap">
+            <div class="dc-slider-head">
+              <span id="dcSliderLabel">Trefferchance</span>
+              <span class="val"><span id="dcChance">50.00</span> %</span>
+            </div>
+            <div class="dc-slider-track-wrap">
+              <div class="dc-result-marker" id="dcResultMarker">▼</div>
+              <div class="dc-slider-track" id="dcSliderTrack"></div>
+              <div class="dc-slider-thumb" id="dcSliderThumb"></div>
+              <input class="dc-slider-input" id="dcSlider" type="range" min="2" max="98" step="0.5" value="50">
+            </div>
+            <div class="dc-slider-scale">
+              <span>0</span><span>25</span><span>50</span><span>75</span><span>100</span>
+            </div>
+          </div>
+
+          <div class="dc-direction">
+            <button class="dc-dir-btn on" id="dcDirUnder" type="button" data-dir="under">
+              <span class="arrow">⬇</span><span>Under</span>
+            </button>
+            <button class="dc-dir-btn" id="dcDirOver" type="button" data-dir="over">
+              <span class="arrow">⬆</span><span>Over</span>
+            </button>
+          </div>
+
+          <div class="dc-banner" id="dcBanner">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info-Modal -->
+    <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
+        <h3>🎯 Over-Under – Spielregeln</h3>
+        <p style="font-size:13px;line-height:1.6;">Wähle einen Einsatz und stelle mit dem Slider deine Gewinnchance ein. Je niedriger die Chance, desto höher der Multiplikator.</p>
+        <ul style="font-size:13px;line-height:1.7;padding-left:18px;margin:8px 0 12px;color:var(--ink);">
+          <li><strong>Under:</strong> Du gewinnst, wenn die Zufallszahl <em>unter</em> dem Slider-Wert landet.</li>
+          <li><strong>Over:</strong> Du gewinnst, wenn die Zufallszahl <em>über</em> dem Slider-Wert landet.</li>
+          <li>Zahlenraum: 0,00 – 99,99 (gleichverteilt).</li>
+          <li>Auszahlung = Einsatz × Multiplikator (RTP 95 %).</li>
+        </ul>
+
+        <p style="margin-top:10px;"><strong>Wahrscheinlichkeit ↔ Multiplikator</strong></p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 12px">
+          <thead>
+            <tr style="color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px">
+              <th style="text-align:left;padding:6px 4px">Trefferchance</th>
+              <th style="text-align:right;padding:6px 4px">Multiplikator</th>
+              <th style="text-align:right;padding:6px 4px">Gewinn auf 10 €</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">95 %</td><td style="padding:6px 4px;text-align:right">1,00×</td><td style="padding:6px 4px;text-align:right;color:var(--muted)">10,00 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">75 %</td><td style="padding:6px 4px;text-align:right">1,27×</td><td style="padding:6px 4px;text-align:right;color:var(--muted)">12,67 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">50 %</td><td style="padding:6px 4px;text-align:right">1,90×</td><td style="padding:6px 4px;text-align:right;color:var(--muted)">19,00 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">25 %</td><td style="padding:6px 4px;text-align:right">3,80×</td><td style="padding:6px 4px;text-align:right">38,00 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">10 %</td><td style="padding:6px 4px;text-align:right">9,50×</td><td style="padding:6px 4px;text-align:right">95,00 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">5 %</td><td style="padding:6px 4px;text-align:right;color:var(--casino-gold)">19,00×</td><td style="padding:6px 4px;text-align:right;color:var(--casino-gold);font-weight:700">190,00 €</td></tr>
+            <tr style="border-top:1px solid var(--border)"><td style="padding:6px 4px;font-weight:700">2 %</td><td style="padding:6px 4px;text-align:right;color:var(--casino-gold)">47,50×</td><td style="padding:6px 4px;text-align:right;color:var(--casino-gold);font-weight:700">475,00 €</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5">Formel: Multi = 0,95 ÷ Trefferchance. RTP 95 %.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Standard-Overlays -->
+    <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog">
+        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-title">PLEITE</div>
+        <div class="casino-bust-sub">Dein Run ist beendet.</div>
+        <div class="casino-overlay-actions">
+          <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
+          <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
+        </div>
+      </div>
+    </div>
+    <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
+        <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+        <div class="casino-lb-scroll"><div class="casino-lb" id="leaderboardBox"></div></div>
+        <div class="casino-overlay-actions"><button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button></div>
+      </div>
+    </div>
+    <div class="casino-overlay" id="cashoutOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Cashout">
+        <div class="casino-cashout-title">Cashout</div>
+        <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
+        <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
+        <input class="casino-input" id="cashoutName" type="text" maxlength="14" autocomplete="off" placeholder="Dein Name (2–14 Zeichen)">
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+          <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
+        </div>
+      </div>
+    </div>
+    <div class="casino-overlay" id="settingsOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog" aria-label="Einstellungen">
+        <h3>Einstellungen</h3>
+        <div class="casino-settings-label">Modus</div>
+        <div class="casino-mode-toggle" id="settingsModeToggle">
+          <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+          <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        </div>
+        <div class="casino-settings-label">Farbe</div>
+        <div class="casino-theme-chips">
+          <button class="casino-theme-chip" type="button" data-family="neutral"><span class="casino-theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+          <button class="casino-theme-chip" type="button" data-family="pastel"><span class="casino-theme-dot" style="background:#c47eff"></span>Pastell</button>
+          <button class="casino-theme-chip" type="button" data-family="mint"><span class="casino-theme-dot" style="background:#3dc088"></span>Mint</button>
+          <button class="casino-theme-chip" type="button" data-family="peach"><span class="casino-theme-dot" style="background:#ff8a65"></span>Peach</button>
+          <button class="casino-theme-chip" type="button" data-family="sky"><span class="casino-theme-dot" style="background:#4a90e2"></span>Sky</button>
+        </div>
+        <div class="casino-settings-label">Run</div>
+        <div class="casino-settings-actions"><button class="casino-btn casino-btn-danger" id="btnResetRun">↻ Run zurücksetzen</button></div>
+        <div class="casino-overlay-actions"><button class="casino-btn casino-btn-ghost" id="settingsClose">Schließen</button></div>
+      </div>
+    </div>
+    <div class="casino-overlay" id="resetConfirmOverlay" aria-hidden="true">
+      <div class="casino-overlay-box" role="dialog">
+        <h3>Run zurücksetzen?</h3>
+        <p>Dein Stand <strong id="resetBalancePreview">— €</strong> geht verloren. Du startest mit <strong>1.000 €</strong>.</p>
+        <div class="casino-overlay-actions">
+          <button class="casino-btn casino-btn-ghost" id="resetCancel">Abbrechen</button>
+          <button class="casino-btn casino-btn-danger" id="resetConfirm">Ja, zurücksetzen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="casino-toast" id="toast"></div>
+
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+  <script src="/no-zoom.js"></script>
+  <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="../shared/bank.js"></script>
+  <script src="../shared/bankpot.js?v=2"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../shared/leaderboard.js"></script>
+  <script src="/hub-online.js?v=3"></script>
+  <script src="../shared/online.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

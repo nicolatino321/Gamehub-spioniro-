@@ -121,6 +121,10 @@ window.CasinoHistory = (function () {
     mines:        { icon: '💣', label: 'Mines' },
     crash:        { icon: '🚀', label: 'Crash' },
     tower:        { icon: '🏯', label: 'Tower' },
+    chicken:      { icon: '🐔', label: 'Chicken Cross' },
+    horses:       { icon: '🐎', label: 'Pferdewette' },
+    overunder:    { icon: '🎯', label: 'Over-Under' },
+    craps:        { icon: '🎲', label: 'Craps' },
   };
   function meta(game) {
     return GAME_META[String(game || '').toLowerCase()] || { icon: '🎲', label: String(game || '?') };

@@ -30,35 +30,40 @@
     html{background:var(--bg);transition:background .3s}
   </style>
   <link rel="stylesheet" href="./shared/ui.css">
+  <link rel="stylesheet" href="/hub-online.css?v=2">
   <style>
-    .casino-hero {
+    /* Bank-Pot-Karte – ersetzt das alte Banner, zeigt wieviel Geld die Bank
+       insgesamt durch verlorene Runs des Spielers eingenommen hat. */
+    .casino-bankpot {
       margin-top: 18px;
-      padding: 22px 22px 24px;
+      padding: 14px 18px;
       background:
-        radial-gradient(ellipse at 100% 0%, rgba(240,200,96,.12), transparent 60%),
-        radial-gradient(ellipse at 0% 100%, rgba(124,92,252,.16), transparent 60%),
+        radial-gradient(ellipse at 100% 0%, rgba(240,200,96,.10), transparent 60%),
         var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--casino-radius-lg);
-      position: relative;
-      overflow: hidden;
+      border-radius: var(--casino-radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
     }
-    .casino-hero::before {
-      content: '';
-      position: absolute; inset: 0;
-      background: linear-gradient(180deg, transparent 60%, rgba(0,0,0,.18));
-      pointer-events: none;
+    .casino-bankpot-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 2px;
     }
-    .casino-hero h1 {
-      position: relative; z-index: 1;
+    .casino-bankpot-value {
       font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: clamp(28px, 6.5vw, 38px);
-      letter-spacing: -.02em;
+      font-size: clamp(20px, 5vw, 26px);
+      color: var(--casino-gold);
+      letter-spacing: -.01em;
       line-height: 1;
-      margin-bottom: 6px;
     }
-    .casino-hero .tagline { position: relative; z-index: 1; font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 380px; }
+    .casino-bankpot-ico { font-size: 28px; line-height: 1; }
     .casino-section-label {
       font-size: 11px;
       text-transform: uppercase;
@@ -66,23 +71,6 @@
       color: var(--muted);
       font-weight: 700;
       margin: 22px 4px 8px;
-    }
-    /* Online-Counter in der Top-Bar */
-    .casino-online-pill{
-      display:inline-flex;align-items:center;gap:6px;
-      padding:6px 10px;border-radius:999px;
-      background:var(--surface);border:1px solid var(--border);
-      font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;
-      color:var(--ink);white-space:nowrap;
-    }
-    .casino-online-pill .dot{
-      width:7px;height:7px;border-radius:50%;background:#5cf490;
-      box-shadow:0 0 8px rgba(92,244,144,.7);
-      animation:onlineDotPulse 2s infinite;
-    }
-    @keyframes onlineDotPulse{
-      0%,100%{opacity:1;transform:scale(1);}
-      50%    {opacity:.55;transform:scale(.85);}
     }
   </style>
 </head>
@@ -92,17 +80,13 @@
       <a class="casino-back-btn" href="../../" aria-label="Zurück zum Hub">←</a>
       <div class="casino-title">Casino <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
-        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <div id="hubOnlinePill"></div>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account">👤</button>
         <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
       </div>
-    </div>
-
-    <div class="casino-hero">
-      <h1>Casino</h1>
-      <p class="tagline">Spiele klug. Cash Out für das Leaderboard.</p>
     </div>
 
     <div class="casino-section-label">Spiele</div>
@@ -170,12 +154,39 @@
           </div>
         </div>
       </a>
-      <div class="casino-tile disabled" aria-disabled="true">
+      <a class="casino-tile" href="./horses/" aria-label="Pferdewette spielen">
+        <div class="casino-tile-header"><span class="ico">🐎</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Pferdewette</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Neu</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./overunder/" aria-label="Over-Under spielen">
+        <div class="casino-tile-header"><span class="ico">🎯</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Over-Under</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Neu</span>
+          </div>
+        </div>
+      </a>
+      <a class="casino-tile" href="./craps/" aria-label="Craps spielen">
+        <div class="casino-tile-header"><span class="ico">🎲</span></div>
+        <div class="casino-tile-body">
+          <div class="casino-tile-title">Craps</div>
+          <div class="casino-tile-meta">
+            <span class="casino-tag casino-tag-live">Neu</span>
+          </div>
+        </div>
+      </a>
+      <div class="casino-tile disabled" id="pokerTile" aria-disabled="true" aria-label="Poker – in Bearbeitung" style="cursor:not-allowed;">
         <div class="casino-tile-header"><span class="ico">♠️</span></div>
         <div class="casino-tile-body">
           <div class="casino-tile-title">Poker</div>
           <div class="casino-tile-meta">
-            <span class="casino-tag casino-tag-soon">Demnächst</span>
+            <span class="casino-tag casino-tag-soon">In Bearbeitung</span>
           </div>
         </div>
       </div>
@@ -191,6 +202,14 @@
       <div class="casino-history-list" id="historyList">
         <div class="casino-history-empty">Spiel eine Runde und dein Verlauf erscheint hier.</div>
       </div>
+    </div>
+
+    <div class="casino-bankpot" id="bankPotCard" title="Geld, das weltweit insgesamt an die Bank ging (pro Pleite +1.000 €)">
+      <div>
+        <div class="casino-bankpot-label">Bank-Pot global</div>
+        <div class="casino-bankpot-value" id="bankPotValue">0 €</div>
+      </div>
+      <div class="casino-bankpot-ico">🏦</div>
     </div>
   </div>
 
@@ -215,9 +234,16 @@
       <div class="casino-cashout-title">Cashout</div>
       <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
       <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
-      <input class="casino-input" id="cashoutName" type="text" maxlength="14" autocomplete="off" placeholder="Dein Name (2–14 Zeichen)">
+      <!-- Wenn Account: display_name wird automatisch genutzt → Input hidden -->
+      <div id="cashoutAccountInfo" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--muted);">
+        Eingetragen als <strong id="cashoutAccountName">—</strong>
+      </div>
+      <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
+        Du brauchst einen Account, um aufs Leaderboard zu kommen.
+      </div>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+        <button class="casino-btn casino-btn-ghost" id="cashoutLogin" style="display:none;">Anmelden</button>
         <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
       </div>
     </div>
@@ -311,32 +337,61 @@
 
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=1"></script>
   <script src="./shared/bank.js"></script>
+  <script src="./shared/bankpot.js?v=2"></script>
   <script src="./shared/history.js"></script>
   <script src="./shared/leaderboard.js"></script>
-  <script src="./shared/online.js"></script>
+  <script src="/hub-online.js?v=3"></script>
   <script>
+  // Globaler Error-Handler: zeigt Fehler im UI statt silent stop
+  window.addEventListener('error', function(e){
+    console.error('[Casino] Fatal:', e.message, e.filename, e.lineno);
+    var el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:8px;bottom:8px;right:8px;background:#a00;color:#fff;padding:10px 14px;border-radius:8px;font:600 12px/1.4 system-ui;z-index:99999;';
+    el.textContent = 'Casino-Fehler: ' + (e.message || 'unbekannt');
+    document.body && document.body.appendChild(el);
+  });
   (function(){
     'use strict';
     const Bank = window.CasinoBank;
     const LB   = window.CasinoLeaderboard;
     const Hist = window.CasinoHistory;
 
+    if (!Bank) { console.error('CasinoBank not loaded!'); return; }
+    if (!LB)   { console.error('CasinoLeaderboard not loaded!'); return; }
+    if (!Hist) { console.error('CasinoHistory not loaded!'); return; }
+
+    // Helper FRÜH definieren – damit Funktionen die sie nutzen nicht
+    // in der Temporal Dead Zone hängen.
+    const $ = (id) => document.getElementById(id);
+    function bindClick(id, fn) {
+      const el = $(id);
+      if (el) el.addEventListener('click', fn);
+      else console.warn('[Casino] Element fehlt:', id);
+    }
+
     Bank.init();
-    // Auto-Recovery beim Hub-Besuch: Pleite-Run wird hier zurückgesetzt,
-    // damit der Spieler mit frischen 1.000 € starten kann. Erkennt der
-    // Spieler die Pleite verzögert (z.B. weil ihm die Hub-Tile blockiert
-    // wirkte), bekommt er hier einen kurzen Toast als Hinweis.
     const _snapAtEntry = Bank.snapshot();
     const _wasBankrupt = Bank.isBankrupt(_snapAtEntry);
     if (_wasBankrupt) {
       console.info('[Casino-Hub] Auto-Recovery von Pleite (<1 €)');
-      Bank.softReset();
+      Bank.softReset();   // erhöht BankPot automatisch
     }
     if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
-    const $ = (id) => document.getElementById(id);
+    // Account → Bank: wenn eingeloggt, ersetze lokale Balance durch Account-Balance.
+    if (window.SpioniroAccount) {
+      window.SpioniroAccount.onChange((snap) => {
+        if (snap && Number.isFinite(snap.balance_cents)) {
+          Bank.setBalanceFromAccount(snap.balance_cents);
+        }
+      });
+    }
+
     const hudValue  = $('hudBalanceValue');
     const hudBox    = $('hudBalance');
     const toast     = $('toast');
@@ -363,10 +418,29 @@
       setTimeout(() => showToast('💸 Pleite ausgeglichen – du startest frisch mit 1.000 €', 'success'), 600);
     }
 
-    // Online-Counter (gemeinsam mit allen Casino-Spielen über denselben Channel)
-    if (window.CasinoOnline) {
-      const oc = $('onlineCount');
-      window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
+    // Online-Counter (plattformweit, gleicher Channel wie Hub/Spioniro/etc.)
+    // Defensive: ältere Cache-Versionen von hub-online.js kannten kein mountPill.
+    if (window.HubOnline) {
+      if (typeof window.HubOnline.mountPill === 'function') {
+        window.HubOnline.mountPill('hubOnlinePill');
+      } else if (typeof window.HubOnline.mount === 'function') {
+        const host = document.getElementById('hubOnlinePill');
+        if (host) {
+          host.innerHTML = '<span class="dot"></span><span class="num">—</span>';
+          host.classList.add('online-pill');
+          window.HubOnline.mount(host.querySelector('.num'));
+        }
+      }
+    }
+
+    // Bank-Pot-Counter: zählt pro Pleite +1.000 €. Live, ohne Ladezeit.
+    // Defensiv: sofort initial rendern (statt auf den Subscribe-Callback zu
+    // warten, falls der aus irgendeinem Grund nicht synchron feuert).
+    if (window.CasinoBankPot) {
+      const bp = $('bankPotValue');
+      const renderPot = cents => { if (bp) bp.textContent = Bank.fmtShort(cents || 0); };
+      renderPot(window.CasinoBankPot.get());
+      window.CasinoBankPot.subscribe(renderPot);
     }
 
     // ── Beta-Warnung beim Reingehen ───────────────────────────────────────
@@ -376,10 +450,13 @@
         setTimeout(() => openOverlay('betaOverlay'), 300);
       }
     } catch (_) { /* localStorage evtl. blockiert */ }
-    $('betaConfirm').addEventListener('click', () => {
-      try { localStorage.setItem('casinoBetaSeenV1', '1'); } catch (_) {}
-      closeOverlay('betaOverlay');
-    });
+    {
+      const bc = $('betaConfirm');
+      if (bc) bc.addEventListener('click', () => {
+        try { localStorage.setItem('casinoBetaSeenV1', '1'); } catch (_) {}
+        closeOverlay('betaOverlay');
+      });
+    }
 
     // ── History-Panel ─────────────────────────────────────────────────────
     function renderHistory() {
@@ -499,50 +576,64 @@
     });
 
     // ── Cash Out ──────────────────────────────────────────────────────────
+    function renderCashoutAccountState() {
+      const acc = window.SpioniroAccount;
+      const isIn = acc && acc.isLoggedIn();
+      const info = $('cashoutAccountInfo');
+      const no = $('cashoutNoAccount');
+      const loginBtn = $('cashoutLogin');
+      const confirmBtn = $('cashoutConfirm');
+      if (isIn) {
+        info.style.display = '';
+        no.style.display = 'none';
+        loginBtn.style.display = 'none';
+        confirmBtn.style.display = '';
+        const _dispName = acc.getDisplayName() || acc.getUsername();
+        const _badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
+        $('cashoutAccountName').innerHTML = escapeHtml(_dispName) + _badge;
+      } else {
+        info.style.display = 'none';
+        no.style.display = '';
+        loginBtn.style.display = '';
+        confirmBtn.style.display = 'none';
+      }
+    }
+
     const cashOutBtn = $('btnCashout');
     cashOutBtn.addEventListener('click', () => {
       const snap = Bank.snapshot();
       if (Bank.isBankrupt(snap)) { showToast('Nichts zum Auszahlen.', 'danger'); return; }
       if (snap.lockedBet > 0) { showToast('Du hast noch offene Wetten.', 'danger'); return; }
       $('cashoutAmount').textContent = Bank.fmtShort(snap.balance);
-      try { $('cashoutName').value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
+      renderCashoutAccountState();
       openOverlay('cashoutOverlay');
-      setTimeout(() => $('cashoutName').focus(), 320);
     });
-    $('cashoutCancel').addEventListener('click', () => closeOverlay('cashoutOverlay'));
-    $('cashoutConfirm').addEventListener('click', async () => {
-      const nameInput = $('cashoutName');
-      const cleaned = LB.cleanName(nameInput.value);
-      if (cleaned.length < 2) { nameInput.focus(); showToast('Name zu kurz.', 'danger'); return; }
-      try { localStorage.setItem('casinoLastName', cleaned); } catch(_) {}
+    bindClick('cashoutCancel', () => closeOverlay('cashoutOverlay'));
+    bindClick('cashoutLogin', () => {
+      closeOverlay('cashoutOverlay');
+      if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
+    });
+    bindClick('cashoutConfirm', async () => {
+      const acc = window.SpioniroAccount;
+      if (!acc || !acc.isLoggedIn()) { showToast('Bitte einloggen.', 'danger'); return; }
+      const name = acc.getDisplayName() || acc.getUsername();
       const snap = Bank.snapshot();
       const balance = snap.balance;
       const btn = $('cashoutConfirm');
-      btn.disabled = true;
-      btn.textContent = 'Sende…';
-      let submitOK = false;
-      let errorReason = '';
-      try {
-        await LB.submit(cleaned, balance);
-        submitOK = true;
-      } catch (e) {
-        console.error('[Cashout submit]', e);
-        errorReason = (e && e.message) ? e.message : String(e);
-      }
-      // Cashout LOKAL immer durchführen, auch wenn Leaderboard-Submit fehlschlug.
-      // Sonst sitzt der User fest und versteht nicht warum der Knopf "nicht geht".
+      btn.disabled = true; btn.textContent = 'Sende…';
+      let submitOK = false, errorReason = '';
+      try { await LB.submit(name, balance); submitOK = true; }
+      catch (e) { errorReason = (e && e.message) ? e.message : String(e); }
       Bank.cashOut();
       Hist.clear();
       closeOverlay('cashoutOverlay');
-      btn.disabled = false;
-      btn.textContent = 'Eintragen';
-      if (submitOK) {
-        showToast('🎉 Eingetragen mit ' + Bank.fmtShort(balance), 'success');
-      } else {
-        showToast('Cashout ohne Leaderboard-Eintrag (' + errorReason + ')', 'danger');
-      }
+      btn.disabled = false; btn.textContent = 'Eintragen';
+      if (submitOK) showToast('🎉 Eingetragen mit ' + Bank.fmtShort(balance), 'success');
+      else          showToast('Cashout ohne Leaderboard-Eintrag (' + errorReason + ')', 'danger');
       try { await loadLeaderboard(); } catch (_) {}
     });
+    // Re-render Cashout-State, wenn sich Account ändert
+    if (window.SpioniroAccount) window.SpioniroAccount.onChange(renderCashoutAccountState);
 
     // (Reset wird über Pleite-Overlay im Blackjack-Spiel ausgelöst)
 
@@ -560,7 +651,7 @@
           const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
           return `<div class="casino-lb-row ${cls}">
             <div class="casino-lb-pos">${i + 1}</div>
-            <div class="casino-lb-name">${escapeHtml(r.name)}</div>
+            <div class="casino-lb-name">${LB.renderName(r)}</div>
             <div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div>
           </div>`;
         }).join('');
@@ -620,17 +711,19 @@
       b.addEventListener('click', () => applyTheme(curMode, b.dataset.family));
     });
 
-    $('btnSettings').addEventListener('click', () => openOverlay('settingsOverlay'));
-    $('settingsClose').addEventListener('click', () => closeOverlay('settingsOverlay'));
+    bindClick('btnSettings', () => openOverlay('settingsOverlay'));
+    bindClick('pokerTile',   () => showToast('♠️ Poker ist in Bearbeitung', 'danger'));
+    bindClick('btnAccount', () => { if (window.SpioniroAccountUI) window.SpioniroAccountUI.open(); });
+    bindClick('settingsClose', () => closeOverlay('settingsOverlay'));
 
     // Reset-Run mit Bestätigung
-    $('btnResetRun').addEventListener('click', () => {
-      $('resetBalancePreview').textContent = Bank.fmtShort(Bank.snapshot().balance);
+    bindClick('btnResetRun', () => {
+      const p = $('resetBalancePreview'); if (p) p.textContent = Bank.fmtShort(Bank.snapshot().balance);
       closeOverlay('settingsOverlay');
       setTimeout(() => openOverlay('resetConfirmOverlay'), 280);
     });
-    $('resetCancel').addEventListener('click', () => closeOverlay('resetConfirmOverlay'));
-    $('resetConfirm').addEventListener('click', () => {
+    bindClick('resetCancel', () => closeOverlay('resetConfirmOverlay'));
+    bindClick('resetConfirm', () => {
       Bank.resetRun();
       Hist.clear();
       closeOverlay('resetConfirmOverlay');

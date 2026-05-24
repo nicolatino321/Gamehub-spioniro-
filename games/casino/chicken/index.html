@@ -258,24 +258,8 @@
     .ch-chip.mid{background:rgba(240,200,96,.12);color:var(--casino-gold);border-color:rgba(240,200,96,.25);}
     .ch-chip.high{background:rgba(92,244,144,.12);color:var(--casino-success);border-color:rgba(92,244,144,.25);}
 
-    /* Online-Counter in der Top-Bar */
-    .casino-online-pill{
-      display:inline-flex;align-items:center;gap:6px;
-      padding:6px 10px;border-radius:999px;
-      background:var(--surface);border:1px solid var(--border);
-      font-family:'DM Sans',sans-serif;font-weight:700;font-size:12px;
-      color:var(--ink);white-space:nowrap;
-    }
-    .casino-online-pill .dot{
-      width:7px;height:7px;border-radius:50%;background:#5cf490;
-      box-shadow:0 0 8px rgba(92,244,144,.7);
-      animation:onlineDotPulse 2s infinite;
-    }
-    @keyframes onlineDotPulse{
-      0%,100%{opacity:1;transform:scale(1);}
-      50%    {opacity:.55;transform:scale(.85);}
-    }
   </style>
+  <link rel="stylesheet" href="/hub-online.css?v=2">
 </head>
 <body class="casino">
   <div class="ch-wrap">
@@ -283,7 +267,7 @@
       <a class="casino-back-btn" href="/games/casino/" aria-label="Zurück zum Casino">←</a>
       <div class="casino-title">Chicken Cross <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
-        <div class="casino-online-pill" id="onlinePill" title="Aktive Spieler online"><span class="dot"></span><span id="onlineCount">—</span></div>
+        <div id="hubOnlinePill"></div>
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
@@ -441,11 +425,14 @@
   </script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
   <script src="/account.js?v=2"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="../shared/bank.js"></script>
+  <script src="../shared/bankpot.js?v=2"></script>
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
+  <script src="/hub-online.js?v=3"></script>
   <script src="../shared/online.js?v=2"></script>
   <script src="./game.js"></script>
 </body>

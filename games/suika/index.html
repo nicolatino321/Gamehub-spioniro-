@@ -172,7 +172,9 @@
   <div class="topbar">
     <a class="back-btn" href="/" id="backBtn" aria-label="Zurück zum Hub">← Hub</a>
     <span class="game-title">🫐 Suika</span>
-    <div style="display:flex;gap:8px">
+    <div style="display:flex;gap:8px;align-items:center">
+      <div id="hubOnlinePill"></div>
+      <button class="icon-btn" id="btnAccount" title="Account" aria-label="Account">👤</button>
       <button class="icon-btn" id="btnLb" title="Leaderboard" aria-label="Leaderboard">🏆</button>
       <button class="icon-btn" id="btnSettings" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
     </div>
@@ -221,9 +223,16 @@
       <div class="big-score" id="goScore">0</div>
       <div id="goLbForm">
         <div class="card-title" style="justify-content:center;font-size:13px;margin-bottom:8px;color:var(--muted)">Trag deinen Rekord ins öffentliche Leaderboard ein:</div>
-        <input class="input" id="goName" type="text" maxlength="14" placeholder="Dein Name" autocomplete="off" spellcheck="false" style="margin-bottom:10px">
+        <!-- Mit Account: Name wird automatisch verwendet -->
+        <div id="goAccountInfo" style="display:none;text-align:center;padding:8px;font-size:13px;color:var(--muted);margin-bottom:10px;">
+          Eingetragen als <strong id="goAccountName">—</strong>
+        </div>
+        <div id="goNoAccount" style="display:none;text-align:center;padding:8px;font-size:13px;color:var(--red);margin-bottom:10px;">
+          Du brauchst einen Account fürs Leaderboard.
+        </div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" id="btnGoSkip" style="flex:1">Überspringen</button>
+          <button class="btn btn-secondary" id="btnGoLogin" style="flex:1;display:none;">Anmelden</button>
           <button class="btn btn-primary" id="btnGoSubmit" style="flex:2">Eintragen</button>
         </div>
       </div>
@@ -290,6 +299,10 @@
   <!-- Globale ENV (für Supabase) -->
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/hub-online.css?v=2">
+  <script src="/account.js?v=2" defer></script>
+  <script src="/account-ui.js?v=1" defer></script>
   <!-- Supabase JS Client (für Leaderboard) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="./leaderboard.js"></script>
@@ -348,6 +361,7 @@
   document.getElementById('btnLbClose').onclick = ()=>hideOv('overlayLb');
   // Settings-Sheet
   document.getElementById('btnSettings').onclick = ()=>showOv('overlaySettings');
+  document.getElementById('btnAccount').onclick  = ()=>{ if(window.SpioniroAccountUI) window.SpioniroAccountUI.open(); };
   document.getElementById('btnSetClose').onclick = ()=>hideOv('overlaySettings');
   document.getElementById('overlaySettings').addEventListener('click', e=>{ if(e.target.id==='overlaySettings') hideOv('overlaySettings'); });
   document.getElementById('btnSetRestart').onclick = ()=>{ hideOv('overlaySettings'); if(window.SuikaGame) window.SuikaGame.restart(); };
@@ -372,40 +386,57 @@
 
   function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+  function renderGoAccountState() {
+    const acc = window.SpioniroAccount;
+    const isIn = acc && acc.isLoggedIn();
+    const info = document.getElementById('goAccountInfo');
+    const no = document.getElementById('goNoAccount');
+    const loginBtn = document.getElementById('btnGoLogin');
+    const submitBtn = document.getElementById('btnGoSubmit');
+    if (isIn) {
+      info.style.display = '';
+      no.style.display = 'none';
+      loginBtn.style.display = 'none';
+      submitBtn.style.display = '';
+      document.getElementById('goAccountName').textContent = acc.getDisplayName() || acc.getUsername();
+    } else {
+      info.style.display = 'none';
+      no.style.display = '';
+      loginBtn.style.display = '';
+      submitBtn.style.display = 'none';
+    }
+  }
+
   // Game-Over UI-Hooks – werden von game.js via Custom-Event 'suika:gameover' getriggert
   window.addEventListener('suika:gameover', (e) => {
     const score = e.detail?.score | 0;
     document.getElementById('goScore').textContent = score.toLocaleString('de-DE');
     document.getElementById('goAfter').style.display = 'none';
     document.getElementById('goLbForm').style.display = '';
-    const nameInput = document.getElementById('goName');
-    nameInput.value = localStorage.getItem('suikaName') || '';
-    nameInput.classList.remove('invalid');
+    renderGoAccountState();
     showOv('overlayGameOver');
   });
+  if (window.SpioniroAccount) window.SpioniroAccount.onChange(renderGoAccountState);
 
   document.getElementById('btnGoSkip').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
   document.getElementById('btnGoAgain').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
+  document.getElementById('btnGoLogin').onclick = ()=>{
+    hideOv('overlayGameOver');
+    if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
+  };
 
   document.getElementById('btnGoSubmit').onclick = async ()=>{
-    const nameInput = document.getElementById('goName');
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn()) { window.showToast('Bitte einloggen'); return; }
     const score = parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0;
-    const raw = (nameInput.value||'').trim();
-    if (!raw || raw.length < 2){
-      nameInput.classList.add('invalid');
-      window.showToast('Bitte mindestens 2 Zeichen');
-      return;
-    }
-    // Wortfilter direkt im Frontend (Anzeige sofort, Persistenz auch maskiert)
-    const cleanName = window.SuikaLeaderboard.cleanName(raw);
-    nameInput.classList.remove('invalid');
-    try {
-      localStorage.setItem('suikaName', cleanName);
-    } catch(_){}
+    const name = acc.getDisplayName() || acc.getUsername();
+    const cleanName = window.SuikaLeaderboard.cleanName(name);
     const btn = document.getElementById('btnGoSubmit');
     btn.disabled = true; btn.textContent = 'Sende …';
     try {
       await window.SuikaLeaderboard.submit(cleanName, score);
+      // Auch auf Account-Highscores speichern (max-merge serverseitig)
+      try { await acc.saveHighscore('suika', score); } catch(_){}
       document.getElementById('goLbForm').style.display = 'none';
       document.getElementById('goAfter').style.display  = '';
     } catch(e){
@@ -445,5 +476,7 @@
     if (e.touches && e.touches.length > 1) e.preventDefault();
   }, { passive: false });
   </script>
+  <script src="/hub-online.js?v=3"></script>
+  <script>if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');</script>
 </body>
 </html>

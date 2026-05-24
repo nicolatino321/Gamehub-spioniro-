@@ -76,10 +76,11 @@ window.CasinoCards = (function () {
     const sym = SUIT_SYM[card.suit];
     const col = SUIT_COLOR[card.suit];
     const r   = card.rank;
-    // 2-stellige Ränge (aktuell nur "10") brauchen etwas kleinere Schrift,
-    // damit sie in der Ecke nicht ins Suit-Symbol ragen.
-    const rankFontSize = r.length === 2 ? 30 : 42;
-    // Großer Mittel-Suit + Eck-Rank+Suit oben und unten gedreht.
+    const rankFontSize = r.length === 2 ? 28 : 40;
+    // Ecken-Suit kleiner, Mittel-Suit dezenter (kein dominant-baseline mehr,
+    // y manuell auf optische Mitte gesetzt). overflow:hidden auf .casino-card-face
+    // verhindert sichtbares Überstehen, aber wir halten die Glyphen jetzt
+    // sicherheitshalber sauber innerhalb der Karte.
     return `
       <svg class="casino-card-svg" viewBox="0 0 240 340" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -91,21 +92,30 @@ window.CasinoCards = (function () {
             <stop offset="0%" stop-color="rgba(255,255,255,0.95)"/>
             <stop offset="40%" stop-color="rgba(255,255,255,0)"/>
           </linearGradient>
+          <!-- Clip-Path stellt sicher dass NICHTS über die Karte hinaus rendert -->
+          <clipPath id="cf-${card.suit}-${r}-clip">
+            <rect x="2" y="2" width="236" height="336" rx="22" ry="22"/>
+          </clipPath>
         </defs>
-        <rect x="2" y="2" width="236" height="336" rx="22" ry="22"
-              fill="url(#cf-${card.suit}-${r}-bg)" stroke="rgba(0,0,0,.12)" stroke-width="1.5"/>
-        <rect x="2" y="2" width="236" height="60" rx="22" ry="22" fill="url(#cf-${card.suit}-${r}-gloss)"/>
-        <text x="28" y="56"  font-family="DM Sans, system-ui, sans-serif" font-size="${rankFontSize}" font-weight="700"
-              fill="${col}" text-anchor="middle">${r}</text>
-        <text x="28" y="94"  font-family="DM Sans, system-ui, sans-serif" font-size="36" font-weight="700"
-              fill="${col}" text-anchor="middle">${sym}</text>
-        <text x="120" y="210" font-family="DM Sans, system-ui, sans-serif" font-size="148" font-weight="700"
-              fill="${col}" text-anchor="middle" dominant-baseline="middle" opacity="0.95">${sym}</text>
-        <g transform="rotate(180 212 284)">
-          <text x="212" y="284" font-family="DM Sans, system-ui, sans-serif" font-size="${rankFontSize}" font-weight="700"
+        <g clip-path="url(#cf-${card.suit}-${r}-clip)">
+          <rect x="2" y="2" width="236" height="336" rx="22" ry="22"
+                fill="url(#cf-${card.suit}-${r}-bg)" stroke="rgba(0,0,0,.12)" stroke-width="1.5"/>
+          <rect x="2" y="2" width="236" height="60" rx="22" ry="22" fill="url(#cf-${card.suit}-${r}-gloss)"/>
+          <!-- Eck oben links: Rank + Suit, eng beieinander -->
+          <text x="28" y="54"  font-family="DM Sans, Arial, sans-serif" font-size="${rankFontSize}" font-weight="700"
                 fill="${col}" text-anchor="middle">${r}</text>
-          <text x="212" y="246" font-family="DM Sans, system-ui, sans-serif" font-size="36" font-weight="700"
+          <text x="28" y="92"  font-family="DM Sans, Arial, sans-serif" font-size="32" font-weight="700"
                 fill="${col}" text-anchor="middle">${sym}</text>
+          <!-- Großer Mittel-Suit: dezenter, sauber zentriert per y=215 (statt dominant-baseline) -->
+          <text x="120" y="225" font-family="DM Sans, Arial, sans-serif" font-size="128" font-weight="700"
+                fill="${col}" text-anchor="middle" opacity="0.92">${sym}</text>
+          <!-- Eck unten rechts: 180-Grad gedreht um Mittelpunkt der Eck-Box -->
+          <g transform="rotate(180 212 284)">
+            <text x="212" y="284" font-family="DM Sans, Arial, sans-serif" font-size="${rankFontSize}" font-weight="700"
+                  fill="${col}" text-anchor="middle">${r}</text>
+            <text x="212" y="246" font-family="DM Sans, Arial, sans-serif" font-size="32" font-weight="700"
+                  fill="${col}" text-anchor="middle">${sym}</text>
+          </g>
         </g>
       </svg>
     `;

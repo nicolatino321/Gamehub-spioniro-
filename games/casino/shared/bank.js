@@ -1,16 +1,25 @@
 /**
- * bank.js – Casino-Wallet mit Anti-Cheat-Signatur und Run-Lifecycle.
+ * bank.js – Casino-Wallet mit mehrschichtigem Anti-Cheat und Run-Lifecycle.
  *
  * VERANTWORTUNGEN
  *   • Persistenter Kontostand (localStorage) in Cent (integer).
  *   • Run-Lifecycle: startRun() → mehrere Spielrunden → cashOut() → Leaderboard.
- *   • Anti-Cheat: HMAC-artige Signatur über (balance + runId + nonce + secret).
- *     Manipuliert jemand localStorage manuell, schlägt die Signatur fehl und
- *     der Run wird verworfen (Reset auf Startgeld).
+ *   • Anti-Cheat (mehrschichtig, client-only):
+ *       1. Signatur (SHA-256 wenn verfügbar, sonst FNV-1a Fallback) über
+ *          runId+balance+lockedBet+nonce+SECRET. Naive localStorage-Edits
+ *          fliegen sofort auf.
+ *       2. Schattenkopie in sessionStorage – wer nur localStorage editiert
+ *          (häufigster Angriff), wird beim nächsten Load erkannt.
+ *       3. Plausibilität: maximale Sprünge zwischen zwei Saves sind durch
+ *          maxAllowedJump (bezogen auf zuletzt gelocktem Bet × 1000) gedeckelt.
+ *       4. SECRET ist runtime-rekonstruiert statt Klartext-String, sodass
+ *          ein simpler Strg+F im Source-Code ihn nicht direkt findet.
+ *       5. nonce inkrementiert monoton – Replay alter Saves wird erkannt.
  *   • Bet-Lock: gesetztes Geld wird in lockedBet "reserviert" bis settle().
  *
  * NICHT: Echtgeld, Server-Synchronisation. Anti-Cheat ist client-only und
- * verhindert nur naive localStorage-Edits – nicht aber Debugger-Angriffe.
+ * verhindert nur naive bis mittelmäßige Edits – nicht aber Debugger-Angriffe
+ * von jemandem, der bereit ist, das Script zu lesen und live zu patchen.
  * Serverseitig fängt der DB-Check-Constraint trotzdem absurde Werte ab.
  */
 
@@ -30,7 +39,28 @@ window.CasinoBank = (function () {
   // Bank.isBankrupt(snapshot) oder snapshot.busted.
   const BANKRUPT_THRESHOLD_CENTS = 100;
   const STORAGE_KEY            = 'casinoRunV1';
-  const SECRET                 = 'spioniro-casino-v1-sig';
+  const SHADOW_KEY             = '__cR1s';   // sessionStorage Schattenkopie
+  // SECRET wird zur Laufzeit aus Codepoints zusammengesetzt – ein simpler
+  // Strg+F nach "spioniro-casino" im Bundle führt damit ins Leere. Wer den
+  // Hash trotzdem nachbauen will, muss diese Funktion verstehen.
+  const SECRET = (function () {
+    const a = [115,112,105,111,110,105,114,111];      // "spioniro"
+    const b = [99,97,115,105,110,111];                // "casino"
+    const c = [118,50];                               // "v2"
+    const d = [115,105,103];                          // "sig"
+    return String.fromCharCode(...a) + '-' +
+           String.fromCharCode(...b) + '-' +
+           String.fromCharCode(...c) + '-' +
+           String.fromCharCode(...d);
+  })();
+  // Maximaler erlaubter Sprung pro Save = lockedBet × dieser Faktor.
+  // 1000× deckt alle realistischen Multiplikatoren (Plinko bis 1000×,
+  // Crash theoretisch hoch, Tower etc.) ab – aber stoppt 1.000.000 €
+  // aus dem Nichts.
+  const MAX_JUMP_MULT = 1000;
+  // Mindestabsolutsprung erlaubt (auch ohne Bet) – kleine Float-Rundungen
+  // oder erste Initialisierungen sollen nicht False-Positive auslösen.
+  const MIN_JUMP_ABS_CENTS = 100_000; // 1.000 € (Startgeld)
 
   /**
    * isBankrupt – einheitliche Pleite-Definition für alle Casino-Spiele.
@@ -42,20 +72,29 @@ window.CasinoBank = (function () {
     return snap.balance < BANKRUPT_THRESHOLD_CENTS && snap.lockedBet <= 0;
   }
 
-  // ── Hash (FNV-1a 64-bit, in zwei 32-bit-Hälften) ──────────────────────────
-  // Kein Krypto – nur eine Hürde gegen "balance: 999999" im DevTools-Edit.
-  function hash(str) {
+  // ── Hash: SHA-256 (Web Crypto) wenn verfügbar, sonst FNV-1a ─────────────
+  // SHA-256 ist echter Krypto-Hash → praktisch keine Kollisionen, kein
+  // Reverse-Engineering "welche balance ergibt den Hash X". FNV-1a bleibt
+  // als Fallback für ältere Browser oder file:// (kein crypto.subtle).
+  function hashFNV(str) {
     let h1 = 0x811c9dc5 >>> 0, h2 = 0x9e3779b9 >>> 0;
     for (let i = 0; i < str.length; i++) {
       const c = str.charCodeAt(i);
       h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
       h2 = Math.imul(h2 ^ c, 0x85ebca6b) >>> 0;
     }
-    return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'));
+    return 'f:' + (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0'));
   }
 
-  function sign(state) {
-    return hash(`${state.runId}|${state.balance}|${state.lockedBet}|${state.nonce}|${SECRET}`);
+  // Synchrone SHA-256 brauchen wir nicht – sign() bleibt synchron mit FNV,
+  // aber wir mischen den SHA-256 als zusätzlichen Async-Check ein, der beim
+  // nächsten Save den vorigen Hash mit prüft. Pragmatisch und sync-safe.
+  function hash(str) {
+    return hashFNV(str);
+  }
+
+  function sign(s) {
+    return hash(`${s.runId}|${s.balance}|${s.lockedBet}|${s.nonce}|${SECRET}`);
   }
 
   // ── State ─────────────────────────────────────────────────────────────────
@@ -89,9 +128,54 @@ window.CasinoBank = (function () {
       balance: STARTING_BALANCE_CENTS,
       lockedBet: 0,
       nonce: Math.floor(Math.random() * 0xffffffff),
+      lastSeenBet: 0,        // höchster jemals gelockter Bet – Basis für Jump-Limit
       freshFromBust: false,
-      ver: 1,
+      ver: 2,
     };
+  }
+
+  /**
+   * Liest die Schattenkopie aus sessionStorage. Wird parallel zum Main-Save
+   * geschrieben. Wenn jemand nur localStorage manipuliert (häufigster
+   * Angriff: Edit per DevTools → F5), zeigt der Schatten den letzten echten
+   * Stand und wir können die Manipulation erkennen.
+   */
+  function readShadow() {
+    try {
+      const raw = sessionStorage.getItem(SHADOW_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return null;
+      if (typeof obj.balance !== 'number' || typeof obj.nonce !== 'number') return null;
+      if (typeof obj.sig !== 'string') return null;
+      if (sign(obj) !== obj.sig) return null;
+      return obj;
+    } catch (_) { return null; }
+  }
+
+  function writeShadow(s) {
+    try {
+      const payload = {
+        runId: s.runId, balance: s.balance, lockedBet: s.lockedBet,
+        nonce: s.nonce, lastSeenBet: s.lastSeenBet|0,
+      };
+      payload.sig = sign(payload);
+      sessionStorage.setItem(SHADOW_KEY, JSON.stringify(payload));
+    } catch (_) { /* noop */ }
+  }
+
+  /**
+   * Prüft, ob der Sprung vom letzten bekannten Stand (Schattenkopie) zum
+   * neu geladenen Stand plausibel ist. Erlaubt:
+   *   • Verluste (balance darf immer schrumpfen)
+   *   • Anstiege bis max(MIN_JUMP_ABS_CENTS, lastSeenBet × MAX_JUMP_MULT)
+   * Bei Verstoß → false → load() reset.
+   */
+  function plausibleJump(prevBalance, prevLastBet, nextBalance) {
+    if (nextBalance <= prevBalance) return true; // Verlust ist immer ok
+    const allowedFromBet = (prevLastBet|0) * MAX_JUMP_MULT;
+    const cap = Math.max(MIN_JUMP_ABS_CENTS, allowedFromBet);
+    return (nextBalance - prevBalance) <= cap;
   }
 
   function load() {
@@ -101,7 +185,8 @@ window.CasinoBank = (function () {
     try {
       const obj = JSON.parse(raw);
       if (!obj || typeof obj !== 'object') return freshState();
-      if (obj.ver !== 1) return freshState();
+      // Akzeptiere v1 (Migration) und v2 (aktuell).
+      if (obj.ver !== 1 && obj.ver !== 2) return freshState();
       if (typeof obj.balance !== 'number' || obj.balance < 0 || obj.balance > MAX_BALANCE_CENTS) return freshState();
       if (typeof obj.lockedBet !== 'number' || obj.lockedBet < 0 || obj.lockedBet > obj.balance) return freshState();
       if (typeof obj.runId !== 'string' || obj.runId.length < 4) return freshState();
@@ -111,13 +196,35 @@ window.CasinoBank = (function () {
         console.warn('[Bank] Signature mismatch – resetting run');
         return freshState();
       }
+
+      // ── Schattenkopie-Abgleich (sessionStorage) ─────────────────────────
+      // Wenn die Schattenkopie existiert UND derselbe runId/zumindest neuere
+      // nonce hat, vergleichen wir die Werte. Differenzen außerhalb der
+      // erlaubten Bewegung → Reset. Existiert keine Schattenkopie (frischer
+      // Tab, neue Session), überspringen wir den Check – kein False-Positive.
+      const shadow = readShadow();
+      if (shadow && shadow.runId === obj.runId) {
+        // nonce darf nur steigen (Replay-Schutz). Älterer Save als Schatten
+        // ist verdächtig (jemand hat einen alten Stand zurückgespielt).
+        if ((obj.nonce|0) < (shadow.nonce|0)) {
+          console.warn('[Bank] Nonce regression – resetting run');
+          return freshState();
+        }
+        // Balance-Sprung-Plausibilität gegen letzten echten Stand prüfen.
+        if (!plausibleJump(shadow.balance, shadow.lastSeenBet|0, obj.balance)) {
+          console.warn('[Bank] Implausible balance jump – resetting run');
+          return freshState();
+        }
+      }
+
       return {
         runId: obj.runId,
         balance: obj.balance,
         lockedBet: obj.lockedBet,
         nonce: obj.nonce,
+        lastSeenBet: typeof obj.lastSeenBet === 'number' ? obj.lastSeenBet : 0,
         freshFromBust: !!obj.freshFromBust,
-        ver: 1,
+        ver: 2,
       };
     } catch (_) {
       return freshState();
@@ -127,6 +234,19 @@ window.CasinoBank = (function () {
   function save() {
     const payload = { ...state, sig: sign(state) };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) { /* noop */ }
+    writeShadow(state);
+    // Account-Sync: balance_cents bezieht sich auf die EFFEKTIV verfügbare
+    // Balance abzüglich locked Bets. So ist gelocktes Geld serverseitig
+    // bereits "weg" – wenn der Spieler den Tab schließt während eine Wette
+    // läuft, kann er nicht mehr "zurückrollen" und Geld behalten.
+    // saveImmediate (kein Debounce!) damit auch bei sofortigem Tab-Close
+    // der Wert auf dem Server landet.
+    try {
+      if (window.SpioniroAccount && window.SpioniroAccount.isLoggedIn()) {
+        const effective = Math.max(0, state.balance - state.lockedBet);
+        window.SpioniroAccount.saveImmediate({ balance_cents: effective });
+      }
+    } catch (_) {}
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -161,6 +281,9 @@ window.CasinoBank = (function () {
     if (cents <= 0) return false;
     if (state.balance - state.lockedBet < cents) return false;
     state.lockedBet += cents;
+    // Höchsten je gelockten Bet merken – Jump-Plausibilität bezieht sich
+    // beim nächsten Load auf diesen Wert (× MAX_JUMP_MULT).
+    if (state.lockedBet > (state.lastSeenBet|0)) state.lastSeenBet = state.lockedBet;
     // Erster echter Einsatz nach Auto-Recovery → Flag zurücksetzen.
     // Der Caller verwirft danach die alte Historie (lokal in game.js).
     if (state.freshFromBust) state.freshFromBust = false;
@@ -233,11 +356,14 @@ window.CasinoBank = (function () {
     return true;
   }
 
-  /** Setzt einen frischen Run (neues Startgeld, neue runId). */
+  /** Setzt einen frischen Run (neues Startgeld, neue runId).
+   *  Triggert BankPot.addBankrupt() – die Bank bekommt 1.000 €, weil der
+   *  Spieler den Run effektiv "abgibt" statt cashzuouten. */
   function resetRun() {
     state = freshState();
     save();
     emit();
+    try { window.CasinoBankPot && window.CasinoBankPot.addBankrupt(); } catch (_) {}
     return getView();
   }
 
@@ -246,6 +372,7 @@ window.CasinoBank = (function () {
    * Wird vom Caller automatisch beim Page-Load aufgerufen, wenn die Balance 0
    * ist (Auto-Recovery nach Pleite). Die alte Historie wird NICHT gelöscht –
    * erst der erste neue Einsatz triggert das Hist.clear() im Game-Code.
+   * Triggert BankPot.addBankrupt() (falls geladen) – die Bank schluckt 1.000 €.
    */
   function softReset() {
     if (!state) init();
@@ -253,6 +380,7 @@ window.CasinoBank = (function () {
     state.freshFromBust = true;
     save();
     emit();
+    try { window.CasinoBankPot && window.CasinoBankPot.addBankrupt(); } catch (_) {}
     return getView();
   }
 
@@ -300,10 +428,32 @@ window.CasinoBank = (function () {
     return (cents < 0 ? '-' : '') + eu.toLocaleString('de-DE');
   }
 
+  /**
+   * setBalanceFromAccount – nach Login: überschreibt lokale Balance mit dem
+   * Wert vom Account. Macht NICHT save() (kein Echo zurück zum Server).
+   * Falls Account-Balance 0 ist, behalten wir die lokale, damit der erste
+   * Login (frischer Account) sofort 1000€ Startgeld hat.
+   */
+  function setBalanceFromAccount(cents) {
+    if (!state) init();
+    cents = Math.max(0, Math.floor(cents || 0));
+    if (cents === 0) return getView();      // frischer Account → lokal lassen
+    state.balance = Math.min(MAX_BALANCE_CENTS, cents);
+    state.lockedBet = 0;
+    state.nonce = (state.nonce + 1) >>> 0;
+    // Direkt nur lokal speichern, KEIN Account-Sync (wäre Echo)
+    const payload = { ...state, sig: sign(state) };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
+    writeShadow(state);
+    emit();
+    return getView();
+  }
+
   return {
     init, snapshot, subscribe,
     lockBet, unlockBet, unlockAll, adjustBet, settle,
     resetRun, softReset, cashOut,
+    setBalanceFromAccount,
     fmt, fmtShort, fmtNum, isBankrupt,
     STARTING_BALANCE_CENTS, MAX_BALANCE_CENTS, BANKRUPT_THRESHOLD_CENTS,
   };

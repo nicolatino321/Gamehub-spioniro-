@@ -293,9 +293,11 @@ body.casino::before {
 /* ── Card (Game-Tile auf Casino-Sub-Hub) ─────────────────────────────── */
 .casino-tile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-auto-rows: 1fr;       /* alle Tiles gleich hoch */
   gap: 14px;
   margin-top: 16px;
+  align-items: stretch;
 }
 .casino-tile {
   position: relative;
@@ -309,6 +311,8 @@ body.casino::before {
   cursor: pointer;
   transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s;
   animation: tileIn .45s cubic-bezier(.2,.8,.2,1) backwards;
+  min-height: 240px;
+  isolation: isolate;        /* Stacking-Context damit Hover-Transform nicht andere überlagert */
 }
 .casino-tile:nth-child(1) { animation-delay: .04s; }
 .casino-tile:nth-child(2) { animation-delay: .12s; }
@@ -379,7 +383,7 @@ body.casino::before {
   transition: transform .3s cubic-bezier(.2,.8,.2,1);
 }
 .casino-tile:not(.disabled):hover .casino-tile-header .ico { transform: scale(1.1) translateY(-3px); }
-.casino-tile-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; }
+.casino-tile-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
 .casino-tile-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; }
 .casino-tile-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .casino-tile-meta { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
@@ -753,6 +757,8 @@ body.casino::before {
 .casino-chip.chip-5000  .casino-chip-inner { background: linear-gradient(135deg,#6cd6f0,#2a6e8e); }
 .casino-chip.chip-10000 .casino-chip-inner { background: linear-gradient(135deg,#ff6b8a,#a82344); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), inset 0 -2px 3px rgba(0,0,0,.18); }
 .casino-chip.chip-10000 .casino-chip-label { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.casino-chip.chip-50000 .casino-chip-inner { background: linear-gradient(135deg,#f0c860,#7a4a1a); box-shadow: inset 0 0 0 2px rgba(255,255,255,.5), inset 0 -2px 4px rgba(0,0,0,.25), 0 0 14px rgba(240,200,96,.45); }
+.casino-chip.chip-50000 .casino-chip-label { color: #1a1408; text-shadow: 0 1px 1px rgba(255,255,255,.5); font-weight: 800; }
 
 .casino-chip-stack { position: relative; width: var(--casino-chip-size); height: calc(var(--casino-chip-size) + 28px); }
 .casino-chip-stack.chip-stack-small { --casino-chip-size: 30px; width: 30px; height: 50px; }

@@ -32,6 +32,33 @@
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 
   const $ = id => document.getElementById(id);
+
+  // ── Session-Aggregat: nur EIN History-Eintrag pro Plinko-Session ──────
+  // Verhindert, dass 50 Plinko-Drops die anderen Casino-Spiele aus dem
+  // Verlauf verdrängen. Erst beim Verlassen der Seite wird die Summe
+  // gespeichert.
+  const session = { betCents: 0, payoutCents: 0, drops: 0, written: false };
+  function flushSession() {
+    if (session.written) return;
+    if (session.drops === 0) return;
+    session.written = true;
+    const delta = session.payoutCents - session.betCents;
+    Hist.record({
+      game: 'plinko',
+      betCents: session.betCents,
+      payoutCents: session.payoutCents,
+      deltaCents: delta,
+      balanceAfter: Bank.snapshot().balance,
+      result: delta > 0 ? 'win' : delta === 0 ? 'push' : 'lose',
+      // Marker für aggregierten Eintrag, kann von der History-UI als Badge genutzt werden
+      drops: session.drops,
+    });
+  }
+  window.addEventListener('pagehide', flushSession);
+  window.addEventListener('beforeunload', flushSession);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushSession();
+  });
   const dom = {
     hudBalance:   $('hudBalanceValue'),
     canvas:       $('plCanvas'),
@@ -194,13 +221,12 @@
     Bank.settle(betCents, payoutCents);
     const delta = payoutCents - betCents;
 
-    Hist.record({
-      game: 'plinko',
-      betCents, payoutCents,
-      deltaCents: delta,
-      balanceAfter: Bank.snapshot().balance,
-      result: delta > 0 ? 'win' : delta === 0 ? 'push' : 'lose',
-    });
+    // Aggregat statt Einzel-Eintrag: erst beim Verlassen wird die Summe in
+    // die History geschrieben (siehe flushSession oben).
+    session.betCents += betCents;
+    session.payoutCents += payoutCents;
+    session.drops += 1;
+    session.written = false;   // neue Drops nach evtl. flush wieder erlauben
 
     // Highlight Bin
     const binEl = dom.bins.querySelector(`[data-i="${slotIndex}"]`);
@@ -346,7 +372,7 @@
       if (!rows || rows.length === 0) { dom.lbBox.innerHTML = '<div class="casino-lb-empty">Noch keine Cashouts. Sei der Erste!</div>'; return; }
       dom.lbBox.innerHTML = rows.map((r, i) => {
         const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-        const name = String(r.name || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const name = LB.renderName(r);
         return `<div class="casino-lb-row ${cls}"><div class="casino-lb-pos">${i+1}</div><div class="casino-lb-name">${name}</div><div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div></div>`;
       }).join('');
     } catch (e) { dom.lbBox.innerHTML = '<div class="casino-lb-empty">Leaderboard gerade nicht erreichbar.</div>'; }
@@ -378,6 +404,7 @@
     try { await LB.submit(cleaned, balance); submitOK = true; }
     catch (e) { errorReason = (e && e.message) ? e.message : String(e); }
     Bank.cashOut(); Hist.clear();
+    session.betCents = 0; session.payoutCents = 0; session.drops = 0; session.written = false;
     closeOverlay('cashoutOverlay');
     dom.coConfirm.disabled = false;
     dom.coConfirm.textContent = 'Eintragen';
@@ -430,6 +457,7 @@
   dom.resetCancel.addEventListener('click', () => closeOverlay('resetConfirmOverlay'));
   dom.resetConfirm.addEventListener('click', () => {
     Bank.resetRun(); Hist.clear();
+    session.betCents = 0; session.payoutCents = 0; session.drops = 0; session.written = false;
     stopAuto();
     closeOverlay('resetConfirmOverlay');
     closeOverlay('bustOverlay');
@@ -529,8 +557,5 @@
   // BallManager initial setup
   PP.BallManager.setup(ctx, board, W, H);
 
-  if (window.CasinoOnline) {
-    const oc = document.getElementById('onlineCount');
-    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
-  }
+  if (window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
 })();

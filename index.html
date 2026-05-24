@@ -57,6 +57,7 @@
 
     .hub-settings-btn{position:fixed;top:calc(var(--sa-top) + 14px);right:calc(var(--sa-right) + 14px);z-index:50;width:44px;height:44px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .25s cubic-bezier(.2,.8,.2,1)}
     .hub-settings-btn:hover,.hub-settings-btn:active{color:var(--ink);border-color:var(--border2);transform:rotate(30deg) scale(1.05)}
+    .online-pill-host{position:fixed;top:calc(var(--sa-top) + 18px);left:calc(var(--sa-left) + 14px);z-index:50}
 
     .hub-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:200;padding:calc(var(--sa-top) + 20px) 20px calc(var(--sa-bottom) + 20px);opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1)}
     .hub-overlay.show{display:flex}
@@ -126,8 +127,12 @@
     @media(max-width:400px){.hero{padding:20px 0 24px}.games-grid{grid-template-columns:1fr}}
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
+  <link rel="stylesheet" href="/hub-online.css">
+  <script src="/theme-guard.js"></script>
 </head>
 <body>
+  <div class="online-pill-host" id="hubOnlinePill"></div>
+  <button class="hub-settings-btn" id="hubAccountBtn" aria-label="Account" style="right:calc(var(--sa-right) + 66px);">👤</button>
   <button class="hub-settings-btn" id="hubSettingsBtn" aria-label="Design">🎨</button>
 
   <div class="hub-overlay" id="hubOverlay" aria-hidden="true">
@@ -153,7 +158,7 @@
   <div class="page">
     <div class="hero">
       <div class="hero-badge"><span></span> Game Hub</div>
-      <h1>Spieleabend<br>beginnt hier</h1>
+      <h1>spioniro.de</h1>
       <p>Wähle ein Spiel – starte sofort, offline oder online mit Freunden.</p>
     </div>
     <div class="games-grid">
@@ -217,6 +222,17 @@
           </div>
         </div>
       </a>
+      <div class="game-card coming-soon" id="battleshipsTile" role="button" aria-label="Schiffe versenken – in Bearbeitung" style="opacity:.45;filter:grayscale(60%);cursor:not-allowed;">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#0a2a4a 0%,#0d3a5c 45%,#1a5d8a 100%)"><span class="emoji">⚓</span></div>
+        <div class="card-body">
+          <div class="card-title">Schiffe versenken</div>
+          <div class="card-desc">Klassisches 10×10 Online-Duell: Schiffe platzieren, abwechselnd schießen, Flotte zuerst versenken gewinnt.</div>
+          <div class="card-meta">
+            <span class="badge badge-soon">In Bearbeitung</span>
+            <span class="badge badge-players">2 Spieler</span>
+          </div>
+        </div>
+      </div>
     </div>
     <footer class="hub-footer">
       <p>Spioniro.de · <a href="mailto:support@spioniro.de">support@spioniro.de</a></p>
@@ -238,8 +254,38 @@
     function closeOv(){ov.classList.remove('visible');setTimeout(()=>{if(!ov.classList.contains('visible'))ov.classList.remove('show')},280);ov.setAttribute('aria-hidden','true')}
     document.getElementById('hubSettingsBtn').onclick=openOv;
     document.getElementById('hubCloseSettings').onclick=closeOv;
+    // Schiffe versenken: Tile ist sichtbar aber deaktiviert (in Bearbeitung).
+    // Klick zeigt einen kleinen Toast statt zum Spiel zu navigieren.
+    (function(){
+      const tile=document.getElementById('battleshipsTile');if(!tile)return;
+      tile.addEventListener('click',()=>{
+        const t=document.createElement('div');
+        t.textContent='⚓ Schiffe versenken – in Bearbeitung';
+        t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1c28;color:#fff;padding:12px 18px;border-radius:999px;font-family:DM Sans,system-ui,sans-serif;font-weight:600;font-size:14px;z-index:99999;box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;';
+        document.body.appendChild(t);
+        requestAnimationFrame(()=>{t.style.opacity='1'});
+        setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),250);},2200);
+      });
+    })();
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+    /* Online-Counter laden (Supabase + ENV + hub-online.js) */
+    (function loadOnline(){
+      function inject(src,cb){var s=document.createElement('script');s.src=src;s.onload=cb||null;document.head.appendChild(s)}
+      inject('/env.js',function(){
+        inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',function(){
+          inject('/hub-online.js?v=3',function(){
+            if(window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
+          });
+          inject('/account.js?v=2',function(){
+            inject('/account-ui.js?v=1',function(){
+              const btn=document.getElementById('hubAccountBtn');
+              if(btn)btn.addEventListener('click',()=>window.SpioniroAccountUI.open());
+            });
+          });
+        });
+      });
+    })();
     /* Globaler No-Zoom-Schutz (iOS Doppeltipp + Pinch) */
     const noZoom=document.createElement('script');noZoom.src='/no-zoom.js';document.head.appendChild(noZoom);
     /* Refresh-Block: F5/Ctrl+R abfangen */

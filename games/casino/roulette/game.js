@@ -64,7 +64,7 @@
   };
 
   const CFG = {
-    chipChoices: [1, 5, 25, 100, 500, 1000, 5000],
+    chipChoices: [25, 100, 500, 1000, 5000, 10000, 50000],
     minBetEur: 1,
     // Kein künstliches Setzlimit mehr – Spieler kann beliebige Beträge setzen,
     // solange sein Guthaben ausreicht. Die technische Grenze ist
@@ -163,13 +163,13 @@
 
   // ── Chips rendern ─────────────────────────────────────────────────────────
   const CHIP_DENOMS = {
-    1:    { cls: 'chip-1',    label: '1' },
-    5:    { cls: 'chip-5',    label: '5' },
-    25:   { cls: 'chip-25',   label: '25' },
-    100:  { cls: 'chip-100',  label: '100' },
-    500:  { cls: 'chip-500',  label: '500' },
-    1000: { cls: 'chip-1000', label: '1K' },
-    5000: { cls: 'chip-5000', label: '5K' },
+    25:    { cls: 'chip-25',    label: '25' },
+    100:   { cls: 'chip-100',   label: '100' },
+    500:   { cls: 'chip-500',   label: '500' },
+    1000:  { cls: 'chip-1000',  label: '1K' },
+    5000:  { cls: 'chip-5000',  label: '5K' },
+    10000: { cls: 'chip-10000', label: '10K' },
+    50000: { cls: 'chip-50000', label: '50K' },
   };
   function renderChipRow() {
     dom.chipRow.innerHTML = '';
@@ -504,7 +504,7 @@
       }
       dom.lbBox.innerHTML = rows.map((r, i) => {
         const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-        const name = String(r.name || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const name = LB.renderName(r);
         return `<div class="casino-lb-row ${cls}"><div class="casino-lb-pos">${i+1}</div><div class="casino-lb-name">${name}</div><div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div></div>`;
       }).join('');
     } catch (e) {
@@ -682,8 +682,5 @@
   dom.rotor.style.transform = 'rotate(0deg)';
 
   // Online-Counter
-  if (window.CasinoOnline) {
-    const oc = document.getElementById('onlineCount');
-    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
-  }
+  if (window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
 })();

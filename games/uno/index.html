@@ -17,6 +17,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/hub-online.css?v=2">
   <style>
     /* ══ DESIGN TOKENS – 1:1 SPIONIRO ══ */
     :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent-glow:rgba(124,92,252,.3);--accent2:#fc5c8a;--accent3:#5cfcbc;--red:#f05050;--green:#40c878;--radius:16px;--radius-lg:22px;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);--tap:44px}
@@ -42,7 +44,7 @@
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;flex-shrink:0}
     .back-btn:hover,.back-btn:active{color:var(--ink);border-color:var(--border2)}
     .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .topbar-actions{display:flex;gap:8px;flex-shrink:0}
+    .topbar-actions{display:flex;gap:8px;flex-shrink:0;align-items:center}
     .icon-btn{width:var(--tap);height:var(--tap);border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all .15s}
     .icon-btn:hover,.icon-btn:active{background:var(--surface2);color:var(--ink)}
 
@@ -334,6 +336,7 @@
       <span class="game-title">🃏 Color Clash</span>
     </div>
     <div class="topbar-actions">
+      <div id="hubOnlinePill"></div>
       <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
     </div>
   </div>
@@ -1628,6 +1631,22 @@ document.addEventListener('visibilitychange',()=>{
 switchTo('setup',true);
 initSupabase();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script>
+<script src="/hub-online.js?v=3"></script>
+<script>
+  if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');
+  /* Online-Pill nur im Setup-Screen sichtbar (nicht im laufenden Spiel) */
+  (function(){
+    const pill=document.getElementById('hubOnlinePill');if(!pill)return;
+    function update(){
+      const setup=document.getElementById('screen-setup');
+      const inSetup=setup && !setup.classList.contains('hidden');
+      pill.style.display=inSetup?'':'none';
+    }
+    update();
+    const obs=new MutationObserver(update);
+    document.querySelectorAll('.screen').forEach(s=>obs.observe(s,{attributes:true,attributeFilter:['class']}));
+  })();
 </script>
 </body>
 </html>

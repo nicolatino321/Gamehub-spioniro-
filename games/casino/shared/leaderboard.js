@@ -82,16 +82,32 @@ window.CasinoLeaderboard = (function () {
   }
 
   // ── API ───────────────────────────────────────────────────────────────────
+  // fetchTop liefert pro Zeile zusätzlich `role` (dev/support/null), sofern
+  // die Spalte in der Tabelle existiert. Tut sie nicht (alte Schema-Version),
+  // wird sie via Fallback ohne Role nachgeladen.
   async function fetchTop(limit) {
     const c = getClient();
     if (!c) return [];
-    const { data, error } = await c
+    let { data, error } = await c
       .from('casino_scores')
-      .select('name, balance_cents, created_at')
+      .select('name, balance_cents, role, created_at')
       .order('balance_cents', { ascending: false })
       .limit(limit || 50);
-    if (error) throw error;
-    return (data || []).map(r => ({ name: r.name, balance: r.balance_cents | 0 }));
+    if (error) {
+      // Fallback ohne role-Spalte
+      const r2 = await c
+        .from('casino_scores')
+        .select('name, balance_cents, created_at')
+        .order('balance_cents', { ascending: false })
+        .limit(limit || 50);
+      if (r2.error) throw r2.error;
+      data = r2.data;
+    }
+    return (data || []).map(r => ({
+      name: r.name,
+      balance: r.balance_cents | 0,
+      role: r.role || null,
+    }));
   }
 
   async function submit(name, balanceCents) {
@@ -100,12 +116,32 @@ window.CasinoLeaderboard = (function () {
     const cleaned = cleanName(name);
     if (cleaned.length < 2) throw new Error('name-too-short');
     const safeBal = Math.max(0, Math.min(100_000_000, balanceCents | 0));
-    const { error } = await c
-      .from('casino_scores')
-      .insert([{ name: cleaned, balance_cents: safeBal }]);
-    if (error) throw error;
-    return { name: cleaned, balance: safeBal };
+    // Rolle vom eingeloggten Account übernehmen (falls vorhanden)
+    const role = (window.SpioniroAccount && window.SpioniroAccount.badgeRole)
+      ? window.SpioniroAccount.badgeRole() : null;
+    const payload = { name: cleaned, balance_cents: safeBal };
+    if (role) payload.role = role;
+    let { error } = await c.from('casino_scores').insert([payload]);
+    if (error && role) {
+      // Fallback: Tabelle kennt vielleicht noch keine role-Spalte
+      const r2 = await c.from('casino_scores')
+        .insert([{ name: cleaned, balance_cents: safeBal }]);
+      if (r2.error) throw r2.error;
+    } else if (error) {
+      throw error;
+    }
+    return { name: cleaned, balance: safeBal, role };
   }
 
-  return { fetchTop, submit, cleanName };
+  // Hilfsfunktion für Leaderboard-Renderer in den Spielen.
+  // Liefert HTML mit escaped name + optionalem Verifiziert-Badge.
+  function renderName(row) {
+    const safe = String(row && row.name || '').replace(/[&<>"']/g,
+      c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const badge = (row && row.role && window.SpioniroAccount && window.SpioniroAccount.badgeHtml)
+      ? window.SpioniroAccount.badgeHtml(row.role) : '';
+    return safe + badge;
+  }
+
+  return { fetchTop, submit, cleanName, renderName };
 })();

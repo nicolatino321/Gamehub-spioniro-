@@ -516,7 +516,7 @@
       if (!rows || !rows.length) { dom.lbBox.innerHTML = '<div class="casino-lb-empty">Noch keine Einträge.</div>'; return; }
       dom.lbBox.innerHTML = rows.map((r,i) => {
         const cls = i===0?'top1':i===1?'top2':i===2?'top3':'';
-        const name = String(r.name||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const name = LB.renderName(r);
         return `<div class="casino-lb-row ${cls}"><div class="casino-lb-pos">${i+1}</div><div class="casino-lb-name">${name}</div><div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div></div>`;
       }).join('');
     } catch(e) { dom.lbBox.innerHTML = '<div class="casino-lb-empty">Nicht erreichbar.</div>'; }
@@ -596,8 +596,5 @@
   updateBetButton();
   startCountdown();
 
-  if (window.CasinoOnline) {
-    const oc = document.getElementById('onlineCount');
-    window.CasinoOnline.start(n => { if (oc) oc.textContent = String(n); });
-  }
+  if (window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
 })();

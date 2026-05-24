@@ -1,0 +1,357 @@
+/**
+ * account.js – Spioniro Account-System.
+ *
+ * Login: Username + 4-Zeichen-Code (kein Mail, kein Passwort-im-Klartext).
+ *        Code wird serverseitig bcrypt-gehasht.
+ * Brute-Force-Schutz: 3 Fehlversuche → 10 Min Lock (serverseitig).
+ *
+ * Persistierung im Browser
+ *   • Username + Code in localStorage (für Auto-Login).
+ *   • Snapshot im Memory.
+ *
+ * API
+ *   SpioniroAccount.isLoggedIn()
+ *   SpioniroAccount.getUsername()
+ *   SpioniroAccount.getDisplayName()
+ *   SpioniroAccount.getSnapshot()
+ *   SpioniroAccount.onChange(fn)            – fn(snapshot|null) wird gerufen
+ *
+ *   await SpioniroAccount.register(username, displayName) → code
+ *   await SpioniroAccount.login(username, code)            → snapshot
+ *   SpioniroAccount.logout()
+ *
+ *   await SpioniroAccount.save(patch)
+ *   await SpioniroAccount.saveHighscore(game, score)
+ *   await SpioniroAccount.topHighscores(game, limit?)
+ *
+ *   await SpioniroAccount.changeName(newDisplayName)
+ *   await SpioniroAccount.changeCode()                     → new code
+ *   await SpioniroAccount.deleteAccount()
+ *
+ * Hooks für Spiele
+ *   Spiele können `SpioniroAccount.isLoggedIn()` prüfen und entweder:
+ *     - Login fordern (Leaderboard)
+ *     - silently saven (Casino-Balance / History / Highscores)
+ *   Solange kein Account: alles bleibt lokal in localStorage.
+ */
+window.SpioniroAccount = (function () {
+  'use strict';
+
+  const KEY_USER = 'spioniroAccountUsername';
+  const KEY_CODE = 'spioniroAccountCode';
+
+  let supa = null;
+  let snapshot = null;
+  const listeners = new Set();
+
+  function getSupabase() {
+    if (supa) return supa;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+    const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
+    const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+    if (!url || !key) return null;
+    supa = window.supabase.createClient(url, key);
+    return supa;
+  }
+
+  function getUsername() {
+    try { return localStorage.getItem(KEY_USER); } catch (_) { return null; }
+  }
+  function getCode() {
+    try { return localStorage.getItem(KEY_CODE); } catch (_) { return null; }
+  }
+  function setCreds(username, code) {
+    try {
+      if (username && code) {
+        localStorage.setItem(KEY_USER, username);
+        localStorage.setItem(KEY_CODE, code);
+      } else {
+        localStorage.removeItem(KEY_USER);
+        localStorage.removeItem(KEY_CODE);
+      }
+    } catch (_) {}
+  }
+  function isLoggedIn() { return !!(getUsername() && getCode() && snapshot); }
+  function getSnapshot() { return snapshot; }
+  function getDisplayName() {
+    if (snapshot && snapshot.display_name) return snapshot.display_name;
+    return getUsername() || null;
+  }
+
+  function onChange(fn) {
+    listeners.add(fn);
+    try { fn(snapshot); } catch (_) {}
+    return () => listeners.delete(fn);
+  }
+  function emit() {
+    listeners.forEach(fn => { try { fn(snapshot); } catch (_) {} });
+  }
+
+  // ── Register ──────────────────────────────────────────────────────────
+  // Spieler legt seinen 4-Zeichen-Code selbst fest. Akzeptiert werden
+  // 4 Ziffern oder 4 Großbuchstaben/Ziffern (A-Z, 0-9). Normalisiert zu
+  // Upper-Case, damit Login-Eingabe case-insensitive bleibt.
+  function normalizeCode(raw) {
+    return String(raw || '').toUpperCase().trim();
+  }
+  function isValidCode(code) {
+    return /^[A-Z0-9]{4}$/.test(code);
+  }
+  async function register(username, displayName, code) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!username || username.length < 2) throw new Error('Benutzername mind. 2 Zeichen');
+    if (!displayName || displayName.length < 2) throw new Error('Anzeigename mind. 2 Zeichen');
+    const k = normalizeCode(code);
+    if (!isValidCode(k)) throw new Error('Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)');
+    const u = username.toLowerCase().trim();
+    const { data, error } = await c.rpc('account_register', {
+      p_username: u, p_display_name: displayName, p_code: k,
+    });
+    if (error) throw error;
+    // Server bestätigt den Code zurück (so wissen wir, was wirklich gespeichert wurde)
+    const finalCode = data || k;
+    await login(u, finalCode);
+    return finalCode;
+  }
+
+  // ── Login ─────────────────────────────────────────────────────────────
+  async function login(username, code) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const u = String(username || '').toLowerCase().trim();
+    const k = String(code || '').toUpperCase().trim();
+    if (!u || !k) throw new Error('Username und Code nötig');
+    const { data, error } = await c.rpc('account_login', { p_username: u, p_code: k });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('Login fehlgeschlagen');
+    setCreds(u, k);
+    snapshot = row;
+    emit();
+    return row;
+  }
+
+  function logout() {
+    setCreds(null, null);
+    snapshot = null;
+    emit();
+  }
+
+  // ── Save (debounced) ─────────────────────────────────────────────────
+  let pendingPatch = null;
+  let saveTimer = 0;
+  function save(patch) {
+    if (!isLoggedIn() || !patch) return Promise.resolve();
+    pendingPatch = pendingPatch ? mergePatch(pendingPatch, patch) : { ...patch };
+    return new Promise((resolve, reject) => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        const p = pendingPatch; pendingPatch = null;
+        try {
+          const c = getSupabase(); if (!c) throw new Error('no supabase');
+          const { error } = await c.rpc('account_save', {
+            p_username: getUsername(), p_code: getCode(), p_patch: p,
+          });
+          if (error) throw error;
+          // Snapshot lokal updaten
+          if (snapshot) {
+            if (p.highscores) snapshot.highscores = { ...snapshot.highscores, ...p.highscores };
+            for (const k of Object.keys(p)) if (k !== 'highscores') snapshot[k] = p[k];
+            emit();
+          }
+          resolve();
+        } catch (e) { console.warn('[Account.save]', e); reject(e); }
+      }, 500);
+    });
+  }
+  function mergePatch(a, b) {
+    const out = { ...a };
+    for (const k of Object.keys(b)) {
+      if (k === 'highscores' && a.highscores && typeof b.highscores === 'object') {
+        out.highscores = { ...a.highscores, ...b.highscores };
+      } else { out[k] = b[k]; }
+    }
+    return out;
+  }
+
+  function saveHighscore(game, score) {
+    if (!game || !Number.isFinite(+score) || +score <= 0) return Promise.resolve();
+    return save({ highscores: { [game]: Math.floor(+score) } });
+  }
+
+  /**
+   * saveImmediate(patch) – wie save(), aber OHNE Debounce. Wird bei
+   * sicherheitsrelevanten Updates aufgerufen (Geld setzen, Geld verlieren),
+   * damit der Spieler nicht durch Tab-Close den Stand zurückrollen kann.
+   * Auch flush()-t ein etwaiges pending debounced save zuerst.
+   */
+  async function saveImmediate(patch) {
+    if (!isLoggedIn() || !patch) return;
+    // Erst pending debounced save mergen
+    pendingPatch = pendingPatch ? mergePatch(pendingPatch, patch) : { ...patch };
+    const p = pendingPatch; pendingPatch = null;
+    clearTimeout(saveTimer);
+    try {
+      const c = getSupabase(); if (!c) throw new Error('no supabase');
+      const { error } = await c.rpc('account_save', {
+        p_username: getUsername(), p_code: getCode(), p_patch: p,
+      });
+      if (error) throw error;
+      if (snapshot) {
+        if (p.highscores) snapshot.highscores = { ...snapshot.highscores, ...p.highscores };
+        for (const k of Object.keys(p)) if (k !== 'highscores') snapshot[k] = p[k];
+        emit();
+      }
+    } catch (e) { console.warn('[Account.saveImmediate]', e); }
+  }
+
+  /**
+   * saveBeacon – fire-and-forget Save via fetch + keepalive. Funktioniert
+   * auch wenn der Tab gerade geschlossen wird (= Browser garantiert das
+   * Senden). Im Gegensatz zu sendBeacon kann fetch+keepalive Custom-Header
+   * setzen (Supabase braucht apikey + Authorization).
+   *
+   * Wird typischerweise im 'pagehide'-Handler aufgerufen, kombiniert mit
+   * pending debounced saves.
+   */
+  function saveBeacon(patch) {
+    if (!isLoggedIn() || !patch) return;
+    if (pendingPatch) {
+      patch = mergePatch(pendingPatch, patch);
+      pendingPatch = null;
+      clearTimeout(saveTimer);
+    }
+    try {
+      const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
+      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      if (!url || !key) return;
+      const body = JSON.stringify({
+        p_username: getUsername(), p_code: getCode(), p_patch: patch,
+      });
+      fetch(url.replace(/\/$/, '') + '/rest/v1/rpc/account_save', {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': key,
+          'Authorization': 'Bearer ' + key,
+        },
+        body,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  async function topHighscores(game, limit) {
+    const c = getSupabase(); if (!c) return [];
+    const { data, error } = await c.rpc('account_highscores_top', {
+      p_game: game, p_limit: limit || 50,
+    });
+    if (error) { console.warn('[Account.topHighscores]', error); return []; }
+    return data || [];
+  }
+
+  // ── Settings: Name/Code ändern, Account löschen ──────────────────────
+  async function changeName(newDisplay) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const { error } = await c.rpc('account_change_name', {
+      p_username: getUsername(), p_code: getCode(), p_new_display: newDisplay,
+    });
+    if (error) throw error;
+    if (snapshot) { snapshot.display_name = newDisplay; snapshot.last_name_change_at = new Date().toISOString(); emit(); }
+  }
+  /**
+   * changeCode(newCode?) – Code ändern.
+   *   • Mit newCode: Spieler setzt den Code selbst (4 Zeichen, A-Z/0-9).
+   *   • Ohne newCode: Server würfelt einen zufälligen aus (Legacy-Modus).
+   * Server prüft 7-Tage-Cooldown.
+   */
+  async function changeCode(newCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    let k = null;
+    if (newCode != null && newCode !== '') {
+      k = normalizeCode(newCode);
+      if (!isValidCode(k)) throw new Error('Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)');
+    }
+    const { data, error } = await c.rpc('account_change_code', {
+      p_username: getUsername(), p_code: getCode(), p_new_code: k,
+    });
+    if (error) throw error;
+    // Lokal speichern – sonst ist der nächste save kaputt
+    setCreds(getUsername(), data);
+    if (snapshot) { snapshot.last_code_change_at = new Date().toISOString(); emit(); }
+    return data;     // tatsächlich gespeicherten Code zurückgeben
+  }
+  async function deleteAccount() {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const { error } = await c.rpc('account_delete', {
+      p_username: getUsername(), p_code: getCode(),
+    });
+    if (error) throw error;
+    logout();
+  }
+
+  // ── Pagehide-Hook: pending save als Beacon raus ──────────────────────
+  // Wenn der User den Tab schließt während ein debounced save pending ist,
+  // schicken wir es synchron raus (fetch+keepalive). So geht KEIN Stand
+  // verloren, auch nicht "schnell schließen vor 500ms Debounce".
+  function flushOnPagehide() {
+    if (!isLoggedIn()) return;
+    if (pendingPatch) {
+      const p = pendingPatch; pendingPatch = null;
+      clearTimeout(saveTimer);
+      saveBeacon(p);
+    }
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushOnPagehide);
+    window.addEventListener('beforeunload', flushOnPagehide);
+    // visibilitychange auf 'hidden' (Mobile-Tab-Switch)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushOnPagehide();
+    });
+  }
+
+  // ── Auto-Login beim Page-Load ────────────────────────────────────────
+  async function autoInit() {
+    const u = getUsername(), k = getCode();
+    if (!u || !k) return;
+    try { await login(u, k); }
+    catch (e) {
+      console.warn('[Account.autoInit] Login fehlgeschlagen, Creds gelöscht:', e.message);
+      setCreds(null, null);
+    }
+  }
+  if (typeof window !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoInit);
+    else setTimeout(autoInit, 0);
+  }
+
+  // ── Badges (Verifiziert-Stil) ─────────────────────────────────────────
+  // Eine Account-Zeile bekommt server-seitig optional `role` = 'dev' | 'support'.
+  // badgeHtml(role) liefert ein kleines Verifiziert-Häkchen, das überall dort
+  // neben den Namen gerendert werden kann, wo Account-Daten angezeigt werden
+  // (Leaderboard, Account-Modal, Casino-Topbar, …). Inline-Styles, damit das
+  // ohne extra CSS funktioniert – konsumierender Code muss nichts laden.
+  function badgeRole() {
+    return (snapshot && snapshot.role) ? String(snapshot.role).toLowerCase() : null;
+  }
+  function badgeHtml(role) {
+    const r = role ? String(role).toLowerCase() : null;
+    if (r !== 'dev' && r !== 'support') return '';
+    const isDev = r === 'dev';
+    const color = isDev ? '#c47eff' : '#3dc088';
+    const label = isDev ? 'Verifizierter Entwickler' : 'Verifizierter Support';
+    return `<span class="sa-badge sa-badge-${r}" title="${label}" aria-label="${label}" style="display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;background:${color};color:#fff;border-radius:50%;font-size:.7em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;">✓</span>`;
+  }
+
+  return {
+    isLoggedIn, getUsername, getCode, getSnapshot, getDisplayName, onChange,
+    register, login, logout,
+    save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
+    changeName, changeCode, deleteAccount,
+    isValidCode, normalizeCode,
+    badgeRole, badgeHtml,
+  };
+})();
