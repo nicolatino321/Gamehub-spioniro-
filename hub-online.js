@@ -113,6 +113,8 @@ window.HubOnline = (function () {
     channel.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         try { await channel.track({ id, at: Date.now() }); } catch (_) {}
+        // Alte Lobbys/Räume im Hintergrund aufräumen (fire & forget)
+        try { client.rpc('cleanup_old_rooms').then(() => {}).catch(() => {}); } catch (_) {}
       }
     });
 

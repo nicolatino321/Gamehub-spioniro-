@@ -1,0 +1,744 @@
+(function () {
+  'use strict';
+
+  const FACE_EMOJIS = [
+    '😀','😂','😍','🥹','😎','🤩','😜','🥸','🤓','😇',
+    '🥳','😤','😭','😱','🤯','🥶','🤢','😴','🥴','🤑',
+    '😈','👻','🤖','👽','🎃','😏','🙃','😬','🫨','😮',
+    '🤠','🥺','😋','🤪','😝','😑','🙄','😒','😔','😳',
+    '🤗','🫡','🤔','😐','😶','🫠','🥱','😯','😦','🤭',
+  ];
+
+  const EMOJI_CATS=[
+    {id:'smileys',icon:'😀',label:'Smileys',emojis:['😀','😃','😄','😁','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😛','😜','🤪','🤑','🤗','🤔','😐','😑','😶','😏','😒','🙄','😬','😪','😴','🥵','🥶','🤯','🤠','🥳','😎','🤓','😕','😮','😲','😳','🥺','😨','😰','😢','😭','😱','😡','😈','💀','👻','👽','🤖','🎃']},
+    {id:'people',icon:'👋',label:'Menschen',emojis:['👋','✋','👌','✌️','🤞','👍','👎','✊','👏','🙌','🤝','🙏','💪','🧠','👀','🧑','👶','👦','👧','👨','👩','👴','👵','👮','🕵️','👷','🤴','👸','🧙','🧚','🧛','🧜','🧝','🧟','💃','🕺','🧘','👪']},
+    {id:'animals',icon:'🐶',label:'Tiere',emojis:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🦋','🐌','🐞','🐢','🐍','🐙','🐬','🐳','🦈','🐊','🐘','🦒','🦓','🦚','🦜','🦢','🦩']},
+    {id:'food',icon:'🍕',label:'Essen',emojis:['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🌽','🥕','🍞','🧇','🥚','🥞','🥓','🍗','🌭','🍔','🍟','🍕','🌮','🌯','🍣','🍜','🍦','🍩','🍪','🎂','🍫','🍭','☕','🍵','🍺','🍷','🧋']},
+    {id:'sports',icon:'⚽',label:'Sport',emojis:['⚽','🏀','🏈','⚾','🎾','🏐','🎱','🏓','🏸','⛳','🎣','🥊','🥋','🛹','⛸','🎿','🏋️','🤸','🏄','🏊','🚴','🏆','🥇','🥈','🥉','🎭','🎨','🎬','🎤','🎧','🎹','🥁','🎸','🎻','🎲','🎯','🎳','🎮','🕹','🧩','♟']},
+    {id:'travel',icon:'🚀',label:'Reise',emojis:['🚗','🚕','🏎','🚑','🚒','🚲','✈️','🚀','🛸','🚁','⛵','🚢','🗺','🗽','🗼','🏰','🏟','🎡','🎢','⛲','🏖','🏝','🏜','🏕','⛰','🏔','🌋','🌃','🌈','🌊']},
+    {id:'objects',icon:'💡',label:'Objekte',emojis:['💡','🔦','🔑','🎁','🎈','🎉','🎊','💎','💍','👑','🎩','🎓','🎒','💼','📱','💻','🖥','📷','🔍','📚','📖','💰','💳','✉️','📦','⚙','🔬','🔭','🚀','⚡','🌈','☀️','🌙','⭐','✨','🔥','❤️','🌊']},
+  ];
+  const EMOJI_FLAT = EMOJI_CATS.flatMap(c => c.emojis);
+
+  let _emojiCb = null, _emojiCat = 'smileys';
+  function openEmojiPicker(cb) {
+    _emojiCb = cb;
+    _renderEmojiPicker();
+    $('overlayEmoji').classList.remove('hidden');
+  }
+  function _renderEmojiPicker() {
+    const searchEl = $('emojiSearch');
+    const q = (searchEl?.value || '').toLowerCase().trim();
+    const tabs = $('emojiPickerTabs');
+    if (tabs) {
+      tabs.innerHTML = '';
+      EMOJI_CATS.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.style.cssText = 'flex-shrink:0;width:40px;height:40px;border-radius:10px;border:2px solid transparent;background:var(--surface2);font-size:20px;cursor:pointer;touch-action:manipulation;transition:border-color .15s';
+        b.textContent = c.icon; b.title = c.label;
+        if (_emojiCat === c.id && !q) b.style.borderColor = 'var(--accent)';
+        b.onclick = () => { _emojiCat = c.id; if (searchEl) searchEl.value = ''; _renderEmojiPicker(); };
+        tabs.appendChild(b);
+      });
+    }
+    const grid = $('emojiPickerGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const list = q ? [...new Set(EMOJI_FLAT.filter(e => e.includes(q)))].slice(0, 80) : (EMOJI_CATS.find(c => c.id === _emojiCat) || EMOJI_CATS[0]).emojis;
+    list.forEach(em => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'emoji-btn'; b.textContent = em;
+      b.onclick = () => { if (_emojiCb) _emojiCb(em); $('overlayEmoji').classList.add('hidden'); };
+      grid.appendChild(b);
+    });
+  }
+  const PLAYER_COLORS = ['#7c5cfc','#ff5c7d','#5cf490','#ffba5a','#5cf4fc','#fc8c3c'];
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  // Grid presets: [cols, rows]
+  const GRID_PRESETS = { 'S': [6,4], 'M': [9,6], 'L': [12,8] };
+
+  const state = {
+    mode: 'offline',
+    gridKey: 'S',
+    gridCols: 4,
+    gridRows: 4,
+    players: [],
+    currentPlayer: 0,
+    cards: [],
+    flipped: [],
+    locked: false,
+    foundPairs: 0,
+    totalPairs: 0,
+    inGame: false,
+    isHost: false,
+    lobbyCode: null,
+    myName: '',
+    myEmoji: '😀',
+    channel: null,
+    onlinePlayers: [],
+    myId: null,
+  };
+
+  const $ = id => document.getElementById(id);
+
+  // ── Screens ───────────────────────────────────────────────────────────────
+  function showScreen(name) {
+    ['screenLobby','screenWaiting','screenGame'].forEach(id => {
+      const el = $(id);
+      if (id === name) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    });
+    state.inGame = name === 'screenGame';
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function toast(msg, duration = 2200) {
+    const el = $('memToast');
+    clearTimeout(toastTimer);
+    el.textContent = msg;
+    el.classList.add('show');
+    toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+  }
+
+  // ── Overlay ───────────────────────────────────────────────────────────────
+  function openOverlay(id) {
+    const ov = $(id);
+    ov.classList.add('show');
+    requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('visible')));
+  }
+  function closeOverlay(id) {
+    $(id).classList.remove('show');
+  }
+
+  // ── Shuffle ───────────────────────────────────────────────────────────────
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // ── Lobby: Spieler-Liste ──────────────────────────────────────────────────
+  function renderPlayerList() {
+    const list = $('playerList');
+    list.innerHTML = state.players.map((p, i) => `
+      <div class="player-row">
+        <div class="player-dot" style="background:${PLAYER_COLORS[i]}"></div>
+        <input class="input" style="flex:1;padding:8px 10px;min-height:36px;font-size:14px"
+          data-idx="${i}" value="${escHtml(p.name)}" maxlength="14" placeholder="Spieler ${i+1}">
+        <button class="del-btn" data-rm="${i}" type="button">✕</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-idx]').forEach(inp => {
+      inp.addEventListener('input', () => {
+        state.players[+inp.dataset.idx].name = inp.value || `Spieler ${+inp.dataset.idx + 1}`;
+        savePlayersLocal();
+      });
+    });
+    list.querySelectorAll('[data-rm]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.players.splice(+btn.dataset.rm, 1);
+        renderPlayerList();
+        savePlayersLocal();
+      });
+    });
+  }
+
+  function addPlayer(name) {
+    if (!name.trim()) return;
+    if (state.players.length >= 6) { toast('Maximal 6 Spieler'); return; }
+    const i = state.players.length;
+    state.players.push({ name: name.trim(), color: PLAYER_COLORS[i], score: 0 });
+    renderPlayerList();
+    savePlayersLocal();
+    $('playerNameInput').value = '';
+    $('playerNameInput').focus();
+  }
+
+  // ── Grid-Chip-Wiring ──────────────────────────────────────────────────────
+  function setGridKey(key, containerId) {
+    const preset = GRID_PRESETS[key];
+    if (!preset) return;
+    state.gridKey = key;
+    [state.gridCols, state.gridRows] = preset;
+    if (containerId) {
+      $(containerId).querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.grid === key));
+    }
+  }
+
+  function wireGridChips(containerId, isOnline) {
+    $(containerId).querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        setGridKey(chip.dataset.grid, containerId);
+        if (isOnline) broadcastSettings();
+      });
+    });
+  }
+
+  // ── LocalStorage ──────────────────────────────────────────────────────────
+  function savePlayersLocal() {
+    try { localStorage.setItem('mem_players', JSON.stringify(state.players.map(p => p.name))); } catch(_) {}
+  }
+  function loadPlayersLocal() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('mem_players') || '[]');
+      if (!Array.isArray(saved)) return;
+      saved.slice(0, 6).forEach((name, i) => {
+        if (name && typeof name === 'string')
+          state.players.push({ name: name.slice(0, 14), color: PLAYER_COLORS[i], score: 0 });
+      });
+    } catch(_) {}
+  }
+  function saveOnlineNameLocal(name) {
+    try { localStorage.setItem('mem_online_name', name); } catch(_) {}
+  }
+  function loadOnlineNameLocal() {
+    try { return localStorage.getItem('mem_online_name') || ''; } catch(_) { return ''; }
+  }
+  function saveOnlineEmojiLocal(em) {
+    try { localStorage.setItem('mem_online_emoji', em); } catch(_) {}
+  }
+  function loadOnlineEmojiLocal() {
+    try { return localStorage.getItem('mem_online_emoji') || '😀'; } catch(_) { return '😀'; }
+  }
+
+  // ── Init Lobby ────────────────────────────────────────────────────────────
+  function initLobby() {
+    state.players = [];
+    loadPlayersLocal();
+    setGridKey('S', 'gridChips');
+    renderPlayerList();
+    const savedOnlineName = loadOnlineNameLocal();
+    if (savedOnlineName) $('onlineNameInput').value = savedOnlineName;
+    state.myEmoji = loadOnlineEmojiLocal();
+    setMode('offline');
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    const isOffline = mode === 'offline';
+    $('chipOffline').classList.toggle('active', isOffline);
+    $('chipOnline').classList.toggle('active', !isOffline);
+    $('offlineSection').classList.toggle('hidden', !isOffline);
+    $('onlineSection').classList.toggle('hidden', isOffline);
+    $('btnOfflineStart').style.display = isOffline ? '' : 'none';
+  }
+
+  // ── Offline Start ─────────────────────────────────────────────────────────
+  function startOfflineGame() {
+    if (state.players.length < 2) { toast('Bitte mindestens 2 Spieler hinzufügen'); return; }
+    state.players.forEach(p => { p.score = 0; });
+    state.currentPlayer = 0;
+    state.foundPairs = 0;
+    state.flipped = [];
+    state.locked = false;
+    state.mode = 'offline';
+    buildCards();
+    showScreen('screenGame');
+    renderGame();
+  }
+
+  // ── Karten ────────────────────────────────────────────────────────────────
+  function buildCards() {
+    const total = state.gridCols * state.gridRows;
+    const numPairs = total / 2;
+    const pool = shuffle([...FACE_EMOJIS]);
+    const chosen = pool.slice(0, numPairs);
+    const pairs = shuffle([...chosen, ...chosen]);
+    state.cards = pairs.map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
+    state.totalPairs = numPairs;
+  }
+
+  // ── Game Render ───────────────────────────────────────────────────────────
+  function renderGame() {
+    renderPlayersBar();
+    renderTurnBanner();
+    renderGrid();
+  }
+
+  function renderPlayersBar() {
+    $('playersBar').innerHTML = state.players.map((p, i) => `
+      <div class="mem-player-chip${i === state.currentPlayer ? ' active' : ''}" style="--p-color:${p.color}">
+        <div class="chip-dot" style="background:${p.color}"></div>
+        <span class="chip-name">${escHtml(p.name)}</span>
+        <span class="chip-score">${p.score}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderTurnBanner() {
+    const p = state.players[state.currentPlayer];
+    const banner = $('turnBanner');
+    banner.innerHTML = `<strong style="color:${p.color}">${escHtml(p.name)}</strong> ist dran`;
+    banner.style.borderColor = p.color + '55';
+    banner.style.background = p.color + '14';
+  }
+
+  function renderGrid() {
+    const grid = $('memGrid');
+    // Immer die längere Seite als Spalten (breiter als hoch)
+    const displayCols = Math.max(state.gridCols, state.gridRows);
+    const displayRows = Math.min(state.gridCols, state.gridRows);
+    grid.dataset.cols = displayCols;
+    grid.dataset.rows = displayRows;
+    grid.style.gridTemplateColumns = `repeat(${displayCols},1fr)`;
+    grid.innerHTML = state.cards.map((card, idx) => `
+      <div class="mem-card-wrap${card.flipped || card.matched ? ' flipped' : ''}${card.matched ? ' matched' : ''}" data-idx="${idx}">
+        <div class="mem-card-inner">
+          <div class="mem-card-back"></div>
+          <div class="mem-card-front">${card.emoji}</div>
+        </div>
+      </div>
+    `).join('');
+    grid.querySelectorAll('.mem-card-wrap').forEach(el => {
+      el.addEventListener('click', () => handleCardClick(+el.dataset.idx));
+    });
+  }
+
+  // ── Karten-Logik ─────────────────────────────────────────────────────────
+  function handleCardClick(idx) {
+    if (state.locked) return;
+    if (state.mode === 'online' && state.onlinePlayers[state.currentPlayer]?.id !== state.myId) return;
+    const card = state.cards[idx];
+    if (card.matched || card.flipped) return;
+    if (state.flipped.length >= 2) return;
+
+    card.flipped = true;
+    state.flipped.push(idx);
+    flipCardDOM(idx, true);
+    if (state.mode === 'online') broadcastFlip(idx);
+    if (state.flipped.length === 2) {
+      state.locked = true;
+      setTimeout(() => checkMatch(), 900);
+    }
+  }
+
+  function flipCardDOM(idx, up) {
+    const el = $('memGrid').querySelector(`[data-idx="${idx}"]`);
+    if (!el) return;
+    if (up) el.classList.add('flipped');
+    else    el.classList.remove('flipped');
+  }
+
+  function checkMatch() {
+    const [a, b] = state.flipped;
+    const ca = state.cards[a], cb = state.cards[b];
+    if (ca.emoji === cb.emoji) {
+      ca.matched = cb.matched = true;
+      state.foundPairs++;
+      state.players[state.currentPlayer].score++;
+      markMatchedDOM(a); markMatchedDOM(b);
+      state.flipped = [];
+      state.locked = false;
+      renderPlayersBar();
+      toast(`${state.players[state.currentPlayer].name} hat ein Paar! 🎉`);
+      if (state.mode === 'online') broadcastMatch(a, b);
+      if (state.foundPairs === state.totalPairs) setTimeout(showResult, 600);
+    } else {
+      nopeDOMs(a, b);
+      setTimeout(() => {
+        ca.flipped = cb.flipped = false;
+        flipCardDOM(a, false); flipCardDOM(b, false);
+        state.flipped = [];
+        state.locked = false;
+        nextPlayer();
+        if (state.mode === 'online') broadcastNoMatch(a, b);
+      }, 500);
+    }
+  }
+
+  function markMatchedDOM(idx) {
+    const el = $('memGrid').querySelector(`[data-idx="${idx}"]`);
+    if (el) el.classList.add('flipped', 'matched', 'locked');
+  }
+
+  function nopeDOMs(...idxs) {
+    idxs.forEach(idx => {
+      const el = $('memGrid').querySelector(`[data-idx="${idx}"]`);
+      if (el) { el.classList.add('nope'); setTimeout(() => el.classList.remove('nope'), 420); }
+    });
+  }
+
+  function nextPlayer() {
+    state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+    renderPlayersBar();
+    renderTurnBanner();
+  }
+
+  // ── Ergebnis ──────────────────────────────────────────────────────────────
+  function showResult() {
+    const sorted = [...state.players].sort((a, b) => b.score - a.score);
+    const medals = ['🥇','🥈','🥉'];
+    $('resultRanking').innerHTML = sorted.map((p, i) => `
+      <div class="rank-row">
+        <div class="rank-pos">${medals[i] || (i+1)}</div>
+        <div class="rank-dot" style="background:${p.color}"></div>
+        <div class="rank-name">${escHtml(p.name)}</div>
+        <div class="rank-score">${p.score} Paare</div>
+      </div>
+    `).join('');
+    const winner = sorted[0];
+    const ties = sorted.filter(p => p.score === winner.score);
+    $('resultSubline').textContent = ties.length > 1
+      ? `Unentschieden! ${ties.map(p => p.name).join(' & ')}`
+      : `${winner.name} gewinnt mit ${winner.score} Paaren!`;
+    openOverlay('resultOverlay');
+  }
+
+  // ── Verlassen ─────────────────────────────────────────────────────────────
+  function leaveGame() {
+    broadcastLeave();
+    if (state.channel && supabase) supabase.removeChannel(state.channel);
+    state.channel = null;
+    closeOverlay('resultOverlay');
+    showScreen('screenLobby');
+    initLobby();
+  }
+
+  // ── Online ────────────────────────────────────────────────────────────────
+  let supabase = null;
+  function getSupabase() {
+    if (supabase) return supabase;
+    const env = window.ENV || window.__SPIONIRO_ENV__;
+    if (!env || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+    supabase = window.supabase.createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+    return supabase;
+  }
+  function genCode() {
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+  function genId() { return Math.random().toString(36).slice(2, 10); }
+
+  async function createLobby() {
+    const sb = getSupabase();
+    if (!sb) { toast('Kein Netz / keine Config'); return; }
+    const name = $('onlineNameInput').value.trim() || 'Host';
+    saveOnlineNameLocal(name);
+    const code = genCode();
+    state.lobbyCode = code;
+    state.isHost = true;
+    state.myId = genId();
+    state.myName = name;
+    state.myEmoji = loadOnlineEmojiLocal();
+    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: true }];
+    $('waitingCode').textContent = code;
+    $('hostSettings').style.display = '';
+    $('hostSettings').querySelectorAll('.chip').forEach(c => c.style.pointerEvents = '');
+    $('btnStartOnline').style.display = '';
+    $('lobbyWaitMsg').style.display = 'none';
+    updateWaitingPlayers();
+    showScreen('screenWaiting');
+    joinChannel(code);
+  }
+
+  async function joinLobby(code) {
+    const sb = getSupabase();
+    if (!sb) { toast('Kein Netz / keine Config'); return; }
+    code = code.toUpperCase().trim();
+    if (code.length !== 4) { toast('Code muss 4 Zeichen haben'); return; }
+    const name = $('onlineNameInput').value.trim() || 'Gast';
+    saveOnlineNameLocal(name);
+    state.lobbyCode = code;
+    state.isHost = false;
+    state.myId = genId();
+    state.myName = name;
+    state.myEmoji = loadOnlineEmojiLocal();
+    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: false }];
+    $('waitingCode').textContent = code;
+    $('hostSettings').style.display = '';
+    $('hostSettings').querySelectorAll('.chip').forEach(c => c.style.pointerEvents = 'none');
+    $('btnStartOnline').style.display = 'none';
+    $('lobbyWaitMsg').style.display = '';
+    updateWaitingPlayers();
+    showScreen('screenWaiting');
+    joinChannel(code);
+    setTimeout(() => broadcastPresence(), 500);
+  }
+
+  function joinChannel(code) {
+    const sb = getSupabase();
+    if (!sb) return;
+    try {
+      const allChannels = sb.getChannels ? sb.getChannels() : [];
+      allChannels.forEach(ch => { if (ch.topic && ch.topic.startsWith('memory:')) sb.removeChannel(ch); });
+    } catch(_) {}
+    if (state.channel) { try { sb.removeChannel(state.channel); } catch(_) {} }
+    state.channel = sb.channel(`memory:${code}`, { config: { broadcast: { self: false } } });
+    state.channel
+      .on('broadcast', { event: 'presence' }, ({ payload }) => handlePresence(payload))
+      .on('broadcast', { event: 'leave' }, ({ payload }) => handleRemoteLeave(payload))
+      .on('broadcast', { event: 'settings' }, ({ payload }) => { if (!state.isHost) applyOnlineSettings(payload); })
+      .on('broadcast', { event: 'start' }, ({ payload }) => applyGameStart(payload))
+      .on('broadcast', { event: 'flip' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteFlip(payload.idx); })
+      .on('broadcast', { event: 'match' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteMatch(payload.a, payload.b, payload.playerIdx); })
+      .on('broadcast', { event: 'nomatch' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteNoMatch(payload.a, payload.b); })
+      .subscribe();
+  }
+
+  function broadcastLeave() {
+    if (!state.channel) return;
+    try { state.channel.send({ type: 'broadcast', event: 'leave', payload: { id: state.myId } }); } catch(_) {}
+  }
+
+  function handleRemoteLeave(payload) {
+    state.onlinePlayers = state.onlinePlayers.filter(p => p.id !== payload.id);
+    // Auch aus players entfernen falls Spiel läuft
+    if (state.inGame) {
+      state.players = state.players.filter(p => p.id !== payload.id);
+      if (state.players.length < 2) {
+        toast('Ein Spieler hat das Spiel verlassen.');
+        setTimeout(() => { showResult(); }, 800);
+        return;
+      }
+      if (state.currentPlayer >= state.players.length) state.currentPlayer = 0;
+      renderPlayersBar();
+      renderTurnBanner();
+      toast('Ein Spieler hat das Spiel verlassen.');
+    } else {
+      updateWaitingPlayers();
+    }
+  }
+
+  function broadcastPresence() {
+    if (!state.channel) return;
+    state.channel.send({ type: 'broadcast', event: 'presence', payload: { id: state.myId, name: state.myName, emoji: state.myEmoji, host: state.isHost } });
+  }
+
+  function handlePresence(payload) {
+    const existing = state.onlinePlayers.find(p => p.id === payload.id);
+    if (!existing) state.onlinePlayers.push({ id: payload.id, name: payload.name, emoji: payload.emoji || '😀', host: payload.host, score: 0 });
+    else { existing.name = payload.name; existing.emoji = payload.emoji || existing.emoji || '😀'; }
+    updateWaitingPlayers();
+    if (state.isHost) { broadcastSettings(); broadcastPresence(); }
+  }
+
+  let _renderWaitingPending = false, _renderWaitingDebounce = null;
+  function updateWaitingPlayers() {
+    const active = document.activeElement;
+    if (active && active.classList.contains('inline-input')) {
+      _renderWaitingPending = true;
+      clearTimeout(_renderWaitingDebounce);
+      _renderWaitingDebounce = setTimeout(() => { if (_renderWaitingPending) { _renderWaitingPending = false; updateWaitingPlayers(); } }, 1200);
+      return;
+    }
+    _renderWaitingPending = false;
+    const container = $('waitingPlayers');
+    container.innerHTML = '';
+    if (!state.onlinePlayers.length) {
+      container.innerHTML = '<p style="font-size:13px;color:var(--muted);text-align:center;padding:12px 0">Warte auf Mitspieler…</p>';
+      return;
+    }
+    const sorted = [...state.onlinePlayers].sort((a, b) => a.id === state.myId ? -1 : b.id === state.myId ? 1 : 0);
+    sorted.forEach((p, i) => {
+      const isMe = p.id === state.myId;
+      const row = document.createElement('div');
+      row.className = 'online-player-row';
+      // Avatar
+      const av = document.createElement('button');
+      av.type = 'button';
+      av.className = 'avatar' + (isMe ? ' me' : '');
+      av.textContent = p.emoji || (isMe ? state.myEmoji : '😀');
+      av.style.border = '2px solid ' + (isMe ? 'var(--accent)' : 'var(--border2)');
+      if (isMe) av.onclick = () => openEmojiPicker(em => {
+        state.myEmoji = em;
+        saveOnlineEmojiLocal(em);
+        const mp = state.onlinePlayers.find(q => q.id === state.myId);
+        if (mp) mp.emoji = em;
+        broadcastPresence();
+        updateWaitingPlayers();
+      });
+      // Name
+      const info = document.createElement('div');
+      info.style.flex = '1';
+      if (isMe) {
+        const inp = document.createElement('input');
+        inp.className = 'inline-input';
+        inp.value = state.myName || '';
+        inp.placeholder = 'Dein Name';
+        inp.maxLength = 14;
+        inp.oninput = () => { state.myName = inp.value; };
+        const commit = () => {
+          const n = (inp.value || '').trim() || 'Spieler';
+          state.myName = n;
+          saveOnlineNameLocal(n);
+          const mp = state.onlinePlayers.find(q => q.id === state.myId);
+          if (mp) mp.name = n;
+          broadcastPresence();
+        };
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+        info.appendChild(inp);
+      } else {
+        info.textContent = p.name || 'Spieler';
+        info.style.fontWeight = '500';
+        info.style.fontSize = '15px';
+      }
+      row.append(av, info);
+      if (isMe) { const yc = document.createElement('span'); yc.className = 'you-chip'; yc.textContent = 'Du'; row.appendChild(yc); }
+      if (p.host) { const hc = document.createElement('span'); hc.className = 'host-chip'; hc.textContent = 'Host'; row.appendChild(hc); }
+      container.appendChild(row);
+    });
+  }
+
+  function broadcastSettings() {
+    if (!state.channel || !state.isHost) return;
+    state.channel.send({ type: 'broadcast', event: 'settings', payload: { gridKey: state.gridKey } });
+  }
+
+  function applyOnlineSettings(payload) {
+    setGridKey(payload.gridKey || 'S', 'onlineGridChips');
+  }
+
+  function startOnlineGame() {
+    if (!state.isHost) return;
+    buildCards();
+    const serialized = state.cards.map(c => c.emoji);
+    state.players = state.onlinePlayers.map((p, i) => ({ name: p.name, color: PLAYER_COLORS[i % PLAYER_COLORS.length], score: 0, id: p.id }));
+    state.currentPlayer = 0;
+    state.foundPairs = 0;
+    state.flipped = [];
+    state.locked = false;
+    state.mode = 'online';
+    state.channel.send({ type: 'broadcast', event: 'start', payload: { cards: serialized, players: state.players, gridKey: state.gridKey, gridCols: state.gridCols, gridRows: state.gridRows } });
+    showScreen('screenGame');
+    renderGame();
+  }
+
+  function applyGameStart(payload) {
+    state.gridKey = payload.gridKey || 'S';
+    state.gridCols = payload.gridCols || 4;
+    state.gridRows = payload.gridRows || 4;
+    state.players = payload.players;
+    state.cards = payload.cards.map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
+    state.totalPairs = state.cards.length / 2;
+    state.currentPlayer = 0;
+    state.foundPairs = 0;
+    state.flipped = [];
+    state.locked = false;
+    state.mode = 'online';
+    showScreen('screenGame');
+    renderGame();
+  }
+
+  function broadcastFlip(idx) {
+    if (!state.channel) return;
+    state.channel.send({ type: 'broadcast', event: 'flip', payload: { idx, playerId: state.myId } });
+  }
+  function broadcastMatch(a, b) {
+    if (!state.channel) return;
+    state.channel.send({ type: 'broadcast', event: 'match', payload: { a, b, playerIdx: state.currentPlayer, playerId: state.myId } });
+  }
+  function broadcastNoMatch(a, b) {
+    if (!state.channel) return;
+    state.channel.send({ type: 'broadcast', event: 'nomatch', payload: { a, b, playerId: state.myId } });
+  }
+
+  function remoteFlip(idx) {
+    state.cards[idx].flipped = true;
+    state.flipped.push(idx);
+    flipCardDOM(idx, true);
+    if (state.flipped.length === 2) state.locked = true;
+  }
+  function remoteMatch(a, b, playerIdx) {
+    state.cards[a].matched = state.cards[b].matched = true;
+    state.foundPairs++;
+    state.players[playerIdx].score++;
+    markMatchedDOM(a); markMatchedDOM(b);
+    state.flipped = [];
+    state.locked = false;
+    renderPlayersBar();
+    if (state.foundPairs === state.totalPairs) setTimeout(showResult, 600);
+  }
+  function remoteNoMatch(a, b) {
+    nopeDOMs(a, b);
+    setTimeout(() => {
+      state.cards[a].flipped = state.cards[b].flipped = false;
+      flipCardDOM(a, false); flipCardDOM(b, false);
+      state.flipped = [];
+      state.locked = false;
+      nextPlayer();
+    }, 500);
+  }
+
+  // ── Button-Wiring ─────────────────────────────────────────────────────────
+
+  // ← Zurück (übernimmt auch Lobby-Verlassen)
+  $('btnBackTop').addEventListener('click', () => {
+    if (state.inGame) {
+      openOverlay('leaveOverlay');
+    } else if (!$('screenWaiting').classList.contains('hidden')) {
+      broadcastLeave();
+      if (state.channel && supabase) supabase.removeChannel(state.channel);
+      state.channel = null;
+      showScreen('screenLobby');
+    } else {
+      window.location.href = '../../';
+    }
+  });
+
+  $('btnLeaveConfirm').addEventListener('click', () => { closeOverlay('leaveOverlay'); leaveGame(); });
+  $('btnLeaveCancel').addEventListener('click', () => closeOverlay('leaveOverlay'));
+
+  // Code anklicken → kopieren
+  $('waitingCode').addEventListener('click', () => {
+    const code = $('waitingCode').textContent.trim();
+    navigator.clipboard?.writeText(code).then(() => toast('Code kopiert ✓')).catch(() => toast(code));
+  });
+
+  // Emoji-Picker
+  $('emojiSearch').addEventListener('input', _renderEmojiPicker);
+  $('btnCloseEmoji').addEventListener('click', () => $('overlayEmoji').classList.add('hidden'));
+  $('overlayEmoji').addEventListener('click', e => { if (e.target === $('overlayEmoji')) $('overlayEmoji').classList.add('hidden'); });
+
+  // Grid-Chips
+  wireGridChips('gridChips', false);
+  wireGridChips('onlineGridChips', true);
+
+  // Spieler hinzufügen
+  $('btnAddPlayer').addEventListener('click', () => addPlayer($('playerNameInput').value));
+  $('playerNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(e.target.value); });
+
+  // Modus-Chips
+  $('chipOffline').addEventListener('click', () => setMode('offline'));
+  $('chipOnline').addEventListener('click', () => setMode('online'));
+
+  // Offline starten
+  $('btnOfflineStart').addEventListener('click', startOfflineGame);
+
+  // Online Lobby
+  $('btnCreateLobby').addEventListener('click', createLobby);
+  $('btnJoinLobby').addEventListener('click', () => joinLobby($('joinCodeInput').value));
+  $('joinCodeInput').addEventListener('input', e => {
+    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+  });
+  $('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(e.target.value); });
+
+  $('onlineNameInput').addEventListener('input', e => {
+    saveOnlineNameLocal(e.target.value.trim());
+  });
+
+  $('btnStartOnline').addEventListener('click', startOnlineGame);
+
+  $('btnPlayAgain').addEventListener('click', () => {
+    closeOverlay('resultOverlay');
+    if (state.mode === 'offline') startOfflineGame();
+    else if (state.isHost) startOnlineGame();
+    else toast('Nur der Host kann neu starten');
+  });
+  $('btnResultLobby').addEventListener('click', () => {
+    closeOverlay('resultOverlay');
+    leaveGame();
+  });
+
+  // ── Hilfsfunktionen ───────────────────────────────────────────────────────
+  function escHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  initLobby();
+})();
