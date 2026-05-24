@@ -1,18 +1,14 @@
 (function () {
   'use strict';
 
-  const FACE_EMOJIS = [
-    // Smileys
-    '😀','😂','😍','😎','🤩','😜','🥳','😱','🤯','😈',
-    // Tiere
-    '🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐯','🦁','🐸',
-    '🐵','🐔','🦆','🦉','🐺','🦄','🐝','🦋','🐢','🐙',
-    // Essen
-    '🍕','🍔','🌮','🍣','🍜','🍩','🎂','🍫','🍭','🍓',
-    '🍌','🍉','🍇','🥑','🌽','🧁','🥐','🍦','🥪','🍿',
-    // Flaggen
-    '🇩🇪','🇺🇸','🇫🇷','🇯🇵','🇧🇷','🇮🇹','🇪🇸','🇬🇧',
-  ];
+  const FACE_EMOJI_CATS = {
+    smileys: ['😀','😂','😍','😎','🤩','😜','🥳','😱','🤯','😈','👻','🤖','👽','🎃','😇','🥺','🤠','😋','🙃','😬'],
+    animals: ['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐯','🦁','🐸','🐵','🐔','🦆','🦉','🐺','🦄','🐝','🦋','🐢','🐙','🦈','🐬','🐘','🦒','🦓','🦚','🦜','🦩','🐿','🦔'],
+    food:    ['🍕','🍔','🌮','🍣','🍜','🍩','🎂','🍫','🍭','🍓','🍌','🍉','🍇','🥑','🌽','🧁','🥐','🍦','🥪','🍿','🍎','🍋','🥝','🥞','🍗','🌯','☕','🧋','🍺','🥩'],
+    flags:   ['🇩🇪','🇺🇸','🇫🇷','🇯🇵','🇧🇷','🇮🇹','🇪🇸','🇬🇧','🇨🇳','🇷🇺','🇰🇷','🇮🇳','🇦🇺','🇨🇦','🇲🇽','🇵🇹','🇳🇱','🇸🇪','🇨🇭','🇵🇱'],
+    objects: ['⚽','🏀','🎾','🏆','🥇','🎮','🎯','🎲','🧩','♟','🎸','🎹','🎺','🥁','🎨','🎭','🚀','✈️','🚗','🏎','⛵','🌈','⭐','🔥','💎','👑','🎩','🔮','🧲','🪄'],
+  };
+  let activeCats = new Set(['smileys','animals','food','flags','objects']);
 
   const EMOJI_CATS=[
     {id:'smileys',icon:'😀',label:'Smileys',emojis:['😀','😃','😄','😁','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😛','😜','🤪','🤑','🤗','🤔','😐','😑','😶','😏','😒','🙄','😬','😪','😴','🥵','🥶','🤯','🤠','🥳','😎','🤓','😕','😮','😲','😳','🥺','😨','😰','😢','😭','😱','😡','😈','💀','👻','👽','🤖','🎃']},
@@ -176,9 +172,31 @@
   }
 
   function wireGridChips(containerId, isOnline) {
-    $(containerId).querySelectorAll('.chip').forEach(chip => {
+    $(containerId).querySelectorAll('.chip[data-grid]').forEach(chip => {
       chip.addEventListener('click', () => {
         setGridKey(chip.dataset.grid, containerId);
+        if (isOnline) broadcastSettings();
+      });
+    });
+  }
+
+  function wireCatChips(containerId, isOnline) {
+    const el = $(containerId);
+    if (!el) return;
+    el.querySelectorAll('.theme-cat').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const cat = chip.dataset.cat;
+        if (activeCats.has(cat)) {
+          if (activeCats.size <= 1) { toast('Mindestens 1 Thema muss aktiv sein'); return; }
+          activeCats.delete(cat);
+        } else {
+          activeCats.add(cat);
+        }
+        // Beide Chip-Container synchron halten
+        ['themeCats','onlineThemeCats'].forEach(id => {
+          const c = $(id);
+          if (c) c.querySelectorAll('.theme-cat').forEach(b => b.classList.toggle('active', activeCats.has(b.dataset.cat)));
+        });
         if (isOnline) broadcastSettings();
       });
     });
@@ -251,7 +269,10 @@
   function buildCards() {
     const total = state.gridCols * state.gridRows;
     const numPairs = total / 2;
-    const pool = shuffle([...FACE_EMOJIS]);
+    const pool = shuffle([...Object.entries(FACE_EMOJI_CATS)
+      .filter(([k]) => activeCats.has(k))
+      .flatMap(([,v]) => v)]);
+    if (pool.length < numPairs) { toast('Zu wenige Themen aktiv!'); return; }
     const chosen = pool.slice(0, numPairs);
     const pairs = shuffle([...chosen, ...chosen]);
     state.cards = pairs.map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
@@ -591,11 +612,18 @@
 
   function broadcastSettings() {
     if (!state.channel || !state.isHost) return;
-    state.channel.send({ type: 'broadcast', event: 'settings', payload: { gridKey: state.gridKey } });
+    state.channel.send({ type: 'broadcast', event: 'settings', payload: { gridKey: state.gridKey, cats: [...activeCats] } });
   }
 
   function applyOnlineSettings(payload) {
     setGridKey(payload.gridKey || 'S', 'onlineGridChips');
+    if (Array.isArray(payload.cats)) {
+      activeCats = new Set(payload.cats);
+      ['themeCats','onlineThemeCats'].forEach(id => {
+        const c = $(id);
+        if (c) c.querySelectorAll('.theme-cat').forEach(b => b.classList.toggle('active', activeCats.has(b.dataset.cat)));
+      });
+    }
   }
 
   function startOnlineGame() {
@@ -702,6 +730,8 @@
   // Grid-Chips
   wireGridChips('gridChips', false);
   wireGridChips('onlineGridChips', true);
+  wireCatChips('themeCats', false);
+  wireCatChips('onlineThemeCats', true);
 
   // Spieler hinzufügen
   $('btnAddPlayer').addEventListener('click', () => addPlayer($('playerNameInput').value));
