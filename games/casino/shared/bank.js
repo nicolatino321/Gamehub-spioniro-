@@ -485,7 +485,18 @@ window.CasinoBank = (function () {
       const btn = e.target && e.target.closest && e.target.closest('#btnCashout');
       if (!btn) return;
       const acc = window.SpioniroAccount;
-      if (acc && acc.isLoggedIn()) return;   // eingeloggt → Spiel-Handler übernimmt
+      if (acc && acc.isLoggedIn()) {
+        // Eingeloggt → Spiel-Handler übernimmt. Bei Legacy-Spielen mit freiem
+        // Namensfeld (#cashoutName) erzwingen wir den Account-Namen: der
+        // spiel-eigene Handler setzt das Feld synchron danach, wir überschreiben
+        // per Microtask und sperren es (readonly).
+        const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
+        if (nm) setTimeout(() => {
+          const inp = document.getElementById('cashoutName');
+          if (inp) { inp.value = nm; inp.readOnly = true; inp.setAttribute('aria-readonly', 'true'); }
+        }, 0);
+        return;
+      }
       e.stopImmediatePropagation();
       e.preventDefault();
       try {

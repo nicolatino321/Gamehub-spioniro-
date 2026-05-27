@@ -224,7 +224,7 @@ window.SpioniroAccountUI = (function () {
     const fmtDate = d => d ? d.toLocaleDateString('de-DE') : '—';
 
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap && snap.role) : '';
-    const currentCode = (A() && A().getCode) ? A().getCode() : '';
+    const isDev = !!(snap && snap.role === 'dev');
 
     const box = overlay.querySelector('#saBox');
     box.innerHTML = `
@@ -245,14 +245,26 @@ window.SpioniroAccountUI = (function () {
 
       <div class="sa-field" style="margin-top:18px;">
         <div class="sa-label">Code ändern (4 Zeichen, A-Z/0-9)</div>
-        <input class="sa-input code" id="saNewCode" maxlength="4" placeholder="${escapeHtml(currentCode)}" ${canChangeCode ? '' : 'disabled'}>
-        <div class="sa-info">${canChangeCode ? '✅ Wähle einen Code, den du dir gut merkst.' : '⏳ Nächste Änderung ab ' + fmtDate(nextCodeDate)}</div>
+        <input class="sa-input code" id="saNewCode" maxlength="4" placeholder="••••" ${canChangeCode ? '' : 'disabled'}>
+        <div class="sa-info">${canChangeCode ? '✅ Nur ausfüllen, wenn du einen neuen Code setzen willst.' : '⏳ Nächste Änderung ab ' + fmtDate(nextCodeDate)}</div>
         <div class="sa-error" id="saCodeErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saCodeBtn" ${canChangeCode ? '' : 'disabled'}>Neuen Code speichern</button>
           <button class="sa-btn sa-btn-ghost" id="saCodeRandBtn" ${canChangeCode ? '' : 'disabled'} title="Zufälligen Code generieren">🎲</button>
         </div>
       </div>
+      ${isDev ? `
+      <div class="sa-field" style="margin-top:18px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:16px;">
+        <div class="sa-label">🛠 Dev: Code eines Nutzers zurücksetzen</div>
+        <input class="sa-input" id="saAdminUser" autocomplete="off" maxlength="16" placeholder="Benutzername" style="margin-bottom:8px;">
+        <input class="sa-input code" id="saAdminCode" autocomplete="off" maxlength="4" placeholder="Neuer Code">
+        <div class="sa-info">Setzt einen neuen Code. Der alte Code ist nicht einsehbar (verschlüsselt gespeichert).</div>
+        <div class="sa-error" id="saAdminErr"></div>
+        <div class="sa-success" id="saAdminOk"></div>
+        <div class="sa-row">
+          <button class="sa-btn sa-btn-gold" id="saAdminBtn">Code setzen</button>
+        </div>
+      </div>` : ''}
 
       <div class="sa-row" style="margin-top:24px;">
         <button class="sa-btn sa-btn-ghost" id="saLogout">Abmelden</button>
@@ -295,6 +307,23 @@ window.SpioniroAccountUI = (function () {
       if (!confirm('Account WIRKLICH löschen? Alle Daten (Balance, Highscores, Verlauf) gehen verloren.')) return;
       try { await A().deleteAccount(); close(); }
       catch (e) { alert('Fehler: ' + (e.message || e)); }
+    });
+    const adminBtn = box.querySelector('#saAdminBtn');
+    if (adminBtn) adminBtn.addEventListener('click', async () => {
+      const target = box.querySelector('#saAdminUser').value.trim().toLowerCase();
+      const newCode = box.querySelector('#saAdminCode').value.trim();
+      const err = box.querySelector('#saAdminErr'); const ok = box.querySelector('#saAdminOk');
+      err.textContent = ''; ok.textContent = '';
+      if (!target || target.length < 2) { err.textContent = 'Benutzername eingeben'; return; }
+      if (!A().isValidCode(A().normalizeCode(newCode))) { err.textContent = 'Code: 4 Zeichen (A-Z / 0-9)'; return; }
+      adminBtn.disabled = true; adminBtn.textContent = 'Setze…';
+      try {
+        await A().adminSetCode(target, newCode);
+        ok.textContent = 'Code für "' + target + '" gesetzt ✓';
+        box.querySelector('#saAdminUser').value = '';
+        box.querySelector('#saAdminCode').value = '';
+      } catch (e) { err.textContent = (e.message || String(e)); }
+      finally { adminBtn.disabled = false; adminBtn.textContent = 'Code setzen'; }
     });
   }
 

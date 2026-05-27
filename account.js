@@ -292,6 +292,26 @@ window.SpioniroAccount = (function () {
     logout();
   }
 
+  /**
+   * adminSetCode(targetUsername, newCode) – Dev-only: setzt den Code eines
+   * anderen Nutzers neu. Der alte Code wird NIE im Klartext sichtbar (er ist
+   * bcrypt-gehasht). Serverseitig wird geprüft, dass der Aufrufer die Rolle
+   * 'dev' hat. Schreibt einen Audit-Log-Eintrag (ohne Klartext-Code).
+   */
+  async function adminSetCode(targetUsername, newCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    const k = normalizeCode(newCode);
+    if (!t) throw new Error('Benutzername fehlt');
+    if (!isValidCode(k)) throw new Error('Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)');
+    const { error } = await c.rpc('account_admin_set_code', {
+      p_admin_username: getUsername(), p_admin_code: getCode(),
+      p_target_username: t, p_new_code: k,
+    });
+    if (error) throw error;
+  }
+
   // ── Pagehide-Hook: pending save als Beacon raus ──────────────────────
   // Wenn der User den Tab schließt während ein debounced save pending ist,
   // schicken wir es synchron raus (fetch+keepalive). So geht KEIN Stand
@@ -359,7 +379,7 @@ window.SpioniroAccount = (function () {
     isLoggedIn, getUsername, getCode, getSnapshot, getDisplayName, onChange,
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
-    changeName, changeCode, deleteAccount,
+    changeName, changeCode, deleteAccount, adminSetCode,
     isValidCode, normalizeCode,
     badgeRole, badgeHtml,
   };

@@ -209,3 +209,60 @@ grant execute on function account_login(text, text) to anon, authenticated;
 -- (wird normalerweise beim nächsten Cashout automatisch mitgespeichert):
 --   update casino_scores set role = 'dev' where lower(name) = 'nico';
 -- ============================================================================
+
+
+-- ============================================================================
+-- 5) DEV-ADMIN: Code eines anderen Nutzers zurücksetzen
+-- ============================================================================
+-- Nur Accounts mit role='dev' dürfen das. Der alte Code ist bcrypt-gehasht
+-- und wird NIE im Klartext sichtbar – ein Dev kann nur einen NEUEN Code setzen.
+-- Jeder Reset wird in account_admin_audit protokolliert (ohne Klartext-Code).
+
+create table if not exists account_admin_audit (
+  id              bigint generated always as identity primary key,
+  admin_username  text not null,
+  target_username text not null,
+  action          text not null default 'set_code',
+  created_at      timestamptz not null default now()
+);
+alter table account_admin_audit enable row level security;
+-- Keine Policies => anon/authenticated können NICHT lesen. security-definer
+-- Funktion schreibt trotzdem (bypassed RLS).
+
+create or replace function account_admin_set_code(
+  p_admin_username  text,
+  p_admin_code      text,
+  p_target_username text,
+  p_new_code        text
+) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_admin  record;
+  v_target text := lower(trim(p_target_username));
+  v_code   text := upper(trim(p_new_code));
+  v_hash   text;
+begin
+  select * into v_admin from accounts where username = lower(trim(p_admin_username));
+  if not found then raise exception 'Admin nicht gefunden'; end if;
+  if v_admin.code_hash is null
+     or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+    raise exception 'Admin-Code falsch';
+  end if;
+  if v_admin.role is distinct from 'dev' then
+    raise exception 'Keine Berechtigung';
+  end if;
+  if v_code !~ '^[A-Z0-9]{4}$' then
+    raise exception 'Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)';
+  end if;
+  if not exists (select 1 from accounts where username = v_target) then
+    raise exception 'Zielnutzer nicht gefunden';
+  end if;
+  v_hash := crypt(v_code, gen_salt('bf'));
+  update accounts set code_hash = v_hash, last_code_change_at = now()
+   where username = v_target;
+  insert into account_admin_audit (admin_username, target_username, action)
+  values (v_admin.username, v_target, 'set_code');
+end$$;
+
+grant execute on function account_admin_set_code(text, text, text, text) to anon, authenticated;
+-- ============================================================================
