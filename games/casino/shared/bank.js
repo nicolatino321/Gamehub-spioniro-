@@ -322,21 +322,31 @@ window.CasinoBank = (function () {
   }
 
   /**
-   * unlockAll – setzt lockedBet auf 0 ohne die Balance zu verändern.
-   * Wird vom Spiel beim Start aufgerufen, wenn ein vorheriger Run
-   * abgebrochen wurde (z.B. Browser geschlossen mid-game). So bleibt
-   * kein "Phantom-Bet" hängen, der dem Spieler einen Teil des Guthabens
-   * blockiert.
+   * forfeitLockedBet (alias: unlockAll) – ein offener/abgebrochener Einsatz
+   * wird ENDGÜLTIG verloren: er wird vom Guthaben abgezogen, NICHT erstattet.
+   *
+   * Früher hat unlockAll() den Einsatz nur "entsperrt" (Balance unverändert) =
+   * faktisch zurückerstattet. Das war ein Exploit: mitten im Spin/Wette den
+   * Zurück-Knopf drücken → beim nächsten Laden wurde der Einsatz zurückgegeben.
+   * Jetzt gilt: Wer eine laufende Wette verlässt, verliert den Einsatz. Der
+   * neue Stand wird sofort lokal UND (wenn eingeloggt) auf dem Account
+   * gespeichert (via save()).
+   *
+   * Wird beim Page-Load aufgerufen, wenn ein Einsatz vom vorherigen (verlassenen)
+   * Spiel hängt – dieser gilt damit als verloren.
    */
-  function unlockAll() {
+  function forfeitLockedBet() {
     if (!state) init();
-    if (state.lockedBet === 0) return false;
+    if (state.lockedBet <= 0) return false;
+    state.balance = Math.max(0, state.balance - state.lockedBet);
     state.lockedBet = 0;
     state.nonce = (state.nonce + 1) >>> 0;
     save();
     emit();
     return true;
   }
+  // Rückwärtskompatibler Alias – alle bestehenden Aufrufe verfallen jetzt.
+  const unlockAll = forfeitLockedBet;
 
   /**
    * settle – Ergebnis einer Wette verbuchen.
@@ -509,7 +519,7 @@ window.CasinoBank = (function () {
 
   return {
     init, snapshot, subscribe, reload,
-    lockBet, unlockBet, unlockAll, adjustBet, settle,
+    lockBet, unlockBet, unlockAll, forfeitLockedBet, adjustBet, settle,
     resetRun, softReset, cashOut,
     setBalanceFromAccount,
     fmt, fmtShort, fmtNum, isBankrupt,
