@@ -265,6 +265,20 @@ window.CasinoBank = (function () {
     return getView();
   }
 
+  /**
+   * reload – verwirft den In-Memory-State und liest verbindlich aus dem
+   * localStorage neu. Notwendig nach bfcache-Restore (Browser-Zurück): die
+   * wiederhergestellte Seite hält sonst eine veraltete Balance im Speicher,
+   * wodurch verlorenes Geld scheinbar "zurückkommt". localStorage ist die
+   * verbindliche lokale Quelle; bei eingeloggtem Account korrigiert der
+   * onChange-Handler ohnehin via setBalanceFromAccount.
+   */
+  function reload() {
+    state = load();
+    emit();
+    return getView();
+  }
+
   /** Listener auf jede Bank-Änderung. Liefert Unsubscribe-Fn. */
   function subscribe(fn) {
     listeners.add(fn);
@@ -449,8 +463,20 @@ window.CasinoBank = (function () {
     return getView();
   }
 
+  // ── bfcache-Schutz ──────────────────────────────────────────────────────
+  // Browser-Zurück kann die Seite aus dem Back-Forward-Cache wiederherstellen.
+  // Dann läuft kein init()/load() erneut und der In-Memory-State ist veraltet
+  // (z.B. Balance VOR dem Verlust). Wir laden deshalb bei jedem Restore die
+  // verbindliche Balance aus dem localStorage neu, damit verlorenes Geld nicht
+  // durch Navigation "zurückkommt".
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', (e) => {
+      if (e && e.persisted && state) reload();
+    });
+  }
+
   return {
-    init, snapshot, subscribe,
+    init, snapshot, subscribe, reload,
     lockBet, unlockBet, unlockAll, adjustBet, settle,
     resetRun, softReset, cashOut,
     setBalanceFromAccount,
