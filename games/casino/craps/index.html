@@ -87,6 +87,7 @@
     }
     .cr-np-chip.win{background:rgba(92,244,144,.18);color:#5cf490;border:1px solid rgba(92,244,144,.35);}
     .cr-np-chip.lose{background:rgba(252,92,125,.18);color:#fc5c7d;border:1px solid rgba(252,92,125,.35);}
+    .cr-np-chip.point{background:rgba(240,200,96,.22);color:#f0c860;border:1px solid rgba(240,200,96,.45);font-size:13px;}
     .cr-np-sep{width:1px;height:100%;background:var(--border);}
 
     /* Stage */
@@ -375,21 +376,6 @@
           <button class="cr-btn-primary" id="crBtnPlay">▶ Werfen</button>
         </div>
 
-        <div class="cr-numbers-pill">
-          <div class="cr-np-group">
-            <span class="cr-np-label win">Gewinn</span>
-            <span class="cr-np-chip win">7</span>
-            <span class="cr-np-chip win">11</span>
-          </div>
-          <div class="cr-np-sep"></div>
-          <div class="cr-np-group">
-            <span class="cr-np-label lose">Verlust</span>
-            <span class="cr-np-chip lose">2</span>
-            <span class="cr-np-chip lose">3</span>
-            <span class="cr-np-chip lose">12</span>
-          </div>
-        </div>
-
       </aside>
 
       <div class="cr-main">
@@ -413,35 +399,28 @@
             </div>
           </div>
 
+          <div class="cr-numbers-pill" id="crNumbersPill">
+            <div class="cr-np-group" id="crNpLeft">
+              <span class="cr-np-label win">Gewinn</span>
+              <span class="cr-np-chip win">7</span>
+              <span class="cr-np-chip win">11</span>
+            </div>
+            <div class="cr-np-sep"></div>
+            <div class="cr-np-group" id="crNpRight">
+              <span class="cr-np-label lose">Verlust</span>
+              <span class="cr-np-chip lose">2</span>
+              <span class="cr-np-chip lose">3</span>
+              <span class="cr-np-chip lose">12</span>
+            </div>
+          </div>
+
           <div class="cr-result-card" id="crResultCard" data-state="idle">
             <div class="cr-result-icon" id="crResultIcon">🎲</div>
             <div class="cr-result-text">
-              <div class="cr-result-title" id="crResultTitle">Bereit zum Wurf</div>
-              <div class="cr-result-sub" id="crResultSub">Setze deinen Einsatz und klicke „Werfen".</div>
+              <div class="cr-result-title" id="crResultTitle"></div>
+              <div class="cr-result-sub" id="crResultSub"></div>
             </div>
             <div class="cr-result-delta" id="crResultDelta"></div>
-          </div>
-
-          <div class="cr-info-grid">
-            <div class="cr-info-box">
-              <div class="cr-info-label">Zielzahl</div>
-              <div class="cr-info-value point" id="crPoint">—</div>
-            </div>
-            <div class="cr-info-box">
-              <div class="cr-info-label">Phase</div>
-              <div class="cr-info-value" id="crPhase">Start</div>
-            </div>
-            <div class="cr-info-box">
-              <div class="cr-info-label">Versuche</div>
-              <div class="cr-info-value" id="crTries">— / 3</div>
-            </div>
-          </div>
-
-          <div class="cr-rolls">
-            <div class="cr-rolls-head">Würfe diese Runde</div>
-            <div class="cr-rolls-list" id="crRolls">
-              <div class="cr-rolls-empty">Noch kein Wurf.</div>
-            </div>
           </div>
 
           <div class="cr-banner" id="crBanner">—</div>
@@ -525,9 +504,15 @@
         <div class="casino-cashout-title">Cashout</div>
         <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
         <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
-        <input class="casino-input" id="cashoutName" type="text" maxlength="14" autocomplete="off" placeholder="Dein Name (2–14 Zeichen)">
+        <div id="cashoutAccountInfo" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--muted);">
+          Eingetragen als <strong id="cashoutAccountName">—</strong>
+        </div>
+        <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
+          Du brauchst einen Account, um aufs Leaderboard zu kommen.
+        </div>
         <div class="casino-overlay-actions">
           <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+          <button class="casino-btn casino-btn-ghost" id="cashoutLogin" style="display:none;">Anmelden</button>
           <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
         </div>
       </div>
@@ -577,6 +562,9 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=1"></script>
+  <script src="../shared/session-lock.js"></script>
   <script src="../shared/bank.js"></script>
   <script src="../shared/bankpot.js?v=2"></script>
   <script src="../shared/history.js"></script>
