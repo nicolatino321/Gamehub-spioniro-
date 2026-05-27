@@ -475,6 +475,27 @@ window.CasinoBank = (function () {
     });
   }
 
+  // ── Account-Pflicht für Cashout (zentral, alle Casino-Seiten) ───────────
+  // Cashout ist nur mit angemeldetem Account erlaubt – egal ob Home oder
+  // einzelnes Spiel. Wir fangen den Klick auf #btnCashout in der Capture-Phase
+  // ab: ohne Login wird der spiel-eigene Handler gestoppt und stattdessen das
+  // Login-Overlay geöffnet. Mit Login läuft der normale Handler weiter.
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest && e.target.closest('#btnCashout');
+      if (!btn) return;
+      const acc = window.SpioniroAccount;
+      if (acc && acc.isLoggedIn()) return;   // eingeloggt → Spiel-Handler übernimmt
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      try {
+        const ui = window.SpioniroAccountUI;
+        if (ui && ui.openLogin) ui.openLogin();
+        else if (ui && ui.open) ui.open();
+      } catch (_) {}
+    }, true);
+  }
+
   return {
     init, snapshot, subscribe, reload,
     lockBet, unlockBet, unlockAll, adjustBet, settle,
