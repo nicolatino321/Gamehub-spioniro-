@@ -126,14 +126,14 @@ window.SpioniroAccountUI = (function () {
           <input class="sa-input" id="saLogUser" autocomplete="username" maxlength="16">
         </div>
         <div class="sa-field">
-          <div class="sa-label">Dein 4-Zeichen-Code</div>
-          <input class="sa-input code" id="saLogCode" autocomplete="off" maxlength="4">
+          <div class="sa-label">Code</div>
+          <input class="sa-input code" id="saLogCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
         </div>
         <div class="sa-error" id="saLogErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saLogBtn">Anmelden</button>
         </div>
-        <div class="sa-info">Noch kein Account? Wechsle oben zu "Registrieren".</div>
+        <div class="sa-info">Probleme beim Login? Melde dich beim Admin.</div>
       `;
       const lastUser = (A() && A().getUsername()) || '';
       body.querySelector('#saLogUser').value = lastUser;
@@ -156,22 +156,21 @@ window.SpioniroAccountUI = (function () {
     } else {
       body.innerHTML = `
         <div class="sa-field">
-          <div class="sa-label">Benutzername (klein, einzigartig)</div>
+          <div class="sa-label">Benutzername</div>
           <input class="sa-input" id="saRegUser" autocomplete="off" maxlength="16" placeholder="z. B. henry">
-          <div class="sa-info">2–16 Zeichen, nur a-z, 0-9, _ und -</div>
         </div>
         <div class="sa-field">
-          <div class="sa-label">Anzeigename (siehst du im Spiel)</div>
+          <div class="sa-label">Anzeigename</div>
           <input class="sa-input" id="saRegDisplay" autocomplete="off" maxlength="20" placeholder="Henry">
         </div>
         <div class="sa-field">
-          <div class="sa-label">Dein 4-Zeichen-Code (selbst wählen)</div>
-          <input class="sa-input code" id="saRegCode" autocomplete="off" maxlength="4" inputmode="numeric" placeholder="1234">
-          <div class="sa-info">4 Ziffern oder Buchstaben (A-Z, 0-9). Den brauchst du zum Einloggen – also gut merken!</div>
+          <div class="sa-label">Code (4 Zeichen)</div>
+          <input class="sa-input code" id="saRegCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
+          <div class="sa-info">Merke dir diesen Code — du brauchst ihn zum Anmelden.</div>
         </div>
         <div class="sa-error" id="saRegErr"></div>
         <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saRegBtn">Account erstellen</button>
+          <button class="sa-btn sa-btn-gold" id="saRegBtn">Registrieren</button>
         </div>
       `;
       body.querySelector('#saRegBtn').addEventListener('click', async () => {
@@ -201,14 +200,10 @@ window.SpioniroAccountUI = (function () {
     const box = overlay.querySelector('#saBox');
     box.innerHTML = `
       <div class="sa-h">🎉 <span>${headline}</span></div>
-      <p style="font-size:13px;color:var(--muted,#7878a0);line-height:1.5;margin-bottom:6px;">
-        Dein <strong>4-Zeichen-Code</strong> ist gesetzt. Du brauchst ihn zum Anmelden auf jedem Gerät.
-        Wenn du ihn vergisst, kommst du nicht mehr rein.
-      </p>
+      <p class="sa-info" style="margin-bottom:8px;">Dein Code — notiere ihn, du brauchst ihn zum Anmelden.</p>
       <div class="sa-code-display"><div class="v">${escapeHtml(code)}</div></div>
-      <p class="sa-info">Tipp: einmal abschreiben oder Screenshot machen. Du kannst den Code in den Einstellungen jederzeit neu wählen – aber nur alle 7 Tage.</p>
       <div class="sa-row">
-        <button class="sa-btn sa-btn-gold" id="saCloseOk">Verstanden, weiter</button>
+        <button class="sa-btn sa-btn-gold" id="saCloseOk">Los geht's</button>
       </div>
     `;
     box.querySelector('#saCloseOk').addEventListener('click', close);

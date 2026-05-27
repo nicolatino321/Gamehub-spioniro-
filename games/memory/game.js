@@ -169,6 +169,7 @@
     if (containerId) {
       $(containerId).querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.grid === key));
     }
+    updateCatChipStates();
   }
 
   function wireGridChips(containerId, isOnline) {
@@ -180,6 +181,42 @@
     });
   }
 
+  function availableEmojiCount(catsSet) {
+    return [...catsSet].reduce((n, k) => n + (FACE_EMOJI_CATS[k] ? FACE_EMOJI_CATS[k].length : 0), 0);
+  }
+
+  function neededPairs() {
+    return (state.gridCols * state.gridRows) / 2;
+  }
+
+  function updateCatChipStates() {
+    const needed = neededPairs();
+    ['themeCats','onlineThemeCats'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.querySelectorAll('.theme-cat').forEach(chip => {
+        const cat = chip.dataset.cat;
+        const isActive = activeCats.has(cat);
+        chip.classList.toggle('active', isActive);
+        // Prüfen ob diese Kategorie alleine (ohne andere) genug Emojis hätte
+        const alone = availableEmojiCount(new Set([cat]));
+        const withOthers = availableEmojiCount(activeCats);
+        const wouldBeEmpty = isActive && (activeCats.size <= 1);
+        const tooFewAlone = !isActive && alone < needed;
+        const hint = chip.querySelector('.cat-hint');
+        if (hint) hint.remove();
+        if (tooFewAlone && availableEmojiCount(new Set([...activeCats, cat])) >= needed) {
+          // Kann nur kombiniert genutzt werden
+          const h = document.createElement('span');
+          h.className = 'cat-hint';
+          h.textContent = 'nur kombiniert';
+          chip.appendChild(h);
+        }
+        chip.style.opacity = (wouldBeEmpty || (isActive && withOthers - (FACE_EMOJI_CATS[cat]?.length||0) < needed && activeCats.size <= 1)) ? '1' : '';
+      });
+    });
+  }
+
   function wireCatChips(containerId, isOnline) {
     const el = $(containerId);
     if (!el) return;
@@ -187,16 +224,21 @@
       chip.addEventListener('click', () => {
         const cat = chip.dataset.cat;
         if (activeCats.has(cat)) {
-          if (activeCats.size <= 1) { toast('Mindestens 1 Thema muss aktiv sein'); return; }
+          // Deaktivieren nur erlaubt wenn danach noch genug Emojis vorhanden
+          const remaining = new Set([...activeCats].filter(c => c !== cat));
+          if (remaining.size === 0) { toast('Mindestens 1 Thema muss aktiv sein'); return; }
+          if (availableEmojiCount(remaining) < neededPairs()) {
+            toast('Zu wenige Emojis für dieses Format'); return;
+          }
           activeCats.delete(cat);
         } else {
           activeCats.add(cat);
         }
-        // Beide Chip-Container synchron halten
         ['themeCats','onlineThemeCats'].forEach(id => {
           const c = $(id);
           if (c) c.querySelectorAll('.theme-cat').forEach(b => b.classList.toggle('active', activeCats.has(b.dataset.cat)));
         });
+        updateCatChipStates();
         if (isOnline) broadcastSettings();
       });
     });
@@ -732,6 +774,7 @@
   wireGridChips('onlineGridChips', true);
   wireCatChips('themeCats', false);
   wireCatChips('onlineThemeCats', true);
+  updateCatChipStates();
 
   // Spieler hinzufügen
   $('btnAddPlayer').addEventListener('click', () => addPlayer($('playerNameInput').value));

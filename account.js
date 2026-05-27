@@ -319,7 +319,16 @@ window.SpioniroAccount = (function () {
     if (!u || !k) return;
     try { await login(u, k); }
     catch (e) {
-      console.warn('[Account.autoInit] Login fehlgeschlagen, Creds gelöscht:', e.message);
+      // Netzwerkfehler oder Supabase nicht verfügbar → Creds behalten, nicht ausloggen
+      const msg = (e.message || '').toLowerCase();
+      const isNetworkError = msg.includes('failed to fetch') || msg.includes('network') ||
+        msg.includes('supabase nicht verfügbar') || msg.includes('fetch');
+      if (isNetworkError) {
+        console.warn('[Account.autoInit] Netzwerkfehler, behalte Creds:', e.message);
+        return;
+      }
+      // Echter Auth-Fehler (falscher Code, Nutzer gelöscht etc.) → ausloggen
+      console.warn('[Account.autoInit] Auth-Fehler, Creds gelöscht:', e.message);
       setCreds(null, null);
     }
   }
