@@ -424,9 +424,12 @@ window.SpioniroAccountUI = (function () {
         const btn = box.querySelector('#devReauthBtn');
         if (!A().isValidCode(A().normalizeCode(code))) { err.textContent = 'Code: 4 Zeichen (A-Z / 0-9)'; return; }
         btn.disabled = true; btn.textContent = 'Prüfe…';
-        const ok = await A().verifyOwnCode(A().normalizeCode(code));
+        const result = await A().verifyOwnCode(A().normalizeCode(code));
         btn.disabled = false; btn.textContent = 'Freischalten';
-        if (!ok) { err.textContent = 'Code falsch oder keine Dev-Rolle.'; return; }
+        if (!result || !result.ok) {
+          err.textContent = (result && result.error) ? result.error : 'Code falsch oder keine Dev-Rolle.';
+          return;
+        }
         _devAuthCode = A().normalizeCode(code);
         renderDevPanel(true);
       };

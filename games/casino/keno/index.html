@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Keno · Casino</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5}
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);}
+  </style>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="/hub-online.css?v=2">
+  <style>
+    body.casino{background:var(--bg);}
+    .kn-wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);}
+
+    .kn-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+    .kn-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
+    .kn-main{min-width:0;}
+    .kn-controls{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+    @media (min-width:760px){
+      .kn-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
+      .kn-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
+    }
+    @media (min-width:1024px){.kn-layout{grid-template-columns:280px minmax(0,1fr);}}
+
+    /* Mode-Switch Manual/Auto */
+    .kn-mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--surface2);padding:3px;border-radius:10px;margin-bottom:12px;}
+    .kn-mode-toggle button{padding:8px 10px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;border-radius:8px;cursor:pointer;transition:all .15s;}
+    .kn-mode-toggle button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.18);}
+
+    .kn-field-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:6px;}
+    .kn-bet-balance{font-size:11px;color:var(--muted);float:right;margin-bottom:6px;font-weight:600;}
+    .kn-bet-row{display:flex;align-items:center;gap:3px;margin-bottom:6px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px;}
+    .kn-bet-input{flex:1;background:transparent;border:none;outline:none;padding:10px 8px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;}
+    .kn-bet-prefix{padding:0 4px 0 10px;color:var(--muted);font-weight:700;font-size:16px;flex-shrink:0;}
+    .kn-bet-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;}
+    .kn-bet-step{padding:10px 8px;background:var(--surface2);color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid var(--border);}
+    .kn-bet-step:active{transform:scale(.94);}
+
+    .kn-select{display:block;width:100%;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) center,calc(100% - 13px) center;background-size:5px 5px;background-repeat:no-repeat;}
+    .kn-select:focus{border-color:var(--accent);outline:none;}
+    .kn-select:disabled{opacity:.5;}
+
+    .kn-btn-secondary{padding:11px;background:var(--surface2);color:var(--ink);border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;width:100%;transition:all .15s;}
+    .kn-btn-secondary:hover{background:var(--surface);}
+    .kn-btn-secondary:active{transform:scale(.97);}
+    .kn-btn-secondary:disabled{opacity:.45;pointer-events:none;}
+
+    .kn-btn-primary{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:14px;background:linear-gradient(135deg,#5cf490,#34a85a);color:#062a16;border:none;border-radius:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 22px rgba(92,244,144,.32),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .12s,filter .15s;}
+    .kn-btn-primary:active{transform:scale(.97);}
+    .kn-btn-primary:hover{filter:brightness(1.08);}
+    .kn-btn-primary:disabled{opacity:.45;pointer-events:none;box-shadow:none;}
+    .kn-btn-stop{background:linear-gradient(135deg,#ff7090,#a02850);color:#fff;box-shadow:0 8px 22px rgba(255,112,144,.32);}
+
+    .kn-picks-count{font-family:'DM Sans',sans-serif;font-size:12px;color:var(--muted);text-align:center;margin-top:8px;font-weight:600;}
+    .kn-picks-count strong{color:var(--ink);}
+
+    /* Stage */
+    :root{--casino-stage-bg:linear-gradient(180deg,#181a26 0%,#0e1019 100%);}
+    [data-theme="light"]{--casino-stage-bg:linear-gradient(180deg,#e8eaf2 0%,#d4d8e8 100%);}
+    [data-theme="pastel"]{--casino-stage-bg:linear-gradient(180deg,#ede0f8 0%,#ddd0ef 100%);}
+    [data-theme="pastel-dark"]{--casino-stage-bg:linear-gradient(180deg,#241a33 0%,#180f26 100%);}
+    [data-theme="mint"]{--casino-stage-bg:linear-gradient(180deg,#d8f2e6 0%,#c4e8d8 100%);}
+    [data-theme="mint-dark"]{--casino-stage-bg:linear-gradient(180deg,#0f2018 0%,#081510 100%);}
+    [data-theme="peach"]{--casino-stage-bg:linear-gradient(180deg,#ffe2d4 0%,#f6d3c1 100%);}
+    [data-theme="peach-dark"]{--casino-stage-bg:linear-gradient(180deg,#1e1410 0%,#140a08 100%);}
+    [data-theme="sky"]{--casino-stage-bg:linear-gradient(180deg,#dbeaf8 0%,#c4d6ec 100%);}
+    [data-theme="sky-dark"]{--casino-stage-bg:linear-gradient(180deg,#0d1722 0%,#070d18 100%);}
+
+    .kn-stage{position:relative;background:var(--casino-stage-bg);border:1px solid var(--border);border-radius:18px;padding:16px;min-height:420px;display:flex;flex-direction:column;gap:14px;}
+
+    .kn-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%;}
+    @media (max-width:480px){.kn-grid{gap:4px;}}
+    .kn-cell{aspect-ratio:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;cursor:pointer;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(14px,3.4vw,20px);color:var(--ink);transition:all .15s;user-select:none;position:relative;}
+    .kn-cell:hover:not(:disabled):not(.locked){background:var(--surface);border-color:var(--border2);transform:translateY(-1px);}
+    .kn-cell:active:not(:disabled):not(.locked){transform:scale(.94);}
+    .kn-cell.picked{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%, #000));color:#fff;border-color:color-mix(in srgb,var(--accent) 60%, #fff);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 40%,transparent);}
+    .kn-cell.drawn{background:linear-gradient(135deg,#f0c860,#a87830);color:#1a1408;border-color:#d4ab50;animation:knDrawPop .35s cubic-bezier(.2,.8,.2,1);}
+    .kn-cell.hit{background:linear-gradient(135deg,#5cf490,#2a9a58);color:#062a16;border-color:#7df5a0;box-shadow:0 4px 14px rgba(92,244,144,.42);animation:knHitPulse .45s ease;}
+    .kn-cell.locked{cursor:default;}
+    .kn-cell.dim{opacity:.4;}
+    @keyframes knDrawPop{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+    @keyframes knHitPulse{0%{transform:scale(1);}25%{transform:scale(1.18);}50%{transform:scale(1);}75%{transform:scale(1.06);}100%{transform:scale(1);}}
+
+    .kn-info-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-family:'DM Sans',sans-serif;}
+    .kn-info-text{font-size:13px;color:var(--muted);font-weight:600;}
+    .kn-status{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--casino-gold);}
+
+    .kn-paytable{display:flex;gap:6px;overflow-x:auto;padding:4px 0;}
+    .kn-paychip{flex-shrink:0;padding:8px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);min-width:64px;text-align:center;}
+    .kn-paychip .ph-hits{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;}
+    .kn-paychip .ph-mult{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--ink);}
+    .kn-paychip.current{background:rgba(240,200,96,.15);border-color:rgba(240,200,96,.4);}
+    .kn-paychip.current .ph-mult{color:var(--casino-gold);}
+
+    .kn-banner{display:none;padding:11px 16px;border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;text-align:center;border:1px solid;}
+    .kn-banner.show{display:block;}
+    .kn-banner.win{background:rgba(92,244,144,.14);border-color:rgba(92,244,144,.4);color:#5cf490;}
+    .kn-banner.lose{background:rgba(255,92,125,.14);border-color:rgba(255,92,125,.4);color:#ff5c7d;}
+    .kn-banner.gold{background:rgba(240,200,96,.14);border-color:rgba(240,200,96,.4);color:var(--casino-gold);}
+
+    /* Auto-Modus Settings */
+    .kn-auto-cfg{display:none;flex-direction:column;gap:8px;margin-bottom:12px;}
+    .kn-auto-cfg.show{display:flex;}
+    .kn-auto-cfg label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;}
+    .kn-auto-cfg input{padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;outline:none;}
+    .kn-auto-cfg input:focus{border-color:var(--accent);}
+  </style>
+</head>
+<body class="casino">
+  <div class="casino-page kn-wrap">
+    <div class="casino-topbar">
+      <a class="casino-back-btn" href="../" aria-label="Zurück zum Casino">←</a>
+      <div class="casino-title">Keno <span class="casino-beta-badge">BETA</span></div>
+      <div class="casino-topbar-actions">
+        <div id="hubOnlinePill"></div>
+        <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account">👤</button>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+      </div>
+    </div>
+
+    <div class="kn-layout">
+      <aside class="kn-sidebar">
+        <div class="kn-controls">
+          <div class="kn-mode-toggle" id="knModeToggle">
+            <button data-mode="manual" class="on" type="button">Manual</button>
+            <button data-mode="auto" type="button">Auto</button>
+          </div>
+
+          <div>
+            <span class="kn-bet-balance" id="knBetBalance">— €</span>
+            <div class="kn-field-label">Wetteinsatz</div>
+          </div>
+          <div class="kn-bet-row">
+            <span class="kn-bet-prefix">€</span>
+            <input class="kn-bet-input" id="knBetInput" type="text" inputmode="decimal" value="1,00">
+          </div>
+          <div class="kn-bet-actions">
+            <button class="kn-bet-step" id="knBtnHalf" type="button">½</button>
+            <button class="kn-bet-step" id="knBtnDouble" type="button">2×</button>
+            <button class="kn-bet-step" id="knBtnMax" type="button">Max</button>
+          </div>
+
+          <div class="kn-field-label">Risiko</div>
+          <select class="kn-select" id="knRisk" style="margin-bottom:12px;">
+            <option value="low">Niedrig</option>
+            <option value="medium" selected>Mittel</option>
+            <option value="high">Hoch</option>
+          </select>
+
+          <div class="kn-auto-cfg" id="knAutoCfg">
+            <label>Anzahl Runden (0 = unbegrenzt)</label>
+            <input type="number" id="knAutoCount" min="0" max="10000" value="10" inputmode="numeric">
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
+            <button class="kn-btn-secondary" id="knBtnAutoPick" type="button">🎲 Auto Pick</button>
+            <button class="kn-btn-secondary" id="knBtnClear" type="button">✕ Leeren</button>
+          </div>
+
+          <button class="kn-btn-primary" id="knBtnStart" type="button">▶ Wetten</button>
+          <button class="kn-btn-primary kn-btn-stop" id="knBtnStop" type="button" style="display:none;margin-top:8px;">■ Auto stoppen</button>
+
+          <div class="kn-picks-count">
+            <strong id="knPickCount">0</strong> / 10 ausgewählt
+          </div>
+        </div>
+      </aside>
+
+      <main class="kn-main">
+        <div class="kn-stage">
+          <div class="kn-grid" id="knGrid"></div>
+
+          <div class="kn-info-bar">
+            <div class="kn-info-text" id="knInfo">Wähle 1–10 Zahlen zum Spielen</div>
+            <div class="kn-status" id="knStatus"></div>
+          </div>
+
+          <div>
+            <div class="kn-field-label">Auszahlung (× Einsatz)</div>
+            <div class="kn-paytable" id="knPaytable"></div>
+          </div>
+
+          <div class="kn-banner" id="knBanner">—</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
+      <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
+        <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
+        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Klassisch</button>
+      </div>
+      <div class="casino-lb-scroll">
+        <div class="casino-lb" id="leaderboardBox"><div class="casino-lb-empty">Lade…</div></div>
+      </div>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cashout -->
+  <div class="casino-overlay" id="cashoutOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <div class="casino-cashout-title">Cashout</div>
+      <div class="casino-cashout-amount" id="cashoutAmount">— €</div>
+      <div class="casino-cashout-question">Willst du mit diesem Stand auschecken?</div>
+      <div id="cashoutAccountInfo" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--muted);">
+        Eingetragen als <strong id="cashoutAccountName">—</strong>
+      </div>
+      <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
+        Zum Cashout bitte anmelden.
+      </div>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
+        <button class="casino-btn casino-btn-ghost" id="cashoutLogin" style="display:none;">Anmelden</button>
+        <button class="casino-btn casino-btn-gold" id="cashoutConfirm">Eintragen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="casino-overlay" id="settingsOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <h3>Einstellungen</h3>
+      <div class="casino-settings-label">Modus</div>
+      <div class="casino-mode-toggle" id="settingsModeToggle">
+        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+      </div>
+      <div class="casino-settings-label">Farbe</div>
+      <div class="casino-theme-chips">
+        <button class="casino-theme-chip" type="button" data-family="neutral"><span class="casino-theme-dot" style="background:#7c5cfc"></span>Neutral</button>
+        <button class="casino-theme-chip" type="button" data-family="pastel"><span class="casino-theme-dot" style="background:#c47eff"></span>Pastell</button>
+        <button class="casino-theme-chip" type="button" data-family="mint"><span class="casino-theme-dot" style="background:#3dc088"></span>Mint</button>
+        <button class="casino-theme-chip" type="button" data-family="peach"><span class="casino-theme-dot" style="background:#ff8a65"></span>Peach</button>
+        <button class="casino-theme-chip" type="button" data-family="sky"><span class="casino-theme-dot" style="background:#4a90e2"></span>Sky</button>
+      </div>
+      <div class="casino-settings-label">Run</div>
+      <div class="casino-settings-actions">
+        <button class="casino-btn casino-btn-danger" id="btnResetRun">↻ Run zurücksetzen</button>
+      </div>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="settingsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="casino-overlay" id="resetConfirmOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <h3>Run zurücksetzen?</h3>
+      <p>Dein Stand <strong id="resetBalancePreview">— €</strong> geht verloren. Du startest mit <strong>1.000 €</strong>.</p>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-ghost" id="resetCancel">Abbrechen</button>
+        <button class="casino-btn casino-btn-danger" id="resetConfirm">Ja, zurücksetzen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info -->
+  <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <h3>Keno · Spielregeln</h3>
+      <p style="font-size:14px;line-height:1.55;color:var(--muted);">Du wählst <strong>1–10 Zahlen</strong> aus dem Feld 1–40. Das Spiel zieht <strong>10 Gewinnzahlen</strong>. Wieviele deiner Zahlen davon getroffen wurden (Hits), entscheidet über die Auszahlung.</p>
+      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;">Mehr Picks = höhere Multiplikatoren bei vielen Treffern, aber auch öfter mal gar nichts. Das <strong>Risiko-Level</strong> verschiebt die Verteilung: Low = häufige kleine Wins, High = seltener aber Jackpot-Potential.</p>
+      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;"><strong>Auto Pick</strong> wählt zufällig 5 Zahlen für dich. <strong>Leeren</strong> entfernt alle Picks. Im <strong>Auto-Modus</strong> spielt das Spiel mit deiner aktuellen Auswahl mehrere Runden hintereinander.</p>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bust -->
+  <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
+    <div class="casino-overlay-box" role="dialog">
+      <h3>Pleite</h3>
+      <p>Dein Guthaben ist auf 0 gefallen. Du bekommst frische <strong>1.000 €</strong>.</p>
+      <div class="casino-overlay-actions">
+        <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="casino-toast" id="toast"></div>
+
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+  <script src="/no-zoom.js"></script>
+  <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=1"></script>
+  <script src="../shared/session-lock.js"></script>
+  <script src="../shared/bank.js"></script>
+  <script src="../shared/bankpot.js?v=2"></script>
+  <script src="../shared/history.js"></script>
+  <script src="../shared/leaderboard.js"></script>
+  <script src="/hub-online.js?v=3"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

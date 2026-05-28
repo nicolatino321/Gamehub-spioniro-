@@ -368,12 +368,16 @@ window.SpioniroAccount = (function () {
 
   /**
    * verifyOwnCode(code) – prüft den Dev-Code per Try-and-Catch über einen
-   * Admin-Endpoint, ohne tatsächlich etwas zu ändern. Liefert true/false.
-   * Wird für das Re-Auth-Gate im Dev-Panel benutzt.
+   * Admin-Endpoint, ohne tatsächlich etwas zu ändern. Liefert ein Objekt
+   * { ok: bool, error?: string } damit das UI die echte Fehlerursache zeigen
+   * kann ("Code falsch" vs "Keine Berechtigung" vs "Account nicht gefunden").
    */
   async function verifyOwnCode(code) {
-    try { await adminList(code); return true; }
-    catch (_) { return false; }
+    try { await adminList(code); return { ok: true }; }
+    catch (e) {
+      const msg = (e && e.message) ? String(e.message) : String(e);
+      return { ok: false, error: msg };
+    }
   }
 
   /**
