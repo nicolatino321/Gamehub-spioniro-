@@ -103,6 +103,25 @@
     if (!row) return 0;
     return row[hits] || 0;
   }
+  function comb(n, k) {
+    if (k < 0 || k > n) return 0;
+    k = Math.min(k, n - k);
+    let out = 1;
+    for (let i = 1; i <= k; i++) out = out * (n - k + i) / i;
+    return out;
+  }
+  function hitProb(picks, hits) {
+    return comb(picks, hits) * comb(CFG.FIELD_MAX - picks, CFG.DRAW_COUNT - hits) / comb(CFG.FIELD_MAX, CFG.DRAW_COUNT);
+  }
+  function fmtProb(p) {
+    if (!Number.isFinite(p) || p <= 0) return '0 %';
+    if (p < 0.0001) return '<0,01 %';
+    return (p * 100).toFixed(p < 0.01 ? 3 : 2).replace('.', ',') + ' %';
+  }
+  function rtpFor(picks) {
+    const row = paytable()[picks] || [];
+    return row.reduce((sum, m, hits) => sum + hitProb(picks, hits) * (m || 0), 0);
+  }
 
   // ── State ────────────────────────────────────────────────────────────────
   const state = {
@@ -197,15 +216,33 @@
     const n = state.picks.size || 0;
     const row = paytable()[n] || [];
     if (!row.length) {
-      dom.paytable.innerHTML = '<div class="kn-info-text" style="padding:8px;">Wähle Zahlen, um die Auszahlung zu sehen.</div>';
+      dom.paytable.innerHTML = '';
       return;
     }
-    dom.paytable.innerHTML = row.map((m, hits) => {
-      return `<div class="kn-paychip">
-        <div class="ph-hits">${hits} ${hits === 1 ? 'Treffer' : 'Treffer'}</div>
-        <div class="ph-mult">${m === 0 ? '—' : m.toFixed(2) + '×'}</div>
-      </div>`;
+    const rtp = rtpFor(n);
+    const riskLabel = dom.risk.options[dom.risk.selectedIndex]?.text || state.risk;
+    const rows = row.map((m, hits) => {
+      if (!m) return '';
+      return `<div class="kn-prob-row"><span>${hits} Treffer</span><span>${fmtProb(hitProb(n, hits))}</span><span>${m.toFixed(2)}×</span></div>`;
     }).join('');
+    dom.paytable.innerHTML = `<div class="kn-prob-head"><div class="kn-prob-title">${n} Picks</div><div class="kn-prob-risk">${riskLabel} · RTP ${(rtp * 100).toFixed(1).replace('.', ',')}%</div></div>${rows}`;
+  }
+
+  function renderProbabilityInfo() {
+    const body = $('knProbRows');
+    if (!body) return;
+    const rows = [];
+    for (let picks = 1; picks <= CFG.MAX_PICKS; picks++) {
+      for (let hits = 0; hits <= picks; hits++) {
+        const low = (PAYTABLES.low[picks] || [])[hits] || 0;
+        const medium = (PAYTABLES.medium[picks] || [])[hits] || 0;
+        const high = (PAYTABLES.high[picks] || [])[hits] || 0;
+        if (!low && !medium && !high) continue;
+        const fmtM = m => m ? Number(m).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '×' : '<span class="muted">—</span>';
+        rows.push(`<tr><td>${picks}</td><td>${hits}</td><td>${fmtProb(hitProb(picks, hits))}</td><td>${fmtM(low)}</td><td>${fmtM(medium)}</td><td class="gold">${fmtM(high)}</td></tr>`);
+      }
+    }
+    body.innerHTML = rows.join('');
   }
 
   // ── Auto Pick + Clear ───────────────────────────────────────────────────
@@ -426,12 +463,18 @@
     if (isIn) {
       info.style.display = ''; no.style.display = 'none';
       loginBtn.style.display = 'none'; confirmBtn.style.display = '';
+      $('cashoutAmount').style.display = '';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = '';
+      $('cashoutCancel').textContent = 'Abbrechen';
       const name = acc.getDisplayName() || acc.getUsername();
       const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
       $('cashoutAccountName').innerHTML = String(name || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
     } else {
       info.style.display = 'none'; no.style.display = '';
       loginBtn.style.display = ''; confirmBtn.style.display = 'none';
+      $('cashoutAmount').style.display = 'none';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = 'none';
+      $('cashoutCancel').textContent = 'Zurück';
     }
   }
   $('btnCashout').addEventListener('click', () => {
@@ -466,7 +509,7 @@
     const box = $('leaderboardBox');
     const filtered = lbRows.filter(r => lbTab === 'new' ? r.verified : !r.verified).slice(0, 50);
     if (!filtered.length) {
-      box.innerHTML = '<div class="casino-lb-empty">' + (lbTab === 'new' ? 'Noch keine Cashouts mit Account.' : 'Keine alten Einträge.') + '</div>';
+      box.innerHTML = '<div class="casino-lb-empty">' + (lbTab === 'new' ? 'Noch keine Cashouts mit Account.' : 'Keine alten Rekorde.') + '</div>';
       return;
     }
     box.innerHTML = filtered.map((r, i) => {
@@ -523,7 +566,7 @@
 
   $('btnSettings').addEventListener('click', () => openOverlay('settingsOverlay'));
   $('settingsClose').addEventListener('click', () => closeOverlay('settingsOverlay'));
-  $('btnInfo').addEventListener('click', () => openOverlay('infoOverlay'));
+  $('btnInfo').addEventListener('click', () => { renderProbabilityInfo(); openOverlay('infoOverlay'); });
   $('infoClose').addEventListener('click', () => closeOverlay('infoOverlay'));
   $('btnAccount').addEventListener('click', () => { if (window.SpioniroAccountUI) window.SpioniroAccountUI.open(); });
 

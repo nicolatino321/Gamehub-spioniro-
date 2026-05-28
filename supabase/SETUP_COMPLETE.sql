@@ -87,8 +87,13 @@ create table if not exists casino_scores (
   balance_cents    int  not null check (balance_cents >= 0 and balance_cents <= 10000000000),
   created_at       timestamptz default now(),
   role             text check (role in ('dev','support')),
-  account_verified boolean not null default false
+  account_verified boolean not null default false,
+  account_username text
 );
+alter table casino_scores add column if not exists account_username text;
+create unique index if not exists casino_scores_account_username_uidx
+  on casino_scores (account_username)
+  where account_username is not null and account_verified = true;
 
 create table if not exists casino_bankpot (
   id         int primary key,
@@ -481,7 +486,7 @@ declare
   v_code text := upper(trim(p_new_code));
   v_hash text;
 begin
-  select * into v_admin from accounts where username = lower(trim(p_admin_username));
+  select * into v_admin from accounts where accounts.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
   if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
     raise exception 'Admin-Code falsch';
@@ -575,8 +580,17 @@ begin
   if not found or v_acc.code_hash is null or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
     raise exception 'Account-Verifizierung fehlgeschlagen';
   end if;
-  insert into casino_scores (name, balance_cents, role, account_verified)
-  values (v_name, p_balance, v_acc.role, true);
+  insert into casino_scores (name, balance_cents, role, account_verified, account_username)
+  values (v_name, p_balance, v_acc.role, true, lower(trim(p_username)))
+  on conflict (account_username) where account_username is not null and account_verified = true
+  do update set
+    name = excluded.name,
+    balance_cents = greatest(casino_scores.balance_cents, excluded.balance_cents),
+    role = excluded.role,
+    created_at = case
+      when excluded.balance_cents > casino_scores.balance_cents then now()
+      else casino_scores.created_at
+    end;
 end$$;
 grant execute on function casino_score_submit_verified(text, integer, text, text) to anon, authenticated;
 

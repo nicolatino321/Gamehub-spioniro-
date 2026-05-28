@@ -104,8 +104,9 @@
     .hl-pick-btn.lower{background:linear-gradient(135deg,#ff8aa5,#a02850);color:#fff;box-shadow:0 6px 18px rgba(255,138,165,.28);}
     .hl-pick-btn .pick-arrow{font-size:22px;}
     .hl-pick-btn .pick-mult{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;}
+    .hl-pick-btn .pick-prob{font-size:11px;font-weight:800;opacity:.78;}
 
-    .hl-secondary-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:520px;}
+    .hl-secondary-row{display:grid;grid-template-columns:1fr;gap:10px;width:100%;max-width:520px;}
     .hl-btn-skip{padding:12px;background:var(--surface2);color:var(--ink);border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;transition:all .15s;}
     .hl-btn-skip:active{transform:scale(.97);}
     .hl-btn-skip:hover{background:var(--surface);}
@@ -113,6 +114,7 @@
 
     /* History */
     .hl-history-wrap{width:100%;max-width:640px;}
+    .hl-sidebar .hl-history-wrap{max-width:none;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
     .hl-history-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:6px;text-align:center;}
     .hl-history{display:flex;gap:6px;overflow-x:auto;justify-content:center;padding:4px 8px;min-height:60px;}
     .hl-mini-card{flex-shrink:0;width:38px;aspect-ratio:5/7;background:#f8f9fc;color:#18181f;border-radius:6px;display:flex;flex-direction:column;justify-content:space-between;padding:3px 4px;font-family:'Syne',sans-serif;font-weight:800;font-size:12px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35);position:relative;}
@@ -128,6 +130,13 @@
     .hl-banner.win{background:rgba(92,244,144,.14);border-color:rgba(92,244,144,.4);color:#5cf490;}
     .hl-banner.lose{background:rgba(255,92,125,.14);border-color:rgba(255,92,125,.4);color:#ff5c7d;}
     .hl-banner.gold{background:rgba(240,200,96,.14);border-color:rgba(240,200,96,.4);color:var(--casino-gold);}
+    .casino-prob-copy{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 14px;}
+    .casino-prob-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px;}
+    .casino-prob-table th{padding:8px 4px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;text-align:right;border-bottom:1px solid var(--border);}
+    .casino-prob-table th:first-child,.casino-prob-table td:first-child{text-align:left;}
+    .casino-prob-table td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:right;font-weight:800;color:var(--ink);}
+    .casino-prob-table .gold{color:var(--casino-gold);}
+    .casino-prob-scroll{max-height:48dvh;overflow:auto;margin-top:8px;}
   </style>
 </head>
 <body class="casino">
@@ -172,6 +181,10 @@
           <button class="hl-btn-primary" id="hlBtnStart" type="button">▶ Karte ziehen</button>
           <button class="hl-btn-primary hl-btn-cashout" id="hlBtnCashout" type="button" style="display:none;margin-top:8px;">💰 Auszahlen</button>
         </div>
+        <div class="hl-history-wrap">
+          <div class="hl-history-label">Verlauf</div>
+          <div class="hl-history" id="hlHistory"></div>
+        </div>
       </aside>
 
       <!-- Main stage -->
@@ -189,36 +202,27 @@
               <div class="hl-card-back"></div>
             </div>
           </div>
-          <div style="text-align:center;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.02em;margin-top:-6px;">
-            <span style="background:var(--surface);padding:4px 10px;border-radius:999px;border:1px solid var(--border);">
-              Reihenfolge: <strong style="color:var(--ink);">Ass = 1 (niedrigste)</strong> · 2 · 3 · … · J=11 · Q=12 · <strong style="color:var(--ink);">K = 13 (höchste)</strong>
-            </span>
-          </div>
-
           <div class="hl-pick-row">
             <button class="hl-pick-btn higher" id="hlBtnHigher" type="button" disabled>
               <span class="pick-arrow">▲</span>
               <span class="lbl">Höher oder gleich</span>
               <span class="pick-mult" id="hlMultHigher">—</span>
+              <span class="pick-prob" id="hlProbHigher">—</span>
             </button>
             <button class="hl-pick-btn lower" id="hlBtnLower" type="button" disabled>
               <span class="pick-arrow">▼</span>
               <span class="lbl">Niedriger oder gleich</span>
               <span class="pick-mult" id="hlMultLower">—</span>
+              <span class="pick-prob" id="hlProbLower">—</span>
             </button>
           </div>
 
           <div class="hl-secondary-row">
             <button class="hl-btn-skip" id="hlBtnSkip" type="button" disabled>⏭ Karte überspringen</button>
-            <button class="hl-btn-skip" id="hlBtnCashoutMain" type="button" disabled>💰 Sichern</button>
           </div>
 
           <div class="hl-banner" id="hlBanner">—</div>
 
-          <div class="hl-history-wrap">
-            <div class="hl-history-label">Verlauf</div>
-            <div class="hl-history" id="hlHistory"></div>
-          </div>
         </div>
       </main>
     </div>
@@ -230,7 +234,7 @@
       <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
       <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
         <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
-        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Klassisch</button>
+        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Alte Rekorde</button>
       </div>
       <div class="casino-lb-scroll">
         <div class="casino-lb" id="leaderboardBox"><div class="casino-lb-empty">Lade…</div></div>
@@ -251,7 +255,7 @@
         Eingetragen als <strong id="cashoutAccountName">—</strong>
       </div>
       <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
-        Zum Cashout bitte anmelden.
+        Du musst angemeldet sein, um zu cashouten.
       </div>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
@@ -303,11 +307,28 @@
   <!-- Info -->
   <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <h3>HiLo · Spielregeln</h3>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);">Du siehst eine Karte und tippst, ob die <strong>nächste</strong> Karte <strong>höher oder gleich</strong> oder <strong>niedriger oder gleich</strong> ist. Bei richtigem Tipp wird dein Multiplikator multipliziert. Bei falschem Tipp ist der Einsatz weg.</p>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;">Mit <strong>Überspringen</strong> bekommst du eine neue Ausgangskarte (kein Gewinn, kein Verlust). Mit <strong>Sichern</strong> beendest du die Runde und nimmst den aktuellen Multiplikator als Gewinn mit.</p>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;">Reihenfolge: <strong>Ass = niedrigste</strong>, Bilder zwischen, <strong>König = höchste</strong>. Farben (♠♥♦♣) sind nur Deko.</p>
-      <p style="font-size:13px;color:var(--muted);margin-top:10px;">Hausvorteil ca. 4 % pro Pick. Multiplikator = (13 / passende Karten) × 0.96.</p>
+      <h3>🃏 HiLo – Wahrscheinlichkeiten</h3>
+      <p class="casino-prob-copy">Ass ist 1, König ist 13. Höher/gleich zählt alle Werte von v bis K, niedriger/gleich alle Werte von Ass bis v. Multiplikator = (1 / Chance) × 0,96.</p>
+      <div class="casino-prob-scroll">
+        <table class="casino-prob-table">
+          <thead><tr><th>Karte</th><th>P(hoch)</th><th>Multi hoch</th><th>P(runter)</th><th>Multi runter</th></tr></thead>
+          <tbody>
+            <tr><td>Ass</td><td>100,00 %</td><td>0,96×</td><td>7,69 %</td><td class="gold">12,48×</td></tr>
+            <tr><td>2</td><td>92,31 %</td><td>1,04×</td><td>15,38 %</td><td class="gold">6,24×</td></tr>
+            <tr><td>3</td><td>84,62 %</td><td>1,13×</td><td>23,08 %</td><td class="gold">4,16×</td></tr>
+            <tr><td>4</td><td>76,92 %</td><td>1,25×</td><td>30,77 %</td><td class="gold">3,12×</td></tr>
+            <tr><td>5</td><td>69,23 %</td><td>1,39×</td><td>38,46 %</td><td>2,50×</td></tr>
+            <tr><td>6</td><td>61,54 %</td><td>1,56×</td><td>46,15 %</td><td>2,08×</td></tr>
+            <tr><td>7</td><td>53,85 %</td><td>1,78×</td><td>53,85 %</td><td>1,78×</td></tr>
+            <tr><td>8</td><td>46,15 %</td><td>2,08×</td><td>61,54 %</td><td>1,56×</td></tr>
+            <tr><td>9</td><td>38,46 %</td><td>2,50×</td><td>69,23 %</td><td>1,39×</td></tr>
+            <tr><td>10</td><td>30,77 %</td><td class="gold">3,12×</td><td>76,92 %</td><td>1,25×</td></tr>
+            <tr><td>J</td><td>23,08 %</td><td class="gold">4,16×</td><td>84,62 %</td><td>1,13×</td></tr>
+            <tr><td>Q</td><td>15,38 %</td><td class="gold">6,24×</td><td>92,31 %</td><td>1,04×</td></tr>
+            <tr><td>K</td><td>7,69 %</td><td class="gold">12,48×</td><td>100,00 %</td><td>0,96×</td></tr>
+          </tbody>
+        </table>
+      </div>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
       </div>
@@ -317,9 +338,11 @@
   <!-- Bust -->
   <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <h3>Pleite</h3>
-      <p>Dein Guthaben ist auf 0 gefallen. Du bekommst frische <strong>1.000 €</strong> für einen neuen Run.</p>
+      <div class="casino-bust-emoji">💸</div>
+      <div class="casino-bust-title">PLEITE</div>
+      <div class="casino-bust-sub">Dein Run ist beendet.</div>
       <div class="casino-overlay-actions">
+        <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
         <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
       </div>
     </div>

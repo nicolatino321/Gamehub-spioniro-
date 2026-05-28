@@ -88,27 +88,53 @@ window.CasinoLeaderboard = (function () {
   async function fetchTop(limit) {
     const c = getClient();
     if (!c) return [];
+    const accountRows = [];
+    const acc = window.SpioniroAccount;
+    if (acc && acc.topHighscores) {
+      try {
+        const top = await acc.topHighscores('casino', limit || 50);
+        (top || []).forEach(r => accountRows.push({
+          name: r.display_name || 'Anon',
+          balance: Number(r.score) || 0,
+          role: r.role || null,
+          verified: true,
+          accountUsername: r.username || null,
+        }));
+      } catch (e) {
+        console.warn('[CasinoLeaderboard.accountTop]', e);
+      }
+    }
     let { data, error } = await c
       .from('casino_scores')
-      .select('name, balance_cents, role, account_verified, created_at')
+      .select('name, balance_cents, role, account_verified, account_username, created_at')
       .order('balance_cents', { ascending: false })
-      .limit(limit || 100);
+      .limit(Math.max(limit || 100, 500));
     if (error) {
       // Fallback: alte Schemas ohne account_verified/role
       const r2 = await c
         .from('casino_scores')
         .select('name, balance_cents, created_at')
         .order('balance_cents', { ascending: false })
-        .limit(limit || 100);
+        .limit(Math.max(limit || 100, 500));
       if (r2.error) throw r2.error;
       data = r2.data;
     }
-    return (data || []).map(r => ({
+    const rows = (data || []).map(r => ({
       name: r.name,
-      balance: r.balance_cents | 0,
+      balance: Number(r.balance_cents) || 0,
       role: r.role || null,
       verified: !!r.account_verified,
+      accountUsername: r.account_username || null,
     }));
+    const best = new Map();
+    const classic = [];
+    [...accountRows, ...rows].forEach(r => {
+      if (!r.verified) { classic.push(r); return; }
+      const key = r.accountUsername || ('name:' + String(r.name || '').toLowerCase());
+      const prev = best.get(key);
+      if (!prev || r.balance > prev.balance) best.set(key, r);
+    });
+    return [...best.values(), ...classic].sort((a, b) => b.balance - a.balance).slice(0, limit || 100);
   }
 
   // Cashout ist nur noch mit angemeldetem Account möglich (Server prüft die
@@ -124,13 +150,21 @@ window.CasinoLeaderboard = (function () {
     if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) {
       throw new Error('Anmeldung erforderlich');
     }
+    let accountSaved = false;
+    if (acc.saveHighscore) {
+      await acc.saveHighscore('casino', safeBal);
+      accountSaved = true;
+    }
     const { error } = await c.rpc('casino_score_submit_verified', {
       p_name: cleaned,
       p_balance: safeBal,
       p_username: acc.getUsername(),
       p_code: acc.getCode(),
     });
-    if (error) throw error;
+    if (error) {
+      if (!accountSaved) throw error;
+      console.warn('[CasinoLeaderboard.submitVerified]', error);
+    }
     return { name: cleaned, balance: safeBal, verified: true };
   }
 

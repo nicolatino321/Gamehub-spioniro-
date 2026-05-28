@@ -71,13 +71,22 @@ create policy "lobbies_delete_any"
 create table if not exists public.lobby_members (
   code          text not null references public.lobbies(code) on delete cascade,
   uid           uuid not null,
+  client_id     text,
   name          text,
+  emoji         text,
+  is_host       boolean not null default false,
+  joined_at     bigint,
   reveal_ready  boolean not null default false,
   start_ready   boolean not null default false,
   voted_for     uuid,
   last_seen     timestamptz not null default now(),
   primary key (code, uid)
 );
+
+alter table public.lobby_members add column if not exists client_id text;
+alter table public.lobby_members add column if not exists emoji text;
+alter table public.lobby_members add column if not exists is_host boolean not null default false;
+alter table public.lobby_members add column if not exists joined_at bigint;
 
 create index if not exists lobby_members_code_seen_idx
   on public.lobby_members(code, last_seen desc);
@@ -385,7 +394,7 @@ do $$ begin
 exception when others then null; -- ignoriert falls bereits in Publication
 end $$;
 do $$ begin
-  alter publication supabase_realtime add table public.race_positions;
+  alter publication supabase_realtime drop table public.race_positions;
 exception when others then null; -- ignoriert falls bereits in Publication
 end $$;
 

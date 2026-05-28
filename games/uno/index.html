@@ -681,7 +681,7 @@ const state={
   myOnlineEmoji:localStorage.getItem('ccOnlineEmoji')||'',
   playerEmojis:{},
   supabase:null,onlineAvailable:false,roomCode:null,isHost:false,channel:null,
-  hbTimer:null,saveDebounce:null,
+  hbTimer:null,saveDebounce:null,roomPollTimer:null,
 };
 localStorage.setItem('ccMyId',state.myPlayerId);
 
@@ -1179,6 +1179,27 @@ function randomCode(){let o='';for(let i=0;i<6;i++)o+=Math.floor(Math.random()*1
 
 async function openChannel(code){
   if(state.channel){try{await state.supabase.removeChannel(state.channel)}catch(_){}}
+  clearInterval(state.roomPollTimer);state.roomPollTimer=null;
+  function applyRemoteState(remote){
+    if(!remote)return;
+    const local=state.game;
+    if(local&&(remote.turn||0)<(local.turn||0))return;
+    const kickedMe=Array.isArray(remote.kicked)&&remote.kicked.some(k=>k.id===state.myPlayerId);
+    const stillIn=Array.isArray(remote.players)&&remote.players.some(p=>p.id===state.myPlayerId);
+    if(kickedMe&&!stillIn){handleSelfKicked();return}
+    const wasLobby=local?.lobby&&!local.lobby.started,nowStarted=remote?.lobby?.started;
+    const wasStarted=local?.lobby?.started,nowLobby=remote?.lobby&&!remote.lobby.started;
+    state.game=remote;state.roomCode=code;state.isHost=remote.hostId===state.myPlayerId;
+    syncSettings(remote);assignEmojis(remote.players||[]);
+    if(wasLobby&&nowStarted&&!state.isHost){switchTo('game');scheduleRender()}
+    else if(wasStarted&&nowLobby){
+      _lastEventAtRendered=0;_lastTopCardId=null;_lastMyHandLen=null;
+      hide('overlayWinner');hide('overlayColor');hide('overlayPass');
+      switchTo('lobby');renderLobbyPlayers();renderLobbySettingsDisplay();
+    }
+    else if(!isHidden('screen-lobby')){renderLobbyPlayers();renderLobbySettingsDisplay()}
+    else scheduleRender();
+  }
   state.channel=state.supabase.channel(`uno-${code}`)
     .on('broadcast',{event:'kick'},({payload})=>{
       if(payload&&payload.id===state.myPlayerId){handleSelfKicked()}
@@ -1221,6 +1242,13 @@ async function openChannel(code){
       else if(!isHidden('screen-lobby')){renderLobbyPlayers();renderLobbySettingsDisplay()}
       else scheduleRender();
     }).subscribe();
+  state.roomPollTimer=setInterval(async()=>{
+    if(!state.roomCode||!state.onlineAvailable||!state.supabase)return;
+    try{
+      const{data}=await state.supabase.from('uno_rooms').select('state').eq('code',state.roomCode).maybeSingle();
+      if(data?.state)applyRemoteState(data.state);
+    }catch(_){}
+  },1000);
   clearInterval(state.hbTimer);
   state.hbTimer=setInterval(async()=>{
     if(!state.roomCode||!state.onlineAvailable||!state.supabase)return;
@@ -1365,7 +1393,7 @@ function renderLobbyPlayers(){
 
 async function handleSelfKicked(){
   showNotice('Aus Lobby entfernt','Du wurdest vom Host aus der Lobby entfernt.',()=>{},null);
-  clearInterval(state.hbTimer);
+  clearInterval(state.hbTimer);clearInterval(state.roomPollTimer);state.roomPollTimer=null;
   try{if(state.channel)await state.supabase?.removeChannel(state.channel)}catch(_){}
   state.game=null;state.roomCode=null;state.channel=null;
   switchTo('setup');
@@ -1447,7 +1475,7 @@ function startOnlineRound(){
   state.game=ng;saveRoom();switchTo('game');scheduleRender();hide('overlayWinner');toast('Spiel gestartet!');
 }
 async function leaveLobby(){
-  clearInterval(state.hbTimer);
+  clearInterval(state.hbTimer);clearInterval(state.roomPollTimer);state.roomPollTimer=null;
   const code=state.roomCode;
   const pid=state.myPlayerId;
   // Channel sofort schließen
@@ -1581,7 +1609,7 @@ async function returnToLobbyAfterWin(){
 }
 document.getElementById('winnerLobbyBtn').onclick=returnToLobbyAfterWin;
 document.getElementById('leaveBtn').onclick=()=>show('overlayLeave')
-document.getElementById('leaveConfirmBtn').onclick=async()=>{hide('overlayLeave');clearInterval(state.hbTimer);if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup')}
+document.getElementById('leaveConfirmBtn').onclick=async()=>{hide('overlayLeave');clearInterval(state.hbTimer);clearInterval(state.roomPollTimer);state.roomPollTimer=null;if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup')}
 document.getElementById('leaveCancelBtn').onclick=()=>hide('overlayLeave')
 document.getElementById('btnContinueAfterLeft').onclick=()=>hide('overlayPlayerLeft')
 document.getElementById('btnLeaveAfterLeft').onclick=async()=>{hide('overlayPlayerLeft');await leaveLobby()}
@@ -1599,7 +1627,7 @@ document.getElementById('backBtn').addEventListener('click',async e=>{
   if(!isHidden('screen-lobby')){const confirmed=await new Promise(resolve=>showNotice('Lobby verlassen?','Möchtest du die Lobby verlassen?',()=>resolve(true),()=>resolve(false)));if(confirmed)await leaveLobby();return}
   const confirmed=await new Promise(resolve=>showNotice('Match verlassen?','Möchtest du das Match wirklich verlassen?',()=>resolve(true),()=>resolve(false)));
   if(!confirmed)return;
-  clearInterval(state.hbTimer);if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup');
+  clearInterval(state.hbTimer);clearInterval(state.roomPollTimer);state.roomPollTimer=null;if(state.channel)try{await state.supabase?.removeChannel(state.channel)}catch(_){}state.game=null;state.roomCode=null;state.channel=null;switchTo('setup');
 });
 
 document.addEventListener('visibilitychange',()=>{

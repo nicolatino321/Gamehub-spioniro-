@@ -14,7 +14,7 @@
  *   2. Pick (Höher / Niedriger): nächste Karte ziehen, Mult akkumuliert
  *      bei richtigem Pick. Falsch → Einsatz verloren.
  *   3. Skip: neue Ausgangskarte (kein Mult-Effekt, kein History-Eintrag).
- *   4. Sichern: settle(bet, bet × mult) → Runde vorbei.
+ *   4. Cashout: settle(bet, bet × mult) → Runde vorbei.
  */
 (function () {
   'use strict';
@@ -38,7 +38,6 @@
     potential:     $('hlPotential'),
     btnStart:      $('hlBtnStart'),
     btnCashout:    $('hlBtnCashout'),
-    btnCashoutMain:$('hlBtnCashoutMain'),
     bigMult:       $('hlBigMult'),
     card:          $('hlCard'),
     rankTop:       $('hlRankTop'),
@@ -48,6 +47,8 @@
     btnLower:      $('hlBtnLower'),
     multHigher:    $('hlMultHigher'),
     multLower:     $('hlMultLower'),
+    probHigher:    $('hlProbHigher'),
+    probLower:     $('hlProbLower'),
     btnSkip:       $('hlBtnSkip'),
     history:       $('hlHistory'),
     banner:        $('hlBanner'),
@@ -165,6 +166,8 @@
     // der Spieler entscheidet selbst, ob er sich darauf einlässt.
     dom.multHigher.textContent = mh.toFixed(2) + '×';
     dom.multLower.textContent  = ml.toFixed(2) + '×';
+    dom.probHigher.textContent = (probHigherOrSame(v) * 100).toFixed(2).replace('.', ',') + ' %';
+    dom.probLower.textContent  = (probLowerOrSame(v) * 100).toFixed(2).replace('.', ',') + ' %';
   }
 
   function renderMultDisplay() {
@@ -211,7 +214,6 @@
     dom.btnHigher.disabled = d;
     dom.btnLower.disabled  = d;
     dom.btnSkip.disabled   = d;
-    dom.btnCashoutMain.disabled = d || state.picksMade === 0;
   }
   function updateUiForPhase() {
     if (state.phase === 'idle') {
@@ -221,7 +223,6 @@
       dom.btnHigher.disabled = true;
       dom.btnLower.disabled  = true;
       dom.btnSkip.disabled   = true;
-      dom.btnCashoutMain.disabled = true;
       dom.betInput.disabled = false;
       dom.btnHalf.disabled  = false;
       dom.btnDouble.disabled = false;
@@ -232,7 +233,6 @@
       dom.btnHigher.disabled = false;
       dom.btnLower.disabled  = false;
       dom.btnSkip.disabled   = false;
-      dom.btnCashoutMain.disabled = state.picksMade === 0;
       dom.betInput.disabled = true;
       dom.btnHalf.disabled  = true;
       dom.btnDouble.disabled = true;
@@ -295,9 +295,7 @@
         renderHistory();
         state.phase = 'playing';
         updateUiForPhase();
-        showBanner(direction === 'higher'
-          ? '✓ Höher/gleich → ×' + useMult.toFixed(2)
-          : '✓ Niedriger/gleich → ×' + useMult.toFixed(2), 'win');
+        showBanner('Richtig · ×' + useMult.toFixed(2), 'win');
       } else {
         // Verloren – Einsatz weg.
         const lost = state.betCents;
@@ -319,7 +317,7 @@
         state.betCents = 0;
         updateUiForPhase();
         refreshHud();
-        showBanner('✕ Verloren · −' + Bank.fmtShort(lost), 'lose', true);
+        hideBanner();
       }
     }, CFG.FLIP_MS);
   }
@@ -400,6 +398,9 @@
       no.style.display = 'none';
       loginBtn.style.display = 'none';
       confirmBtn.style.display = '';
+      $('cashoutAmount').style.display = '';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = '';
+      $('cashoutCancel').textContent = 'Abbrechen';
       const name = acc.getDisplayName() || acc.getUsername();
       const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
       $('cashoutAccountName').innerHTML = String(name || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
@@ -408,6 +409,9 @@
       no.style.display = '';
       loginBtn.style.display = '';
       confirmBtn.style.display = 'none';
+      $('cashoutAmount').style.display = 'none';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = 'none';
+      $('cashoutCancel').textContent = 'Zurück';
     }
   }
   $('btnCashout').addEventListener('click', () => {
@@ -445,7 +449,7 @@
     const filtered = lbRows.filter(r => lbTab === 'new' ? r.verified : !r.verified).slice(0, 50);
     if (!filtered.length) {
       box.innerHTML = '<div class="casino-lb-empty">' +
-        (lbTab === 'new' ? 'Noch keine Cashouts mit Account.' : 'Keine alten Einträge.') + '</div>';
+        (lbTab === 'new' ? 'Noch keine Cashouts mit Account.' : 'Keine alten Rekorde.') + '</div>';
       return;
     }
     box.innerHTML = filtered.map((r, i) => {
@@ -551,7 +555,6 @@
   dom.btnLower.addEventListener('click',  () => pick('lower'));
   dom.btnSkip.addEventListener('click',  skipCard);
   dom.btnCashout.addEventListener('click', cashoutRound);
-  dom.btnCashoutMain.addEventListener('click', cashoutRound);
 
   // Online-Counter
   if (window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');

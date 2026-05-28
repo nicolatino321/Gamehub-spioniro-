@@ -246,7 +246,7 @@
       <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
       <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
         <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
-        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Klassisch</button>
+        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Alte Rekorde</button>
       </div>
       <div class="casino-lb-scroll">
         <div class="casino-lb" id="leaderboardBox">
@@ -270,7 +270,7 @@
         Eingetragen als <strong id="cashoutAccountName">—</strong>
       </div>
       <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
-        Zum Cashout bitte anmelden.
+        Du musst angemeldet sein, um zu cashouten.
       </div>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
@@ -620,6 +620,9 @@
         no.style.display = 'none';
         loginBtn.style.display = 'none';
         confirmBtn.style.display = '';
+        $('cashoutAmount').style.display = '';
+        document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = '';
+        $('cashoutCancel').textContent = 'Abbrechen';
         const _dispName = acc.getDisplayName() || acc.getUsername();
         const _badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
         $('cashoutAccountName').innerHTML = escapeHtml(_dispName) + _badge;
@@ -628,6 +631,9 @@
         no.style.display = '';
         loginBtn.style.display = '';
         confirmBtn.style.display = 'none';
+        $('cashoutAmount').style.display = 'none';
+        document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = 'none';
+        $('cashoutCancel').textContent = 'Zurück';
       }
     }
 
@@ -669,7 +675,7 @@
 
     // (Reset wird über Pleite-Overlay im Blackjack-Spiel ausgelöst)
 
-    // ── Leaderboard laden (Tabs: Mit Account / Klassisch) ─────────────────
+    // ── Leaderboard laden (Tabs: Mit Account / Alte Rekorde) ──────────────
     let lbRows = [];
     let lbTab = 'new'; // 'new' = account_verified, 'old' = legacy
     function renderLeaderboardTab() {
@@ -679,7 +685,7 @@
         box.innerHTML = '<div class="casino-lb-empty">' +
           (lbTab === 'new'
             ? 'Noch keine Cashouts mit Account. Sei der Erste!'
-            : 'Keine alten Einträge.') + '</div>';
+            : 'Keine alten Rekorde.') + '</div>';
         return;
       }
       box.innerHTML = filtered.map((r, i) => {

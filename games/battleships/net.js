@@ -12,6 +12,7 @@ window.BattleNet = (function () {
   'use strict';
   let supa = null;
   const channels = new Map();
+  const ROOM_POLL_MS = 1000;
 
   function init() {
     if (supa) return supa;
@@ -82,16 +83,31 @@ window.BattleNet = (function () {
       try { c.removeChannel(channels.get(key)); } catch (_) {}
       channels.delete(key);
     }
+    let lastSig = '';
+    let closed = false;
+    const emit = row => {
+      const sig = row ? `${row.version || 0}:${row.updated_at || ''}` : 'deleted';
+      if (sig === lastSig) return;
+      lastSig = sig;
+      onChange(row);
+    };
+    const poll = setInterval(async () => {
+      if (closed) return;
+      try { emit(await fetchRoom(roomId)); } catch (_) {}
+    }, ROOM_POLL_MS);
     const ch = c.channel(key)
       .on('postgres_changes',
           { event: '*', schema: 'public', table: 'battleships_rooms', filter: 'id=eq.' + roomId },
           payload => {
-            if (payload.eventType === 'DELETE') { onChange(null); return; }
-            onChange(payload.new);
+            if (payload.eventType === 'DELETE') { emit(null); return; }
+            emit(payload.new);
           })
       .subscribe();
+    fetchRoom(roomId).then(emit).catch(() => {});
     channels.set(key, ch);
     return () => {
+      closed = true;
+      clearInterval(poll);
       try { c.removeChannel(ch); } catch (_) {}
       channels.delete(key);
     };

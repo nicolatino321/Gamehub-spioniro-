@@ -467,6 +467,9 @@
       no.style.display = 'none';
       loginBtn.style.display = 'none';
       confirmBtn.style.display = '';
+      $('cashoutAmount').style.display = '';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = '';
+      $('cashoutCancel').textContent = 'Abbrechen';
       const name = acc.getDisplayName() || acc.getUsername();
       const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
       $('cashoutAccountName').innerHTML = escHtml(name) + badge;
@@ -475,6 +478,9 @@
       no.style.display = '';
       loginBtn.style.display = '';
       confirmBtn.style.display = 'none';
+      $('cashoutAmount').style.display = 'none';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = 'none';
+      $('cashoutCancel').textContent = 'Zurück';
     }
   }
 

@@ -21,10 +21,6 @@
     die1:          $('crDie1'),
     die2:          $('crDie2'),
     sum:           $('crSum'),
-    point:         $('crPoint'),
-    phase:         $('crPhase'),
-    tries:         $('crTries'),
-    rolls:         $('crRolls'),
     banner:        $('crBanner'),
     toast:         $('toast'),
     bustOverlay:   $('bustOverlay'),
@@ -34,7 +30,6 @@
     lbClose:       $('leaderboardClose'),
     coOverlay:     $('cashoutOverlay'),
     coAmount:      $('cashoutAmount'),
-    coName:        $('cashoutName'),
     coCancel:      $('cashoutCancel'),
     coConfirm:     $('cashoutConfirm'),
     settingsOverlay: $('settingsOverlay'),
@@ -154,14 +149,12 @@
   }
 
   function renderPhaseUI() {
-    if (state.phase === 'idle' && state.point === 0) {
-      dom.phase.textContent = 'Start';
-      dom.point.textContent = '—';
-      dom.tries.textContent = '— / 3';
-    } else if (state.point > 0) {
-      dom.phase.textContent = 'Punkt';
-      dom.point.textContent = String(state.point);
-      dom.tries.textContent = `${state.triesUsed} / ${CFG.MAX_POINT_TRIES}`;
+    if (state.point === 0) {
+      $('crNpLeft').innerHTML = '<span class="cr-np-label win">Gewinn</span><span class="cr-np-chip win">7</span><span class="cr-np-chip win">11</span>';
+      $('crNpRight').innerHTML = '<span class="cr-np-label lose">Verlust</span><span class="cr-np-chip lose">2</span><span class="cr-np-chip lose">3</span><span class="cr-np-chip lose">12</span>';
+    } else {
+      $('crNpLeft').innerHTML = `<span class="cr-np-label" style="color:var(--casino-gold)">Zielzahl</span><span class="cr-np-chip point">${state.point}</span>`;
+      $('crNpRight').innerHTML = '<span class="cr-np-label lose">Verlust</span><span class="cr-np-chip lose">7</span>';
     }
   }
 
@@ -178,29 +171,6 @@
       dom.resultDelta.textContent = sign + Math.abs(eur).toLocaleString('de-DE',
         {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
     }
-  }
-
-  function renderRolls() {
-    if (!state.rolls.length) {
-      dom.rolls.innerHTML = '<div class="cr-rolls-empty">Noch kein Wurf.</div>';
-      return;
-    }
-    dom.rolls.innerHTML = state.rolls.map((r, i) => {
-      const cls = r.tag === 'win' || r.tag === 'hit' ? 'win'
-                : r.tag === 'lose' ? 'lose'
-                : r.tag === 'point' ? 'point'
-                : 'neutral';
-      const lbl = r.tag === 'win'   ? 'Win'
-                : r.tag === 'hit'   ? 'Hit'
-                : r.tag === 'lose'  ? 'Loss'
-                : r.tag === 'point' ? 'Punkt'
-                : '—';
-      return `<div class="cr-roll-row">
-        <span>#${i+1} · ${r.d1} + ${r.d2}</span>
-        <span class="roll-val">${r.sum}</span>
-        <span class="tag ${cls}">${lbl}</span>
-      </div>`;
-    }).join('');
   }
 
   // ── Würfel-Animation ──────────────────────────────────────────────────────
@@ -270,9 +240,8 @@
       state.point = 0;
       state.triesUsed = 0;
       state.rolls = [];
-      renderRolls();
       renderPhaseUI();
-      setResult('idle', '🎲', 'Wirf die Würfel…', 'Erster Wurf: 7/11 = Gewinn, 2/3/12 = Loss, Rest = Zielzahl.', null);
+      setResult('idle', '🎲', 'Wirf die Würfel…', '', null);
       dom.banner.classList.remove('show');
     }
 
@@ -295,8 +264,7 @@
     if (sum === 2 || sum === 3 || sum === 12) {
       // Craps – sofort verloren
       pushRoll(d1, d2, sum, 'lose');
-      setResult('lose', '💸', `Craps! Summe ${sum} = Verloren`,
-        'Beim ersten Wurf verlieren 2, 3 und 12 sofort.', -state.betCents);
+      setResult('lose', '💸', `Craps! ${sum} → Verloren`, '', -state.betCents);
       finishLose();
       dom.sum.classList.add('lose');
       showBanner(`Craps! ${sum} → Verloren`, 'danger');
@@ -304,9 +272,7 @@
       // Natural – sofort gewonnen mit 2×
       const payout = Math.floor(state.betCents * CFG.MULT_COMEOUT_WIN);
       pushRoll(d1, d2, sum, 'win');
-      setResult('win', '🎉', `Natural ${sum}! · 2× Gewinn`,
-        `Du hast +${((payout - state.betCents)/100).toLocaleString('de-DE',{minimumFractionDigits:2})} € gewonnen.`,
-        payout - state.betCents);
+      setResult('win', '🎉', `Natural ${sum}! · 2× Gewinn`, '', payout - state.betCents);
       finishWin(CFG.MULT_COMEOUT_WIN);
       dom.sum.classList.add('win');
       showBanner(`Natural ${sum}! · 2× Gewinn`, 'gold');
@@ -314,8 +280,7 @@
       // Point gesetzt (4,5,6,8,9,10)
       state.point = sum;
       pushRoll(d1, d2, sum, 'point');
-      setResult('point', '🎯', `Zielzahl ${sum} gesetzt`,
-        `Wirf nochmal die ${sum} für 4× Gewinn – aber wirf keine 7!`, null);
+      setResult('point', '🎯', `Zielzahl ${sum} gesetzt`, '', null);
       dom.sum.classList.add('point');
       renderPhaseUI();
       setControlsRunning(false);
@@ -329,17 +294,14 @@
       // Hit – 4× Gewinn
       const payout = Math.floor(state.betCents * CFG.MULT_POINT_WIN);
       pushRoll(d1, d2, sum, 'hit');
-      setResult('win', '🏆', `Punkt ${sum} getroffen! · 4× Gewinn`,
-        `Du hast +${((payout - state.betCents)/100).toLocaleString('de-DE',{minimumFractionDigits:2})} € gewonnen.`,
-        payout - state.betCents);
+      setResult('win', '🏆', `Punkt ${sum} getroffen! · 4× Gewinn`, '', payout - state.betCents);
       finishWin(CFG.MULT_POINT_WIN);
       dom.sum.classList.add('win');
       showBanner(`Punkt ${sum} getroffen! · 4× Gewinn`, 'gold');
     } else if (sum === 7) {
       // Seven-Out – verloren
       pushRoll(d1, d2, sum, 'lose');
-      setResult('lose', '💸', 'Seven-Out · Verloren',
-        'Eine 7 in der Punkt-Phase beendet die Runde sofort.', -state.betCents);
+      setResult('lose', '💸', 'Seven-Out · Verloren', '', -state.betCents);
       finishLose();
       dom.sum.classList.add('lose');
       showBanner('Seven-Out → Verloren', 'danger');
@@ -349,14 +311,12 @@
       renderPhaseUI();
       if (state.triesUsed >= CFG.MAX_POINT_TRIES) {
         // Push – Einsatz zurück
-        setResult('push', '🤝', '3 Würfe ohne Treffer · Einsatz zurück',
-          `Weder Zielzahl ${state.point} noch eine 7 in 3 Versuchen – Push.`, 0);
+        setResult('push', '🤝', '3 Würfe ohne Treffer · Einsatz zurück', '', 0);
         finishPush();
         showBanner('3 Würfe vorbei · Einsatz zurück', 'push');
       } else {
         const left = CFG.MAX_POINT_TRIES - state.triesUsed;
-        setResult('point', '🎯', `Daneben (${sum}) · ${left} Versuch${left===1?'':'e'} übrig`,
-          `Wirf nochmal die ${state.point} – und vermeide die 7.`, null);
+        setResult('point', '🎯', `Daneben · ${left} Versuch${left===1?'':'e'} übrig`, '', null);
         setControlsRunning(false);
         dom.btnPlay.textContent = `🎲 Punkt würfeln (${left} übrig)`;
       }
@@ -365,7 +325,6 @@
 
   function pushRoll(d1, d2, sum, tag) {
     state.rolls.push({ d1, d2, sum, tag });
-    renderRolls();
   }
 
   function finishWin(mult) {
@@ -470,32 +429,64 @@
   dom.lbClose.addEventListener('click', () => closeOverlay('leaderboardOverlay'));
   dom.lbOverlay.addEventListener('click', e => { if (e.target === dom.lbOverlay) closeOverlay('leaderboardOverlay'); });
 
+  function renderCashoutAccountState() {
+    const acc = window.SpioniroAccount;
+    const isIn = acc && acc.isLoggedIn();
+    const info = $('cashoutAccountInfo');
+    const no = $('cashoutNoAccount');
+    const loginBtn = $('cashoutLogin');
+    const confirmBtn = $('cashoutConfirm');
+    if (isIn) {
+      info.style.display = '';
+      no.style.display = 'none';
+      loginBtn.style.display = 'none';
+      confirmBtn.style.display = '';
+      $('cashoutAmount').style.display = '';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = '';
+      $('cashoutCancel').textContent = 'Abbrechen';
+      const name = acc.getDisplayName() || acc.getUsername();
+      const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
+      $('cashoutAccountName').innerHTML = (name || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
+    } else {
+      info.style.display = 'none';
+      no.style.display = '';
+      loginBtn.style.display = '';
+      confirmBtn.style.display = 'none';
+      $('cashoutAmount').style.display = 'none';
+      document.querySelector('#cashoutOverlay .casino-cashout-question').style.display = 'none';
+      $('cashoutCancel').textContent = 'Zurück';
+    }
+  }
+
   dom.btnCashout.addEventListener('click', () => {
     const snap = Bank.snapshot();
     if (Bank.isBankrupt(snap)) { toast('Nichts zum Auszahlen.', 'danger'); return; }
     if (snap.lockedBet > 0 || state.busy || state.point > 0) { toast('Beende die Runde zuerst.', 'danger'); return; }
     dom.coAmount.textContent = Bank.fmtShort(snap.balance);
-    try { dom.coName.value = localStorage.getItem('casinoLastName') || ''; } catch(_) {}
+    renderCashoutAccountState();
     openOverlay('cashoutOverlay');
-    setTimeout(() => dom.coName.focus(), 320);
   });
   dom.coCancel.addEventListener('click', () => closeOverlay('cashoutOverlay'));
   dom.coOverlay.addEventListener('click', e => { if (e.target === dom.coOverlay) closeOverlay('cashoutOverlay'); });
+  $('cashoutLogin').addEventListener('click', () => {
+    closeOverlay('cashoutOverlay');
+    if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
+  });
   dom.coConfirm.addEventListener('click', async () => {
-    const cleaned = LB.cleanName(dom.coName.value);
-    if (cleaned.length < 2) { dom.coName.focus(); toast('Name zu kurz.', 'danger'); return; }
-    try { localStorage.setItem('casinoLastName', cleaned); } catch(_) {}
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn()) { toast('Bitte einloggen.', 'danger'); return; }
+    const name = acc.getDisplayName() || acc.getUsername();
     const balance = Bank.snapshot().balance;
     dom.coConfirm.disabled = true; dom.coConfirm.textContent = 'Sende…';
-    let ok = false, err = '';
-    try { await LB.submit(cleaned, balance); ok = true; } catch(e) { err = e && e.message ? e.message : String(e); }
+    let ok = false;
+    try { await LB.submit(name, balance); ok = true; } catch(_) {}
     Bank.cashOut(); Hist.clear();
     closeOverlay('cashoutOverlay');
     dom.coConfirm.disabled = false; dom.coConfirm.textContent = 'Eintragen';
-    if (ok) toast('🎉 Eingetragen mit ' + Bank.fmtShort(balance), 'success');
-    else    toast('Cashout ohne Leaderboard (' + err + ')', 'danger');
+    toast(ok ? '🎉 Eingetragen mit ' + Bank.fmtShort(balance) : 'Cashout ohne Leaderboard', ok ? 'success' : 'danger');
     refreshHud();
   });
+  if (window.SpioniroAccount) window.SpioniroAccount.onChange(renderCashoutAccountState);
 
   // Settings
   const FAMILIES = ['neutral','pastel','mint','peach','sky'];
@@ -530,10 +521,9 @@
     closeOverlay('resetConfirmOverlay');
     setControlsRunning(false);
     renderPhaseUI();
-    renderRolls();
     renderDie(dom.die1, 1); renderDie(dom.die2, 1);
     dom.sum.textContent = '—'; dom.sum.classList.remove('win','lose','point');
-    setResult('idle', '🎲', 'Bereit zum Wurf', 'Setze deinen Einsatz und klicke „Werfen".', null);
+    setResult('idle', '🎲', '', '', null);
     toast('Neuer Run mit 1.000 €', 'success');
     refreshHud();
   });
@@ -565,5 +555,4 @@
   renderDie(dom.die2, 1);
   writeBet(state.betEur);
   renderPhaseUI();
-  renderRolls();
 })();

@@ -100,13 +100,24 @@ window.SuikaLeaderboard = (function(){
   async function fetchTop(limit) {
     const c = getClient();
     if (!c) return [];
+    const acc = window.SpioniroAccount;
+    if (acc && acc.topHighscores) {
+      const rows = await acc.topHighscores('suika', limit || 50);
+      return (rows || []).map(r => ({ name: r.display_name || 'Anon', score: Number(r.score) || 0, verified: true }));
+    }
+    return [];
+  }
+
+  async function fetchClassicTop(limit) {
+    const c = getClient();
+    if (!c) return [];
     const { data, error } = await c
       .from('suika_scores')
       .select('name, score, created_at')
       .order('score', { ascending: false })
       .limit(limit || 50);
     if (error) throw error;
-    return (data || []).map(r => ({ name: r.name, score: r.score | 0 }));
+    return (data || []).map(r => ({ name: r.name, score: r.score | 0, verified: false }));
   }
 
   async function submit(name, score) {
@@ -114,12 +125,11 @@ window.SuikaLeaderboard = (function(){
     if (!c) throw new Error('supabase-unavailable');
     const cleaned = cleanName(name);
     const safeScore = Math.max(0, Math.min(50_000_000, score | 0));
-    const { error } = await c
-      .from('suika_scores')
-      .insert([{ name: cleaned, score: safeScore }]);
-    if (error) throw error;
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) throw new Error('account-required');
+    await acc.saveHighscore('suika', safeScore);
     return true;
   }
 
-  return { fetchTop, submit, cleanName, _badList: BAD };
+  return { fetchTop, fetchClassicTop, submit, cleanName, _badList: BAD };
 })();

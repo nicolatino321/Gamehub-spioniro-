@@ -33,12 +33,12 @@
     .kn-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
     .kn-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .kn-main{min-width:0;}
-    .kn-controls{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
+    .kn-controls{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;min-width:0;overflow:hidden;}
     @media (min-width:760px){
-      .kn-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
+      .kn-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}
       .kn-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
     }
-    @media (min-width:1024px){.kn-layout{grid-template-columns:280px minmax(0,1fr);}}
+    @media (min-width:1024px){.kn-layout{grid-template-columns:260px minmax(0,1fr);gap:16px;}}
 
     /* Mode-Switch Manual/Auto */
     .kn-mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--surface2);padding:3px;border-radius:10px;margin-bottom:12px;}
@@ -48,10 +48,10 @@
     .kn-field-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);margin-bottom:6px;}
     .kn-bet-balance{font-size:11px;color:var(--muted);float:right;margin-bottom:6px;font-weight:600;}
     .kn-bet-row{display:flex;align-items:center;gap:3px;margin-bottom:6px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:2px;}
-    .kn-bet-input{flex:1;background:transparent;border:none;outline:none;padding:10px 8px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;}
+    .kn-bet-input{flex:1;background:transparent;border:none;outline:none;padding:10px 8px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;min-width:0;width:100%;}
     .kn-bet-prefix{padding:0 4px 0 10px;color:var(--muted);font-weight:700;font-size:16px;flex-shrink:0;}
     .kn-bet-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px;}
-    .kn-bet-step{padding:10px 8px;background:var(--surface2);color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid var(--border);}
+    .kn-bet-step{padding:10px 8px;background:var(--surface2);color:var(--ink);font-family:'Syne',sans-serif;font-weight:800;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid var(--border);transition:background .15s;white-space:nowrap;text-align:center;}
     .kn-bet-step:active{transform:scale(.94);}
 
     .kn-select{display:block;width:100%;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--ink);font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) center,calc(100% - 13px) center;background-size:5px 5px;background-repeat:no-repeat;}
@@ -84,37 +84,55 @@
     [data-theme="sky"]{--casino-stage-bg:linear-gradient(180deg,#dbeaf8 0%,#c4d6ec 100%);}
     [data-theme="sky-dark"]{--casino-stage-bg:linear-gradient(180deg,#0d1722 0%,#070d18 100%);}
 
-    .kn-stage{position:relative;background:var(--casino-stage-bg);border:1px solid var(--border);border-radius:18px;padding:16px;min-height:420px;display:flex;flex-direction:column;gap:14px;}
+    .kn-stage{position:relative;background:var(--casino-stage-bg);border:1px solid var(--border);border-radius:18px;padding:clamp(8px,1.5vw,16px);box-shadow:inset 0 0 32px rgba(0,0,0,.5);overflow:hidden;}
 
-    .kn-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%;}
-    @media (max-width:480px){.kn-grid{gap:4px;}}
-    .kn-cell{aspect-ratio:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:grid;place-items:center;cursor:pointer;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(14px,3.4vw,20px);color:var(--ink);transition:all .15s;user-select:none;position:relative;}
-    .kn-cell:hover:not(:disabled):not(.locked){background:var(--surface);border-color:var(--border2);transform:translateY(-1px);}
+    :root{--casino-tile-bg:linear-gradient(180deg,#2a2d3f 0%,#1d2030 100%);--casino-tile-bg-hover:linear-gradient(180deg,#343748 0%,#252839 100%);--casino-tile-border:rgba(255,255,255,.06);}
+    [data-theme="light"]{--casino-tile-bg:linear-gradient(180deg,#dfe3ef 0%,#c8cee0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#eaeef8 0%,#d4d9ea 100%);--casino-tile-border:rgba(0,0,0,.08);}
+    [data-theme="pastel"]{--casino-tile-bg:linear-gradient(180deg,#e3d2ee 0%,#d0bce0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#ecdef4 0%,#dcc8ea 100%);--casino-tile-border:rgba(140,80,180,.12);}
+    [data-theme="mint"]{--casino-tile-bg:linear-gradient(180deg,#c6e8d6 0%,#aed8c0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#d4eee0 0%,#bce0c8 100%);--casino-tile-border:rgba(40,140,100,.15);}
+    [data-theme="peach"]{--casino-tile-bg:linear-gradient(180deg,#f4d4c4 0%,#e6bca8 100%);--casino-tile-bg-hover:linear-gradient(180deg,#f9e0d2 0%,#eec8b4 100%);--casino-tile-border:rgba(210,100,60,.15);}
+    [data-theme="sky"]{--casino-tile-bg:linear-gradient(180deg,#c8dcef 0%,#aec6e0 100%);--casino-tile-bg-hover:linear-gradient(180deg,#d6e6f5 0%,#bcd2e8 100%);--casino-tile-border:rgba(50,110,200,.15);}
+    .kn-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,1vw,8px);width:100%;aspect-ratio:8/5;max-height:min(70vh,640px);margin:0 auto;}
+    .kn-cell{aspect-ratio:1;background:var(--casino-tile-bg);border:1px solid var(--casino-tile-border);border-radius:clamp(6px,1.2vw,10px);display:grid;place-items:center;cursor:pointer;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(12px,2.8vw,22px);color:var(--ink);transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .15s,background .2s;user-select:none;position:relative;overflow:hidden;}
+    .kn-cell:hover:not(:disabled):not(.locked){background:var(--casino-tile-bg-hover);border-color:var(--border2);transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);}
     .kn-cell:active:not(:disabled):not(.locked){transform:scale(.94);}
-    .kn-cell.picked{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%, #000));color:#fff;border-color:color-mix(in srgb,var(--accent) 60%, #fff);box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 40%,transparent);}
-    .kn-cell.drawn{background:linear-gradient(135deg,#f0c860,#a87830);color:#1a1408;border-color:#d4ab50;animation:knDrawPop .35s cubic-bezier(.2,.8,.2,1);}
-    .kn-cell.hit{background:linear-gradient(135deg,#5cf490,#2a9a58);color:#062a16;border-color:#7df5a0;box-shadow:0 4px 14px rgba(92,244,144,.42);animation:knHitPulse .45s ease;}
+    .kn-cell.picked{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%, #000));color:#fff;border-color:color-mix(in srgb,var(--accent) 60%, #fff);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent),0 4px 12px color-mix(in srgb,var(--accent) 40%,transparent);animation:tileReveal .35s cubic-bezier(.2,.8,.2,1);}
+    .kn-cell.picked::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.22),transparent 58%);pointer-events:none;}
+    .kn-cell.drawn{background:linear-gradient(135deg,#6b5722,#2d2410);color:#f0c860;border-color:rgba(240,200,96,.45);box-shadow:inset 0 0 18px rgba(240,200,96,.12);animation:tileReveal .35s cubic-bezier(.2,.8,.2,1);}
+    .kn-cell.hit{background:linear-gradient(135deg,#1f6e3e 0%,#0f3a22 100%);color:#a8f5c4;border-color:rgba(92,244,144,.45);box-shadow:0 0 0 1px rgba(92,244,144,.35),inset 0 0 18px rgba(92,244,144,.15);animation:tileReveal .35s cubic-bezier(.2,.8,.2,1);}
+    .kn-cell.hit::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(92,244,144,.25),transparent 60%);pointer-events:none;}
     .kn-cell.locked{cursor:default;}
     .kn-cell.dim{opacity:.4;}
-    @keyframes knDrawPop{0%{transform:scale(.6);opacity:0;}60%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
-    @keyframes knHitPulse{0%{transform:scale(1);}25%{transform:scale(1.18);}50%{transform:scale(1);}75%{transform:scale(1.06);}100%{transform:scale(1);}}
+    @keyframes tileReveal{0%{transform:scale(.5) rotateY(-90deg);opacity:0;}60%{transform:scale(1.1) rotateY(0deg);opacity:1;}100%{transform:scale(1) rotateY(0deg);}}
 
-    .kn-info-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-family:'DM Sans',sans-serif;}
+    .kn-info-bar{display:none;}
     .kn-info-text{font-size:13px;color:var(--muted);font-weight:600;}
     .kn-status{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:var(--casino-gold);}
 
-    .kn-paytable{display:flex;gap:6px;overflow-x:auto;padding:4px 0;}
-    .kn-paychip{flex-shrink:0;padding:8px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);min-width:64px;text-align:center;}
-    .kn-paychip .ph-hits{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;}
-    .kn-paychip .ph-mult{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--ink);}
-    .kn-paychip.current{background:rgba(240,200,96,.15);border-color:rgba(240,200,96,.4);}
-    .kn-paychip.current .ph-mult{color:var(--casino-gold);}
+    .kn-paytable{width:100%;max-height:180px;overflow:auto;margin-top:10px;padding:10px;background:rgba(10,12,20,.72);border:1px solid var(--border2);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);}
+    .kn-paytable:empty{display:none;}
+    .kn-prob-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;}
+    .kn-prob-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800;}
+    .kn-prob-risk{font-size:11px;color:var(--casino-gold);font-weight:800;}
+    .kn-prob-row{display:grid;grid-template-columns:44px 1fr 64px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12px;}
+    .kn-prob-row:first-of-type{border-top:none;}
+    .kn-prob-row span:nth-child(1){color:var(--muted);font-weight:800;}
+    .kn-prob-row span:nth-child(2){color:var(--ink);font-weight:800;text-align:right;}
+    .kn-prob-row span:nth-child(3){color:var(--casino-gold);font-weight:900;text-align:right;}
+    .casino-prob-copy{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 14px;}
+    .casino-prob-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px;}
+    .casino-prob-table th{padding:8px 4px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;text-align:right;border-bottom:1px solid var(--border);}
+    .casino-prob-table th:first-child,.casino-prob-table td:first-child{text-align:left;}
+    .casino-prob-table td{padding:8px 4px;border-bottom:1px solid var(--border);text-align:right;font-weight:800;color:var(--ink);}
+    .casino-prob-table .muted{color:var(--muted);font-weight:700;}
+    .casino-prob-table .gold{color:var(--casino-gold);}
+    .casino-prob-scroll{max-height:48dvh;overflow:auto;margin-top:8px;}
 
-    .kn-banner{display:none;padding:11px 16px;border-radius:10px;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;text-align:center;border:1px solid;}
-    .kn-banner.show{display:block;}
-    .kn-banner.win{background:rgba(92,244,144,.14);border-color:rgba(92,244,144,.4);color:#5cf490;}
-    .kn-banner.lose{background:rgba(255,92,125,.14);border-color:rgba(255,92,125,.4);color:#ff5c7d;}
-    .kn-banner.gold{background:rgba(240,200,96,.14);border-color:rgba(240,200,96,.4);color:var(--casino-gold);}
+    .kn-banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;padding:16px 24px;border-radius:18px;background:rgba(0,0,0,.88);border:2px solid rgba(240,200,96,.6);font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(14px,3vw,18px);letter-spacing:.08em;text-transform:uppercase;text-align:center;color:var(--casino-gold);pointer-events:none;backdrop-filter:blur(4px);transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;z-index:5;white-space:nowrap;max-width:calc(100% - 28px);}
+    .kn-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+    .kn-banner.win{border-color:rgba(92,244,144,.6);color:#5cf490;}
+    .kn-banner.lose{border-color:rgba(255,92,125,.6);color:#ff5c7d;}
+    .kn-banner.gold{border-color:rgba(240,200,96,.6);color:var(--casino-gold);}
 
     /* Auto-Modus Settings */
     .kn-auto-cfg{display:none;flex-direction:column;gap:8px;margin-bottom:12px;}
@@ -185,6 +203,8 @@
           <div class="kn-picks-count">
             <strong id="knPickCount">0</strong> / 10 ausgewählt
           </div>
+
+          <div class="kn-paytable" id="knPaytable"></div>
         </div>
       </aside>
 
@@ -195,11 +215,6 @@
           <div class="kn-info-bar">
             <div class="kn-info-text" id="knInfo">Wähle 1–10 Zahlen zum Spielen</div>
             <div class="kn-status" id="knStatus"></div>
-          </div>
-
-          <div>
-            <div class="kn-field-label">Auszahlung (× Einsatz)</div>
-            <div class="kn-paytable" id="knPaytable"></div>
           </div>
 
           <div class="kn-banner" id="knBanner">—</div>
@@ -214,7 +229,7 @@
       <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
       <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
         <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
-        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Klassisch</button>
+        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Alte Rekorde</button>
       </div>
       <div class="casino-lb-scroll">
         <div class="casino-lb" id="leaderboardBox"><div class="casino-lb-empty">Lade…</div></div>
@@ -235,7 +250,7 @@
         Eingetragen als <strong id="cashoutAccountName">—</strong>
       </div>
       <div id="cashoutNoAccount" style="display:none;text-align:center;padding:10px;font-size:13px;color:var(--casino-danger);">
-        Zum Cashout bitte anmelden.
+        Du musst angemeldet sein, um zu cashouten.
       </div>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-ghost" id="cashoutCancel">Abbrechen</button>
@@ -286,10 +301,15 @@
   <!-- Info -->
   <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <h3>Keno · Spielregeln</h3>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);">Du wählst <strong>1–10 Zahlen</strong> aus dem Feld 1–40. Das Spiel zieht <strong>10 Gewinnzahlen</strong>. Wieviele deiner Zahlen davon getroffen wurden (Hits), entscheidet über die Auszahlung.</p>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;">Mehr Picks = höhere Multiplikatoren bei vielen Treffern, aber auch öfter mal gar nichts. Das <strong>Risiko-Level</strong> verschiebt die Verteilung: Low = häufige kleine Wins, High = seltener aber Jackpot-Potential.</p>
-      <p style="font-size:14px;line-height:1.55;color:var(--muted);margin-top:10px;"><strong>Auto Pick</strong> wählt zufällig 5 Zahlen für dich. <strong>Leeren</strong> entfernt alle Picks. Im <strong>Auto-Modus</strong> spielt das Spiel mit deiner aktuellen Auswahl mehrere Runden hintereinander.</p>
+      <h3>🎲 Keno – Wahrscheinlichkeiten</h3>
+      <p class="casino-prob-copy">Du wählst 1–10 Zahlen aus 40. Es werden 10 Zahlen gezogen. Für p Picks und h Treffer gilt exakt: <strong>C(p,h) × C(40-p,10-h) / C(40,10)</strong>.</p>
+      <div class="casino-prob-scroll">
+        <table class="casino-prob-table">
+          <thead><tr><th>Picks</th><th>Treffer</th><th>Chance</th><th>Low</th><th>Mittel</th><th>High</th></tr></thead>
+          <tbody id="knProbRows"></tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;line-height:1.5;color:var(--muted);margin-top:12px;">RTP = Summe aus Chance × Multiplikator. Low zahlt häufiger kleiner, High seltener mit höherem Jackpot.</p>
       <div class="casino-overlay-actions">
         <button class="casino-btn casino-btn-gold" id="infoClose">Verstanden</button>
       </div>
@@ -299,9 +319,11 @@
   <!-- Bust -->
   <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <h3>Pleite</h3>
-      <p>Dein Guthaben ist auf 0 gefallen. Du bekommst frische <strong>1.000 €</strong>.</p>
+      <div class="casino-bust-emoji">💸</div>
+      <div class="casino-bust-title">PLEITE</div>
+      <div class="casino-bust-sub">Dein Run ist beendet.</div>
       <div class="casino-overlay-actions">
+        <a class="casino-btn casino-btn-ghost" href="../../">Zum Hub</a>
         <button class="casino-btn casino-btn-gold" id="bustRestart">Neuer Run</button>
       </div>
     </div>

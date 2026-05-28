@@ -247,6 +247,10 @@
   <div class="overlay" id="overlayLb" aria-hidden="true">
     <div class="overlay-box" style="text-align:left">
       <h2 style="text-align:center;margin-bottom:14px">🏆 Top 50</h2>
+      <div id="suikaLbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:0 0 12px;">
+        <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Mit Account</button>
+        <button data-tab="classic" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Alte Rekorde</button>
+      </div>
       <div id="lbList" style="max-height:50dvh;overflow-y:auto;margin-bottom:14px"></div>
       <button class="btn btn-secondary" id="btnLbClose">Schließen</button>
     </div>
@@ -366,12 +370,15 @@
   document.getElementById('overlaySettings').addEventListener('click', e=>{ if(e.target.id==='overlaySettings') hideOv('overlaySettings'); });
   document.getElementById('btnSetRestart').onclick = ()=>{ hideOv('overlaySettings'); if(window.SuikaGame) window.SuikaGame.restart(); };
   document.getElementById('btnSetHowto').onclick   = ()=>{ hideOv('overlaySettings'); showOv('overlayHow'); };
-  document.getElementById('btnLb').onclick = async ()=>{
+  let suikaLbTab = 'account';
+  async function loadSuikaLeaderboard(){
     showOv('overlayLb');
     const list = document.getElementById('lbList');
     list.innerHTML = '<div class="lb-empty">Lade …</div>';
     try {
-      const rows = await window.SuikaLeaderboard.fetchTop(50);
+      const rows = suikaLbTab === 'account'
+        ? await window.SuikaLeaderboard.fetchTop(50)
+        : await window.SuikaLeaderboard.fetchClassicTop(50);
       if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Einträge.</div>'; return; }
       const myName = (localStorage.getItem('suikaName')||'').trim();
       list.innerHTML = rows.map((r,i)=>{
@@ -382,7 +389,19 @@
     } catch(e){
       list.innerHTML = '<div class="lb-empty">Leaderboard nicht erreichbar.</div>';
     }
-  };
+  }
+  document.getElementById('btnLb').onclick = loadSuikaLeaderboard;
+  document.querySelectorAll('#suikaLbTabs [data-tab]').forEach(btn=>{
+    btn.onclick=()=>{
+      suikaLbTab=btn.dataset.tab;
+      document.querySelectorAll('#suikaLbTabs [data-tab]').forEach(b=>{
+        const on=b.dataset.tab===suikaLbTab;
+        b.classList.toggle('btn-primary',on);
+        b.classList.toggle('btn-secondary',!on);
+      });
+      loadSuikaLeaderboard();
+    };
+  });
 
   function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
@@ -435,8 +454,6 @@
     btn.disabled = true; btn.textContent = 'Sende …';
     try {
       await window.SuikaLeaderboard.submit(cleanName, score);
-      // Auch auf Account-Highscores speichern (max-merge serverseitig)
-      try { await acc.saveHighscore('suika', score); } catch(_){}
       document.getElementById('goLbForm').style.display = 'none';
       document.getElementById('goAfter').style.display  = '';
     } catch(e){

@@ -10,6 +10,15 @@
   "engines": {
     "node": ">=18"
   },
-  "keywords": ["spioniro", "partyspiel", "game", "supabase", "netlify"],
-  "license": "UNLICENSED"
+  "keywords": [
+    "spioniro",
+    "partyspiel",
+    "game",
+    "supabase",
+    "netlify"
+  ],
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "playwright": "^1.60.0"
+  }
 }

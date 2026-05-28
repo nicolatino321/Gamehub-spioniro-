@@ -971,7 +971,8 @@ try{if(SUPA_URL&&SUPA_KEY)supa=window.supabase.createClient(SUPA_URL,SUPA_KEY)}c
 
 let rtc=null;
 const ACTIVE_MS=30000,HB_MS=5000;
-let hbIv=null,pollIv=null,prevSig='';
+let hbIv=null,pollIv=null,dbPollIv=null,prevSig='';
+const NORMAL_POLL_MS=1000;
 
 const online={running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:[],selectedMinutes:'4',spyHintEnabled:true,selectedSpyCount:1,votingEnabled:true,isPublic:false,joinedAt:0,phase:'lobby',startedAt:null};
 function isHost(){return online.meId&&online.meId===online.hostId}
@@ -982,20 +983,37 @@ function buildDbState(){return{v:3,settings:{selectedCats:online.selectedCats.sl
 async function dbCreate(code){if(!supa)return;try{const user=await ensureAnon();if(!user){showNotice('Auth fehlt','Anonymous Auth in Supabase aktivieren.');return}online.userUid=user.id;const{error}=await supa.from('lobbies').insert({code,state:buildDbState(),host_uid:user.id});if(error)throw error}catch(e){showNotice('DB Fehler',String(e?.message||e))}}
 async function dbUpdate(){if(!supa||!online.code)return;try{await supa.from('lobbies').update({state:buildDbState()}).eq('code',online.code)}catch(e){console.warn('dbUpdate',e)}}
 async function dbLoad(code){if(!supa)return null;try{const{data}=await supa.from('lobbies').select('state').eq('code',code).maybeSingle();return data?.state||null}catch(e){return null}}
-async function dbUpsertMember(){if(!supa||!online.code||!online.userUid)return;try{await supa.from('lobby_members').upsert({code:online.code,uid:online.userUid,name:myName(),reveal_ready:!!online.revealReady,last_seen:new Date().toISOString()},{onConflict:'code,uid'})}catch(e){console.warn('upsertMember',e)}}
+async function dbUpsertMember(){if(!supa||!online.code||!online.userUid)return;try{const me=online.members.find(m=>m.id===online.meId)||{};await supa.from('lobby_members').upsert({code:online.code,uid:online.userUid,client_id:online.meId,name:myName(),emoji:me.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt||Date.now(),reveal_ready:!!online.revealReady,last_seen:new Date().toISOString()},{onConflict:'code,uid'})}catch(e){console.warn('upsertMember',e)}}
+async function dbLoadMembers(){if(!supa||!online.code)return[];try{const cutoff=new Date(Date.now()-ACTIVE_MS).toISOString();const{data}=await supa.from('lobby_members').select('uid,client_id,name,emoji,is_host,joined_at,last_seen').eq('code',online.code).gte('last_seen',cutoff).order('joined_at',{ascending:true});return(data||[]).map(r=>({id:r.client_id||String(r.uid),userUid:r.uid,name:r.name||'Gast',emoji:r.emoji||'🙂',isHost:!!r.is_host,isSpy:(online.spies||[]).includes(r.client_id||String(r.uid)),joinedAt:Number(r.joined_at)||0}))}catch(e){return[]}}
 async function dbRevealCounts(){if(!supa||!online.code)return{active:0,ready:0};try{const{data}=await supa.from('lobby_members').select('reveal_ready,last_seen').eq('code',online.code);const now=Date.now();let a=0,r=0;(data||[]).forEach(x=>{if(now-Date.parse(x.last_seen)<=ACTIVE_MS){a++;if(x.reveal_ready)r++}});return{active:a,ready:r}}catch(e){return{active:0,ready:0}}}
 async function rpcTry(){if(!supa)return false;try{const{data}=await supa.rpc('try_reveal_active',{p_code:online.code,p_active_ms:ACTIVE_MS});return!!data}catch(e){return false}}
 async function rpcForce(){if(!supa)return false;try{const{data}=await supa.rpc('force_reveal',{p_code:online.code});return!!data}catch(e){return false}}
 function startHb(){stopHb();dbUpsertMember();hbIv=setInterval(()=>{try{dbUpsertMember()}catch(e){}},HB_MS)}
-function stopHb(){clearInterval(hbIv);hbIv=null;clearInterval(pollIv);pollIv=null}
+function stopHb(){clearInterval(hbIv);hbIv=null;clearInterval(pollIv);pollIv=null;clearInterval(dbPollIv);dbPollIv=null}
 
 function applyDbState(st){
   if(!st)return;const s=st.settings;
   if(s){if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic}
-  const g=st.game;if(g){online.running=!!g.running;online.phase=g.phase||online.phase;online.category=g.category||online.category;online.word=g.word||online.word;if(Array.isArray(g.spies))online.spies=g.spies;online.startedAt=g.startedAt||online.startedAt}
+  const g=st.game;if(g){online.running=!!g.running;online.phase=g.phase||online.phase;online.category=g.category||online.category;online.word=g.word||online.word;if(Array.isArray(g.spies))online.spies=g.spies;online.startedAt=g.startedAt||online.startedAt;online.members.forEach(m=>m.isSpy=(online.spies||[]).includes(m.id))}
   renderOnlineCatChips();renderOnlinePresets();
 }
-async function resync(){const st=await dbLoad(online.code);if(st)applyDbState(st);if(st?.game?.phase==='reveal'&&!online.ignoreReveal&&!isHidden('screen-online-game'))showSummary(true)}
+async function resync(){const st=await dbLoad(online.code);if(st)applyDbState(st);if(st?.game?.phase==='running'&&!isHidden('screen-lobby')){online.ignoreReveal=false;enterOnlineGame()}if(st?.game?.phase==='voting'&&!online.ignoreReveal&&!isHidden('screen-online-game'))startOnlineVoting();if(st?.game?.phase==='reveal'&&!online.ignoreReveal&&!isHidden('screen-online-game'))showSummary(true)}
+
+async function normalTableSync(){
+  if(!online.code||!supa)return;
+  const members=await dbLoadMembers();
+  if(members.length){
+    const me=online.members.find(m=>m.id===online.meId);
+    online.members=members;
+    if(me&&!online.members.some(m=>m.id===online.meId))online.members.push(me);
+    const host=online.members.find(m=>m.isHost)||online.members[0];
+    if(host)online.hostId=host.id;
+    const sig=online.members.map(m=>m.id+':'+m.name+':'+m.emoji+':'+m.isHost).join('|');
+    if(sig!==prevSig){prevSig=sig;renderOnlinePlayers();updateStartBtn()}
+  }
+  await resync();
+}
+function startNormalTableSync(){clearInterval(dbPollIv);normalTableSync();dbPollIv=setInterval(normalTableSync,NORMAL_POLL_MS)}
 
 async function joinRealtime(code){
   if(!supa){showNotice('Offline','Supabase nicht konfiguriert.');return false}
@@ -1018,7 +1036,7 @@ async function joinRealtime(code){
     }catch(e){}
   });
 
-  function promoteHost(){const me=online.members.find(m=>m.id===online.meId)||{name:'Host',emoji:'🙂'};rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt});toast('Du bist jetzt Host');enterLobby()}
+  function promoteHost(){const me=online.members.find(m=>m.id===online.meId)||{name:'Host',emoji:'🙂'};rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt});dbUpsertMember();toast('Du bist jetzt Host');enterLobby()}
   function getSettings(){return{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic}}
   function applySettings(s){if(!s)return;if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic;renderOnlineCatChips();renderOnlinePresets()}
 
@@ -1038,6 +1056,14 @@ async function joinRealtime(code){
   rtc.on('broadcast',{event:'outcome'},({payload})=>{if(isHost())return;setOutcome(payload?.key||'players-win');showSummary(true)});
   rtc.on('broadcast',{event:'kick'},({payload})=>{if(payload.all){showNotice('Lobby beendet','Host hat Lobby geschlossen.',leaveOnline);return}if(payload.id===online.meId)showNotice('Gekickt','Vom Host entfernt.',leaveOnline)});
   rtc.on('broadcast',{event:'host_transfer'},({payload})=>{if(!payload?.id)return;online.hostId=payload.id;if(payload.id===online.meId)promoteHost();renderOnlinePlayers()});
+  rtc.on('postgres_changes',{event:'UPDATE',schema:'public',table:'lobbies',filter:`code=eq.${code}`},({new:row})=>{
+    if(!row?.state)return;
+    applyDbState(row.state);
+    const phase=row.state?.game?.phase;
+    if(phase==='running'&&!isHidden('screen-lobby')){online.ignoreReveal=false;enterOnlineGame()}
+    else if(phase==='voting'&&!online.ignoreReveal&&!isHidden('screen-online-game'))startOnlineVoting();
+    else if(phase==='reveal'&&!online.ignoreReveal&&!isHidden('screen-online-game'))showSummary(true);
+  });
 
   await rtc.subscribe(async status=>{
     if(status!=='SUBSCRIBED')return;
@@ -1047,6 +1073,7 @@ async function joinRealtime(code){
     const myEmoji=me.emoji||storedEmoji||'🙂';
     if(me)me.emoji=myEmoji;
     await rtc.track({id:online.meId,name:me.name||'Gast',emoji:myEmoji,isHost:isHost(),isSpy:false,joinedAt:online.joinedAt});
+    await dbUpsertMember();
   });
   if(!isHost()){
     setTimeout(()=>rtc.send({type:'broadcast',event:'hello',payload:{id:online.meId}}),200);
@@ -1064,6 +1091,7 @@ function enterLobby(){
   clearInterval(timerIv);clearInterval(pollIv);pollIv=null;
   clearInterval(onlineVotePollIv);onlineVotePollIv=null;
   online.ignoreReveal=true;
+  startNormalTableSync();
   switchTo('lobby');
   document.getElementById('onlineCode').textContent=online.code||'—';
   document.getElementById('btnStartOnline').style.display=isHost()?'':'none';
@@ -1120,12 +1148,13 @@ function renderOnlinePlayers(){
       av.classList.remove('emoji-changed');av.textContent=em;
       requestAnimationFrame(()=>requestAnimationFrame(()=>av.classList.add('emoji-changed')));
       try{await rtc?.track({id:online.meId,name:m.name,emoji:em,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}
+      try{await dbUpsertMember()}catch(e){}
     })}}
     const info=document.createElement('div');info.style.flex='1';
     if(isMe&&!inGame){
       const inp=document.createElement('input');inp.className='inline-input';inp.value=(preserve?preserve.val:(m.name||''));inp.placeholder='Dein Name';inp.dataset.id=m.id;inp.maxLength=24;
       inp.oninput=()=>{m.name=inp.value};
-      const commit=async()=>{const newName=(inp.value||'').trim()||'Gast';m.name=newName;try{await rtc?.track({id:online.meId,name:newName,emoji:m.emoji,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}try{if(supa&&online.code&&online.userUid){await supa.from('lobby_members').update({name:newName,last_seen:new Date().toISOString()}).eq('code',online.code).eq('uid',online.userUid)}}catch(e){}};
+      const commit=async()=>{const newName=(inp.value||'').trim()||'Gast';m.name=newName;try{await rtc?.track({id:online.meId,name:newName,emoji:m.emoji,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}try{if(supa&&online.code&&online.userUid){await supa.from('lobby_members').update({name:newName,client_id:online.meId,emoji:m.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt,last_seen:new Date().toISOString()}).eq('code',online.code).eq('uid',online.userUid)}}catch(e){}};
       inp.addEventListener('blur',commit);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur()}});
       info.appendChild(inp);
       if(preserve)setTimeout(()=>{try{inp.focus();inp.setSelectionRange(preserve.start,preserve.end)}catch(e){}},0);
@@ -1163,6 +1192,7 @@ $('#btnStartOnline').onclick=()=>{
 };
 
 function enterOnlineGame(){
+  startNormalTableSync();
   switchTo('online-game');online.roundRoster=online.members.map(m=>({...m}));
   const me=online.members.find(m=>m.id===online.meId)||{emoji:'🙂',name:''};
   $('#meAvatar').textContent=me.emoji;$('#meNameInline').textContent=me.name||'Spieler';
@@ -1184,14 +1214,14 @@ function enterOnlineGame(){
     const c=await dbRevealCounts();const el=document.getElementById('revealStatus');if(el)el.textContent=`${c.ready}/${c.active} bereit`;
     const revealed=await rpcTry();
     if(revealed){
-      if(online.votingEnabled){online.phase='voting';if(supa){try{await supa.rpc('reset_votes',{p_code:online.code})}catch(_){}}rtc?.send({type:'broadcast',event:'vote_start',payload:{}});myOnlineVote=null;startOnlineVoting()}
+      if(online.votingEnabled){online.phase='voting';if(supa){try{await supa.rpc('reset_votes',{p_code:online.code})}catch(_){}}rtc?.send({type:'broadcast',event:'vote_start',payload:{}});dbUpdate();myOnlineVote=null;startOnlineVoting()}
       else{online.phase='reveal';rtc?.send({type:'broadcast',event:'reveal',payload:{}});dbUpdate();showSummary(true)}
     }
   };
   document.getElementById('btnSkipOnline').onclick=async()=>{
     await rpcForce();
-    if(online.votingEnabled){online.phase='voting';if(supa){try{await supa.rpc('reset_votes',{p_code:online.code})}catch(_){}}rtc?.send({type:'broadcast',event:'vote_start',payload:{}});myOnlineVote=null;startOnlineVoting()}
-    else{rtc?.send({type:'broadcast',event:'reveal',payload:{}});dbUpdate();showSummary(true)}
+    if(online.votingEnabled){online.phase='voting';if(supa){try{await supa.rpc('reset_votes',{p_code:online.code})}catch(_){}}rtc?.send({type:'broadcast',event:'vote_start',payload:{}});dbUpdate();myOnlineVote=null;startOnlineVoting()}
+    else{online.phase='reveal';rtc?.send({type:'broadcast',event:'reveal',payload:{}});dbUpdate();showSummary(true)}
   };
 }
 
@@ -1305,14 +1335,14 @@ $('#btnHost').onclick=async()=>{
   if(!_hostEmoji)_hostEmoji=pickEmoji(players[0]||'Host');
   online.members=[{id:online.meId,name:players[0]||'Host',emoji:_hostEmoji,isHost:true,isSpy:false,joinedAt:online.joinedAt}];
   await dbCreate(online.code);const ok=await joinRealtime(online.code);if(ok===false)return showNotice('Fehler','Hosting fehlgeschlagen.');
-  startHb();enterLobby();broadcastSettings();
+  startHb();startNormalTableSync();enterLobby();broadcastSettings();
 };
 $('#btnJoin').onclick=async()=>{
   const code=($('#joinCode').value||'').replace(/\D/g,'');
   if(code.length!==6)return showNotice('Ungültig','6-stelligen Code eingeben.');
   hide('overlayOnline');online.code=code;online.meId=crypto.randomUUID();online.joinedAt=Date.now();online.members=[];
   const ok=await joinRealtime(code);if(ok===false){online.code=null;return}
-  startHb();await resync();enterLobby();
+  startHb();startNormalTableSync();await resync();enterLobby();
 };
 
 $('#backBtn').addEventListener('click',async e=>{
