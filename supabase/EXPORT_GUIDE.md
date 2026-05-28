@@ -10,44 +10,31 @@ komplette Schema mit `SETUP_COMPLETE.sql` an einer anderen Stelle neu aufbaust.
 > Cashouts, keine Lobby-Zustände). Daten musst du selbst exportieren — siehe
 > unten.
 
-## 1. Tabelle ansehen / Daten als CSV ziehen (per Klick)
+## 1. Daten als CSV exportieren
 
-1. Supabase-Dashboard öffnen → Projekt **spy** (`jdwpffuiyasmkslwzpky`).
-2. Links auf **Table Editor** klicken.
-3. Tabelle aussuchen (`accounts`, `casino_scores`, `suika_scores`, …).
-4. Oben rechts auf **⋮ → Export data → CSV** (oder JSON).
-5. Datei wird im Browser heruntergeladen.
+Im Supabase-Dashboard gibt es zwei gleichwertige Wege — such dir einen aus:
 
-Das pro Tabelle wiederholen, die du brauchst. Wichtige Tabellen:
+**Weg A — Table Editor (per Klick):**
+1. Links auf **Table Editor** klicken → Tabelle auswählen.
+2. Oben rechts **⋮ → Export data → CSV**.
+3. Pro Tabelle wiederholen.
+
+**Weg B — SQL-Editor (mehr Kontrolle):**
+1. Links auf **SQL Editor** klicken.
+2. Query ausführen, z.B. `select * from accounts order by created_at;`
+3. Im Result-Panel oben rechts auf **Download CSV** klicken.
+
+Beide Wege liefern dasselbe Ergebnis. Wichtige Tabellen zum Exportieren:
 
 | Tabelle | Inhalt |
 |---|---|
 | `accounts` | User (mit `code_hash`, NIE Klartext-Code) |
-| `account_admin_audit` | Wer wann welchen Code/welche Rolle gesetzt hat |
-| `casino_scores` | Cashout-Leaderboard (alt + verifiziert) |
+| `account_admin_audit` | Dev-Admin-Aktionen (Audit-Log) |
+| `casino_scores` | Cashout-Leaderboard |
 | `casino_bankpot` | Globaler Bank-Pot-Counter |
 | `suika_scores` | Suika-Leaderboard |
-| `lobbies` / `lobby_members` | Spioniro-Lobby-Daten (kurzlebig, eher leer) |
-| `uno_rooms` / `uno_room_members` | UNO-Räume (kurzlebig) |
-| `race_lobbies` / `race_positions` | TurboRush-Lobbies (kurzlebig) |
-| `poker_rooms` | Poker-Räume (kurzlebig) |
-| `battleships_rooms` | Schiffe-versenken-Räume (kurzlebig) |
-| `system_flags` | Realtime-Overload-Flag etc. |
 
-## 2. Alle Daten auf einmal via SQL-Editor
-
-Im **SQL-Editor** (linke Sidebar) z.B. das hier ausführen:
-
-```sql
-select * from accounts        order by created_at;
-select * from casino_scores   order by created_at;
-select * from suika_scores    order by score desc;
-select * from casino_bankpot;
-select * from account_admin_audit order by created_at desc;
-select * from system_flags;
-```
-
-Rechts oben im Result-Panel auf **Download CSV** klicken.
+Multiplayer-Räume (`lobbies`, `uno_rooms`, `race_lobbies`, …) sind kurzlebig — die musst du normalerweise nicht mitnehmen.
 
 ## 3. Voll-Backup mit `pg_dump` (CLI)
 
