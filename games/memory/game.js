@@ -477,7 +477,7 @@
     return supabase;
   }
   function genCode() {
-    return String(Math.floor(1000 + Math.random() * 9000));
+    return String(Math.floor(100000 + Math.random() * 900000));
   }
   function genId() { return Math.random().toString(36).slice(2, 10); }
 
@@ -507,7 +507,7 @@
     const sb = getSupabase();
     if (!sb) { toast('Kein Netz / keine Config'); return; }
     code = code.toUpperCase().trim();
-    if (code.length !== 4) { toast('Code muss 4 Zeichen haben'); return; }
+    if (code.length !== 6) { toast('Code muss 6 Zeichen haben'); return; }
     const name = $('onlineNameInput').value.trim() || 'Gast';
     saveOnlineNameLocal(name);
     state.lobbyCode = code;

@@ -11,44 +11,49 @@
   const $ = id => document.getElementById(id);
 
   // ── Rad-Definitionen pro Risiko (Gewichte = Anzahl gleich großer Felder) ──
+  // RTP = Σ(mult × count) / Σcount. Wir halten bewusst < 100% (Hausvorteil):
+  //   Low ≈ 90%   |   Medium ≈ 97.5%   |   High ≈ 92.5%
+  // Vorher war RTP 137% / 207% / 255% — komplett spielerbevorzugt (Exploit).
   const RISK_CONFIGS = {
     low: [
-      { mult: 0.5, count: 4 },
-      { mult: 1,   count: 6 },
-      { mult: 1.5, count: 5 },
-      { mult: 2,   count: 3 },
-      { mult: 3,   count: 2 },
+      { mult: 0,   count: 3 },   // 15 %
+      { mult: 0.5, count: 5 },   // 25 %
+      { mult: 1,   count: 7 },   // 35 %
+      { mult: 1.5, count: 3 },   // 15 %
+      { mult: 2,   count: 2 },   // 10 %
     ],
     medium: [
-      { mult: 0.5, count: 7 },
-      { mult: 1,   count: 5 },
-      { mult: 2,   count: 4 },
-      { mult: 5,   count: 3 },
-      { mult: 10,  count: 1 },
+      { mult: 0,   count: 8 },   // 40 %
+      { mult: 0.5, count: 3 },   // 15 %
+      { mult: 1,   count: 4 },   // 20 %
+      { mult: 2,   count: 3 },   // 15 %
+      { mult: 3,   count: 1 },   //  5 %
+      { mult: 5,   count: 1 },   //  5 %
     ],
     high: [
-      { mult: 0,   count: 6 },
-      { mult: 0.5, count: 6 },
-      { mult: 2,   count: 4 },
-      { mult: 5,   count: 2 },
-      { mult: 10,  count: 1 },
-      { mult: 20,  count: 1 },
+      { mult: 0,   count: 14 },  // 70 %
+      { mult: 0.5, count: 3 },   // 15 %
+      { mult: 2,   count: 1 },   //  5 %
+      { mult: 5,   count: 1 },   //  5 %
+      { mult: 10,  count: 1 },   //  5 %
     ],
   };
 
-  // Einheitliche, gedämpfte Palette — funktioniert auf hellen wie dunklen
-  // Themes. Kein harter Dunkel-Stop mehr (kein "schwarzer Schimmer" am Rand).
+  // Einheitliche Palette mit genug Kontrast gegen dunkelgrünen Casino-Filz UND
+  // helle Hub-Themes. Kein harter Dunkel-Stop mehr (kein "schwarzer Schimmer").
+  // Sage-Grün vermieden (würde auf dem Casino-Filz verschwinden) — stattdessen
+  // Teal/Aqua für Wins.
   function multColor(mult) {
-    if (mult === 0)   return { shine: '#e8889e', base: '#b8526e', fg: '#ffffff' };  // dusty rose – Verlust
-    if (mult < 1)     return { shine: '#f0b890', base: '#c08858', fg: '#ffffff' };  // dusty peach – kleiner Verlust
-    if (mult === 1)   return { shine: '#c0c4d0', base: '#7e869c', fg: '#ffffff' };  // warm grey – Push
-    if (mult <= 1.5)  return { shine: '#9fd4b0', base: '#6ea888', fg: '#ffffff' };  // sage – kleiner Win
-    if (mult <= 2)    return { shine: '#9fd4b0', base: '#6ea888', fg: '#ffffff' };  // sage – Win
-    if (mult <= 3)    return { shine: '#b09cd8', base: '#7c68b8', fg: '#ffffff' };  // dusty lavender – Mid
-    if (mult <= 5)    return { shine: '#e8cf86', base: '#b09040', fg: '#2a1c08' };  // muted gold – Big
-    if (mult <= 10)   return { shine: '#e8a878', base: '#b8804a', fg: '#2a1408' };  // muted amber – Huge
-    if (mult <= 20)   return { shine: '#d87898', base: '#a85070', fg: '#ffffff' };  // dusty coral – Mega
-    return                   { shine: '#e8cf86', base: '#b09040', fg: '#2a1c08' };
+    if (mult === 0)   return { shine: '#e87090', base: '#b03858', fg: '#ffffff' };  // ruby rose – Verlust
+    if (mult < 1)     return { shine: '#f0a878', base: '#c47038', fg: '#ffffff' };  // amber peach – kleiner Verlust
+    if (mult === 1)   return { shine: '#b0b8c8', base: '#646e80', fg: '#ffffff' };  // slate grey – Push
+    if (mult <= 1.5)  return { shine: '#78d4c8', base: '#388880', fg: '#ffffff' };  // teal – kleiner Win
+    if (mult <= 2)    return { shine: '#78d4c8', base: '#388880', fg: '#ffffff' };  // teal – Win
+    if (mult <= 3)    return { shine: '#b09cd8', base: '#6e58b0', fg: '#ffffff' };  // amethyst – Mid
+    if (mult <= 5)    return { shine: '#e8c878', base: '#a88030', fg: '#1a0e04' };  // gold – Big
+    if (mult <= 10)   return { shine: '#e89868', base: '#b06028', fg: '#1a0a04' };  // amber – Huge
+    if (mult <= 20)   return { shine: '#e078a0', base: '#a04070', fg: '#ffffff' };  // magenta – Mega
+    return                   { shine: '#e8c878', base: '#a88030', fg: '#1a0e04' };
   }
 
   // Baut das Segment-Array so, dass gleiche Multiplikatoren möglichst

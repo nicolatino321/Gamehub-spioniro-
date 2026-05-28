@@ -228,32 +228,50 @@ window.SpioniroAccountUI = (function () {
 
     const initialTab = (renderSettings._tab === 'mehr') ? 'mehr' : 'konto';
 
-    const kontoBody = `
-      <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">${escapeHtml(user)}</span></div>
-      <div class="sa-meta-row"><span class="k">Balance</span><span class="v">${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
-      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
+    const editName = !!renderSettings._editName;
+    const editCode = !!renderSettings._editCode;
+    const editAdmin = !!renderSettings._editAdmin;
 
-      <div class="sa-field" style="margin-top:18px;">
+    const nameRow = editName ? `
+      <div class="sa-field" style="margin-top:14px;">
         <div class="sa-label">Anzeigename ändern</div>
         <input class="sa-input" id="saNewName" value="${escapeHtml(display)}" maxlength="20">
         <div class="sa-info">${canChangeName ? '✅ Änderung jetzt möglich.' : '⏳ Nächste Änderung ab ' + fmtDate(nextNameDate)}</div>
         <div class="sa-error" id="saNameErr"></div>
         <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saNameBtn" ${canChangeName ? '' : 'disabled'}>Name speichern</button>
+          <button class="sa-btn sa-btn-gold" id="saNameBtn" ${canChangeName ? '' : 'disabled'}>Speichern</button>
+          <button class="sa-btn sa-btn-ghost" id="saNameCancel">Abbrechen</button>
         </div>
-      </div>
+      </div>` : `
+      <div class="sa-meta-row">
+        <span class="k">Anzeigename</span>
+        <span class="v" style="display:inline-flex;align-items:center;gap:10px;">
+          ${escapeHtml(display)}
+          <button class="sa-btn-link" id="saEditName" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Ändern</button>
+        </span>
+      </div>`;
 
-      <div class="sa-field" style="margin-top:18px;">
+    const codeRow = editCode ? `
+      <div class="sa-field" style="margin-top:14px;">
         <div class="sa-label">Code ändern (4 Zeichen, A-Z/0-9)</div>
         <input class="sa-input code" id="saNewCode" maxlength="4" placeholder="••••" ${canChangeCode ? '' : 'disabled'}>
-        <div class="sa-info">${canChangeCode ? '✅ Nur ausfüllen, wenn du einen neuen Code setzen willst.' : '⏳ Nächste Änderung ab ' + fmtDate(nextCodeDate)}</div>
+        <div class="sa-info">${canChangeCode ? '✅ Wähle einen Code, den du dir gut merkst.' : '⏳ Nächste Änderung ab ' + fmtDate(nextCodeDate)}</div>
         <div class="sa-error" id="saCodeErr"></div>
         <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saCodeBtn" ${canChangeCode ? '' : 'disabled'}>Neuen Code speichern</button>
+          <button class="sa-btn sa-btn-gold" id="saCodeBtn" ${canChangeCode ? '' : 'disabled'}>Speichern</button>
           <button class="sa-btn sa-btn-ghost" id="saCodeRandBtn" ${canChangeCode ? '' : 'disabled'} title="Zufälligen Code generieren">🎲</button>
+          <button class="sa-btn sa-btn-ghost" id="saCodeCancel">Abbrechen</button>
         </div>
-      </div>
-      ${isDev ? `
+      </div>` : `
+      <div class="sa-meta-row">
+        <span class="k">Code</span>
+        <span class="v" style="display:inline-flex;align-items:center;gap:10px;">
+          ••••
+          <button class="sa-btn-link" id="saEditCode" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Ändern</button>
+        </span>
+      </div>`;
+
+    const adminRow = !isDev ? '' : (editAdmin ? `
       <div class="sa-field" style="margin-top:18px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:16px;">
         <div class="sa-label">🛠 Dev: Code eines Nutzers zurücksetzen</div>
         <input class="sa-input" id="saAdminUser" autocomplete="off" maxlength="16" placeholder="Benutzername" style="margin-bottom:8px;">
@@ -263,8 +281,23 @@ window.SpioniroAccountUI = (function () {
         <div class="sa-success" id="saAdminOk"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saAdminBtn">Code setzen</button>
+          <button class="sa-btn sa-btn-ghost" id="saAdminCancel">Abbrechen</button>
         </div>
-      </div>` : ''}
+      </div>` : `
+      <div class="sa-meta-row" style="border-top:1px solid var(--border,rgba(255,255,255,.08));margin-top:18px;padding-top:14px;">
+        <span class="k">🛠 Dev-Tools</span>
+        <span class="v">
+          <button class="sa-btn-link" id="saEditAdmin" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Code zurücksetzen</button>
+        </span>
+      </div>`);
+
+    const kontoBody = `
+      <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">${escapeHtml(user)}</span></div>
+      <div class="sa-meta-row"><span class="k">Balance</span><span class="v">${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
+      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
+      ${nameRow}
+      ${codeRow}
+      ${adminRow}
 
       <div class="sa-row" style="margin-top:24px;">
         <button class="sa-btn sa-btn-ghost" id="saLogout">Abmelden</button>
@@ -310,10 +343,18 @@ window.SpioniroAccountUI = (function () {
     const on = (id, ev, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
     on('saClose', 'click', close);
     on('saLogout', 'click', () => { A().logout(); close(); });
+    // Toggle-Knöpfe: zeigen/verbergen die Eingabeformulare
+    on('saEditName',  'click', () => { renderSettings._editName  = true;  renderSettings(); });
+    on('saNameCancel','click', () => { renderSettings._editName  = false; renderSettings(); });
+    on('saEditCode',  'click', () => { renderSettings._editCode  = true;  renderSettings(); });
+    on('saCodeCancel','click', () => { renderSettings._editCode  = false; renderSettings(); });
+    on('saEditAdmin', 'click', () => { renderSettings._editAdmin = true;  renderSettings(); });
+    on('saAdminCancel','click',() => { renderSettings._editAdmin = false; renderSettings(); });
+
     on('saNameBtn', 'click', async () => {
       const v = box.querySelector('#saNewName').value.trim();
       const err = box.querySelector('#saNameErr'); err.textContent = '';
-      try { await A().changeName(v); renderSettings(); }
+      try { await A().changeName(v); renderSettings._editName = false; renderSettings(); }
       catch (e) { err.textContent = (e.message || String(e)); }
     });
     on('saCodeBtn', 'click', async () => {
@@ -326,6 +367,7 @@ window.SpioniroAccountUI = (function () {
       if (!confirm('Neuen Code "' + A().normalizeCode(v) + '" speichern? Der alte Code wird ungültig.')) return;
       try {
         const newCode = await A().changeCode(v);
+        renderSettings._editCode = false;
         renderNewCode(newCode, 'Code geändert');
       } catch (e) { err.textContent = (e.message || String(e)); }
     });

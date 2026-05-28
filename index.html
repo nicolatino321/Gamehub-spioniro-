@@ -137,24 +137,37 @@
 <body>
   <div class="online-pill-host" id="hubOnlinePill"></div>
   <button class="hub-settings-btn" id="hubAccountBtn" aria-label="Account" style="right:calc(var(--sa-right) + 66px);">👤</button>
-  <button class="hub-settings-btn" id="hubSettingsBtn" aria-label="Design">🎨</button>
+  <button class="hub-settings-btn" id="hubSettingsBtn" aria-label="Einstellungen">⚙</button>
 
   <div class="hub-overlay" id="hubOverlay" aria-hidden="true">
-    <div class="hub-overlay-box" role="dialog" aria-label="Design">
-      <h3>Design</h3>
-      <div class="theme-section-label">Modus</div>
+    <div class="hub-overlay-box" role="dialog" aria-label="Einstellungen">
+      <h3>Einstellungen</h3>
+
+      <div class="theme-section-label">Design – Modus</div>
       <div class="mode-toggle" id="modeToggle">
         <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
         <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
       </div>
-      <div class="theme-section-label">Farbe</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+      <div class="theme-section-label">Design – Farbe</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
         <button class="theme-chip" type="button" data-family="neutral"><span class="theme-dot" style="background:#7c5cfc"></span>Neutral</button>
         <button class="theme-chip" type="button" data-family="pastel"><span class="theme-dot" style="background:#c47eff"></span>Pastell</button>
         <button class="theme-chip" type="button" data-family="mint"><span class="theme-dot" style="background:#3dc088"></span>Mint</button>
         <button class="theme-chip" type="button" data-family="peach"><span class="theme-dot" style="background:#ff8a65"></span>Peach</button>
         <button class="theme-chip" type="button" data-family="sky"><span class="theme-dot" style="background:#4a90e2"></span>Sky</button>
       </div>
+
+      <div class="theme-section-label">Konto</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+        <button class="hub-btn" id="hubOpenAccount" type="button" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink)">👤 Konto-Einstellungen</button>
+      </div>
+
+      <div class="theme-section-label">Mehr</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+        <a class="hub-btn" href="/imprint.html" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink);text-decoration:none;text-align:center;display:block">Impressum</a>
+        <button class="hub-btn" id="hubRefresh" type="button" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink)" title="App komplett neu laden, Cache leeren">↻ Aktualisieren</button>
+      </div>
+
       <button class="hub-btn" id="hubCloseSettings" type="button">Fertig</button>
     </div>
   </div>
@@ -270,6 +283,12 @@
     function closeOv(){ov.classList.remove('visible');setTimeout(()=>{if(!ov.classList.contains('visible'))ov.classList.remove('show')},280);ov.setAttribute('aria-hidden','true')}
     document.getElementById('hubSettingsBtn').onclick=openOv;
     document.getElementById('hubCloseSettings').onclick=closeOv;
+    document.getElementById('hubRefresh').onclick=async function(){
+      const b=this; b.disabled=true; b.textContent='Lade neu…';
+      try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()));}}catch(_){}
+      try{if(window.caches&&caches.keys){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));}}catch(_){}
+      const u=new URL(location.href);u.searchParams.set('_t',String(Date.now()));location.replace(u.toString());
+    };
     // Schiffe versenken: Tile ist sichtbar aber deaktiviert (in Bearbeitung).
     // Klick zeigt einen kleinen Toast statt zum Spiel zu navigieren.
     (function(){
@@ -295,8 +314,11 @@
           });
           inject('/account.js?v=2',function(){
             inject('/account-ui.js?v=1',function(){
+              const openAcc=()=>window.SpioniroAccountUI.open();
               const btn=document.getElementById('hubAccountBtn');
-              if(btn)btn.addEventListener('click',()=>window.SpioniroAccountUI.open());
+              if(btn)btn.addEventListener('click',openAcc);
+              const btn2=document.getElementById('hubOpenAccount');
+              if(btn2)btn2.addEventListener('click',()=>{closeOv();openAcc();});
             });
           });
         });

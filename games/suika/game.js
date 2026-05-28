@@ -763,6 +763,33 @@ window.SuikaGame = (function(){
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // ── Über-der-Linie-Countdown ─────────────────────────────────────────
+    // Wenn der Stapel die Danger-Linie überragt, läuft ein Timer (dangerDwellMs).
+    // Er soll deutlich sichtbar sein: groß, rot, mittig, mit pulsierendem Shimmer.
+    if (dangerSince && running) {
+      const t = performance.now();
+      const remaining = Math.max(0, CFG.dangerDwellMs - (t - dangerSince));
+      const seconds = (remaining / 1000).toFixed(1);
+      const pulse = 0.65 + 0.35 * Math.abs(Math.sin(t / 140));   // 0.30..1.00
+      const cx = W / 2, cy = H / 2;
+      const fontPx = Math.min(W, H) * 0.32;
+      ctx.save();
+      ctx.font = `900 ${fontPx}px 'Syne', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // Glow / Shimmer
+      ctx.shadowColor = '#ff3050';
+      ctx.shadowBlur = 36 * pulse;
+      ctx.fillStyle = `rgba(255, 60, 90, ${0.45 + 0.45 * pulse})`;
+      ctx.fillText(seconds, cx, cy);
+      // Klarer Konturen-Pass ohne Schatten für Lesbarkeit
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = Math.max(2, fontPx * 0.04);
+      ctx.strokeStyle = `rgba(255, 240, 240, ${0.55 * pulse})`;
+      ctx.strokeText(seconds, cx, cy);
+      ctx.restore();
+    }
   }
 
   function drawFruit(cx, cy, angle, idx, alpha) {
