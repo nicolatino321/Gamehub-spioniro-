@@ -522,6 +522,37 @@ window.CasinoBank = (function () {
     }, true);
   }
 
+  // ── Konto- und Impressum-Knöpfe in jedes Casino-Settings-Overlay ────────
+  // Statt 13 Casino-Seiten einzeln zu editieren, hängen wir die Buttons hier
+  // zentral ein, sobald das Overlay im DOM ist. Idempotent (data-injected).
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+    const injectSettingsExtras = () => {
+      const ov = document.getElementById('settingsOverlay');
+      if (!ov) return;
+      const box = ov.querySelector('.casino-overlay-box');
+      if (!box || box.querySelector('[data-injected="extras"]')) return;
+      const actions = box.querySelector('.casino-overlay-actions');
+      if (!actions) return;
+      const wrap = document.createElement('div');
+      wrap.dataset.injected = 'extras';
+      wrap.style.cssText = 'margin-top:18px;padding-top:14px;border-top:1px solid var(--border,rgba(255,255,255,.08));display:flex;flex-direction:column;gap:8px;';
+      wrap.innerHTML =
+        '<button class="casino-btn casino-btn-ghost" id="settingsOpenAccount" type="button">' +
+          '👤 Konto-Einstellungen</button>' +
+        '<a class="casino-btn casino-btn-ghost" href="/imprint.html" ' +
+          'style="text-decoration:none;text-align:center;">Impressum</a>';
+      actions.parentNode.insertBefore(wrap, actions);
+      const accBtn = wrap.querySelector('#settingsOpenAccount');
+      if (accBtn) accBtn.addEventListener('click', () => {
+        ov.classList.remove('visible');
+        setTimeout(() => { if (!ov.classList.contains('visible')) ov.classList.remove('show'); }, 280);
+        try { if (window.SpioniroAccountUI && window.SpioniroAccountUI.open) window.SpioniroAccountUI.open(); } catch (_) {}
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectSettingsExtras);
+    else injectSettingsExtras();
+  }
+
   return {
     init, snapshot, subscribe, reload,
     lockBet, unlockBet, unlockAll, forfeitLockedBet, adjustBet, settle,

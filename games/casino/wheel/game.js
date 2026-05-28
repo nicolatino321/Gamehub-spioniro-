@@ -36,39 +36,19 @@
     ],
   };
 
-  // Design-Farben aus dem Casino-System — shine → base → dark (Gradient innen→außen)
-  // Bei hellen Themes (pastel, mint, peach, sky, light) wird eine weichere Pastel-Palette
-  // benutzt, damit das Rad nicht aus dem Layout schreit.
-  const LIGHT_THEMES = new Set(['light', 'pastel', 'mint', 'peach', 'sky']);
-  function isLightTheme() {
-    return LIGHT_THEMES.has(document.documentElement.getAttribute('data-theme') || '');
-  }
-  function multColorDark(mult) {
-    if (mult === 0)   return { shine: '#ff5c7d', base: '#a01838', dark: '#4a0818', fg: '#ffffff' };
-    if (mult < 1)     return { shine: '#ffba5a', base: '#b56010', dark: '#5a2a04', fg: '#ffffff' };
-    if (mult === 1)   return { shine: '#8a8eb8', base: '#3a3d52', dark: '#1c1e2a', fg: '#ededf5' };
-    if (mult <= 1.5)  return { shine: '#5cf490', base: '#1a7040', dark: '#083018', fg: '#ffffff' };
-    if (mult <= 2)    return { shine: '#5cf490', base: '#1f6e3e', dark: '#0a3018', fg: '#ffffff' };
-    if (mult <= 3)    return { shine: '#a08cfc', base: '#4a2ca0', dark: '#201040', fg: '#ffffff' };
-    if (mult <= 5)    return { shine: '#f0c860', base: '#a07018', dark: '#4a2e04', fg: '#1a0800' };
-    if (mult <= 10)   return { shine: '#ffba5a', base: '#c07810', dark: '#5a3004', fg: '#1a0800' };
-    if (mult <= 20)   return { shine: '#ff5c7d', base: '#780a28', dark: '#300410', fg: '#ffffff' };
-    return                   { shine: '#f0c860', base: '#8a5a08', dark: '#2a1400', fg: '#f0c860' };
-  }
-  function multColorLight(mult) {
-    if (mult === 0)   return { shine: '#ffd6e1', base: '#ff9eb5', dark: '#d97090', fg: '#5a1028' };
-    if (mult < 1)     return { shine: '#ffe5c4', base: '#ffc285', dark: '#e0995a', fg: '#5a3010' };
-    if (mult === 1)   return { shine: '#e8e8f0', base: '#c0c4d6', dark: '#9094a8', fg: '#2a2e40' };
-    if (mult <= 1.5)  return { shine: '#d4f5dc', base: '#a0e0b8', dark: '#70b88e', fg: '#0e3a22' };
-    if (mult <= 2)    return { shine: '#d4f5dc', base: '#a0e0b8', dark: '#70b88e', fg: '#0e3a22' };
-    if (mult <= 3)    return { shine: '#e0d6ff', base: '#bba8f0', dark: '#8d78d0', fg: '#2a1856' };
-    if (mult <= 5)    return { shine: '#fff0c4', base: '#f5d680', dark: '#cba84a', fg: '#3a2604' };
-    if (mult <= 10)   return { shine: '#ffe5c4', base: '#ffc285', dark: '#e0995a', fg: '#3a2204' };
-    if (mult <= 20)   return { shine: '#ffd6e1', base: '#ff9eb5', dark: '#d97090', fg: '#5a1028' };
-    return                   { shine: '#fff0c4', base: '#f5d680', dark: '#cba84a', fg: '#3a2604' };
-  }
+  // Einheitliche, gedämpfte Palette — funktioniert auf hellen wie dunklen
+  // Themes. Kein harter Dunkel-Stop mehr (kein "schwarzer Schimmer" am Rand).
   function multColor(mult) {
-    return isLightTheme() ? multColorLight(mult) : multColorDark(mult);
+    if (mult === 0)   return { shine: '#e8889e', base: '#b8526e', fg: '#ffffff' };  // dusty rose – Verlust
+    if (mult < 1)     return { shine: '#f0b890', base: '#c08858', fg: '#ffffff' };  // dusty peach – kleiner Verlust
+    if (mult === 1)   return { shine: '#c0c4d0', base: '#7e869c', fg: '#ffffff' };  // warm grey – Push
+    if (mult <= 1.5)  return { shine: '#9fd4b0', base: '#6ea888', fg: '#ffffff' };  // sage – kleiner Win
+    if (mult <= 2)    return { shine: '#9fd4b0', base: '#6ea888', fg: '#ffffff' };  // sage – Win
+    if (mult <= 3)    return { shine: '#b09cd8', base: '#7c68b8', fg: '#ffffff' };  // dusty lavender – Mid
+    if (mult <= 5)    return { shine: '#e8cf86', base: '#b09040', fg: '#2a1c08' };  // muted gold – Big
+    if (mult <= 10)   return { shine: '#e8a878', base: '#b8804a', fg: '#2a1408' };  // muted amber – Huge
+    if (mult <= 20)   return { shine: '#d87898', base: '#a85070', fg: '#ffffff' };  // dusty coral – Mega
+    return                   { shine: '#e8cf86', base: '#b09040', fg: '#2a1c08' };
   }
 
   // Baut das Segment-Array so, dass gleiche Multiplikatoren möglichst
@@ -150,37 +130,29 @@
       ctx.arc(cx, cy, r, startA, endA);
       ctx.closePath();
 
-      // Linearer Gradient entlang der Segment-Achse: innen heller, außen dunkler
+      // Sanfter Gradient innen→aussen: hell zu Basis (kein Dark-Stop mehr).
       const innerX = cx + Math.cos(midA) * r * 0.15;
       const innerY = cy + Math.sin(midA) * r * 0.15;
       const outerX = cx + Math.cos(midA) * r;
       const outerY = cy + Math.sin(midA) * r;
       const grad = ctx.createLinearGradient(innerX, innerY, outerX, outerY);
-      grad.addColorStop(0,   col.shine);
-      grad.addColorStop(0.5, col.base);
-      grad.addColorStop(1,   col.dark);
+      grad.addColorStop(0, col.shine);
+      grad.addColorStop(1, col.base);
       ctx.fillStyle = grad;
       ctx.fill();
 
-      // Weiße Trennlinie zwischen Segmenten
-      ctx.strokeStyle = 'rgba(255,255,255,.40)';
-      ctx.lineWidth = 1.5;
+      // Dezente weiße Trennlinie zwischen Segmenten
+      ctx.strokeStyle = 'rgba(255,255,255,.32)';
+      ctx.lineWidth = 1.25;
       ctx.stroke();
       ctx.restore();
     }
 
-    // ── Äußerer Goldring ──────────────────────────────────────────────────
+    // ── Äußerer Goldring (Akzent, kein harter Schwarz-Ring mehr) ──────────
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, 2 * Math.PI);
-    ctx.strokeStyle = '#f0c860';
-    ctx.lineWidth = 6;
-    ctx.stroke();
-
-    // Dunkler Schattenrand außen
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 3, 0, 2 * Math.PI);
-    ctx.strokeStyle = 'rgba(0,0,0,.55)';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#d4b878';
+    ctx.lineWidth = 4;
     ctx.stroke();
 
     // ── Innerer Dunkelring (Rad-Rand innen) ───────────────────────────────
@@ -196,7 +168,7 @@
       const midA   = startA + segArc / 2;
       const mult   = segments[i];
       const col    = multColor(mult);
-      const textR  = r * 0.68;
+      const textR  = r * 0.82;
       const tx = cx + Math.cos(midA) * textR;
       const ty = cy + Math.sin(midA) * textR;
       // Kurzes Label: "0.5x" statt "x0.5" — spart horizontalen Platz

@@ -226,9 +226,9 @@ window.SpioniroAccountUI = (function () {
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap && snap.role) : '';
     const isDev = !!(snap && snap.role === 'dev');
 
-    const box = overlay.querySelector('#saBox');
-    box.innerHTML = `
-      <div class="sa-h">👤 <span>${escapeHtml(display)}${badge}</span></div>
+    const initialTab = (renderSettings._tab === 'mehr') ? 'mehr' : 'konto';
+
+    const kontoBody = `
       <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">${escapeHtml(user)}</span></div>
       <div class="sa-meta-row"><span class="k">Balance</span><span class="v">${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
       ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
@@ -270,25 +270,53 @@ window.SpioniroAccountUI = (function () {
         <button class="sa-btn sa-btn-ghost" id="saLogout">Abmelden</button>
         <button class="sa-btn sa-btn-danger" id="saDelete">Account löschen</button>
       </div>
-      <div class="sa-row" style="margin-top:8px;">
-        <button class="sa-btn sa-btn-ghost" id="saRefresh" title="App komplett neu laden (Cache leeren)">↻ Aktualisieren</button>
+    `;
+
+    const mehrBody = `
+      <div class="sa-field">
+        <div class="sa-label">App</div>
+        <div class="sa-row" style="margin-top:0;">
+          <button class="sa-btn sa-btn-ghost" id="saRefresh" title="App komplett neu laden (Cache leeren)">↻ Aktualisieren</button>
+        </div>
+        <div class="sa-info">Lädt die App komplett neu und leert den Cache.</div>
       </div>
-      <div class="sa-row" style="margin-top:8px;">
-        <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
-      </div>
-      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted,#7878a0);">
-        <a href="/imprint.html" style="color:var(--muted,#7878a0);text-decoration:underline;">Impressum</a>
+      <div class="sa-field" style="margin-top:18px;">
+        <div class="sa-label">Rechtliches</div>
+        <div class="sa-row" style="margin-top:0;">
+          <a class="sa-btn sa-btn-ghost" href="/imprint.html" style="text-decoration:none;text-align:center;">Impressum öffnen</a>
+        </div>
+        <div class="sa-info">Anbieterkennzeichnung gemäß § 5 TMG.</div>
       </div>
     `;
-    box.querySelector('#saClose').addEventListener('click', close);
-    box.querySelector('#saLogout').addEventListener('click', () => { A().logout(); close(); });
-    box.querySelector('#saNameBtn').addEventListener('click', async () => {
+
+    const box = overlay.querySelector('#saBox');
+    box.innerHTML = `
+      <div class="sa-h">👤 <span>${escapeHtml(display)}${badge}</span></div>
+      <div class="sa-tabs">
+        <button class="sa-tab ${initialTab==='konto'?'on':''}" data-tab="konto">Konto</button>
+        <button class="sa-tab ${initialTab==='mehr'?'on':''}" data-tab="mehr">Mehr</button>
+      </div>
+      <div id="saSettingsBody">${initialTab === 'mehr' ? mehrBody : kontoBody}</div>
+      <div class="sa-row" style="margin-top:14px;">
+        <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
+      </div>
+    `;
+
+    // Tab-Wechsel
+    box.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
+      renderSettings._tab = t.dataset.tab;
+      renderSettings();
+    }));
+    const on = (id, ev, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
+    on('saClose', 'click', close);
+    on('saLogout', 'click', () => { A().logout(); close(); });
+    on('saNameBtn', 'click', async () => {
       const v = box.querySelector('#saNewName').value.trim();
       const err = box.querySelector('#saNameErr'); err.textContent = '';
       try { await A().changeName(v); renderSettings(); }
       catch (e) { err.textContent = (e.message || String(e)); }
     });
-    box.querySelector('#saCodeBtn').addEventListener('click', async () => {
+    on('saCodeBtn', 'click', async () => {
       const v = box.querySelector('#saNewCode').value.trim();
       const err = box.querySelector('#saCodeErr'); err.textContent = '';
       if (!A().isValidCode(A().normalizeCode(v))) {
@@ -301,20 +329,18 @@ window.SpioniroAccountUI = (function () {
         renderNewCode(newCode, 'Code geändert');
       } catch (e) { err.textContent = (e.message || String(e)); }
     });
-    box.querySelector('#saCodeRandBtn').addEventListener('click', () => {
-      // Lokaler Random-Code-Vorschlag, der ins Input geschrieben wird.
-      // Der eigentliche Save passiert erst beim Speichern-Click.
+    on('saCodeRandBtn', 'click', () => {
       const chars = 'ABCDEFGHIJKLMNPQRSTUVWXYZ23456789';
       let r = '';
       for (let i = 0; i < 4; i++) r += chars[Math.floor(Math.random() * chars.length)];
       box.querySelector('#saNewCode').value = r;
     });
-    box.querySelector('#saDelete').addEventListener('click', async () => {
+    on('saDelete', 'click', async () => {
       if (!confirm('Account WIRKLICH löschen? Alle Daten (Balance, Highscores, Verlauf) gehen verloren.')) return;
       try { await A().deleteAccount(); close(); }
       catch (e) { alert('Fehler: ' + (e.message || e)); }
     });
-    box.querySelector('#saRefresh').addEventListener('click', async () => {
+    on('saRefresh', 'click', async () => {
       const btn = box.querySelector('#saRefresh');
       btn.disabled = true; btn.textContent = 'Lade neu…';
       // Service-Worker abmelden (falls einer aktiv ist)
