@@ -271,6 +271,9 @@ window.SpioniroAccountUI = (function () {
         <button class="sa-btn sa-btn-danger" id="saDelete">Account löschen</button>
       </div>
       <div class="sa-row" style="margin-top:8px;">
+        <button class="sa-btn sa-btn-ghost" id="saRefresh" title="App komplett neu laden (Cache leeren)">↻ Aktualisieren</button>
+      </div>
+      <div class="sa-row" style="margin-top:8px;">
         <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
       </div>
       <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted,#7878a0);">
@@ -310,6 +313,28 @@ window.SpioniroAccountUI = (function () {
       if (!confirm('Account WIRKLICH löschen? Alle Daten (Balance, Highscores, Verlauf) gehen verloren.')) return;
       try { await A().deleteAccount(); close(); }
       catch (e) { alert('Fehler: ' + (e.message || e)); }
+    });
+    box.querySelector('#saRefresh').addEventListener('click', async () => {
+      const btn = box.querySelector('#saRefresh');
+      btn.disabled = true; btn.textContent = 'Lade neu…';
+      // Service-Worker abmelden (falls einer aktiv ist)
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+      } catch (_) {}
+      // Alle Caches leeren (Cache API)
+      try {
+        if (window.caches && caches.keys) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (_) {}
+      // Mit Cache-Bust neu laden, damit auch HTTP-Cache umgangen wird
+      const url = new URL(location.href);
+      url.searchParams.set('_t', String(Date.now()));
+      location.replace(url.toString());
     });
     const adminBtn = box.querySelector('#saAdminBtn');
     if (adminBtn) adminBtn.addEventListener('click', async () => {
