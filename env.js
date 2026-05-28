@@ -6,7 +6,14 @@
 // For CI/CD, use environment variables (SUPABASE_URL, SUPABASE_ANON_KEY).
 // A build step or Netlify snippet can inject them at deploy time.
 
+//window.ENV = {
+  //SUPABASE_URL: "https://jdwpffuiyasmkslwzpky.supabase.co",
+  //SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impkd3BmZnVpeWFzbWtzbHd6cGt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUyMTY1NTMsImV4cCI6MjA3MDc5MjU1M30.7vALPHpc-pOZ1XAaqwV5fyrA5tbFSWO_BgA2F_9yP6k"
+//};
+
+
+
 window.ENV = {
-  SUPABASE_URL: "https://jdwpffuiyasmkslwzpky.supabase.co",
-  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impkd3BmZnVpeWFzbWtzbHd6cGt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTUyMTY1NTMsImV4cCI6MjA3MDc5MjU1M30.7vALPHpc-pOZ1XAaqwV5fyrA5tbFSWO_BgA2F_9yP6k"
+  SUPABASE_URL: "https://jijgbvcylceuyuntvyqs.supabase.co",
+  SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppamdidmN5bGNldXl1bnR2eXFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5Nzg1OTEsImV4cCI6MjA5NTU1NDU5MX0.agrNp5zj0Su2prWK4HcKoGgaRwQSD_G9D6R4OOW0_wM"
 };
