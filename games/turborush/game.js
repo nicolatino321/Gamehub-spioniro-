@@ -88,6 +88,7 @@
   let selectedColorIdx = 0;
   let selectedDifficulty = 1;
   let selectedLength = 1; // 0=Kurz,1=Mittel,2=Lang,3=Sehr Lang
+  let remoteFinishSeen = new Set();
 
   // Navigation stack: 'home' | 'soloSetup' | 'onlineMenu' | 'name' | 'lobby' | 'results'
   let _navStack = [];
@@ -227,6 +228,7 @@
     }
     if (raceManager) { raceManager.stop(); raceManager = null; }
     input.left = input.right = input.accel = input.brake = false;
+    remoteFinishSeen = new Set();
     const controls = document.getElementById('controls');
     if (controls) controls.classList.remove('active');
   }
@@ -749,6 +751,12 @@
       Object.keys(ghostCars).forEach(id => {
         if (!validIds.has(id)) removeGhostCar(id);
       });
+      state.players.forEach(p => {
+        if (!p || p.id === MultiplayerManager.getMyId?.()) return;
+        if (p.finished && Number(p.finishTime) > 0) {
+          onRemoteFinish({ id: p.id, time: Number(p.finishTime), source: 'db' });
+        }
+      });
     }
     // Race-Start via DB-Flag (Backup für Broadcast).
     // Voraussetzungen für Re-Launch (alle müssen erfüllt sein):
@@ -801,6 +809,7 @@
   function onRemoteFinish(payload) {
     if (!payload || !payload.id) return;
     if (payload.id === MultiplayerManager.getMyId?.()) return;
+    if (remoteFinishSeen.has(payload.id)) return;
     // Nur Finishs der AKTUELLEN Runde berücksichtigen. Wir sind nicht im Race
     // → Event ignorieren (kann aus alter Runde stammen).
     if (!isRacing || !raceManager) return;
@@ -808,6 +817,7 @@
     const list = MultiplayerManager.playerList();
     const p = list.find(x => x.id === payload.id);
     const name = p ? p.name : 'Spieler';
+    remoteFinishSeen.add(payload.id);
     if (window.showToast) window.showToast(`🏁 ${name} ist im Ziel!`, 3000);
     // Ghost-Tracker authoritativ als finished markieren (mit echter Zeit).
     // Erst DANACH wird der Ghost unsichtbar.

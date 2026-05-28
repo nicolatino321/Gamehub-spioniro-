@@ -445,7 +445,7 @@ window.SpioniroAccountUI = (function () {
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);">
           <div>
             <div style="font-size:13px;font-weight:700;" id="devRtState">prüfe…</div>
-            <div class="sa-info" style="margin-top:2px;">An = Spiele schalten Live-Funktionen ab</div>
+            <div class="sa-info" style="margin-top:2px;">Reiner Indikator – Spiele laufen unabhängig davon normal weiter.</div>
           </div>
           <button class="sa-btn sa-btn-gold" id="devRtToggle" style="flex:0 0 auto;padding:8px 14px;">Umschalten</button>
         </div>
@@ -465,7 +465,7 @@ window.SpioniroAccountUI = (function () {
       </div>
     `;
 
-    // Realtime-Flag rendern
+    // Realtime-Flag rendern (nur Anzeige + manueller Schalter, KEIN Fallback im Spiel)
     const renderRt = async () => {
       const stateEl = box.querySelector('#devRtState');
       try {

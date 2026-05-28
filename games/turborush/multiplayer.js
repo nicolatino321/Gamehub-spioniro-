@@ -21,16 +21,20 @@ window.MultiplayerManager = (function () {
   'use strict';
 
   // ── Tuning ──────────────────────────────────────────────────────────────
-  const POS_HZ          = 20;       // Broadcast: 20 Position-Updates/Sek
-  const SNAPSHOT_HZ     = 2;        // DB-Snapshot: 2 / Sek (Reconnect-Buffer)
+  const POS_HZ          = 5;        // Broadcast: 5 Position-Updates/Sek, Interpolation glaettet (halbiert Supabase-Traffic)
+  const SNAPSHOT_HZ     = 0.5;      // DB-Snapshot nur als Reconnect-Buffer (alle 2s)
   const PRESENCE_HB_MS  = 5000;     // Presence-Heartbeat (alive-Marker)
   const RECONNECT_MS    = 2000;     // Wartezeit vor Reconnect-Versuch
   const RECONNECT_MAX   = 6;        // max. aufeinanderfolgende Versuche
   const JOIN_TIMEOUT_MS = 10000;    // Verbindungs-Timeout
+  const LOBBY_POLL_MS   = 1000;     // normale Tabellen-Abfrage: schnell, aber kein Postgres-Realtime
   // Etwas größeres Buffer-Delay = stabiler bei Jitter, leicht spürbarer Lag-Trade.
   // 150 ms erlaubt ~3 Sample-Intervalle Puffer bei 20 Hz.
-  const GHOST_BUFFER_MS = 150;
+  const GHOST_BUFFER_MS = 220;
   const GHOST_BUF_MAX   = 12;       // Buffer-Tiefe (~600 ms history)
+  const POS_FORCE_MS    = 700;      // spaetestens nach 700ms ein Broadcast, auch bei wenig Bewegung
+  const POS_MOVE_EPS2   = 0.04;     // 20cm Bewegungsschwelle
+  const POS_YAW_EPS     = 0.025;
 
   // ── State ───────────────────────────────────────────────────────────────
   let sb           = null;          // Supabase-Client
@@ -49,7 +53,9 @@ window.MultiplayerManager = (function () {
   let posTicker    = null;          // 20-Hz Broadcast-Ticker
   let snapTicker   = null;          // 2-Hz DB-Snapshot-Ticker
   let presenceHb   = null;          // Heartbeat-Ticker
+  let lobbyPoller  = null;          // Fallback-Polling fuer Lobby-State
   let localCar     = null;          // Referenz auf playerCar
+  let lastSentPos  = null;
 
   let reconnectTries = 0;
   let isSubscribed   = false;
@@ -79,6 +85,31 @@ window.MultiplayerManager = (function () {
   function log(...a)  { try { console.log('[MP]', ...a); } catch (_) {} }
   function warn(...a) { try { console.warn('[MP]', ...a); } catch (_) {} }
   function err(...a)  { try { console.error('[MP]', ...a); } catch (_) {} }
+
+  function handleLobbyState(nextState) {
+    if (!nextState) return;
+    lobbyState = nextState;
+    syncPlayersFromState();
+    _onLobbyState(lobbyState);
+  }
+
+  function startLobbyPolling() {
+    stopLobbyPolling();
+    lobbyPoller = setInterval(async () => {
+      if (!sb || !code || manuallyLeft) return;
+      try {
+        const { data, error } = await sb
+          .from('race_lobbies').select('state').eq('code', code).maybeSingle();
+        if (error || !data) return;
+        handleLobbyState(data.state || {});
+      } catch (e) {
+        warn('lobby poll', e);
+      }
+    }, LOBBY_POLL_MS);
+  }
+  function stopLobbyPolling() {
+    if (lobbyPoller) { clearInterval(lobbyPoller); lobbyPoller = null; }
+  }
 
   // ── Init: Supabase-Client erzeugen ──────────────────────────────────────
   function init() {
@@ -268,9 +299,7 @@ window.MultiplayerManager = (function () {
         filter: `code=eq.${code}`
       }, ({ new: row }) => {
         if (row && row.state) {
-          lobbyState = row.state;
-          syncPlayersFromState();
-          _onLobbyState(lobbyState);
+          handleLobbyState(row.state);
           // Auto-Race-Start: wenn started=true und wir noch nicht im Race sind
           if (lobbyState.started && typeof lobbyState.seed === 'number') {
             // started=true wird per Broadcast „go" weitergegeben (siehe startRace),
@@ -316,6 +345,7 @@ window.MultiplayerManager = (function () {
         if (status === 'SUBSCRIBED') {
           isSubscribed = true;
           reconnectTries = 0;
+          startLobbyPolling();
           // Presence-Track senden (zeigt, dass wir da sind)
           try {
             await ch.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() });
@@ -328,7 +358,9 @@ window.MultiplayerManager = (function () {
       });
 
       channel = ch;
-      setTimeout(() => { if (!isSubscribed) reject(new Error('Verbindungs-Timeout')); }, JOIN_TIMEOUT_MS);
+      setTimeout(() => {
+        if (!isSubscribed) resolve();
+      }, JOIN_TIMEOUT_MS);
     });
   }
 
@@ -597,6 +629,7 @@ window.MultiplayerManager = (function () {
 
     await dbCreateLobby();
     await subscribeChannel();
+    startLobbyPolling();
     startPresenceHeartbeat();
     _onPlayers(_playerList());
     _onLobbyState(lobbyState);
@@ -626,6 +659,7 @@ window.MultiplayerManager = (function () {
 
     await dbUpsertSelfInPlayers();
     await subscribeChannel();
+    startLobbyPolling();
     startPresenceHeartbeat();
     syncPlayersFromState();
     _onLobbyState(lobbyState);
@@ -812,10 +846,13 @@ window.MultiplayerManager = (function () {
   function startSync(car) {
     localCar = car;
     stopSync();
+    lastSentPos = null;
     posTicker = setInterval(() => {
       if (!localCar || !channel) return;
       const s = localCar.state;
-      _send('pos', {
+      const ts = now();
+      if (!shouldSendPosition(s, ts)) return;
+      const sent = {
         id: myId, t: now(),
         x: +s.x.toFixed(2), z: +s.z.toFixed(2),
         yaw: +s.yaw.toFixed(3),
@@ -825,7 +862,9 @@ window.MultiplayerManager = (function () {
         progress: +(s.distanceTravelled || 0).toFixed(1),
         finished: !!s.hasFinished,
         name: myName, colorIdx: myColorIdx
-      });
+      };
+      lastSentPos = { x: s.x, z: s.z, yaw: s.yaw || 0, speed: s.speed || 0, at: ts };
+      _send('pos', sent);
     }, 1000 / POS_HZ);
 
     // DB-Snapshot (für Reconnect/Latecomer) — niedrigere Frequenz!
@@ -845,9 +884,23 @@ window.MultiplayerManager = (function () {
     }, 1000 / SNAPSHOT_HZ);
   }
 
+  function shouldSendPosition(s, ts) {
+    if (!lastSentPos) return true;
+    if ((ts - lastSentPos.at) >= POS_FORCE_MS) return true;
+    const dx = (s.x || 0) - lastSentPos.x;
+    const dz = (s.z || 0) - lastSentPos.z;
+    let dyaw = (s.yaw || 0) - (lastSentPos.yaw || 0);
+    while (dyaw > Math.PI) dyaw -= 2 * Math.PI;
+    while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
+    return (dx * dx + dz * dz) >= POS_MOVE_EPS2 ||
+           Math.abs(dyaw) >= POS_YAW_EPS ||
+           Math.abs((s.speed || 0) - (lastSentPos.speed || 0)) >= 2;
+  }
+
   function stopSync() {
     if (posTicker)  { clearInterval(posTicker);  posTicker  = null; }
     if (snapTicker) { clearInterval(snapTicker); snapTicker = null; }
+    lastSentPos = null;
   }
 
   // ── Heartbeat (Presence-refresh, hält Verbindung warm) ──────────────────
@@ -907,6 +960,7 @@ window.MultiplayerManager = (function () {
     manuallyLeft = true;
     stopSync();
     stopPresenceHeartbeat();
+    stopLobbyPolling();
     try {
       // DB-Position löschen (best effort)
       if (sb && code && myId) {
@@ -957,7 +1011,12 @@ window.MultiplayerManager = (function () {
 
   function _send(event, payload) {
     if (!channel) return;
-    try { channel.send({ type: 'broadcast', event, payload }); }
+    try {
+      const res = channel.send({ type: 'broadcast', event, payload });
+      if (res && typeof res.then === 'function') {
+        res.catch(e => warn('send', event, e));
+      }
+    }
     catch (e) { warn('send', event, e); }
   }
 

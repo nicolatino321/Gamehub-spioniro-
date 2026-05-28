@@ -4,6 +4,12 @@ Kurzanleitung, wie du dir die aktuellen Tabellen aus deinem Supabase-Projekt
 ziehst, falls du umziehst oder ein Backup willst. Dazu am Ende, wie du das
 komplette Schema mit `SETUP_COMPLETE.sql` an einer anderen Stelle neu aufbaust.
 
+> **Was `SETUP_COMPLETE.sql` enthält:** alle Tabellen, RLS-Policies, Trigger,
+> RPCs und zwei Singleton-Initialisierer (eine Zeile `casino_bankpot` und
+> eine Zeile `system_flags`). **KEINE Userdaten** (keine Accounts, keine
+> Cashouts, keine Lobby-Zustände). Daten musst du selbst exportieren — siehe
+> unten.
+
 ## 1. Tabelle ansehen / Daten als CSV ziehen (per Klick)
 
 1. Supabase-Dashboard öffnen → Projekt **spy** (`jdwpffuiyasmkslwzpky`).
