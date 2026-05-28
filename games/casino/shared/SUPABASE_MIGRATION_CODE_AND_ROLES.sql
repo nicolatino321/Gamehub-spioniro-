@@ -266,3 +266,44 @@ end$$;
 
 grant execute on function account_admin_set_code(text, text, text, text) to anon, authenticated;
 -- ============================================================================
+
+
+-- ============================================================================
+-- 6) LEADERBOARD: nur noch mit verifiziertem Account einzutragen
+-- ============================================================================
+-- Bestehende Zeilen behalten account_verified=false (klassisches Leaderboard).
+-- Neue Einträge MÜSSEN über casino_score_submit_verified laufen und werden
+-- automatisch account_verified=true gesetzt.
+
+alter table casino_scores
+  add column if not exists account_verified boolean not null default false;
+
+create or replace function casino_score_submit_verified(
+  p_name     text,
+  p_balance  integer,
+  p_username text,
+  p_code     text
+) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_acc record;
+  v_name text := trim(coalesce(p_name, ''));
+begin
+  if length(v_name) < 2 or length(v_name) > 14 then
+    raise exception 'Name 2-14 Zeichen';
+  end if;
+  if p_balance is null or p_balance < 0 or p_balance > 10000000000 then
+    raise exception 'Ungültiger Betrag';
+  end if;
+  select * into v_acc from accounts where username = lower(trim(p_username));
+  if not found
+     or v_acc.code_hash is null
+     or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
+    raise exception 'Account-Verifizierung fehlgeschlagen';
+  end if;
+  insert into casino_scores (name, balance_cents, role, account_verified)
+  values (v_name, p_balance, v_acc.role, true);
+end$$;
+
+grant execute on function casino_score_submit_verified(text, integer, text, text) to anon, authenticated;
+-- ============================================================================

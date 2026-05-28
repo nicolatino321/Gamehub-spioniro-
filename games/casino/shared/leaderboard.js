@@ -82,24 +82,24 @@ window.CasinoLeaderboard = (function () {
   }
 
   // ── API ───────────────────────────────────────────────────────────────────
-  // fetchTop liefert pro Zeile zusätzlich `role` (dev/support/null), sofern
-  // die Spalte in der Tabelle existiert. Tut sie nicht (alte Schema-Version),
-  // wird sie via Fallback ohne Role nachgeladen.
+  // fetchTop liefert je Zeile { name, balance, role, account_verified }.
+  // account_verified=true ⇒ Eintrag wurde mit angemeldetem Account hochgeladen
+  // (neues Leaderboard). account_verified=false ⇒ Altbestand (klassisches LB).
   async function fetchTop(limit) {
     const c = getClient();
     if (!c) return [];
     let { data, error } = await c
       .from('casino_scores')
-      .select('name, balance_cents, role, created_at')
+      .select('name, balance_cents, role, account_verified, created_at')
       .order('balance_cents', { ascending: false })
-      .limit(limit || 50);
+      .limit(limit || 100);
     if (error) {
-      // Fallback ohne role-Spalte
+      // Fallback: alte Schemas ohne account_verified/role
       const r2 = await c
         .from('casino_scores')
         .select('name, balance_cents, created_at')
         .order('balance_cents', { ascending: false })
-        .limit(limit || 50);
+        .limit(limit || 100);
       if (r2.error) throw r2.error;
       data = r2.data;
     }
@@ -107,30 +107,31 @@ window.CasinoLeaderboard = (function () {
       name: r.name,
       balance: r.balance_cents | 0,
       role: r.role || null,
+      verified: !!r.account_verified,
     }));
   }
 
+  // Cashout ist nur noch mit angemeldetem Account möglich (Server prüft die
+  // Credentials und setzt account_verified=true). Anonyme Inserts werden hier
+  // gar nicht mehr versucht – der Cashout-Gate verhindert das bereits clientseitig.
   async function submit(name, balanceCents) {
     const c = getClient();
     if (!c) throw new Error('supabase-unavailable');
     const cleaned = cleanName(name);
     if (cleaned.length < 2) throw new Error('name-too-short');
-    const safeBal = Math.max(0, Math.min(100_000_000, balanceCents | 0));
-    // Rolle vom eingeloggten Account übernehmen (falls vorhanden)
-    const role = (window.SpioniroAccount && window.SpioniroAccount.badgeRole)
-      ? window.SpioniroAccount.badgeRole() : null;
-    const payload = { name: cleaned, balance_cents: safeBal };
-    if (role) payload.role = role;
-    let { error } = await c.from('casino_scores').insert([payload]);
-    if (error && role) {
-      // Fallback: Tabelle kennt vielleicht noch keine role-Spalte
-      const r2 = await c.from('casino_scores')
-        .insert([{ name: cleaned, balance_cents: safeBal }]);
-      if (r2.error) throw r2.error;
-    } else if (error) {
-      throw error;
+    const safeBal = Math.max(0, Math.min(10_000_000_000, balanceCents | 0));
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) {
+      throw new Error('Anmeldung erforderlich');
     }
-    return { name: cleaned, balance: safeBal, role };
+    const { error } = await c.rpc('casino_score_submit_verified', {
+      p_name: cleaned,
+      p_balance: safeBal,
+      p_username: acc.getUsername(),
+      p_code: acc.getCode(),
+    });
+    if (error) throw error;
+    return { name: cleaned, balance: safeBal, verified: true };
   }
 
   // Hilfsfunktion für Leaderboard-Renderer in den Spielen.

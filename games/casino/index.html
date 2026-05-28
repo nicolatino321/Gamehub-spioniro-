@@ -225,7 +225,11 @@
   <!-- Leaderboard-Modal (überall via 🏆 erreichbar) -->
   <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
-      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
+      <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
+        <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
+        <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Klassisch</button>
+      </div>
       <div class="casino-lb-scroll">
         <div class="casino-lb" id="leaderboardBox">
           <div class="casino-lb-empty">Lade Leaderboard…</div>
@@ -647,30 +651,53 @@
 
     // (Reset wird über Pleite-Overlay im Blackjack-Spiel ausgelöst)
 
-    // ── Leaderboard laden ─────────────────────────────────────────────────
+    // ── Leaderboard laden (Tabs: Mit Account / Klassisch) ─────────────────
+    let lbRows = [];
+    let lbTab = 'new'; // 'new' = account_verified, 'old' = legacy
+    function renderLeaderboardTab() {
+      const box = $('leaderboardBox');
+      const filtered = lbRows.filter(r => lbTab === 'new' ? r.verified : !r.verified).slice(0, 50);
+      if (!filtered.length) {
+        box.innerHTML = '<div class="casino-lb-empty">' +
+          (lbTab === 'new'
+            ? 'Noch keine Cashouts mit Account. Sei der Erste!'
+            : 'Keine alten Einträge.') + '</div>';
+        return;
+      }
+      box.innerHTML = filtered.map((r, i) => {
+        const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
+        return '<div class="casino-lb-row ' + cls + '">' +
+          '<div class="casino-lb-pos">' + (i + 1) + '</div>' +
+          '<div class="casino-lb-name">' + LB.renderName(r) + '</div>' +
+          '<div class="casino-lb-balance">' + Bank.fmtShort(r.balance) + '</div>' +
+        '</div>';
+      }).join('');
+    }
     async function loadLeaderboard() {
       const box = $('leaderboardBox');
       box.innerHTML = '<div class="casino-lb-empty">Lade Leaderboard…</div>';
       try {
-        const rows = await LB.fetchTop(50);
-        if (!rows || rows.length === 0) {
-          box.innerHTML = '<div class="casino-lb-empty">Noch keine Cashouts. Sei der Erste!</div>';
-          return;
-        }
-        const html = rows.map((r, i) => {
-          const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-          return `<div class="casino-lb-row ${cls}">
-            <div class="casino-lb-pos">${i + 1}</div>
-            <div class="casino-lb-name">${LB.renderName(r)}</div>
-            <div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div>
-          </div>`;
-        }).join('');
-        box.innerHTML = html;
+        lbRows = await LB.fetchTop(200);
+        renderLeaderboardTab();
       } catch (e) {
         console.warn('[Leaderboard]', e);
         box.innerHTML = '<div class="casino-lb-empty">Leaderboard gerade nicht erreichbar.</div>';
       }
     }
+    function setLbTab(tab) {
+      lbTab = tab;
+      document.querySelectorAll('#lbTabs [data-lb-tab]').forEach(b => {
+        const on = b.dataset.lbTab === tab;
+        b.classList.toggle('on', on);
+        b.style.background = on ? 'var(--casino-gold,#c8a050)' : 'transparent';
+        b.style.color = on ? '#1a1408' : 'var(--muted)';
+      });
+      renderLeaderboardTab();
+    }
+    document.querySelectorAll('#lbTabs [data-lb-tab]').forEach(b =>
+      b.addEventListener('click', () => setLbTab(b.dataset.lbTab))
+    );
+
     function escapeHtml(s) {
       return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }

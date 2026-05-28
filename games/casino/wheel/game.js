@@ -241,12 +241,16 @@
 
   // ── Dist-Chips rendern ────────────────────────────────────────────────
   function renderDist() {
-    const seen = new Set();
-    const sorted = segments.filter(m => { if (seen.has(m)) return false; seen.add(m); return true; }).sort((a, b) => a - b);
+    const counts = {};
+    segments.forEach(m => { counts[m] = (counts[m] || 0) + 1; });
+    const total = segments.length;
+    const sorted = Object.keys(counts).map(Number).sort((a, b) => a - b);
     distEl.innerHTML = sorted.map(m => {
       const col = multColor(m);
       const label = m === 0 ? 'x0' : `x${m}`;
-      return `<div class="wh-dist-chip" style="background:linear-gradient(135deg,${col.shine},${col.base});color:${col.fg};box-shadow:0 2px 8px ${col.base}88">${label}</div>`;
+      const pct = (counts[m] / total) * 100;
+      const pctStr = pct >= 10 || pct === Math.floor(pct) ? pct.toFixed(0) : pct.toFixed(1);
+      return `<div class="wh-dist-chip" style="background:linear-gradient(135deg,${col.shine},${col.base});color:${col.fg};box-shadow:0 2px 8px ${col.base}88">${label} · ${pctStr}%</div>`;
     }).join('');
   }
 
