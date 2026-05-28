@@ -92,3 +92,13 @@
   from = "/games/memory/"
   to = "/games/memory/index.html"
   status = 200
+
+[[redirects]]
+  from = "/games/casino/hilo"
+  to = "/games/casino/hilo/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/casino/hilo/"
+  to = "/games/casino/hilo/index.html"
+  status = 200
