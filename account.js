@@ -297,8 +297,12 @@ window.SpioniroAccount = (function () {
    * anderen Nutzers neu. Der alte Code wird NIE im Klartext sichtbar (er ist
    * bcrypt-gehasht). Serverseitig wird geprüft, dass der Aufrufer die Rolle
    * 'dev' hat. Schreibt einen Audit-Log-Eintrag (ohne Klartext-Code).
+   *
+   * Alle Admin-Methoden akzeptieren ein optionales `adminCode`-Argument. Wenn
+   * nicht angegeben, wird der gespeicherte Code (getCode()) benutzt — Aufrufer
+   * sollten aber den frisch eingegebenen Re-Auth-Code übergeben.
    */
-  async function adminSetCode(targetUsername, newCode) {
+  async function adminSetCode(targetUsername, newCode, adminCode) {
     const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
     if (!isLoggedIn()) throw new Error('Nicht angemeldet');
     const t = String(targetUsername || '').toLowerCase().trim();
@@ -306,10 +310,88 @@ window.SpioniroAccount = (function () {
     if (!t) throw new Error('Benutzername fehlt');
     if (!isValidCode(k)) throw new Error('Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)');
     const { error } = await c.rpc('account_admin_set_code', {
-      p_admin_username: getUsername(), p_admin_code: getCode(),
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
       p_target_username: t, p_new_code: k,
     });
     if (error) throw error;
+  }
+
+  /**
+   * adminSetRole(target, role, adminCode) – setzt die Rolle eines anderen
+   * Nutzers (z.B. Supporter ernennen). role ∈ {'dev','support', null/''}.
+   */
+  async function adminSetRole(targetUsername, role, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const r = role ? String(role).toLowerCase().trim() : null;
+    const { error } = await c.rpc('account_admin_set_role', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t, p_role: r,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * adminList(adminCode) – liefert die Liste aller Accounts (Username,
+   * Anzeigename, Rolle, last_seen, erstellt_am). Nur Dev.
+   */
+  async function adminList(adminCode) {
+    const c = getSupabase(); if (!c) return [];
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const { data, error } = await c.rpc('account_admin_list', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+    });
+    if (error) throw error;
+    return data || [];
+  }
+
+  /**
+   * adminSetRealtimeOverloaded(on, adminCode) – setzt den globalen Schalter,
+   * wenn die Supabase-Realtime-Layer überlastet ist. Die Clients lesen das
+   * Flag aus system_flags und reduzieren ihre Live-Funktionen.
+   */
+  async function adminSetRealtimeOverloaded(on, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const { error } = await c.rpc('admin_set_realtime_overloaded', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_on: !!on,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * verifyOwnCode(code) – prüft den Dev-Code per Try-and-Catch über einen
+   * Admin-Endpoint, ohne tatsächlich etwas zu ändern. Liefert true/false.
+   * Wird für das Re-Auth-Gate im Dev-Panel benutzt.
+   */
+  async function verifyOwnCode(code) {
+    try { await adminList(code); return true; }
+    catch (_) { return false; }
+  }
+
+  /**
+   * getRealtimeOverloaded() – liest das aktuelle Flag aus system_flags.
+   * Ergebnis wird gecached; aufrufer können force=true setzen um zu refreshen.
+   */
+  let _rtFlagCache = null;
+  let _rtFlagAt = 0;
+  async function getRealtimeOverloaded(force) {
+    if (!force && _rtFlagCache !== null && Date.now() - _rtFlagAt < 30_000) return _rtFlagCache;
+    const c = getSupabase(); if (!c) return false;
+    try {
+      const { data, error } = await c.from('system_flags').select('value').eq('key', 'realtime_overloaded').single();
+      if (error) return _rtFlagCache || false;
+      _rtFlagCache = !!(data && data.value && data.value.on);
+      _rtFlagAt = Date.now();
+      return _rtFlagCache;
+    } catch (_) { return _rtFlagCache || false; }
   }
 
   // ── Pagehide-Hook: pending save als Beacon raus ──────────────────────
@@ -379,7 +461,9 @@ window.SpioniroAccount = (function () {
     isLoggedIn, getUsername, getCode, getSnapshot, getDisplayName, onChange,
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
-    changeName, changeCode, deleteAccount, adminSetCode,
+    changeName, changeCode, deleteAccount,
+    adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
+    verifyOwnCode, getRealtimeOverloaded,
     isValidCode, normalizeCode,
     badgeRole, badgeHtml,
   };

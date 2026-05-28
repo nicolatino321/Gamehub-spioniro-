@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Dev-Arena · Spielehub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c8a;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{background:var(--bg);transition:background .25s}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;line-height:1.55;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+    .topbar{display:flex;align-items:center;gap:10px;padding:calc(var(--sa-top) + 14px) 16px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s}
+    .back-btn:hover{color:var(--ink);border-color:var(--border2)}
+    .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}
+    .badge{font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,#7c5cfc,#fc5c8a);color:#fff;font-family:'Syne',sans-serif;font-weight:800;text-transform:uppercase}
+    main{max-width:920px;margin:0 auto;padding:24px 20px calc(var(--sa-bottom) + 40px)}
+    h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(28px,5vw,40px);margin:0 0 8px;letter-spacing:-.01em}
+    .lead{color:var(--muted);font-size:14px;margin-bottom:22px}
+    .gate{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:28px;text-align:center;display:none}
+    .gate.show{display:block}
+    .gate h2{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;margin-bottom:8px}
+    .gate p{color:var(--muted);font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;display:none}
+    .grid.show{display:grid}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;transition:transform .18s,border-color .15s;cursor:pointer}
+    .card:hover{transform:translateY(-2px);border-color:var(--border2)}
+    .card .ico{font-size:34px;line-height:1}
+    .card-title{font-family:'Syne',sans-serif;font-weight:800;font-size:16px}
+    .card-desc{font-size:12px;color:var(--muted)}
+    .stub{opacity:.55;cursor:not-allowed;pointer-events:none}
+    .role-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;font-family:'Syne',sans-serif;background:linear-gradient(135deg,#7c5cfc,#fc5c8a);color:#fff;text-transform:uppercase;letter-spacing:.06em}
+    .role-pill.support{background:linear-gradient(135deg,#f0c860,#b58a2a);color:#1a1408}
+  </style>
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back-btn" href="/" aria-label="Zurück">← Zurück</a>
+    <span class="title">Dev-Arena <span class="badge">Intern</span></span>
+  </div>
+
+  <main>
+    <h1>🛠 Dev-Arena</h1>
+    <p class="lead">Tests, Prototypen und Sneak-Peeks — nur für Dev- und Support-Accounts. Nichts hier ist final.</p>
+
+    <div class="gate" id="gate">
+      <h2>Zugang nur für Dev / Support</h2>
+      <p>Bitte mit einem Account anmelden, der die Rolle <strong>dev</strong> oder <strong>support</strong> hat. Dev kann Rollen in den Account-Einstellungen vergeben.</p>
+      <div style="margin-top:14px;">
+        <button id="btnLogin" style="padding:12px 18px;border:none;border-radius:10px;background:linear-gradient(135deg,#7c5cfc,#fc5c8a);color:#fff;font-family:inherit;font-weight:700;cursor:pointer;">Anmelden</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid">
+      <a class="card" href="/games/casino/hilo/">
+        <div class="ico">🃏</div>
+        <div class="card-title">HiLo</div>
+        <div class="card-desc">Beta. Test, ob Multiplikatoren stimmen.</div>
+      </a>
+      <div class="card stub">
+        <div class="ico">🧪</div>
+        <div class="card-title">Mini-Spiel A</div>
+        <div class="card-desc">Platzhalter. Hier kommen neue Test-Spiele rein.</div>
+      </div>
+      <div class="card stub">
+        <div class="ico">🧪</div>
+        <div class="card-title">Mini-Spiel B</div>
+        <div class="card-desc">Platzhalter.</div>
+      </div>
+      <div class="card stub">
+        <div class="ico">🧪</div>
+        <div class="card-title">Mini-Spiel C</div>
+        <div class="card-desc">Platzhalter.</div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=1"></script>
+  <script>
+    (function(){
+      function refresh() {
+        const acc = window.SpioniroAccount;
+        const snap = acc && acc.getSnapshot && acc.getSnapshot();
+        const role = snap && snap.role;
+        const gate = document.getElementById('gate');
+        const grid = document.getElementById('grid');
+        if (role === 'dev' || role === 'support') {
+          gate.classList.remove('show');
+          grid.classList.add('show');
+          // Rollen-Anzeige in Titel
+          const t = document.querySelector('.topbar .title');
+          if (t && !t.querySelector('.role-pill')) {
+            const pill = document.createElement('span');
+            pill.className = 'role-pill' + (role === 'support' ? ' support' : '');
+            pill.textContent = role;
+            t.appendChild(pill);
+          }
+        } else {
+          gate.classList.add('show');
+          grid.classList.remove('show');
+        }
+      }
+      const btn = document.getElementById('btnLogin');
+      if (btn) btn.addEventListener('click', () => window.SpioniroAccountUI && window.SpioniroAccountUI.open());
+      if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
+        window.SpioniroAccount.onChange(refresh);
+      } else {
+        setTimeout(refresh, 300);
+      }
+    })();
+  </script>
+</body>
+</html>

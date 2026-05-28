@@ -230,7 +230,6 @@ window.SpioniroAccountUI = (function () {
 
     const editName = !!renderSettings._editName;
     const editCode = !!renderSettings._editCode;
-    const editAdmin = !!renderSettings._editAdmin;
 
     const nameRow = editName ? `
       <div class="sa-field" style="margin-top:14px;">
@@ -271,25 +270,13 @@ window.SpioniroAccountUI = (function () {
         </span>
       </div>`;
 
-    const adminRow = !isDev ? '' : (editAdmin ? `
-      <div class="sa-field" style="margin-top:18px;border-top:1px solid var(--border,rgba(255,255,255,.08));padding-top:16px;">
-        <div class="sa-label">🛠 Dev: Code eines Nutzers zurücksetzen</div>
-        <input class="sa-input" id="saAdminUser" autocomplete="off" maxlength="16" placeholder="Benutzername" style="margin-bottom:8px;">
-        <input class="sa-input code" id="saAdminCode" autocomplete="off" maxlength="4" placeholder="Neuer Code">
-        <div class="sa-info">Setzt einen neuen Code. Der alte Code ist nicht einsehbar (verschlüsselt gespeichert).</div>
-        <div class="sa-error" id="saAdminErr"></div>
-        <div class="sa-success" id="saAdminOk"></div>
-        <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saAdminBtn">Code setzen</button>
-          <button class="sa-btn sa-btn-ghost" id="saAdminCancel">Abbrechen</button>
-        </div>
-      </div>` : `
+    const adminRow = !isDev ? '' : `
       <div class="sa-meta-row" style="border-top:1px solid var(--border,rgba(255,255,255,.08));margin-top:18px;padding-top:14px;">
         <span class="k">🛠 Dev-Tools</span>
         <span class="v">
-          <button class="sa-btn-link" id="saEditAdmin" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Code zurücksetzen</button>
+          <button class="sa-btn-link" id="saOpenDev" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Öffnen</button>
         </span>
-      </div>`);
+      </div>`;
 
     const kontoBody = `
       <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">${escapeHtml(user)}</span></div>
@@ -348,8 +335,7 @@ window.SpioniroAccountUI = (function () {
     on('saNameCancel','click', () => { renderSettings._editName  = false; renderSettings(); });
     on('saEditCode',  'click', () => { renderSettings._editCode  = true;  renderSettings(); });
     on('saCodeCancel','click', () => { renderSettings._editCode  = false; renderSettings(); });
-    on('saEditAdmin', 'click', () => { renderSettings._editAdmin = true;  renderSettings(); });
-    on('saAdminCancel','click',() => { renderSettings._editAdmin = false; renderSettings(); });
+    on('saOpenDev',   'click', openDevPanel);
 
     on('saNameBtn', 'click', async () => {
       const v = box.querySelector('#saNewName').value.trim();
@@ -404,23 +390,144 @@ window.SpioniroAccountUI = (function () {
       url.searchParams.set('_t', String(Date.now()));
       location.replace(url.toString());
     });
-    const adminBtn = box.querySelector('#saAdminBtn');
-    if (adminBtn) adminBtn.addEventListener('click', async () => {
-      const target = box.querySelector('#saAdminUser').value.trim().toLowerCase();
-      const newCode = box.querySelector('#saAdminCode').value.trim();
-      const err = box.querySelector('#saAdminErr'); const ok = box.querySelector('#saAdminOk');
-      err.textContent = ''; ok.textContent = '';
-      if (!target || target.length < 2) { err.textContent = 'Benutzername eingeben'; return; }
-      if (!A().isValidCode(A().normalizeCode(newCode))) { err.textContent = 'Code: 4 Zeichen (A-Z / 0-9)'; return; }
-      adminBtn.disabled = true; adminBtn.textContent = 'Setze…';
+  }
+
+  // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
+  let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
+  function openDevPanel() {
+    mount();
+    renderDevPanel(false);
+    show();
+  }
+  function renderDevPanel(unlocked) {
+    const box = overlay.querySelector('#saBox');
+    if (!unlocked || !_devAuthCode) {
+      // Re-Auth-Gate
+      box.innerHTML = `
+        <div class="sa-h">🛠 <span>Dev-Tools</span></div>
+        <p class="sa-info" style="margin-bottom:14px;">Bitte gib zur Sicherheit deinen Account-Code nochmal ein, um die Dev-Tools freizuschalten.</p>
+        <div class="sa-field">
+          <div class="sa-label">Dein Code</div>
+          <input class="sa-input code" id="devReauthCode" maxlength="4" autocomplete="off" placeholder="••••">
+          <div class="sa-error" id="devReauthErr"></div>
+        </div>
+        <div class="sa-row">
+          <button class="sa-btn sa-btn-gold" id="devReauthBtn">Freischalten</button>
+          <button class="sa-btn sa-btn-ghost" id="devReauthCancel">Abbrechen</button>
+        </div>
+      `;
+      const input = box.querySelector('#devReauthCode');
+      input.focus();
+      const submit = async () => {
+        const code = (input.value || '').trim();
+        const err = box.querySelector('#devReauthErr'); err.textContent = '';
+        const btn = box.querySelector('#devReauthBtn');
+        if (!A().isValidCode(A().normalizeCode(code))) { err.textContent = 'Code: 4 Zeichen (A-Z / 0-9)'; return; }
+        btn.disabled = true; btn.textContent = 'Prüfe…';
+        const ok = await A().verifyOwnCode(A().normalizeCode(code));
+        btn.disabled = false; btn.textContent = 'Freischalten';
+        if (!ok) { err.textContent = 'Code falsch oder keine Dev-Rolle.'; return; }
+        _devAuthCode = A().normalizeCode(code);
+        renderDevPanel(true);
+      };
+      box.querySelector('#devReauthBtn').addEventListener('click', submit);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+      box.querySelector('#devReauthCancel').addEventListener('click', () => { _devAuthCode = null; close(); });
+      return;
+    }
+
+    // Freigeschaltetes Dev-Panel
+    box.innerHTML = `
+      <div class="sa-h">🛠 <span>Dev-Tools</span></div>
+
+      <div class="sa-field">
+        <div class="sa-label">Realtime-Status</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);">
+          <div>
+            <div style="font-size:13px;font-weight:700;" id="devRtState">prüfe…</div>
+            <div class="sa-info" style="margin-top:2px;">An = Spiele schalten Live-Funktionen ab</div>
+          </div>
+          <button class="sa-btn sa-btn-gold" id="devRtToggle" style="flex:0 0 auto;padding:8px 14px;">Umschalten</button>
+        </div>
+        <div class="sa-error" id="devRtErr"></div>
+      </div>
+
+      <div class="sa-field" style="margin-top:14px;">
+        <div class="sa-label">Accounts</div>
+        <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:4px;" id="devAccList">
+          <div class="sa-info" style="padding:8px;">Lade Accounts…</div>
+        </div>
+        <div class="sa-error" id="devAccErr"></div>
+      </div>
+
+      <div class="sa-row" style="margin-top:18px;">
+        <button class="sa-btn sa-btn-ghost" id="devClose">Schließen</button>
+      </div>
+    `;
+
+    // Realtime-Flag rendern
+    const renderRt = async () => {
+      const stateEl = box.querySelector('#devRtState');
       try {
-        await A().adminSetCode(target, newCode);
-        ok.textContent = 'Code für "' + target + '" gesetzt ✓';
-        box.querySelector('#saAdminUser').value = '';
-        box.querySelector('#saAdminCode').value = '';
-      } catch (e) { err.textContent = (e.message || String(e)); }
-      finally { adminBtn.disabled = false; adminBtn.textContent = 'Code setzen'; }
+        const on = await A().getRealtimeOverloaded(true);
+        stateEl.innerHTML = on
+          ? '<span style="color:#ff5c7d;">⚠ Überlastet (an)</span>'
+          : '<span style="color:#5cf490;">✓ Normal (aus)</span>';
+        stateEl.dataset.on = on ? '1' : '0';
+      } catch (_) { stateEl.textContent = 'Fehler'; }
+    };
+    renderRt();
+    box.querySelector('#devRtToggle').addEventListener('click', async () => {
+      const btn = box.querySelector('#devRtToggle');
+      const err = box.querySelector('#devRtErr'); err.textContent = '';
+      const stateEl = box.querySelector('#devRtState');
+      const isOn = stateEl.dataset.on === '1';
+      btn.disabled = true; btn.textContent = 'Schalte…';
+      try { await A().adminSetRealtimeOverloaded(!isOn, _devAuthCode); await renderRt(); }
+      catch (e) { err.textContent = e.message || String(e); }
+      finally { btn.disabled = false; btn.textContent = 'Umschalten'; }
     });
+
+    // Account-Liste rendern
+    const listEl = box.querySelector('#devAccList');
+    const errAcc = box.querySelector('#devAccErr');
+    const renderAccounts = async () => {
+      errAcc.textContent = '';
+      try {
+        const rows = await A().adminList(_devAuthCode);
+        const now = Date.now();
+        listEl.innerHTML = rows.map(r => {
+          const lastSeen = r.last_seen_at ? Date.parse(r.last_seen_at) : 0;
+          const isOnline = (now - lastSeen) < 5 * 60 * 1000;
+          const role = r.role || '';
+          return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--border);">
+            <span style="width:8px;height:8px;border-radius:50%;background:${isOnline ? '#5cf490' : '#666'};flex-shrink:0;"></span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:700;font-size:14px;">${escapeHtml(r.display_name)} <span style="color:var(--muted);font-weight:500;font-size:12px;">@${escapeHtml(r.username)}</span></div>
+              <div class="sa-info" style="margin-top:0;">${role ? '· ' + role.toUpperCase() : ''}${isOnline ? ' · online' : ''}</div>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button class="sa-btn-link" data-role-user="${escapeHtml(r.username)}" data-role-set="support" style="background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent,#7c5cfc);font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">+ Support</button>
+              <button class="sa-btn-link" data-role-user="${escapeHtml(r.username)}" data-role-set="" style="background:transparent;border:1px solid var(--border);color:var(--muted);font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">Keine</button>
+            </div>
+          </div>`;
+        }).join('') || '<div class="sa-info" style="padding:8px;">Keine Accounts.</div>';
+        listEl.querySelectorAll('[data-role-set]').forEach(b => b.addEventListener('click', async () => {
+          const target = b.dataset.roleUser;
+          const role = b.dataset.roleSet || null;
+          if (!confirm('Rolle für "' + target + '" auf "' + (role || 'keine') + '" setzen?')) return;
+          b.disabled = true;
+          try { await A().adminSetRole(target, role, _devAuthCode); await renderAccounts(); }
+          catch (e) { errAcc.textContent = e.message || String(e); }
+          finally { b.disabled = false; }
+        }));
+      } catch (e) {
+        errAcc.textContent = e.message || String(e);
+      }
+    };
+    renderAccounts();
+
+    box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; close(); });
   }
 
   function fmtMoney(cents) {
@@ -432,5 +539,5 @@ window.SpioniroAccountUI = (function () {
     return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  return { open, openLogin, openRegister, openSettings, close };
+  return { open, openLogin, openRegister, openSettings, openDev: openDevPanel, close };
 })();

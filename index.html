@@ -136,6 +136,7 @@
 </head>
 <body>
   <div class="online-pill-host" id="hubOnlinePill"></div>
+  <a class="hub-settings-btn" id="hubDevBtn" aria-label="Dev-Arena" href="/games/devarena/" style="right:calc(var(--sa-right) + 118px);display:none;text-decoration:none;">🛠</a>
   <button class="hub-settings-btn" id="hubAccountBtn" aria-label="Account" style="right:calc(var(--sa-right) + 66px);">👤</button>
   <button class="hub-settings-btn" id="hubSettingsBtn" aria-label="Einstellungen">⚙</button>
 
@@ -319,6 +320,16 @@
               if(btn)btn.addEventListener('click',openAcc);
               const btn2=document.getElementById('hubOpenAccount');
               if(btn2)btn2.addEventListener('click',()=>{closeOv();openAcc();});
+              // Dev-Button nur fuer dev/support sichtbar
+              const devBtn=document.getElementById('hubDevBtn');
+              function syncDev(snap){
+                if(!devBtn)return;
+                const role=snap&&snap.role;
+                devBtn.style.display=(role==='dev'||role==='support')?'inline-flex':'none';
+              }
+              if(window.SpioniroAccount&&window.SpioniroAccount.onChange){
+                window.SpioniroAccount.onChange(syncDev);
+              }
             });
           });
         });

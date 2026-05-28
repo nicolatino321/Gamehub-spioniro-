@@ -102,3 +102,13 @@
   from = "/games/casino/hilo/"
   to = "/games/casino/hilo/index.html"
   status = 200
+
+[[redirects]]
+  from = "/games/devarena"
+  to = "/games/devarena/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/devarena/"
+  to = "/games/devarena/index.html"
+  status = 200
