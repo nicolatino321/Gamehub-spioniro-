@@ -37,7 +37,13 @@
   };
 
   // Design-Farben aus dem Casino-System — shine → base → dark (Gradient innen→außen)
-  function multColor(mult) {
+  // Bei hellen Themes (pastel, mint, peach, sky, light) wird eine weichere Pastel-Palette
+  // benutzt, damit das Rad nicht aus dem Layout schreit.
+  const LIGHT_THEMES = new Set(['light', 'pastel', 'mint', 'peach', 'sky']);
+  function isLightTheme() {
+    return LIGHT_THEMES.has(document.documentElement.getAttribute('data-theme') || '');
+  }
+  function multColorDark(mult) {
     if (mult === 0)   return { shine: '#ff5c7d', base: '#a01838', dark: '#4a0818', fg: '#ffffff' };
     if (mult < 1)     return { shine: '#ffba5a', base: '#b56010', dark: '#5a2a04', fg: '#ffffff' };
     if (mult === 1)   return { shine: '#8a8eb8', base: '#3a3d52', dark: '#1c1e2a', fg: '#ededf5' };
@@ -48,6 +54,21 @@
     if (mult <= 10)   return { shine: '#ffba5a', base: '#c07810', dark: '#5a3004', fg: '#1a0800' };
     if (mult <= 20)   return { shine: '#ff5c7d', base: '#780a28', dark: '#300410', fg: '#ffffff' };
     return                   { shine: '#f0c860', base: '#8a5a08', dark: '#2a1400', fg: '#f0c860' };
+  }
+  function multColorLight(mult) {
+    if (mult === 0)   return { shine: '#ffd6e1', base: '#ff9eb5', dark: '#d97090', fg: '#5a1028' };
+    if (mult < 1)     return { shine: '#ffe5c4', base: '#ffc285', dark: '#e0995a', fg: '#5a3010' };
+    if (mult === 1)   return { shine: '#e8e8f0', base: '#c0c4d6', dark: '#9094a8', fg: '#2a2e40' };
+    if (mult <= 1.5)  return { shine: '#d4f5dc', base: '#a0e0b8', dark: '#70b88e', fg: '#0e3a22' };
+    if (mult <= 2)    return { shine: '#d4f5dc', base: '#a0e0b8', dark: '#70b88e', fg: '#0e3a22' };
+    if (mult <= 3)    return { shine: '#e0d6ff', base: '#bba8f0', dark: '#8d78d0', fg: '#2a1856' };
+    if (mult <= 5)    return { shine: '#fff0c4', base: '#f5d680', dark: '#cba84a', fg: '#3a2604' };
+    if (mult <= 10)   return { shine: '#ffe5c4', base: '#ffc285', dark: '#e0995a', fg: '#3a2204' };
+    if (mult <= 20)   return { shine: '#ffd6e1', base: '#ff9eb5', dark: '#d97090', fg: '#5a1028' };
+    return                   { shine: '#fff0c4', base: '#f5d680', dark: '#cba84a', fg: '#3a2604' };
+  }
+  function multColor(mult) {
+    return isLightTheme() ? multColorLight(mult) : multColorDark(mult);
   }
 
   // Baut das Segment-Array so, dass gleiche Multiplikatoren möglichst

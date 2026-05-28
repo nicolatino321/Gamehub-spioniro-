@@ -273,6 +273,9 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-row" style="margin-top:8px;">
         <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
       </div>
+      <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted,#7878a0);">
+        <a href="/imprint.html" style="color:var(--muted,#7878a0);text-decoration:underline;">Impressum</a>
+      </div>
     `;
     box.querySelector('#saClose').addEventListener('click', close);
     box.querySelector('#saLogout').addEventListener('click', () => { A().logout(); close(); });

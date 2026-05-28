@@ -492,7 +492,10 @@ window.CasinoBank = (function () {
   // Login-Overlay geöffnet. Mit Login läuft der normale Handler weiter.
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
-      const btn = e.target && e.target.closest && e.target.closest('#btnCashout');
+      // Sowohl der Cashout-Button als auch der "Eintragen"-Button im Modal
+      // werden abgefangen – damit kein Bypass möglich ist (z.B. wenn das
+      // Modal über einen Umweg geöffnet wurde).
+      const btn = e.target && e.target.closest && e.target.closest('#btnCashout, #cashoutConfirm');
       if (!btn) return;
       const acc = window.SpioniroAccount;
       if (acc && acc.isLoggedIn()) {
@@ -500,11 +503,13 @@ window.CasinoBank = (function () {
         // Namensfeld (#cashoutName) erzwingen wir den Account-Namen: der
         // spiel-eigene Handler setzt das Feld synchron danach, wir überschreiben
         // per Microtask und sperren es (readonly).
-        const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
-        if (nm) setTimeout(() => {
-          const inp = document.getElementById('cashoutName');
-          if (inp) { inp.value = nm; inp.readOnly = true; inp.setAttribute('aria-readonly', 'true'); }
-        }, 0);
+        if (btn.id === 'btnCashout') {
+          const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
+          if (nm) setTimeout(() => {
+            const inp = document.getElementById('cashoutName');
+            if (inp) { inp.value = nm; inp.readOnly = true; inp.setAttribute('aria-readonly', 'true'); }
+          }, 0);
+        }
         return;
       }
       e.stopImmediatePropagation();

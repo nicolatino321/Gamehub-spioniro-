@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <title>Impressum · Spielehub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2}
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    html{background:var(--bg);transition:background .25s}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6;padding-left:env(safe-area-inset-left,0);padding-right:env(safe-area-inset-right,0)}
+    .topbar{display:flex;align-items:center;gap:10px;padding:calc(var(--sa-top) + 14px) 16px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s}
+    .back-btn:hover{color:var(--ink);border-color:var(--border2)}
+    .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px}
+    main{max-width:720px;margin:0 auto;padding:24px 20px calc(var(--sa-bottom) + 40px)}
+    h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(28px,5vw,40px);margin:8px 0 24px;letter-spacing:-.01em}
+    h2{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;margin:28px 0 10px;color:var(--accent)}
+    p{margin-bottom:10px;color:var(--ink)}
+    .muted{color:var(--muted);font-size:13px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px 22px;margin-bottom:18px}
+    .todo{background:rgba(255,200,0,.08);border:1px dashed rgba(255,200,0,.4);color:#d4a000;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;font-family:ui-monospace,monospace}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .small{font-size:13px;color:var(--muted);margin-top:18px;line-height:1.55}
+  </style>
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){document.documentElement.setAttribute('data-theme','dark');}
+    })();
+  </script>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back-btn" href="/" aria-label="Zurück">← Zurück</a>
+    <span class="title">Impressum</span>
+  </div>
+
+  <main>
+    <h1>Impressum</h1>
+    <p class="muted">Angaben gemäß § 5 TMG</p>
+
+    <div class="card">
+      <h2>Anbieter</h2>
+      <p><span class="todo">VOLLER NAME EINTRAGEN</span></p>
+      <p><span class="todo">STRASSE UND HAUSNUMMER</span></p>
+      <p><span class="todo">PLZ UND ORT</span></p>
+      <p>Deutschland</p>
+    </div>
+
+    <div class="card">
+      <h2>Kontakt</h2>
+      <p>E-Mail: <a href="mailto:allemeinenico@gmail.com">allemeinenico@gmail.com</a></p>
+    </div>
+
+    <div class="card">
+      <h2>Verantwortlich für den Inhalt nach § 55 Abs. 2 RStV</h2>
+      <p><span class="todo">VOLLER NAME EINTRAGEN</span></p>
+      <p><span class="todo">ANSCHRIFT WIE OBEN</span></p>
+    </div>
+
+    <div class="card">
+      <h2>Haftung für Inhalte</h2>
+      <p>Die Inhalte dieser Seiten wurden mit größter Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und Aktualität der Inhalte kann jedoch keine Gewähr übernommen werden. Als Diensteanbieter sind wir gemäß § 7 Abs. 1 TMG für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Nach §§ 8 bis 10 TMG sind wir als Diensteanbieter jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen oder nach Umständen zu forschen, die auf eine rechtswidrige Tätigkeit hinweisen.</p>
+      <p>Verpflichtungen zur Entfernung oder Sperrung der Nutzung von Informationen nach den allgemeinen Gesetzen bleiben hiervon unberührt. Eine diesbezügliche Haftung ist jedoch erst ab dem Zeitpunkt der Kenntnis einer konkreten Rechtsverletzung möglich. Bei Bekanntwerden entsprechender Rechtsverletzungen werden wir diese Inhalte umgehend entfernen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Haftung für Links</h2>
+      <p>Unser Angebot enthält ggf. Links zu externen Websites Dritter, auf deren Inhalte wir keinen Einfluss haben. Deshalb können wir für diese fremden Inhalte auch keine Gewähr übernehmen. Für die Inhalte der verlinkten Seiten ist stets der jeweilige Anbieter oder Betreiber der Seiten verantwortlich. Die verlinkten Seiten wurden zum Zeitpunkt der Verlinkung auf mögliche Rechtsverstöße überprüft. Rechtswidrige Inhalte waren zum Zeitpunkt der Verlinkung nicht erkennbar.</p>
+      <p>Eine permanente inhaltliche Kontrolle der verlinkten Seiten ist jedoch ohne konkrete Anhaltspunkte einer Rechtsverletzung nicht zumutbar. Bei Bekanntwerden von Rechtsverletzungen werden wir derartige Links umgehend entfernen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Urheberrecht</h2>
+      <p>Die durch den Seitenbetreiber erstellten Inhalte und Werke auf diesen Seiten unterliegen dem deutschen Urheberrecht. Vervielfältigung, Bearbeitung, Verbreitung und jede Art der Verwertung außerhalb der Grenzen des Urheberrechtes bedürfen der schriftlichen Zustimmung des jeweiligen Autors bzw. Erstellers. Downloads und Kopien dieser Seite sind nur für den privaten, nicht kommerziellen Gebrauch gestattet.</p>
+    </div>
+
+    <div class="card">
+      <h2>Hinweis zum Spielangebot</h2>
+      <p>Sämtliche auf dieser Seite angebotenen Spiele dienen ausschließlich der Unterhaltung. Es findet <strong>kein Einsatz von echtem Geld</strong> statt; alle Spielstände und Beträge sind virtuell. Es handelt sich nicht um Glücksspiel im Sinne des Glücksspielstaatsvertrags.</p>
+    </div>
+
+    <div class="card">
+      <h2>Datenschutz (Kurzhinweis)</h2>
+      <p>Für die Account-Funktion werden Benutzername, Anzeigename, ein verschlüsselter Zugangscode (bcrypt) sowie spielbezogene Daten (z. B. virtueller Spielstand, Highscores) bei Supabase (EU-Region) gespeichert. Die Verarbeitung erfolgt zur Bereitstellung der angefragten Funktion. Du kannst deinen Account jederzeit über die Einstellungen löschen.</p>
+      <p>Bei Fragen oder Auskunftswünschen wende dich bitte per E-Mail an die oben genannte Adresse.</p>
+    </div>
+
+    <p class="small">Stand: 2026. Bitte beachte: Dies ist ein privates Hobbyprojekt. Vor produktiver Nutzung müssen die mit <span class="todo">Platzhaltern</span> markierten Felder durch die echten Daten ersetzt werden – ohne vollständige Anbieterkennzeichnung ist ein Impressum nach § 5 TMG nicht rechtsgültig.</p>
+  </main>
+</body>
+</html>
