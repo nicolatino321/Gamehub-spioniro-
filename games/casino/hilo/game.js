@@ -318,6 +318,7 @@
         state.multiplier = 1.0;
         state.betCents = 0;
         updateUiForPhase();
+        refreshHud();
         showBanner('✕ Verloren · −' + Bank.fmtShort(lost), 'lose', true);
       }
     }, CFG.FLIP_MS);
