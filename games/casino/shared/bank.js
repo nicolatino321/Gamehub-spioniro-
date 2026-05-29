@@ -546,17 +546,66 @@ window.CasinoBank = (function () {
       ov.setAttribute('aria-hidden', 'false');
     }
 
-    function lockLegacyNameField() {
-      const acc = window.SpioniroAccount;
-      if (!acc || !acc.isLoggedIn()) return;
-      const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
-      const inp = document.getElementById('cashoutName');
+    // hardenCashoutOverlay – wird einmal beim DOM-Ready aufgerufen und macht
+    // das Cashout-Overlay account-only:
+    //   • Das alte freie Namens-Input (#cashoutName) wird dauerhaft versteckt,
+    //     so dass es nie aufblitzt und auch nicht den Mobil-Keyboard öffnet,
+    //     wenn ein Spiel coName.focus() ruft.
+    //   • Der "Eingetragen als <Name>"-Block wird sofort ins DOM injiziert,
+    //     mit dem aktuellen Account-Namen (oder dem Login-Hinweis, falls
+    //     nicht angemeldet). Der Klick-Handler weiter unten zeigt nur noch
+    //     den passenden Zustand – kein Race zwischen Overlay-Open und Lock.
+    function hardenCashoutOverlay() {
+      const ov = document.getElementById('cashoutOverlay');
+      if (!ov || ov.dataset.hardened === '1') return;
+      ov.dataset.hardened = '1';
+
+      const inp = ov.querySelector('#cashoutName');
       if (inp) {
-        inp.value = nm;
         inp.readOnly = true;
         inp.setAttribute('aria-readonly', 'true');
-        inp.style.display = 'none';
+        inp.setAttribute('tabindex', '-1');
+        inp.setAttribute('aria-hidden', 'true');
+        // setProperty mit "important" – damit ein nachträgliches inline-style="display:''"
+        // aus Spiel-Code (z.B. show()-Helfer) das Input nicht wieder einblendet.
+        inp.style.setProperty('display', 'none', 'important');
       }
+
+      const question = ov.querySelector('.casino-cashout-question');
+      const title = ov.querySelector('.casino-cashout-title');
+      const anchor = question || title || ov.querySelector('.casino-overlay-box');
+      let info = ov.querySelector('#cashoutAccountInfo');
+      if (!info && anchor) {
+        info = document.createElement('div');
+        info.id = 'cashoutAccountInfo';
+        info.style.cssText = 'text-align:center;padding:10px;font-size:13px;color:var(--muted);';
+        info.innerHTML = 'Eingetragen als <strong id="cashoutAccountName">—</strong>';
+        anchor.after(info);
+      }
+
+      syncCashoutAccountInfo();
+    }
+
+    function syncCashoutAccountInfo() {
+      const ov = document.getElementById('cashoutOverlay');
+      if (!ov) return;
+      const info = ov.querySelector('#cashoutAccountInfo');
+      const target = info && info.querySelector('#cashoutAccountName');
+      const acc = window.SpioniroAccount;
+      if (!acc || !acc.isLoggedIn()) {
+        if (info) info.style.display = 'none';
+        return;
+      }
+      const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
+      const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
+      if (target) target.innerHTML = String(nm || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
+      if (info) info.style.display = '';
+      const inp = ov.querySelector('#cashoutName');
+      if (inp) inp.value = nm;
+    }
+
+    function lockLegacyNameField() {
+      hardenCashoutOverlay();
       const ov = document.getElementById('cashoutOverlay');
       if (!ov) return;
       const amount = ov.querySelector('#cashoutAmount, .casino-cashout-amount');
@@ -571,19 +620,31 @@ window.CasinoBank = (function () {
       if (cancel) cancel.textContent = 'Abbrechen';
       if (no) no.style.display = 'none';
       if (login) login.style.display = 'none';
-      let info = ov.querySelector('#cashoutAccountInfo');
-      if (!info) {
-        info = document.createElement('div');
-        info.id = 'cashoutAccountInfo';
-        info.style.cssText = 'text-align:center;padding:10px;font-size:13px;color:var(--muted);';
-        (question || ov.querySelector('.casino-cashout-title') || ov.querySelector('.casino-overlay-box')).after(info);
-      }
-      info.innerHTML = 'Eingetragen als <strong id="cashoutAccountName"></strong>';
-      const target = info.querySelector('#cashoutAccountName');
-      const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
-      if (target) target.innerHTML = String(nm || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
-      info.style.display = '';
+      syncCashoutAccountInfo();
     }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', hardenCashoutOverlay);
+    } else {
+      hardenCashoutOverlay();
+    }
+    // Auf Account-Wechsel den angezeigten Namen aktualisieren – falls jemand
+    // erst nach Page-Load einloggt oder den Account wechselt.
+    try {
+      if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
+        window.SpioniroAccount.onChange(syncCashoutAccountInfo);
+      } else {
+        // Account-Modul lädt evtl. später – warten und nachreichen.
+        const acctWait = setInterval(() => {
+          if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
+            clearInterval(acctWait);
+            window.SpioniroAccount.onChange(syncCashoutAccountInfo);
+            syncCashoutAccountInfo();
+          }
+        }, 250);
+        setTimeout(() => clearInterval(acctWait), 10_000);
+      }
+    } catch (_) {}
 
     document.addEventListener('click', (e) => {
       // Sowohl der Cashout-Button als auch der "Eintragen"-Button im Modal
@@ -593,7 +654,7 @@ window.CasinoBank = (function () {
       if (!btn) return;
       const acc = window.SpioniroAccount;
       if (acc && acc.isLoggedIn()) {
-        if (btn.id === 'btnCashout') setTimeout(lockLegacyNameField, 0);
+        if (btn.id === 'btnCashout') lockLegacyNameField();
         return;
       }
       e.stopImmediatePropagation();
