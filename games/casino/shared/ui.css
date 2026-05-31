@@ -224,6 +224,131 @@ body.casino::before {
   .casino-icon-btn.with-label .lbl { display: none; }
   .casino-icon-btn.with-label { padding: 0; width: 38px; }
 }
+
+/* ── Mobiles Menü (nur Handy, ≤600px) ────────────────────────────────────
+   Auf dem Handy wird die Topbar entrümpelt: nur Zurück, Titel und ein
+   Menü-Button. Leaderboard, Cashout und der Online-Counter wandern in ein
+   ein-/ausfahrbares Menü-Panel. So gibt es kein horizontales Scrollen mehr.
+   Aufgebaut & gesteuert von shared/casino-chrome.js. */
+.casino-menu-btn { display: none; }            /* nur per Media-Query sichtbar */
+.casino-menu-panel { display: none; }
+
+@media (max-width: 600px) {
+  /* Direkte Topbar-Actions auf dem Handy ausblenden (außer Menü-Button).
+     Balance bleibt sichtbar – sie ist schmal und wichtig fürs Spiel. */
+  .casino-topbar-actions > #btnLeaderboard,
+  .casino-topbar-actions > #btnCashout,
+  .casino-topbar-actions > #btnInfo,
+  .casino-topbar-actions > #hubOnlinePill { display: none; }
+
+  .casino-menu-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px;
+    border-radius: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform .15s, background .15s;
+    position: relative;
+  }
+  .casino-menu-btn:active { transform: scale(.92); }
+  /* Hamburger-Linien (animieren zu X, wenn .open) */
+  .casino-menu-btn .bars { position: relative; width: 18px; height: 14px; }
+  .casino-menu-btn .bars span {
+    position: absolute; left: 0; height: 2px; width: 100%;
+    background: var(--ink); border-radius: 2px;
+    transition: transform .3s cubic-bezier(.2,.8,.2,1), opacity .2s;
+  }
+  .casino-menu-btn .bars span:nth-child(1) { top: 0; }
+  .casino-menu-btn .bars span:nth-child(2) { top: 6px; }
+  .casino-menu-btn .bars span:nth-child(3) { top: 12px; }
+  .casino-menu-btn.open .bars span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .casino-menu-btn.open .bars span:nth-child(2) { opacity: 0; }
+  .casino-menu-btn.open .bars span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+}
+
+/* Menü-Panel + Backdrop (immer im DOM, per JS getoggelt) */
+.casino-menu-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 120;
+  opacity: 0; pointer-events: none;
+  transition: opacity .28s cubic-bezier(.2,.8,.2,1);
+}
+.casino-menu-backdrop.open { opacity: 1; pointer-events: auto; }
+
+.casino-menu-panel {
+  position: fixed;
+  top: 0; right: 0;
+  height: 100dvh;
+  width: min(310px, 86vw);
+  z-index: 121;
+  background: var(--surface);
+  border-left: 1px solid var(--border2);
+  box-shadow: -18px 0 50px rgba(0,0,0,.4);
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex; flex-direction: column; gap: 10px;
+  transform: translateX(100%);
+  transition: transform .34s cubic-bezier(.32,.72,0,1);
+}
+.casino-menu-panel.open { transform: translateX(0); }
+
+@media (max-width: 600px) {
+  .casino-menu-panel { display: flex; }
+}
+
+.casino-menu-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 6px;
+}
+.casino-menu-head .title {
+  font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px;
+}
+.casino-menu-head .close {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.casino-menu-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 15px;
+  cursor: pointer; text-decoration: none; width: 100%;
+  text-align: left;
+  transition: transform .12s cubic-bezier(.2,.8,.2,1), background .15s, border-color .15s;
+  /* sanftes gestaffeltes Einfahren */
+  opacity: 0; transform: translateX(14px);
+}
+.casino-menu-panel.open .casino-menu-item {
+  opacity: 1; transform: translateX(0);
+  transition: transform .4s cubic-bezier(.2,.8,.2,1) var(--d, 0s), opacity .35s var(--d, 0s);
+}
+.casino-menu-item:active { transform: scale(.97); }
+.casino-menu-item .ico { font-size: 20px; line-height: 1; flex-shrink: 0; }
+.casino-menu-item.gold {
+  background: linear-gradient(135deg, var(--casino-gold), var(--casino-gold-dark));
+  border-color: transparent; color: #1a1408;
+}
+.casino-menu-item .casino-menu-spacer { flex: 1; }
+/* Online-Counter im Menü: Pill rechts */
+.casino-menu-online {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 15px;
+  color: var(--ink);
+}
+.casino-menu-online .casino-menu-spacer { flex: 1; }
 .casino-balance {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px;

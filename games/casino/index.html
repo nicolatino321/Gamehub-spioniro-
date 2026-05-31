@@ -72,7 +72,30 @@
       font-weight: 700;
       margin: 22px 4px 8px;
     }
-  </style>
+    /* Cashout-Karte – prominenter Auszahl-Knopf auf der Startseite */
+    .casino-cashout-card {
+      margin-top: 16px;
+      width: 100%;
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 18px;
+      border: 1px solid transparent;
+      border-radius: var(--casino-radius);
+      background: linear-gradient(135deg, var(--casino-gold), var(--casino-gold-dark));
+      color: #1a1408;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      text-align: left;
+      box-shadow: 0 8px 22px rgba(240,200,96,.28);
+      transition: transform .14s cubic-bezier(.2,.8,.2,1), filter .15s;
+    }
+    .casino-cashout-card:hover { filter: brightness(1.05); }
+    .casino-cashout-card:active { transform: scale(.98); }
+    .casino-cashout-card .cc-ico { font-size: 30px; line-height: 1; flex-shrink: 0; }
+    .casino-cashout-card .cc-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .casino-cashout-card .cc-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 17px; }
+    .casino-cashout-card .cc-sub { font-size: 12.5px; font-weight: 600; opacity: .8; }
+    .casino-cashout-card .cc-arrow { font-size: 22px; font-weight: 800; flex-shrink: 0; }
+</style>
 </head>
 <body class="casino">
   <div class="casino-page">
@@ -84,10 +107,19 @@
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
-        <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account">👤</button>
         <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
       </div>
     </div>
+
+    <!-- Cashout-Karte: prominenter Auszahl-Knopf direkt auf der Startseite -->
+    <button class="casino-cashout-card" id="btnCashoutCard" type="button">
+      <span class="cc-ico">💸</span>
+      <span class="cc-text">
+        <span class="cc-title">Auszahlen</span>
+        <span class="cc-sub">Trage deinen Stand ins Leaderboard ein</span>
+      </span>
+      <span class="cc-arrow">→</span>
+    </button>
 
     <div class="casino-section-label">Spiele</div>
     <div class="casino-tile-grid">
@@ -378,6 +410,7 @@
   <script src="./shared/history.js"></script>
   <script src="./shared/leaderboard.js"></script>
   <script src="/hub-online.js?v=3"></script>
+  <script src="/games/casino/shared/casino-chrome.js?v=1"></script>
   <script>
   // Globaler Error-Handler: zeigt Fehler im UI statt silent stop
   window.addEventListener('error', function(e){
@@ -638,14 +671,17 @@
     }
 
     const cashOutBtn = $('btnCashout');
-    cashOutBtn.addEventListener('click', () => {
+    function openCashout() {
       const snap = Bank.snapshot();
       if (Bank.isBankrupt(snap)) { showToast('Nichts zum Auszahlen.', 'danger'); return; }
       if (snap.lockedBet > 0) { showToast('Du hast noch offene Wetten.', 'danger'); return; }
       $('cashoutAmount').textContent = Bank.fmtShort(snap.balance);
       renderCashoutAccountState();
       openOverlay('cashoutOverlay');
-    });
+    }
+    cashOutBtn.addEventListener('click', openCashout);
+    // Cashout-Karte auf der Startseite löst dieselbe Logik aus
+    bindClick('btnCashoutCard', openCashout);
     bindClick('cashoutCancel', () => closeOverlay('cashoutOverlay'));
     bindClick('cashoutLogin', () => {
       closeOverlay('cashoutOverlay');
