@@ -73,10 +73,16 @@
       margin: 22px 4px 8px;
     }
     /* Cashout-Karte – prominenter Auszahl-Knopf auf der Startseite */
+    /* Auszahlen-Karte nur auf dem Handy groß zeigen. Auf größeren Screens
+       gibt es den Cashout-Button in der Topbar. */
+    .casino-cashout-card { display: none; }
+    @media (max-width: 600px) {
+      .casino-cashout-card { display: flex; }
+    }
     .casino-cashout-card {
       margin-top: 16px;
       width: 100%;
-      display: flex; align-items: center; gap: 14px;
+      align-items: center; gap: 14px;
       padding: 16px 18px;
       border: 1px solid transparent;
       border-radius: var(--casino-radius);
