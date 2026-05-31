@@ -225,16 +225,17 @@ body.casino::before {
   .casino-icon-btn.with-label { padding: 0; width: 38px; }
 }
 
-/* ── Mobiles Menü + untere Aktions-Pille (nur Handy, ≤600px) ──────────────
-   Auf dem Handy wird die Topbar entrümpelt (nur Zurück, Titel, Balance).
-   Unten erscheint eine fixierte Pille [💸 Cashout] [☰ Menü]; das Menü
-   (Slide-in von rechts) bündelt Cashout, Leaderboard, Spielregeln, Konto,
-   Design, Run zurücksetzen, Impressum + eine kleine Online-Pille ganz unten.
+/* ── Mobiles Menü + untere Balance-Leiste (nur Handy, ≤600px) ─────────────
+   Handy-Topbar: Zurück, Titel und ☰ Menü (rechts). Die Balance wandert in
+   eine durchgehende untere Leiste mit einem kleinen Cashout-Knopf ganz links.
+   Das Menü (Slide-in von rechts) bündelt Cashout, Leaderboard, Spielregeln,
+   Konto, Design, Run zurücksetzen, Impressum + Online-Pille ganz unten.
    Aufgebaut & gesteuert von shared/casino-chrome.js. */
 .casino-menu-panel, .casino-menu-backdrop, .casino-dock { display: none; }
+.casino-menu-btn { display: none; }   /* nur auf dem Handy in der Topbar */
 
 @media (max-width: 600px) {
-  /* Topbar entrümpeln: alle Aktionen weg, nur Balance bleibt */
+  /* Topbar entrümpeln: Aktionen + Balance weg; nur ☰ Menü bleibt */
   .casino-topbar-actions > #btnLeaderboard,
   .casino-topbar-actions > #btnCashout,
   .casino-topbar-actions > #btnInfo,
@@ -242,50 +243,51 @@ body.casino::before {
   .casino-topbar-actions > #btnAccount,
   .casino-topbar-actions > #hubOnlinePill { display: none; }
 
-  /* Platz unten für die fixierte Dock-Pille schaffen */
-  body.casino { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); }
+  .casino-menu-btn { display: inline-flex; }
+
+  /* Platz unten für die fixierte Balance-Leiste schaffen */
+  body.casino { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
 
   .casino-menu-panel, .casino-dock { display: flex; }
 }
 
-/* ── Untere Aktions-Pille (Dock) ─────────────────────────────────────── */
+/* ── Untere Balance-Leiste (Dock) ────────────────────────────────────── */
 .casino-dock {
   position: fixed;
   left: 50%; transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
   z-index: 110;
-  align-items: stretch; gap: 8px;
-  width: min(440px, calc(100vw - 24px));
-  padding: 7px;
+  align-items: center; gap: 10px;
+  width: min(440px, calc(100vw - 20px));
+  padding: 8px 12px;
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border: 1px solid var(--border2);
-  border-radius: 18px;
+  border-radius: 16px;
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: 0 14px 34px rgba(0,0,0,.32);
 }
-.casino-dock-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--ink);
-  border-radius: 12px;
-  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 14px;
-  padding: 12px 14px;
-  cursor: pointer;
-  transition: transform .12s cubic-bezier(.2,.8,.2,1), filter .15s, background .15s;
-}
-.casino-dock-btn:active { transform: scale(.96); }
-.casino-dock-btn .ico { font-size: 17px; line-height: 1; }
-.casino-dock-btn.gold {
-  flex: 1;                               /* Cashout nimmt den meisten Platz */
+.casino-dock-spacer { flex: 1; }
+/* kleiner Cashout-Knopf links */
+.casino-dock-cashout {
+  flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  border: none;
   background: linear-gradient(135deg, var(--casino-gold), var(--casino-gold-dark));
-  border-color: transparent; color: #1a1408;
+  color: #1a1408;
+  cursor: pointer;
   box-shadow: 0 4px 12px rgba(240,200,96,.28);
+  transition: transform .12s cubic-bezier(.2,.8,.2,1), filter .15s;
 }
-.casino-dock-btn.gold:hover { filter: brightness(1.06); }
-.casino-dock .casino-menu-btn { flex: 0 0 auto; min-width: 96px; }
-/* Hamburger-Linien im Dock */
+.casino-dock-cashout:active { transform: scale(.93); }
+.casino-dock-cashout:hover { filter: brightness(1.06); }
+.casino-dock-cashout .ico { font-size: 18px; line-height: 1; }
+/* Balance im Dock prominenter */
+.casino-dock #hudBalance { font-size: 14px; padding: 7px 14px; }
+
+/* ── Menü-Button (☰) oben in der Topbar ──────────────────────────────── */
 .casino-menu-btn .bars { position: relative; width: 17px; height: 13px; flex: 0 0 auto; }
 .casino-menu-btn .bars span {
   position: absolute; left: 0; height: 2px; width: 100%;

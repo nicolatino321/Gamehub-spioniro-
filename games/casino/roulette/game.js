@@ -306,6 +306,9 @@
     dom.btnUndo.disabled = true;
     dom.banner.classList.remove('show');
     const wheelBox = dom.ball.parentElement;
+    // Rad einblenden (ist außerhalb des Spins versteckt)
+    const stageEl = document.getElementById('roStage');
+    if (stageEl) stageEl.classList.add('spin-active');
     wheelBox.classList.add('spinning');
     // Ball erst beim Spin einblenden – nicht immer permanent oben sichtbar.
     dom.ball.classList.add('visible');
@@ -427,6 +430,9 @@
     // Pleite-Check (< 1 €)
     if (Bank.isBankrupt(Bank.snapshot())) {
       state.phase = 'over';
+      const stageBust = document.getElementById('roStage');
+      if (stageBust) stageBust.classList.remove('spin-active');
+      dom.ball.classList.remove('visible');
       openOverlay('bustOverlay');
       return;
     }
@@ -437,6 +443,10 @@
     document.querySelectorAll('.ro-bet-marker').forEach(el => el.remove());
     state.phase = 'betting';
     dom.ball.parentElement.classList.remove('spinning');
+    // Rad wieder verstecken bis zum nächsten Drehen
+    const stageEl2 = document.getElementById('roStage');
+    if (stageEl2) stageEl2.classList.remove('spin-active');
+    dom.ball.classList.remove('visible');
     renderTotal();
   }
 

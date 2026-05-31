@@ -72,6 +72,28 @@
     .ro-wheel-box{position:relative;width:min(72vw,320px,55vh);aspect-ratio:1/1;cursor:pointer;transition:transform .15s cubic-bezier(.2,.8,.2,1);}
     .ro-wheel-box:not(.spinning):active{transform:scale(.97);}
     .ro-wheel-box.spinning{cursor:default;}
+
+    /* Rad nur beim Drehen anzeigen. Standardmäßig versteckt; die Stage zeigt
+       dann nur einen kurzen Hinweis. Erst bei Klick auf „Drehen" (JS setzt
+       .spin-active auf der Stage) fährt das Rad sanft ein, danach wieder aus. */
+    .ro-stage{transition:min-height .4s cubic-bezier(.2,.8,.2,1);}
+    .ro-stage:not(.spin-active) .ro-wheel-box{
+      opacity:0;transform:scale(.86);pointer-events:none;
+      max-height:0;margin:0;
+      transition:opacity .3s,transform .4s cubic-bezier(.2,.8,.2,1);
+    }
+    .ro-stage.spin-active .ro-wheel-box{
+      opacity:1;transform:scale(1);
+      transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);
+    }
+    .ro-wheel-hint{
+      display:none;
+      padding:42px 18px;text-align:center;
+      font-family:'DM Sans',sans-serif;font-weight:600;font-size:14px;
+      color:rgba(255,255,255,.78);line-height:1.5;
+    }
+    .ro-wheel-hint .big{font-family:'Syne',sans-serif;font-weight:800;font-size:30px;display:block;margin-bottom:6px;}
+    .ro-stage:not(.spin-active) .ro-wheel-hint{display:block;}
     .ro-wheel-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 36px rgba(0,0,0,.55));}
     .ro-wheel-rotor{transform-origin:180px 180px;transform-box:view-box;will-change:transform;}
     .ro-ball{
@@ -305,6 +327,7 @@
     <div class="ro-layout">
     <div class="ro-wheel-col">
       <div class="ro-stage" id="roStage">
+        <div class="ro-wheel-hint"><span class="big">🎯</span>Setze deine Chips und drücke<br><strong>Drehen</strong></div>
         <div class="ro-pointer"></div>
         <div class="ro-wheel-box">
           <svg class="ro-wheel-svg" viewBox="0 0 360 360">

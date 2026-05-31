@@ -121,27 +121,45 @@
     document.body.appendChild(backdrop);
     document.body.appendChild(panel);
 
-    // ── Untere fixierte Aktions-Pille: [Cashout] [Menü] ─────────────────
+    // ── Menü-Button (☰) oben in die Topbar ──────────────────────────────
+    const menuBtn = document.createElement('button');
+    menuBtn.type = 'button';
+    menuBtn.className = 'casino-icon-btn casino-menu-btn';
+    menuBtn.setAttribute('aria-label', 'Menü');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.innerHTML = '<span class="bars"><span></span><span></span><span></span></span>';
+    actions.appendChild(menuBtn); // ganz rechts in der Topbar
+    const dockMenu = menuBtn;      // gemeinsamer Name für Open/Close unten
+
+    // ── Untere fixierte Leiste: [kleiner Cashout] ........ [Balance] ────
+    // Durchgehend sichtbar. Balance wird aus der Topbar hierher verschoben
+    // (Live-Update läuft per #hudBalanceValue weiter). Oben fällt die Balance
+    // damit weg.
     const dock = document.createElement('div');
     dock.className = 'casino-dock';
+
     const dockCashout = document.createElement('button');
     dockCashout.type = 'button';
-    dockCashout.className = 'casino-dock-btn gold';
-    dockCashout.innerHTML = '<span class="ico">💸</span><span>Cashout</span>';
+    dockCashout.className = 'casino-dock-cashout';
+    dockCashout.setAttribute('aria-label', 'Cashout');
+    dockCashout.innerHTML = '<span class="ico">💸</span>';
     const cashSrc = document.getElementById('btnCashout');
     if (cashSrc) {
       dockCashout.addEventListener('click', () => cashSrc.click());
     } else {
-      dockCashout.style.display = 'none';
+      dockCashout.style.visibility = 'hidden';
     }
-    const dockMenu = document.createElement('button');
-    dockMenu.type = 'button';
-    dockMenu.className = 'casino-dock-btn casino-menu-btn';
-    dockMenu.setAttribute('aria-label', 'Menü');
-    dockMenu.setAttribute('aria-expanded', 'false');
-    dockMenu.innerHTML = '<span class="bars"><span></span><span></span><span></span></span><span>Menü</span>';
     dock.appendChild(dockCashout);
-    dock.appendChild(dockMenu);
+
+    const dockSpacer = document.createElement('span');
+    dockSpacer.className = 'casino-dock-spacer';
+    dock.appendChild(dockSpacer);
+
+    // Balance-Element aus der Topbar holen und ins Dock verschieben
+    const hudBalance = document.getElementById('hudBalance');
+    if (hudBalance) {
+      dock.appendChild(hudBalance);   // verschiebt (kein Klon) → Live-Update bleibt
+    }
     document.body.appendChild(dock);
 
     // Online-Counter im Menü mounten

@@ -104,10 +104,21 @@
 
     .mem-grid-wrap{display:flex;align-items:center;justify-content:center;padding:4px 0}
     .mem-grid{display:grid;gap:clamp(4px,1.2vw,8px);width:100%;margin:0 auto}
-    /* Immer breiter als hoch: max-width begrenzt die Breite, Höhe ergibt sich */
+    /* Desktop/Tablet: breiter als hoch – max-width begrenzt die Breite */
     .mem-grid[data-cols="6"]{grid-template-columns:repeat(6,1fr);max-width:min(90vh,920px)}
     .mem-grid[data-cols="9"]{grid-template-columns:repeat(9,1fr);max-width:min(95vh,1200px)}
     .mem-grid[data-cols="12"]{grid-template-columns:repeat(12,1fr);max-width:100%}
+
+    /* Handy (Hochformat): Board ist hochkant (weniger Spalten, mehr Reihen).
+       Karten sollen groß sein und den Platz nutzen → Breite per Spaltenzahl
+       begrenzen, damit die Karten nicht winzig werden, Board mittig. */
+    @media (max-width:600px){
+      .mem-grid-wrap{padding:6px 0}
+      .mem-grid{gap:7px}
+      .mem-grid[data-cols="4"]{grid-template-columns:repeat(4,1fr);max-width:min(100%,360px)}
+      .mem-grid[data-cols="6"]{grid-template-columns:repeat(6,1fr);max-width:100%}
+      .mem-grid[data-cols="8"]{grid-template-columns:repeat(8,1fr);max-width:100%}
+    }
 
     .mem-card-wrap{perspective:600px;aspect-ratio:1/1;cursor:pointer}
     .mem-card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.4,0,.2,1)}

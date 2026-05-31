@@ -346,14 +346,26 @@
     banner.style.background = p.color + '14';
   }
 
-  function renderGrid() {
+  // Spalten/Reihen je nach Viewport festlegen. Auf dem Handy (Hochformat)
+  // nutzen wir die KÜRZERE Seite als Spaltenzahl → das Board wird hochkant
+  // statt extrem breit, die Karten werden deutlich größer und füllen den
+  // vertikalen Platz. Auf größeren/breiten Screens bleibt es Querformat.
+  function applyGridShape() {
     const grid = $('memGrid');
-    // Immer die längere Seite als Spalten (breiter als hoch)
-    const displayCols = Math.max(state.gridCols, state.gridRows);
-    const displayRows = Math.min(state.gridCols, state.gridRows);
+    if (!grid) return;
+    const lo = Math.min(state.gridCols, state.gridRows);
+    const hi = Math.max(state.gridCols, state.gridRows);
+    const portrait = window.matchMedia('(max-width: 600px)').matches;
+    const displayCols = portrait ? lo : hi;
+    const displayRows = portrait ? hi : lo;
     grid.dataset.cols = displayCols;
     grid.dataset.rows = displayRows;
     grid.style.gridTemplateColumns = `repeat(${displayCols},1fr)`;
+  }
+
+  function renderGrid() {
+    const grid = $('memGrid');
+    applyGridShape();
     grid.innerHTML = state.cards.map((card, idx) => `
       <div class="mem-card-wrap${card.flipped || card.matched ? ' flipped' : ''}${card.matched ? ' matched' : ''}" data-idx="${idx}">
         <div class="mem-card-inner">
@@ -816,6 +828,13 @@
   function escHtml(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+
+  // Board-Form bei Rotation/Resize anpassen (Karten bleiben, nur Spaltenzahl)
+  let _gridResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(_gridResizeTimer);
+    _gridResizeTimer = setTimeout(applyGridShape, 150);
+  });
 
   // ── Init ──────────────────────────────────────────────────────────────────
   initLobby();

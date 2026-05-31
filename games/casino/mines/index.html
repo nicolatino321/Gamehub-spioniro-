@@ -32,6 +32,14 @@
     .mn-layout{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
     .mn-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .mn-main{min-width:0;}
+    /* Handy: Spiel oben + Wetten-Knopf ganz oben in der Pille, damit man nach
+       jeder Runde sofort wieder wetten kann (kein Hochscrollen). */
+    @media (max-width:759px){
+      .mn-main{order:0;}
+      .mn-sidebar{order:1;}
+      .mn-controls{display:flex;flex-direction:column;}
+      .mn-controls #mnBtnStart{order:-1;margin-bottom:14px;}
+    }
     @media (min-width:760px){
       .mn-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}
       .mn-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}

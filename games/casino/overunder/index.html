@@ -32,6 +32,13 @@
     .dc-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .dc-main{min-width:0;}
     .dc-controls{min-width:0;overflow:hidden;}
+    /* Handy: Spiel oben + Play-Knopf ganz oben in der Pille. */
+    @media (max-width:759px){
+      .dc-main{order:0;}
+      .dc-sidebar{order:1;}
+      .dc-controls{display:flex;flex-direction:column;}
+      .dc-controls #dcBtnPlay{order:-1;margin-bottom:14px;}
+    }
     @media (min-width:760px){
       .dc-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
       .dc-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
@@ -309,8 +316,11 @@
             <button class="dc-bet-step" id="dcBtnMax" type="button">Max</button>
           </div>
 
-          <div class="dc-field-label">Richtung</div>
-          <div class="dc-mode-toggle" id="dcModeToggle">
+          <!-- Richtung steht bereits als großer Toggle im Stage – hier in den
+               Einstellungen daher ausgeblendet (Elemente bleiben im DOM, damit
+               game.js seine Referenzen behält). -->
+          <div class="dc-field-label dc-dir-setting" style="display:none">Richtung</div>
+          <div class="dc-mode-toggle dc-dir-setting" id="dcModeToggle" style="display:none">
             <button class="dc-mode-btn on" id="dcModeUnder" type="button" data-mode="under">⬇ Under</button>
             <button class="dc-mode-btn" id="dcModeOver" type="button" data-mode="over">⬆ Over</button>
           </div>

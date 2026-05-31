@@ -33,10 +33,13 @@
     .cr-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .cr-main{min-width:0;}
     .cr-controls{min-width:0;overflow:hidden;}
-    /* Handy: Spiel (Stage) immer ZUERST/oben, Einsatz direkt darunter sichtbar */
+    /* Handy: Spiel (Stage) immer ZUERST/oben, Einsatz direkt darunter sichtbar.
+       Wetten-/Cashout-Knopf ganz oben in der Pille → kein Hochscrollen nötig. */
     @media (max-width:759px){
       .cr-main{order:0;}
       .cr-sidebar{order:1;}
+      .cr-controls{display:flex;flex-direction:column;}
+      .cr-controls #crBtnBet{order:-1;margin-bottom:14px;}
     }
     @media (min-width:760px){
       .cr-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}
@@ -96,7 +99,7 @@
     /* Handy: Stage nicht mehr breit-flach (16/9), sondern hochkant & schmaler,
        damit die Rakete Platz zum Steigen hat und Spiel + Einsatz zusammen sichtbar bleiben. */
     @media (max-width:759px){
-      .cr-stage{aspect-ratio:4/5;min-height:0;max-height:48vh;width:100%;max-width:340px;margin:0 auto;}
+      .cr-stage{aspect-ratio:3/4;min-height:0;max-height:44vh;width:100%;max-width:280px;margin:0 auto;}
     }
 
     /* Multiplier-Overlay im Stage */

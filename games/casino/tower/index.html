@@ -32,6 +32,13 @@
     .tw-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .tw-main{min-width:0;}
     .tw-controls{min-width:0;overflow:hidden;}
+    /* Handy: Spiel oben + Wetten-/Cashout-Knopf ganz oben in der Pille. */
+    @media (max-width:759px){
+      .tw-main{order:0;}
+      .tw-sidebar{order:1;}
+      .tw-controls{display:flex;flex-direction:column;}
+      .tw-controls #twBtnStart{order:-1;margin-bottom:14px;}
+    }
     @media (min-width:760px){
       .tw-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}
       .tw-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
@@ -101,6 +108,12 @@
       width:100%;
       padding:6px 4px;
     }
+    /* Handy: Tower viel kompakter – die Höhe ist eh unbegrenzt, also reicht
+       ein kleinerer Ausschnitt. Schmalere Stage, kleinere Felder. */
+    @media (max-width:600px){
+      .tw-stage{padding:12px;max-width:340px;margin:0 auto;}
+      .tw-tower{max-height:34vh;gap:5px;padding:4px 2px;}
+    }
 
     /* Reihe */
     .tw-row{
@@ -121,6 +134,11 @@
       aspect-ratio:2/1;
       min-height:40px;max-height:80px;
       border-radius:clamp(6px,1.2vw,10px);
+    }
+    @media (max-width:600px){
+      .tw-cell{min-height:26px;max-height:46px;}
+    }
+    .tw-cell{
       background:var(--casino-tile-bg);
       border:1px solid var(--casino-tile-border);
       display:flex;align-items:center;justify-content:center;

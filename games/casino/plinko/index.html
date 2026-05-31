@@ -34,6 +34,16 @@
     .pl-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .pl-main{min-width:0;}
     .pl-controls{min-width:0;overflow:hidden;}
+    /* Handy: Spiel oben + Wetten-/Start-Knopf ganz oben in der Pille, damit man
+       nach jedem Drop sofort wieder wetten kann (kein Hochscrollen). */
+    @media (max-width:759px){
+      .pl-main{order:0;}
+      .pl-sidebar{order:1;}
+      .pl-controls{display:flex;flex-direction:column;}
+      .pl-controls .pl-mode-tabs{order:-3;}
+      .pl-controls #plManualSection{order:-2;margin-bottom:12px;}
+      .pl-controls #plAutoSection{order:-2;margin-bottom:12px;}
+    }
     @media (min-width:760px){
       .pl-layout{
         display:grid;
