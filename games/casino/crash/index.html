@@ -33,13 +33,15 @@
     .cr-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .cr-main{min-width:0;}
     .cr-controls{min-width:0;overflow:hidden;}
-    /* Handy: Spiel (Stage) immer ZUERST/oben, Einsatz direkt darunter sichtbar.
-       Wetten-/Cashout-Knopf ganz oben in der Pille → kein Hochscrollen nötig. */
+    /* Handy: Spiel (Stage) immer ZUERST/oben. Direkt unter dem Spielfeld der
+       Wetten-/Cashout-Knopf, darunter Multiplier + möglicher Gewinn, damit man
+       beides beim Spielen sieht. Rest (Einsatz etc.) folgt. */
     @media (max-width:759px){
       .cr-main{order:0;}
       .cr-sidebar{order:1;}
       .cr-controls{display:flex;flex-direction:column;}
-      .cr-controls #crBtnBet{order:-1;margin-bottom:14px;}
+      .cr-controls #crBtnBet{order:-2;margin-bottom:10px;}
+      .cr-controls .cr-stats{order:-1;margin-bottom:14px;}
     }
     @media (min-width:760px){
       .cr-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px;align-items:start;}

@@ -32,6 +32,15 @@
     .cr-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .cr-main{min-width:0;}
     .cr-controls{min-width:0;overflow:hidden;}
+    /* Handy: Spiel oben, Werfen-Knopf direkt unter dem Spielfeld, dann
+       Multi + möglicher Gewinn. */
+    @media (max-width:759px){
+      .cr-main{order:0;}
+      .cr-sidebar{order:1;}
+      .cr-controls{display:flex;flex-direction:column;}
+      .cr-controls #crBtnPlay{order:-2;margin-bottom:10px;}
+      .cr-controls .cr-stats{order:-1;margin-bottom:14px;}
+    }
     @media (min-width:760px){
       .cr-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
       .cr-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
