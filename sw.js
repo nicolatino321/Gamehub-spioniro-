@@ -1,8 +1,10 @@
-// Spioniro Platform Service Worker – v97
-const CACHE = 'spy-platform-v97';
+// Spioniro Platform Service Worker – v98
+const CACHE = 'spy-platform-v98';
 const PRECACHE = [
   '/',
   '/index.html',
+  '/theme-guard.js',
+  '/update-notify.js',
   '/games/spioniro/',
   '/games/spioniro/index.html',
   '/games/spioniro/words.json',

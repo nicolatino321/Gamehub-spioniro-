@@ -19,6 +19,20 @@
 (function () {
   'use strict';
 
+  // Update-Hinweis-Skript auf jeder Seite nachladen. theme-guard.js liegt
+  // auf allen Seiten, deshalb ist das der zentrale Ort, um den
+  // Update-Banner überall (auch bei Direktaufruf von Casino-Links)
+  // verfügbar zu machen, ohne 22 HTML-Dateien anzufassen.
+  try {
+    if (!document.querySelector('script[data-update-notify]')) {
+      var un = document.createElement('script');
+      un.src = '/update-notify.js?v=1';
+      un.defer = true;
+      un.setAttribute('data-update-notify', '');
+      (document.head || document.documentElement).appendChild(un);
+    }
+  } catch (_) {}
+
   const FAMILY_TO_DARK = {
     'light': 'dark',
     'pastel': 'pastel-dark',
