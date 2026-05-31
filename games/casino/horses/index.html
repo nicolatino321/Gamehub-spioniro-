@@ -34,6 +34,15 @@
     .hr-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .hr-main{min-width:0;}
     .hr-controls{min-width:0;overflow:hidden;}
+    /* Handy: Spiel oben, "Rennen starten" direkt unter dem Spielfeld, darunter
+       Quote + möglicher Gewinn. */
+    @media (max-width:759px){
+      .hr-main{order:0;}
+      .hr-sidebar{order:1;}
+      .hr-controls{display:flex;flex-direction:column;}
+      .hr-controls #hrBtnStart{order:-2;margin-bottom:10px;}
+      .hr-controls .hr-stats{order:-1;margin-bottom:14px;}
+    }
     @media (min-width:760px){
       .hr-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
       .hr-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}

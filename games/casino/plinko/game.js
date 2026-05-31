@@ -132,9 +132,13 @@
     // Canvas-Höhe per Viewport begrenzen, damit auf iPad NICHT gescrollt
     // werden muss. Reserve: ~ 240 px für Topbar + Bins + Paddings.
     const vh = window.innerHeight || 720;
-    // Bins (~40px) + Stage-Padding (~24px) + Wrap-Padding (~140px) abziehen
-    const maxByViewport = Math.max(380, vh - 200);
-    H = Math.min(720, Math.max(cssWidth * 0.95, 440), maxByViewport);
+    // Bins (~40px) + Stage-Padding (~24px) + Wrap-Padding (~140px) abziehen.
+    // Auf dem Handy niedrigerer Mindestwert, damit das Brett nicht unnötig
+    // groß/hoch wirkt (passt zur schmaleren Breite via CSS).
+    const phone = window.matchMedia('(max-width: 600px)').matches;
+    const minH = phone ? 300 : 440;
+    const maxByViewport = phone ? Math.max(300, Math.round(vh * 0.5)) : Math.max(380, vh - 200);
+    H = Math.min(720, Math.max(cssWidth * 0.95, minH), maxByViewport);
     dom.canvas.width  = W * dpr;
     dom.canvas.height = H * dpr;
     dom.canvas.style.width  = W + 'px';

@@ -76,6 +76,11 @@
       overflow:hidden;
     }
     .pl-canvas{display:block;width:100%;height:auto;}
+    /* Handy: Brett schmaler – wirkt sonst unnötig groß. Die Höhe folgt der
+       Breite (siehe game.js), daher wird es dadurch automatisch niedriger. */
+    @media (max-width:600px){
+      .pl-stage{max-width:320px;margin:0 auto;}
+    }
 
     .pl-bins{
       display:grid;

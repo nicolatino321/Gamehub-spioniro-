@@ -34,15 +34,6 @@
     .hl-sidebar{display:flex;flex-direction:column;gap:10px;min-width:0;}
     .hl-main{min-width:0;}
     .hl-controls{padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:14px;}
-    /* Handy: Spiel oben, "Karte ziehen" direkt unter dem Spielfeld, darunter
-       Multiplikator + möglicher Gewinn. */
-    @media (max-width:759px){
-      .hl-main{order:0;}
-      .hl-sidebar{order:1;}
-      .hl-controls{display:flex;flex-direction:column;}
-      .hl-controls #hlBtnDeal{order:-2;margin-bottom:10px;}
-      .hl-controls .hl-stats{order:-1;margin-bottom:14px;}
-    }
     @media (min-width:760px){
       .hl-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:start;}
       .hl-sidebar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);}
