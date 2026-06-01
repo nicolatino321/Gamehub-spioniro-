@@ -211,7 +211,7 @@
             </button>
             <button class="hl-pick-btn lower" id="hlBtnLower" type="button" disabled>
               <span class="pick-arrow">▼</span>
-              <span class="lbl">Niedriger oder gleich</span>
+              <span class="lbl">Niedriger</span>
               <span class="pick-mult" id="hlMultLower">—</span>
               <span class="pick-prob" id="hlProbLower">—</span>
             </button>
@@ -308,24 +308,24 @@
   <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
       <h3>🃏 HiLo – Wahrscheinlichkeiten</h3>
-      <p class="casino-prob-copy">Ass ist 1, König ist 13. Höher/gleich zählt alle Werte von v bis K, niedriger/gleich alle Werte von Ass bis v. Multiplikator = (1 / Chance) × 0,96.</p>
+      <p class="casino-prob-copy">Ass ist 1, König ist 13. „Höher oder gleich" gewinnt bei jeder Karte ab dem aktuellen Wert (inkl. gleicher Karte), „Niedriger" nur bei einer echt kleineren Karte. So ergänzen sich beide Wetten zu 100 %. Multiplikator = (1 / Chance) × 0,96.</p>
       <div class="casino-prob-scroll">
         <table class="casino-prob-table">
           <thead><tr><th>Karte</th><th>P(hoch)</th><th>Multi hoch</th><th>P(runter)</th><th>Multi runter</th></tr></thead>
           <tbody>
-            <tr><td>Ass</td><td>100,00 %</td><td>0,96×</td><td>7,69 %</td><td class="gold">12,48×</td></tr>
-            <tr><td>2</td><td>92,31 %</td><td>1,04×</td><td>15,38 %</td><td class="gold">6,24×</td></tr>
-            <tr><td>3</td><td>84,62 %</td><td>1,13×</td><td>23,08 %</td><td class="gold">4,16×</td></tr>
-            <tr><td>4</td><td>76,92 %</td><td>1,25×</td><td>30,77 %</td><td class="gold">3,12×</td></tr>
-            <tr><td>5</td><td>69,23 %</td><td>1,39×</td><td>38,46 %</td><td>2,50×</td></tr>
-            <tr><td>6</td><td>61,54 %</td><td>1,56×</td><td>46,15 %</td><td>2,08×</td></tr>
-            <tr><td>7</td><td>53,85 %</td><td>1,78×</td><td>53,85 %</td><td>1,78×</td></tr>
-            <tr><td>8</td><td>46,15 %</td><td>2,08×</td><td>61,54 %</td><td>1,56×</td></tr>
-            <tr><td>9</td><td>38,46 %</td><td>2,50×</td><td>69,23 %</td><td>1,39×</td></tr>
-            <tr><td>10</td><td>30,77 %</td><td class="gold">3,12×</td><td>76,92 %</td><td>1,25×</td></tr>
-            <tr><td>J</td><td>23,08 %</td><td class="gold">4,16×</td><td>84,62 %</td><td>1,13×</td></tr>
-            <tr><td>Q</td><td>15,38 %</td><td class="gold">6,24×</td><td>92,31 %</td><td>1,04×</td></tr>
-            <tr><td>K</td><td>7,69 %</td><td class="gold">12,48×</td><td>100,00 %</td><td>0,96×</td></tr>
+            <tr><td>Ass</td><td>100,00 %</td><td>0,96×</td><td>0,00 %</td><td>—</td></tr>
+            <tr><td>2</td><td>92,31 %</td><td>1,04×</td><td>7,69 %</td><td class="gold">12,48×</td></tr>
+            <tr><td>3</td><td>84,62 %</td><td>1,13×</td><td>15,38 %</td><td class="gold">6,24×</td></tr>
+            <tr><td>4</td><td>76,92 %</td><td>1,25×</td><td>23,08 %</td><td class="gold">4,16×</td></tr>
+            <tr><td>5</td><td>69,23 %</td><td>1,39×</td><td>30,77 %</td><td class="gold">3,12×</td></tr>
+            <tr><td>6</td><td>61,54 %</td><td>1,56×</td><td>38,46 %</td><td>2,50×</td></tr>
+            <tr><td>7</td><td>53,85 %</td><td>1,78×</td><td>46,15 %</td><td>2,08×</td></tr>
+            <tr><td>8</td><td>46,15 %</td><td>2,08×</td><td>53,85 %</td><td>1,78×</td></tr>
+            <tr><td>9</td><td>38,46 %</td><td>2,50×</td><td>61,54 %</td><td>1,56×</td></tr>
+            <tr><td>10</td><td>30,77 %</td><td class="gold">3,12×</td><td>69,23 %</td><td>1,39×</td></tr>
+            <tr><td>J</td><td>23,08 %</td><td class="gold">4,16×</td><td>76,92 %</td><td>1,25×</td></tr>
+            <tr><td>Q</td><td>15,38 %</td><td class="gold">6,24×</td><td>84,62 %</td><td>1,13×</td></tr>
+            <tr><td>K</td><td>7,69 %</td><td class="gold">12,48×</td><td>92,31 %</td><td>1,04×</td></tr>
           </tbody>
         </table>
       </div>

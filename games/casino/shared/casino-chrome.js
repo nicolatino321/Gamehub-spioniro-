@@ -1,29 +1,72 @@
 /**
  * casino-chrome.js – Gemeinsames Topbar-/Menü-Verhalten für alle Casino-Seiten.
  *
- * Handy-Layout (≤600px):
- *   - Topbar wird entrümpelt: oben bleiben nur Zurück, Titel und die Balance.
+ * Format (Layout) – vom Nutzer in den Einstellungen wählbar:
+ *   - "auto"    : Handy-Layout automatisch ab ≤600px (Default).
+ *   - "desktop" : immer Normal-Format (Topbar mit Balance, kein unteres Dock) –
+ *                 auch auf schmalen Geräten.
+ *   - "mobile"  : immer Handy-Format (☰ Menü + unteres Balance-Dock) – auch auf
+ *                 breiten Geräten wie dem iPad.
+ *   Gespeichert als localStorage["spyLayout"] und als data-layout auf <html>.
+ *
+ * Handy-Format:
+ *   - Topbar wird entrümpelt: oben bleiben nur Zurück, Titel und das ☰ Menü.
  *     Leaderboard, Cashout, Info und ⚙️ Einstellungen verschwinden aus der
  *     Topbar (kein horizontales Scrollen mehr).
- *   - Unten gibt es eine fixierte Aktions-Pille: [💸 Cashout] [☰ Menü].
- *     Cashout ist der erste Knopf.
+ *   - Die Balance wandert in eine fixierte untere Aktions-Pille:
+ *     [💸 Cashout] ........ [💰 Balance].
  *   - Das ☰-Menü (Slide-in von rechts) enthält in dieser Reihenfolge:
- *       Cashout · Leaderboard · Spielregeln · Konto · Design · Run zurücksetzen
- *       · Impressum   und ganz unten eine kleine Online-Pille.
- *   - „Design" öffnet ein EIGENES Overlay (Hell/Dunkel + Farbe); die dafür
- *     nötigen Bedien-Elemente werden aus dem bestehenden #settingsOverlay
- *     herausgelöst und hierher verschoben (ihre Klick-Handler wandern mit).
+ *       Cashout · Leaderboard · Spielregeln · Konto · Einstellungen
+ *       · Run zurücksetzen · Impressum   und unten eine kleine Online-Pille.
+ *   - „Einstellungen" öffnet dasselbe #settingsOverlay wie Desktop-⚙️
+ *     (Modus · Farbe · Format · Run) – ein einziger Ort, kein Klonen nötig.
+ *
+ * Normal-Format (Desktop/iPad):
+ *   - Topbar bleibt vollständig inklusive der Balance.
+ *   - Kein unteres Dock, kein ☰ Menü.
+ *
+ * Die Balance (#hudBalance) wird je nach effektivem Format zwischen Topbar und
+ * Dock verschoben – ohne Klon, damit das Live-Update über #hudBalanceValue
+ * weiterläuft. Bei Format-Wechsel / Resize wird neu einsortiert.
  *
  * Menü-Einträge lösen die ECHTEN Buttons der Seite aus (deren Handler sind
- * bereits pro Seite gebunden) – keine Logik-Duplizierung. Der ⚙️-Button bleibt
- * im DOM (nur per CSS auf dem Handy versteckt), damit Seiten-Skripte, die
- * dom.btnSettings referenzieren, nicht brechen.
+ * bereits pro Seite gebunden) – keine Logik-Duplizierung.
  *
  * Einbinden NACH ui.css und den Seiten-Skripten (am Ende von <body>):
  *   <script src="/games/casino/shared/casino-chrome.js"></script>
  */
 (function () {
   'use strict';
+
+  const LAYOUT_KEY = 'spyLayout';
+  const VALID_LAYOUTS = ['auto', 'desktop', 'mobile'];
+  const phoneMq = window.matchMedia('(max-width: 600px)');
+  const FORMAT_HINTS = {
+    auto: 'Passt sich automatisch an die Bildschirmbreite an.',
+    desktop: 'Immer die große Ansicht mit Balance oben – auch auf dem iPad.',
+    mobile: 'Immer die Handy-Ansicht mit Menü und Balance-Leiste unten.',
+  };
+
+  function getLayoutPref() {
+    let v = 'auto';
+    try { v = localStorage.getItem(LAYOUT_KEY) || 'auto'; } catch (_) {}
+    return VALID_LAYOUTS.includes(v) ? v : 'auto';
+  }
+  function setLayoutPref(v) {
+    if (!VALID_LAYOUTS.includes(v)) v = 'auto';
+    try { localStorage.setItem(LAYOUT_KEY, v); } catch (_) {}
+    document.documentElement.setAttribute('data-layout', v);
+  }
+  // Ist das Handy-Format gerade effektiv aktiv?
+  function isPhoneEffective() {
+    const pref = getLayoutPref();
+    if (pref === 'mobile') return true;
+    if (pref === 'desktop') return false;
+    return phoneMq.matches; // auto
+  }
+
+  // data-layout früh setzen (CSS richtet sich danach)
+  document.documentElement.setAttribute('data-layout', getLayoutPref());
 
   function init() {
     const topbar = document.querySelector('.casino-topbar');
@@ -35,11 +78,7 @@
     const accBtn = document.getElementById('btnAccount');
     if (accBtn && actions.contains(accBtn)) accBtn.remove();
 
-    // Spiel immer oben (Handy): In allen Spielen ist die Sidebar (Einsatz) das
-    // erste, das Spiel (*-main) das zweite Kind von *-layout. Per order drehen
-    // wir das auf dem Handy um, sodass das Spiel oben steht und der Einsatz
-    // direkt darunter sichtbar bleibt. Generisch über Klassen-Suffixe, damit
-    // es für jedes Spiel greift (auch ohne spielspezifisches CSS).
+    // Spiel oben im Handy-Format
     setupGameOnTop();
 
     // Schon initialisiert? (Skript doppelt geladen)
@@ -99,14 +138,10 @@
     if (window.SpioniroAccountUI && typeof window.SpioniroAccountUI.open === 'function') {
       addAction('👤', 'Konto', () => window.SpioniroAccountUI.open());
     }
-    // 5. Design (eigenes Overlay) – Controls nur auf dem Handy aus dem
-    //    Settings-Overlay herauslösen (Desktop-Settings bleibt unangetastet,
-    //    da das Menü ohnehin handy-only ist).
-    const isPhone = window.matchMedia('(max-width: 600px)').matches;
-    const designOverlay = isPhone ? buildDesignOverlay() : null;
-    if (designOverlay) {
-      addAction('🎨', 'Design', () => openOverlayEl(designOverlay));
-    }
+    // 5. Einstellungen – öffnet im Handy-Format dasselbe #settingsOverlay wie
+    //    Desktop-⚙️ (Modus · Farbe · Format · Run). Ein einziger Ort für alle
+    //    Einstellungen, daher kein Verschieben/Klonen von Controls nötig.
+    addItem('btnSettings', '⚙️', 'Einstellungen');
     // 6. Run zurücksetzen
     addItem('btnResetRun', '↻', 'Run zurücksetzen', { danger: true });
     // 7. Impressum
@@ -121,6 +156,12 @@
     document.body.appendChild(backdrop);
     document.body.appendChild(panel);
 
+    // ── Format-Auswahl ins #settingsOverlay einbauen (Desktop-Pfad) ─────
+    // (Der Handy-Pfad bekommt die gleiche Sektion lazy ins Design-Overlay,
+    //  siehe ensureDesignOverlay.)
+    const settingsBox = document.querySelector('#settingsOverlay .casino-overlay-box');
+    if (settingsBox) buildFormatSetting(settingsBox);
+
     // ── Menü-Button (☰) oben in die Topbar ──────────────────────────────
     const menuBtn = document.createElement('button');
     menuBtn.type = 'button';
@@ -132,9 +173,6 @@
     const dockMenu = menuBtn;      // gemeinsamer Name für Open/Close unten
 
     // ── Untere fixierte Leiste: [kleiner Cashout] ........ [Balance] ────
-    // Durchgehend sichtbar. Balance wird aus der Topbar hierher verschoben
-    // (Live-Update läuft per #hudBalanceValue weiter). Oben fällt die Balance
-    // damit weg.
     const dock = document.createElement('div');
     dock.className = 'casino-dock';
 
@@ -155,12 +193,32 @@
     dockSpacer.className = 'casino-dock-spacer';
     dock.appendChild(dockSpacer);
 
-    // Balance-Element aus der Topbar holen und ins Dock verschieben
-    const hudBalance = document.getElementById('hudBalance');
-    if (hudBalance) {
-      dock.appendChild(hudBalance);   // verschiebt (kein Klon) → Live-Update bleibt
-    }
     document.body.appendChild(dock);
+
+    // ── Balance je nach Format zwischen Topbar und Dock verschieben ─────
+    const hudBalance = document.getElementById('hudBalance');
+    // Marker, wo die Balance in der Topbar ursprünglich stand, damit wir sie
+    // exakt dorthin zurücksetzen können (vor #btnAccount/#btnSettings).
+    let hudHomeAnchor = null;
+    if (hudBalance && hudBalance.parentNode) {
+      hudHomeAnchor = document.createComment('hud-balance-home');
+      hudBalance.parentNode.insertBefore(hudHomeAnchor, hudBalance);
+    }
+    function placeBalance() {
+      if (!hudBalance) return;
+      if (isPhoneEffective()) {
+        if (hudBalance.parentNode !== dock) dock.appendChild(hudBalance);
+      } else if (hudHomeAnchor && hudHomeAnchor.parentNode) {
+        if (hudBalance.parentNode !== hudHomeAnchor.parentNode || hudBalance.previousSibling !== hudHomeAnchor) {
+          hudHomeAnchor.parentNode.insertBefore(hudBalance, hudHomeAnchor.nextSibling);
+        }
+      }
+    }
+    placeBalance();
+    // Auf Format-Wechsel (Einstellungen) und Breitenänderung reagieren
+    window.addEventListener('spy-layout-change', () => { placeBalance(); applyGameOnTop(); });
+    if (phoneMq.addEventListener) phoneMq.addEventListener('change', () => { placeBalance(); applyGameOnTop(); });
+    else if (phoneMq.addListener) phoneMq.addListener(() => { placeBalance(); applyGameOnTop(); });
 
     // Online-Counter im Menü mounten
     if (window.HubOnline) {
@@ -194,78 +252,66 @@
     panel.querySelector('.close').addEventListener('click', closeMenu);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
-    // ── Generischer Overlay-Open (für das Design-Overlay) ───────────────
-    function openOverlayEl(ov) {
-      ov.classList.add('show');
-      requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('visible')));
-      ov.setAttribute('aria-hidden', 'false');
-    }
-    function closeOverlayEl(ov) {
-      ov.classList.remove('visible');
-      setTimeout(() => { if (!ov.classList.contains('visible')) ov.classList.remove('show'); }, 280);
-      ov.setAttribute('aria-hidden', 'true');
-    }
+    // ── Format-Auswahl als Sektion in einen Overlay-Container bauen ─────
+    function buildFormatSetting(box) {
+      if (!box || box.querySelector('.casino-format-setting')) return;
 
-    // ── Design-Overlay aus den bestehenden Theme-Controls bauen ─────────
-    function buildDesignOverlay() {
-      const settings = document.getElementById('settingsOverlay');
-      if (!settings) return null;
-      // Die relevanten Theme-Controls aus dem Settings-Overlay holen
-      const modeToggle = settings.querySelector('#settingsModeToggle');
-      const themeChips = settings.querySelector('.casino-theme-chips');
-      if (!modeToggle && !themeChips) return null;
-
-      const ov = document.createElement('div');
-      ov.className = 'casino-overlay';
-      ov.id = 'designOverlay';
-      ov.setAttribute('aria-hidden', 'true');
-      ov.innerHTML = `
-        <div class="casino-overlay-box" role="dialog" aria-label="Design">
-          <h3>🎨 Design</h3>
-          <div class="casino-settings-label">Modus</div>
-          <div class="__design-mode-slot"></div>
-          <div class="casino-settings-label">Farbe</div>
-          <div class="__design-color-slot"></div>
-          <div class="casino-overlay-actions">
-            <button class="casino-btn casino-btn-ghost" id="designClose">Schließen</button>
-          </div>
+      const wrap = document.createElement('div');
+      wrap.className = 'casino-format-setting';
+      wrap.innerHTML = `
+        <div class="casino-settings-label">Format</div>
+        <div class="casino-layout-toggle" role="group" aria-label="Format wählen">
+          <button type="button" data-layout="auto"><span>🪄</span><span>Automatisch</span></button>
+          <button type="button" data-layout="desktop"><span>🖥️</span><span>Normal</span></button>
+          <button type="button" data-layout="mobile"><span>📱</span><span>Handy</span></button>
         </div>
+        <div class="casino-layout-hint"></div>
       `;
-      document.body.appendChild(ov);
-      // Vorhandene Controls (mit ihren Handlern) hineinverschieben
-      if (modeToggle) ov.querySelector('.__design-mode-slot').appendChild(modeToggle);
-      if (themeChips) ov.querySelector('.__design-color-slot').appendChild(themeChips);
+      // Vor die Schließen-Actions einsetzen (robust über alle Spiele).
+      const actionsRow = box.querySelector('.casino-overlay-actions');
+      if (actionsRow) box.insertBefore(wrap, actionsRow);
+      else box.appendChild(wrap);
 
-      ov.querySelector('#designClose').addEventListener('click', () => closeOverlayEl(ov));
-      ov.addEventListener('click', (e) => { if (e.target === ov) closeOverlayEl(ov); });
-      return ov;
+      const hint = wrap.querySelector('.casino-layout-hint');
+      const btns = wrap.querySelectorAll('.casino-layout-toggle button');
+      function reflect() {
+        const cur = getLayoutPref();
+        btns.forEach(b => b.classList.toggle('on', b.dataset.layout === cur));
+        if (hint) hint.textContent = FORMAT_HINTS[cur] || '';
+      }
+      btns.forEach(b => b.addEventListener('click', () => {
+        setLayoutPref(b.dataset.layout);
+        window.dispatchEvent(new CustomEvent('spy-layout-change'));
+      }));
+      // Alle Instanzen synchron halten
+      window.addEventListener('spy-layout-change', reflect);
+      reflect();
     }
 
-    // ── Spiel oben auf dem Handy ────────────────────────────────────────
-    function setupGameOnTop() {
-      // Finde *-layout und dessen *-sidebar / *-main (Klassen enden so)
-      const layout = document.querySelector('[class$="-layout"], [class*="-layout "]');
-      if (!layout) return;
-      const sidebar = layout.querySelector('[class$="-sidebar"], [class*="-sidebar "]');
-      const main = layout.querySelector('[class$="-main"], [class*="-main "]');
-      if (!sidebar || !main) return;
+    applyGameOnTop();
+  }
 
-      const mq = window.matchMedia('(max-width: 600px)');
-      function apply() {
-        if (mq.matches) {
-          main.style.order = '0';
-          sidebar.style.order = '1';
-        } else {
-          main.style.order = '';
-          sidebar.style.order = '';
-        }
-      }
-      apply();
-      // matchMedia-Change (Rotation / Resize)
-      if (mq.addEventListener) mq.addEventListener('change', apply);
-      else if (mq.addListener) mq.addListener(apply);
+  // ── Spiel oben im Handy-Format ──────────────────────────────────────────
+  // „Spiel oben": In allen Spielen ist die Sidebar (Einsatz) das erste, das
+  // Spiel (*-main) das zweite Kind von *-layout. Im Handy-Format drehen wir
+  // das per order um, damit das Spiel oben steht. Generisch über Klassen-
+  // Suffixe, damit es für jedes Spiel greift.
+  function applyGameOnTop() {
+    const layout = document.querySelector('[class$="-layout"], [class*="-layout "]');
+    if (!layout) return;
+    const sidebar = layout.querySelector('[class$="-sidebar"], [class*="-sidebar "]');
+    const main = layout.querySelector('[class$="-main"], [class*="-main "]');
+    if (!sidebar || !main) return;
+    if (isPhoneEffective()) {
+      main.style.order = '0';
+      sidebar.style.order = '1';
+    } else {
+      main.style.order = '';
+      sidebar.style.order = '';
     }
   }
+  // Alias für die ursprüngliche Aufrufstelle im init
+  function setupGameOnTop() { applyGameOnTop(); }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker – v101
-const CACHE = 'spy-platform-v101';
+// Spioniro Platform Service Worker – v103
+const CACHE = 'spy-platform-v103';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -61,6 +61,11 @@ const PRECACHE = [
   '/games/suika/assets/08-pineapple.svg',
   '/games/suika/assets/09-coconut.svg',
   '/games/suika/assets/10-watermelon.svg',
+  '/games/quoridor/',
+  '/games/quoridor/index.html',
+  '/games/quoridor/engine.js',
+  '/games/quoridor/bot.js',
+  '/games/quoridor/game.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/favicon-32.png',

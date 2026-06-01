@@ -225,31 +225,51 @@ body.casino::before {
   .casino-icon-btn.with-label { padding: 0; width: 38px; }
 }
 
-/* ── Mobiles Menü + untere Balance-Leiste (nur Handy, ≤600px) ─────────────
+/* ── Mobiles Menü + untere Balance-Leiste ────────────────────────────────
    Handy-Topbar: Zurück, Titel und ☰ Menü (rechts). Die Balance wandert in
    eine durchgehende untere Leiste mit einem kleinen Cashout-Knopf ganz links.
    Das Menü (Slide-in von rechts) bündelt Cashout, Leaderboard, Spielregeln,
    Konto, Design, Run zurücksetzen, Impressum + Online-Pille ganz unten.
-   Aufgebaut & gesteuert von shared/casino-chrome.js. */
+   Aufgebaut & gesteuert von shared/casino-chrome.js.
+
+   Das Handy-Layout wird auf ZWEI Wegen aktiv:
+     1. Automatisch ab ≤600px – ABER nur, wenn der Nutzer das Format nicht
+        ausdrücklich auf „Normal" (data-layout="desktop") gestellt hat.
+     2. Erzwungen über data-layout="mobile" (Einstellung „Handy-Format"),
+        unabhängig von der Bildschirmbreite (z. B. auf dem iPad).
+   Die Format-Wahl (auto/desktop/mobile) liegt als data-layout auf <html>
+   und wird von casino-chrome.js gesetzt. */
 .casino-menu-panel, .casino-menu-backdrop, .casino-dock { display: none; }
-.casino-menu-btn { display: none; }   /* nur auf dem Handy in der Topbar */
+.casino-menu-btn { display: none; }   /* nur im Handy-Format in der Topbar */
 
+/* Gemeinsame Handy-Regeln. Sind absichtlich zweimal gelistet (Media-Query
+   bzw. erzwungenes Mobile-Attribut), da CSS Selektor-Listen nicht teilen
+   kann – inhaltlich identisch halten! */
 @media (max-width: 600px) {
-  /* Topbar entrümpeln: Aktionen + Balance weg; nur ☰ Menü bleibt */
-  .casino-topbar-actions > #btnLeaderboard,
-  .casino-topbar-actions > #btnCashout,
-  .casino-topbar-actions > #btnInfo,
-  .casino-topbar-actions > #btnSettings,
-  .casino-topbar-actions > #btnAccount,
-  .casino-topbar-actions > #hubOnlinePill { display: none; }
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #btnLeaderboard,
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #btnCashout,
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #btnInfo,
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #btnSettings,
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #btnAccount,
+  :root:not([data-layout="desktop"]) .casino-topbar-actions > #hubOnlinePill { display: none; }
 
-  .casino-menu-btn { display: inline-flex; }
-
-  /* Platz unten für die fixierte Balance-Leiste schaffen */
-  body.casino { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
-
-  .casino-menu-panel, .casino-dock { display: flex; }
+  :root:not([data-layout="desktop"]) .casino-menu-btn { display: inline-flex; }
+  :root:not([data-layout="desktop"]) body.casino { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
+  :root:not([data-layout="desktop"]) .casino-menu-panel,
+  :root:not([data-layout="desktop"]) .casino-dock { display: flex; }
 }
+
+/* Erzwungenes Handy-Format (z. B. iPad) – greift bei jeder Breite. */
+:root[data-layout="mobile"] .casino-topbar-actions > #btnLeaderboard,
+:root[data-layout="mobile"] .casino-topbar-actions > #btnCashout,
+:root[data-layout="mobile"] .casino-topbar-actions > #btnInfo,
+:root[data-layout="mobile"] .casino-topbar-actions > #btnSettings,
+:root[data-layout="mobile"] .casino-topbar-actions > #btnAccount,
+:root[data-layout="mobile"] .casino-topbar-actions > #hubOnlinePill { display: none; }
+:root[data-layout="mobile"] .casino-menu-btn { display: inline-flex; }
+:root[data-layout="mobile"] body.casino { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 70px); }
+:root[data-layout="mobile"] .casino-menu-panel,
+:root[data-layout="mobile"] .casino-dock { display: flex; }
 
 /* ── Untere Balance-Leiste (Dock) ────────────────────────────────────── */
 .casino-dock {
@@ -312,7 +332,8 @@ body.casino::before {
   transition: opacity .28s cubic-bezier(.2,.8,.2,1);
 }
 .casino-menu-backdrop.open { opacity: 1; pointer-events: auto; }
-@media (max-width: 600px) { .casino-menu-backdrop { display: block; } }
+@media (max-width: 600px) { :root:not([data-layout="desktop"]) .casino-menu-backdrop { display: block; } }
+:root[data-layout="mobile"] .casino-menu-backdrop { display: block; }
 
 .casino-menu-panel {
   position: fixed;
@@ -743,6 +764,47 @@ body.casino::before {
   background: var(--accent);
   color: #fff;
   box-shadow: 0 2px 10px rgba(124,92,252,.25);
+}
+
+/* ── Format-Auswahl (Automatisch / Normal / Handy) ───────────────────── */
+.casino-format-setting { margin-top: 4px; }
+.casino-layout-toggle {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+  width: 100%;
+}
+.casino-layout-toggle button {
+  flex: 1;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px;
+  padding: 9px 6px;
+  min-height: 48px;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+}
+.casino-layout-toggle button span:first-child { font-size: 16px; line-height: 1; }
+.casino-layout-toggle button.on {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(124,92,252,.25);
+}
+.casino-layout-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+  line-height: 1.4;
+  min-height: 1.4em;
 }
 .casino-theme-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .casino-theme-chip {
