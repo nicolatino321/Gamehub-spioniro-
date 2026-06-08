@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Schach</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
+  <link rel="manifest" href="/manifest.webmanifest?v=8">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/no-zoom.js"></script>
+  <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/hub-online.css?v=3">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
+      --light:#e9e2d0;--dark:#7d6a52;--sel:#7c5cfc;--lastmove:rgba(124,92,252,.30);--legal:rgba(124,92,252,.55);--check:#ff5c7d;
+      --sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a;--light:#eef0f4;--dark:#9aa3b8;}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0;--light:#f6ecfb;--dark:#cda8e0;--sel:#c47eff;--lastmove:rgba(196,126,255,.30);--legal:rgba(196,126,255,.55);}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--light:#3a2b4f;--dark:#241a33;--sel:#c47eff;--lastmove:rgba(196,126,255,.32);--legal:rgba(196,126,255,.55);}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4;--light:#e3f4ea;--dark:#9ccab2;--sel:#3dc088;--lastmove:rgba(61,192,136,.30);--legal:rgba(61,192,136,.55);}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--light:#28453a;--dark:#162b21;--sel:#3dc088;--lastmove:rgba(61,192,136,.32);--legal:rgba(61,192,136,.55);}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d;--light:#ffeee6;--dark:#e6b59e;--sel:#ff8a65;--lastmove:rgba(255,138,101,.30);--legal:rgba(255,138,101,.55);}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--light:#4a3328;--dark:#2a1c16;--sel:#ff8a65;--lastmove:rgba(255,138,101,.32);--legal:rgba(255,138,101,.55);}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--light:#e3edf8;--dark:#9cb6d8;--sel:#4a90e2;--lastmove:rgba(74,144,226,.30);--legal:rgba(74,144,226,.55);}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--light:#2a4263;--dark:#152233;--sel:#4a90e2;--lastmove:rgba(74,144,226,.32);--legal:rgba(74,144,226,.55);}
+
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);transition:background .25s}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-font-smoothing:antialiased;padding-left:var(--sa-left);padding-right:var(--sa-right);}
+
+    .wrap{max-width:680px;margin:0 auto;padding:calc(var(--sa-top) + 8px) clamp(10px,2vw,20px) calc(var(--sa-bottom) + 16px);}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
+    .back-btn:hover{color:var(--ink);border-color:var(--border2);}
+    .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
+    .topbar-right{display:flex;gap:8px;align-items:center;}
+    .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+    .icon-btn:hover{color:var(--ink);background:var(--surface2);}
+
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:filter .15s,transform .1s;}
+    .btn:hover{filter:brightness(1.08);} .btn:active{transform:scale(.97);}
+    .btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+    .btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+    .btn-danger{background:rgba(255,92,125,.16);color:var(--accent2);border:1px solid rgba(255,92,125,.3);}
+    .btn-sm{padding:10px 14px;font-size:13px;width:auto;border-radius:12px;min-height:40px;}
+    /* In der Lobby (Memory-Look) sind die großen Buttons Pillen mit Glow. */
+    .menu .btn{border-radius:999px;padding:14px 20px;min-height:48px;font-size:15px;font-weight:600;}
+    .menu .btn-primary{box-shadow:0 8px 24px rgba(124,92,252,.3);}
+    .menu .btn-sm{border-radius:12px;padding:10px 14px;min-height:40px;font-size:13px;font-weight:700;}
+
+    /* ── MENÜ ─────────────────────────────────────────────── */
+    /* ── MENÜ / LOBBY (Memory-Design) ───────────────────────── */
+    .menu{display:none;}
+    .menu.on{display:block;}
+    .menu .inner{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:8px 0;}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:16px;transition:background .25s,border-color .25s;}
+    .card-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;}
+
+    /* zwei große Modus-Kacheln (Offline/Online) wie bei Memory */
+    .mode-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .mode-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:22px;cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--muted);text-align:center;}
+    .mode-tile:hover{border-color:var(--border2);color:var(--ink);}
+    .mode-tile.active{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent);color:var(--ink);}
+    .mode-tile .tile-ico{font-size:32px;line-height:1;}
+    .mode-tile .tile-sub{font-size:11px;color:var(--muted);font-weight:500;font-family:'DM Sans',sans-serif;}
+    .mode-tile.active .tile-sub{color:color-mix(in srgb,var(--accent) 70%,var(--muted));}
+    #localBox.hidden,#onlineBox.hidden{display:none!important;}
+    #onlineBox{display:flex;flex-direction:column;gap:14px;}
+
+    /* Spieler-Zeilen (wie Memory) */
+    .player-list{display:flex;flex-direction:column;gap:8px;}
+    .player-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;}
+    .player-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+
+    /* Zeit-Chips dürfen umbrechen */
+    #timeChips{gap:7px;}
+
+    .input{width:100%;padding:14px 16px;min-height:48px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;outline:none;transition:border-color .15s,background .25s;}
+    .input:focus{border-color:var(--accent);}
+    .input::placeholder{color:var(--muted);}
+    .row{display:flex;gap:8px;}
+    .row .btn{flex:1;}
+
+    .pub-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;}
+    .pub-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer;}
+    .pub-item:hover{background:rgba(124,92,252,.08);}
+    .pub-item .code{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);}
+    .pub-item .info{flex:1;font-size:12px;color:var(--muted);}
+    .pub-empty{text-align:center;padding:14px;color:var(--muted);font-size:13px;}
+
+    /* ── SPIEL ────────────────────────────────────────────── */
+    .game{display:none;width:100%;}
+    .game.on{display:block;}
+
+    /* Brett links, Info-Panel rechts. Auf schmalen Bildschirmen gestapelt
+       (Panel unter dem Brett), ab 820px nebeneinander – passt gut aufs iPad. */
+    .play-area{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:700px;margin:0 auto;}
+    .board-col{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+    .side-panel{display:flex;flex-direction:column;gap:10px;width:100%;max-width:var(--bsize,460px);}
+
+    @media (min-width:820px){
+      .play-area{flex-direction:row;align-items:flex-start;justify-content:center;gap:18px;max-width:1100px;}
+      .board-col{width:auto;flex:0 0 auto;}
+      .side-panel{width:320px;flex:0 0 320px;max-width:none;align-self:stretch;}
+      .board-shell{--bsize:min(76vw, calc(100dvh - 120px), 760px);}
+      .side-panel .moves-card{flex:1;min-height:0;}
+      .side-panel .moves-body{max-height:none;}
+    }
+
+    /* Spieler-Pillen (Uhr rechts, geschlagene Figuren unter dem Namen) */
+    .pill{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);transition:border-color .2s,box-shadow .2s;min-width:0;}
+    .pill.active{border-color:var(--border2);box-shadow:0 0 0 2px var(--accent) inset;}
+    .pill .avatar{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);border:1px solid var(--border);}
+    .pill .pinfo{min-width:0;flex:1;}
+    .pill .pname{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .pill .psub{font-size:11px;color:var(--muted);font-weight:600;}
+    /* geschlagene Figuren neben dem Namen */
+    .pill .captured{display:flex;flex-wrap:wrap;gap:0;font-size:15px;line-height:1;margin-top:1px;min-height:15px;opacity:.9;}
+    .pill .captured span{margin-right:-2px;}
+    .pill .adv{font-size:11px;font-weight:700;color:var(--muted);margin-left:3px;}
+    /* Schachuhr */
+    .clock{margin-left:auto;flex:0 0 auto;font-family:'Syne',monospace;font-weight:800;font-size:18px;letter-spacing:.02em;color:var(--ink);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 11px;min-width:62px;text-align:center;transition:background .2s,color .2s,border-color .2s;}
+    .clock.infinite{font-size:20px;color:var(--muted);}
+    .pill.active .clock{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,var(--surface2));}
+    .clock.low{color:#fff;background:var(--accent2);border-color:var(--accent2);animation:clockPulse 1s infinite;}
+    @keyframes clockPulse{50%{opacity:.55;}}
+
+    /* ── BRETT-THEMEN (unabhängig vom Hub-Theme, per data-board) ──────────
+       Jedes Thema definiert helles Feld (--bl), dunkles Feld (--bd),
+       Zug-Hervorhebung hell/dunkel (--mh/--md) und Auswahl-Rahmen (--bsel). */
+    .board-shell{
+      --bl:#e9e2d0;--bd:#7d6a52;--mh:#cdb4ff;--md:#9a7fe0;--bsel:#c9a8ff;--bcheck:#ff5c5c;
+      --bsize:min(98vw, calc(100dvh - 150px), 680px);position:relative;width:var(--bsize);max-width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:none;
+    }
+    .board-shell[data-board="green"]{--bl:#eeeed2;--bd:#769656;--mh:#f6f683;--md:#bbcb46;--bsel:#f6f683;}
+    .board-shell[data-board="wood"] {--bl:#f0d9b5;--bd:#b58863;--mh:#f6eb72;--md:#dac431;--bsel:#f7ec74;}
+    .board-shell[data-board="blue"] {--bl:#dee3e6;--bd:#5b89b0;--mh:#f4f57c;--md:#a9bd4b;--bsel:#f4f57c;}
+    .board-shell[data-board="gray"] {--bl:#dcdcdc;--bd:#8f8f8f;--mh:#f5f57a;--md:#b6b84a;--bsel:#f5f57a;}
+    .board-shell[data-board="neutral"]{--bl:#e9e2d0;--bd:#7d6a52;--mh:#cdb4ff;--md:#9a7fe0;--bsel:#c9a8ff;}
+
+    .board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);}
+    .sqr{position:relative;display:flex;align-items:center;justify-content:center;user-select:none;}
+    .sqr.lt{background:var(--bl);} .sqr.dk{background:var(--bd);}
+    .sqr .coord{position:absolute;font-size:9px;font-weight:700;opacity:.85;pointer-events:none;}
+    .sqr .coord.file{right:3px;bottom:1px;} .sqr .coord.rank{left:3px;top:1px;}
+    .sqr.lt .coord{color:var(--bd);} .sqr.dk .coord{color:var(--bl);}
+    .sqr.sel{box-shadow:inset 0 0 0 4px var(--bsel);}
+    .sqr.last.lt{background:var(--mh);}
+    .sqr.last.dk{background:var(--md);}
+    .sqr.check::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,var(--bcheck) 0%,rgba(255,92,92,.4) 38%,transparent 72%);pointer-events:none;}
+    .piece{width:88%;height:88%;display:flex;align-items:center;justify-content:center;font-size:0;pointer-events:none;z-index:2;transition:transform .12s;}
+    .piece svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));}
+    /* Figurenfarben über data-pieces am <html> (damit auch die schwebende
+       Drag-Figur in #dragLayer sie erbt). Standard = "classic". */
+    :root{--pw-fill:#f7f5ef;--pw-line:#272727;--pw-eye:#272727;--pb-fill:#3b3b40;--pb-line:#0a0a0c;--pb-eye:#e8e8ee;}
+    :root[data-pieces="classic"]{--pw-fill:#f7f5ef;--pw-line:#272727;--pw-eye:#272727;--pb-fill:#3b3b40;--pb-line:#000;--pb-eye:#e8e8ee;}
+    :root[data-pieces="wood"]   {--pw-fill:#f3e2c4;--pw-line:#6b4423;--pw-eye:#6b4423;--pb-fill:#4a3526;--pb-line:#1e140c;--pb-eye:#e8d8c4;}
+    :root[data-pieces="neo"]    {--pw-fill:#ffffff;--pw-line:#5a5a6a;--pw-eye:#5a5a6a;--pb-fill:#4b4b58;--pb-line:#23232c;--pb-eye:#f0f0f5;}
+    :root[data-pieces="ice"]    {--pw-fill:#eaf6ff;--pw-line:#3a6ea5;--pw-eye:#3a6ea5;--pb-fill:#2e4a6b;--pb-line:#16263b;--pb-eye:#dcebfb;}
+    svg.pc-w .pc-fill{fill:var(--pw-fill);stroke:var(--pw-line);}
+    svg.pc-w .pc-line{stroke:var(--pw-line);}
+    svg.pc-w .pc-eye{fill:var(--pw-eye);}
+    svg.pc-b .pc-fill{fill:var(--pb-fill);stroke:var(--pb-line);}
+    svg.pc-b .pc-line{stroke:var(--pb-line);}
+    svg.pc-b .pc-eye{fill:var(--pb-eye);}
+    .sqr.drag .piece{opacity:.25;}
+    /* Zughinweise im Chess.com-Stil: dezenter dunkler Punkt bzw. Ring beim Schlagen. */
+    .hint-dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,20,30,.28);z-index:1;pointer-events:none;}
+    .hint-ring{position:absolute;inset:5%;border-radius:50%;border:7px solid rgba(20,20,30,.26);z-index:1;pointer-events:none;box-sizing:border-box;}
+    /* schwebende Drag-Figur */
+    #dragLayer{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:80;}
+    #dragLayer .piece{position:absolute;transform:translate(-50%,-50%);transition:none;}
+
+    .status{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:13px;color:var(--muted);font-weight:600;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .status.turn{color:var(--ink);}
+    .status.check{color:var(--accent2);font-weight:800;}
+    .status b{color:var(--ink);}
+
+    .controls{display:flex;gap:8px;width:100%;}
+    .controls .btn{flex:1;padding:11px 8px;font-size:13px;}
+
+    /* ── Freeplay-Werkzeugleiste ───────────────────────────── */
+    .freeplay-bar{width:100%;max-width:var(--bsize,460px);display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;}
+    .freeplay-bar.hidden{display:none;}
+    .fp-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .fp-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);flex:0 0 auto;}
+    .fp-palette{display:flex;flex-wrap:wrap;gap:4px;flex:1;}
+    .fp-pc{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:3px;transition:all .12s;}
+    .fp-pc svg{width:100%;height:100%;}
+    .fp-pc.erase{font-size:18px;color:var(--accent2);}
+    .fp-pc.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb,var(--accent) 12%,var(--surface2));}
+    .fp-actions{gap:6px;}
+    .fp-btn{flex:1;min-width:84px;padding:9px 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;transition:all .12s;white-space:nowrap;}
+    .fp-btn:hover{border-color:var(--border2);}
+    .fp-btn[data-on="1"]{background:var(--accent);color:#fff;border-color:transparent;}
+    .fp-btn.fp-exit{background:rgba(255,92,125,.14);color:var(--accent2);border-color:rgba(255,92,125,.3);flex:0 0 auto;}
+
+    /* Zugverlauf */
+    .moves-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+    .moves-head{padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;gap:0;max-height:120px;overflow-y:auto;font-size:13px;}
+    .moves-body .mn{padding:5px 6px;color:var(--muted);font-weight:600;background:var(--surface2);text-align:center;}
+    .moves-body .mv{padding:5px 8px;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:default;}
+    .moves-body .mv.cur{background:var(--lastmove);border-radius:6px;}
+    .moves-empty{grid-column:1/4;padding:12px;text-align:center;color:var(--muted);font-size:12px;}
+
+    /* Lobby-Code-Badge (Warteraum) */
+    .code-badge{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px 20px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent);font-family:'Syne',monospace;font-size:26px;font-weight:800;letter-spacing:6px;color:var(--accent);cursor:pointer;transition:background .15s,border-color .15s;user-select:none;}
+    .code-badge:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);}
+    .code-badge:active{transform:scale(.98);}
+    /* Spielerzeilen im Warteraum */
+    #waitPlayers .player-row{padding:9px 12px;}
+    #waitPlayers .wp-name{flex:1;font-weight:600;font-size:14px;}
+    #waitPlayers .wp-tag{font-size:10px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap;}
+    #waitPlayers .wp-tag.you{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);}
+    #waitPlayers .wp-tag.host{background:rgba(255,200,0,.1);color:#e0a800;border:1px solid rgba(255,200,0,.25);}
+    #waitTimeChips.locked{opacity:.55;pointer-events:none;}
+
+    /* ── OVERLAYS ─────────────────────────────────────────── */
+    .overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;}
+    .overlay.show{opacity:1;pointer-events:auto;}
+    .overlay-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:24px;max-width:360px;width:100%;text-align:center;transform:scale(.94);transition:transform .25s;}
+    .overlay.show .overlay-box{transform:scale(1);}
+    .overlay-box h3{font-family:'Syne',sans-serif;font-size:22px;margin-bottom:8px;}
+    .overlay-box p{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5;}
+    .win-emoji{font-size:46px;margin-bottom:6px;}
+    .overlay-actions{display:flex;flex-direction:column;gap:8px;}
+
+    /* Promotion-Auswahl */
+    .promo-grid{display:flex;gap:8px;justify-content:center;margin-bottom:8px;}
+    .promo-grid button{width:62px;height:62px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:6px;}
+    .promo-grid button:hover{border-color:var(--accent);background:rgba(124,92,252,.1);}
+    .promo-grid button svg{width:100%;height:100%;}
+
+    /* Settings-Tabs */
+    .set-tabs{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:4px;margin:14px 0 4px;}
+    .set-tab{flex:1;border:none;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;padding:10px 8px;border-radius:9px;cursor:pointer;transition:all .18s;min-height:42px;}
+    .set-tab.active{background:var(--accent);color:#fff;}
+    .set-pane{display:none;}
+    .set-pane.active{display:block;}
+    .settings-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--muted);margin:10px 0 8px;text-align:left;}
+    .mode-toggle{display:flex;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;}
+    .mode-toggle button{flex:1;border:none;background:transparent;color:var(--muted);border-radius:999px;padding:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;min-height:40px;}
+    .mode-toggle button.on{background:var(--accent);color:#fff;}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:40px;}
+    .chip.active{border-color:var(--accent);}
+    .chip .cdot{width:13px;height:13px;border-radius:50%;}
+    /* Mini-Vorschau für Brett (diagonale 2-Farben) und Figuren (Kreis-Duo) */
+    .chip .board-swatch{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%);border:1px solid var(--border2);}
+    .chip .piece-swatch{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,var(--a) 0 50%,var(--b) 50% 100%);border:1px solid var(--border2);}
+    /* Settings-Overlay scrollbar machen, da mehr Inhalt */
+    #settingsOverlay .overlay-box{max-height:calc(100dvh - 40px);overflow-y:auto;}
+    .rules{text-align:left;font-size:13px;color:var(--muted);line-height:1.6;}
+    .rules li{margin-left:16px;margin-bottom:5px;}
+    .rules b{color:var(--ink);}
+
+    .toast{position:fixed;left:50%;bottom:calc(20px + var(--sa-bottom));transform:translateX(-50%);background:#1c1c28;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);pointer-events:none;max-width:90vw;text-align:center;}
+    .toast.show{opacity:1;}
+    .toast.danger{background:rgba(255,92,125,.95);}
+    .toast.success{background:rgba(92,244,144,.95);color:#062a16;}
+
+    /* Online-Banner (Code teilen, Verbindungsstatus) */
+    .net-bar{width:100%;max-width:var(--bsize,460px);margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:13px;}
+    .net-bar .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;}
+    .net-bar .code{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:16px;letter-spacing:.1em;}
+    .net-bar .copy{margin-left:auto;background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;padding:4px 6px;}
+    .net-bar.disconnected{border-color:rgba(255,92,125,.4);background:rgba(255,92,125,.08);}
+    .conn-dot{width:8px;height:8px;border-radius:50%;background:#5cf490;flex:0 0 auto;}
+    .conn-dot.off{background:var(--accent2);animation:pulse 1s infinite;}
+    @keyframes pulse{50%{opacity:.35;}}
+
+    .hidden{display:none !important;}
+    .spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="/" id="backBtn">← Hub</a>
+      <div class="title">♟️ Schach</div>
+      <div class="topbar-right">
+        <div id="hubOnlinePill"></div>
+        <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen">⚙️</button>
+      </div>
+    </div>
+
+    <!-- ───────────────── MENÜ / LOBBY (Memory-Stil) ───────────────── -->
+    <div class="menu on" id="menu">
+      <div class="inner">
+
+        <!-- 1. Spielmodus oben -->
+        <div class="card">
+          <div class="card-title">Spielmodus</div>
+          <div class="mode-tiles" id="modeSeg">
+            <button class="mode-tile active" data-mode="local" type="button">
+              <span class="tile-ico">👥</span>
+              <span>Lokal</span>
+              <span class="tile-sub">Ein Gerät</span>
+            </button>
+            <button class="mode-tile" data-mode="online" type="button">
+              <span class="tile-ico">🌐</span>
+              <span>Online</span>
+              <span class="tile-sub">Lobby mit Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2a. Lokal -->
+        <div id="localBox">
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-title">Spieler</div>
+            <div class="player-list">
+              <div class="player-row">
+                <div class="player-dot" style="background:#f7f5ef;border:1px solid var(--border2)"></div>
+                <input class="input" id="whiteNameInput" style="flex:1;padding:10px 12px;min-height:40px;font-size:15px" maxlength="14" placeholder="Weiß">
+              </div>
+              <div class="player-row">
+                <div class="player-dot" style="background:#3b3b40;border:1px solid var(--border2)"></div>
+                <input class="input" id="blackNameInput" style="flex:1;padding:10px 12px;min-height:40px;font-size:15px" maxlength="14" placeholder="Schwarz">
+              </div>
+            </div>
+          </div>
+
+          <!-- Bedenkzeit -->
+          <div class="card">
+            <div class="card-title">Bedenkzeit pro Seite</div>
+            <div class="chips" id="timeChips">
+              <span class="chip active" data-time="0">∞ Unbegrenzt</span>
+              <span class="chip" data-time="1">1 Min</span>
+              <span class="chip" data-time="3">3 Min</span>
+              <span class="chip" data-time="5">5 Min</span>
+              <span class="chip" data-time="10">10 Min</span>
+              <span class="chip" data-time="15">15 Min</span>
+              <span class="chip" data-time="30">30 Min</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2b. Online -->
+        <div id="onlineBox" class="hidden">
+          <div class="card">
+            <div class="card-title">Dein Name</div>
+            <input class="input" id="inputName" type="text" maxlength="14" placeholder="Dein Name">
+
+            <div class="card-title" style="margin-top:14px;">Sichtbarkeit</div>
+            <div class="mode-toggle" id="visToggle">
+              <button type="button" data-vis="public" class="on">🌍 Öffentlich</button>
+              <button type="button" data-vis="private">🔒 Privat</button>
+            </div>
+            <p id="visHint" style="font-size:11px;color:var(--muted);margin:6px 2px 0;line-height:1.4;">Erscheint in der Liste „Offene Lobbys".</p>
+
+            <button class="btn btn-primary" id="btnCreate" type="button" style="margin-top:14px;">🏠 Lobby erstellen</button>
+            <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0;">— oder —</div>
+            <div style="display:flex;gap:8px;">
+              <input class="input code" id="inputCode" type="text" maxlength="4" placeholder="CODE" style="flex:1;min-width:0;text-align:center;font-family:Syne,sans-serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;">
+              <button class="btn btn-secondary btn-sm" id="btnJoin" type="button" style="flex-shrink:0;">Beitreten</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span>Offene Lobbys</span>
+              <button id="btnRefresh" type="button" style="background:none;border:none;color:var(--accent);font-size:11px;cursor:pointer;font-family:inherit;font-weight:700;">↻ Aktualisieren</button>
+            </div>
+            <div class="pub-list" id="pubList"><div class="pub-empty">Lade…</div></div>
+          </div>
+        </div>
+
+        <!-- Großer Start-Button (nur Lokal) -->
+        <button class="btn btn-primary" id="startLocalBtn" type="button">Runde starten →</button>
+
+      </div>
+    </div>
+
+    <!-- ───────────────── SPIEL ───────────────── -->
+    <div class="game" id="game">
+      <div class="play-area" id="playArea">
+
+        <!-- Linke Spalte: nur das Brett -->
+        <div class="board-col">
+          <!-- Online-Leiste (nur online sichtbar) -->
+          <div class="net-bar hidden" id="netBar">
+            <span class="conn-dot" id="connDot"></span>
+            <span class="label">Code</span><span class="code" id="netCode">####</span>
+            <button class="copy" id="netCopy">kopieren</button>
+          </div>
+
+          <div class="board-shell" id="boardShell">
+            <div class="board" id="board"></div>
+          </div>
+
+          <!-- Freeplay-Werkzeugleiste (nur im Freeplay-Modus sichtbar) -->
+          <div class="freeplay-bar hidden" id="freeplayBar">
+            <div class="fp-row">
+              <span class="fp-label">Setzen</span>
+              <div class="fp-palette" id="fpPalette"></div>
+            </div>
+            <div class="fp-row fp-actions">
+              <button class="fp-btn" id="fpRulesToggle" type="button" data-on="0">Regeln: aus</button>
+              <button class="fp-btn" id="fpTurnBtn" type="button">Am Zug: Weiß</button>
+              <button class="fp-btn" id="fpClearBtn" type="button">Leeren</button>
+              <button class="fp-btn" id="fpStartBtn" type="button">Grundstellung</button>
+              <button class="fp-btn fp-exit" id="fpExitBtn" type="button">Beenden</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rechte Spalte: Uhren, Spieler, Vorteil, Zugverlauf, Steuerung -->
+        <div class="side-panel" id="sidePanel">
+
+          <!-- Gegner (oben) -->
+          <div class="pill" id="pillTop">
+            <div class="avatar" id="avTop">♚</div>
+            <div class="pinfo">
+              <div class="pname" id="nameTop">Schwarz</div>
+              <div class="captured" id="capTop"></div>
+            </div>
+            <div class="clock" id="clockTop">∞</div>
+          </div>
+
+          <!-- Status -->
+          <div class="status turn" id="status">Weiß ist am Zug.</div>
+
+          <!-- Eigener Spieler (unten) -->
+          <div class="pill" id="pillBot">
+            <div class="avatar" id="avBot">♔</div>
+            <div class="pinfo">
+              <div class="pname" id="nameBot">Weiß</div>
+              <div class="captured" id="capBot"></div>
+            </div>
+            <div class="clock" id="clockBot">∞</div>
+          </div>
+
+          <!-- Zugverlauf -->
+          <div class="moves-card">
+            <div class="moves-head"><span>Zugverlauf</span><span id="moveCount"></span></div>
+            <div class="moves-body" id="movesBody"><div class="moves-empty">Noch keine Züge.</div></div>
+          </div>
+
+          <!-- Steuerung -->
+          <div class="controls" id="controls">
+            <button class="btn btn-ghost" id="undoBtn">↩ Zurück</button>
+            <button class="btn btn-ghost" id="flipBtn">⟳ Drehen</button>
+            <button class="btn btn-danger" id="restartBtn">⟲ Neu</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN / ENDE -->
+  <div class="overlay" id="endOverlay">
+    <div class="overlay-box">
+      <div class="win-emoji" id="endEmoji">🏆</div>
+      <h3 id="endTitle">Schachmatt!</h3>
+      <p id="endText">Weiß gewinnt.</p>
+      <div class="overlay-actions">
+        <button class="btn btn-primary" id="endRematch">Neues Spiel</button>
+        <button class="btn btn-ghost" id="endMenu">Zum Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMOTION -->
+  <div class="overlay" id="promoOverlay">
+    <div class="overlay-box">
+      <h3>Umwandeln in…</h3>
+      <p>Wähle die neue Figur für deinen Bauern.</p>
+      <div class="promo-grid" id="promoGrid"></div>
+    </div>
+  </div>
+
+  <!-- WARTERAUM / LOBBY-SETTINGS (online) -->
+  <div class="overlay" id="waitOverlay">
+    <div class="overlay-box" style="text-align:left;max-width:380px;">
+      <h3 style="text-align:center;">Lobby</h3>
+
+      <button class="code-badge" id="waitCode" type="button" style="margin-bottom:4px;">####</button>
+      <p style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;">Tippen zum Kopieren</p>
+
+      <div class="settings-label">Spieler</div>
+      <div id="waitPlayers" class="player-list" style="margin-bottom:6px;"></div>
+
+      <!-- Bedenkzeit (nur Host kann ändern) -->
+      <div id="waitTimeWrap">
+        <div class="settings-label">Bedenkzeit pro Seite</div>
+        <div class="chips" id="waitTimeChips">
+          <span class="chip active" data-time="0">∞</span>
+          <span class="chip" data-time="3">3 Min</span>
+          <span class="chip" data-time="5">5 Min</span>
+          <span class="chip" data-time="10">10 Min</span>
+        </div>
+      </div>
+
+      <p id="waitMsg" style="text-align:center;font-size:13px;color:var(--muted);margin-top:14px;"></p>
+
+      <div class="overlay-actions" style="margin-top:14px;">
+        <button class="btn btn-primary" id="waitStart" type="button" style="display:none;">Spiel starten →</button>
+        <button class="btn btn-ghost" id="waitCancel" type="button">Lobby verlassen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERBINDUNG VERLOREN (online) -->
+  <div class="overlay" id="discOverlay">
+    <div class="overlay-box">
+      <div class="win-emoji">📡</div>
+      <h3 id="discTitle">Verbindung verloren</h3>
+      <p id="discText">Dein Gegner ist nicht mehr erreichbar.</p>
+      <div class="overlay-actions">
+        <button class="btn btn-primary" id="discNew">Neues Online-Spiel</button>
+        <button class="btn btn-ghost" id="discMenu">Zum Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="overlay-box" style="text-align:left;">
+      <h3 style="text-align:center;">Einstellungen</h3>
+
+      <!-- Tabs -->
+      <div class="set-tabs" id="setTabs">
+        <button class="set-tab active" data-tab="general" type="button">Allgemein</button>
+        <button class="set-tab" data-tab="game" type="button">Spieleinstellungen</button>
+      </div>
+
+      <!-- Tab: Allgemein -->
+      <div class="set-pane active" data-pane="general">
+        <div class="settings-label">Modus</div>
+        <div class="mode-toggle" id="modeToggle">
+          <button data-mode="light">☀️ Hell</button>
+          <button data-mode="dark">🌙 Dunkel</button>
+        </div>
+        <div class="settings-label">App-Farbe</div>
+        <div class="chips" id="themeChips">
+          <button class="chip" data-family="neutral"><span class="cdot" style="background:#7c5cfc"></span>Neutral</button>
+          <button class="chip" data-family="pastel"><span class="cdot" style="background:#c47eff"></span>Pastell</button>
+          <button class="chip" data-family="mint"><span class="cdot" style="background:#3dc088"></span>Mint</button>
+          <button class="chip" data-family="peach"><span class="cdot" style="background:#ff8a65"></span>Peach</button>
+          <button class="chip" data-family="sky"><span class="cdot" style="background:#4a90e2"></span>Sky</button>
+        </div>
+      </div>
+
+      <!-- Tab: Spieleinstellungen (Brett & Figuren) -->
+      <div class="set-pane" data-pane="game">
+        <div class="settings-label">Schachbrett</div>
+        <div class="chips" id="boardChips">
+          <button class="chip" data-board="neutral"><span class="board-swatch" style="--a:#e9e2d0;--b:#7d6a52"></span>Klassik</button>
+          <button class="chip" data-board="wood"><span class="board-swatch" style="--a:#f0d9b5;--b:#b58863"></span>Holz</button>
+          <button class="chip" data-board="green"><span class="board-swatch" style="--a:#eeeed2;--b:#769656"></span>Grün</button>
+          <button class="chip" data-board="blue"><span class="board-swatch" style="--a:#dee3e6;--b:#5b89b0"></span>Blau</button>
+          <button class="chip" data-board="gray"><span class="board-swatch" style="--a:#dcdcdc;--b:#8f8f8f"></span>Grau</button>
+        </div>
+
+        <div class="settings-label">Figuren</div>
+        <div class="chips" id="pieceChips">
+          <button class="chip" data-pieces="classic"><span class="piece-swatch" style="--a:#f7f5ef;--b:#3b3b40"></span>Classic</button>
+          <button class="chip" data-pieces="wood"><span class="piece-swatch" style="--a:#f3e2c4;--b:#4a3526"></span>Holz</button>
+          <button class="chip" data-pieces="neo"><span class="piece-swatch" style="--a:#ffffff;--b:#4b4b58"></span>Neo</button>
+          <button class="chip" data-pieces="ice"><span class="piece-swatch" style="--a:#eaf6ff;--b:#2e4a6b"></span>Eis</button>
+        </div>
+
+        <div class="settings-label">Freeplay</div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 10px;">Brett frei aufbauen: Figuren beliebig setzen, entfernen, schieben. Mit Schalter „Regeln" spielst du normal weiter oder schiebst völlig frei.</p>
+        <button class="btn btn-primary" id="freeplayBtn" type="button">🧩 Freeplay starten</button>
+      </div>
+
+      <div class="overlay-actions" style="margin-top:18px;">
+        <button class="btn btn-ghost" id="settingsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="overlay" id="rulesOverlay">
+    <div class="overlay-box" style="text-align:left;max-width:420px;">
+      <h3 style="text-align:center;">♟️ Schach-Regeln</h3>
+      <ul class="rules">
+        <li><b>Ziel:</b> Setze den gegnerischen König <b>schachmatt</b> – er wird angegriffen und kann nicht entkommen.</li>
+        <li>Weiß beginnt. Es wird abwechselnd gezogen.</li>
+        <li>Jede Figur zieht anders: Turm gerade, Läufer diagonal, Dame beides, Springer im L, König ein Feld.</li>
+        <li><b>Rochade:</b> König + Turm ziehen gemeinsam, wenn beide noch nie bewegt wurden und keine Felder bedroht sind.</li>
+        <li><b>En Passant:</b> Ein Bauer schlägt einen Gegner-Bauern „im Vorbeigehen", direkt nachdem dieser ein Doppelschritt gemacht hat.</li>
+        <li><b>Umwandlung:</b> Erreicht ein Bauer die letzte Reihe, wird er zur Dame, Turm, Läufer oder Springer.</li>
+        <li><b>Patt:</b> Wer am Zug ist, aber keinen legalen Zug hat und <b>nicht</b> im Schach steht → Remis.</li>
+      </ul>
+      <div class="overlay-actions" style="margin-top:18px;">
+        <button class="btn btn-primary" id="rulesClose">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dragLayer"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Theme früh anwenden -->
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('spyMode')||'dark';const f=localStorage.getItem('spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){}
+    })();
+  </script>
+
+  <script src="/hub-online.js?v=3"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=1"></script>
+  <script src="./pieces.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./net.js"></script>
+  <script src="./game.js?v=1"></script>
+</body>
+</html>

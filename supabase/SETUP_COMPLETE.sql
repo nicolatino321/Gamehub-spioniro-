@@ -531,7 +531,7 @@ returns table (username text, display_name text, role text, last_seen_at timesta
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_admin record;
 begin
-  select * into v_admin from accounts where username = lower(trim(p_admin_username));
+  select * into v_admin from accounts a where a.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
   if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
     raise exception 'Admin-Code falsch';

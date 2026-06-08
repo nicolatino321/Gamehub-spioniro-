@@ -1,0 +1,1339 @@
+/**
+ * game.js – UI, Rendering, Eingabe und Spielfluss für Schach.
+ *
+ * Modi:
+ *   'local'  – beide Farben am selben Gerät. Brett dreht sich (optional) je
+ *              nach Zug; Undo/Neustart frei verfügbar.
+ *   'online' – Lobby über ChessNet. Host=Weiß, Gast=Schwarz. Nur der Spieler
+ *              am Zug darf ziehen; Züge werden live über Supabase übertragen.
+ *
+ * Der vollständige Spielzustand (Brett, Rochade, EP, Verlauf …) kommt aus
+ * ChessEngine. Im Online-Modus wird genau dieser Engine-State (g) als jsonb in
+ * der DB gespeichert und bei beiden Spielern identisch wiederhergestellt.
+ */
+(function () {
+  'use strict';
+
+  const E = window.ChessEngine;
+  const P = window.ChessPieces;
+  const NET = window.ChessNet;
+  const $ = id => document.getElementById(id);
+
+  if (!E || !P) {
+    document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#fff;background:#a00;">Fehler: engine/pieces nicht geladen</div>';
+    return;
+  }
+
+  // ── DOM ────────────────────────────────────────────────────────────────
+  const dom = {
+    menu: $('menu'), game: $('game'),
+    modeSeg: $('modeSeg'), localBox: $('localBox'), onlineBox: $('onlineBox'),
+    startLocalBtn: $('startLocalBtn'),
+    whiteNameInput: $('whiteNameInput'), blackNameInput: $('blackNameInput'),
+    inputName: $('inputName'), inputCode: $('inputCode'),
+    btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), btnRefresh: $('btnRefresh'), pubList: $('pubList'),
+    boardShell: $('boardShell'), board: $('board'),
+    pillTop: $('pillTop'), pillBot: $('pillBot'),
+    nameTop: $('nameTop'), nameBot: $('nameBot'),
+    avTop: $('avTop'), avBot: $('avBot'),
+    capTop: $('capTop'), capBot: $('capBot'),
+    clockTop: $('clockTop'), clockBot: $('clockBot'),
+    status: $('status'),
+    controls: $('controls'), undoBtn: $('undoBtn'), flipBtn: $('flipBtn'), restartBtn: $('restartBtn'),
+    freeplayBar: $('freeplayBar'), fpPalette: $('fpPalette'),
+    movesBody: $('movesBody'), moveCount: $('moveCount'),
+    netBar: $('netBar'), netCode: $('netCode'), netCopy: $('netCopy'), connDot: $('connDot'),
+    endOverlay: $('endOverlay'), endEmoji: $('endEmoji'), endTitle: $('endTitle'), endText: $('endText'),
+    endRematch: $('endRematch'), endMenu: $('endMenu'),
+    promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
+    waitOverlay: $('waitOverlay'), waitCode: $('waitCode'), waitCancel: $('waitCancel'),
+    waitPlayers: $('waitPlayers'), waitStart: $('waitStart'), waitMsg: $('waitMsg'),
+    waitTimeChips: $('waitTimeChips'), waitTimeWrap: $('waitTimeWrap'),
+    discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
+    discNew: $('discNew'), discMenu: $('discMenu'),
+    dragLayer: $('dragLayer'), toast: $('toast'),
+  };
+
+  // ── Zustand ──────────────────────────────────────────────────────────────
+  const NAMES = { w: 'Weiß', b: 'Schwarz' };
+  let mode = 'local';            // 'local' | 'online'
+  let g = null;                  // Engine-State
+  let flipped = false;           // Brett aus Sicht von Schwarz?
+  let selected = null;           // [r,c] der aktuell gewählten Figur
+  let legalForSel = [];          // legale Züge der gewählten Figur
+  let lastMove = null;           // { from:[r,c], to:[r,c] } – Hervorhebung
+  let myColor = null;            // im Online-Modus: 'w' | 'b'; lokal null
+  let busy = false;              // während Promotion-Auswahl o. Ä. sperren
+
+  // Spielernamen (lokal) + gewählte Bedenkzeit (Minuten, 0 = unbegrenzt)
+  let names = { w: 'Weiß', b: 'Schwarz' };
+  let timeMin = 0;               // gewählte Zeit pro Seite in Minuten
+  let lobbyPublic = true;        // Online-Lobby öffentlich (in Liste) vs. privat
+
+  // Freeplay (freies Brett): active, ob Regeln gelten, aktuelles Setz-Werkzeug
+  let freeplay = { active: false, rules: false, tool: null }; // tool: {color,type} | 'erase' | null(=ziehen)
+  // Schachuhr (lokal): Restzeit je Farbe in ms, Tick-Timer
+  let clock = { w: 0, b: 0, running: false, last: 0 };
+  let clockTimer = 0;
+
+  // Online
+  let room = null;               // { id, code, state, version }
+  let unsubRoom = null;
+  let hbTimer = 0;               // Heartbeat-Sender
+  let watchTimer = 0;            // Gegner-Offline-Beobachter
+  let oppOffline = false;
+  let playerId = ensurePlayerId();
+  let playerName = readName();
+
+  // Promotion-Callback (wird gesetzt, während die Auswahl offen ist)
+  let pendingPromo = null;       // { from, to, resolve }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  HELFER
+  // ════════════════════════════════════════════════════════════════════════
+  function ensurePlayerId() {
+    let id;
+    try { id = localStorage.getItem('chessPlayerId'); } catch (_) {}
+    if (!id) {
+      id = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      try { localStorage.setItem('chessPlayerId', id); } catch (_) {}
+    }
+    return id;
+  }
+  function readName() {
+    try { return localStorage.getItem('chessName') || ''; } catch (_) { return ''; }
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function toast(msg, kind) {
+    dom.toast.textContent = msg;
+    dom.toast.className = 'toast show' + (kind ? ' ' + kind : '');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => dom.toast.classList.remove('show'), 2200);
+  }
+  function show(el) { el.classList.add('show'); }
+  function hide(el) { el.classList.remove('show'); }
+
+  // Brett-Koordinate → Bildschirm-Reihe/Spalte unter Berücksichtigung der Drehung
+  function viewRC(r, c) { return flipped ? [7 - r, 7 - c] : [r, c]; }
+  // umgekehrt
+  function modelRC(vr, vc) { return flipped ? [7 - vr, 7 - vc] : [vr, vc]; }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  BRETT BAUEN / RENDERN
+  // ════════════════════════════════════════════════════════════════════════
+  let cells = [];   // cells[vr][vc] = DOM-Element der Bildschirmposition
+
+  function buildBoard() {
+    dom.board.innerHTML = '';
+    cells = Array.from({ length: 8 }, () => Array(8));
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vc = 0; vc < 8; vc++) {
+        const [r, c] = modelRC(vr, vc);
+        const sqEl = document.createElement('div');
+        sqEl.className = 'sqr ' + ((r + c) % 2 === 0 ? 'lt' : 'dk');
+        sqEl.dataset.r = r; sqEl.dataset.c = c;
+        // Koordinaten am Rand (a–h unten, 1–8 links)
+        if (vc === 0) {
+          const rk = document.createElement('span');
+          rk.className = 'coord rank'; rk.textContent = String(8 - r);
+          sqEl.appendChild(rk);
+        }
+        if (vr === 7) {
+          const fl = document.createElement('span');
+          fl.className = 'coord file'; fl.textContent = E.FILES[c];
+          sqEl.appendChild(fl);
+        }
+        cells[vr][vc] = sqEl;
+        dom.board.appendChild(sqEl);
+      }
+    }
+  }
+
+  function render() {
+    if (!g) return;
+    const checkColor = (g.status === 'check' || g.status === 'checkmate') ? g.turn : null;
+    const kingPos = checkColor ? E.findKing(g.board, checkColor) : null;
+
+    for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+      const [r, c] = modelRC(vr, vc);
+      const el = cells[vr][vc];
+      // Klassen zurücksetzen (Basis behalten)
+      el.className = 'sqr ' + ((r + c) % 2 === 0 ? 'lt' : 'dk');
+      // letzte-Zug-Markierung
+      if (lastMove && ((lastMove.from[0] === r && lastMove.from[1] === c) || (lastMove.to[0] === r && lastMove.to[1] === c))) {
+        el.classList.add('last');
+      }
+      // Auswahl
+      if (selected && selected[0] === r && selected[1] === c) el.classList.add('sel');
+      // König im Schach
+      if (kingPos && kingPos[0] === r && kingPos[1] === c) el.classList.add('check');
+
+      // Inhalt neu (Figur + ggf. Zughinweis)
+      // Vorhandene Figur/Hinweise entfernen, Koordinaten erhalten
+      Array.from(el.querySelectorAll('.piece,.hint-dot,.hint-ring')).forEach(n => n.remove());
+      const piece = g.board[r][c];
+      if (piece) {
+        const pc = document.createElement('div');
+        pc.className = 'piece';
+        pc.innerHTML = P.svg(piece.color, piece.type);
+        el.appendChild(pc);
+      }
+    }
+
+    // Zughinweise der gewählten Figur
+    if (selected) {
+      for (const mv of legalForSel) {
+        const [tr, tc] = mv.to;
+        const [vr, vc] = viewRC(tr, tc);
+        const el = cells[vr][vc];
+        const hint = document.createElement('div');
+        hint.className = mv.capture ? 'hint-ring' : 'hint-dot';
+        el.appendChild(hint);
+      }
+    }
+
+    renderHud();
+    renderMoves();
+    if (freeplay.active) syncFreeplayUI();
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  HUD (Pillen oben/unten, Status, geschlagene Figuren)
+  // ════════════════════════════════════════════════════════════════════════
+  function renderHud() {
+    // Welche Farbe ist unten? Lokal: flipped entscheidet. Online: meine Farbe.
+    const bottomColor = (mode === 'online' && myColor) ? myColor : (flipped ? 'b' : 'w');
+    const topColor = E.other(bottomColor);
+
+    dom.nameBot.textContent = playerLabel(bottomColor);
+    dom.nameTop.textContent = playerLabel(topColor);
+    dom.avBot.textContent = P.glyph(bottomColor, 'k');
+    dom.avTop.textContent = P.glyph(topColor, 'k');
+
+    const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
+    dom.pillBot.classList.toggle('active', g.turn === bottomColor && !over);
+    dom.pillTop.classList.toggle('active', g.turn === topColor && !over);
+
+    // Geschlagene Figuren + Materialvorteil
+    renderCaptured(dom.capBot, bottomColor);
+    renderCaptured(dom.capTop, topColor);
+
+    // Uhren je nach Brettausrichtung
+    renderClock(dom.clockBot, bottomColor);
+    renderClock(dom.clockTop, topColor);
+
+    // Status-Zeile
+    let txt = '', cls = 'status turn';
+    if (g.status === 'checkmate') {
+      txt = `Schachmatt – <b>${NAMES[g.winner]}</b> gewinnt.`; cls = 'status check';
+    } else if (g.status === 'stalemate') {
+      txt = 'Patt – Remis (unentschieden).';
+    } else if (g.status === 'draw') {
+      const why = g.drawReason === '50' ? '50-Züge-Regel' : g.drawReason === 'repetition' ? 'Stellungswiederholung' : 'unzureichendes Material';
+      txt = `Remis (${why}).`;
+    } else if (g.status === 'check') {
+      txt = `<b>${NAMES[g.turn]}</b> steht im Schach!`; cls = 'status check';
+    } else {
+      if (mode === 'online' && myColor) {
+        txt = g.turn === myColor ? 'Du bist am Zug.' : `<b>${playerLabel(g.turn)}</b> ist am Zug…`;
+      } else {
+        txt = `<b>${NAMES[g.turn]}</b> ist am Zug.`;
+      }
+    }
+    dom.status.className = cls;
+    dom.status.innerHTML = txt;
+  }
+
+  function playerLabel(color) {
+    if (mode === 'online' && room) {
+      const pl = (room.state.players || []).find(p => p.color === color);
+      return pl ? pl.name : NAMES[color];
+    }
+    return names[color] || NAMES[color];
+  }
+
+  // ── Schachuhr ─────────────────────────────────────────────────────────────
+  function fmtClock(ms) {
+    if (ms <= 0) return '0:00';
+    const t = Math.ceil(ms / 1000);
+    const m = Math.floor(t / 60), s = t % 60;
+    if (m >= 1) return m + ':' + String(s).padStart(2, '0');
+    // unter 1 Minute: Zehntelsekunden anzeigen
+    const tenths = Math.floor((ms % 1000) / 100);
+    return '0:' + String(s).padStart(2, '0') + '.' + tenths;
+  }
+  function renderClock(el, color) {
+    if (timeMin === 0) {            // unbegrenzt → ∞
+      el.textContent = '∞';
+      el.classList.add('infinite'); el.classList.remove('low');
+      return;
+    }
+    el.classList.remove('infinite');
+    el.textContent = fmtClock(clock[color]);
+    el.classList.toggle('low', clock[color] <= 10000 && clock[color] > 0);
+  }
+  function startClock() {
+    stopClockTimer();
+    if (timeMin === 0) return;
+    clock.running = true; clock.last = performance.now();
+    clockTimer = setInterval(clockTick, 100);
+  }
+  function stopClockTimer() { if (clockTimer) { clearInterval(clockTimer); clockTimer = 0; } clock.running = false; }
+  function clockTick() {
+    if (!clock.running || !g) return;
+    const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
+    if (over) { stopClockTimer(); return; }
+    const now = performance.now();
+    const dt = now - clock.last; clock.last = now;
+    const side = g.turn;
+    clock[side] -= dt;
+    if (clock[side] <= 0) {
+      clock[side] = 0;
+      stopClockTimer();
+      onFlagFall(side);
+      return;
+    }
+    // nur die Uhren neu zeichnen (kein voller Re-Render)
+    renderClock(dom.clockBot, (mode === 'online' && myColor) ? myColor : (flipped ? 'b' : 'w'));
+    renderClock(dom.clockTop, E.other((mode === 'online' && myColor) ? myColor : (flipped ? 'b' : 'w')));
+  }
+  function onFlagFall(side) {
+    // Zeit abgelaufen → andere Seite gewinnt (lokal). g.status künstlich setzen.
+    g.status = 'checkmate'; g.winner = E.other(side); g.timeout = true;
+    render();
+    showEnd();
+  }
+
+  // captured[color] enthält die Typen, die `color` geschlagen hat.
+  function renderCaptured(el, color) {
+    const list = (g.captured[color] || []).slice().sort((a, b) => E.VALUE[b] - E.VALUE[a]);
+    const enemy = E.other(color);
+    el.innerHTML = list.map(t => `<span>${P.glyph(enemy, t)}</span>`).join('');
+    // Materialvorteil
+    const myScore = (g.captured[color] || []).reduce((s, t) => s + E.VALUE[t], 0);
+    const oppScore = (g.captured[enemy] || []).reduce((s, t) => s + E.VALUE[t], 0);
+    const diff = myScore - oppScore;
+    if (diff > 0) el.innerHTML += `<span class="adv">+${diff}</span>`;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  ZUGVERLAUF
+  // ════════════════════════════════════════════════════════════════════════
+  function renderMoves() {
+    const h = g.history;
+    dom.moveCount.textContent = h.length ? Math.ceil(h.length / 2) + ' Züge' : '';
+    if (!h.length) {
+      dom.movesBody.innerHTML = '<div class="moves-empty">Noch keine Züge.</div>';
+      return;
+    }
+    let html = '';
+    for (let i = 0; i < h.length; i += 2) {
+      const num = i / 2 + 1;
+      const w = h[i], b = h[i + 1];
+      const last = i + 1 >= h.length - 1;
+      html += `<div class="mn">${num}</div>`;
+      html += `<div class="mv${i === h.length - 1 ? ' cur' : ''}">${w ? w.san : ''}</div>`;
+      html += `<div class="mv${i + 1 === h.length - 1 ? ' cur' : ''}">${b ? b.san : ''}</div>`;
+    }
+    dom.movesBody.innerHTML = html;
+    dom.movesBody.scrollTop = dom.movesBody.scrollHeight;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  EINGABE (Klick + Drag)
+  // ════════════════════════════════════════════════════════════════════════
+  function canIMove() {
+    if (busy) return false;
+    if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') return false;
+    if (mode === 'online') {
+      if (oppOffline) return false;
+      return myColor === g.turn;
+    }
+    return true; // lokal: beide Farben
+  }
+
+  // Welches Modell-Feld liegt unter Pixel (clientX,clientY)?
+  function cellFromPoint(x, y) {
+    const rect = dom.board.getBoundingClientRect();
+    const size = rect.width / 8;
+    let vc = Math.floor((x - rect.left) / size);
+    let vr = Math.floor((y - rect.top) / size);
+    if (vr < 0 || vr > 7 || vc < 0 || vc > 7) return null;
+    return modelRC(vr, vc);
+  }
+
+  // Darf ich eine Figur dieser Farbe bewegen? (lokal: die am Zug; online: meine)
+  function isMyPiece(piece) {
+    if (!piece || piece.color !== g.turn) return false;
+    if (mode === 'online') return piece.color === myColor;
+    return true;
+  }
+
+  function selectSquare(r, c) {
+    const piece = g.board[r][c];
+    if (isMyPiece(piece)) {
+      selected = [r, c];
+      legalForSel = E.legalMovesFrom(g, r, c);
+      render();
+      return true;
+    }
+    return false;
+  }
+
+  function trySelectOrMove(r, c) {
+    if (!canIMove()) return;
+    const piece = g.board[r][c];
+
+    if (selected) {
+      // Auf legales Ziel geklickt?
+      const mv = legalForSel.find(m => m.to[0] === r && m.to[1] === c);
+      if (mv) { commitMove(selected, [r, c]); return; }
+      // Auf andere eigene Figur → umwählen
+      if (isMyPiece(piece)) { selectSquare(r, c); return; }
+      // Sonst Auswahl aufheben
+      selected = null; legalForSel = []; render();
+      return;
+    }
+    // Noch nichts gewählt → Figur wählen
+    if (isMyPiece(piece)) selectSquare(r, c);
+  }
+
+  // ── Drag & Drop ────────────────────────────────────────────────────────
+  let drag = null; // { from:[r,c], el, fromCell, ghost }
+
+  function onPointerDown(ev) {
+    if (busy) return;
+    const pt = ev.touches ? ev.touches[0] : ev;
+    const rc = cellFromPoint(pt.clientX, pt.clientY);
+    if (!rc) return;
+    const [r, c] = rc;
+
+    // ── FREEPLAY ──────────────────────────────────────────────────────────
+    if (freeplay.active) {
+      // Setz-Werkzeug aktiv → platzieren / radieren (kein Drag)
+      if (freeplay.tool) {
+        ev.preventDefault();
+        if (freeplay.tool === 'erase') g.board[r][c] = null;
+        else g.board[r][c] = { color: freeplay.tool.color, type: freeplay.tool.type };
+        // Sonderstatus zurücksetzen (Brett wurde verändert)
+        g.status = 'playing'; g.winner = null;
+        selected = null; legalForSel = [];
+        render();
+        return;
+      }
+      // Zieh-Modus: bei Regeln-AUS jede Figur frei greifen
+      if (!freeplay.rules) {
+        const piece = g.board[r][c];
+        if (piece) {
+          ev.preventDefault();
+          selected = [r, c]; legalForSel = [];
+          render();
+          startDrag(r, c, pt.clientX, pt.clientY);
+        }
+        return;
+      }
+      // Regeln-AN im Freeplay → ganz normaler Zug-Pfad unten
+    }
+
+    if (!canIMove()) return;
+    const piece = g.board[r][c];
+
+    // Klick auf legales Ziel der bereits gewählten Figur → Zug (kein Drag)
+    if (selected) {
+      const mv = legalForSel.find(m => m.to[0] === r && m.to[1] === c);
+      if (mv) { ev.preventDefault(); commitMove(selected, [r, c]); return; }
+    }
+
+    if (isMyPiece(piece)) {
+      ev.preventDefault();
+      // Auswahl setzen + Drag vorbereiten
+      selected = [r, c];
+      legalForSel = E.legalMovesFrom(g, r, c);
+      render();
+      startDrag(r, c, pt.clientX, pt.clientY);
+    } else {
+      // Klick ins Leere / Gegnerfigur → ggf. Auswahl aufheben
+      trySelectOrMove(r, c);
+    }
+  }
+
+  function startDrag(r, c, x, y) {
+    const [vr, vc] = viewRC(r, c);
+    const fromCell = cells[vr][vc];
+    const pieceEl = fromCell.querySelector('.piece');
+    if (!pieceEl) return;
+    fromCell.classList.add('drag');
+    const rect = dom.board.getBoundingClientRect();
+    const size = rect.width / 8;
+    const ghost = document.createElement('div');
+    ghost.className = 'piece';
+    ghost.style.width = size + 'px';
+    ghost.style.height = size + 'px';
+    ghost.innerHTML = pieceEl.innerHTML;
+    dom.dragLayer.appendChild(ghost);
+    drag = { from: [r, c], fromCell, ghost, size };
+    moveGhost(x, y);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
+  }
+  function moveGhost(x, y) {
+    if (!drag) return;
+    drag.ghost.style.left = x + 'px';
+    drag.ghost.style.top = y + 'px';
+  }
+  function onPointerMove(ev) {
+    if (!drag) return;
+    ev.preventDefault();
+    const pt = ev.touches ? ev.touches[0] : ev;
+    moveGhost(pt.clientX, pt.clientY);
+  }
+  function onPointerUp(ev) {
+    if (!drag) return;
+    const pt = ev.changedTouches ? ev.changedTouches[0] : ev;
+    const rc = cellFromPoint(pt.clientX, pt.clientY);
+    const from = drag.from;            // Quelle merken, BEVOR endDrag drag=null setzt
+    const droppedSame = rc && rc[0] === from[0] && rc[1] === from[1];
+    endDrag();
+
+    // Freeplay ohne Regeln: Figur einfach aufs Zielfeld setzen (kein Legalitäts-Check)
+    if (freeplay.active && !freeplay.rules) {
+      if (rc && !droppedSame) {
+        g.board[rc[0]][rc[1]] = g.board[from[0]][from[1]];
+        g.board[from[0]][from[1]] = null;
+        g.status = 'playing'; g.winner = null;
+      }
+      selected = null; legalForSel = [];
+      render();
+      return;
+    }
+
+    if (rc && !droppedSame) {
+      const mv = legalForSel.find(m => m.to[0] === rc[0] && m.to[1] === rc[1]);
+      if (mv) { commitMove(from, rc); return; }
+    }
+    // Kein Ziel oder auf Startfeld losgelassen (= Tap): Auswahl bleibt sichtbar,
+    // sodass per Tippen aufs Ziel gezogen werden kann. Auswahl wieder herstellen.
+    selected = from;
+    render();
+  }
+  function endDrag() {
+    if (!drag) return;
+    drag.fromCell.classList.remove('drag');
+    if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+    window.removeEventListener('mousemove', onPointerMove);
+    window.removeEventListener('mouseup', onPointerUp);
+    window.removeEventListener('touchmove', onPointerMove);
+    window.removeEventListener('touchend', onPointerUp);
+    drag = null;
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  ZUG AUSFÜHREN (lokal + online)
+  // ════════════════════════════════════════════════════════════════════════
+  async function commitMove(from, to) {
+    if (!from) return;
+    // Promotion nötig?
+    const moves = E.legalMovesFrom(g, from[0], from[1]).filter(m => m.to[0] === to[0] && m.to[1] === to[1]);
+    if (!moves.length) { selected = null; legalForSel = []; render(); return; }
+    let promo = null;
+    if (moves.some(m => m.flags.promotion)) {
+      promo = await askPromotion(g.turn);
+      if (!promo) { selected = null; legalForSel = []; render(); return; } // abgebrochen
+    }
+
+    const rec = E.makeMove(g, from, to, promo);
+    if (!rec) { selected = null; legalForSel = []; render(); return; }
+
+    lastMove = { from: rec.from, to: rec.to };
+    selected = null; legalForSel = [];
+
+    if (mode === 'online') {
+      // im Online-Modus: State hochladen
+      render();
+      await pushOnline();
+    } else {
+      // lokal: Uhr läuft jetzt für die andere Seite weiter. Beim allerersten
+      // Zug die Uhr starten (vorher läuft sie nicht – „Weiß zieht zuerst").
+      if (timeMin > 0 && !clock.running) startClock();
+      else clock.last = performance.now(); // Drift zurücksetzen beim Seitenwechsel
+      render();
+      checkEnd();
+      if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') stopClockTimer();
+    }
+  }
+
+  function checkEnd() {
+    if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') {
+      showEnd();
+    }
+  }
+
+  // ── Promotion-Auswahl ────────────────────────────────────────────────────
+  function askPromotion(color) {
+    return new Promise(resolve => {
+      busy = true;
+      dom.promoGrid.innerHTML = '';
+      ['q', 'r', 'b', 'n'].forEach(t => {
+        const b = document.createElement('button');
+        b.innerHTML = P.svg(color, t);
+        b.addEventListener('click', () => {
+          hide(dom.promoOverlay); busy = false; resolve(t);
+        });
+        dom.promoGrid.appendChild(b);
+      });
+      show(dom.promoOverlay);
+    });
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  UNDO / DREHEN / NEUSTART
+  // ════════════════════════════════════════════════════════════════════════
+  // Undo über kompletten Neuaufbau aus der History (robust für alle Sonderzüge).
+  function undo() {
+    if (mode === 'online') { toast('Im Online-Spiel kein Zurück.', 'danger'); return; }
+    if (!g.history.length) return;
+    const hist = g.history.slice(0, -1);
+    rebuildFromHistory(hist);
+    selected = null; legalForSel = [];
+    lastMove = hist.length ? { from: hist[hist.length - 1].from, to: hist[hist.length - 1].to } : null;
+    // Spiel war evtl. beendet (z. B. nach Zeit) → Uhr wieder freigeben.
+    if (timeMin > 0) clock.last = performance.now();
+    render();
+  }
+
+  function rebuildFromHistory(hist) {
+    const fresh = E.createGame();
+    for (const rec of hist) {
+      E.makeMove(fresh, rec.from, rec.to, rec.flags && rec.flags.promotion ? rec.flags.promotion : null);
+    }
+    g = fresh;
+  }
+
+  function flip() {
+    flipped = !flipped;
+    buildBoard();
+    render();
+  }
+
+  function restart() {
+    if (mode === 'online') {
+      // Online: neues Spiel = neue Lobby
+      newOnlineGame();
+      return;
+    }
+    startLocal();
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  END-OVERLAY
+  // ════════════════════════════════════════════════════════════════════════
+  function showEnd() {
+    let emoji = '🏆', title = '', text = '';
+    if (g.status === 'checkmate') {
+      const w = g.winner;
+      if (mode === 'online' && myColor) {
+        const iWon = w === myColor;
+        emoji = iWon ? '🏆' : '💀';
+        title = iWon ? 'Schachmatt – du gewinnst!' : 'Schachmatt – verloren';
+        text = iWon ? `Du hast ${playerLabel(E.other(myColor))} mattgesetzt.` : `${playerLabel(w)} hat dich mattgesetzt.`;
+      } else {
+        title = 'Schachmatt!';
+        text = `${NAMES[w]} gewinnt.`;
+      }
+    } else if (g.status === 'stalemate') {
+      emoji = '🤝'; title = 'Patt!'; text = 'Keine legalen Züge, kein Schach – Remis.';
+    } else if (g.status === 'draw') {
+      emoji = '🤝'; title = 'Remis';
+      const why = g.drawReason === '50' ? 'der 50-Züge-Regel' : g.drawReason === 'repetition' ? 'dreifacher Stellungswiederholung' : 'unzureichenden Materials';
+      text = `Unentschieden wegen ${why}.`;
+    }
+    dom.endEmoji.textContent = emoji;
+    dom.endTitle.textContent = title;
+    dom.endText.textContent = text;
+    show(dom.endOverlay);
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  SPIEL-START: LOKAL
+  // ════════════════════════════════════════════════════════════════════════
+  function startLocal() {
+    mode = 'local';
+    g = E.createGame();
+    flipped = false;
+    selected = null; legalForSel = []; lastMove = null; myColor = null;
+    busy = false; oppOffline = false;
+    teardownOnline();
+    // Spielernamen aus den Eingabefeldern (Default Weiß/Schwarz)
+    names = {
+      w: (dom.whiteNameInput.value || '').trim().slice(0, 14) || 'Weiß',
+      b: (dom.blackNameInput.value || '').trim().slice(0, 14) || 'Schwarz',
+    };
+    try {
+      localStorage.setItem('chessWhiteName', names.w === 'Weiß' ? '' : names.w);
+      localStorage.setItem('chessBlackName', names.b === 'Schwarz' ? '' : names.b);
+      localStorage.setItem('chessTimeMin', String(timeMin));
+    } catch (_) {}
+    // Uhr initialisieren
+    stopClockTimer();
+    clock = { w: timeMin * 60000, b: timeMin * 60000, running: false, last: 0 };
+    freeplay.active = false;
+    dom.freeplayBar.classList.add('hidden');
+    dom.menu.classList.remove('on');
+    dom.game.classList.add('on');
+    dom.netBar.classList.add('hidden');
+    // Offline ohne Steuer-Buttons – neues Spiel nur übers Menü (← Hub).
+    dom.controls.style.display = 'none';
+    hide(dom.endOverlay);
+    buildBoard();
+    render();
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  FREEPLAY (freies Brett)
+  // ════════════════════════════════════════════════════════════════════════
+  function startFreeplay() {
+    hide($('settingsOverlay'));
+    mode = 'local';
+    g = E.createGame();           // Grundstellung als Start
+    flipped = false;
+    selected = null; legalForSel = []; lastMove = null; myColor = null;
+    busy = false; oppOffline = false;
+    teardownOnline();
+    stopClockTimer(); timeMin = 0;
+    names = { w: 'Weiß', b: 'Schwarz' };
+    clock = { w: 0, b: 0, running: false, last: 0 };
+    freeplay = { active: true, rules: false, tool: null };
+    dom.menu.classList.remove('on');
+    dom.game.classList.add('on');
+    dom.netBar.classList.add('hidden');
+    dom.controls.style.display = 'none';
+    dom.freeplayBar.classList.remove('hidden');
+    hide(dom.endOverlay);
+    buildPalette();
+    syncFreeplayUI();
+    buildBoard();
+    render();
+  }
+
+  function exitFreeplay() {
+    freeplay.active = false;
+    dom.freeplayBar.classList.add('hidden');
+    backToMenu();
+  }
+
+  // Palette: Weiß-Reihe + Schwarz-Reihe + Radierer
+  function buildPalette() {
+    const types = ['k', 'q', 'r', 'b', 'n', 'p'];
+    let html = '';
+    for (const color of ['w', 'b']) {
+      for (const type of types) {
+        html += `<button class="fp-pc" type="button" data-color="${color}" data-type="${type}">${P.svg(color, type)}</button>`;
+      }
+    }
+    html += `<button class="fp-pc erase" type="button" data-erase="1" title="Radieren">⌫</button>`;
+    dom.fpPalette.innerHTML = html;
+    dom.fpPalette.querySelectorAll('.fp-pc').forEach(btn => btn.addEventListener('click', () => {
+      const erase = btn.dataset.erase === '1';
+      const newTool = erase ? 'erase' : { color: btn.dataset.color, type: btn.dataset.type };
+      // Toggle: nochmal aufs aktive Werkzeug → Zieh-Modus
+      const same = (freeplay.tool === 'erase' && erase) ||
+        (freeplay.tool && freeplay.tool !== 'erase' && !erase &&
+         freeplay.tool.color === btn.dataset.color && freeplay.tool.type === btn.dataset.type);
+      freeplay.tool = same ? null : newTool;
+      selected = null; legalForSel = [];
+      syncFreeplayUI();
+      render();
+    }));
+  }
+
+  function syncFreeplayUI() {
+    // aktives Palette-Item markieren
+    dom.fpPalette.querySelectorAll('.fp-pc').forEach(btn => {
+      const erase = btn.dataset.erase === '1';
+      const active = freeplay.tool && (
+        (freeplay.tool === 'erase' && erase) ||
+        (freeplay.tool !== 'erase' && !erase && freeplay.tool.color === btn.dataset.color && freeplay.tool.type === btn.dataset.type)
+      );
+      btn.classList.toggle('active', !!active);
+    });
+    $('fpRulesToggle').dataset.on = freeplay.rules ? '1' : '0';
+    $('fpRulesToggle').textContent = 'Regeln: ' + (freeplay.rules ? 'an' : 'aus');
+    $('fpTurnBtn').textContent = 'Am Zug: ' + NAMES[g.turn];
+  }
+
+  function freeplayClear() {
+    g = E.createGame();
+    g.board = Array.from({ length: 8 }, () => Array(8).fill(null));
+    g.status = 'playing'; g.winner = null;
+    selected = null; legalForSel = []; lastMove = null;
+    syncFreeplayUI(); render();
+  }
+  function freeplayReset() {
+    g = E.createGame();
+    selected = null; legalForSel = []; lastMove = null;
+    syncFreeplayUI(); render();
+  }
+  function freeplayToggleRules() {
+    freeplay.rules = !freeplay.rules;
+    freeplay.tool = null;          // beim Regeln-Wechsel ins Zieh-Werkzeug
+    // Bei Regeln-AN: Status frisch bewerten (Schach/Matt aus aktueller Stellung)
+    if (freeplay.rules) recomputeStatus();
+    selected = null; legalForSel = [];
+    syncFreeplayUI(); render();
+    if (freeplay.rules) checkEnd();
+  }
+  function freeplaySwitchTurn() {
+    g.turn = E.other(g.turn);
+    g.ep = null;                   // En-Passant-Recht erlischt beim manuellen Wechsel
+    if (freeplay.rules) recomputeStatus();
+    selected = null; legalForSel = [];
+    syncFreeplayUI(); render();
+  }
+  // Status der aktuellen (frei aufgebauten) Stellung neu bestimmen.
+  function recomputeStatus() {
+    const legal = E.allLegalMoves(g, g.turn);
+    const checked = E.inCheck(g.board, g.turn);
+    if (legal.length === 0) {
+      if (checked) { g.status = 'checkmate'; g.winner = E.other(g.turn); }
+      else { g.status = 'stalemate'; g.winner = null; }
+    } else {
+      g.status = checked ? 'check' : 'playing'; g.winner = null;
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  SPIEL-START: ONLINE
+  // ════════════════════════════════════════════════════════════════════════
+  function getName() {
+    const acc = window.SpioniroAccount;
+    if (acc && acc.isLoggedIn && acc.isLoggedIn()) {
+      return (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || 'Spieler';
+    }
+    const n = (dom.inputName.value || '').trim();
+    if (n.length < 2) { toast('Name min. 2 Zeichen', 'danger'); dom.inputName.focus(); return null; }
+    playerName = n.slice(0, 14);
+    try { localStorage.setItem('chessName', playerName); } catch (_) {}
+    return playerName;
+  }
+
+  async function createOnline() {
+    if (!NET || !NET.available()) { toast('Online nicht verfügbar', 'danger'); return; }
+    const name = getName(); if (!name) return;
+    try {
+      const base = E.createGame();              // frische Startstellung als Basis-State
+      const { roomId, code } = await NET.createRoom({ playerId, playerName: name, initialState: base, isPublic: lobbyPublic });
+      myColor = 'w';
+      await enterRoom(roomId, code, true);
+    } catch (e) { toast('Fehler: ' + (e.message || e), 'danger'); }
+  }
+
+  async function joinOnline(code) {
+    if (!NET || !NET.available()) { toast('Online nicht verfügbar', 'danger'); return; }
+    const name = getName(); if (!name) return;
+    code = (code || '').trim().toUpperCase();
+    if (code.length < 3) { toast('Code zu kurz', 'danger'); return; }
+    try {
+      const { roomId } = await NET.joinRoom({ code, playerId, playerName: name });
+      // Farbe aus dem Raum lesen (wir sind i. d. R. Schwarz)
+      await enterRoom(roomId, code, false);
+    } catch (e) { toast('Fehler: ' + (e.message || e), 'danger'); }
+  }
+
+  async function enterRoom(roomId, code, isHost) {
+    mode = 'online';
+    const row = await NET.fetchRoom(roomId);
+    if (!row) { toast('Raum nicht gefunden', 'danger'); return; }
+    room = row;
+    // meine Farbe ermitteln
+    const me = (room.state.players || []).find(p => p.id === playerId);
+    myColor = me ? me.color : (isHost ? 'w' : 'b');
+    flipped = myColor === 'b';
+    selected = null; legalForSel = []; lastMove = null; busy = false; oppOffline = false;
+    // Online vorerst ohne Uhr → ∞ anzeigen
+    stopClockTimer(); timeMin = 0; names = { w: 'Weiß', b: 'Schwarz' };
+
+    // Engine-State aus DB übernehmen
+    adoptState(room.state);
+
+    dom.menu.classList.remove('on');
+    dom.game.classList.add('on');
+    dom.netBar.classList.remove('hidden');
+    dom.netCode.textContent = code;
+    // Online: keine Steuerleiste (kein Undo/Drehen/Neues Spiel). Neues Spiel
+    // läuft über das End-Overlay bzw. ← Hub.
+    dom.controls.style.display = 'none';
+    hide(dom.endOverlay);
+    buildBoard();
+    render();
+
+    if (unsubRoom) unsubRoom();
+    unsubRoom = NET.subscribeRoom(roomId, onRoomUpdate);
+
+    // Heartbeat + Offline-Watcher
+    startHeartbeat();
+    startOppWatch();
+
+    // Warte-Overlay falls noch allein
+    updateWaitOverlay();
+  }
+
+  // Übernimmt den (engine-kompatiblen) State aus der DB in `g`. Die DB-State
+  // enthält zusätzlich players/phase – die kopieren wir in room.state, nicht in g.
+  function adoptState(dbState) {
+    // g ist genau die Engine-Struktur; players/phase ignorieren wir für g.
+    const { players, phase, ...engineState } = dbState;
+    // Falls noch kein echter Spielstand (frisch erstellt) – Engine-Defaults sichern
+    g = JSON.parse(JSON.stringify(engineState));
+    if (!g.board) g = E.createGame();
+    if (!g.captured) g.captured = { w: [], b: [] };
+    if (!g.positions) g.positions = {};
+    if (!g.history) g.history = [];
+    lastMove = g.history.length ? { from: g.history[g.history.length - 1].from, to: g.history[g.history.length - 1].to } : null;
+  }
+
+  function onRoomUpdate(newRow) {
+    if (!newRow) {
+      // Raum gelöscht (Gegner hat verlassen & Cleanup)
+      if (mode === 'online') showDisconnect('Der Raum wurde geschlossen.');
+      return;
+    }
+    if (room && newRow.version < room.version) return;
+    const prevPhase = room ? room.state.phase : null;
+    room = newRow;
+
+    // Gegner hat verlassen?
+    const opp = (room.state.players || []).find(p => p.id !== playerId);
+    if (room.state.phase === 'left' || (opp && opp.left)) {
+      showDisconnect(`${opp ? opp.name : 'Dein Gegner'} hat das Spiel verlassen.`);
+      return;
+    }
+
+    // State übernehmen + rendern
+    adoptState(room.state);
+    selected = null; legalForSel = [];
+    render();
+    updateWaitOverlay(prevPhase);
+    checkEnd();
+    oppOffline = false;
+    dom.netBar.classList.remove('disconnected');
+    dom.connDot.classList.remove('off');
+  }
+
+  async function pushOnline() {
+    if (!room) return;
+    // players/phase erhalten, Engine-State drüberlegen
+    const merged = Object.assign({}, room.state, JSON.parse(JSON.stringify(g)));
+    merged.players = room.state.players;
+    merged.phase = (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') ? 'over' : 'playing';
+    try {
+      const v = await NET.pushState(room.id, playerId, room.version, merged);
+      room = { ...room, state: merged, version: v };
+      checkEnd();
+    } catch (e) {
+      if (/version mismatch/.test(e.message || '')) {
+        // Gegner war schneller – frischen Stand abwarten (kommt via subscribe)
+        toast('Stand wird synchronisiert…');
+      } else {
+        toast('Sync-Fehler: ' + (e.message || e), 'danger');
+      }
+    }
+  }
+
+  // ── Warteraum (Lobby mit Settings, Host startet – wie Memory) ─────────────
+  const iAmHost = () => myColor === 'w';
+
+  function updateWaitOverlay(prevPhase) {
+    const phase = room ? room.state.phase : null;
+    const players = room ? (room.state.players || []) : [];
+    const inLobby = phase === 'waiting' || phase === 'ready';
+
+    if (!inLobby) {
+      hide(dom.waitOverlay);
+      if ((prevPhase === 'waiting' || prevPhase === 'ready') && phase === 'playing') {
+        // Spiel wurde gestartet → Zeit aus dem State übernehmen, Uhr stellen
+        applyOnlineTimeFromState();
+        toast('Los geht\'s!', 'success');
+      }
+      return;
+    }
+
+    // Lobby anzeigen + füllen
+    dom.waitCode.textContent = room ? room.code : '####';
+    renderWaitPlayers(players);
+
+    // Zeit-Chips: nur Host darf wählen; aktiven Wert aus State spiegeln
+    const stTime = (room.state.timeMin | 0) || 0;
+    dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
+      c.classList.toggle('active', parseInt(c.dataset.time, 10) === stTime));
+    dom.waitTimeChips.classList.toggle('locked', !iAmHost());
+
+    // Start-Button nur für Host, wenn beide da sind
+    const full = players.length >= 2;
+    if (iAmHost()) {
+      dom.waitStart.style.display = full ? '' : 'none';
+      dom.waitMsg.textContent = full ? '' : 'Teile den Code – warte auf den 2. Spieler…';
+    } else {
+      dom.waitStart.style.display = 'none';
+      dom.waitMsg.textContent = full ? 'Warte auf den Host…' : 'Warte auf weitere Spieler…';
+    }
+    show(dom.waitOverlay);
+  }
+
+  function renderWaitPlayers(players) {
+    const dotFor = c => c === 'w' ? '#f7f5ef' : '#3b3b40';
+    let html = '';
+    for (const p of players) {
+      const tags = [];
+      if (p.id === playerId) tags.push('<span class="wp-tag you">Du</span>');
+      if (p.seat === 0) tags.push('<span class="wp-tag host">Host</span>');
+      html += `<div class="player-row">
+        <div class="player-dot" style="background:${dotFor(p.color)};border:1px solid var(--border2)"></div>
+        <span class="wp-name">${escapeHtml(p.name)} <span style="color:var(--muted);font-weight:500;">(${p.color === 'w' ? 'Weiß' : 'Schwarz'})</span></span>
+        ${tags.join('')}
+      </div>`;
+    }
+    if (players.length < 2) {
+      html += `<div class="player-row" style="opacity:.6;">
+        <div class="player-dot" style="background:#3b3b40;border:1px solid var(--border2)"></div>
+        <span class="wp-name" style="color:var(--muted);">Warte auf 2. Spieler…</span>
+      </div>`;
+    }
+    dom.waitPlayers.innerHTML = html;
+  }
+
+  // Host wählt Bedenkzeit → in den Raum-State schreiben (beide sehen es).
+  async function setLobbyTime(min) {
+    if (!iAmHost() || !room) return;
+    const merged = Object.assign({}, room.state, { timeMin: min });
+    try {
+      const v = await NET.pushState(room.id, playerId, room.version, merged);
+      room = { ...room, state: merged, version: v };
+      updateWaitOverlay(room.state.phase);
+    } catch (_) { /* version race → kommt per subscribe */ }
+  }
+
+  // Host startet das Spiel: phase=playing + Zeit fixieren.
+  async function startOnlineGame() {
+    if (!iAmHost() || !room) return;
+    if ((room.state.players || []).length < 2) { toast('Warte auf 2. Spieler', 'danger'); return; }
+    const min = (room.state.timeMin | 0) || 0;
+    const merged = Object.assign({}, room.state, {
+      phase: 'playing', timeMin: min,
+      clockW: min * 60000, clockB: min * 60000, clockUpdated: Date.now(),
+    });
+    try {
+      const v = await NET.pushState(room.id, playerId, room.version, merged);
+      room = { ...room, state: merged, version: v };
+      applyOnlineTimeFromState();
+      hide(dom.waitOverlay);
+    } catch (e) { toast('Konnte nicht starten: ' + (e.message || e), 'danger'); }
+  }
+
+  // Übernimmt die im Raum gespeicherte Zeit in die lokale Uhr-Anzeige.
+  function applyOnlineTimeFromState() {
+    if (!room) return;
+    timeMin = (room.state.timeMin | 0) || 0;
+    clock = {
+      w: (room.state.clockW != null ? room.state.clockW : timeMin * 60000),
+      b: (room.state.clockB != null ? room.state.clockB : timeMin * 60000),
+      running: false, last: 0,
+    };
+    render();
+  }
+
+  // ── Heartbeat + Gegner-Offline-Erkennung ──────────────────────────────────
+  function startHeartbeat() {
+    stopHeartbeat();
+    const tick = () => { if (room) NET.heartbeat(room.id, playerId); };
+    tick();
+    hbTimer = setInterval(tick, 5000);
+  }
+  function stopHeartbeat() { if (hbTimer) { clearInterval(hbTimer); hbTimer = 0; } }
+
+  function startOppWatch() {
+    stopOppWatch();
+    watchTimer = setInterval(() => {
+      if (!room) return;
+      // Im Lobby/Warteraum (waiting/ready) keine Offline-Meldung – erst im Spiel.
+      if (room.state.phase === 'waiting' || room.state.phase === 'ready') return;
+      const opp = (room.state.players || []).find(p => p.id !== playerId);
+      if (!opp) return;
+      const now = Math.floor(Date.now() / 1000);
+      const seen = opp.lastSeen || 0;
+      const gone = now - seen > 20;   // 20s ohne Heartbeat → offline
+      if (gone && !oppOffline) {
+        oppOffline = true;
+        dom.netBar.classList.add('disconnected');
+        dom.connDot.classList.add('off');
+        toast('⚠️ Gegner scheint offline…', 'danger');
+        render();
+      } else if (!gone && oppOffline) {
+        oppOffline = false;
+        dom.netBar.classList.remove('disconnected');
+        dom.connDot.classList.remove('off');
+        render();
+      }
+    }, 4000);
+  }
+  function stopOppWatch() { if (watchTimer) { clearInterval(watchTimer); watchTimer = 0; } }
+
+  function showDisconnect(text) {
+    dom.discText.textContent = text || 'Dein Gegner ist nicht mehr erreichbar.';
+    show(dom.discOverlay);
+    hide(dom.waitOverlay);
+  }
+
+  function teardownOnline() {
+    if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+    stopHeartbeat(); stopOppWatch();
+    room = null; oppOffline = false;
+  }
+
+  async function leaveOnline() {
+    if (room) { try { await NET.leaveRoom(room.id, playerId); } catch (_) {} }
+    teardownOnline();
+  }
+
+  async function newOnlineGame() {
+    await leaveOnline();
+    hide(dom.discOverlay); hide(dom.endOverlay); hide(dom.waitOverlay);
+    // Direkt neue Lobby erstellen
+    await createOnline();
+  }
+
+  function backToMenu() {
+    stopClockTimer();
+    teardownOnline();
+    dom.game.classList.remove('on');
+    dom.menu.classList.add('on');
+    hide(dom.endOverlay); hide(dom.discOverlay); hide(dom.waitOverlay);
+    if (mode === 'online') refreshPublicList();
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  ÖFFENTLICHE LOBBYS
+  // ════════════════════════════════════════════════════════════════════════
+  async function refreshPublicList() {
+    if (!NET || !NET.available()) {
+      dom.pubList.innerHTML = '<div class="pub-empty">Online nicht verfügbar.</div>';
+      return;
+    }
+    dom.pubList.innerHTML = '<div class="pub-empty">Lade…</div>';
+    let rows;
+    try { rows = await NET.listPublic(); }
+    catch (e) { dom.pubList.innerHTML = '<div class="pub-empty">Fehler: ' + escapeHtml(e.message) + '</div>'; return; }
+    if (!rows || !rows.length) {
+      dom.pubList.innerHTML = '<div class="pub-empty">Keine offenen Lobbys. Erstelle eine!</div>';
+      return;
+    }
+    dom.pubList.innerHTML = rows.map(r => `
+      <div class="pub-item" data-code="${escapeHtml(r.code)}">
+        <div class="code">${escapeHtml(r.code)}</div>
+        <div class="info">von ${escapeHtml(r.name)}</div>
+        <div style="font-size:11px;color:var(--muted);">beitreten →</div>
+      </div>`).join('');
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  THEME
+  // ════════════════════════════════════════════════════════════════════════
+  const FAMILIES = ['neutral', 'pastel', 'mint', 'peach', 'sky'];
+  const MATRIX = {
+    'neutral:dark': 'dark', 'neutral:light': 'light',
+    'pastel:light': 'pastel', 'pastel:dark': 'pastel-dark',
+    'mint:light': 'mint', 'mint:dark': 'mint-dark',
+    'peach:light': 'peach', 'peach:dark': 'peach-dark',
+    'sky:light': 'sky', 'sky:dark': 'sky-dark',
+  };
+  let curMode = 'dark', curFamily = 'neutral';
+  try { curMode = localStorage.getItem('spyMode') || 'dark'; curFamily = localStorage.getItem('spyFamily') || 'neutral'; } catch (_) {}
+  if (!['light', 'dark'].includes(curMode)) curMode = 'dark';
+  if (!FAMILIES.includes(curFamily)) curFamily = 'neutral';
+  function applyTheme(m, f) {
+    const key = MATRIX[f + ':' + m] || 'dark';
+    document.documentElement.setAttribute('data-theme', key);
+    try { localStorage.setItem('spyMode', m); localStorage.setItem('spyFamily', f); localStorage.setItem('spyTheme', key); } catch (_) {}
+    curMode = m; curFamily = f;
+    document.querySelectorAll('#modeToggle button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    document.querySelectorAll('#themeChips .chip').forEach(b => b.classList.toggle('active', b.dataset.family === f));
+    if (g) render();
+  }
+
+  // ── Brett- & Figuren-Stil (eigenständig, im localStorage gespeichert) ──────
+  const BOARDS = ['neutral', 'wood', 'green', 'blue', 'gray'];
+  const PIECES = ['classic', 'wood', 'neo', 'ice'];
+  let curBoard = 'neutral', curPieces = 'classic';
+  try { curBoard = localStorage.getItem('chessBoard') || 'neutral'; curPieces = localStorage.getItem('chessPieces') || 'classic'; } catch (_) {}
+  if (!BOARDS.includes(curBoard)) curBoard = 'neutral';
+  if (!PIECES.includes(curPieces)) curPieces = 'classic';
+
+  function applyBoardStyle(b) {
+    curBoard = BOARDS.includes(b) ? b : 'neutral';
+    dom.boardShell.setAttribute('data-board', curBoard);
+    try { localStorage.setItem('chessBoard', curBoard); } catch (_) {}
+    document.querySelectorAll('#boardChips .chip').forEach(el => el.classList.toggle('active', el.dataset.board === curBoard));
+  }
+  function applyPieceStyle(p) {
+    curPieces = PIECES.includes(p) ? p : 'classic';
+    // Attribut auf <html>, damit auch die schwebende Drag-Figur (#dragLayer,
+    // außerhalb von .board-shell) die Figuren-Farbvariablen erbt.
+    document.documentElement.setAttribute('data-pieces', curPieces);
+    dom.boardShell.setAttribute('data-pieces', curPieces);
+    try { localStorage.setItem('chessPieces', curPieces); } catch (_) {}
+    document.querySelectorAll('#pieceChips .chip').forEach(el => el.classList.toggle('active', el.dataset.pieces === curPieces));
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  EVENT-WIRING
+  // ════════════════════════════════════════════════════════════════════════
+  function wire() {
+    // Modus-Umschalter im Menü (große Memory-Kacheln Lokal / Online)
+    dom.modeSeg.querySelectorAll('.mode-tile').forEach(b => b.addEventListener('click', () => {
+      const m = b.dataset.mode;
+      dom.modeSeg.querySelectorAll('.mode-tile').forEach(x => x.classList.toggle('active', x === b));
+      dom.localBox.classList.toggle('hidden', m !== 'local');
+      dom.onlineBox.classList.toggle('hidden', m !== 'online');
+      // Der große „Runde starten"-Button gehört nur zum Lokal-Modus.
+      dom.startLocalBtn.style.display = m === 'local' ? '' : 'none';
+      if (m === 'online') {
+        if (playerName) dom.inputName.value = playerName;
+        refreshPublicList();
+      }
+    }));
+
+    dom.startLocalBtn.addEventListener('click', startLocal);
+
+    // Bedenkzeit-Chips
+    document.querySelectorAll('#timeChips .chip').forEach(c => c.addEventListener('click', () => {
+      timeMin = parseInt(c.dataset.time, 10) || 0;
+      document.querySelectorAll('#timeChips .chip').forEach(x => x.classList.toggle('active', x === c));
+    }));
+
+    // Sichtbarkeits-Umschalter (öffentlich / privat)
+    document.querySelectorAll('#visToggle button').forEach(b => b.addEventListener('click', () => {
+      lobbyPublic = b.dataset.vis === 'public';
+      document.querySelectorAll('#visToggle button').forEach(x => x.classList.toggle('on', x === b));
+      const hint = $('visHint');
+      if (hint) hint.textContent = lobbyPublic
+        ? 'Erscheint in der Liste „Offene Lobbys".'
+        : 'Nicht in der Liste – nur per Code beitretbar.';
+    }));
+
+    // Online
+    dom.btnCreate.addEventListener('click', createOnline);
+    dom.btnJoin.addEventListener('click', () => joinOnline(dom.inputCode.value));
+    dom.inputCode.addEventListener('keydown', e => { if (e.key === 'Enter') joinOnline(dom.inputCode.value); });
+    dom.btnRefresh.addEventListener('click', refreshPublicList);
+    dom.pubList.addEventListener('click', e => {
+      const item = e.target.closest('.pub-item');
+      if (item) joinOnline(item.dataset.code);
+    });
+
+    // Board-Eingabe
+    dom.board.addEventListener('mousedown', onPointerDown);
+    dom.board.addEventListener('touchstart', onPointerDown, { passive: false });
+
+    // Steuerung
+    dom.undoBtn.addEventListener('click', undo);
+    dom.flipBtn.addEventListener('click', flip);
+    dom.restartBtn.addEventListener('click', restart);
+
+    // Freeplay
+    $('freeplayBtn').addEventListener('click', startFreeplay);
+    $('fpRulesToggle').addEventListener('click', freeplayToggleRules);
+    $('fpTurnBtn').addEventListener('click', freeplaySwitchTurn);
+    $('fpClearBtn').addEventListener('click', freeplayClear);
+    $('fpStartBtn').addEventListener('click', freeplayReset);
+    $('fpExitBtn').addEventListener('click', exitFreeplay);
+
+    // Code kopieren
+    const copyCode = (codeText) => {
+      try { navigator.clipboard.writeText(codeText); toast('Code kopiert: ' + codeText, 'success'); }
+      catch (_) { toast('Code: ' + codeText); }
+    };
+    dom.netCopy.addEventListener('click', () => room && copyCode(room.code));
+    dom.waitCode.addEventListener('click', () => room && copyCode(room.code));
+
+    // End-Overlay
+    dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
+    dom.endMenu.addEventListener('click', backToMenu);
+
+    // Warteraum: Lobby verlassen, Spiel starten (Host), Zeit-Auswahl (Host)
+    dom.waitCancel.addEventListener('click', () => { leaveOnline(); backToMenu(); });
+    dom.waitStart.addEventListener('click', startOnlineGame);
+    dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
+      c.addEventListener('click', () => setLobbyTime(parseInt(c.dataset.time, 10) || 0)));
+
+    // Disconnect
+    dom.discNew.addEventListener('click', newOnlineGame);
+    dom.discMenu.addEventListener('click', backToMenu);
+
+    // Settings / Rules
+    $('settingsBtn').addEventListener('click', () => show($('settingsOverlay')));
+    $('settingsClose').addEventListener('click', () => hide($('settingsOverlay')));
+    $('rulesBtn').addEventListener('click', () => show($('rulesOverlay')));
+    $('rulesClose').addEventListener('click', () => hide($('rulesOverlay')));
+    [$('settingsOverlay'), $('rulesOverlay')].forEach(ov =>
+      ov.addEventListener('click', e => { if (e.target === ov) hide(ov); }));
+    document.querySelectorAll('#modeToggle button').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.mode, curFamily)));
+    document.querySelectorAll('#themeChips .chip').forEach(b => b.addEventListener('click', () => applyTheme(curMode, b.dataset.family)));
+    document.querySelectorAll('#boardChips .chip').forEach(b => b.addEventListener('click', () => applyBoardStyle(b.dataset.board)));
+    document.querySelectorAll('#pieceChips .chip').forEach(b => b.addEventListener('click', () => applyPieceStyle(b.dataset.pieces)));
+    // Settings-Tabs umschalten
+    document.querySelectorAll('#setTabs .set-tab').forEach(tab => tab.addEventListener('click', () => {
+      const t = tab.dataset.tab;
+      document.querySelectorAll('#setTabs .set-tab').forEach(x => x.classList.toggle('active', x === tab));
+      document.querySelectorAll('#settingsOverlay .set-pane').forEach(p => p.classList.toggle('active', p.dataset.pane === t));
+    }));
+
+    // Back-Button: online → Bestätigung + leave
+    $('backBtn').addEventListener('click', e => {
+      if (mode === 'online' && room && room.state.phase !== 'over' && room.state.phase !== 'left') {
+        if (!confirm('Online-Spiel wirklich verlassen?')) { e.preventDefault(); return; }
+        leaveOnline();
+      }
+    });
+
+    // Resize: Drag-Ghost nichts; Board ist responsive via CSS. Nur Re-render.
+    let rT = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rT);
+      rT = setTimeout(() => { if (g && dom.game.classList.contains('on')) render(); }, 150);
+    });
+
+    // beim Schließen/Verlassen leave (pagehide ist auf Mobil zuverlässiger)
+    const leaveOnExit = () => { if (room) { try { NET.leaveRoom(room.id, playerId); } catch (_) {} } };
+    window.addEventListener('beforeunload', leaveOnExit);
+    window.addEventListener('pagehide', leaveOnExit);
+  }
+
+  // ── Account → Name vorbefüllen ───────────────────────────────────────────
+  if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
+    window.SpioniroAccount.onChange(snap => {
+      if (snap && snap.display_name) { playerName = snap.display_name; if (dom.inputName) dom.inputName.value = playerName; }
+    });
+  }
+  // Online-Counter-Pille
+  if (window.HubOnline && window.HubOnline.mountPill) window.HubOnline.mountPill('hubOnlinePill');
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  if (playerName) dom.inputName.value = playerName;
+  // Gespeicherte Spielernamen + Bedenkzeit laden
+  try {
+    const wn = localStorage.getItem('chessWhiteName'); if (wn) dom.whiteNameInput.value = wn;
+    const bn = localStorage.getItem('chessBlackName'); if (bn) dom.blackNameInput.value = bn;
+    const tm = parseInt(localStorage.getItem('chessTimeMin') || '0', 10);
+    if (Number.isFinite(tm) && tm >= 0) {
+      timeMin = tm;
+      document.querySelectorAll('#timeChips .chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.time, 10) === tm));
+    }
+  } catch (_) {}
+  applyTheme(curMode, curFamily);
+  applyBoardStyle(curBoard);
+  applyPieceStyle(curPieces);
+  wire();
+})();
