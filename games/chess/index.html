@@ -138,6 +138,9 @@
     .board-shell{
       --bl:#e9e2d0;--bd:#7d6a52;--mh:#cdb4ff;--md:#9a7fe0;--bsel:#c9a8ff;--bcheck:#ff5c5c;
       --bsize:min(98vw, calc(100dvh - 150px), 680px);position:relative;width:var(--bsize);max-width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:none;
+      /* Long-Press auf Touch darf KEIN iOS-Callout / keine Textauswahl auslösen –
+         sonst „springt"/zittert die Figur oder die Auswahl wird abgebrochen. */
+      -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
     }
     .board-shell[data-board="green"]{--bl:#eeeed2;--bd:#769656;--mh:#f6f683;--md:#bbcb46;--bsel:#f6f683;}
     .board-shell[data-board="wood"] {--bl:#f0d9b5;--bd:#b58863;--mh:#f6eb72;--md:#dac431;--bsel:#f7ec74;}
@@ -174,9 +177,9 @@
     /* Zughinweise im Chess.com-Stil: dezenter dunkler Punkt bzw. Ring beim Schlagen. */
     .hint-dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,20,30,.28);z-index:1;pointer-events:none;}
     .hint-ring{position:absolute;inset:5%;border-radius:50%;border:7px solid rgba(20,20,30,.26);z-index:1;pointer-events:none;box-sizing:border-box;}
-    /* schwebende Drag-Figur */
+    /* schwebende Drag-Figur – per transform (GPU) bewegt, kein Reflow → kein Zittern */
     #dragLayer{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:80;}
-    #dragLayer .piece{position:absolute;transform:translate(-50%,-50%);transition:none;}
+    #dragLayer .piece{position:absolute;left:0;top:0;transition:none;will-change:transform;}
 
     .status{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:13px;color:var(--muted);font-weight:600;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
     .status.turn{color:var(--ink);}

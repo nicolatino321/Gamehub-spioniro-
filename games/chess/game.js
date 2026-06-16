@@ -403,8 +403,16 @@
   // ── Drag & Drop ────────────────────────────────────────────────────────
   let drag = null; // { from:[r,c], el, fromCell, ghost }
 
+  // Nach einem Touch feuert der Browser ein synthetisches mousedown auf
+  // dasselbe Feld. Das würde onPointerDown ein zweites Mal auslösen und z.B.
+  // die gerade gesetzte Auswahl sofort wieder aufheben („grundlos abgewählt").
+  // Wir merken uns den letzten Touch und ignorieren das Geister-mousedown.
+  let lastTouchAt = 0;
   function onPointerDown(ev) {
     if (busy) return;
+    const isTouch = !!ev.touches;
+    if (isTouch) lastTouchAt = Date.now();
+    else if (Date.now() - lastTouchAt < 700) return;   // synthetisches Maus-Event nach Touch → ignorieren
     const pt = ev.touches ? ev.touches[0] : ev;
     const rc = cellFromPoint(pt.clientX, pt.clientY);
     if (!rc) return;
@@ -479,11 +487,18 @@
     window.addEventListener('mouseup', onPointerUp);
     window.addEventListener('touchmove', onPointerMove, { passive: false });
     window.addEventListener('touchend', onPointerUp);
+    // touchcancel: das OS bricht den Touch ab (z.B. bei Long-Press-Callout,
+    // eingehendem Anruf, System-Geste). Ohne diesen Handler bliebe der Ghost
+    // hängen und die nächste Berührung würde die Auswahl „grundlos" aufheben.
+    window.addEventListener('touchcancel', onPointerCancel);
   }
   function moveGhost(x, y) {
     if (!drag) return;
-    drag.ghost.style.left = x + 'px';
-    drag.ghost.style.top = y + 'px';
+    // transform statt left/top → GPU-Compositing, kein Layout-Reflow pro
+    // Move-Event. Das beseitigt das Zittern beim Ziehen. translateZ(0) erzwingt
+    // eine eigene Compositing-Schicht; -50%/-50% zentriert die Figur am Finger.
+    drag.ghost.style.transform =
+      'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%)';
   }
   function onPointerMove(ev) {
     if (!drag) return;
@@ -520,6 +535,16 @@
     selected = from;
     render();
   }
+  // touchcancel: Drag sauber beenden, aber die Auswahl der Figur BEHALTEN.
+  // So bleibt die Figur nach einem abgebrochenen Touch (Long-Press-Callout etc.)
+  // weiterhin angewählt, statt scheinbar grundlos abgewählt zu werden.
+  function onPointerCancel() {
+    if (!drag) return;
+    const from = drag.from;
+    endDrag();
+    selected = from;
+    render();
+  }
   function endDrag() {
     if (!drag) return;
     drag.fromCell.classList.remove('drag');
@@ -528,6 +553,7 @@
     window.removeEventListener('mouseup', onPointerUp);
     window.removeEventListener('touchmove', onPointerMove);
     window.removeEventListener('touchend', onPointerUp);
+    window.removeEventListener('touchcancel', onPointerCancel);
     drag = null;
   }
 
@@ -1236,6 +1262,10 @@
     // Board-Eingabe
     dom.board.addEventListener('mousedown', onPointerDown);
     dom.board.addEventListener('touchstart', onPointerDown, { passive: false });
+    // Long-Press-Kontextmenü auf dem Brett unterdrücken (Desktop-Rechtsklick +
+    // mobiles Halten). Sonst öffnet sich nach ~0,5–1 s das native Menü und der
+    // Touch wird gecancelt → Figur scheint „grundlos" abgewählt.
+    dom.board.addEventListener('contextmenu', e => e.preventDefault());
 
     // Steuerung
     dom.undoBtn.addEventListener('click', undo);

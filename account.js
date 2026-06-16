@@ -39,6 +39,7 @@ window.SpioniroAccount = (function () {
 
   const KEY_USER = 'spioniroAccountUsername';
   const KEY_CODE = 'spioniroAccountCode';
+  const KEY_SNAP = 'spioniroAccountSnapshot';   // gecachter letzter Server-Snapshot
 
   let supa = null;
   let snapshot = null;
@@ -68,7 +69,25 @@ window.SpioniroAccount = (function () {
       } else {
         localStorage.removeItem(KEY_USER);
         localStorage.removeItem(KEY_CODE);
+        localStorage.removeItem(KEY_SNAP);
       }
+    } catch (_) {}
+  }
+  // Gecachten Snapshot lesen/schreiben. Damit ist man beim Seiten-Neuladen
+  // SOFORT als eingeloggt sichtbar (optimistisch), noch bevor der Server
+  // antwortet – kein „kurz abgemeldet"-Flackern mehr.
+  function readCachedSnapshot() {
+    try {
+      const raw = localStorage.getItem(KEY_SNAP);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && typeof obj === 'object') ? obj : null;
+    } catch (_) { return null; }
+  }
+  function writeCachedSnapshot(snap) {
+    try {
+      if (snap && typeof snap === 'object') localStorage.setItem(KEY_SNAP, JSON.stringify(snap));
+      else localStorage.removeItem(KEY_SNAP);
     } catch (_) {}
   }
   function isLoggedIn() { return !!(getUsername() && getCode() && snapshot); }
@@ -126,13 +145,18 @@ window.SpioniroAccount = (function () {
     if (!row) throw new Error('Login fehlgeschlagen');
     setCreds(u, k);
     snapshot = row;
+    writeCachedSnapshot(row);
     emit();
+    // Nach erfolgreichem Login offene Rekorde automatisch hochladen
+    // (z.B. Rekord wurde ausgeloggt erzielt → jetzt anmelden → trägt ein).
+    try { flushPending(); } catch (_) {}
     return row;
   }
 
   function logout() {
     setCreds(null, null);
     snapshot = null;
+    writeCachedSnapshot(null);
     emit();
   }
 
@@ -156,6 +180,7 @@ window.SpioniroAccount = (function () {
           if (snapshot) {
             if (p.highscores) snapshot.highscores = { ...snapshot.highscores, ...p.highscores };
             for (const k of Object.keys(p)) if (k !== 'highscores') snapshot[k] = p[k];
+            writeCachedSnapshot(snapshot);
             emit();
           }
           resolve();
@@ -176,6 +201,107 @@ window.SpioniroAccount = (function () {
   function saveHighscore(game, score) {
     if (!game || !Number.isFinite(+score) || +score <= 0) return Promise.resolve();
     return save({ highscores: { [game]: Math.floor(+score) } });
+  }
+
+  // ── Pending Records: Auto-Upload + Nachträglich-Eintragen ─────────────────
+  // Zentraler Mechanismus für ALLE Spiele mit Rekorden (Suika, Casino, …):
+  //   • rememberRecord(game, score): merkt den besten erreichten Rekord lokal –
+  //     auch wenn man NICHT eingeloggt ist. Ist man eingeloggt, wird er sofort
+  //     (automatisch) hochgeladen.
+  //   • Loggt man sich später ein, werden alle noch offenen Rekorde automatisch
+  //     hochgeladen (siehe onChange-Hook unten) und ein Event gefeuert, damit
+  //     das Spiel eine Benachrichtigung/Toast zeigen kann.
+  //   • Jedes Spiel registriert seinen Upload-Weg per registerUploader(game, fn).
+  //     fn(score) → Promise. Suika ruft saveHighscore, Casino den Verified-RPC.
+  //   • getPendingRecord(game) liefert {score, uploaded} – damit das Spiel unter
+  //     einem nicht hochgeladenen Rekord einen „Hochladen"-Knopf zeigen kann.
+  const KEY_PENDING = 'spioniroPendingRecords';
+  const uploaders = {};            // game → async (score) => void
+
+  function readPending() {
+    try {
+      const raw = localStorage.getItem(KEY_PENDING);
+      const obj = raw ? JSON.parse(raw) : null;
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (_) { return {}; }
+  }
+  function writePending(map) {
+    try { localStorage.setItem(KEY_PENDING, JSON.stringify(map || {})); } catch (_) {}
+  }
+
+  function fireRecordEvent(name, detail) {
+    try {
+      if (typeof window !== 'undefined' && window.dispatchEvent) {
+        window.dispatchEvent(new CustomEvent(name, { detail }));
+      }
+    } catch (_) {}
+  }
+
+  function registerUploader(game, fn) {
+    if (game && typeof fn === 'function') uploaders[game] = fn;
+    // Sobald ein Uploader bereitsteht UND wir eingeloggt sind, offene Rekorde
+    // dieses Spiels gleich abarbeiten (Reihenfolge-unabhängig vom Script-Load).
+    if (isLoggedIn()) flushPending(game);
+  }
+
+  function getPendingRecord(game) {
+    const map = readPending();
+    const e = map[game];
+    return e ? { score: e.score | 0, uploaded: !!e.uploaded } : null;
+  }
+
+  /**
+   * rememberRecord(game, score) – einen erreichten Rekord registrieren.
+   * Speichert nur, wenn er den bisher gemerkten Wert übersteigt. Liefert ein
+   * Promise<{remembered, uploaded}>:
+   *   • eingeloggt → sofortiger Upload-Versuch.
+   *   • ausgeloggt → nur lokal gemerkt; Upload erfolgt automatisch nach Login.
+   */
+  async function rememberRecord(game, score) {
+    score = Math.floor(+score || 0);
+    if (!game || score <= 0) return { remembered: false, uploaded: false };
+    const map = readPending();
+    const prev = map[game];
+    // Höheren Wert behalten. Ein bereits hochgeladener, niedrigerer Stand wird
+    // durch den neuen Rekord ersetzt (uploaded:false → wird neu hochgeladen).
+    if (!prev || score > (prev.score | 0)) {
+      map[game] = { score, uploaded: false, at: Date.now() };
+      writePending(map);
+    }
+    if (isLoggedIn()) {
+      const ok = await flushPending(game);
+      return { remembered: true, uploaded: ok };
+    }
+    return { remembered: true, uploaded: false };
+  }
+
+  /**
+   * flushPending(game?) – lädt offene Rekorde hoch (alle oder nur eins).
+   * Nur wenn eingeloggt UND ein Uploader registriert ist. Bei Erfolg wird das
+   * Event 'spioniro:record-uploaded' gefeuert (für Toast/Benachrichtigung).
+   */
+  async function flushPending(game) {
+    if (!isLoggedIn()) return false;
+    const map = readPending();
+    const games = game ? [game] : Object.keys(map);
+    let anyUploaded = false;
+    for (const g of games) {
+      const entry = map[g];
+      if (!entry || entry.uploaded) continue;
+      const up = uploaders[g];
+      if (!up) continue;                       // Uploader noch nicht registriert → später
+      try {
+        await up(entry.score | 0);
+        entry.uploaded = true;
+        writePending(map);
+        anyUploaded = true;
+        fireRecordEvent('spioniro:record-uploaded', { game: g, score: entry.score | 0 });
+      } catch (e) {
+        console.warn('[Account.flushPending]', g, e);
+        // bleibt uploaded:false → nächster Versuch (Login/registerUploader)
+      }
+    }
+    return anyUploaded;
   }
 
   /**
@@ -199,6 +325,7 @@ window.SpioniroAccount = (function () {
       if (snapshot) {
         if (p.highscores) snapshot.highscores = { ...snapshot.highscores, ...p.highscores };
         for (const k of Object.keys(p)) if (k !== 'highscores') snapshot[k] = p[k];
+        writeCachedSnapshot(snapshot);
         emit();
       }
     } catch (e) { console.warn('[Account.saveImmediate]', e); }
@@ -420,27 +547,90 @@ window.SpioniroAccount = (function () {
   }
 
   // ── Auto-Login beim Page-Load ────────────────────────────────────────
+  // Robust gegen „beim erneuten Öffnen plötzlich abgemeldet":
+  //   1. Optimistisch: gecachten Snapshot SOFORT setzen → man ist sofort
+  //      sichtbar eingeloggt, kein Flackern. Der Server-Refresh läuft danach.
+  //   2. Auf Supabase warten (CDN-Script lädt evtl. erst kurz nach uns).
+  //   3. Re-Login mit Retry/Backoff. Ausgeloggt wird NUR bei einem eindeutigen
+  //      Auth-Fehler vom Server ("Benutzername unbekannt" / "Code falsch").
+  //      Alles andere (Timeout, leeres Resultat, Netzwerk, Supabase fehlt) →
+  //      Creds + gecachten Snapshot behalten, niemals stillschweigend ausloggen.
+
+  // Liste echter Auth-Fehler (genau die raise exception aus account_login).
+  // Nur DIESE rechtfertigen das Löschen der Creds.
+  function isDefiniteAuthError(e) {
+    const msg = ((e && e.message) || String(e || '')).toLowerCase();
+    return msg.includes('benutzername unbekannt') ||
+           msg.includes('code falsch') ||
+           msg.includes('account not found') ||
+           msg.includes('nicht gefunden');
+  }
+
+  // Warte bis das Supabase-CDN-Script geladen ist (max. ~10s, sanft pollend).
+  function waitForSupabase(maxMs) {
+    return new Promise((resolve) => {
+      if (getSupabase()) { resolve(true); return; }
+      const deadline = Date.now() + (maxMs || 10000);
+      const tick = () => {
+        if (getSupabase()) return resolve(true);
+        if (Date.now() > deadline) return resolve(false);
+        setTimeout(tick, 200);
+      };
+      tick();
+    });
+  }
+
   async function autoInit() {
     const u = getUsername(), k = getCode();
     if (!u || !k) return;
-    try { await login(u, k); }
-    catch (e) {
-      // Netzwerkfehler oder Supabase nicht verfügbar → Creds behalten, nicht ausloggen
-      const msg = (e.message || '').toLowerCase();
-      const isNetworkError = msg.includes('failed to fetch') || msg.includes('network') ||
-        msg.includes('supabase nicht verfügbar') || msg.includes('fetch');
-      if (isNetworkError) {
-        console.warn('[Account.autoInit] Netzwerkfehler, behalte Creds:', e.message);
-        return;
-      }
-      // Echter Auth-Fehler (falscher Code, Nutzer gelöscht etc.) → ausloggen
-      console.warn('[Account.autoInit] Auth-Fehler, Creds gelöscht:', e.message);
-      setCreds(null, null);
+
+    // (1) Optimistisch aus Cache einloggen, damit das UI sofort „angemeldet"
+    // zeigt. Wird nach dem Server-Refresh mit echten Daten überschrieben.
+    if (!snapshot) {
+      const cached = readCachedSnapshot();
+      if (cached) { snapshot = cached; emit(); }
     }
+
+    // (2) Auf Supabase warten – ohne Client kann der Re-Login gar nicht
+    // gelingen, und ein Fehlschlag hier darf NIE ausloggen.
+    const ok = await waitForSupabase(10000);
+    if (!ok) {
+      console.warn('[Account.autoInit] Supabase nicht geladen, behalte Login aus Cache.');
+      return;
+    }
+
+    // (3) Re-Login mit bis zu 4 Versuchen (Backoff). Nur ein eindeutiger
+    // Auth-Fehler loggt aus; transiente Fehler behalten den Login.
+    const delays = [0, 800, 2000, 4000];
+    for (let i = 0; i < delays.length; i++) {
+      if (delays[i]) await new Promise(r => setTimeout(r, delays[i]));
+      try {
+        await login(u, k);
+        return;                       // Erfolg
+      } catch (e) {
+        if (isDefiniteAuthError(e)) {
+          console.warn('[Account.autoInit] Echter Auth-Fehler, Creds gelöscht:', e.message);
+          logout();
+          return;
+        }
+        // Transient → nächster Versuch (oder am Ende: Login aus Cache behalten)
+        console.warn(`[Account.autoInit] Versuch ${i + 1} fehlgeschlagen (transient):`, e.message);
+      }
+    }
+    console.warn('[Account.autoInit] Re-Login nach Retries nicht möglich – Login aus Cache bleibt erhalten.');
   }
+
   if (typeof window !== 'undefined') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', autoInit);
     else setTimeout(autoInit, 0);
+    // Wenn der Tab wieder in den Vordergrund kommt und wir (laut Cache)
+    // eingeloggt sein sollten, der Server-Snapshot aber fehlt → still neu
+    // verbinden. Fängt den Fall ab, dass der erste autoInit transient scheiterte.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && getUsername() && getCode() && !snapshot) {
+        autoInit();
+      }
+    });
   }
 
   // ── Badges (Verifiziert-Stil) ─────────────────────────────────────────
@@ -465,6 +655,7 @@ window.SpioniroAccount = (function () {
     isLoggedIn, getUsername, getCode, getSnapshot, getDisplayName, onChange,
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
+    rememberRecord, registerUploader, getPendingRecord, flushPending,
     changeName, changeCode, deleteAccount,
     adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
     verifyOwnCode, getRealtimeOverloaded,

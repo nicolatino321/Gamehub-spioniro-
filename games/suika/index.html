@@ -405,6 +405,10 @@
 
   function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+  // Aktueller Game-Over-Score (für Auto-Upload & Hochladen-Knopf gemerkt).
+  let goCurrentScore = 0;
+
+  // Zustand des Game-Over-Overlays anhand Login + Pending-Record rendern.
   function renderGoAccountState() {
     const acc = window.SpioniroAccount;
     const isIn = acc && acc.isLoggedIn();
@@ -412,56 +416,103 @@
     const no = document.getElementById('goNoAccount');
     const loginBtn = document.getElementById('btnGoLogin');
     const submitBtn = document.getElementById('btnGoSubmit');
+    const skipBtn = document.getElementById('btnGoSkip');
+    // Ist der aktuelle Rekord bereits eingetragen?
+    const pend = (acc && acc.getPendingRecord) ? acc.getPendingRecord('suika') : null;
+    const uploaded = !!(pend && pend.uploaded && pend.score >= goCurrentScore);
+
     if (isIn) {
+      document.getElementById('goAccountName').textContent = acc.getDisplayName() || acc.getUsername();
       info.style.display = '';
       no.style.display = 'none';
       loginBtn.style.display = 'none';
-      submitBtn.style.display = '';
-      document.getElementById('goAccountName').textContent = acc.getDisplayName() || acc.getUsername();
+      if (uploaded) {
+        // Schon automatisch eingetragen → kein Knopf nötig, „Eingetragen ✓".
+        document.getElementById('goLbForm').style.display = 'none';
+        document.getElementById('goAfter').style.display  = '';
+      } else {
+        // Eingeloggt aber (noch) nicht eingetragen → „Hochladen"-Knopf zeigen.
+        document.getElementById('goLbForm').style.display = '';
+        document.getElementById('goAfter').style.display  = 'none';
+        submitBtn.style.display = '';
+        submitBtn.textContent = 'Hochladen';
+      }
     } else {
       info.style.display = 'none';
       no.style.display = '';
       loginBtn.style.display = '';
       submitBtn.style.display = 'none';
     }
+    if (skipBtn) skipBtn.style.display = '';
   }
 
   // Game-Over UI-Hooks – werden von game.js via Custom-Event 'suika:gameover' getriggert
-  window.addEventListener('suika:gameover', (e) => {
+  window.addEventListener('suika:gameover', async (e) => {
     const score = e.detail?.score | 0;
+    goCurrentScore = score;
     document.getElementById('goScore').textContent = score.toLocaleString('de-DE');
     document.getElementById('goAfter').style.display = 'none';
     document.getElementById('goLbForm').style.display = '';
-    renderGoAccountState();
     showOv('overlayGameOver');
+
+    // Rekord zentral merken. Eingeloggt ⇒ automatisch hochladen (+ Toast über
+    // das record-uploaded-Event). Ausgeloggt ⇒ nur gemerkt, Upload nach Login.
+    const acc = window.SpioniroAccount;
+    if (acc && acc.rememberRecord && score > 0) {
+      try { await acc.rememberRecord('suika', score); } catch (_) {}
+    }
+    renderGoAccountState();
   });
-  if (window.SpioniroAccount) window.SpioniroAccount.onChange(renderGoAccountState);
+
+  // account.js lädt per defer evtl. erst nach diesem Inline-Script → warten.
+  function whenAccount(fn) {
+    if (window.SpioniroAccount) { try { fn(window.SpioniroAccount); } catch (_) {} return; }
+    const iv = setInterval(() => {
+      if (window.SpioniroAccount) { clearInterval(iv); try { fn(window.SpioniroAccount); } catch (_) {} }
+    }, 200);
+    setTimeout(() => clearInterval(iv), 10000);
+  }
+
+  // Account-Wechsel (z.B. Login im Overlay) → Status neu rendern. Der
+  // Auto-Upload selbst passiert zentral in account.js (flushPending nach Login).
+  whenAccount(acc => { if (acc.onChange) acc.onChange(renderGoAccountState); });
+
+  // Zentrales Auto-Upload-Event → Bestätigung anzeigen.
+  window.addEventListener('spioniro:record-uploaded', (e) => {
+    if (!e.detail || e.detail.game !== 'suika') return;
+    window.showToast('🏆 Rekord eingetragen ✓');
+    renderGoAccountState();
+  });
 
   document.getElementById('btnGoSkip').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
   document.getElementById('btnGoAgain').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
   document.getElementById('btnGoLogin').onclick = ()=>{
-    hideOv('overlayGameOver');
+    // Overlay offen lassen wäre schöner, aber das Account-Overlay legt sich
+    // ohnehin darüber. Nach erfolgreichem Login trägt account.js den gemerkten
+    // Rekord automatisch ein und feuert record-uploaded → Toast.
     if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
   };
 
+  // „Hochladen"-Knopf: trägt den (offline erzielten) Rekord nachträglich ein.
   document.getElementById('btnGoSubmit').onclick = async ()=>{
     const acc = window.SpioniroAccount;
     if (!acc || !acc.isLoggedIn()) { window.showToast('Bitte einloggen'); return; }
-    const score = parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0;
-    const name = acc.getDisplayName() || acc.getUsername();
-    const cleanName = window.SuikaLeaderboard.cleanName(name);
+    const score = goCurrentScore || (parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0);
     const btn = document.getElementById('btnGoSubmit');
     btn.disabled = true; btn.textContent = 'Sende …';
     try {
-      await window.SuikaLeaderboard.submit(cleanName, score);
-      document.getElementById('goLbForm').style.display = 'none';
-      document.getElementById('goAfter').style.display  = '';
+      const res = await acc.rememberRecord('suika', score);
+      if (res && res.uploaded) {
+        window.showToast('🏆 Rekord eingetragen ✓');
+        document.getElementById('goLbForm').style.display = 'none';
+        document.getElementById('goAfter').style.display  = '';
+      } else {
+        window.showToast('Konnte nicht senden – wird später automatisch nachgeholt');
+      }
     } catch(e){
-      window.showToast('Konnte nicht senden – Highscore lokal gespeichert');
-      document.getElementById('goLbForm').style.display = 'none';
-      document.getElementById('goAfter').style.display  = '';
+      window.showToast('Konnte nicht senden – wird später nachgeholt');
     } finally {
-      btn.disabled = false; btn.textContent = 'Eintragen';
+      btn.disabled = false; btn.textContent = 'Hochladen';
     }
   };
 

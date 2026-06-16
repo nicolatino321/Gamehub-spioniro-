@@ -131,5 +131,25 @@ window.SuikaLeaderboard = (function(){
     return true;
   }
 
+  // Zentralen Pending-Record-Uploader registrieren: damit ein ausgeloggt
+  // erzielter Suika-Rekord nach dem Login automatisch eingetragen wird.
+  // account.js lädt per defer evtl. erst nach diesem Script – darum warten.
+  (function registerSuikaUploader() {
+    const tryReg = () => {
+      const acc = window.SpioniroAccount;
+      if (acc && acc.registerUploader) {
+        acc.registerUploader('suika', (score) => {
+          const safe = Math.max(0, Math.min(50_000_000, score | 0));
+          return acc.saveHighscore('suika', safe);
+        });
+        return true;
+      }
+      return false;
+    };
+    if (tryReg()) return;
+    const iv = setInterval(() => { if (tryReg()) clearInterval(iv); }, 200);
+    setTimeout(() => clearInterval(iv), 10000);
+  })();
+
   return { fetchTop, fetchClassicTop, submit, cleanName, _badList: BAD };
 })();

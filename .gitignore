@@ -12,6 +12,8 @@ build/
 *~
 .cache/
 coverage/
+playwright-artifacts-*/
+playwright_chromiumdev_profile-*/
 *.bak
 env.js
 package-lock.json
