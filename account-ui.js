@@ -457,9 +457,11 @@ window.SpioniroAccountUI = (function () {
 
       <div class="sa-field" style="margin-top:14px;">
         <div class="sa-label">Accounts</div>
+        <input class="sa-input" id="devAccSearch" placeholder="Suchen (Name oder @user)…" style="margin-bottom:6px;font-size:14px;">
         <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:4px;" id="devAccList">
           <div class="sa-info" style="padding:8px;">Lade Accounts…</div>
         </div>
+        <div class="sa-info" style="margin-top:4px;">Tippe auf einen Account, um Scores, Rolle, Sperre & Code zu bearbeiten.</div>
         <div class="sa-error" id="devAccErr"></div>
       </div>
 
@@ -491,7 +493,7 @@ window.SpioniroAccountUI = (function () {
       finally { btn.disabled = false; btn.textContent = 'Umschalten'; }
     });
 
-    // Account-Liste rendern
+    // Account-Liste rendern. Klick auf eine Zeile öffnet das Profil-Detail.
     const listEl = box.querySelector('#devAccList');
     const errAcc = box.querySelector('#devAccErr');
     const renderAccounts = async () => {
@@ -499,38 +501,206 @@ window.SpioniroAccountUI = (function () {
       try {
         const rows = await A().adminList(_devAuthCode);
         const now = Date.now();
-        listEl.innerHTML = rows.map(r => {
+        const q = (box.querySelector('#devAccSearch')?.value || '').toLowerCase().trim();
+        const filtered = !q ? rows : rows.filter(r =>
+          (r.username || '').toLowerCase().includes(q) ||
+          (r.display_name || '').toLowerCase().includes(q));
+        listEl.innerHTML = filtered.map(r => {
           const lastSeen = r.last_seen_at ? Date.parse(r.last_seen_at) : 0;
           const isOnline = (now - lastSeen) < 5 * 60 * 1000;
           const role = r.role || '';
-          return `<div style="display:flex;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--border);">
+          const locked = !!r.locked;
+          const badge = (A() && A().badgeHtml) ? A().badgeHtml(role) : '';
+          return `<div class="dev-acc-row" data-open-user="${escapeHtml(r.username)}" style="display:flex;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid var(--border);cursor:pointer;">
             <span style="width:8px;height:8px;border-radius:50%;background:${isOnline ? '#5cf490' : '#666'};flex-shrink:0;"></span>
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;font-size:14px;">${escapeHtml(r.display_name)} <span style="color:var(--muted);font-weight:500;font-size:12px;">@${escapeHtml(r.username)}</span></div>
-              <div class="sa-info" style="margin-top:0;">${role ? '· ' + role.toUpperCase() : ''}${isOnline ? ' · online' : ''}</div>
+              <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.display_name)}${badge} <span style="color:var(--muted);font-weight:500;font-size:12px;">@${escapeHtml(r.username)}</span></div>
+              <div class="sa-info" style="margin-top:0;">${role ? '· ' + role.toUpperCase() : ''}${isOnline ? ' · online' : ''}${locked ? ' · <span style="color:#ff5c7d;font-weight:700;">🔒 gesperrt</span>' : ''}</div>
             </div>
-            <div style="display:flex;gap:4px;flex-shrink:0;">
-              <button class="sa-btn-link" data-role-user="${escapeHtml(r.username)}" data-role-set="support" style="background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent,#7c5cfc);font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">+ Support</button>
-              <button class="sa-btn-link" data-role-user="${escapeHtml(r.username)}" data-role-set="" style="background:transparent;border:1px solid var(--border);color:var(--muted);font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;">Keine</button>
-            </div>
+            <span style="color:var(--muted);font-size:18px;flex-shrink:0;">›</span>
           </div>`;
         }).join('') || '<div class="sa-info" style="padding:8px;">Keine Accounts.</div>';
-        listEl.querySelectorAll('[data-role-set]').forEach(b => b.addEventListener('click', async () => {
-          const target = b.dataset.roleUser;
-          const role = b.dataset.roleSet || null;
-          if (!confirm('Rolle für "' + target + '" auf "' + (role || 'keine') + '" setzen?')) return;
-          b.disabled = true;
-          try { await A().adminSetRole(target, role, _devAuthCode); await renderAccounts(); }
-          catch (e) { errAcc.textContent = e.message || String(e); }
-          finally { b.disabled = false; }
+        listEl.querySelectorAll('[data-open-user]').forEach(row => row.addEventListener('click', () => {
+          renderDevProfile(row.dataset.openUser);
         }));
       } catch (e) {
         errAcc.textContent = e.message || String(e);
       }
     };
+    box.querySelector('#devAccSearch')?.addEventListener('input', () => { renderAccounts(); });
     renderAccounts();
 
     box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; close(); });
+  }
+
+  // ── Dev-Profil-Detail: ein einzelnes Konto inspizieren & bearbeiten ─────────
+  // Rollen (Dev/Support/Keine), Sperre, Code zurücksetzen, Casino-Balance,
+  // Leaderboard-Sichtbarkeit, alle Highscores einzeln bearbeiten/löschen.
+  async function renderDevProfile(username) {
+    const box = overlay.querySelector('#saBox');
+    box.innerHTML = `
+      <div class="sa-h">🛠 <span>Profil</span></div>
+      <div class="sa-info" style="padding:8px 0;">Lade @${escapeHtml(username)} …</div>`;
+    let p;
+    try {
+      p = await A().adminGet(username, _devAuthCode);
+    } catch (e) {
+      box.innerHTML = `<div class="sa-h">🛠 <span>Profil</span></div>
+        <div class="sa-error">${escapeHtml(e.message || String(e))}</div>
+        <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button></div>`;
+      box.querySelector('#devBack').addEventListener('click', () => renderDevPanel(true));
+      return;
+    }
+    if (!p) {
+      box.innerHTML = `<div class="sa-h">🛠 <span>Profil</span></div>
+        <div class="sa-error">Account nicht gefunden.</div>
+        <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button></div>`;
+      box.querySelector('#devBack').addEventListener('click', () => renderDevPanel(true));
+      return;
+    }
+
+    const role = p.role || '';
+    const locked = !!p.locked;
+    const badge = (A() && A().badgeHtml) ? A().badgeHtml(role) : '';
+    const hs = (p.highscores && typeof p.highscores === 'object') ? p.highscores : {};
+    const hsKeys = Object.keys(hs).sort();
+    const fmtD = s => s ? new Date(s).toLocaleDateString('de-DE') : '—';
+
+    const roleBtn = (val, label, bg, col, br) =>
+      `<button class="dev-role-btn" data-set-role="${val}" style="flex:1;background:${role === (val || '') ? bg : 'transparent'};border:1px solid ${br};color:${role === (val || '') ? col : 'var(--muted)'};font:inherit;font-size:12px;font-weight:700;padding:7px 6px;border-radius:8px;cursor:pointer;">${label}</button>`;
+
+    const hsRows = hsKeys.length ? hsKeys.map(g => `
+      <div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--border,rgba(255,255,255,.08));">
+        <span style="flex:1;font-weight:700;font-size:13px;">${escapeHtml(g)}</span>
+        <input class="sa-input dev-hs-input" data-hs-game="${escapeHtml(g)}" value="${Number(hs[g]) || 0}" inputmode="numeric"
+          style="width:120px;padding:6px 8px;font-size:13px;text-align:right;">
+        <button class="sa-btn-link dev-hs-save" data-hs-game="${escapeHtml(g)}" style="background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent,#7c5cfc);font:inherit;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;cursor:pointer;">✓</button>
+        <button class="sa-btn-link dev-hs-del" data-hs-game="${escapeHtml(g)}" title="Highscore löschen" style="background:transparent;border:1px solid rgba(255,92,125,.35);color:#ff5c7d;font:inherit;font-size:11px;font-weight:700;padding:5px 8px;border-radius:6px;cursor:pointer;">🗑</button>
+      </div>`).join('') : '<div class="sa-info" style="padding:6px 0;">Keine Highscores.</div>';
+
+    box.innerHTML = `
+      <div class="sa-h">🛠 <span>${escapeHtml(p.display_name)}${badge}</span></div>
+      <div class="sa-info" style="margin-top:-8px;margin-bottom:10px;">@${escapeHtml(p.username)} · erstellt ${fmtD(p.created_at)} · zuletzt ${fmtD(p.last_seen_at)}</div>
+      <div class="sa-error" id="devPErr"></div>
+      <div class="sa-success" id="devPOk"></div>
+
+      <div class="sa-field">
+        <div class="sa-label">Rolle / Badge</div>
+        <div style="display:flex;gap:6px;">
+          ${roleBtn('dev', 'Dev', 'rgba(196,126,255,.18)', '#c47eff', 'rgba(196,126,255,.4)')}
+          ${roleBtn('support', 'Support', 'rgba(61,192,136,.18)', '#3dc088', 'rgba(61,192,136,.4)')}
+          ${roleBtn('', 'Keine', 'var(--surface2)', 'var(--ink)', 'var(--border)')}
+        </div>
+      </div>
+
+      <div class="sa-field" style="margin-top:14px;">
+        <div class="sa-label">Zugang</div>
+        <div style="display:flex;gap:6px;">
+          <button class="sa-btn ${locked ? 'sa-btn-gold' : 'sa-btn-danger'}" id="devLock" style="flex:1;">${locked ? '🔓 Entsperren' : '🔒 Sperren'}</button>
+          <button class="sa-btn sa-btn-ghost" id="devResetCode" style="flex:1;">Code setzen</button>
+        </div>
+        <div class="sa-info">${locked ? '⛔ Account ist gesperrt – kein Login & kein Speichern möglich.' : 'Account aktiv.'}</div>
+      </div>
+
+      <div class="sa-field" style="margin-top:14px;">
+        <div class="sa-label">Casino-Balance</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input class="sa-input" id="devBalEur" inputmode="numeric" value="${Math.floor((Number(p.balance_cents)||0)/100)}" style="flex:1;">
+          <span class="sa-info" style="margin:0;">€</span>
+          <button class="sa-btn-link" id="devBalSave" style="background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.3);color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;padding:8px 12px;border-radius:8px;cursor:pointer;">Setzen</button>
+        </div>
+      </div>
+
+      <div class="sa-field" style="margin-top:14px;">
+        <div class="sa-label">Casino-Leaderboard ${p.casino_listed ? '· <span style="color:#5cf490;">öffentlich gelistet</span>' : '· <span style="color:var(--muted);">nicht gelistet</span>'}</div>
+        <div style="display:flex;gap:6px;">
+          <button class="sa-btn sa-btn-ghost" id="devCasPub" style="flex:1;">Öffentlich</button>
+          <button class="sa-btn sa-btn-ghost" id="devCasPriv" style="flex:1;">Privat</button>
+        </div>
+        <div class="sa-info">„Öffentlich" listet die aktuelle Balance, „Privat" entfernt den Eintrag aus dem Board.</div>
+      </div>
+
+      <div class="sa-field" style="margin-top:14px;">
+        <div class="sa-label">Highscores</div>
+        <div style="border:1px solid var(--border);border-radius:10px;padding:4px 10px;">${hsRows}</div>
+      </div>
+
+      <div class="sa-row" style="margin-top:18px;">
+        <button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button>
+      </div>`;
+
+    const errEl = box.querySelector('#devPErr');
+    const okEl = box.querySelector('#devPOk');
+    const flash = (msg, ok) => {
+      if (ok) { okEl.textContent = msg; errEl.textContent = ''; }
+      else { errEl.textContent = msg; okEl.textContent = ''; }
+      setTimeout(() => { okEl.textContent = ''; }, 2500);
+    };
+    const reload = () => renderDevProfile(username);
+
+    box.querySelector('#devBack').addEventListener('click', () => renderDevPanel(true));
+
+    // Rolle setzen
+    box.querySelectorAll('[data-set-role]').forEach(b => b.addEventListener('click', async () => {
+      const r = b.dataset.setRole || null;
+      if (r === (role || '')) return;
+      if (!confirm('Rolle für @' + username + ' auf „' + (r || 'keine') + '" setzen?')) return;
+      try { await A().adminSetRole(username, r, _devAuthCode); reload(); }
+      catch (e) { flash(e.message || String(e)); }
+    }));
+
+    // Sperren / Entsperren
+    box.querySelector('#devLock').addEventListener('click', async () => {
+      const next = !locked;
+      if (!confirm(next ? 'Account @' + username + ' sperren? Login & Speichern werden blockiert.'
+                        : 'Account @' + username + ' entsperren?')) return;
+      try { await A().adminSetLock(username, next, _devAuthCode); reload(); }
+      catch (e) { flash(e.message || String(e)); }
+    });
+
+    // Code setzen
+    box.querySelector('#devResetCode').addEventListener('click', async () => {
+      const nc = prompt('Neuen Code für @' + username + ' setzen (4 Zeichen, A-Z / 0-9):', '');
+      if (nc == null) return;
+      const code = A().normalizeCode(nc);
+      if (!A().isValidCode(code)) { flash('Code: 4 Zeichen (A-Z / 0-9)'); return; }
+      try { await A().adminSetCode(username, code, _devAuthCode); flash('Code gesetzt: ' + code, true); }
+      catch (e) { flash(e.message || String(e)); }
+    });
+
+    // Balance setzen
+    box.querySelector('#devBalSave').addEventListener('click', async () => {
+      const eur = parseInt((box.querySelector('#devBalEur').value || '').replace(/\D/g, ''), 10);
+      if (!Number.isFinite(eur) || eur < 0) { flash('Ungültiger Betrag'); return; }
+      try { await A().adminSetBalance(username, eur * 100, _devAuthCode); flash('Balance gesetzt', true); }
+      catch (e) { flash(e.message || String(e)); }
+    });
+
+    // Casino Leaderboard public/private
+    box.querySelector('#devCasPub').addEventListener('click', async () => {
+      try { await A().adminSetCasino(username, 'public', _devAuthCode); reload(); }
+      catch (e) { flash(e.message || String(e)); }
+    });
+    box.querySelector('#devCasPriv').addEventListener('click', async () => {
+      try { await A().adminSetCasino(username, 'private', _devAuthCode); reload(); }
+      catch (e) { flash(e.message || String(e)); }
+    });
+
+    // Highscores: speichern / löschen
+    box.querySelectorAll('.dev-hs-save').forEach(b => b.addEventListener('click', async () => {
+      const g = b.dataset.hsGame;
+      const inp = box.querySelector('.dev-hs-input[data-hs-game="' + (window.CSS && CSS.escape ? CSS.escape(g) : g) + '"]');
+      const val = parseInt((inp.value || '').replace(/\D/g, ''), 10);
+      if (!Number.isFinite(val) || val < 0) { flash('Ungültiger Wert'); return; }
+      try { await A().adminSetHighscore(username, g, val, _devAuthCode); flash(g + ' gesetzt', true); }
+      catch (e) { flash(e.message || String(e)); }
+    }));
+    box.querySelectorAll('.dev-hs-del').forEach(b => b.addEventListener('click', async () => {
+      const g = b.dataset.hsGame;
+      if (!confirm('Highscore „' + g + '" für @' + username + ' löschen?')) return;
+      try { await A().adminSetHighscore(username, g, null, _devAuthCode); reload(); }
+      catch (e) { flash(e.message || String(e)); }
+    }));
   }
 
   function fmtMoney(cents) {

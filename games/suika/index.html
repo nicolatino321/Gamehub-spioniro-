@@ -251,6 +251,10 @@
         <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Mit Account</button>
         <button data-tab="classic" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Alte Rekorde</button>
       </div>
+      <div id="lbUploadHint" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(240,200,96,.12);border:1px solid rgba(240,200,96,.4);border-radius:12px;font-size:13px;line-height:1.5;">
+        <div style="margin-bottom:8px;">🏆 Du hast einen neuen Highscore, der noch nicht eingetragen ist. Möchtest du ihn jetzt hochladen?</div>
+        <button class="btn btn-primary" id="btnLbUpload" style="width:100%;padding:9px 10px;font-size:13px;">Highscore hochladen</button>
+      </div>
       <div id="lbList" style="max-height:50dvh;overflow-y:auto;margin-bottom:14px"></div>
       <button class="btn btn-secondary" id="btnLbClose">Schließen</button>
     </div>
@@ -371,8 +375,44 @@
   document.getElementById('btnSetRestart').onclick = ()=>{ hideOv('overlaySettings'); if(window.SuikaGame) window.SuikaGame.restart(); };
   document.getElementById('btnSetHowto').onclick   = ()=>{ hideOv('overlaySettings'); showOv('overlayHow'); };
   let suikaLbTab = 'account';
+
+  // Zeigt die „Highscore hochladen?"-Nachfrage über dem Leaderboard, wenn ein
+  // lokal erzielter Rekord höher ist als der online gespeicherte Stand (oder man
+  // ausgeloggt ist und noch nichts hochgeladen wurde).
+  function refreshLbUploadHint(){
+    const hint = document.getElementById('lbUploadHint');
+    if (!hint) return;
+    const acc = window.SpioniroAccount;
+    const show = !!(acc && acc.hasUnsyncedRecord && acc.hasUnsyncedRecord('suika'));
+    hint.style.display = show ? '' : 'none';
+  }
+  document.getElementById('btnLbUpload')?.addEventListener('click', async () => {
+    const acc = window.SpioniroAccount;
+    const btn = document.getElementById('btnLbUpload');
+    if (!acc) return;
+    if (!acc.isLoggedIn()) {
+      // Ausgeloggt → erst anmelden; nach Login lädt account.js automatisch hoch.
+      if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
+      return;
+    }
+    const pend = acc.getPendingRecord ? acc.getPendingRecord('suika') : null;
+    const score = pend ? (pend.score | 0) : 0;
+    btn.disabled = true; btn.textContent = 'Sende …';
+    try {
+      const res = await acc.rememberRecord('suika', score);
+      if (res && res.uploaded) { window.showToast && window.showToast('🏆 Rekord eingetragen ✓'); }
+      else { window.showToast && window.showToast('Konnte nicht senden – wird später nachgeholt'); }
+    } catch(_) { window.showToast && window.showToast('Konnte nicht senden – wird später nachgeholt'); }
+    finally {
+      btn.disabled = false; btn.textContent = 'Highscore hochladen';
+      refreshLbUploadHint();
+      loadSuikaLeaderboard();
+    }
+  });
+
   async function loadSuikaLeaderboard(){
     showOv('overlayLb');
+    refreshLbUploadHint();
     const list = document.getElementById('lbList');
     list.innerHTML = '<div class="lb-empty">Lade …</div>';
     try {
@@ -482,6 +522,7 @@
     if (!e.detail || e.detail.game !== 'suika') return;
     window.showToast('🏆 Rekord eingetragen ✓');
     renderGoAccountState();
+    refreshLbUploadHint();
   });
 
   document.getElementById('btnGoSkip').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };

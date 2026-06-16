@@ -367,6 +367,31 @@ window.SpioniroAccount = (function () {
     } catch (_) {}
   }
 
+  /**
+   * onlineHighscore(game) – liest den eigenen, online gespeicherten Highscore
+   * für ein Spiel aus dem Snapshot (oder 0). Nur sinnvoll wenn eingeloggt.
+   */
+  function onlineHighscore(game) {
+    if (!snapshot || !snapshot.highscores) return 0;
+    const v = snapshot.highscores[game];
+    return Number.isFinite(+v) ? Math.floor(+v) : 0;
+  }
+
+  /**
+   * hasUnsyncedRecord(game) – true, wenn ein lokal gemerkter Rekord existiert,
+   * der höher ist als der online gespeicherte Stand und (noch) nicht hochgeladen
+   * wurde. Spiele nutzen das, um beim Öffnen des Leaderboards eine Nachfrage
+   * ("Möchtest du deinen neuen Highscore hochladen?") anzuzeigen.
+   */
+  function hasUnsyncedRecord(game) {
+    const pend = getPendingRecord(game);
+    if (!pend || pend.uploaded) return false;
+    const local = pend.score | 0;
+    if (local <= 0) return false;
+    if (!isLoggedIn()) return true;          // ausgeloggt: muss erst rein
+    return local > onlineHighscore(game);    // eingeloggt: nur wenn lokal höher
+  }
+
   async function topHighscores(game, limit) {
     const c = getSupabase(); if (!c) return [];
     const { data, error } = await c.rpc('account_highscores_top', {
@@ -475,6 +500,101 @@ window.SpioniroAccount = (function () {
     });
     if (error) throw error;
     return data || [];
+  }
+
+  /**
+   * adminGet(targetUsername, adminCode) – liefert das ganze Profil eines
+   * Nutzers (Highscores, Balance, Rolle, Sperre, Casino-Leaderboard-Eintrag).
+   * Nur Dev. Liefert ein einzelnes Objekt (oder null, wenn nicht gefunden).
+   */
+  async function adminGet(targetUsername, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const { data, error } = await c.rpc('account_admin_get', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t,
+    });
+    if (error) throw error;
+    return Array.isArray(data) ? (data[0] || null) : (data || null);
+  }
+
+  /**
+   * adminSetHighscore(target, game, score, adminCode) – setzt den Highscore
+   * eines Spiels. score = null oder < 0 ⇒ Highscore entfernen. Nur Dev.
+   */
+  async function adminSetHighscore(targetUsername, game, score, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const g = String(game || '').trim();
+    if (!g) throw new Error('Spiel fehlt');
+    const s = (score == null || score === '') ? null : Math.floor(+score);
+    const { error } = await c.rpc('account_admin_set_highscore', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t, p_game: g, p_score: s,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * adminSetBalance(target, balanceCents, adminCode) – setzt die Casino-Balance
+   * (in Cent) eines Nutzers. Nur Dev.
+   */
+  async function adminSetBalance(targetUsername, balanceCents, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const b = Math.floor(+balanceCents);
+    if (!Number.isFinite(b) || b < 0) throw new Error('Ungültiger Betrag');
+    const { error } = await c.rpc('account_admin_set_balance', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t, p_balance: b,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * adminSetCasino(target, action, adminCode) – schaltet den Casino-Leaderboard-
+   * Eintrag eines Nutzers. action ∈ {'public','private','delete'}. Nur Dev.
+   */
+  async function adminSetCasino(targetUsername, action, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const a = String(action || '').toLowerCase().trim();
+    if (!['public', 'private', 'delete'].includes(a)) throw new Error('Ungültige Aktion');
+    const { error } = await c.rpc('account_admin_set_casino', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t, p_action: a,
+    });
+    if (error) throw error;
+  }
+
+  /**
+   * adminSetLock(target, locked, adminCode) – sperrt/entsperrt einen Account.
+   * Gesperrte Accounts können sich nicht mehr anmelden und nichts speichern.
+   * Nur Dev.
+   */
+  async function adminSetLock(targetUsername, locked, adminCode) {
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    if (!isLoggedIn()) throw new Error('Nicht angemeldet');
+    const t = String(targetUsername || '').toLowerCase().trim();
+    if (!t) throw new Error('Benutzername fehlt');
+    const { error } = await c.rpc('account_admin_set_lock', {
+      p_admin_username: getUsername(),
+      p_admin_code: adminCode || getCode(),
+      p_target_username: t, p_locked: !!locked,
+    });
+    if (error) throw error;
   }
 
   /**
@@ -656,8 +776,10 @@ window.SpioniroAccount = (function () {
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
     rememberRecord, registerUploader, getPendingRecord, flushPending,
+    onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
     adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
+    adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,
     isValidCode, normalizeCode,
     badgeRole, badgeHtml,
