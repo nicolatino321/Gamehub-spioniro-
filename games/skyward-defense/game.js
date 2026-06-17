@@ -5,10 +5,13 @@
   // füllt zur Laufzeit den verfügbaren Rahmen (W/H = aktuelle Größe), die
   // Pfade werden aus Basis-Brüchen auf die aktuelle Größe skaliert → kein
   // ungenutzter Rand mehr, auf PC & iPad randlos füllend.
+  // Festes logisches Spielfeld – auf JEDEM Gerät identisch. Das Canvas wird per
+  // CSS-Maßstab in den verfügbaren Rahmen einskaliert (Letterbox), die Spiel-
+  // logik rechnet immer in diesen 960×600-Koordinaten.
   const BASE_W = 960;
   const BASE_H = 600;
-  let W = BASE_W;
-  let H = BASE_H;
+  const W = BASE_W;
+  const H = BASE_H;
   const TAU = Math.PI * 2;
 
   const canvas = document.getElementById("gameCanvas");
@@ -66,6 +69,15 @@
     soundToggle: document.getElementById("soundToggle"),
     volumeSlider: document.getElementById("volumeSlider"),
     themeGrid: document.getElementById("themeGrid"),
+    infoModal: document.getElementById("infoModal"),
+    closeInfo: document.getElementById("closeInfoBtn"),
+    infoOkay: document.getElementById("infoOkayBtn"),
+    infoIcon: document.getElementById("infoIcon"),
+    infoName: document.getElementById("infoName"),
+    infoDesc: document.getElementById("infoDesc"),
+    infoCost: document.getElementById("infoCost"),
+    infoTree: document.getElementById("infoTree"),
+    infoNote: document.getElementById("infoNote"),
     endModal: document.getElementById("endModal"),
     restart: document.getElementById("restartBtn"),
     endless: document.getElementById("endlessBtn"),
@@ -309,6 +321,56 @@
           T("Orbitklinge", "Klingen kreisen den Turm.", { flag: "orbit", pierce: 4 }) ] }
       }
     },
+    spike: {
+      name: "Speerturm", glyph: "✷", color: "#ffa94d", cost: 290,
+      damage: 1.8, range: 96, rate: 0.7, projectileSpeed: 420, pierce: 1, radial: 8,
+      description: "Feuert Speere sternförmig in alle Richtungen — stark in engen Kurven.",
+      paths: {
+        a: { name: "Speere", tiers: [
+          T("Mehr Speere", "Feuert in 10 Richtungen.", { radial: 2, dmg: 1.1 }),
+          T("Speerregen", "12 Richtungen, mehr Schaden.", { radial: 2, dmg: 1.2 }),
+          T("Stachelkrone", "16 Speere im Kreis.", { radial: 4, pierce: 1 }),
+          T("Durchbohrer", "Speere durchschlagen mehr.", { pierce: 3, dmg: 1.3 }),
+          T("Speersturm", "Vollkreis aus tödlichen Speeren.", { radial: 8, dmg: 1.8, pierce: 2 }) ] },
+        b: { name: "Schleuder", tiers: [
+          T("Schnellschleuder", "Feuert schneller.", { rate: 0.84 }),
+          T("Spannfeder", "Noch schneller.", { rate: 0.82 }),
+          T("Drehkranz", "Hohe Feuerrate.", { rate: 0.78 }),
+          T("Schwungrad", "Sehr schnell.", { rate: 0.72 }),
+          T("Stachelmühle", "Pausenloser Speerfluss.", { rate: 0.55, dmg: 1.2 }) ] },
+        c: { name: "Spitze", tiers: [
+          T("Geschliffen", "+Reichweite, sieht getarnt.", { range: 1.18, flag: "camo" }),
+          T("Weitwurf", "Mehr Reichweite.", { range: 1.24 }),
+          T("Giftspitzen", "Speere vergiften Gegner.", { flag: "burn", dmg: 1.2 }),
+          T("Splitterspeer", "Speere zersplittern beim Treffer.", { splash: 26, dmg: 1.2 }),
+          T("Speerbastion", "Riesige Reichweite & Wucht.", { range: 1.3, dmg: 1.6 }) ] }
+      }
+    },
+    alchemy: {
+      name: "Alchemieturm", glyph: "⚗", color: "#9bf06c", cost: 480,
+      damage: 3.2, range: 118, rate: 1.3, projectileSpeed: 300, splash: 30,
+      description: "Schleudert Säuretränke, die Gegner schwächen und nahe Türme stärken.",
+      paths: {
+        a: { name: "Säure", tiers: [
+          T("Stärkere Säure", "Mehr Schaden, löst Panzerung.", { dmg: 1.3, flag: "armor" }),
+          T("Ätzbrühe", "Säure wirkt nach (DoT).", { flag: "burn", dmg: 1.2 }),
+          T("Säurepfütze", "Hinterlässt ätzendes Feld.", { splash: 16, dmg: 1.3 }),
+          T("Korrosion", "Gegner nehmen mehr Schaden.", { flag: "mark", dmg: 1.3 }),
+          T("Auflösung", "Verheerende Dauer-Säure.", { dmg: 2.0, splash: 24, flag: "burn" }) ] },
+        b: { name: "Gebräu", tiers: [
+          T("Stärkungstrank", "+Tempo für nahe Türme.", { amp: 0.1 }),
+          T("Kampfelixier", "+Schaden für nahe Türme.", { dmgAmp: 0.12 }),
+          T("Rasereibräu", "Starker Tempo- & Schadensbonus.", { amp: 0.12, dmgAmp: 0.1 }),
+          T("Wundermittel", "Sehr starker Bonus.", { amp: 0.14, dmgAmp: 0.14 }),
+          T("Großes Elixier", "Mächtiger Verstärkereffekt.", { amp: 0.18, dmgAmp: 0.18 }) ] },
+        c: { name: "Mixtur", tiers: [
+          T("Klare Sicht", "+Reichweite, sieht getarnt.", { range: 1.18, flag: "camo" }),
+          T("Weitwurf", "Mehr Reichweite.", { range: 1.24 }),
+          T("Goldtrank", "Getötete Gegner bringen mehr Credits.", { flag: "gold", dmg: 1.15 }),
+          T("Zwillingsfläschchen", "Wirft 2 Tränke.", { extraShots: 1 }),
+          T("Meisteralchemist", "Verwandelt Treffer in Schwächlinge.", { flag: "shrink", dmg: 1.5 }) ] }
+      }
+    },
     relay: {
       name: "Verstärkerturm", glyph: "✚", color: "#a0ffcf", cost: 320, support: true,
       damage: 0, range: 116, rate: 0,
@@ -474,19 +536,17 @@
     bannerTimer: 0
   };
 
-  // Aktive Pfaddaten der aktuellen Karte (in Referenz-Koordinaten gespeichert,
-  // beim Bauen/Resizen auf die aktuelle Feldgröße W/H skaliert).
-  let BASE_PATH = MAPS.skyroute.path;
-  let BASE_ISLANDS = MAPS.skyroute.islands;
+  // Pfad & Inseln werden direkt in den FESTEN Referenz-Koordinaten (960×600)
+  // gehalten. Das logische Spielfeld ist immer gleich groß; nur das Canvas wird
+  // per CSS-Maßstab in den Rahmen einskaliert (siehe resizeCanvas). Dadurch ist
+  // die Map auf jedem Gerät pixelgenau identisch.
   let PATH = MAPS.skyroute.path;
   let ISLANDS = MAPS.skyroute.islands;
   let pathSegments = [];
   let pathLength = 0;
 
   function buildPath(points) {
-    if (points) BASE_PATH = points;
-    const sx = W / BASE_W, sy = H / BASE_H;
-    PATH = BASE_PATH.map(p => [p[0] * sx, p[1] * sy]);
+    if (points) PATH = points;
     pathSegments = [];
     pathLength = 0;
     for (let i = 0; i < PATH.length - 1; i += 1) {
@@ -498,8 +558,8 @@
     }
   }
   function scaleIslands() {
-    const sx = W / BASE_W, sy = H / BASE_H;
-    ISLANDS = BASE_ISLANDS.map(i => [i[0] * sx, i[1] * sy, i[2] * sx, i[3] * sy]);
+    // Inseln bleiben in Referenz-Koordinaten – kein Skalieren mehr nötig.
+    ISLANDS = MAPS[state.mapKey] ? MAPS[state.mapKey].islands : ISLANDS;
   }
 
   let audioContext = null;
@@ -613,6 +673,38 @@
     state.lastTime = performance.now();
     updateHUD(true);
   }
+
+  // ── Turm-Info: kompletter Upgrade-Baum (3 Pfade × 5 Stufen), BTD-Stil ────────
+  function openTowerInfo(key) {
+    const tower = TOWERS[key];
+    if (!tower) return;
+    ui.infoIcon.textContent = tower.glyph;
+    ui.infoIcon.style.color = tower.color;
+    ui.infoIcon.style.background = `${tower.color}22`;
+    ui.infoName.textContent = tower.name;
+    ui.infoDesc.textContent = tower.description;
+    ui.infoCost.textContent = `◇ ${tower.cost}`;
+
+    ui.infoTree.innerHTML = "";
+    PATH_KEYS.forEach(pk => {
+      const pathDef = tower.paths[pk];
+      const col = document.createElement("div");
+      col.className = "info-path";
+      col.style.setProperty("--tower-color", tower.color);
+      let rows = `<div class="info-path-head">${PATH_ICON[pk]} ${pathDef.name}</div>`;
+      pathDef.tiers.forEach((tier, i) => {
+        rows += `<div class="info-tier">
+          <span class="info-tier-num">${i + 1}</span>
+          <span class="info-tier-body"><strong>${tier.name}</strong><small>${tier.blurb}</small></span>
+        </div>`;
+      });
+      col.innerHTML = rows;
+      ui.infoTree.appendChild(col);
+    });
+    ui.infoNote.textContent = "Regel: Du darfst pro Turm max. 2 Pfade ausbauen — einer voll (bis 5), der zweite nur bis Stufe 2.";
+    ui.infoModal.classList.add("show");
+  }
+  function closeTowerInfo() { ui.infoModal.classList.remove("show"); }
 
   function renderMapGrid() {
     ui.mapGrid.innerHTML = "";
@@ -827,12 +919,17 @@
       button.style.setProperty("--tower-color", tower.color);
       button.innerHTML = `
         <span class="key">${index + 1}</span>
+        <span class="info-btn" data-info="${key}" role="button" tabindex="0" aria-label="Upgrade-Baum von ${tower.name}">i</span>
         <span class="tower-icon">${tower.glyph}</span>
         <strong>${tower.name}</strong>
         <small>${tower.description}</small>
         <span class="tower-price">◇ ${tower.cost}</span>`;
       button.addEventListener("click", () => chooseTower(key));
       addDragToPlace(button, key, "tower");
+      // Info-Button: zeigt den kompletten Upgrade-Baum (öffnet Modal, kein Kauf).
+      const info = button.querySelector(".info-btn");
+      info.addEventListener("pointerdown", e => e.stopPropagation());
+      info.addEventListener("click", e => { e.stopPropagation(); openTowerInfo(key); });
       ui.shop.appendChild(button);
     });
   }
@@ -983,6 +1080,7 @@
       if (m.chain) acc.chain += m.chain;
       if (m.splash) acc.splash += m.splash;
       if (m.extraShots) acc.extraShots += m.extraShots;
+      if (m.radial) acc.radial += m.radial;
       if (m.slowSet) acc.slow = Math.min(acc.slow || 1, m.slowSet);
       if (m.amp) acc.amp += m.amp;
       if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
@@ -996,23 +1094,48 @@
       damage: base.damage || 0, range: base.range || 0, rate: base.rate || 0,
       projectileSpeed: base.projectileSpeed || 0, pierce: base.pierce || 0,
       chain: base.chain || 0, splash: base.splash || 0, extraShots: 0,
+      radial: base.radial || 0,
       slow: base.slow || 0, amp: 0, dmgAmp: 0, flags: {}
     };
     PATH_KEYS.forEach(k => foldPath(base, k, tower.paths[k], acc));
 
-    // Verstärkerturm-Bonus (von benachbarten Relais) auf Nicht-Support-Türme.
+    // Verstärker-Bonus von benachbarten Buff-Türmen (Relais + Alchemieturm).
     if (!base.support) {
       let rateBoost = 0, dmgBoost = 0;
       for (const other of state.towers) {
-        if (other === tower || other.type !== "relay") continue;
-        const o = relayStats(other);
-        if (Math.hypot(other.x - tower.x, other.y - tower.y) <= o.range) {
-          rateBoost += o.amp; dmgBoost += o.dmgAmp;
+        if (other === tower) continue;
+        if (other.type === "relay") {
+          const o = relayStats(other);
+          if (Math.hypot(other.x - tower.x, other.y - tower.y) <= o.range) {
+            rateBoost += o.amp; dmgBoost += o.dmgAmp;
+          }
+        } else if (other.type === "alchemy") {
+          const o = buffStats(other); // ohne Nachbar-Boost → keine Rekursion
+          if ((o.amp || o.dmgAmp) && Math.hypot(other.x - tower.x, other.y - tower.y) <= o.range) {
+            rateBoost += o.amp; dmgBoost += o.dmgAmp;
+          }
         }
       }
       if (rateBoost) acc.rate *= Math.max(0.4, 1 - rateBoost);
       if (dmgBoost) acc.damage *= (1 + dmgBoost);
     }
+    return acc;
+  }
+
+  // Buff-Werte (amp/dmgAmp/range) eines Turms allein aus seinen Pfaden – ohne
+  // Nachbar-Boost, damit kein rekursiver towerStats-Aufruf entsteht.
+  function buffStats(tower) {
+    const base = TOWERS[tower.type];
+    const acc = { range: base.range || 0, amp: 0, dmgAmp: 0 };
+    PATH_KEYS.forEach(k => {
+      for (let i = 0; i < tower.paths[k]; i += 1) {
+        const m = base.paths[k].tiers[i];
+        if (!m) continue;
+        if (m.range) acc.range *= m.range;
+        if (m.amp) acc.amp += m.amp;
+        if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
+      }
+    });
     return acc;
   }
 
@@ -1053,16 +1176,30 @@
     const frame = canvas.getBoundingClientRect();
     const parent = ui.popover.offsetParent.getBoundingClientRect();
     const scaleX = frame.width / W, scaleY = frame.height / H;
-    const screenX = (frame.left - parent.left) + tower.x * scaleX;
-    const screenY = (frame.top - parent.top) + tower.y * scaleY;
-    const popW = ui.popover.offsetWidth || 226;
-    const popH = ui.popover.offsetHeight || 280;
-    // Links oder rechts vom Turm – je nachdem wo mehr Platz ist
+    // Turmposition in Eltern-Koordinaten (relativ zum positionierten Container).
     const frameLeft = frame.left - parent.left;
-    const placeRight = (tower.x * scaleX) < frame.width / 2;
-    let left = placeRight ? screenX + 34 : screenX - popW - 34;
-    left = clamp(left, frameLeft + 6, frameLeft + frame.width - popW - 6);
-    let top = clamp(screenY - popH / 2, frame.top - parent.top + 6, frame.top - parent.top + frame.height - popH - 6);
+    const frameTop = frame.top - parent.top;
+    const screenX = frameLeft + tower.x * scaleX;
+    const screenY = frameTop + tower.y * scaleY;
+
+    const margin = 8;
+    // Verfügbare Höhe = Rahmenhöhe minus Ränder. Popover deckelt sich darauf und
+    // scrollt notfalls intern → das Upgrade-Feld ist IMMER komplett sichtbar,
+    // auch wenn der Turm ganz unten steht.
+    const availH = Math.max(160, frame.height - margin * 2);
+    ui.popover.style.setProperty("--pop-maxh", `${availH}px`);
+
+    const popW = ui.popover.offsetWidth || 226;
+    const popH = Math.min(ui.popover.offsetHeight || 280, availH);
+
+    // Links oder rechts vom Turm – je nachdem auf welcher Seite mehr Platz ist.
+    const spaceRight = frame.width - tower.x * scaleX;
+    const placeRight = (tower.x * scaleX) < frame.width / 2 || spaceRight > popW + 40;
+    let left = placeRight ? screenX + 32 : screenX - popW - 32;
+    left = clamp(left, frameLeft + margin, frameLeft + frame.width - popW - margin);
+
+    // Vertikal an der Turmmitte ausrichten, dann sicher in den Rahmen klemmen.
+    let top = clamp(screenY - popH / 2, frameTop + margin, frameTop + frame.height - popH - margin);
     ui.popover.style.left = `${left}px`;
     ui.popover.style.top = `${top}px`;
   }
@@ -1313,7 +1450,26 @@
       return;
     }
 
-    // Projektil-Türme: extraShots = Fächer
+    const spawnProjectile = ang => state.projectiles.push({
+      x: unit.x + Math.cos(ang) * 20, y: unit.y + Math.sin(ang) * 20,
+      target: null, tx: unit.x + Math.cos(ang) * 1000, ty: unit.y + Math.sin(ang) * 1000,
+      vx: Math.cos(ang), vy: Math.sin(ang),
+      speed: meta.projectileSpeed, damage: dmg, color: meta.color,
+      radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
+      pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
+      burn: !!flags.burn, seesCamo, dead: false
+    });
+
+    // Speerturm (radial): feuert gleichmäßig in alle Richtungen, unabhängig vom Ziel.
+    if (stats.radial && stats.radial > 0) {
+      const count = stats.radial;
+      const offset = unit.angle; // an aktueller Drehung ausrichten
+      for (let i = 0; i < count; i += 1) spawnProjectile(offset + (TAU * i) / count);
+      playSound("shot");
+      return;
+    }
+
+    // Projektil-Türme: extraShots = Fächer auf das Ziel
     const shots = 1 + (stats.extraShots || 0);
     for (let i = 0; i < shots; i += 1) {
       const spread = shots > 1 ? (i - (shots - 1) / 2) * 0.14 : 0;
@@ -1509,9 +1665,8 @@
 
   function startMission() {
     const difficulty = DIFFICULTIES[state.difficulty];
-    BASE_ISLANDS = MAPS[state.mapKey].islands;
+    ISLANDS = MAPS[state.mapKey].islands;
     buildPath(MAPS[state.mapKey].path);
-    scaleIslands();
     Object.assign(state, {
       started: true, phase: "between",
       lives: difficulty.lives, credits: difficulty.credits,
@@ -2076,30 +2231,26 @@
     }
   }
 
-  // ── Canvas-Skalierung: füllt den Rahmen randlos ──────────────────────────────
+  // ── Canvas-Skalierung: festes Feld, in den Rahmen einskaliert (Letterbox) ────
+  // Das logische Spielfeld bleibt IMMER 960×600. Wir berechnen den größtmöglichen
+  // Maßstab, bei dem das Feld komplett in den Rahmen passt, und setzen die CSS-
+  // Größe entsprechend. So ist die Map auf jedem Gerät pixelgenau gleich – kein
+  // Unterschied zwischen PC und iPad mehr.
   function resizeCanvas() {
     if (state.screen !== "game") return;
     const frame = document.getElementById("canvasFrame");
     const avail = frame.getBoundingClientRect();
     if (avail.width < 10 || avail.height < 10) return;
 
-    // Logische Feldgröße = Rahmengröße (auf vernünftige Grenzen geklemmt), damit
-    // das Spielfeld den ganzen Platz nutzt statt eines fixen 16:10-Rechtecks.
-    const oldLen = pathLength;
-    W = clamp(Math.round(avail.width), 480, 2200);
-    H = clamp(Math.round(avail.height), 360, 1400);
-    buildPath();
-    scaleIslands();
-
-    // Laufende Gegner proportional auf die neue Pfadlänge umrechnen.
-    if (oldLen > 0 && pathLength > 0 && state.enemies.length) {
-      const f = pathLength / oldLen;
-      for (const e of state.enemies) e.progress *= f;
-    }
+    const scale = Math.min(avail.width / W, avail.height / H);
+    // CSS-Höhe aus der gerundeten Breite ableiten, damit das Seitenverhältnis
+    // exakt 960:600 bleibt (sonst weicht es durch zweifaches Runden minimal ab).
+    const cssW = Math.round(W * scale);
+    const cssH = Math.round(cssW * (H / W));
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    canvas.style.width = `${W}px`;
-    canvas.style.height = `${H}px`;
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2107,6 +2258,8 @@
     if (state.selectedTower) positionPopover(state.selectedTower);
   }
 
+  // Bildschirm-Koordinaten → logische Feld-Koordinaten (960×600). Nutzt die
+  // tatsächliche CSS-Größe des Canvas, daher unabhängig vom Maßstab korrekt.
   function canvasPoint(event) {
     const rect = canvas.getBoundingClientRect();
     return {
@@ -2145,6 +2298,9 @@
   ui.settingsBtn.addEventListener("click", openSettings);
   ui.closeSettings.addEventListener("click", closeSettings);
   ui.settingsOkay.addEventListener("click", closeSettings);
+  ui.closeInfo.addEventListener("click", closeTowerInfo);
+  ui.infoOkay.addEventListener("click", closeTowerInfo);
+  ui.infoModal.addEventListener("click", e => { if (e.target === ui.infoModal) closeTowerInfo(); });
   ui.soundToggle.addEventListener("click", () => {
     state.sound = !state.sound; save.sound = state.sound; persist();
     if (state.sound) playSound("place"); syncSettingsUI(); updateHUD(true);
@@ -2186,7 +2342,8 @@
 
   window.addEventListener("keydown", event => {
     if (event.key === "Escape") {
-      if (ui.settingsModal.classList.contains("show")) closeSettings();
+      if (ui.infoModal.classList.contains("show")) closeTowerInfo();
+      else if (ui.settingsModal.classList.contains("show")) closeSettings();
       else if (state.selectedTower) { state.selectedTower = null; hidePopover(); }
       else cancelPlacement();
       return;
@@ -2200,13 +2357,35 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state.started && state.screen === "game" && state.phase !== "over" && state.phase !== "victory") {
-      state.paused = true; updateHUD(true);
+    if (document.hidden) {
+      if (state.started && state.screen === "game" && state.phase !== "over" && state.phase !== "victory") {
+        state.paused = true; updateHUD(true);
+      }
+    } else if (state.screen === "game") {
+      // Beim Zurückkehren in den Tab das Canvas neu vermessen – während der Tab
+      // versteckt war, konnte der Rahmen 0px groß gewesen sein, was das Format
+      // zerschossen hat. Mehrfach über zwei Frames, bis Layout sicher steht.
+      requestAnimationFrame(() => { resizeCanvas(); requestAnimationFrame(resizeCanvas); });
     }
     state.lastTime = performance.now();
   });
 
-  window.addEventListener("resize", resizeCanvas);
+  // Resize per rAF entprellen, damit wir nach dem Layout messen (nicht währenddessen).
+  let resizePending = false;
+  function scheduleResize() {
+    if (resizePending) return;
+    resizePending = true;
+    requestAnimationFrame(() => { resizePending = false; resizeCanvas(); });
+  }
+  window.addEventListener("resize", scheduleResize);
+  window.addEventListener("orientationchange", () => requestAnimationFrame(scheduleResize));
+  // ResizeObserver fängt auch Layout-Änderungen ab, die kein window.resize auslösen
+  // (z.B. Panel-Reflow, Adressleiste auf Mobil ein/ausblenden).
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => scheduleResize());
+    const frame = document.getElementById("canvasFrame");
+    if (frame) ro.observe(frame);
+  }
 
   // ── Doppeltipp-Zoom hart unterbinden (iOS/Safari ignorieren touch-action) ────
   // 1) Doppeltipp: zweiter Tap innerhalb 350ms → preventDefault blockiert Zoom.
