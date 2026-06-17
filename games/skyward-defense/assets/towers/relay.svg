@@ -1,0 +1,17 @@
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="40" cy="71" rx="19" ry="6" fill="#f8e040" opacity=".14"/>
+  <ellipse cx="40" cy="71" rx="19" ry="6" fill="none" stroke="#f8e040" stroke-width="1.5" opacity=".5"/>
+  <ellipse cx="40" cy="71" rx="11" ry="3.5" fill="#000" opacity=".25"/>
+  <line x1="32" y1="66" x2="40" y2="22" stroke="#2c2210" stroke-width="3"/>
+  <line x1="48" y1="66" x2="40" y2="22" stroke="#2c2210" stroke-width="3"/>
+  <line x1="28" y1="66" x2="40" y2="22" stroke="#201808" stroke-width="2"/>
+  <line x1="52" y1="66" x2="40" y2="22" stroke="#201808" stroke-width="2"/>
+  <line x1="30" y1="56" x2="50" y2="56" stroke="#2c2210" stroke-width="2"/>
+  <line x1="33" y1="46" x2="47" y2="46" stroke="#2c2210" stroke-width="2"/>
+  <line x1="36" y1="35" x2="44" y2="35" stroke="#2c2210" stroke-width="2"/>
+  <rect x="38" y="10" width="4" height="14" rx="2" fill="#2c2210"/>
+  <circle cx="40" cy="9" r="3" fill="#f8e040"/>
+  <circle cx="40" cy="9" r="11" fill="none" stroke="#f8e040" stroke-width="1.4" opacity=".5"/>
+  <circle cx="40" cy="9" r="18" fill="none" stroke="#f8e040" stroke-width="1.1" opacity=".3"/>
+  <circle cx="40" cy="9" r="25" fill="none" stroke="#f8e040" stroke-width="1" opacity=".15"/>
+</svg>

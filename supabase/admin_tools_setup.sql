@@ -21,8 +21,17 @@
 -- =============================================================================
 
 
--- ── 0) Schema: Sperr-Spalte ─────────────────────────────────────────────────
+-- ── 0) Schema: Sperr-Spalte + Casino-Verknüpfung absichern ──────────────────
 alter table accounts add column if not exists locked boolean not null default false;
+
+-- casino_scores.account_username wird von den Admin-RPCs vorausgesetzt. Falls das
+-- Basis-Setup (SETUP_COMPLETE.sql) auf dieser DB noch nicht (vollständig) lief,
+-- hier nachziehen – sonst: "column cs.account_username does not exist".
+alter table casino_scores add column if not exists account_username text;
+alter table casino_scores add column if not exists account_verified boolean not null default false;
+create unique index if not exists casino_scores_account_username_uidx
+  on casino_scores (account_username)
+  where account_username is not null and account_verified = true;
 
 
 -- ── 1) Login prüft Sperre ───────────────────────────────────────────────────

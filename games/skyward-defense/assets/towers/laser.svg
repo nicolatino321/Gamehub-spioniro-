@@ -1,0 +1,14 @@
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="40" cy="71" rx="19" ry="6" fill="#fc60c0" opacity=".14"/>
+  <ellipse cx="40" cy="71" rx="19" ry="6" fill="none" stroke="#fc60c0" stroke-width="1.5" opacity=".5"/>
+  <ellipse cx="40" cy="71" rx="11" ry="3.5" fill="#000" opacity=".25"/>
+  <polygon points="40,12 60,32 60,54 40,68 20,54 20,32" fill="#1f0a1c"/>
+  <polygon points="40,12 60,32 60,54 40,68 20,54 20,32" fill="none" stroke="#fc60c0" stroke-width="1.5" opacity=".85"/>
+  <line x1="40" y1="12" x2="40" y2="68" stroke="#fc60c0" stroke-width="1" opacity=".4"/>
+  <line x1="20" y1="32" x2="60" y2="54" stroke="#fc60c0" stroke-width="1" opacity=".3"/>
+  <line x1="60" y1="32" x2="20" y2="54" stroke="#fc60c0" stroke-width="1" opacity=".3"/>
+  <polygon points="40,20 54,34 54,50 40,60 26,50 26,34" fill="#fc60c0" opacity=".09"/>
+  <circle cx="60" cy="32" r="2.6" fill="#fc60c0" opacity=".7"/>
+  <circle cx="20" cy="32" r="2.6" fill="#fc60c0" opacity=".7"/>
+  <circle cx="40" cy="40" r="4" fill="#ffa0e0" opacity=".7"/>
+</svg>

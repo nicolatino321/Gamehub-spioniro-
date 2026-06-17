@@ -22,9 +22,29 @@
           <span>Dev Build 0.2</span>
         </div>
       </div>
+
+      <!-- Sternenstaub-Wallet: nur außerhalb der Mission sichtbar (Menü/Shop). -->
       <div class="wallet" id="walletChip" title="Sternenstaub">
         <span class="wallet-icon">✦</span><span id="walletValue">0</span>
       </div>
+
+      <!-- Spiel-Steuerung: lebt in der oberen Leiste, nur während einer Mission
+           sichtbar. Dadurch fällt die separate HUD-Leiste über dem Feld weg und
+           das Spielfeld wird größer. -->
+      <div class="top-game" id="topGameControls">
+        <div class="top-stats">
+          <div class="stat lives-stat"><span class="stat-icon">❤️</span><span id="livesValue">50</span></div>
+          <div class="stat credits-stat"><span class="stat-icon">💎</span><span id="creditsValue">650</span></div>
+        </div>
+        <div class="top-wave" id="topWaveStat"><span>Welle</span><strong id="waveValue">0 / 30</strong></div>
+        <button class="hud-next-btn" id="startWaveBtn" type="button">
+          <span id="startWaveLabel">Welle starten</span><span class="play-glyph">▶</span>
+        </button>
+        <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen">⏩ Auto</button>
+        <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
+        <button class="hud-btn speed-btn" id="speedBtn" type="button" aria-label="Spielgeschwindigkeit">1×</button>
+      </div>
+
       <div class="top-actions">
         <button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen">⚙</button>
       </div>
@@ -96,23 +116,13 @@
     <!-- ───────────────────────── SPIEL ──────────────────────────────────── -->
     <main class="game-layout hidden" id="gameScreen">
       <section class="game-stage" aria-label="Spielfeld">
-        <div class="hud-bar">
-          <div class="stat lives-stat"><span class="stat-icon">❤️</span><span id="livesValue">50</span></div>
-          <div class="stat credits-stat"><span class="stat-icon">💎</span><span id="creditsValue">650</span></div>
-          <div class="stat wave-stat"><span>Welle</span><strong id="waveValue">0 / 30</strong></div>
-          <button class="hud-next-btn" id="startWaveBtn" type="button">
-            <span id="startWaveLabel">Welle starten</span><span class="play-glyph">▶</span>
-          </button>
-          <div class="hud-spacer"></div>
-          <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen">⏩ Auto</button>
-          <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
-          <button class="hud-btn speed-btn" id="speedBtn" type="button" aria-label="Spielgeschwindigkeit">1×</button>
-        </div>
-
         <div class="canvas-frame" id="canvasFrame">
           <canvas id="gameCanvas" aria-label="Tower-Defense-Spielfeld"></canvas>
           <div class="round-banner" id="roundBanner" aria-live="polite"></div>
           <div class="placement-hint" id="placementHint">Tippe auf eine freie Fläche, um den Turm zu platzieren</div>
+
+          <!-- Einsatz-Leiste unten links: Helden-Fähigkeit & Items als Icons. -->
+          <div class="item-dock" id="itemDock" aria-label="Fähigkeit & Einsatz-Items"></div>
 
           <!-- Floatendes Turm-Panel (positioniert neben dem ausgewählten Turm) -->
           <div class="tower-popover hidden" id="towerPopover">
@@ -135,6 +145,29 @@
             <button class="target-btn" id="targetBtn" type="button">Ziel: Erstes</button>
             <button class="sell-btn" id="sellBtn" type="button">Verkaufen</button>
           </div>
+
+          <!-- Floatendes Helden-Panel (positioniert neben dem platzierten Helden) -->
+          <div class="tower-popover hero-popover hidden" id="heroPopover">
+            <div class="pop-head">
+              <div class="tower-avatar" id="heroSelIcon"></div>
+              <div class="pop-title">
+                <strong id="heroSelName">Held</strong>
+                <span id="heroSelTier">Stufe 1</span>
+              </div>
+              <button class="pop-info" id="heroSelInfoBtn" type="button" aria-label="Helden-Details">i</button>
+              <button class="pop-close" id="heroSelCloseBtn" type="button" aria-label="Schließen">×</button>
+            </div>
+            <p id="heroSelDesc"></p>
+            <div class="mini-stats">
+              <div><span>Schaden</span><strong id="heroSelDamage">0</strong></div>
+              <div><span>Reichweite</span><strong id="heroSelRange">0</strong></div>
+              <div><span>Tempo</span><strong id="heroSelRate">0</strong></div>
+            </div>
+            <div class="hero-xpbar"><div class="hero-xpfill" id="heroSelXpFill"></div></div>
+            <div class="hero-xptext" id="heroSelXpText">Stufe 1</div>
+            <div class="hero-ability-line" id="heroSelAbility"></div>
+            <button class="sell-btn" id="heroSelSellBtn" type="button">Held einpacken</button>
+          </div>
         </div>
 
       </section>
@@ -152,8 +185,6 @@
 
         <span class="panel-section-label">Türme</span>
         <div class="tower-shop" id="towerShop" aria-label="Türme kaufen"></div>
-
-        <div class="item-dock" id="itemDock" aria-label="Einsatz-Items"></div>
       </aside>
     </main>
   </div>
@@ -180,7 +211,7 @@
           <div><b>1</b><span><strong>Turm wählen</strong>In der Leiste rechts auswählen und auf dem Feld platzieren.</span></div>
           <div><b>2</b><span><strong>Route schützen</strong>Türme dürfen nicht direkt auf der Flugroute stehen.</span></div>
           <div><b>3</b><span><strong>Aufrüsten</strong>Turm antippen: 3 Pfade, aber max. 2 davon ausbauen.</span></div>
-          <div><b>4</b><span><strong>Wellen</strong>Wellen starten automatisch — oder oben „Sofort starten" drücken.</span></div>
+          <div><b>4</b><span><strong>Wellen</strong>Erst platzieren, dann oben „Welle starten". „Auto" schaltet automatische Wellen ein.</span></div>
         </div>
       </div>
 

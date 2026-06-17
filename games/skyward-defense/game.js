@@ -57,6 +57,21 @@
     pathList: document.getElementById("pathList"),
     target: document.getElementById("targetBtn"),
     sell: document.getElementById("sellBtn"),
+    // Helden-Popover
+    heroPopover: document.getElementById("heroPopover"),
+    heroSelIcon: document.getElementById("heroSelIcon"),
+    heroSelName: document.getElementById("heroSelName"),
+    heroSelTier: document.getElementById("heroSelTier"),
+    heroSelDesc: document.getElementById("heroSelDesc"),
+    heroSelDamage: document.getElementById("heroSelDamage"),
+    heroSelRange: document.getElementById("heroSelRange"),
+    heroSelRate: document.getElementById("heroSelRate"),
+    heroSelXpFill: document.getElementById("heroSelXpFill"),
+    heroSelXpText: document.getElementById("heroSelXpText"),
+    heroSelAbility: document.getElementById("heroSelAbility"),
+    heroSelInfo: document.getElementById("heroSelInfoBtn"),
+    heroSelClose: document.getElementById("heroSelCloseBtn"),
+    heroSelSell: document.getElementById("heroSelSellBtn"),
     // Steuerung
     startWave: document.getElementById("startWaveBtn"),
     startWaveLabel: document.getElementById("startWaveLabel"),
@@ -155,7 +170,7 @@
           T("Scharfe Spitzen", "+1 Durchschlag, mehr Schaden.", { pierce: 1, dmg: 1.15 }),
           T("Lange Pfeile", "Durchbohrt 2 Gegner mehr.", { pierce: 2 }),
           T("Dreifachschuss", "Feuert 3 Pfeile im Fächer.", { extraShots: 2 }),
-          T("Splitterpfeile", "Pfeile spalten sich beim Treffer.", { dmg: 1.4, pierce: 2 }),
+          T("Wuchtpfeile", "Mehr Schaden & Durchschlag.", { dmg: 1.4, pierce: 2 }),
           T("Pfeilsturm", "Massiver Schaden & Durchschlag.", { dmg: 2.0, pierce: 4, rate: 0.85 }) ] },
         b: { name: "Tempo", tiers: [
           T("Schnellspanner", "Feuert schneller.", { rate: 0.82 }),
@@ -179,7 +194,7 @@
         a: { name: "Sprengkraft", tiers: [
           T("Größere Bomben", "Größerer Explosionsradius.", { splash: 14, dmg: 1.1 }),
           T("Schweres Pulver", "Mehr Schaden.", { dmg: 1.35 }),
-          T("Splitterbombe", "Streut Splitter im Umkreis.", { splash: 18, pierce: 4 }),
+          T("Splitterbombe", "Größerer Explosionsradius.", { splash: 22, dmg: 1.1 }),
           T("Schockwelle", "Riesiger Radius, betäubt kurz.", { splash: 26, flag: "stun" }),
           T("Vulkanschlag", "Verheerender Flächenschaden.", { dmg: 2.2, splash: 30 }) ] },
         b: { name: "Nachladen", tiers: [
@@ -191,7 +206,7 @@
         c: { name: "Zielsystem", tiers: [
           T("Zielfernrohr", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
           T("Weitschuss", "Deutlich mehr Reichweite.", { range: 1.25 }),
-          T("Napalm", "Hinterlässt brennendes Feld.", { flag: "burn", dmg: 1.2 }),
+          T("Napalm", "Hinterlässt ein brennendes Feld am Einschlag.", { flags: ["puddle", "burn"], dmg: 1.2 }),
           T("Cluster", "Bombe teilt sich in 3 Mini-Bomben.", { flag: "cluster", splash: 14 }),
           T("Orbitalschlag", "Gewaltige Reichweite & Wucht.", { range: 1.3, dmg: 1.6 }) ] }
       }
@@ -346,6 +361,31 @@
           T("Speerbastion", "Riesige Reichweite & Wucht.", { range: 1.3, dmg: 1.6 }) ] }
       }
     },
+    spikes: {
+      name: "Stachelwerfer", glyph: "⁂", color: "#d98cff", cost: 300,
+      damage: 1.3, range: 96, rate: 1.6, spikeCount: 2, spikePierce: 1, spikeLife: 8,
+      description: "Legt einen Nagelhaufen auf die Bahn — jeder Nagel durchbohrt einen Gegner, der darüberläuft.",
+      paths: {
+        a: { name: "Schärfe", tiers: [
+          T("Spitze Stacheln", "Mehr Schaden.", { dmg: 1.25 }),
+          T("Widerhaken", "Durchbohrt einen Gegner mehr.", { spikePierce: 1, dmg: 1.1 }),
+          T("Dornenfeld", "Nägel streuen Splitter.", { spikeSplash: 20, dmg: 1.15 }),
+          T("Giftdornen", "Nägel vergiften Gegner.", { flag: "burn", dmg: 1.2 }),
+          T("Pfählung", "Schwere Nägel, mehr Durchschlag.", { dmg: 1.6, spikePierce: 2 }) ] },
+        b: { name: "Produktion", tiers: [
+          T("Schnellfertigung", "Legt schneller Stacheln.", { rate: 0.9 }),
+          T("Fließband", "Noch schneller.", { rate: 0.88 }),
+          T("Stachelfabrik", "Höhere Produktion.", { rate: 0.86 }),
+          T("Mehr Minen", "Legt eine Stachel mehr pro Schub.", { spikeCount: 1 }),
+          T("Massenproduktion", "Schneller Stachelnachschub.", { rate: 0.78, spikeCount: 1 }) ] },
+        c: { name: "Streufeld", tiers: [
+          T("Klare Sicht", "+Reichweite, sieht getarnt.", { range: 1.16, flag: "camo" }),
+          T("Weitstreuung", "Größeres Streufeld.", { range: 1.2 }),
+          T("Langläufer", "Stacheln halten länger.", { spikeLife: 5 }),
+          T("Klebespitzen", "Stacheln verlangsamen Getroffene.", { slowSet: 0.6 }),
+          T("Stachelbastion", "Größeres Feld, längere Haltbarkeit.", { range: 1.22, spikeLife: 5 }) ] }
+      }
+    },
     alchemy: {
       name: "Alchemieturm", glyph: "⚗", color: "#9bf06c", cost: 480,
       damage: 3.2, range: 118, rate: 1.3, projectileSpeed: 300, splash: 30,
@@ -354,8 +394,8 @@
         a: { name: "Säure", tiers: [
           T("Stärkere Säure", "Mehr Schaden, löst Panzerung.", { dmg: 1.3, flag: "armor" }),
           T("Ätzbrühe", "Säure wirkt nach (DoT).", { flag: "burn", dmg: 1.2 }),
-          T("Säurepfütze", "Hinterlässt ätzendes Feld.", { splash: 16, dmg: 1.3 }),
-          T("Korrosion", "Gegner nehmen mehr Schaden.", { flag: "mark", dmg: 1.3 }),
+          T("Säurepfütze", "Hinterlässt eine ätzende Pfütze auf dem Boden.", { splash: 16, dmg: 1.3, flag: "puddle" }),
+          T("Korrosion", "Markierte Gegner nehmen mehr Schaden.", { flag: "mark", dmg: 1.3 }),
           T("Auflösung", "Verheerende Dauer-Säure.", { dmg: 2.0, splash: 24, flag: "burn" }) ] },
         b: { name: "Gebräu", tiers: [
           T("Stärkungstrank", "+Tempo für nahe Türme.", { amp: 0.1 }),
@@ -366,7 +406,7 @@
         c: { name: "Mixtur", tiers: [
           T("Klare Sicht", "+Reichweite, sieht getarnt.", { range: 1.18, flag: "camo" }),
           T("Weitwurf", "Mehr Reichweite.", { range: 1.24 }),
-          T("Goldtrank", "Getötete Gegner bringen mehr Credits.", { flag: "gold", dmg: 1.15 }),
+          T("Goldtrank", "Getötete Gegner bringen mehr Diamanten.", { flag: "gold", dmg: 1.15 }),
           T("Zwillingsfläschchen", "Wirft 2 Tränke.", { extraShots: 1 }),
           T("Meisteralchemist", "Verwandelt Treffer in Schwächlinge.", { flag: "shrink", dmg: 1.5 }) ] }
       }
@@ -401,6 +441,13 @@
   const PATH_KEYS = ["a", "b", "c"];
   const PATH_ICON = { a: "①", b: "②", c: "③" };
 
+  // Mündungs-Abstand pro Turm (Zentrum → Geschoss-Austritt, in Feuerrichtung).
+  // So tritt der Schuss wirklich an der Waffe des Sprites aus statt aus der Mitte.
+  const MUZZLE = {
+    dart: 24, bomb: 20, frost: 17, sniper: 26, tesla: 15,
+    laser: 20, boomerang: 15, spike: 13, spikes: 0, alchemy: 17, relay: 0
+  };
+
   // Gegner als feste Farb-/Schwierigkeitsleiter (BTD-inspiriert):
   // rot = einfachster, dann blau, grün, gelb, pink — dann schwarz (zäh & schnell).
   // Beim Platzen wird jeder Ballon zur NÄCHST-SCHWÄCHEREN Farbe (child) — daher
@@ -434,13 +481,13 @@
       name: "Vega", glyph: "✦", color: "#62f5bd", cost: 0,
       blurb: "Sturmschützin — schnelle Salven, die mit jeder Stufe stärker werden.",
       damage: 3, range: 150, rate: 0.6, projectileSpeed: 520, pierce: 2, hitscan: true,
-      ability: { name: "Salvensturm", cooldown: 22, duration: 5, blurb: "Verdreifacht 5s lang die Feuerrate." }
+      ability: { name: "Salvensturm", cooldown: 22, duration: 5, level: 3, blurb: "Verdreifacht 5s lang die Feuerrate." }
     },
     kade: {
       name: "Kade", glyph: "◆", color: "#ff9e64", cost: 750,
       blurb: "Sprengmeister — Granaten mit Flächenschaden, ideal gegen Massen.",
       damage: 6, range: 140, rate: 1.1, projectileSpeed: 300, splash: 50,
-      ability: { name: "Meteorregen", cooldown: 28, duration: 0, blurb: "Lässt sofort Meteore auf alle Gegner krachen." }
+      ability: { name: "Meteorregen", cooldown: 28, duration: 0, level: 3, blurb: "Lässt sofort Meteore auf alle Gegner krachen." }
     }
   };
 
@@ -452,7 +499,7 @@
   // XP-Schwellen pro Heldenstufe (Stufe 1 = Start). Index = Stufe-1.
   const HERO_XP = [0, 70, 180, 360, 620, 1000, 1500, 2200, 3200, 4600];
   const HERO_MAX_LEVEL = HERO_XP.length;
-  const HERO_PLACE_COST = 300; // In-Mission-Credits zum Aufstellen des Helden.
+  const HERO_PLACE_COST = 300; // In-Mission-Diamanten zum Aufstellen des Helden.
 
   // ── Persistenz (neues Schema) ──────────────────────────────────────────────
   const SAVE_KEY = "skyward.save.v3";
@@ -511,6 +558,7 @@
     towers: [],
     enemies: [],
     projectiles: [],
+    spikes: [],
     particles: [],
     effects: [],
     selectedShop: null,       // Schlüssel des in der Leiste gewählten Turms/Helden
@@ -565,6 +613,28 @@
   let towerId = 0;
   let enemyId = 0;
 
+  // ── Grafik-Assets (gezeichnete SVG-Sprites) ─────────────────────────────────
+  // Jeder Turm hat ein Sprite in assets/towers/<key>.svg (80×80, Standfuß unten),
+  // jedes Boden-Feld eines in assets/ground/<name>.svg (84×84, kreisrund zentriert).
+  // Die Bilder werden einmal geladen; bis sie da sind, greift der Vektor-Fallback.
+  const ASSET_BASE = "./assets/";
+  // Im Sprite liegt die Standmarkierung (Boden-Kreis) bei y≈68 von 80 → wir
+  // verankern den Sprite so, dass dieser Kreis genau auf (tower.x, tower.y) sitzt.
+  const TOWER_SPRITE_SIZE = 80;       // logische Zeichengröße ≈ viewBox
+  const TOWER_SPRITE_FOOT = 28;       // Abstand Boden-Kreis → Spritemitte (nach unten)
+  const towerSprites = {};
+  const groundSprites = {};
+  function loadSprite(store, key, url) {
+    const img = new Image();
+    img.addEventListener("load", () => { store[key] = img; });
+    img.src = url;
+  }
+  function loadAssets() {
+    Object.keys(TOWERS).forEach(k => loadSprite(towerSprites, k, `${ASSET_BASE}towers/${k}.svg`));
+    ["nails", "acid", "ice", "crater", "aura", "prisma"]
+      .forEach(k => loadSprite(groundSprites, k, `${ASSET_BASE}ground/${k}.svg`));
+  }
+
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -590,6 +660,19 @@
     let nearest = Infinity;
     for (const s of pathSegments) nearest = Math.min(nearest, pointSegmentDistance(x, y, s.a[0], s.a[1], s.b[0], s.b[1]));
     return nearest;
+  }
+  // Nächstgelegener Punkt AUF der Bahn (Bahn-Mitte) zu (x,y) + dessen Abstand.
+  function closestPathPoint(x, y) {
+    let best = { x, y, dist: Infinity };
+    for (const s of pathSegments) {
+      const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1];
+      const denom = dx * dx + dy * dy;
+      const t = denom ? clamp(((x - s.a[0]) * dx + (y - s.a[1]) * dy) / denom, 0, 1) : 0;
+      const px = s.a[0] + t * dx, py = s.a[1] + t * dy;
+      const dist = Math.hypot(x - px, y - py);
+      if (dist < best.dist) best = { x: px, y: py, dist };
+    }
+    return best;
   }
 
   function playSound(kind) {
@@ -667,7 +750,7 @@
     ui.infoIcon.style.background = `${tower.color}22`;
     ui.infoName.textContent = tower.name;
     ui.infoDesc.textContent = tower.description;
-    ui.infoCost.textContent = `◇ ${tower.cost}`;
+    ui.infoCost.textContent = `💎 ${tower.cost}`;
 
     ui.infoTree.innerHTML = "";
     PATH_KEYS.forEach(pk => {
@@ -690,6 +773,77 @@
     ui.infoModal.classList.add("show");
   }
   function closeTowerInfo() { ui.infoModal.classList.remove("show"); }
+
+  // ── Helden-Info: Stufenleiter, Fähigkeits-Freischaltung & Wirkung ───────────
+  function openHeroInfo(key) {
+    const hero = HEROES[key];
+    if (!hero) return;
+    const live = state.hero && state.hero.heroKey === key ? state.hero : null;
+    const lvl = live ? live.level : 1;
+    ui.infoIcon.textContent = hero.glyph;
+    ui.infoIcon.style.color = hero.color;
+    ui.infoIcon.style.background = `${hero.color}22`;
+    ui.infoName.textContent = hero.name;
+    ui.infoDesc.textContent = hero.blurb;
+    ui.infoCost.textContent = live ? `Stufe ${lvl}/${HERO_MAX_LEVEL}` : "Held";
+
+    // Eine „Pfad"-Zeile pro Thema: Fähigkeit + Stufenleiter mit XP-Schwellen.
+    ui.infoTree.innerHTML = "";
+    const ab = hero.ability;
+    const abReady = lvl >= (ab.level || 1);
+    const abRow = document.createElement("div");
+    abRow.className = "info-path";
+    abRow.style.setProperty("--tower-color", hero.color);
+    abRow.innerHTML = `<div class="info-path-head">★ Fähigkeit · ${ab.name}</div>
+      <div class="info-row">
+        <div class="info-tier">
+          <span class="info-tier-num">${ab.level || 1}</span>
+          <span class="info-tier-body"><strong>${abReady ? "Freigeschaltet ✓" : `Ab Stufe ${ab.level || 1}`}</strong><small>${ab.blurb}</small></span>
+        </div>
+        <div class="info-tier">
+          <span class="info-tier-num">⏱</span>
+          <span class="info-tier-body"><strong>Abklingzeit ${ab.cooldown}s</strong><small>${ab.duration ? `Wirkt ${ab.duration}s lang.` : "Soforteffekt."}</small></span>
+        </div>
+      </div>`;
+    ui.infoTree.appendChild(abRow);
+
+    // Stufenleiter: zeigt XP-Schwellen und hebt die aktuelle/erreichte Stufe hervor.
+    const lvlRow = document.createElement("div");
+    lvlRow.className = "info-path";
+    lvlRow.style.setProperty("--tower-color", hero.color);
+    let tiers = "";
+    for (let i = 0; i < HERO_MAX_LEVEL; i += 1) {
+      const reached = lvl >= i + 1;
+      const isAbility = (i + 1) === (ab.level || 1);
+      tiers += `<div class="info-tier" style="${reached ? "" : "opacity:.5"}">
+        <span class="info-tier-num">${i + 1}</span>
+        <span class="info-tier-body"><strong>${reached ? "Erreicht" : `${HERO_XP[i]} XP`}</strong><small>${isAbility ? "Fähigkeit frei" : reached ? "✓" : "noch offen"}</small></span>
+      </div>`;
+    }
+    lvlRow.innerHTML = `<div class="info-path-head">⬆ Stufen (XP durch Treffer)</div>
+      <div class="info-row info-row-levels">${tiers}</div>`;
+    ui.infoTree.appendChild(lvlRow);
+
+    ui.infoNote.textContent = live
+      ? `Aktuell Stufe ${lvl}. Der Held sammelt mit jedem getöteten Gegner XP und wird stärker.`
+      : "Setze den Helden ein, dann sammelt er XP und schaltet seine Fähigkeit frei.";
+    ui.infoModal.classList.add("show");
+  }
+
+  // ── Item-Info: kurze Erklärung des Einsatz-Items ────────────────────────────
+  function openItemInfo(key) {
+    const it = ITEMS[key];
+    if (!it) return;
+    ui.infoIcon.textContent = it.glyph;
+    ui.infoIcon.style.color = it.color;
+    ui.infoIcon.style.background = `${it.color}22`;
+    ui.infoName.textContent = it.name;
+    ui.infoDesc.textContent = it.blurb;
+    ui.infoCost.textContent = `${state.runItems[key] || 0}× übrig`;
+    ui.infoTree.innerHTML = "";
+    ui.infoNote.textContent = "Einsatz-Items wirken sofort auf alle Gegner — nur während einer Welle einsetzbar.";
+    ui.infoModal.classList.add("show");
+  }
 
   function renderMapGrid() {
     ui.mapGrid.innerHTML = "";
@@ -807,6 +961,9 @@
     ui.menuScreen.classList.toggle("hidden", name !== "menu");
     ui.shopScreen.classList.toggle("hidden", name !== "shop");
     ui.gameScreen.classList.toggle("hidden", name !== "game");
+    // Die obere Leiste schaltet zwischen Wallet (Menü/Shop) und der vollständigen
+    // Spiel-Steuerung (Welle/Auto/Pause/Tempo) um. Im Spiel verschwindet das Wallet.
+    document.querySelector(".topbar").dataset.mode = name === "game" ? "game" : "meta";
     if (name === "game") requestAnimationFrame(resizeCanvas);
   }
   function updateLaunch() {
@@ -889,7 +1046,7 @@
     hbtn.innerHTML = `
       <span class="tower-icon">${hero.glyph}</span>
       <span><strong>${hero.name}</strong><small>Held · levelt automatisch · Taste H</small></span>
-      <span class="tower-price">◇ ${HERO_PLACE_COST}</span>`;
+      <span class="tower-price">💎 ${HERO_PLACE_COST}</span>`;
     hbtn.addEventListener("click", () => chooseHero());
     addDragToPlace(hbtn, null, "hero");
     ui.heroShop.appendChild(hbtn);
@@ -903,67 +1060,77 @@
       button.dataset.tower = key;
       button.style.setProperty("--tower-color", tower.color);
       button.innerHTML = `
-        <span class="key">${index + 1}</span>
         <span class="tower-icon">${tower.glyph}</span>
         <strong>${tower.name}</strong>
         <small>${tower.description}</small>
-        <span class="tower-price">◇ ${tower.cost}</span>`;
+        <span class="tower-price">💎 ${tower.cost}</span>`;
       button.addEventListener("click", () => chooseTower(key));
       addDragToPlace(button, key, "tower");
       ui.shop.appendChild(button);
     });
   }
 
+  // Kompakte Icon-Leiste unten links: Helden-Fähigkeit + Einsatz-Items. Jedes
+  // Element ist ein Icon mit kleinem „i" (öffnet eine Erklärung) und einer
+  // Status-/Anzahl-Zeile darunter.
   function createItemDock() {
     ui.itemDock.innerHTML = "";
-    // Helden-Fähigkeit (sobald der Held platziert ist)
+
+    // Helden-Fähigkeit (sobald der Held platziert ist) – nur Icon.
     if (state.hero) {
       const hero = HEROES[state.hero.heroKey];
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "item-btn hero-ability";
-      btn.dataset.ability = "hero";
-      btn.style.setProperty("--ib-color", hero.color);
-      btn.innerHTML = `<span class="ib-icon">${hero.glyph}</span>
-        <span><strong>${hero.ability.name}</strong><small class="ab-sub">bereit</small></span>`;
-      btn.addEventListener("click", useHeroAbility);
-      ui.itemDock.appendChild(btn);
+      const cell = document.createElement("div");
+      cell.className = "dock-cell hero-ability";
+      cell.style.setProperty("--ib-color", hero.color);
+      cell.innerHTML = `
+        <button type="button" class="dock-icon" data-ability="hero" aria-label="${hero.ability.name}">
+          <span class="di-glyph">${hero.glyph}</span>
+          <span class="di-sub ab-sub">…</span>
+        </button>
+        <button type="button" class="dock-info" data-ability-info="hero" aria-label="Was macht die Fähigkeit?">i</button>`;
+      cell.querySelector(".dock-icon").addEventListener("click", useHeroAbility);
+      cell.querySelector(".dock-info").addEventListener("click", () => openHeroInfo(state.hero.heroKey));
+      ui.itemDock.appendChild(cell);
     }
+
     Object.entries(ITEMS).forEach(([key, it]) => {
       if (!state.runItems[key]) return;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "item-btn";
-      btn.dataset.item = key;
-      btn.style.setProperty("--ib-color", it.color);
-      btn.innerHTML = `<span class="ib-icon">${it.glyph}</span>
-        <span><strong>${it.name}</strong><small>${state.runItems[key]}× übrig</small></span>`;
-      btn.addEventListener("click", () => useItem(key));
-      ui.itemDock.appendChild(btn);
+      const cell = document.createElement("div");
+      cell.className = "dock-cell";
+      cell.style.setProperty("--ib-color", it.color);
+      cell.innerHTML = `
+        <button type="button" class="dock-icon" data-item="${key}" aria-label="${it.name}">
+          <span class="di-glyph">${it.glyph}</span>
+          <span class="di-sub">${state.runItems[key]}×</span>
+        </button>
+        <button type="button" class="dock-info" data-item-info="${key}" aria-label="Was macht ${it.name}?">i</button>`;
+      cell.querySelector(".dock-icon").addEventListener("click", () => useItem(key));
+      cell.querySelector(".dock-info").addEventListener("click", () => openItemInfo(key));
+      ui.itemDock.appendChild(cell);
     });
   }
 
   function chooseTower(key) {
     if (!state.started || state.phase === "over" || state.phase === "victory") return;
     const config = TOWERS[key];
-    if (state.credits < config.cost) return showToast("Nicht genug Credits");
+    if (state.credits < config.cost) return showToast("Nicht genug Diamanten");
     if (state.selectedShop === key && state.selectedKind === "tower") return cancelPlacement();
     state.selectedShop = key;
     state.selectedKind = "tower";
     state.selectedTower = null;
-    hidePopover();
+    hidePopover(); hideHeroPopover();
     ui.placementHint.classList.add("show");
     updateShop();
   }
   function chooseHero() {
     if (!state.started || state.phase === "over" || state.phase === "victory") return;
     if (state.heroPlaced) return showToast("Held ist bereits im Einsatz");
-    if (state.credits < HERO_PLACE_COST) return showToast("Nicht genug Credits");
+    if (state.credits < HERO_PLACE_COST) return showToast("Nicht genug Diamanten");
     if (state.selectedKind === "hero") return cancelPlacement();
     state.selectedShop = save.selectedHero;
     state.selectedKind = "hero";
     state.selectedTower = null;
-    hidePopover();
+    hidePopover(); hideHeroPopover();
     ui.placementHint.classList.add("show");
     updateShop();
   }
@@ -989,7 +1156,7 @@
     if (state.selectedKind === "hero") return placeHero(x, y);
     const config = TOWERS[state.selectedShop];
     if (!validPlacement(x, y)) return showToast("Hier ist kein Platz");
-    if (state.credits < config.cost) { showToast("Nicht genug Credits"); return cancelPlacement(); }
+    if (state.credits < config.cost) { showToast("Nicht genug Diamanten"); return cancelPlacement(); }
     const tower = {
       id: ++towerId, type: state.selectedShop, x, y,
       paths: { a: 0, b: 0, c: 0 },
@@ -1009,7 +1176,7 @@
   function placeHero(x, y) {
     const hero = HEROES[save.selectedHero];
     if (!validPlacement(x, y)) return showToast("Hier ist kein Platz");
-    if (state.credits < HERO_PLACE_COST) { showToast("Nicht genug Credits"); return cancelPlacement(); }
+    if (state.credits < HERO_PLACE_COST) { showToast("Nicht genug Diamanten"); return cancelPlacement(); }
     state.hero = {
       id: ++towerId, heroKey: save.selectedHero, isHero: true, x, y,
       level: 1, xp: 0, cooldown: Math.random() * 0.2, targetMode: "first",
@@ -1061,10 +1228,15 @@
       if (m.splash) acc.splash += m.splash;
       if (m.extraShots) acc.extraShots += m.extraShots;
       if (m.radial) acc.radial += m.radial;
+      if (m.spikeCount) acc.spikeCount += m.spikeCount;
+      if (m.spikePierce) acc.spikePierce += m.spikePierce;
+      if (m.spikeLife) acc.spikeLife += m.spikeLife;
+      if (m.spikeSplash) acc.spikeSplash += m.spikeSplash;
       if (m.slowSet) acc.slow = Math.min(acc.slow || 1, m.slowSet);
       if (m.amp) acc.amp += m.amp;
       if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
       if (m.flag) acc.flags[m.flag] = true;
+      if (m.flags) m.flags.forEach(f => acc.flags[f] = true);
     }
   }
 
@@ -1075,6 +1247,8 @@
       projectileSpeed: base.projectileSpeed || 0, pierce: base.pierce || 0,
       chain: base.chain || 0, splash: base.splash || 0, extraShots: 0,
       radial: base.radial || 0,
+      spikeCount: base.spikeCount || 0, spikePierce: base.spikePierce || 0,
+      spikeLife: base.spikeLife || 0, spikeSplash: 0,
       slow: base.slow || 0, amp: 0, dmgAmp: 0, flags: {}
     };
     PATH_KEYS.forEach(k => foldPath(base, k, tower.paths[k], acc));
@@ -1152,36 +1326,35 @@
 
   // ── Popover-Positionierung ──────────────────────────────────────────────────
   function hidePopover() { ui.popover.classList.add("hidden"); }
-  function positionPopover(tower) {
+  function positionPopover(unit, popEl = ui.popover) {
     const frame = canvas.getBoundingClientRect();
-    const parent = ui.popover.offsetParent.getBoundingClientRect();
+    const parent = popEl.offsetParent.getBoundingClientRect();
     const scaleX = frame.width / W, scaleY = frame.height / H;
-    // Turmposition in Eltern-Koordinaten (relativ zum positionierten Container).
+    // Einheits-Position in Eltern-Koordinaten (relativ zum positionierten Container).
     const frameLeft = frame.left - parent.left;
     const frameTop = frame.top - parent.top;
-    const screenX = frameLeft + tower.x * scaleX;
-    const screenY = frameTop + tower.y * scaleY;
+    const screenX = frameLeft + unit.x * scaleX;
+    const screenY = frameTop + unit.y * scaleY;
 
     const margin = 8;
     // Verfügbare Höhe = Rahmenhöhe minus Ränder. Popover deckelt sich darauf und
-    // scrollt notfalls intern → das Upgrade-Feld ist IMMER komplett sichtbar,
-    // auch wenn der Turm ganz unten steht.
+    // scrollt notfalls intern → das Panel ist IMMER komplett sichtbar.
     const availH = Math.max(160, frame.height - margin * 2);
-    ui.popover.style.setProperty("--pop-maxh", `${availH}px`);
+    popEl.style.setProperty("--pop-maxh", `${availH}px`);
 
-    const popW = ui.popover.offsetWidth || 226;
-    const popH = Math.min(ui.popover.offsetHeight || 280, availH);
+    const popW = popEl.offsetWidth || 226;
+    const popH = Math.min(popEl.offsetHeight || 280, availH);
 
-    // Links oder rechts vom Turm – je nachdem auf welcher Seite mehr Platz ist.
-    const spaceRight = frame.width - tower.x * scaleX;
-    const placeRight = (tower.x * scaleX) < frame.width / 2 || spaceRight > popW + 40;
+    // Links oder rechts von der Einheit – je nachdem wo mehr Platz ist.
+    const spaceRight = frame.width - unit.x * scaleX;
+    const placeRight = (unit.x * scaleX) < frame.width / 2 || spaceRight > popW + 40;
     let left = placeRight ? screenX + 32 : screenX - popW - 32;
     left = clamp(left, frameLeft + margin, frameLeft + frame.width - popW - margin);
 
-    // Vertikal an der Turmmitte ausrichten, dann sicher in den Rahmen klemmen.
+    // Vertikal an der Mitte ausrichten, dann sicher in den Rahmen klemmen.
     let top = clamp(screenY - popH / 2, frameTop + margin, frameTop + frame.height - popH - margin);
-    ui.popover.style.left = `${left}px`;
-    ui.popover.style.top = `${top}px`;
+    popEl.style.left = `${left}px`;
+    popEl.style.top = `${top}px`;
   }
 
   function updateSelection() {
@@ -1223,7 +1396,7 @@
       if (lvl >= 5) { btnLabel = "Max ✓"; sub = curName; }
       else if (locked) { btnLabel = "Gesperrt"; sub = "Pfad-Limit (max. 2)"; }
       else if (!canUp) { btnLabel = "Pfad-Limit"; sub = "Nur ein Pfad über Stufe 2"; }
-      else { btnLabel = `→ ${next.name} · ◇${cost}`; sub = next.blurb; }
+      else { btnLabel = `→ ${next.name} · 💎${cost}`; sub = next.blurb; }
       row.innerHTML = `
         <div class="path-top">
           <span class="path-name">${PATH_ICON[path]} ${pathDef.name}</span>
@@ -1236,7 +1409,7 @@
     ui.pathList.querySelectorAll(".path-upgrade").forEach(btn =>
       btn.addEventListener("click", () => upgradePath(btn.dataset.path)));
 
-    ui.sell.textContent = `Verkaufen · ◇ ${sellValue(tower)}`;
+    ui.sell.textContent = `Verkaufen · 💎 ${sellValue(tower)}`;
     positionPopover(tower);
   }
 
@@ -1257,20 +1430,79 @@
   }
 
   function selectTowerAt(x, y) {
+    // Zuerst prüfen, ob der platzierte Held getroffen wurde (er ist etwas größer).
+    if (state.hero && Math.hypot(state.hero.x - x, state.hero.y - y) <= 26) {
+      state.selectedTower = null; hidePopover();
+      state.heroSelected = true; updateHeroSelection();
+      return;
+    }
     let found = null, nearest = TOWER_RADIUS + 4;
     for (const t of state.towers) {
       const d = Math.hypot(t.x - x, t.y - y);
       if (d < nearest) { nearest = d; found = t; }
     }
     state.selectedTower = found;
+    state.heroSelected = false; hideHeroPopover();
     if (found) updateSelection(); else hidePopover();
+  }
+
+  // ── Helden-Popover: Stufe, XP-Fortschritt, Fähigkeits-Freischaltung, Werte ──
+  function hideHeroPopover() { ui.heroPopover.classList.add("hidden"); state.heroSelected = false; }
+  function updateHeroSelection() {
+    const hero = state.hero;
+    if (!hero || !state.heroSelected) { hideHeroPopover(); return; }
+    const base = HEROES[hero.heroKey];
+    const stats = heroStats(hero);
+    ui.heroPopover.classList.remove("hidden");
+    ui.heroSelIcon.textContent = base.glyph;
+    ui.heroSelIcon.style.color = base.color;
+    ui.heroSelIcon.style.background = `${base.color}22`;
+    ui.heroSelName.textContent = base.name;
+    ui.heroSelTier.textContent = `Stufe ${hero.level} / ${HERO_MAX_LEVEL}`;
+    ui.heroSelDesc.textContent = base.blurb;
+    ui.heroSelDamage.textContent = stats.damage.toFixed(1);
+    ui.heroSelRange.textContent = Math.round(stats.range);
+    ui.heroSelRate.textContent = `${(1 / stats.rate).toFixed(1)}/s`;
+
+    // XP-Fortschritt zur nächsten Stufe.
+    if (hero.level >= HERO_MAX_LEVEL) {
+      ui.heroSelXpFill.style.width = "100%";
+      ui.heroSelXpText.textContent = "Maximale Stufe erreicht";
+    } else {
+      const cur = HERO_XP[hero.level - 1], next = HERO_XP[hero.level];
+      const pct = clamp((hero.xp - cur) / (next - cur) * 100, 0, 100);
+      ui.heroSelXpFill.style.width = `${pct}%`;
+      ui.heroSelXpText.textContent = `${Math.floor(hero.xp)} / ${next} XP → Stufe ${hero.level + 1}`;
+    }
+
+    // Fähigkeits-Zeile: freigeschaltet ab Stufe X, sonst Countdown bis dahin.
+    const ab = base.ability;
+    if (hero.level >= (ab.level || 1)) {
+      const cd = hero.ability;
+      const status = cd > 0 ? `Abklingzeit: ${Math.ceil(cd)}s` : (hero.abilityActive > 0 ? "AKTIV" : "bereit");
+      ui.heroSelAbility.innerHTML = `<strong>★ ${ab.name}</strong> · ${status}<br><small>${ab.blurb}</small>`;
+    } else {
+      ui.heroSelAbility.innerHTML = `<strong>🔒 ${ab.name}</strong> · ab Stufe ${ab.level}<br><small>${ab.blurb}</small>`;
+    }
+
+    positionPopover(hero, ui.heroPopover);
+  }
+  function sellHero() {
+    if (!state.hero) return;
+    state.credits += Math.round(HERO_PLACE_COST * 0.7);
+    burst(state.hero.x, state.hero.y, HEROES[state.hero.heroKey].color, 14, 90);
+    state.hero = null;
+    state.heroPlaced = false;
+    hideHeroPopover();
+    createItemDock();
+    updateHUD(true);
   }
 
   function upgradePath(path) {
     const tower = state.selectedTower;
     if (!tower || !canUpgradePath(tower, path)) return;
     const cost = pathUpgradeCost(tower, path);
-    if (state.credits < cost) return showToast("Nicht genug Credits");
+    if (state.credits < cost) return showToast("Nicht genug Diamanten");
     state.credits -= cost;
     tower.invested += cost;
     tower.paths[path] += 1;
@@ -1332,6 +1564,11 @@
   }
   function startWave() {
     if (!state.started || state.phase !== "between" || state.paused) return;
+    // Die erste Welle erst, wenn der Spieler mindestens einen Turm oder den
+    // Helden platziert hat – sonst läuft man unvorbereitet in die Gegner.
+    if (state.wave === 0 && !state.towers.length && !state.hero) {
+      return showToast("Platziere zuerst einen Turm");
+    }
     state.wave += 1;
     state.phase = "wave";
     state.queue = buildWave(state.wave);
@@ -1358,7 +1595,10 @@
       reward: Math.round(base.reward * difficulty.reward),
       radius: base.radius, leak: base.leak || 1,
       camo: opts.camo != null ? opts.camo : !!base.camo, mob: !!base.mob,
-      slowFactor: 1, slowUntil: 0, dead: false, wobble: Math.random() * TAU, hitFlash: 0
+      slowFactor: 1, slowUntil: 0, dead: false, wobble: Math.random() * TAU, hitFlash: 0,
+      // Status-Effekte: stun (freeze/Schockwelle), mark (mehr Schaden),
+      // gold (mehr Diamanten beim Platzen), shrink (geschwächt).
+      stunUntil: 0, markUntil: 0, goldTagged: false, shrunk: false
     });
     return state.enemies[state.enemies.length - 1];
   }
@@ -1380,7 +1620,41 @@
     const slow = stats.slow || 0;
     const flags = stats.flags || {};
     const seesCamo = unitSeesCamo(unit, stats);
+    // Schadens-Zusatzeffekte aus den Flags – an damageEnemy & Projektil weiterreichen.
+    const dmgOpts = {
+      armor: !!flags.armor, shatter: !!flags.shatter, mark: !!flags.mark,
+      stun: !!(flags.stun || flags.freeze), gold: !!flags.gold, shrink: !!flags.shrink
+    };
+    // Mündungspunkt: Geschosse/Strahlen treten an der Waffe aus (in Feuerrichtung),
+    // nicht aus der Turmmitte. meta.muzzle = Abstand vom Zentrum.
+    const muz = meta.muzzle || 0;
+    const mx = unit.x + Math.cos(unit.angle) * muz;
+    const my = unit.y + Math.sin(unit.angle) * muz;
 
+    // Prismaturm (beam): IMMER ein echter Dauerstrahl – auch mit Reflektor (chain)
+    // oder Zwillingsstrahl (extraShots). Trifft mehrere Ziele über je einen Strahl,
+    // statt einzelne Geschosse zu feuern.
+    if (meta.beam) {
+      const targets = [target];
+      const extra = (stats.extraShots || 0) + Math.max(0, stats.chain || 0);
+      for (let i = 0; i < extra; i += 1) {
+        const t = chooseExtra(unit, stats.range, targets, seesCamo);
+        if (t) targets.push(t);
+      }
+      let prevX = mx, prevY = my;
+      targets.forEach((t, i) => {
+        damageEnemy(t, dmg, slow, source, dmgOpts);
+        if (flags.burn) ignite(t, dmg);
+        if (stats.splash) splashAround(t, stats.splash, dmg * 0.6, slow, source, meta.color, dmgOpts);
+        // Reflektor: der Strahl springt vom vorherigen Ziel weiter (Kette aus
+        // Strahl-Segmenten); sonst geht jeder Strahl von der Mündung aus.
+        const fromX = (stats.chain && i > 0) ? prevX : mx;
+        const fromY = (stats.chain && i > 0) ? prevY : my;
+        state.effects.push({ type: "ray", x1: fromX, y1: fromY, x2: t.x, y2: t.y, color: meta.color, life: 0.16, maxLife: 0.16 });
+        prevX = t.x; prevY = t.y;
+      });
+      return;
+    }
     if (stats.chain && stats.chain > 0 && !meta.projectile) {
       const hit = [target];
       let current = target;
@@ -1391,25 +1665,11 @@
         if (!next) break;
         hit.push(next); current = next;
       }
-      const points = [{ x: unit.x, y: unit.y }, ...hit.map(e => ({ x: e.x, y: e.y }))];
-      hit.forEach((e, i) => damageEnemy(e, dmg * Math.pow(0.86, i), slow, source));
+      const points = [{ x: mx, y: my }, ...hit.map(e => ({ x: e.x, y: e.y }))];
+      hit.forEach((e, i) => damageEnemy(e, dmg * Math.pow(0.86, i), slow, source, dmgOpts));
       if (flags.burn) hit.forEach(e => ignite(e, dmg));
       state.effects.push({ type: "arc", points, color: meta.color, life: 0.16, maxLife: 0.16 });
       playSound("shot");
-      return;
-    }
-    if (meta.beam) {
-      const targets = [target];
-      for (let i = 1; i < 1 + (stats.extraShots || 0); i += 1) {
-        const t = chooseExtra(unit, stats.range, targets, seesCamo);
-        if (t) targets.push(t);
-      }
-      targets.forEach(t => {
-        damageEnemy(t, dmg, slow, source);
-        if (flags.burn) ignite(t, dmg);
-        if (stats.splash) splashAround(t, stats.splash, dmg * 0.6, slow, source, meta.color);
-        state.effects.push({ type: "beam", x1: unit.x, y1: unit.y, x2: t.x, y2: t.y, color: meta.color, life: 0.08, maxLife: 0.08 });
-      });
       return;
     }
     if (meta.hitscan) {
@@ -1421,56 +1681,70 @@
       targets.forEach(t => {
         let d = dmg;
         if (flags.boss && ENEMIES[t.type].leak) d *= 1.5;
-        damageEnemy(t, d, slow, source);
+        damageEnemy(t, d, slow, source, dmgOpts);
         if (flags.burn) ignite(t, dmg);
-        if (stats.splash) splashAround(t, stats.splash, dmg, slow, source, meta.color);
-        state.effects.push({ type: "beam", x1: unit.x, y1: unit.y, x2: t.x, y2: t.y, color: meta.color, life: 0.06, maxLife: 0.06 });
+        if (stats.splash) splashAround(t, stats.splash, dmg, slow, source, meta.color, dmgOpts);
+        state.effects.push({ type: "beam", x1: mx, y1: my, x2: t.x, y2: t.y, color: meta.color, life: 0.06, maxLife: 0.06 });
       });
       playSound("shot");
       return;
     }
 
-    const spawnProjectile = ang => state.projectiles.push({
-      x: unit.x + Math.cos(ang) * 20, y: unit.y + Math.sin(ang) * 20,
-      target: null, tx: unit.x + Math.cos(ang) * 1000, ty: unit.y + Math.sin(ang) * 1000,
-      vx: Math.cos(ang), vy: Math.sin(ang),
-      speed: meta.projectileSpeed, damage: dmg, color: meta.color,
-      radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
-      pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-      burn: !!flags.burn, cluster: !!flags.cluster, seesCamo, dead: false
-    });
-
-    // Speerturm (radial): feuert gleichmäßig in alle Richtungen, unabhängig vom Ziel.
+    // Speerturm (radial): feuert gleichmäßig in alle Richtungen. Geschosse treten
+    // ringsum am Turmrand aus (radialer Mündungs-Offset r ≈ Turmradius).
     if (stats.radial && stats.radial > 0) {
       const count = stats.radial;
-      const offset = unit.angle; // an aktueller Drehung ausrichten
-      for (let i = 0; i < count; i += 1) spawnProjectile(offset + (TAU * i) / count);
+      const offset = unit.angle, r = 16;
+      for (let i = 0; i < count; i += 1) {
+        const ang = offset + (TAU * i) / count;
+        state.projectiles.push({
+          x: unit.x + Math.cos(ang) * r, y: unit.y + Math.sin(ang) * r,
+          target: null, tx: unit.x + Math.cos(ang) * 1000, ty: unit.y + Math.sin(ang) * 1000,
+          vx: Math.cos(ang), vy: Math.sin(ang),
+          speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
+          radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
+          pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
+          burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
+          puddle: !!flags.puddle, opts: dmgOpts, seesCamo, dead: false
+        });
+      }
       playSound("shot");
       return;
     }
 
-    // Projektil-Türme: extraShots = Fächer auf das Ziel
+    // Projektil-Türme: extraShots = Fächer auf das Ziel. Start an der Mündung.
     const shots = 1 + (stats.extraShots || 0);
     for (let i = 0; i < shots; i += 1) {
       const spread = shots > 1 ? (i - (shots - 1) / 2) * 0.14 : 0;
       const ang = unit.angle + spread;
       state.projectiles.push({
-        x: unit.x + Math.cos(ang) * 20, y: unit.y + Math.sin(ang) * 20,
+        x: mx, y: my,
         target: i === 0 ? target : null, tx: target.x, ty: target.y,
         vx: Math.cos(ang), vy: Math.sin(ang),
-        speed: meta.projectileSpeed, damage: dmg, color: meta.color,
+        speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
         radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
         pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-        burn: !!flags.burn, cluster: !!flags.cluster, seesCamo, dead: false
+        burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
+        puddle: !!flags.puddle, opts: dmgOpts,
+        // Klingenturm-Flugbahnen: Bumerang kehrt um, Sägeblatt bleibt liegen.
+        boomerang: !!flags.return, linger: !!flags.linger,
+        ox: mx, oy: my, returning: false, traveled: 0,
+        seesCamo, dead: false
       });
     }
     playSound("shot");
   }
+  // Projektil-Form je Turm (für die Optik beim Zeichnen).
+  const PROJ_SHAPE = {
+    dart: "dart", bomb: "bomb", frost: "frost", boomerang: "blade",
+    spike: "spear", alchemy: "flask"
+  };
   function fireTower(tower, target, stats) {
     const config = TOWERS[tower.type];
     fireUnit(tower, target, stats, {
       color: config.color, beam: !!config.beam, hitscan: !!config.hitscan,
-      projectileSpeed: config.projectileSpeed || 400
+      projectileSpeed: config.projectileSpeed || 400,
+      muzzle: MUZZLE[tower.type] || 0, shape: PROJ_SHAPE[tower.type] || "dot"
     }, tower);
   }
   function chooseExtra(unit, range, exclude, seesCamo = true) {
@@ -1478,9 +1752,9 @@
       .filter(e => !e.dead && (!e.camo || seesCamo) && !exclude.includes(e) && Math.hypot(e.x - unit.x, e.y - unit.y) <= range)
       .sort((a, b) => b.progress - a.progress)[0] || null;
   }
-  function splashAround(center, radius, dmg, slow, source, color) {
+  function splashAround(center, radius, dmg, slow, source, color, opts = {}) {
     state.enemies.forEach(e => {
-      if (!e.dead && e !== center && Math.hypot(e.x - center.x, e.y - center.y) <= radius) damageEnemy(e, dmg, slow, source);
+      if (!e.dead && e !== center && Math.hypot(e.x - center.x, e.y - center.y) <= radius) damageEnemy(e, dmg, slow, source, opts);
     });
     state.effects.push({ type: "blast", x: center.x, y: center.y, radius, color, life: 0.24, maxLife: 0.24 });
   }
@@ -1504,18 +1778,114 @@
     enemy.burnUntil = state.gameTime + 2.4;
     enemy.burnDps = Math.max(enemy.burnDps || 0, dmg * 0.5);
   }
+  // Bodenfeld (Säurepfütze / Napalm): bleibt einige Sekunden liegen und schädigt
+  // wiederholt alle Gegner, die hindurchlaufen. Lebt im selben Array wie Stacheln,
+  // wird aber über field:true anders abgerechnet (Tick-Schaden statt Einmal-Treffer).
+  function spawnPuddle(p) {
+    // Der Bodenfeld-Sprite richtet sich nach dem QUELL-Turm, nicht nach „burn":
+    // Alchemieturm → Säurepfütze, Bombenturm → Brennkrater. (Vorher wählte „burn"
+    // fälschlich den Krater auch für die Alchemie-Säure, sobald „Ätzbrühe" aktiv war.)
+    const srcType = p.source && p.source.type;
+    const sprite = srcType === "alchemy" ? "acid" : srcType === "bomb" ? "crater" : (p.burn ? "crater" : "acid");
+    state.spikes.push({
+      field: true, x: p.x, y: p.y, radius: Math.max(26, p.splash + 12),
+      dps: Math.max(2, p.damage * 0.9), slow: p.slow || 0, burn: !!p.burn,
+      seesCamo: p.seesCamo, color: p.color, opts: p.opts || {},
+      sprite,
+      life: 4, maxLife: 4, tick: {}, dead: false
+    });
+    if (state.spikes.length > 200) state.spikes.splice(0, state.spikes.length - 200);
+  }
+  // Sägeblatt (Klingenturm „Sägeblatt"): die Klinge bleibt beim Treffer kurz
+  // liegen und sägt weiter – umgesetzt als kurzlebiger liegender Stachel.
+  function spawnSawBlade(p) {
+    state.spikes.push({
+      x: p.x, y: p.y, damage: p.damage * 0.6, pierce: 3, splash: 0,
+      slow: p.slow || 0, burn: !!p.burn, seesCamo: p.seesCamo,
+      life: 1.4, maxLife: 1.4, color: p.color,
+      spin: Math.random() * TAU, hit: 0, hits: [], dead: false, saw: true
+    });
+    if (state.spikes.length > 200) state.spikes.splice(0, state.spikes.length - 200);
+  }
 
-  function damageEnemy(enemy, amount, slow = 0, source = null) {
+  // Stachelwerfer: legt Nägel GENAU AUF DIE MITTE der Bahn (im Wirkradius). Sie
+  // bleiben liegen, bis ein Gegner darüberläuft (verbraucht pro Treffer einen
+  // Durchschlag) oder ihre Lebensdauer abläuft. Mehrere Nägel landen am selben
+  // Bahn-Punkt → es entsteht ein „Haufen".
+  function dropSpikes(tower, stats) {
+    const count = Math.max(1, stats.spikeCount || 1);
+    const color = TOWERS[tower.type].color;
+    const flags = stats.flags || {};
+    // Wähle einen Punkt auf der Bahn innerhalb der Reichweite. Probiere ein paar
+    // Richtungen vom Turm aus, projiziere jeweils auf die Bahn und nimm den
+    // nächstgelegenen Bahn-Punkt, der im Wirkradius liegt.
+    let spot = null;
+    for (let tries = 0; tries < 6; tries += 1) {
+      const a = Math.random() * TAU;
+      const rr = stats.range * (0.45 + Math.random() * 0.5);
+      const probe = closestPathPoint(tower.x + Math.cos(a) * rr, tower.y + Math.sin(a) * rr);
+      if (Math.hypot(probe.x - tower.x, probe.y - tower.y) <= stats.range) {
+        if (!spot || probe.dist < spot.d) spot = { x: probe.x, y: probe.y, d: probe.dist };
+      }
+    }
+    // Falls kein Bahn-Punkt in Reichweite (Turm steht weit weg): auf den Turm
+    // projizierten Bahn-Punkt nehmen, sonst direkt auf den Turm.
+    if (!spot) {
+      const c = closestPathPoint(tower.x, tower.y);
+      spot = Math.hypot(c.x - tower.x, c.y - tower.y) <= stats.range
+        ? { x: c.x, y: c.y } : { x: tower.x, y: tower.y };
+    }
+    for (let i = 0; i < count; i += 1) {
+      // Nur winziger Versatz, damit die Nägel als Haufen zusammenliegen.
+      const jx = (Math.random() - 0.5) * 6;
+      const jy = (Math.random() - 0.5) * 6;
+      state.spikes.push({
+        x: spot.x + jx, y: spot.y + jy, damage: stats.damage,
+        pierce: Math.max(1, stats.spikePierce || 1),
+        splash: stats.spikeSplash || 0, slow: stats.slow || 0,
+        burn: !!flags.burn, seesCamo: unitSeesCamo(tower, stats),
+        life: stats.spikeLife || 12, maxLife: stats.spikeLife || 12,
+        color, spin: Math.random() * TAU, hit: 0, hits: [], dead: false
+      });
+    }
+    // Stacheln deckeln, damit das Feld nicht unbegrenzt anwächst.
+    if (state.spikes.length > 200) state.spikes.splice(0, state.spikes.length - 200);
+  }
+
+  // opts: { armor, shatter, mark, stun, gold, shrink } – die Flags der Quelle.
+  //   armor   → Schaden ignoriert den Schild (geht direkt auf HP).
+  //   shatter → Schild bricht schneller (doppelter Schildschaden).
+  //   mark    → Gegner wird markiert und nimmt eine Zeit lang mehr Schaden.
+  //   stun    → Gegner steht kurz still (Schockwelle / Schockfrost).
+  //   gold    → getöteter Gegner bringt zusätzliche Diamanten.
+  //   shrink  → Gegner wird dauerhaft geschwächt (weniger HP & Tempo).
+  function damageEnemy(enemy, amount, slow = 0, source = null, opts = {}) {
     if (!enemy || enemy.dead) return;
-    let remaining = amount;
+    // Markierte Gegner nehmen mehr Schaden (Signalgeber / Korrosion).
+    let remaining = enemy.markUntil > state.gameTime ? amount * 1.3 : amount;
     if (enemy.shield > 0) {
-      const absorbed = Math.min(enemy.shield, remaining);
-      enemy.shield -= absorbed; remaining -= absorbed;
+      if (opts.armor) {
+        // Panzerbrecher / Plasmastrahl: Schild wird ignoriert.
+        enemy.hp -= remaining; remaining = 0;
+      } else {
+        const factor = opts.shatter ? 2 : 1; // Eispanzerbruch: Schild bricht doppelt schnell
+        const absorbed = Math.min(enemy.shield, remaining * factor);
+        enemy.shield -= absorbed;
+        remaining -= absorbed / factor;
+      }
     }
     if (remaining > 0) enemy.hp -= remaining;
     if (slow) {
       enemy.slowFactor = Math.min(enemy.slowFactor, slow);
       enemy.slowUntil = Math.max(enemy.slowUntil, state.gameTime + 2.1);
+    }
+    if (opts.mark) enemy.markUntil = Math.max(enemy.markUntil, state.gameTime + 3);
+    if (opts.stun && !enemy.mob) enemy.stunUntil = Math.max(enemy.stunUntil, state.gameTime + 0.7);
+    if (opts.gold) enemy.goldTagged = true;
+    if (opts.shrink && !enemy.shrunk && !enemy.mob) {
+      enemy.shrunk = true;
+      enemy.hp *= 0.5; enemy.maxHp *= 0.5;
+      enemy.speed *= 0.75; enemy.radius = Math.max(8, enemy.radius - 3);
     }
     enemy.hitFlash = 0.12;
     if (enemy.hp <= 0) destroyEnemy(enemy, source);
@@ -1523,7 +1893,8 @@
   function destroyEnemy(enemy, source = null) {
     if (enemy.dead) return;
     enemy.dead = true;
-    state.credits += enemy.reward;
+    // Goldtrank-Markierung: dieser Gegner bringt 60 % mehr Diamanten.
+    state.credits += enemy.goldTagged ? Math.round(enemy.reward * 1.6) : enemy.reward;
     state.popped += 1;
     grantHeroXp(enemy.reward + (enemy.mob ? 60 : 0));
     burst(enemy.x, enemy.y, ENEMIES[enemy.type].color, enemy.mob ? 30 : 8, enemy.mob ? 160 : 80);
@@ -1563,6 +1934,8 @@
     const hero = state.hero;
     if (!hero || state.phase !== "wave" || state.paused || hero.ability > 0) return;
     const def = HEROES[hero.heroKey].ability;
+    // Fähigkeit erst ab ihrer Freischalt-Stufe nutzbar.
+    if (hero.level < (def.level || 1)) return showToast(`Fähigkeit ab Stufe ${def.level || 1}`);
     if (hero.heroKey === "vega") {
       hero.abilityActive = def.duration;
     } else {
@@ -1612,7 +1985,7 @@
     state.phase = "between";
     const bonus = Math.round(32 + state.wave * 3.2);
     state.credits += bonus;
-    showBanner(`WELLE GESCHAFFT · +${bonus} CREDITS`);
+    showBanner(`WELLE GESCHAFFT · +${bonus} 💎`);
     if (state.wave === state.maxWaves && !state.endless) {
       state.phase = "victory";
       setTimeout(() => endMission(true), 900);
@@ -1667,11 +2040,13 @@
       started: true, phase: "between",
       lives: difficulty.lives, credits: difficulty.credits,
       wave: 0, endless: false, popped: 0, rewardEarned: 0,
-      towers: [], enemies: [], projectiles: [], particles: [], effects: [],
+      towers: [], enemies: [], projectiles: [], spikes: [], particles: [], effects: [],
       selectedShop: null, selectedKind: null, selectedTower: null, hover: null,
       hero: null, heroPlaced: false, queue: [],
       spawnClock: 0, gameTime: 0, speed: 1, paused: false, autoTimer: 0,
-      autoWave: save.autoWave === true, volume: save.volume ?? 70,
+      // Auto-Wellen starten jede Mission AUSgeschaltet – der Spieler platziert
+      // erst seine Türme und startet die erste Welle dann selbst.
+      autoWave: false, volume: save.volume ?? 70,
       runItems: { nova: save.items.nova || 0, stasis: save.items.stasis || 0 }
     });
     // Items werden aus dem Lager in die Mission übernommen und dort verbraucht.
@@ -1712,7 +2087,9 @@
         enemy.hp -= (enemy.burnDps || 0) * dt;
         if (enemy.hp <= 0) { destroyEnemy(enemy); continue; }
       }
-      enemy.progress += enemy.speed * enemy.slowFactor * dt;
+      // Betäubt/eingefroren (Schockwelle, Schockfrost): Gegner bewegt sich nicht.
+      const stunned = enemy.stunUntil > state.gameTime;
+      if (!stunned) enemy.progress += enemy.speed * enemy.slowFactor * dt;
       const point = pathPoint(enemy.progress);
       enemy.x = point.x;
       enemy.y = point.y + Math.sin(state.gameTime * 4 + enemy.wobble) * 2.4;
@@ -1736,18 +2113,53 @@
       if (TOWERS[tower.type].support) continue;
       const stats = towerStats(tower);
 
-      // Frostaura: verlangsamt passiv alle Gegner in Reichweite (leicht), auch
-      // getarnte, solange der Turm Tarnsicht hat.
+      // Frostaura: nur als Perk (Pfad c, Stufe 4 „Frostaura" → slowaura-Flag).
+      // Verlangsamt passiv alle Gegner in Reichweite, auch getarnte, solange der
+      // Turm Tarnsicht hat.
       if (stats.flags && stats.flags.slowaura) {
         const sees = unitSeesCamo(tower, stats);
         for (const e of state.enemies) {
           if (e.dead || (e.camo && !sees)) continue;
           if (Math.hypot(e.x - tower.x, e.y - tower.y) <= stats.range) {
-            e.slowFactor = Math.min(e.slowFactor, 0.55);  // deutlich spürbar
+            e.slowFactor = Math.min(e.slowFactor, 0.55);
             e.slowUntil = Math.max(e.slowUntil, state.gameTime + 0.3);
             e.auraTouched = state.gameTime; // für Frost-Tönung beim Zeichnen
           }
         }
+      }
+
+      // Orbitklingen (Klingenturm c5): kreisende Klingen um den Turm, die Gegner
+      // im Umkreis dauerhaft schneiden. tower.orbit zählt für die Darstellung mit.
+      if (stats.flags && stats.flags.orbit) {
+        const sees = unitSeesCamo(tower, stats);
+        const blades = 3, R = 46;
+        tower.orbit = (tower.orbit || 0) + dt * 3.4;
+        tower.orbitCd = tower.orbitCd || {};
+        for (let b = 0; b < blades; b += 1) {
+          const ang = tower.orbit + (TAU * b) / blades;
+          const bx = tower.x + Math.cos(ang) * R, by = tower.y + Math.sin(ang) * R;
+          for (const e of state.enemies) {
+            if (e.dead || (e.camo && !sees)) continue;
+            if (Math.hypot(e.x - bx, e.y - by) <= e.radius + 8) {
+              if ((tower.orbitCd[e.id] || 0) <= state.gameTime) {
+                damageEnemy(e, stats.damage, stats.slow || 0, tower, stats.flags);
+                tower.orbitCd[e.id] = state.gameTime + 0.28; // Treffer-Cooldown pro Gegner
+              }
+            }
+          }
+        }
+      }
+
+      // Stachelwerfer: legt Stacheln ab, statt zu schießen – nur wenn überhaupt
+      // Gegner auf der Karte sind, damit das Feld nicht ohne Grund vollläuft.
+      if (TOWERS[tower.type].spikeCount) {
+        tower.cooldown -= dt;
+        if (tower.cooldown <= 0 && state.enemies.length) {
+          dropSpikes(tower, stats);
+          tower.cooldown = stats.rate;
+          tower.pulse = 0.35;
+        }
+        continue;
       }
 
       tower.cooldown -= dt;
@@ -1771,7 +2183,8 @@
           const base = HEROES[hero.heroKey];
           fireUnit(hero, target, stats, {
             color: base.color, beam: false, hitscan: !!base.hitscan,
-            projectileSpeed: base.projectileSpeed || 9999
+            projectileSpeed: base.projectileSpeed || 9999,
+            muzzle: 18, shape: base.splash ? "bomb" : "dart"
           }, hero);
           hero.cooldown = stats.rate;
         }
@@ -1780,7 +2193,21 @@
 
     for (const p of state.projectiles) {
       if (p.dead) continue;
-      if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }
+      // Zielsuche (seek): folgt automatisch dem nächsten erreichbaren Gegner.
+      if (p.seek && (!p.target || p.target.dead)) {
+        let best = null, bestD = 220;
+        for (const e of state.enemies) {
+          if (e.dead || (e.camo && !p.seesCamo) || p.hits.includes(e.id)) continue;
+          const ed = Math.hypot(e.x - p.x, e.y - p.y);
+          if (ed < bestD) { bestD = ed; best = e; }
+        }
+        if (best) p.target = best;
+      }
+      // Bumerang-Klinge: kehrt nach einer Strecke zum Ursprung zurück und folgt
+      // dann keinem Gegner mehr, sondern fliegt heim.
+      if (p.boomerang && !p.returning) { p.traveled += p.speed * dt; if (p.traveled > 150) p.returning = true; }
+      if (p.boomerang && p.returning) { p.target = null; p.tx = p.ox; p.ty = p.oy; }
+      else if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }
       const dx = p.tx - p.x, dy = p.ty - p.y;
       const d = Math.hypot(dx, dy) || 1;
       const step = p.speed * dt;
@@ -1790,13 +2217,15 @@
         for (const e of state.enemies) {
           if (e.dead || p.hits.includes(e.id) || (e.camo && !p.seesCamo)) continue;
           if (Math.hypot(e.x - p.x, e.y - p.y) <= e.radius + p.radius + 2) {
-            damageEnemy(e, p.damage, p.slow, p.source);
+            damageEnemy(e, p.damage, p.slow, p.source, p.opts);
             if (p.burn) ignite(e, p.damage);
+            if (p.linger) spawnSawBlade(p);
             p.hits.push(e.id);
             if (--p.pierce < 0) { consumed = true; break; }
           }
         }
-        if (consumed) { p.dead = true; continue; }
+        // Bumerang-Klingen leben weiter (kehren zurück), normale Klingen sterben.
+        if (consumed && !p.boomerang) { p.dead = true; continue; }
       }
       if (d <= step + 5) {
         p.x = p.tx; p.y = p.ty;
@@ -1807,17 +2236,25 @@
             const dist = Math.hypot(e.x - p.x, e.y - p.y);
             if (dist <= p.splash + e.radius) {
               const falloff = dist <= p.splash * 0.5 ? 1 : 0.7;
-              damageEnemy(e, p.damage * falloff, p.slow, p.source);
+              damageEnemy(e, p.damage * falloff, p.slow, p.source, p.opts);
               if (p.burn) ignite(e, p.damage);
             }
           });
           state.effects.push({ type: "blast", x: p.x, y: p.y, radius: p.splash, color: p.color, life: 0.3, maxLife: 0.3 });
           if (p.cluster) spawnCluster(p);
+          if (p.puddle) spawnPuddle(p);
+          p.dead = true;
+        } else if (p.boomerang && p.returning) {
+          // Heimgekehrte Klinge verschwindet still.
+          p.dead = true;
         } else if (p.target && !p.target.dead && !p.hits.includes(p.target.id)) {
-          damageEnemy(p.target, p.damage, p.slow, p.source);
+          damageEnemy(p.target, p.damage, p.slow, p.source, p.opts);
           if (p.burn) ignite(p.target, p.damage);
+          if (p.linger) spawnSawBlade(p);
+          if (!p.boomerang) p.dead = true;
+        } else if (!p.boomerang) {
+          p.dead = true;
         }
-        p.dead = true;
       } else {
         p.x += dx / d * step; p.y += dy / d * step;
         // Projektile, die das Feld verlassen, entfernen
@@ -1825,6 +2262,46 @@
       }
     }
     state.projectiles = state.projectiles.filter(p => !p.dead);
+
+    // Liegende Stacheln: altern und Gegner treffen, die darüberlaufen. Jeder
+    // Nagel trifft JEDEN Gegner nur EINMAL (hits-Liste) – „pierce" ist also die
+    // Anzahl verschiedener Gegner, die ein Nagel durchbohren kann, nicht ein
+    // Dauerschaden pro Frame. Das hält den Turm fair.
+    for (const sp of state.spikes) {
+      if (sp.dead) continue;
+      sp.life -= dt;
+      if (sp.life <= 0) { sp.dead = true; continue; }
+
+      // Bodenfeld (Säurepfütze / Napalm): tickt Schaden an ALLE Gegner im Radius,
+      // solange sie drinstehen – kein Einmal-Treffer wie bei den Nägeln.
+      if (sp.field) {
+        for (const e of state.enemies) {
+          if (e.dead || (e.camo && !sp.seesCamo)) continue;
+          if (Math.hypot(e.x - sp.x, e.y - sp.y) <= e.radius + sp.radius) {
+            if ((sp.tick[e.id] || 0) <= state.gameTime) {
+              damageEnemy(e, sp.dps * 0.35, sp.slow, null, sp.opts);
+              if (sp.burn) ignite(e, sp.dps);
+              sp.tick[e.id] = state.gameTime + 0.35;
+            }
+          }
+        }
+        continue;
+      }
+
+      sp.hit = Math.max(0, sp.hit - dt);
+      for (const e of state.enemies) {
+        if (e.dead || (e.camo && !sp.seesCamo) || sp.hits.includes(e.id)) continue;
+        if (Math.hypot(e.x - sp.x, e.y - sp.y) <= e.radius + SPIKE_DRAW_R) {
+          damageEnemy(e, sp.damage, sp.slow, null);
+          if (sp.burn) ignite(e, sp.damage);
+          if (sp.splash) splashAround(e, sp.splash, sp.damage * 0.6, sp.slow, null, sp.color);
+          sp.hits.push(e.id);
+          sp.hit = 0.12;
+          if (--sp.pierce <= 0) { sp.dead = true; break; }
+        }
+      }
+    }
+    state.spikes = state.spikes.filter(s => !s.dead);
 
     for (const particle of state.particles) {
       particle.x += particle.vx * dt;
@@ -1918,7 +2395,7 @@
     ctx.translate(tower.x, tower.y);
     ctx.globalAlpha = ghost ? 0.7 : 1;
 
-    // Frostaura sichtbar machen: sanft pulsierendes Kältefeld.
+    // Frostaura sichtbar machen (nur Perk slowaura): sanft pulsierendes Kältefeld.
     if (!ghost && stats.flags && stats.flags.slowaura) {
       const pulse = 0.5 + 0.5 * Math.sin(state.gameTime * 1.6);
       ctx.fillStyle = `rgba(120, 200, 255, ${0.05 + pulse * 0.04})`;
@@ -1936,47 +2413,72 @@
       ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.fill(); ctx.stroke();
     }
 
-    // Schatten
-    ctx.fillStyle = "rgba(3, 13, 20, .34)";
-    ctx.beginPath(); ctx.ellipse(3, 7, 24, 13, 0, 0, TAU); ctx.fill();
-
-    // Basisscheibe
     const bad = ghost && !valid;
-    ctx.fillStyle = bad ? "#3a1c22" : "#0e2433";
-    ctx.strokeStyle = bad ? "#ff647c" : config.color;
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, 21 + tower.pulse * 4, 0, TAU); ctx.fill(); ctx.stroke();
+    const sprite = towerSprites[tower.type];
 
-    // Innerer Ring in Turmfarbe
-    ctx.globalAlpha *= 0.85;
-    ctx.fillStyle = config.color;
-    ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
-    ctx.globalAlpha = ghost ? 0.7 : 1;
-
-    // Lauf-Indikator (zeigt Feuerrichtung) für Nicht-Support-Türme
-    if (!config.support) {
+    // Mündungs-/Drehzeiger: zeigt die Feuerrichtung an (zielende Türme). Wird
+    // UNTER dem Sprite gezeichnet, damit der Sprite nicht ruckelnd mitdreht.
+    if (!config.support && !config.spikeCount) {
       ctx.save();
       ctx.rotate(tower.angle);
-      ctx.fillStyle = "#0b1c28";
-      ctx.fillRect(8, -3.5, 16, 7);
+      ctx.fillStyle = config.color; ctx.globalAlpha *= 0.8;
+      ctx.beginPath(); ctx.arc(20, 0, 3.5, 0, TAU); ctx.fill();
       ctx.restore();
-    } else {
-      ctx.strokeStyle = "#0b1c28"; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, 0, 8, state.gameTime % TAU, state.gameTime % TAU + Math.PI * 1.4); ctx.stroke();
+      ctx.globalAlpha = ghost ? 0.7 : 1;
     }
 
-    // Glyph
-    ctx.fillStyle = "#07131e";
-    ctx.font = "800 15px Syne";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(config.glyph, 0, 1);
+    if (sprite) {
+      // Gezeichnetes Sprite (bringt eigenen Boden-Kreis & Schatten mit). Beim
+      // Platzieren/Aufrüsten kurzes „Pulsieren" über eine leichte Skalierung.
+      const s = TOWER_SPRITE_SIZE * (1 + tower.pulse * 0.12);
+      if (bad) ctx.globalAlpha *= 0.6;
+      ctx.drawImage(sprite, -s / 2, -s / 2 - TOWER_SPRITE_FOOT, s, s);
+      if (bad) {
+        // Ungültige Platzierung rot markieren.
+        ctx.strokeStyle = "rgba(255,80,100,.8)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.stroke();
+      }
+    } else {
+      // Vektor-Fallback (falls Sprite noch nicht geladen): alte Scheibe + Glyph.
+      ctx.fillStyle = "rgba(3, 13, 20, .34)";
+      ctx.beginPath(); ctx.ellipse(3, 7, 24, 13, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = bad ? "#3a1c22" : "#0e2433";
+      ctx.strokeStyle = bad ? "#ff647c" : config.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 21 + tower.pulse * 4, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = config.color;
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#07131e"; ctx.font = "800 15px Syne";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(config.glyph, 0, 1);
+    }
 
-    // Tier-Pips als Ring
+    // Orbitklingen sichtbar kreisen lassen (Klingenturm c5) – über dem Sprite.
+    if (!ghost && stats.flags && stats.flags.orbit) {
+      const R = 46;
+      for (let b = 0; b < 3; b += 1) {
+        const ang = (tower.orbit || 0) + (TAU * b) / 3;
+        const bx = Math.cos(ang) * R, by = Math.sin(ang) * R;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(ang * 3);
+        ctx.fillStyle = config.color; ctx.shadowColor = config.color; ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (let s = 0; s < 4; s += 1) {
+          const a = (TAU * s) / 4;
+          ctx.lineTo(Math.cos(a) * 8, Math.sin(a) * 8);
+          ctx.lineTo(Math.cos(a + 0.4) * 3, Math.sin(a + 0.4) * 3);
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Tier-Pips als Ring um den Standfuß (Aufrüst-Fortschritt).
     if (!ghost && tier > 0) {
       for (let i = 0; i < Math.min(tier, 11); i += 1) {
         ctx.fillStyle = config.color;
         const a = -Math.PI / 2 + i * 0.34;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * 28, Math.sin(a) * 28 + 1, 2.3, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 26, Math.sin(a) * 9, 2.1, 0, TAU); ctx.fill();
       }
     }
     ctx.restore();
@@ -2085,6 +2587,13 @@
         ctx.beginPath(); ctx.ellipse(0, cy, r * 0.82, r, 0, 0, TAU); ctx.fill();
       }
     }
+    // Eingefroren/betäubt: bläulicher Eispanzer um den Ballon.
+    if (enemy.stunUntil > state.gameTime) {
+      ctx.fillStyle = "rgba(150, 215, 255, .5)";
+      ctx.beginPath(); ctx.ellipse(0, cy, r * 0.9, r * 1.08, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(220, 245, 255, .85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, cy, r * 0.9, r * 1.08, 0, 0, TAU); ctx.stroke();
+    }
 
     // Schwarze Ballons bekommen eine helle Kontur, sonst kaum sichtbar.
     if (config.outline) {
@@ -2099,6 +2608,19 @@
       ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.arc(0, cy, r + 4, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    // Markiert (Signalgeber / Korrosion): leuchtendes Fadenkreuz um das Ziel.
+    if (enemy.markUntil > state.gameTime) {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(255, 209, 102, .95)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i += 1) {
+        const a = state.gameTime * 2 + i * Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (r + 3), Math.sin(a) * (r + 3) + cy);
+        ctx.lineTo(Math.cos(a) * (r + 9), Math.sin(a) * (r + 9) + cy);
+        ctx.stroke();
+      }
     }
 
     if (enemy.shield > 0) {
@@ -2134,6 +2656,14 @@
           if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x + jx, p.y + jy);
         });
         ctx.stroke();
+      } else if (effect.type === "ray") {
+        // Prisma-Dauerstrahl: breiter Glüh-Strahl + heller Kern, wirkt durchgehend.
+        ctx.lineCap = "round";
+        ctx.strokeStyle = effect.color; ctx.shadowColor = effect.color; ctx.shadowBlur = 16;
+        ctx.lineWidth = 6 * (0.6 + alpha * 0.4);
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
+        ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
       } else if (effect.type === "beam") {
         ctx.strokeStyle = effect.color; ctx.shadowColor = effect.color; ctx.shadowBlur = 15; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
@@ -2154,17 +2684,130 @@
     }
   }
 
+  // Radius des Nagelhaufens auf dem Boden (logische Einheiten). Die Kollision
+  // nutzt denselben Wert.
+  const SPIKE_DRAW_R = 14;
+
+  // Liegende Boden-Objekte: Nagelhaufen (Stachelwerfer/Sägeblatt) und Felder
+  // (Säurepfütze/Napalm). Beide nutzen gezeichnete Sprites mit Vektor-Fallback.
+  function drawSpikes() {
+    for (const sp of state.spikes) {
+      const fade = sp.life < 1.6 ? clamp(sp.life / 1.6, 0, 1) : 1;
+
+      // Bodenfeld (Säurepfütze / Napalm): pulsierendes Sprite + Tönung.
+      if (sp.field) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.gameTime * 4 + sp.x);
+        const img = groundSprites[sp.sprite];
+        ctx.save();
+        ctx.translate(sp.x, sp.y);
+        if (img) {
+          const d = sp.radius * 2.1;
+          ctx.globalAlpha = (0.78 + pulse * 0.18) * fade;
+          ctx.drawImage(img, -d / 2, -d / 2, d, d);
+        } else {
+          ctx.globalAlpha = (0.32 + pulse * 0.12) * fade;
+          ctx.fillStyle = sp.color;
+          ctx.beginPath(); ctx.ellipse(0, 0, sp.radius, sp.radius * 0.62, 0, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        continue;
+      }
+
+      const r = SPIKE_DRAW_R;
+      const img = groundSprites.nails;
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(sp.spin);
+      ctx.globalAlpha = 0.95 * fade;
+
+      if (img) {
+        const d = r * 2.6;
+        if (sp.hit > 0) ctx.globalAlpha = fade; // kurzer Treffer-Blitz
+        ctx.drawImage(img, -d / 2, -d / 2, d, d);
+      } else {
+        // Vektor-Fallback: „Haufen" aus überlappenden Klumpen.
+        ctx.fillStyle = "rgba(3, 13, 20, .32)";
+        ctx.beginPath(); ctx.ellipse(1, 3, r * 0.95, r * 0.5, 0, 0, TAU); ctx.fill();
+        ctx.shadowColor = sp.color; ctx.shadowBlur = 7;
+        ctx.fillStyle = sp.hit > 0 ? "#ffffff" : sp.color;
+        const lumps = [[0, 0, r], [-r * 0.55, r * 0.2, r * 0.62], [r * 0.55, r * 0.18, r * 0.6], [0, -r * 0.5, r * 0.55]];
+        for (const [lx, ly, lr] of lumps) {
+          ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(7, 19, 30, .65)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+        ctx.fillStyle = "rgba(255, 255, 255, .35)";
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.4, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Projektil-Darstellung je nach Form. Geschosse zeigen in Flugrichtung.
+  function drawProjectile(p) {
+    const ang = Math.atan2(p.vy, p.vx);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+    if (p.shape === "bomb") {
+      // dunkle Bombe mit farbiger Kontur + glühender Zünder
+      ctx.rotate(p.x * 0 + state.gameTime * 6); // leichtes Trudeln
+      ctx.fillStyle = "#16100a"; ctx.strokeStyle = p.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, p.radius + 2, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath(); ctx.arc(0, -(p.radius + 3), 1.8, 0, TAU); ctx.fill();
+    } else if (p.shape === "blade") {
+      // rotierende Klinge (vierzackig)
+      ctx.rotate(state.gameTime * 14);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      for (let s = 0; s < 4; s += 1) {
+        const a = (TAU * s) / 4;
+        ctx.lineTo(Math.cos(a) * (p.radius + 4), Math.sin(a) * (p.radius + 4));
+        ctx.lineTo(Math.cos(a + 0.4) * 2, Math.sin(a + 0.4) * 2);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (p.shape === "dart" || p.shape === "spear") {
+      // länglicher Pfeil/Speer in Flugrichtung
+      ctx.rotate(ang);
+      const len = p.shape === "spear" ? 11 : 9;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.moveTo(len, 0); ctx.lineTo(-len * 0.5, p.radius * 0.7);
+      ctx.lineTo(-len * 0.5, -p.radius * 0.7); ctx.closePath(); ctx.fill();
+    } else if (p.shape === "flask") {
+      // Alchemie-Fläschchen: rundlicher Tropfen
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(0, 0, p.radius + 1, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.5)";
+      ctx.beginPath(); ctx.arc(-1.5, -1.5, (p.radius + 1) * 0.4, 0, TAU); ctx.fill();
+    } else if (p.shape === "frost") {
+      // Frost-Kristall: kleiner Stern
+      ctx.rotate(state.gameTime * 4);
+      ctx.strokeStyle = p.color; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+      for (let s = 0; s < 3; s += 1) {
+        const a = (Math.PI * s) / 3;
+        ctx.beginPath();
+        ctx.moveTo(-Math.cos(a) * (p.radius + 2), -Math.sin(a) * (p.radius + 2));
+        ctx.lineTo(Math.cos(a) * (p.radius + 2), Math.sin(a) * (p.radius + 2));
+        ctx.stroke();
+      }
+    } else {
+      // Standard: leuchtender Punkt
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(0, 0, p.radius, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function draw() {
     ctx.clearRect(0, 0, W, H);
     drawBackground();
+    drawSpikes();
     for (const tower of state.towers) drawTower(tower);
     if (state.hero) drawHero(state.hero);
-    for (const p of state.projectiles) {
-      ctx.save();
-      ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, TAU); ctx.fill();
-      ctx.restore();
-    }
+    for (const p of state.projectiles) drawProjectile(p);
     for (const enemy of state.enemies) drawEnemy(enemy);
 
     if (state.selectedShop && state.hover) {
@@ -2229,16 +2872,19 @@
       ui.startWaveLabel.textContent = `Welle ${state.wave + 1} starten`;
     }
 
-    ui.itemDock.querySelectorAll(".item-btn[data-item]").forEach(btn => {
+    ui.itemDock.querySelectorAll(".dock-icon[data-item]").forEach(btn => {
       const key = btn.dataset.item;
       btn.disabled = state.phase !== "wave" || state.paused || !state.runItems[key];
     });
-    const abBtn = ui.itemDock.querySelector(".hero-ability");
+    const abBtn = ui.itemDock.querySelector(".dock-icon[data-ability]");
     if (abBtn && state.hero) {
+      const def = HEROES[state.hero.heroKey].ability;
       const cd = state.hero.ability;
-      abBtn.disabled = state.phase !== "wave" || state.paused || cd > 0;
+      const locked = state.hero.level < (def.level || 1);
+      abBtn.disabled = state.phase !== "wave" || state.paused || cd > 0 || locked;
+      abBtn.closest(".dock-cell").classList.toggle("locked", locked);
       const sub = abBtn.querySelector(".ab-sub");
-      if (sub) sub.textContent = cd > 0 ? `${Math.ceil(cd)}s` : (state.hero.abilityActive > 0 ? "aktiv!" : "bereit");
+      if (sub) sub.textContent = locked ? `Lv${def.level || 1}` : cd > 0 ? `${Math.ceil(cd)}s` : (state.hero.abilityActive > 0 ? "aktiv" : "bereit");
     }
 
     updateShop();
@@ -2252,6 +2898,9 @@
         btn.disabled = lvl >= 5 || !canUpgradePath(tower, path) || state.credits < cost;
       });
     }
+    // Helden-Popover laufend aktualisieren (XP/Cooldown ändern sich live).
+    if (state.heroSelected && state.hero) updateHeroSelection();
+    else if (state.heroSelected && !state.hero) hideHeroPopover();
   }
 
   // ── Canvas-Skalierung: festes Feld, in den Rahmen einskaliert (Letterbox) ────
@@ -2341,6 +2990,10 @@
   ui.popInfo.addEventListener("click", () => { if (state.selectedTower) openTowerInfo(state.selectedTower.type); });
   ui.sell.addEventListener("click", sellSelected);
   ui.target.addEventListener("click", cycleTarget);
+  // Helden-Popover
+  ui.heroSelClose.addEventListener("click", hideHeroPopover);
+  ui.heroSelInfo.addEventListener("click", () => { if (state.hero) openHeroInfo(state.hero.heroKey); });
+  ui.heroSelSell.addEventListener("click", sellHero);
   ui.leave.addEventListener("click", () => {
     if (!confirm("Mission wirklich aufgeben? Der Fortschritt dieser Runde geht verloren.")) return;
     closeSettings();
@@ -2374,15 +3027,14 @@
       if (ui.infoModal.classList.contains("show")) closeTowerInfo();
       else if (ui.settingsModal.classList.contains("show")) closeSettings();
       else if (state.selectedTower) { state.selectedTower = null; hidePopover(); }
+      else if (state.heroSelected) hideHeroPopover();
       else cancelPlacement();
       return;
     }
     if (state.screen !== "game" || !state.started) return;
     if (event.code === "Space") { event.preventDefault(); startWave(); return; }
-    if (event.key === "h" || event.key === "H") { chooseHero(); return; }
-    const index = Number(event.key) - 1;
-    const keys = Object.keys(TOWERS);
-    if (index >= 0 && index < keys.length) chooseTower(keys[index]);
+    if (event.key === "h" || event.key === "H") chooseHero();
+    // (Zifferntasten zum Turmwählen entfernt – im Shop gibt es keine Nummern mehr.)
   });
 
   document.addEventListener("visibilitychange", () => {
@@ -2443,6 +3095,7 @@
   }
 
   // ── Boot ─────────────────────────────────────────────────────────────────────
+  loadAssets();
   applyTheme(save.theme);
   createShop();
   renderWallet();

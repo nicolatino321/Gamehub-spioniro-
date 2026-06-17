@@ -113,6 +113,25 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .top-actions { display: flex; gap: 8px; }
 .icon-btn.muted { color: var(--danger); }
 
+/* ── Spiel-Steuerung in der oberen Leiste ───────────────────────────────────
+   Während einer Mission lebt die komplette Wellen-/Tempo-Steuerung hier oben,
+   damit unter der Leiste maximal Platz fürs Spielfeld bleibt. Per JS wird die
+   Sichtbarkeit umgeschaltet (Topbar bekommt im Spiel data-mode="game"). */
+.top-game { display: none; margin-left: auto; align-items: center; gap: 8px; }
+.topbar[data-mode="game"] .wallet { display: none; }
+.topbar[data-mode="game"] .top-game { display: flex; }
+/* Geld & Leben links in der Steuer-Gruppe (links neben der Wellen-Anzeige). */
+.top-stats { display: flex; align-items: center; gap: 6px; }
+.top-stats .stat {
+  display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 800; font-size: 14px;
+}
+.top-stats .stat-icon { font-size: 15px; }
+.top-stats .lives-stat .stat-icon { color: var(--danger); }
+.top-stats .credits-stat { color: var(--gold); }
+.top-wave { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 6px; color: var(--muted); font-size: 12px; }
+.top-wave strong { color: var(--ink); font-size: 14px; }
+
 /* ── Menü / Shop Screens ────────────────────────────────────────────────── */
 .menu-screen { flex: 1 1 auto; overflow-y: auto; }
 .menu-inner { max-width: 1100px; margin: 0 auto; padding: 30px 20px 48px; text-align: center; }
@@ -235,36 +254,53 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .tower-card small { display: block; min-height: 26px; color: var(--muted); font-size: 9px; line-height: 1.32; margin: 4px 0 7px; }
 .tower-price { color: var(--gold); font-size: 11px; font-weight: 800; }
 
-.item-dock { display: grid; gap: 8px; margin-top: auto; }
-.item-dock:empty { display: none; }
-.item-btn {
-  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line);
-  border-radius: 13px; background: var(--panel); color: var(--ink); cursor: pointer; text-align: left; transition: .15s ease;
+/* ── Einsatz-Leiste unten links (Overlay auf dem Spielfeld) ──────────────────
+   Helden-Fähigkeit & Items als kompakte Icons mit kleinem „i" zum Erklären. */
+.item-dock {
+  position: absolute; left: 12px; bottom: 12px; z-index: 6;
+  display: flex; gap: 10px; align-items: flex-end;
 }
-.item-btn:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-1px); }
-.item-btn:disabled { opacity: .4; cursor: not-allowed; }
-.item-btn .ib-icon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; font-size: 17px; background: color-mix(in srgb, var(--ib-color, var(--cyan)) 16%, var(--panel-2)); color: var(--ib-color, var(--cyan)); }
-.item-btn span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
-.item-btn strong { font-size: 12px; }
-.item-btn small { color: var(--muted); font-size: 10px; }
+.item-dock:empty { display: none; }
+.dock-cell { position: relative; }
+.dock-cell.locked { opacity: .6; }
+.dock-icon {
+  width: 54px; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid color-mix(in srgb, var(--ib-color, var(--cyan)) 55%, var(--line));
+  border-radius: 15px; cursor: pointer; transition: .14s ease;
+  background: color-mix(in srgb, var(--ib-color, var(--cyan)) 14%, rgba(10, 22, 34, .92));
+  backdrop-filter: blur(8px); color: var(--ib-color, var(--cyan));
+}
+.dock-icon:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+.dock-icon:disabled { cursor: not-allowed; filter: grayscale(.5); opacity: .55; }
+.dock-icon .di-glyph { font: 800 22px "Syne", sans-serif; line-height: 1; }
+.dock-icon .di-sub { font-size: 9px; font-weight: 700; color: var(--ink); opacity: .85; }
+.dock-info {
+  position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; z-index: 1;
+  border: 1px solid var(--cyan); background: var(--panel); color: var(--cyan);
+  font: 800 10px "Syne", sans-serif; font-style: italic;
+}
+.dock-info:hover { background: var(--cyan); color: #06131f; }
+
+/* ── Helden-Popover ─────────────────────────────────────────────────────────*/
+.hero-xpbar { height: 7px; border-radius: 4px; background: var(--panel-2); overflow: hidden; margin: 10px 0 5px; }
+.hero-xpfill { height: 100%; background: linear-gradient(90deg, var(--mint), var(--cyan)); transition: width .2s ease; }
+.hero-xptext { font-size: 10px; color: var(--muted); margin-bottom: 9px; }
+.hero-ability-line { font-size: 11px; line-height: 1.4; padding: 9px; border-radius: 10px; background: var(--panel-2); margin-bottom: 10px; }
+.hero-ability-line strong { color: var(--ink); }
+.hero-ability-line small { color: var(--muted); }
+/* Stufenleiter in der Helden-Info kompakter darstellen */
+.info-row-levels { grid-template-columns: repeat(5, 1fr); }
 
 /* ── Game stage ─────────────────────────────────────────────────────────── */
-.game-stage { min-width: 0; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
-.hud-bar { flex: 0 0 auto; min-height: 46px; display: flex; align-items: center; gap: 8px; padding: 5px; background: rgba(13, 27, 42, .88); border: 1px solid var(--line); border-radius: 14px; }
-.stat { min-height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 13px; border-right: 1px solid var(--line); font-weight: 700; }
-.stat-icon { font-size: 16px; }
-.lives-stat .stat-icon { color: var(--danger); }
-.credits-stat .stat-icon { color: var(--gold); }
-.wave-stat { gap: 6px; border: 0; color: var(--muted); font-size: 12px; }
-.wave-stat strong { color: var(--ink); font-size: 14px; }
-.hud-spacer { flex: 1; }
+.game-stage { min-width: 0; padding: 12px; display: flex; flex-direction: column; }
 .hud-btn { min-width: 38px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); cursor: pointer; font-weight: 800; }
 .speed-btn { color: var(--cyan); min-width: 48px; }
 .auto-btn { font-size: 11px; }
 .auto-btn.active { color: #061b18; background: linear-gradient(135deg, var(--mint), var(--cyan)); border-color: transparent; }
 .hud-next-btn {
-  display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 16px; margin-left: 4px;
-  border: 1px solid rgba(98, 245, 189, .3); border-radius: 11px; cursor: pointer;
+  display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px;
+  border: 1px solid rgba(98, 245, 189, .3); border-radius: 10px; cursor: pointer;
   color: #061b18; background: linear-gradient(135deg, var(--mint), var(--cyan)); font-weight: 800; font-size: 12px;
   transition: transform .14s, opacity .14s; white-space: nowrap;
 }
@@ -458,10 +494,17 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 }
 @media (max-width: 760px) {
   .menu-inner { padding: 18px 14px 32px; }
-  .game-stage { padding: 9px; gap: 8px; }
+  .game-stage { padding: 8px; }
+  .topbar { gap: 8px; padding-left: 10px; padding-right: 10px; }
+  .top-game { gap: 6px; }
+  .top-wave { font-size: 0; padding: 0 4px; }
+  .top-wave strong { font-size: 13px; }
   .hud-next-btn span:not(.play-glyph) { display: none; }
+  .hud-next-btn { padding: 0 11px; }
   .auto-btn { font-size: 0; }
   .auto-btn::before { content: "⏩"; font-size: 13px; }
+  /* Im Spiel den Brand-Text ausblenden, damit die Steuerung oben Platz hat. */
+  .topbar[data-mode="game"] .brand div { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
