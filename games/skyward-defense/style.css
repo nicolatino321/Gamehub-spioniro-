@@ -195,11 +195,13 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 /* ── Game layout: stage (left) + panel (right), fits viewport ───────────── */
 .game-layout {
   flex: 1 1 auto; min-height: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) 340px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: 100%;
+  overflow: hidden;
 }
 .control-panel {
   border-left: 1px solid var(--line); background: rgba(10, 24, 37, .86);
   padding: 16px 16px; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 10px;
+  min-height: 0; height: 100%; /* nötig, damit overflow-y im Grid wirklich scrollt */
   touch-action: pan-y; /* nur vertikales Scrollen, kein Zoom */
   overscroll-behavior: contain;
 }
@@ -219,15 +221,15 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .tower-card.active { box-shadow: inset 0 0 0 1px var(--tower-color), 0 8px 24px rgba(0,0,0,.16); }
 .tower-card:disabled { opacity: .42; cursor: not-allowed; }
 .tower-card .key { position: absolute; left: 8px; top: 8px; width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); font-size: 9px; }
-/* Info-Button (i) je Turm – öffnet den kompletten Upgrade-Baum */
-.tower-card .info-btn {
-  position: absolute; right: 7px; top: 7px; width: 20px; height: 20px; border-radius: 50%;
-  display: grid; place-items: center; cursor: pointer; z-index: 3;
-  color: var(--tower-color); border: 1px solid var(--tower-color);
-  background: color-mix(in srgb, var(--tower-color) 16%, var(--panel));
-  font: 800 11px "Syne", sans-serif; font-style: italic; transition: .14s ease;
+/* Info-Button (i) im Turm-Popover – öffnet den kompletten Upgrade-Baum */
+.pop-info {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; cursor: pointer;
+  display: grid; place-items: center; transition: .14s ease;
+  color: var(--cyan); border: 1px solid var(--cyan);
+  background: color-mix(in srgb, var(--cyan) 14%, var(--panel-2));
+  font: 800 13px "Syne", sans-serif; font-style: italic;
 }
-.tower-card .info-btn:hover { background: var(--tower-color); color: #06131f; transform: scale(1.12); }
+.pop-info:hover { background: var(--cyan); color: #06131f; }
 .tower-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--tower-color) 14%, var(--panel-2)); color: var(--tower-color); font: 800 15px "Syne", sans-serif; margin-bottom: 7px; }
 .tower-card strong { display: block; font: 800 12px "Syne", sans-serif; }
 .tower-card small { display: block; min-height: 26px; color: var(--muted); font-size: 9px; line-height: 1.32; margin: 4px 0 7px; }
@@ -310,10 +312,10 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 }
 .pop-head { display: flex; align-items: center; gap: 10px; }
 .tower-avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--panel-3); font: 800 15px "Syne", sans-serif; }
-.pop-title { display: flex; flex-direction: column; min-width: 0; }
+.pop-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .pop-title strong { font: 800 14px "Syne", sans-serif; }
 .pop-title span { color: var(--muted); font-size: 10px; margin-top: 2px; }
-.pop-close { margin-left: auto; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; font-size: 14px; }
+.pop-close { width: 26px; height: 26px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; font-size: 14px; }
 #selectedDescription { color: var(--muted); font-size: 10px; line-height: 1.45; margin-top: 9px; }
 .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 11px 0; }
 .mini-stats div { padding: 7px; border-radius: 9px; background: var(--panel-2); }
@@ -384,25 +386,38 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .info-head-text h2 { font-size: 22px; margin: 2px 0 4px; }
 .info-head-text p { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .info-cost { flex-shrink: 0; color: var(--gold); font: 800 14px "Syne", sans-serif; white-space: nowrap; }
-.info-tree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.info-path { border: 1px solid var(--line); border-radius: 14px; padding: 10px; background: var(--panel-2); }
+/* Zeilen-Layout: jeder Pfad ist eine Reihe (A oben, B Mitte, C unten); die
+   5 Stufen einer Reihe lesen sich von links nach rechts. */
+.info-tree { display: flex; flex-direction: column; gap: 12px; }
+.info-path { border: 1px solid var(--line); border-radius: 14px; padding: 11px; background: var(--panel-2); }
 .info-path-head {
-  font: 800 12px "Syne", sans-serif; color: var(--tower-color); margin-bottom: 8px;
-  padding-bottom: 7px; border-bottom: 1px solid var(--line);
+  font: 800 12px "Syne", sans-serif; color: var(--tower-color); margin-bottom: 9px;
 }
-.info-tier { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px dashed var(--line); }
-.info-tier:last-child { border-bottom: 0; }
+.info-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.info-tier {
+  display: flex; flex-direction: column; gap: 4px; padding: 8px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  position: relative;
+}
+/* Pfeil zwischen den Stufen (Lesefluss links→rechts) */
+.info-tier:not(:last-child)::after {
+  content: "›"; position: absolute; right: -7px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-weight: 800; font-size: 13px; z-index: 1;
+}
 .info-tier-num {
-  flex-shrink: 0; width: 18px; height: 18px; display: grid; place-items: center; margin-top: 1px;
+  width: 18px; height: 18px; display: grid; place-items: center;
   border-radius: 6px; font: 800 10px "Syne", sans-serif; color: #06131f;
   background: color-mix(in srgb, var(--tower-color) 80%, white);
 }
 .info-tier-body { min-width: 0; }
-.info-tier-body strong { display: block; font-size: 11px; color: var(--ink); }
-.info-tier-body small { display: block; color: var(--muted); font-size: 9.5px; line-height: 1.35; margin-top: 1px; }
+.info-tier-body strong { display: block; font-size: 10.5px; color: var(--ink); line-height: 1.2; }
+.info-tier-body small { display: block; color: var(--muted); font-size: 9px; line-height: 1.3; margin-top: 2px; }
 .info-note { color: var(--muted); font-size: 10px; line-height: 1.45; margin: 14px 0; text-align: center; }
-@media (max-width: 560px) {
-  .info-tree { grid-template-columns: 1fr; }
+@media (max-width: 640px) {
+  .info-row { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .info-tier { padding: 6px; }
+  .info-tier-body strong { font-size: 9px; }
+  .info-tier-body small { display: none; } /* auf schmalen Screens nur Namen */
 }
 
 /* ── Settings ───────────────────────────────────────────────────────────── */
@@ -421,16 +436,6 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .volume-slider { flex: 1; height: 6px; -webkit-appearance: none; appearance: none; border-radius: 999px; background: var(--panel-3); cursor: pointer; }
 .volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--cyan); border: 0; box-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 60%, transparent); }
 .volume-slider::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--cyan); }
-.theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-.theme-swatch {
-  display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 6px; border-radius: 13px;
-  border: 1px solid var(--line); background: var(--panel-2); cursor: pointer; transition: .14s ease;
-}
-.theme-swatch:hover { transform: translateY(-2px); border-color: var(--line-strong); }
-.theme-swatch.active { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
-.theme-dots { display: flex; gap: 4px; }
-.theme-dots span { width: 12px; height: 12px; border-radius: 50%; }
-.theme-swatch small { font-size: 9px; font-weight: 800; color: var(--muted); }
 .end-emblem { width: 64px; height: 64px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 20px; color: var(--gold); background: rgba(255, 209, 102, .10); font-size: 26px; }
 .reward-chip { display: inline-flex; align-items: center; gap: 7px; margin: 14px auto 0; padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,209,102,.3); background: rgba(255,209,102,.09); color: var(--gold); font-weight: 800; font-size: 14px; }
 .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 14px; }

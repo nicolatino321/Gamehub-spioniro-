@@ -46,6 +46,7 @@
     // Turm-Popover
     popover: document.getElementById("towerPopover"),
     popClose: document.getElementById("popCloseBtn"),
+    popInfo: document.getElementById("popInfoBtn"),
     selectedIcon: document.getElementById("selectedIcon"),
     selectedName: document.getElementById("selectedName"),
     selectedTier: document.getElementById("selectedTier"),
@@ -68,7 +69,6 @@
     settingsOkay: document.getElementById("settingsOkayBtn"),
     soundToggle: document.getElementById("soundToggle"),
     volumeSlider: document.getElementById("volumeSlider"),
-    themeGrid: document.getElementById("themeGrid"),
     infoModal: document.getElementById("infoModal"),
     closeInfo: document.getElementById("closeInfoBtn"),
     infoOkay: document.getElementById("infoOkayBtn"),
@@ -456,11 +456,9 @@
 
   // ── Persistenz (neues Schema) ──────────────────────────────────────────────
   const SAVE_KEY = "skyward.save.v3";
+  // Nur noch ein festes neutrales Design (Aurora · Pastell/Mint). Kein Wechsler.
   const THEMES = {
-    aurora: { name: "Aurora", dots: ["#46d7ff", "#62f5bd", "#ffd166"] },
-    sunset: { name: "Sonne", dots: ["#ff8fb0", "#ffb86c", "#c792ea"] },
-    forest: { name: "Wald", dots: ["#4fe0a0", "#9bf06c", "#6cd0c0"] },
-    mono: { name: "Mono", dots: ["#8fb4ff", "#b8c6e0", "#e0d28f"] }
+    aurora: { name: "Aurora", dots: ["#46d7ff", "#62f5bd", "#ffd166"] }
   };
   const defaultSave = {
     dust: 0,
@@ -638,28 +636,14 @@
 
   // ── Einstellungen (Ton, Lautstärke, Design, Anleitung) ──────────────────────
   function applyTheme(key) {
-    if (!THEMES[key]) key = "aurora";
-    save.theme = key;
-    document.body.dataset.theme = key;
-  }
-  function renderThemeGrid() {
-    ui.themeGrid.innerHTML = "";
-    Object.entries(THEMES).forEach(([key, theme]) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "theme-swatch" + (save.theme === key ? " active" : "");
-      btn.innerHTML = `<span class="theme-dots">${theme.dots.map(d => `<span style="background:${d}"></span>`).join("")}</span><small>${theme.name}</small>`;
-      btn.addEventListener("click", () => {
-        applyTheme(key); persist(); renderThemeGrid(); renderMapGrid(); playSound("place");
-      });
-      ui.themeGrid.appendChild(btn);
-    });
+    // Festes Design – immer Aurora (neutrales Pastell/Mint).
+    save.theme = "aurora";
+    document.body.dataset.theme = "aurora";
   }
   function syncSettingsUI() {
     ui.soundToggle.setAttribute("aria-pressed", state.sound ? "true" : "false");
     ui.soundToggle.querySelector(".toggle-text").textContent = state.sound ? "An" : "Aus";
     ui.volumeSlider.value = state.volume;
-    renderThemeGrid();
   }
   function openSettings() {
     syncSettingsUI();
@@ -688,18 +672,19 @@
     ui.infoTree.innerHTML = "";
     PATH_KEYS.forEach(pk => {
       const pathDef = tower.paths[pk];
-      const col = document.createElement("div");
-      col.className = "info-path";
-      col.style.setProperty("--tower-color", tower.color);
-      let rows = `<div class="info-path-head">${PATH_ICON[pk]} ${pathDef.name}</div>`;
+      const row = document.createElement("div");
+      row.className = "info-path";
+      row.style.setProperty("--tower-color", tower.color);
+      let tiers = "";
       pathDef.tiers.forEach((tier, i) => {
-        rows += `<div class="info-tier">
+        tiers += `<div class="info-tier">
           <span class="info-tier-num">${i + 1}</span>
           <span class="info-tier-body"><strong>${tier.name}</strong><small>${tier.blurb}</small></span>
         </div>`;
       });
-      col.innerHTML = rows;
-      ui.infoTree.appendChild(col);
+      row.innerHTML = `<div class="info-path-head">${PATH_ICON[pk]} ${pathDef.name}</div>
+        <div class="info-row">${tiers}</div>`;
+      ui.infoTree.appendChild(row);
     });
     ui.infoNote.textContent = "Regel: Du darfst pro Turm max. 2 Pfade ausbauen — einer voll (bis 5), der zweite nur bis Stufe 2.";
     ui.infoModal.classList.add("show");
@@ -919,17 +904,12 @@
       button.style.setProperty("--tower-color", tower.color);
       button.innerHTML = `
         <span class="key">${index + 1}</span>
-        <span class="info-btn" data-info="${key}" role="button" tabindex="0" aria-label="Upgrade-Baum von ${tower.name}">i</span>
         <span class="tower-icon">${tower.glyph}</span>
         <strong>${tower.name}</strong>
         <small>${tower.description}</small>
         <span class="tower-price">◇ ${tower.cost}</span>`;
       button.addEventListener("click", () => chooseTower(key));
       addDragToPlace(button, key, "tower");
-      // Info-Button: zeigt den kompletten Upgrade-Baum (öffnet Modal, kein Kauf).
-      const info = button.querySelector(".info-btn");
-      info.addEventListener("pointerdown", e => e.stopPropagation());
-      info.addEventListener("click", e => { e.stopPropagation(); openTowerInfo(key); });
       ui.shop.appendChild(button);
     });
   }
@@ -1457,7 +1437,7 @@
       speed: meta.projectileSpeed, damage: dmg, color: meta.color,
       radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
       pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-      burn: !!flags.burn, seesCamo, dead: false
+      burn: !!flags.burn, cluster: !!flags.cluster, seesCamo, dead: false
     });
 
     // Speerturm (radial): feuert gleichmäßig in alle Richtungen, unabhängig vom Ziel.
@@ -1481,7 +1461,7 @@
         speed: meta.projectileSpeed, damage: dmg, color: meta.color,
         radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
         pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-        burn: !!flags.burn, seesCamo, dead: false
+        burn: !!flags.burn, cluster: !!flags.cluster, seesCamo, dead: false
       });
     }
     playSound("shot");
@@ -1503,6 +1483,22 @@
       if (!e.dead && e !== center && Math.hypot(e.x - center.x, e.y - center.y) <= radius) damageEnemy(e, dmg, slow, source);
     });
     state.effects.push({ type: "blast", x: center.x, y: center.y, radius, color, life: 0.24, maxLife: 0.24 });
+  }
+  // Cluster-Bombe: zerteilt sich beim Aufprall in 3 kleine Splitterbomben, die
+  // sternförmig wegfliegen und ihrerseits explodieren.
+  function spawnCluster(p) {
+    for (let i = 0; i < 3; i += 1) {
+      const ang = (TAU * i) / 3 + Math.random() * 0.4;
+      state.projectiles.push({
+        x: p.x, y: p.y,
+        target: null, tx: p.x + Math.cos(ang) * 60, ty: p.y + Math.sin(ang) * 60,
+        vx: Math.cos(ang), vy: Math.sin(ang),
+        speed: 240, damage: p.damage * 0.5, color: p.color,
+        radius: 5, splash: Math.max(18, p.splash * 0.6), slow: p.slow,
+        pierce: 0, hits: [], source: p.source, burn: p.burn, cluster: false,
+        seesCamo: p.seesCamo, dead: false
+      });
+    }
   }
   function ignite(enemy, dmg) {
     enemy.burnUntil = state.gameTime + 2.4;
@@ -1747,8 +1743,9 @@
         for (const e of state.enemies) {
           if (e.dead || (e.camo && !sees)) continue;
           if (Math.hypot(e.x - tower.x, e.y - tower.y) <= stats.range) {
-            e.slowFactor = Math.min(e.slowFactor, 0.7);   // mild, nicht so stark
-            e.slowUntil = Math.max(e.slowUntil, state.gameTime + 0.2);
+            e.slowFactor = Math.min(e.slowFactor, 0.55);  // deutlich spürbar
+            e.slowUntil = Math.max(e.slowUntil, state.gameTime + 0.3);
+            e.auraTouched = state.gameTime; // für Frost-Tönung beim Zeichnen
           }
         }
       }
@@ -1804,10 +1801,18 @@
       if (d <= step + 5) {
         p.x = p.tx; p.y = p.ty;
         if (p.splash) {
+          // Flächenschaden: direkt Getroffene voll, Umkreis mit leichtem Abfall.
           state.enemies.forEach(e => {
-            if (!e.dead && (!e.camo || p.seesCamo) && Math.hypot(e.x - p.x, e.y - p.y) <= p.splash) damageEnemy(e, p.damage, p.slow, p.source);
+            if (e.dead || (e.camo && !p.seesCamo)) return;
+            const dist = Math.hypot(e.x - p.x, e.y - p.y);
+            if (dist <= p.splash + e.radius) {
+              const falloff = dist <= p.splash * 0.5 ? 1 : 0.7;
+              damageEnemy(e, p.damage * falloff, p.slow, p.source);
+              if (p.burn) ignite(e, p.damage);
+            }
           });
-          state.effects.push({ type: "blast", x: p.x, y: p.y, radius: p.splash, color: p.color, life: 0.26, maxLife: 0.26 });
+          state.effects.push({ type: "blast", x: p.x, y: p.y, radius: p.splash, color: p.color, life: 0.3, maxLife: 0.3 });
+          if (p.cluster) spawnCluster(p);
         } else if (p.target && !p.target.dead && !p.hits.includes(p.target.id)) {
           damageEnemy(p.target, p.damage, p.slow, p.source);
           if (p.burn) ignite(p.target, p.damage);
@@ -2045,48 +2050,66 @@
     // Getarnte Ballons leicht durchscheinend zeichnen.
     if (enemy.camo) ctx.globalAlpha = 0.55;
 
-    ctx.strokeStyle = "rgba(6, 20, 30, .42)"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(0, r * 0.78); ctx.quadraticCurveTo(8, r + 14, -3, r + 22); ctx.stroke();
+    // Ballonkörper als Mittelpunkt (cy) – Knoten & Schnur hängen direkt daran,
+    // damit nichts „auseinanderspringt". Beim Treffer flasht ALLES gemeinsam weiß.
+    const cy = -2;                 // vertikaler Mittelpunkt des Körpers
+    const bottom = cy + r;         // unterer Rand des Körpers
+    const flash = enemy.hitFlash > 0;
+    const bodyColor = flash ? "#ffffff" : config.color;
+    // In der Frostaura leicht eisblau tönen (sichtbares Feedback).
+    const inAura = enemy.auraTouched && state.gameTime - enemy.auraTouched < 0.25;
 
+    // Schnur (hängt am unteren Körperrand)
+    ctx.strokeStyle = "rgba(6, 20, 30, .42)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, bottom - 1); ctx.quadraticCurveTo(7, bottom + 10, -2, bottom + 18); ctx.stroke();
+
+    // Knoten (direkt unter dem Körper, flasht mit)
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath(); ctx.moveTo(-3.5, bottom - 2); ctx.lineTo(0, bottom + 5); ctx.lineTo(3.5, bottom - 2); ctx.closePath(); ctx.fill();
+
+    // Körper
     ctx.shadowColor = config.color; ctx.shadowBlur = enemy.mob ? 18 : 8;
-    ctx.fillStyle = enemy.hitFlash > 0 ? "#ffffff" : config.color;
-    ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath(); ctx.ellipse(0, cy, r * 0.82, r, 0, 0, TAU); ctx.fill();
     ctx.shadowBlur = 0;
 
-    const shade = ctx.createLinearGradient(-r, -r, r, r);
-    shade.addColorStop(0, "rgba(255,255,255,.38)");
-    shade.addColorStop(.34, "rgba(255,255,255,0)");
-    shade.addColorStop(1, "rgba(3,12,18,.28)");
-    ctx.fillStyle = shade;
-    ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.fill();
+    if (!flash) {
+      const shade = ctx.createLinearGradient(-r, cy - r, r, cy + r);
+      shade.addColorStop(0, "rgba(255,255,255,.38)");
+      shade.addColorStop(.34, "rgba(255,255,255,0)");
+      shade.addColorStop(1, "rgba(3,12,18,.28)");
+      ctx.fillStyle = shade;
+      ctx.beginPath(); ctx.ellipse(0, cy, r * 0.82, r, 0, 0, TAU); ctx.fill();
+      if (inAura) {
+        ctx.fillStyle = "rgba(150, 210, 255, .28)";
+        ctx.beginPath(); ctx.ellipse(0, cy, r * 0.82, r, 0, 0, TAU); ctx.fill();
+      }
+    }
 
     // Schwarze Ballons bekommen eine helle Kontur, sonst kaum sichtbar.
     if (config.outline) {
       ctx.strokeStyle = config.outline; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, cy, r * 0.82, r, 0, 0, TAU); ctx.stroke();
     }
-
-    ctx.fillStyle = config.color;
-    ctx.beginPath(); ctx.moveTo(-4, r * 0.72); ctx.lineTo(0, r + 5); ctx.lineTo(5, r * 0.72); ctx.fill();
 
     // Tarn-Markierung: gestrichelter Ring um getarnte Gegner.
     if (enemy.camo) {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "rgba(127, 230, 200, .9)"; ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 4]);
-      ctx.beginPath(); ctx.arc(0, -2, r + 4, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, cy, r + 4, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
     }
 
     if (enemy.shield > 0) {
       ctx.strokeStyle = `rgba(130, 231, 255, ${0.45 + shieldRatio * 0.45})`; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(0, -2, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * shieldRatio); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, cy, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * shieldRatio); ctx.stroke();
     }
     if (enemy.slowFactor < 1) {
       ctx.fillStyle = "rgba(177, 239, 255, .7)";
       for (let i = 0; i < 3; i += 1) {
         const angle = state.gameTime * 1.6 + i * TAU / 3;
-        ctx.beginPath(); ctx.arc(Math.cos(angle) * (r + 7), Math.sin(angle) * (r + 7) - 2, 2.2, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(Math.cos(angle) * (r + 7), Math.sin(angle) * (r + 7) + cy, 2.2, 0, TAU); ctx.fill();
       }
     }
     ctx.restore();
@@ -2248,13 +2271,18 @@
     const cssW = Math.round(W * scale);
     const cssH = Math.round(cssW * (H / W));
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    // Backing-Buffer in ECHTEN Bildschirmpixeln (Anzeigegröße × DPR), damit nichts
+    // hochskaliert/verpixelt wird. Die Spiel-Logik rechnet weiter in 960×600 –
+    // dafür skalieren wir den Kontext (logisch → Gerätepixel).
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     canvas.style.width = `${cssW}px`;
     canvas.style.height = `${cssH}px`;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    const k = (cssW * dpr) / W; // Gerätepixel pro logischer Einheit
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     if (state.selectedTower) positionPopover(state.selectedTower);
   }
 
@@ -2310,6 +2338,7 @@
   });
   ui.volumeSlider.addEventListener("change", () => playSound("pop"));
   ui.popClose.addEventListener("click", () => { state.selectedTower = null; hidePopover(); });
+  ui.popInfo.addEventListener("click", () => { if (state.selectedTower) openTowerInfo(state.selectedTower.type); });
   ui.sell.addEventListener("click", sellSelected);
   ui.target.addEventListener("click", cycleTarget);
   ui.leave.addEventListener("click", () => {
@@ -2418,7 +2447,6 @@
   createShop();
   renderWallet();
   renderMapGrid();
-  renderThemeGrid();
   updateLaunch();
   showScreen("menu");
   requestAnimationFrame(loop);
