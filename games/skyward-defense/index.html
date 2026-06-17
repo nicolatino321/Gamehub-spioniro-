@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=7">
 </head>
 <body>
   <div class="app-shell">
@@ -19,134 +19,181 @@
         <span class="brand-mark" aria-hidden="true">SD</span>
         <div>
           <strong>Skyward Defense</strong>
-          <span>Dev Build 0.1</span>
+          <span>Dev Build 0.2</span>
         </div>
       </div>
+      <div class="wallet" id="walletChip" title="Sternenstaub">
+        <span class="wallet-icon">✦</span><span id="walletValue">0</span>
+      </div>
       <div class="top-actions">
-        <button class="icon-btn" id="soundBtn" type="button" aria-label="Ton umschalten" title="Ton">♪</button>
-        <button class="icon-btn" id="helpBtn" type="button" aria-label="Hilfe öffnen" title="Hilfe">?</button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen">⚙</button>
       </div>
     </header>
 
-    <main class="game-layout">
+    <!-- ───────────────────────── MENÜ: Map-Auswahl + Schwierigkeit ───────── -->
+    <main class="menu-screen" id="menuScreen">
+      <div class="menu-inner">
+        <div class="menu-head">
+          <span class="eyebrow">Kampagne</span>
+          <h1>Wähle deine Route</h1>
+          <button class="ghost-btn" id="openShopBtn" type="button">
+            <span class="ghost-icon">✦</span> Hangar-Shop
+          </button>
+        </div>
+
+        <div class="map-grid" id="mapGrid" aria-label="Karten"></div>
+
+        <div class="difficulty-bar">
+          <span class="eyebrow">Schwierigkeit</span>
+          <div class="difficulty-grid" id="difficultyGrid">
+            <button class="difficulty-option" data-difficulty="easy" type="button">
+              <span class="diff-emoji">🟢</span><strong>Entspannt</strong><span>×1.0 ✦</span>
+            </button>
+            <button class="difficulty-option active" data-difficulty="normal" type="button">
+              <span class="diff-emoji">🟡</span><strong>Normal</strong><span>×1.5 ✦</span>
+            </button>
+            <button class="difficulty-option" data-difficulty="hard" type="button">
+              <span class="diff-emoji">🔴</span><strong>Veteran</strong><span>×2.2 ✦</span>
+            </button>
+            <button class="difficulty-option" data-difficulty="insane" type="button">
+              <span class="diff-emoji">💀</span><strong>Albtraum</strong><span>×3.2 ✦</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="primary-btn launch-btn" id="launchBtn" type="button">
+          <span id="launchLabel">Mission starten</span><span class="play-glyph">▶</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ───────────────────────── SHOP ───────────────────────────────────── -->
+    <main class="menu-screen hidden" id="shopScreen">
+      <div class="menu-inner">
+        <div class="menu-head">
+          <div>
+            <span class="eyebrow">Hangar</span>
+            <h1>Shop</h1>
+          </div>
+          <button class="ghost-btn" id="closeShopBtn" type="button">← Zurück</button>
+        </div>
+
+        <div class="shop-section">
+          <span class="eyebrow">Karten</span>
+          <div class="shop-grid" id="shopMaps"></div>
+        </div>
+        <div class="shop-section">
+          <span class="eyebrow">Helden · einer im Einsatz pro Mission</span>
+          <div class="shop-grid" id="shopSkins"></div>
+        </div>
+        <div class="shop-section">
+          <span class="eyebrow">Einsatz-Items · einmal pro Mission</span>
+          <div class="shop-grid" id="shopItems"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ───────────────────────── SPIEL ──────────────────────────────────── -->
+    <main class="game-layout hidden" id="gameScreen">
       <section class="game-stage" aria-label="Spielfeld">
         <div class="hud-bar">
-          <div class="stat lives-stat"><span class="stat-icon">♥</span><span id="livesValue">50</span></div>
-          <div class="stat credits-stat"><span class="stat-icon">◇</span><span id="creditsValue">650</span></div>
+          <div class="stat lives-stat"><span class="stat-icon">❤️</span><span id="livesValue">50</span></div>
+          <div class="stat credits-stat"><span class="stat-icon">💎</span><span id="creditsValue">650</span></div>
           <div class="stat wave-stat"><span>Welle</span><strong id="waveValue">0 / 30</strong></div>
+          <button class="hud-next-btn" id="startWaveBtn" type="button">
+            <span id="startWaveLabel">Welle starten</span><span class="play-glyph">▶</span>
+          </button>
           <div class="hud-spacer"></div>
+          <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen">⏩ Auto</button>
           <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
           <button class="hud-btn speed-btn" id="speedBtn" type="button" aria-label="Spielgeschwindigkeit">1×</button>
         </div>
 
         <div class="canvas-frame" id="canvasFrame">
-          <canvas id="gameCanvas" width="960" height="600" aria-label="Tower-Defense-Spielfeld"></canvas>
+          <canvas id="gameCanvas" aria-label="Tower-Defense-Spielfeld"></canvas>
           <div class="round-banner" id="roundBanner" aria-live="polite"></div>
           <div class="placement-hint" id="placementHint">Tippe auf eine freie Fläche, um den Turm zu platzieren</div>
-        </div>
 
-        <div class="action-dock">
-          <button class="ability-btn" id="novaBtn" type="button">
-            <span class="ability-icon nova-icon">✦</span>
-            <span><strong>Nova-Impuls</strong><small>Flächenschaden</small></span>
-            <span class="cooldown" id="novaCooldown"></span>
-          </button>
-          <button class="ability-btn" id="stasisBtn" type="button">
-            <span class="ability-icon stasis-icon">❄</span>
-            <span><strong>Stasisfeld</strong><small>Alle verlangsamen</small></span>
-            <span class="cooldown" id="stasisCooldown"></span>
-          </button>
-          <button class="start-wave-btn" id="startWaveBtn" type="button">
-            <span id="startWaveLabel">Welle 1 starten</span>
-            <span class="play-glyph">▶</span>
-          </button>
-        </div>
-      </section>
-
-      <aside class="control-panel">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow">Hangar</span>
-            <h1>Verteidigung</h1>
-          </div>
-          <span class="difficulty-pill" id="difficultyPill">Normal</span>
-        </div>
-
-        <div class="tower-shop" id="towerShop" aria-label="Türme kaufen"></div>
-
-        <section class="selection-card hidden" id="selectionCard">
-          <div class="selection-head">
-            <div class="tower-avatar" id="selectedIcon"></div>
-            <div>
-              <span class="eyebrow">Ausgewählt</span>
-              <h2 id="selectedName">Turm</h2>
+          <!-- Floatendes Turm-Panel (positioniert neben dem ausgewählten Turm) -->
+          <div class="tower-popover hidden" id="towerPopover">
+            <div class="pop-head">
+              <div class="tower-avatar" id="selectedIcon"></div>
+              <div class="pop-title">
+                <strong id="selectedName">Turm</strong>
+                <span id="selectedTier">Tier 1</span>
+              </div>
+              <button class="pop-close" id="popCloseBtn" type="button" aria-label="Schließen">×</button>
             </div>
-            <span class="level-badge" id="selectedLevel">Stufe 1</span>
-          </div>
-          <p id="selectedDescription"></p>
-          <div class="mini-stats">
-            <div><span>Schaden</span><strong id="selectedDamage">0</strong></div>
-            <div><span>Reichweite</span><strong id="selectedRange">0</strong></div>
-            <div><span>Tempo</span><strong id="selectedRate">0</strong></div>
-          </div>
-          <button class="target-btn" id="targetBtn" type="button">Ziel: Erstes</button>
-          <div class="selection-actions">
-            <button class="upgrade-btn" id="upgradeBtn" type="button">Upgrade</button>
+            <p id="selectedDescription"></p>
+            <div class="mini-stats">
+              <div><span>Schaden</span><strong id="selectedDamage">0</strong></div>
+              <div><span>Reichweite</span><strong id="selectedRange">0</strong></div>
+              <div><span>Tempo</span><strong id="selectedRate">0</strong></div>
+            </div>
+            <div class="path-list" id="pathList"></div>
+            <button class="target-btn" id="targetBtn" type="button">Ziel: Erstes</button>
             <button class="sell-btn" id="sellBtn" type="button">Verkaufen</button>
           </div>
-        </section>
+        </div>
 
-        <section class="mission-card" id="missionCard">
-          <span class="eyebrow">Mission</span>
-          <h2>Himmelsroute halten</h2>
-          <p>Verhindere, dass die Luftkapseln den Reaktor am Ende der Route erreichen.</p>
-          <div class="mission-progress"><span id="missionProgress"></span></div>
-          <div class="mission-meta">
-            <span><strong id="poppedValue">0</strong> zerstört</span>
-            <span>Bestwert <strong id="bestValue">0</strong></span>
+      </section>
+
+      <aside class="control-panel" id="controlPanel">
+        <div class="panel-heading">
+          <div>
+            <span class="eyebrow" id="hangarMapName">Hangar</span>
+            <h1>Verteidigung</h1>
           </div>
-        </section>
+        </div>
+
+        <span class="panel-section-label">Held</span>
+        <div class="hero-shop" id="heroShop" aria-label="Held einsetzen"></div>
+
+        <span class="panel-section-label">Türme</span>
+        <div class="tower-shop" id="towerShop" aria-label="Türme kaufen"></div>
+
+        <div class="item-dock" id="itemDock" aria-label="Einsatz-Items"></div>
       </aside>
     </main>
   </div>
 
-  <div class="modal show" id="startModal" role="dialog" aria-modal="true" aria-labelledby="startTitle">
-    <div class="modal-card start-card">
-      <div class="hero-orbit" aria-hidden="true">
-        <span></span><span></span><span></span>
-        <b>SD</b>
-      </div>
-      <span class="eyebrow">Dev-Arena Prototyp</span>
-      <h2 id="startTitle">Skyward Defense</h2>
-      <p>Baue ein Verteidigungsnetz, kombiniere Spezialtürme und halte 30 immer stärkere Wellen auf.</p>
-      <div class="difficulty-grid">
-        <button class="difficulty-option" data-difficulty="easy" type="button">
-          <strong>Entspannt</strong><span>Mehr Leben und Credits</span>
-        </button>
-        <button class="difficulty-option active" data-difficulty="normal" type="button">
-          <strong>Normal</strong><span>Ausgewogene Mission</span>
-        </button>
-        <button class="difficulty-option" data-difficulty="hard" type="button">
-          <strong>Veteran</strong><span>Schneller und knapper</span>
-        </button>
-      </div>
-      <button class="primary-btn" id="beginBtn" type="button">Mission beginnen</button>
-      <small class="controls-note">Maus oder Touch · Leertaste startet Wellen · 1–6 wählt Türme</small>
-    </div>
-  </div>
+  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card settings-card">
+      <button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Einstellungen schließen">×</button>
+      <span class="eyebrow">Optionen</span>
+      <h2 id="settingsTitle">Einstellungen</h2>
 
-  <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-    <div class="modal-card">
-      <button class="modal-close" id="closeHelpBtn" type="button" aria-label="Hilfe schließen">×</button>
-      <span class="eyebrow">Kurzanleitung</span>
-      <h2 id="helpTitle">So funktioniert's</h2>
-      <div class="help-grid">
-        <div><b>1</b><span><strong>Turm wählen</strong>Im Hangar auswählen und auf dem Feld platzieren.</span></div>
-        <div><b>2</b><span><strong>Route schützen</strong>Türme dürfen nicht direkt auf der Flugroute stehen.</span></div>
-        <div><b>3</b><span><strong>Aufrüsten</strong>Platzierten Turm antippen, verbessern oder verkaufen.</span></div>
-        <div><b>4</b><span><strong>Fähigkeiten nutzen</strong>Nova und Stasis retten dich in dichten Wellen.</span></div>
+      <div class="settings-section">
+        <span class="set-label">Ton</span>
+        <div class="set-row">
+          <button class="toggle-pill" id="soundToggle" type="button" aria-pressed="true">
+            <span class="toggle-dot"></span><span class="toggle-text">An</span>
+          </button>
+          <input class="volume-slider" id="volumeSlider" type="range" min="0" max="100" value="70" aria-label="Lautstärke">
+        </div>
       </div>
-      <button class="primary-btn" id="helpOkayBtn" type="button">Verstanden</button>
+
+      <div class="settings-section">
+        <span class="set-label">Design</span>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+
+      <div class="settings-section">
+        <span class="set-label">So funktioniert's</span>
+        <div class="help-grid">
+          <div><b>1</b><span><strong>Turm wählen</strong>In der Leiste rechts auswählen und auf dem Feld platzieren.</span></div>
+          <div><b>2</b><span><strong>Route schützen</strong>Türme dürfen nicht direkt auf der Flugroute stehen.</span></div>
+          <div><b>3</b><span><strong>Aufrüsten</strong>Turm antippen: 3 Pfade, aber max. 2 davon ausbauen.</span></div>
+          <div><b>4</b><span><strong>Wellen</strong>Wellen starten automatisch — oder oben „Sofort starten" drücken.</span></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <span class="set-label">Mission</span>
+        <button class="ghost-btn danger" id="leaveBtn" type="button">Aufgeben</button>
+      </div>
+
+      <button class="primary-btn" id="settingsOkayBtn" type="button">Fertig</button>
     </div>
   </div>
 
@@ -156,17 +203,18 @@
       <span class="eyebrow" id="endEyebrow">Mission beendet</span>
       <h2 id="endTitle">Route gesichert</h2>
       <p id="endText"></p>
+      <div class="reward-chip" id="rewardChip"><span class="wallet-icon">✦</span><span id="rewardValue">0</span> Sternenstaub</div>
       <div class="result-grid">
         <div><span>Welle</span><strong id="resultWave">0</strong></div>
         <div><span>Zerstört</span><strong id="resultPopped">0</strong></div>
         <div><span>Bestwert</span><strong id="resultBest">0</strong></div>
       </div>
-      <button class="primary-btn" id="restartBtn" type="button">Neue Mission</button>
+      <button class="primary-btn" id="restartBtn" type="button">Zur Kartenauswahl</button>
       <button class="secondary-btn hidden" id="endlessBtn" type="button">Endlos weiterspielen</button>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="./game.js?v=1"></script>
+  <script src="./game.js?v=7"></script>
 </body>
 </html>

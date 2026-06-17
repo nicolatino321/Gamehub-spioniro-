@@ -1,240 +1,536 @@
 (() => {
   "use strict";
 
-  const canvas = document.getElementById("gameCanvas");
-  const ctx = canvas.getContext("2d");
-  const W = 960;
-  const H = 600;
+  // Referenz-Auflösung, in der Pfade & Inseln definiert sind. Das Spielfeld
+  // füllt zur Laufzeit den verfügbaren Rahmen (W/H = aktuelle Größe), die
+  // Pfade werden aus Basis-Brüchen auf die aktuelle Größe skaliert → kein
+  // ungenutzter Rand mehr, auf PC & iPad randlos füllend.
+  const BASE_W = 960;
+  const BASE_H = 600;
+  let W = BASE_W;
+  let H = BASE_H;
   const TAU = Math.PI * 2;
 
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
   const ui = {
+    // Screens
+    menuScreen: document.getElementById("menuScreen"),
+    shopScreen: document.getElementById("shopScreen"),
+    gameScreen: document.getElementById("gameScreen"),
+    // Wallet
+    walletValue: document.getElementById("walletValue"),
+    // Menü
+    mapGrid: document.getElementById("mapGrid"),
+    difficultyGrid: document.getElementById("difficultyGrid"),
+    launchBtn: document.getElementById("launchBtn"),
+    launchLabel: document.getElementById("launchLabel"),
+    openShop: document.getElementById("openShopBtn"),
+    closeShop: document.getElementById("closeShopBtn"),
+    shopMaps: document.getElementById("shopMaps"),
+    shopSkins: document.getElementById("shopSkins"),
+    shopItems: document.getElementById("shopItems"),
+    // HUD
     lives: document.getElementById("livesValue"),
     credits: document.getElementById("creditsValue"),
     wave: document.getElementById("waveValue"),
-    popped: document.getElementById("poppedValue"),
-    best: document.getElementById("bestValue"),
-    progress: document.getElementById("missionProgress"),
+    hangarMapName: document.getElementById("hangarMapName"),
     shop: document.getElementById("towerShop"),
-    selection: document.getElementById("selectionCard"),
+    heroShop: document.getElementById("heroShop"),
+    itemDock: document.getElementById("itemDock"),
+    leave: document.getElementById("leaveBtn"),
+    // Turm-Popover
+    popover: document.getElementById("towerPopover"),
+    popClose: document.getElementById("popCloseBtn"),
     selectedIcon: document.getElementById("selectedIcon"),
     selectedName: document.getElementById("selectedName"),
-    selectedLevel: document.getElementById("selectedLevel"),
+    selectedTier: document.getElementById("selectedTier"),
     selectedDescription: document.getElementById("selectedDescription"),
     selectedDamage: document.getElementById("selectedDamage"),
     selectedRange: document.getElementById("selectedRange"),
     selectedRate: document.getElementById("selectedRate"),
+    pathList: document.getElementById("pathList"),
     target: document.getElementById("targetBtn"),
-    upgrade: document.getElementById("upgradeBtn"),
     sell: document.getElementById("sellBtn"),
+    // Steuerung
     startWave: document.getElementById("startWaveBtn"),
     startWaveLabel: document.getElementById("startWaveLabel"),
+    auto: document.getElementById("autoBtn"),
     pause: document.getElementById("pauseBtn"),
     speed: document.getElementById("speedBtn"),
-    sound: document.getElementById("soundBtn"),
-    help: document.getElementById("helpBtn"),
-    startModal: document.getElementById("startModal"),
-    helpModal: document.getElementById("helpModal"),
+    settingsBtn: document.getElementById("settingsBtn"),
+    settingsModal: document.getElementById("settingsModal"),
+    closeSettings: document.getElementById("closeSettingsBtn"),
+    settingsOkay: document.getElementById("settingsOkayBtn"),
+    soundToggle: document.getElementById("soundToggle"),
+    volumeSlider: document.getElementById("volumeSlider"),
+    themeGrid: document.getElementById("themeGrid"),
     endModal: document.getElementById("endModal"),
-    begin: document.getElementById("beginBtn"),
-    closeHelp: document.getElementById("closeHelpBtn"),
-    helpOkay: document.getElementById("helpOkayBtn"),
     restart: document.getElementById("restartBtn"),
     endless: document.getElementById("endlessBtn"),
-    difficultyPill: document.getElementById("difficultyPill"),
     roundBanner: document.getElementById("roundBanner"),
     placementHint: document.getElementById("placementHint"),
-    nova: document.getElementById("novaBtn"),
-    stasis: document.getElementById("stasisBtn"),
-    novaCooldown: document.getElementById("novaCooldown"),
-    stasisCooldown: document.getElementById("stasisCooldown"),
     toast: document.getElementById("toast"),
     endEmblem: document.getElementById("endEmblem"),
     endEyebrow: document.getElementById("endEyebrow"),
     endTitle: document.getElementById("endTitle"),
     endText: document.getElementById("endText"),
+    rewardChip: document.getElementById("rewardChip"),
+    rewardValue: document.getElementById("rewardValue"),
     resultWave: document.getElementById("resultWave"),
     resultPopped: document.getElementById("resultPopped"),
     resultBest: document.getElementById("resultBest")
   };
 
-  const PATH = [
-    [-45, 114], [150, 114], [150, 265], [350, 265], [350, 105],
-    [570, 105], [570, 420], [760, 420], [760, 220], [1005, 220]
-  ];
-
-  const pathSegments = [];
-  let pathLength = 0;
-  for (let i = 0; i < PATH.length - 1; i += 1) {
-    const a = PATH[i];
-    const b = PATH[i + 1];
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    pathSegments.push({ a, b, length, start: pathLength });
-    pathLength += length;
-  }
-
-  const TOWERS = {
-    comet: {
-      name: "Komet",
-      glyph: "K",
-      color: "#62f5bd",
-      cost: 120,
-      damage: 1.5,
-      range: 118,
-      rate: 0.52,
-      projectileSpeed: 430,
-      description: "Schneller Allrounder mit hoher Feuerrate."
+  // ── Karten ────────────────────────────────────────────────────────────────
+  const MAPS = {
+    skyroute: {
+      name: "Himmelsroute",
+      blurb: "Die klassische Zickzack-Route durch die Wolkeninseln.",
+      cost: 0,
+      reward: 120,
+      tags: ["Einsteiger", "Lang"],
+      path: [
+        [-45, 114], [150, 114], [150, 265], [350, 265], [350, 105],
+        [570, 105], [570, 420], [760, 420], [760, 220], [1005, 220]
+      ],
+      islands: [[70, 470, 85, 44], [255, 420, 62, 37], [460, 520, 105, 48], [690, 92, 70, 38], [880, 510, 90, 45]]
     },
-    frost: {
-      name: "Frostkern",
-      glyph: "F",
-      color: "#65c7ff",
-      cost: 180,
-      damage: 1,
-      range: 108,
-      rate: 0.82,
-      projectileSpeed: 350,
-      slow: 0.56,
-      description: "Verlangsamt Ziele und kontrolliert enge Kurven."
+    spiral: {
+      name: "Spiralkanal",
+      blurb: "Eine enge, gewundene Schleuse — perfekt für Frost & Splash.",
+      cost: 600,
+      reward: 200,
+      tags: ["Mittel", "Kurvig"],
+      path: [
+        [480, -40], [480, 120], [200, 120], [200, 320], [620, 320],
+        [620, 200], [760, 200], [760, 460], [180, 460], [180, 560], [1005, 560]
+      ],
+      islands: [[120, 230, 70, 38], [400, 230, 60, 34], [880, 300, 92, 46], [340, 540, 80, 40], [700, 90, 64, 34]]
     },
-    arc: {
-      name: "Lichtbogen",
-      glyph: "A",
-      color: "#ab7cff",
-      cost: 285,
-      damage: 2.2,
-      range: 112,
-      rate: 1.05,
-      chain: 3,
-      description: "Springt auf mehrere Luftkapseln über."
-    },
-    mortar: {
-      name: "Meteor",
-      glyph: "M",
-      color: "#ff9e64",
-      cost: 370,
-      damage: 7,
-      range: 150,
-      rate: 1.65,
-      projectileSpeed: 250,
-      splash: 52,
-      description: "Schwere Geschosse mit Flächenschaden."
-    },
-    prism: {
-      name: "Prisma",
-      glyph: "P",
-      color: "#ff6fae",
-      cost: 525,
-      damage: 0.75,
-      range: 135,
-      rate: 0.13,
-      beam: true,
-      description: "Ein fokussierter Strahl für starke Einzelziele."
-    },
-    relay: {
-      name: "Relais",
-      glyph: "R",
-      color: "#ffd166",
-      cost: 310,
-      damage: 0,
-      range: 105,
-      rate: 0,
-      support: true,
-      description: "Beschleunigt alle Türme in seiner Reichweite."
+    delta: {
+      name: "Sturmdelta",
+      blurb: "Doppelte Geraden mit weiten Bögen — Reichweite zahlt sich aus.",
+      cost: 1200,
+      reward: 320,
+      tags: ["Schwer", "Offen"],
+      path: [
+        [-40, 300], [220, 300], [220, 90], [740, 90], [740, 300],
+        [430, 300], [430, 500], [880, 500], [880, 160], [1005, 160]
+      ],
+      islands: [[120, 470, 86, 44], [500, 200, 70, 36], [620, 470, 78, 40], [330, 410, 56, 32], [930, 360, 84, 44]]
     }
   };
 
+  // ── Türme (8 Figuren, BTD6-inspiriert) ──────────────────────────────────────
+  // Jeder Turm: Basiswerte + 3 Pfade (a/b/c) mit je 5 benannten Stufen. Jede
+  // Stufe trägt Modifikatoren, die towerStats() auf die Basiswerte faltet:
+  //   dmg/range/rate/proj  = multiplikativ (1.25 = +25%)
+  //   pierce/chain/splash/extraShots = additiv
+  //   slowSet = setzt Slow-Faktor (kleiner = stärker)
+  //   flags   = freischaltbare Effekte (camo, glaive, seek, ...)
+  // Pfad-Regel: max. 2 Pfade ausbauen; einer bis 5, der zweite bis 2 (5-2-0).
+  const T = (name, blurb, mods = {}) => ({ name, blurb, ...mods });
+
+  const TOWERS = {
+    dart: {
+      name: "Pfeilwerfer", glyph: "➤", color: "#62f5bd", cost: 110,
+      damage: 1.4, range: 120, rate: 0.55, projectileSpeed: 460, pierce: 1,
+      description: "Günstiger Allrounder. Schneller Pfeilschütze für den Einstieg.",
+      paths: {
+        a: { name: "Schärfe", tiers: [
+          T("Scharfe Spitzen", "+1 Durchschlag, mehr Schaden.", { pierce: 1, dmg: 1.15 }),
+          T("Lange Pfeile", "Durchbohrt 2 Gegner mehr.", { pierce: 2 }),
+          T("Dreifachschuss", "Feuert 3 Pfeile im Fächer.", { extraShots: 2 }),
+          T("Splitterpfeile", "Pfeile spalten sich beim Treffer.", { dmg: 1.4, pierce: 2 }),
+          T("Pfeilsturm", "Massiver Schaden & Durchschlag.", { dmg: 2.0, pierce: 4, rate: 0.85 }) ] },
+        b: { name: "Tempo", tiers: [
+          T("Schnellspanner", "Feuert schneller.", { rate: 0.82 }),
+          T("Geölte Sehne", "Noch schneller.", { rate: 0.82 }),
+          T("Doppelsehne", "Feuerrate stark erhöht.", { rate: 0.78 }),
+          T("Adlerauge", "Mehr Reichweite & Tempo.", { rate: 0.85, range: 1.2 }),
+          T("Sturmschütze", "Rasende Feuerrate.", { rate: 0.6, dmg: 1.2 }) ] },
+        c: { name: "Sicht", tiers: [
+          T("Falkenblick", "+Reichweite, sieht getarnt.", { range: 1.18, flag: "camo" }),
+          T("Weitwurf", "Deutlich mehr Reichweite.", { range: 1.22 }),
+          T("Zielsucher", "Pfeile lenken leicht nach.", { flag: "seek", dmg: 1.15 }),
+          T("Brandpfeile", "Setzt Gegner in Brand (DoT).", { flag: "burn", dmg: 1.2 }),
+          T("Meisterschütze", "Enorme Reichweite & Schaden.", { range: 1.3, dmg: 1.6 }) ] }
+      }
+    },
+    bomb: {
+      name: "Bombenturm", glyph: "◍", color: "#ff9e64", cost: 340,
+      damage: 4, range: 130, rate: 1.5, projectileSpeed: 280, splash: 46,
+      description: "Wirft Sprenggranaten mit Flächenschaden — gut gegen Gruppen.",
+      paths: {
+        a: { name: "Sprengkraft", tiers: [
+          T("Größere Bomben", "Größerer Explosionsradius.", { splash: 14, dmg: 1.1 }),
+          T("Schweres Pulver", "Mehr Schaden.", { dmg: 1.35 }),
+          T("Splitterbombe", "Streut Splitter im Umkreis.", { splash: 18, pierce: 4 }),
+          T("Schockwelle", "Riesiger Radius, betäubt kurz.", { splash: 26, flag: "stun" }),
+          T("Vulkanschlag", "Verheerender Flächenschaden.", { dmg: 2.2, splash: 30 }) ] },
+        b: { name: "Nachladen", tiers: [
+          T("Schnellzünder", "Wirft schneller.", { rate: 0.85 }),
+          T("Doppellauf", "Noch schneller.", { rate: 0.82 }),
+          T("Mörserkette", "Hohe Feuerrate.", { rate: 0.78 }),
+          T("Raketenwerfer", "Schnelle Raketen.", { rate: 0.8, proj: 1.4 }),
+          T("Trommelfeuer", "Bombardiert ununterbrochen.", { rate: 0.62, dmg: 1.2 }) ] },
+        c: { name: "Zielsystem", tiers: [
+          T("Zielfernrohr", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Weitschuss", "Deutlich mehr Reichweite.", { range: 1.25 }),
+          T("Napalm", "Hinterlässt brennendes Feld.", { flag: "burn", dmg: 1.2 }),
+          T("Cluster", "Bombe teilt sich in 3 Mini-Bomben.", { flag: "cluster", splash: 14 }),
+          T("Orbitalschlag", "Gewaltige Reichweite & Wucht.", { range: 1.3, dmg: 1.6 }) ] }
+      }
+    },
+    frost: {
+      name: "Frostturm", glyph: "❄", color: "#65c7ff", cost: 230,
+      damage: 1, range: 110, rate: 0.9, projectileSpeed: 360, slow: 0.6,
+      description: "Verlangsamt Gegner und kontrolliert enge Kurven.",
+      paths: {
+        a: { name: "Kälte", tiers: [
+          T("Frostbiss", "Stärkere Verlangsamung.", { slowSet: 0.5 }),
+          T("Tiefkühlung", "Verlangsamt massiv.", { slowSet: 0.38 }),
+          T("Eispanzerbruch", "Friert auch gepanzerte Ziele.", { flag: "shatter", dmg: 1.3 }),
+          T("Schockfrost", "Friert Gegner kurz komplett ein.", { flag: "freeze" }),
+          T("Permafrost", "Eiszeit: extreme Verlangsamung.", { slowSet: 0.22, dmg: 1.5 }) ] },
+        b: { name: "Frequenz", tiers: [
+          T("Schnellfrost", "Frostet schneller.", { rate: 0.85 }),
+          T("Kühlgebläse", "Noch schneller.", { rate: 0.82 }),
+          T("Frostwelle", "Hohe Frequenz.", { rate: 0.8 }),
+          T("Eissturm", "Trifft schnell mehrere Ziele.", { rate: 0.8, pierce: 4 }),
+          T("Blizzard", "Dauerhafter Eissturm.", { rate: 0.55, slowSet: 0.3 }) ] },
+        c: { name: "Reichweite", tiers: [
+          T("Frosthauch", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Weitkälte", "Mehr Reichweite.", { range: 1.25 }),
+          T("Eissplitter", "Splitter beschädigen umstehende.", { splash: 30, dmg: 1.2 }),
+          T("Frostaura", "Verlangsamt alle Gegner im Umkreis leicht — dauerhaft.", { flag: "slowaura", dmg: 1.2 }),
+          T("Polarsturm", "Riesiges Frostfeld.", { range: 1.35, slowSet: 0.3 }) ] }
+      }
+    },
+    sniper: {
+      name: "Späherturm", glyph: "✛", color: "#ffd166", cost: 380,
+      damage: 14, range: 9999, rate: 1.9, projectileSpeed: 9999, hitscan: true,
+      description: "Trifft sofort über die ganze Karte — hoher Einzelschaden.",
+      paths: {
+        a: { name: "Kaliber", tiers: [
+          T("Stahlkern", "Mehr Schaden.", { dmg: 1.4 }),
+          T("Panzerbrecher", "Durchschlägt Panzerung.", { dmg: 1.5, flag: "armor" }),
+          T("Großkaliber", "Schwerer Treffer.", { dmg: 1.8 }),
+          T("Explosivmunition", "Treffer explodiert.", { splash: 40, dmg: 1.3 }),
+          T("Schienenkanone", "Ein Schuss, enorme Wucht.", { dmg: 3.0, flag: "armor" }) ] },
+        b: { name: "Schnellfeuer", tiers: [
+          T("Leichter Lauf", "Schießt schneller.", { rate: 0.82 }),
+          T("Schnellverschluss", "Noch schneller.", { rate: 0.8 }),
+          T("Halbautomatik", "Hohe Feuerrate.", { rate: 0.78 }),
+          T("Vollautomatik", "Sehr schnelles Feuer.", { rate: 0.7 }),
+          T("Maschinenkanone", "Sturm aus Präzisionsschüssen.", { rate: 0.5 }) ] },
+        c: { name: "Aufklärung", tiers: [
+          T("Wärmebild", "Sieht getarnte Gegner.", { flag: "camo" }),
+          T("Schwachstelle", "Mehr Schaden an Bossen.", { flag: "boss", dmg: 1.2 }),
+          T("Doppelschütze", "Trifft 2 Ziele gleichzeitig.", { extraShots: 1 }),
+          T("Signalgeber", "Markiert Ziele für mehr Schaden.", { flag: "mark", dmg: 1.2 }),
+          T("Satellit", "Trifft 4 Ziele, überall.", { extraShots: 3, dmg: 1.3 }) ] }
+      }
+    },
+    tesla: {
+      name: "Blitzturm", glyph: "ϟ", color: "#ab7cff", cost: 300,
+      damage: 2.2, range: 116, rate: 1.0, chain: 3, hitscan: true,
+      description: "Entlädt Blitze, die auf mehrere Gegner überspringen.",
+      paths: {
+        a: { name: "Spannung", tiers: [
+          T("Hochspannung", "Mehr Schaden.", { dmg: 1.35 }),
+          T("Lichtbogen+", "Springt auf 2 Ziele mehr.", { chain: 2 }),
+          T("Kettenblitz", "Springt weit & oft.", { chain: 3, dmg: 1.2 }),
+          T("Plasmastoß", "Schwere Entladung.", { dmg: 1.8 }),
+          T("Gewitterherz", "Vernichtende Blitzkette.", { dmg: 2.2, chain: 4 }) ] },
+        b: { name: "Frequenz", tiers: [
+          T("Schnellentladung", "Lädt schneller.", { rate: 0.85 }),
+          T("Kondensator", "Noch schneller.", { rate: 0.82 }),
+          T("Dauerstrom", "Hohe Frequenz.", { rate: 0.78 }),
+          T("Überschlag", "Sehr schnelle Blitze.", { rate: 0.72 }),
+          T("Tesla-Sturm", "Dauerblitz.", { rate: 0.55, chain: 2 }) ] },
+        c: { name: "Feld", tiers: [
+          T("Ionenlinse", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Weitfeld", "Mehr Reichweite.", { range: 1.25 }),
+          T("Statikfeld", "Verlangsamt getroffene Ziele.", { slowSet: 0.55 }),
+          T("Überladung", "Entlädt Ringblitz im Umkreis.", { splash: 40, dmg: 1.2 }),
+          T("Sturmsäule", "Gewaltiges Blitzfeld.", { range: 1.3, chain: 3 }) ] }
+      }
+    },
+    laser: {
+      name: "Prismaturm", glyph: "◆", color: "#ff6fae", cost: 560,
+      damage: 0.8, range: 138, rate: 0.14, beam: true,
+      description: "Fokussierter Dauerstrahl — schmilzt starke Einzelziele.",
+      paths: {
+        a: { name: "Intensität", tiers: [
+          T("Fokuslinse", "Stärkerer Strahl.", { dmg: 1.4 }),
+          T("Brennglas", "Hoher Dauerschaden.", { dmg: 1.5 }),
+          T("Hitzestrahl", "Verbrennt Ziele.", { dmg: 1.4, flag: "burn" }),
+          T("Plasmastrahl", "Ignoriert Panzerung.", { dmg: 1.6, flag: "armor" }),
+          T("Sonnenlanze", "Vernichtender Strahl.", { dmg: 2.4 }) ] },
+        b: { name: "Taktung", tiers: [
+          T("Schnelltakt", "Höhere Strahlfrequenz.", { rate: 0.8 }),
+          T("Doppelpuls", "Noch schneller.", { rate: 0.8 }),
+          T("Dauerstrahl", "Fast durchgehend.", { rate: 0.78 }),
+          T("Zwillingsstrahl", "Trifft 2 Ziele.", { extraShots: 1 }),
+          T("Prismafächer", "Strahl auf 4 Ziele.", { extraShots: 3 }) ] },
+        c: { name: "Optik", tiers: [
+          T("Klare Optik", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Fernrohr", "Mehr Reichweite.", { range: 1.25 }),
+          T("Streustrahl", "Schaden um das Ziel herum.", { splash: 28 }),
+          T("Reflektor", "Strahl springt auf 2 Ziele.", { chain: 2 }),
+          T("Orbitallaser", "Riesige Reichweite.", { range: 1.35, dmg: 1.5 }) ] }
+      }
+    },
+    boomerang: {
+      name: "Klingenturm", glyph: "✺", color: "#5ad0ff", cost: 260,
+      damage: 2, range: 124, rate: 0.9, projectileSpeed: 320, pierce: 3, glaive: true,
+      description: "Schleudert kreisende Klingen, die mehrere Gegner schneiden.",
+      paths: {
+        a: { name: "Schliff", tiers: [
+          T("Scharfe Klingen", "Mehr Schaden & Durchschlag.", { dmg: 1.2, pierce: 2 }),
+          T("Doppelklinge", "Wirft 2 Klingen.", { extraShots: 1 }),
+          T("Rasierscheibe", "Schneidet viele Ziele.", { pierce: 4, dmg: 1.2 }),
+          T("Sägeblatt", "Bleibt kurz liegen & sägt.", { flag: "linger", dmg: 1.3 }),
+          T("Klingensturm", "Klingenhagel.", { extraShots: 3, pierce: 4 }) ] },
+        b: { name: "Wurfarm", tiers: [
+          T("Schnellwurf", "Wirft schneller.", { rate: 0.85 }),
+          T("Doppelarm", "Noch schneller.", { rate: 0.82 }),
+          T("Wirbelwurf", "Hohe Frequenz.", { rate: 0.78 }),
+          T("Turbowurf", "Sehr schnell.", { rate: 0.72 }),
+          T("Klingenmühle", "Pausenloser Klingenfluss.", { rate: 0.55 }) ] },
+        c: { name: "Flugbahn", tiers: [
+          T("Weitwurf", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Bumerang", "Klinge kehrt zurück.", { flag: "return", range: 1.1 }),
+          T("Glühklinge", "Brennende Klingen.", { flag: "burn", dmg: 1.2 }),
+          T("Sucherklinge", "Klingen lenken nach.", { flag: "seek", dmg: 1.2 }),
+          T("Orbitklinge", "Klingen kreisen den Turm.", { flag: "orbit", pierce: 4 }) ] }
+      }
+    },
+    relay: {
+      name: "Verstärkerturm", glyph: "✚", color: "#a0ffcf", cost: 320, support: true,
+      damage: 0, range: 116, rate: 0,
+      description: "Kein eigener Schuss — verstärkt alle Türme in Reichweite.",
+      paths: {
+        a: { name: "Tempo-Boost", tiers: [
+          T("Antrieb", "+Tempo für nahe Türme.", { amp: 0.12 }),
+          T("Turbolader", "Mehr Tempo-Bonus.", { amp: 0.12 }),
+          T("Überdrehzahl", "Starker Tempo-Bonus.", { amp: 0.14 }),
+          T("Resonanz", "Sehr starker Bonus.", { amp: 0.16 }),
+          T("Zeitraffer", "Extremer Tempo-Bonus.", { amp: 0.2 }) ] },
+        b: { name: "Schadens-Boost", tiers: [
+          T("Verstärker", "+Schaden für nahe Türme.", { dmgAmp: 0.1 }),
+          T("Brennkern", "Mehr Schadensbonus.", { dmgAmp: 0.12 }),
+          T("Fokuskern", "Starker Schadensbonus.", { dmgAmp: 0.14 }),
+          T("Hochleistung", "Sehr starker Bonus.", { dmgAmp: 0.16 }),
+          T("Singularität", "Extremer Schadensbonus.", { dmgAmp: 0.22 }) ] },
+        c: { name: "Feldgröße", tiers: [
+          T("Weitfeld", "Größeres Wirkfeld.", { range: 1.2 }),
+          T("Großfeld", "Noch größer.", { range: 1.2 }),
+          T("Funkmast", "Versorgt sehr weit.", { range: 1.25 }),
+          T("Tarnsensor", "Gibt nahen Türmen Tarnsicht.", { flag: "sharecamo", range: 1.1 }),
+          T("Kommandozentrale", "Riesiges Feld + Bonus.", { range: 1.35, amp: 0.1, dmgAmp: 0.1 }) ] }
+      }
+    }
+  };
+
+  const PATH_KEYS = ["a", "b", "c"];
+  const PATH_ICON = { a: "①", b: "②", c: "③" };
+
+  // Gegner als feste Farb-/Schwierigkeitsleiter (BTD-inspiriert):
+  // rot = einfachster, dann blau, grün, gelb, pink — dann schwarz (zäh & schnell).
+  // Beim Platzen wird jeder Ballon zur NÄCHST-SCHWÄCHEREN Farbe (child) — daher
+  // ist die HP je Schicht klein gehalten, damit der Gesamt-Stack fair bleibt.
+  // Getarnte Ballons (camo) tauchen erst später auf und brauchen Tarnsicht.
+  // Zeppeline & Bosse (mobs) zerplatzen in mehrere kleinere Brocken.
   const ENEMIES = {
-    breeze: { color: "#5df0a8", hp: 1, speed: 57, reward: 7, radius: 14, name: "Brise" },
-    flare: { color: "#ffb24d", hp: 3.4, speed: 79, reward: 10, radius: 14, name: "Flitzer" },
-    plum: { color: "#a873ff", hp: 9, speed: 45, reward: 15, radius: 17, name: "Panzerkapsel" },
-    shield: { color: "#55d9ff", hp: 15, shield: 7, speed: 51, reward: 22, radius: 18, name: "Schildträger" },
-    ember: { color: "#ff5e72", hp: 32, speed: 61, reward: 32, radius: 19, name: "Glutkern" },
-    boss: { color: "#ffcf57", hp: 185, shield: 45, speed: 30, reward: 230, radius: 29, leak: 10, name: "Sturmkoloss" }
+    red:    { color: "#ff5b6b", hp: 1,   speed: 58, reward: 4,  radius: 13, name: "Rot" },
+    blue:   { color: "#55a8ff", hp: 1.6, speed: 70, reward: 5,  radius: 14, name: "Blau", child: "red" },
+    green:  { color: "#5df0a8", hp: 2.6, speed: 80, reward: 6,  radius: 15, name: "Grün", child: "blue" },
+    yellow: { color: "#ffd34d", hp: 4,   speed: 102, reward: 8, radius: 15, name: "Gelb", child: "green" },
+    pink:   { color: "#ff7bd0", hp: 6,   speed: 118, reward: 10, radius: 16, name: "Pink", child: "yellow" },
+    black:  { color: "#2b2f3a", hp: 9,   speed: 96, reward: 13, radius: 17, name: "Schwarz", outline: "#8b93a8", child: "pink" },
+    camo:   { color: "#7fe6c8", hp: 6,   speed: 92, reward: 14, radius: 15, name: "Getarnt", camo: true, child: "green" },
+    zeppelin: { color: "#c0a3ff", hp: 120, shield: 30, speed: 34, reward: 90, radius: 30, leak: 8, name: "Zeppelin", mob: true, mobChildren: { type: "pink", count: 4 } },
+    boss:   { color: "#ffcf57", hp: 280, shield: 70, speed: 28, reward: 220, radius: 36, leak: 14, name: "Sturmkoloss", mob: true, mobChildren: { type: "zeppelin", count: 3 } }
   };
 
   const DIFFICULTIES = {
-    easy: { label: "Entspannt", lives: 75, credits: 780, hp: 0.82, speed: 0.94, reward: 1.1 },
-    normal: { label: "Normal", lives: 50, credits: 650, hp: 1, speed: 1, reward: 1 },
-    hard: { label: "Veteran", lives: 35, credits: 560, hp: 1.23, speed: 1.08, reward: 0.92 }
+    easy:   { label: "Entspannt", lives: 60, credits: 700, hp: 0.92, speed: 0.96, reward: 1.05, payout: 1.0 },
+    normal: { label: "Normal",    lives: 45, credits: 600, hp: 1.18, speed: 1.04, reward: 1,    payout: 1.5 },
+    hard:   { label: "Veteran",   lives: 30, credits: 540, hp: 1.5,  speed: 1.14, reward: 0.92, payout: 2.2 },
+    insane: { label: "Albtraum",  lives: 20, credits: 520, hp: 1.95, speed: 1.24, reward: 0.85, payout: 3.2 }
   };
 
+  // ── Helden (platzierbar, leveln automatisch, aktive Fähigkeit) ──────────────
+  // Held wird wie ein Turm platziert (max. 1 pro Mission), sammelt mit jedem
+  // Gegnertreffer XP, steigt in Stufen und hat eine aktivierbare Fähigkeit.
+  const HEROES = {
+    vega: {
+      name: "Vega", glyph: "✦", color: "#62f5bd", cost: 0,
+      blurb: "Sturmschützin — schnelle Salven, die mit jeder Stufe stärker werden.",
+      damage: 3, range: 150, rate: 0.6, projectileSpeed: 520, pierce: 2, hitscan: true,
+      ability: { name: "Salvensturm", cooldown: 22, duration: 5, blurb: "Verdreifacht 5s lang die Feuerrate." }
+    },
+    kade: {
+      name: "Kade", glyph: "◆", color: "#ff9e64", cost: 750,
+      blurb: "Sprengmeister — Granaten mit Flächenschaden, ideal gegen Massen.",
+      damage: 6, range: 140, rate: 1.1, projectileSpeed: 300, splash: 50,
+      ability: { name: "Meteorregen", cooldown: 28, duration: 0, blurb: "Lässt sofort Meteore auf alle Gegner krachen." }
+    }
+  };
+
+  const ITEMS = {
+    nova: { name: "Nova-Impuls", glyph: "✦", color: "#ffd166", cost: 350, blurb: "Flächenschaden auf alle Gegner. 1× pro Mission." },
+    stasis: { name: "Stasisfeld", glyph: "❄", color: "#46d7ff", cost: 400, blurb: "Verlangsamt für 6s alle Gegner. 1× pro Mission." }
+  };
+
+  // XP-Schwellen pro Heldenstufe (Stufe 1 = Start). Index = Stufe-1.
+  const HERO_XP = [0, 70, 180, 360, 620, 1000, 1500, 2200, 3200, 4600];
+  const HERO_MAX_LEVEL = HERO_XP.length;
+  const HERO_PLACE_COST = 300; // In-Mission-Credits zum Aufstellen des Helden.
+
+  // ── Persistenz (neues Schema) ──────────────────────────────────────────────
+  const SAVE_KEY = "skyward.save.v3";
+  const THEMES = {
+    aurora: { name: "Aurora", dots: ["#46d7ff", "#62f5bd", "#ffd166"] },
+    sunset: { name: "Sonne", dots: ["#ff8fb0", "#ffb86c", "#c792ea"] },
+    forest: { name: "Wald", dots: ["#4fe0a0", "#9bf06c", "#6cd0c0"] },
+    mono: { name: "Mono", dots: ["#8fb4ff", "#b8c6e0", "#e0d28f"] }
+  };
+  const defaultSave = {
+    dust: 0,
+    maps: ["skyroute"],
+    heroes: ["vega"],
+    items: { nova: 0, stasis: 0 },
+    selectedHero: "vega",
+    best: 0,
+    sound: true,
+    volume: 70,
+    theme: "aurora",
+    autoWave: false
+  };
+  function loadSave() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (!raw || typeof raw !== "object") return { ...defaultSave };
+      return {
+        ...defaultSave,
+        ...raw,
+        maps: Array.isArray(raw.maps) && raw.maps.includes("skyroute") ? raw.maps : ["skyroute", ...(raw.maps || [])],
+        heroes: Array.isArray(raw.heroes) && raw.heroes.includes("vega") ? raw.heroes : ["vega", ...(raw.heroes || [])],
+        selectedHero: raw.selectedHero && HEROES[raw.selectedHero] ? raw.selectedHero : "vega",
+        items: { nova: 0, stasis: 0, ...(raw.items || {}) },
+        volume: typeof raw.volume === "number" ? raw.volume : 70,
+        theme: raw.theme && THEMES[raw.theme] ? raw.theme : "aurora",
+        autoWave: raw.autoWave === true
+      };
+    } catch (_) {
+      return { ...defaultSave };
+    }
+  }
+  let save = loadSave();
+  function persist() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+
+  // ── Laufzeit-Zustand ───────────────────────────────────────────────────────
   const state = {
+    screen: "menu",
     started: false,
-    phase: "menu",
+    phase: "between",
     difficulty: "normal",
+    mapKey: "skyroute",
     lives: 50,
     credits: 650,
     wave: 0,
     maxWaves: 30,
     endless: false,
     popped: 0,
-    best: Number(localStorage.getItem("skywardDefenseBest") || 0),
+    rewardEarned: 0,
     towers: [],
     enemies: [],
     projectiles: [],
     particles: [],
     effects: [],
-    selectedShop: null,
+    selectedShop: null,       // Schlüssel des in der Leiste gewählten Turms/Helden
+    selectedKind: null,       // "tower" | "hero"
     selectedTower: null,
     hover: null,
+    hero: null,               // platzierter Held (Laufzeit-Objekt) oder null
+    heroPlaced: false,
     queue: [],
     spawnClock: 0,
     gameTime: 0,
     speed: 1,
     paused: false,
-    sound: localStorage.getItem("skywardDefenseSound") !== "off",
-    ability: { nova: 0, stasis: 0 },
+    sound: save.sound !== false,
+    volume: save.volume ?? 70,
+    autoWave: save.autoWave === true,
+    autoTimer: 0,             // Countdown bis zum automatischen Wellenstart
+    runItems: { nova: 0, stasis: 0 },   // verbleibende Aufladungen in dieser Mission
     lastTime: performance.now(),
     hudClock: 0,
     bannerTimer: 0
   };
+
+  // Aktive Pfaddaten der aktuellen Karte (in Referenz-Koordinaten gespeichert,
+  // beim Bauen/Resizen auf die aktuelle Feldgröße W/H skaliert).
+  let BASE_PATH = MAPS.skyroute.path;
+  let BASE_ISLANDS = MAPS.skyroute.islands;
+  let PATH = MAPS.skyroute.path;
+  let ISLANDS = MAPS.skyroute.islands;
+  let pathSegments = [];
+  let pathLength = 0;
+
+  function buildPath(points) {
+    if (points) BASE_PATH = points;
+    const sx = W / BASE_W, sy = H / BASE_H;
+    PATH = BASE_PATH.map(p => [p[0] * sx, p[1] * sy]);
+    pathSegments = [];
+    pathLength = 0;
+    for (let i = 0; i < PATH.length - 1; i += 1) {
+      const a = PATH[i];
+      const b = PATH[i + 1];
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      pathSegments.push({ a, b, length, start: pathLength });
+      pathLength += length;
+    }
+  }
+  function scaleIslands() {
+    const sx = W / BASE_W, sy = H / BASE_H;
+    ISLANDS = BASE_ISLANDS.map(i => [i[0] * sx, i[1] * sy, i[2] * sx, i[3] * sy]);
+  }
 
   let audioContext = null;
   let toastTimer = null;
   let towerId = 0;
   let enemyId = 0;
 
-  function clamp(value, min, max) {
-    return Math.max(min, Math.min(max, value));
-  }
-
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
-  }
-
-  function distance(a, b) {
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  }
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   function pathPoint(progress) {
     const d = clamp(progress, 0, pathLength);
     for (const segment of pathSegments) {
       if (d <= segment.start + segment.length) {
         const t = (d - segment.start) / segment.length;
-        return {
-          x: lerp(segment.a[0], segment.b[0], t),
-          y: lerp(segment.a[1], segment.b[1], t)
-        };
+        return { x: lerp(segment.a[0], segment.b[0], t), y: lerp(segment.a[1], segment.b[1], t) };
       }
     }
     return { x: PATH[PATH.length - 1][0], y: PATH[PATH.length - 1][1] };
   }
 
   function pointSegmentDistance(px, py, ax, ay, bx, by) {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const denominator = dx * dx + dy * dy;
-    const t = denominator ? clamp(((px - ax) * dx + (py - ay) * dy) / denominator, 0, 1) : 0;
+    const dx = bx - ax, dy = by - ay;
+    const denom = dx * dx + dy * dy;
+    const t = denom ? clamp(((px - ax) * dx + (py - ay) * dy) / denom, 0, 1) : 0;
     return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
   }
-
   function distanceToPath(x, y) {
     let nearest = Infinity;
-    for (const segment of pathSegments) {
-      nearest = Math.min(nearest, pointSegmentDistance(
-        x, y, segment.a[0], segment.a[1], segment.b[0], segment.b[1]
-      ));
-    }
+    for (const s of pathSegments) nearest = Math.min(nearest, pointSegmentDistance(x, y, s.a[0], s.a[1], s.b[0], s.b[1]));
     return nearest;
   }
 
@@ -247,26 +543,22 @@
       const gain = audioContext.createGain();
       const now = audioContext.currentTime;
       const sounds = {
-        place: [330, 520, 0.09, "sine"],
-        shot: [240, 180, 0.035, "square"],
-        pop: [560, 230, 0.045, "sine"],
-        upgrade: [420, 760, 0.13, "triangle"],
-        ability: [180, 680, 0.28, "sawtooth"],
-        leak: [180, 85, 0.18, "sawtooth"],
-        wave: [350, 600, 0.16, "triangle"]
+        place: [330, 520, 0.09, "sine"], shot: [240, 180, 0.035, "square"], pop: [560, 230, 0.045, "sine"],
+        upgrade: [420, 760, 0.13, "triangle"], ability: [180, 680, 0.28, "sawtooth"],
+        leak: [180, 85, 0.18, "sawtooth"], wave: [350, 600, 0.16, "triangle"], buy: [500, 880, 0.16, "triangle"]
       };
-      const config = sounds[kind] || sounds.shot;
-      osc.type = config[3];
-      osc.frequency.setValueAtTime(config[0], now);
-      osc.frequency.exponentialRampToValueAtTime(Math.max(30, config[1]), now + config[2]);
-      gain.gain.setValueAtTime(kind === "shot" || kind === "pop" ? 0.018 : 0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + config[2]);
+      const c = sounds[kind] || sounds.shot;
+      const vol = clamp((state.volume ?? 70) / 100, 0, 1);
+      if (vol <= 0) return;
+      osc.type = c[3];
+      osc.frequency.setValueAtTime(c[0], now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, c[1]), now + c[2]);
+      gain.gain.setValueAtTime((kind === "shot" || kind === "pop" ? 0.018 : 0.035) * vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + c[2]);
       osc.connect(gain).connect(audioContext.destination);
       osc.start(now);
-      osc.stop(now + config[2]);
-    } catch (_) {
-      state.sound = false;
-    }
+      osc.stop(now + c[2]);
+    } catch (_) { state.sound = false; }
   }
 
   function showToast(message) {
@@ -275,14 +567,257 @@
     ui.toast.classList.add("show");
     toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 1800);
   }
-
   function showBanner(message) {
     ui.roundBanner.textContent = message;
     ui.roundBanner.classList.add("show");
     state.bannerTimer = 1.8;
   }
 
+  // ── Wallet / Meta-Shop ──────────────────────────────────────────────────────
+  function renderWallet() { ui.walletValue.textContent = Math.round(save.dust); }
+
+  // ── Einstellungen (Ton, Lautstärke, Design, Anleitung) ──────────────────────
+  function applyTheme(key) {
+    if (!THEMES[key]) key = "aurora";
+    save.theme = key;
+    document.body.dataset.theme = key;
+  }
+  function renderThemeGrid() {
+    ui.themeGrid.innerHTML = "";
+    Object.entries(THEMES).forEach(([key, theme]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "theme-swatch" + (save.theme === key ? " active" : "");
+      btn.innerHTML = `<span class="theme-dots">${theme.dots.map(d => `<span style="background:${d}"></span>`).join("")}</span><small>${theme.name}</small>`;
+      btn.addEventListener("click", () => {
+        applyTheme(key); persist(); renderThemeGrid(); renderMapGrid(); playSound("place");
+      });
+      ui.themeGrid.appendChild(btn);
+    });
+  }
+  function syncSettingsUI() {
+    ui.soundToggle.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    ui.soundToggle.querySelector(".toggle-text").textContent = state.sound ? "An" : "Aus";
+    ui.volumeSlider.value = state.volume;
+    renderThemeGrid();
+  }
+  function openSettings() {
+    syncSettingsUI();
+    ui.settingsModal.classList.add("show");
+    if (state.started && state.screen === "game" && state.phase !== "over" && state.phase !== "victory") state.paused = true;
+    updateHUD(true);
+  }
+  function closeSettings() {
+    ui.settingsModal.classList.remove("show");
+    if (state.started && state.screen === "game" && state.phase !== "over" && state.phase !== "victory") state.paused = false;
+    state.lastTime = performance.now();
+    updateHUD(true);
+  }
+
+  function renderMapGrid() {
+    ui.mapGrid.innerHTML = "";
+    Object.entries(MAPS).forEach(([key, map]) => {
+      const owned = save.maps.includes(key);
+      const card = document.createElement(owned ? "button" : "div");
+      card.className = "map-card" + (owned ? "" : " locked") + (state.mapKey === key && owned ? " active" : "");
+      card.innerHTML = `
+        <canvas class="map-thumb" width="260" height="132" data-map="${key}"></canvas>
+        <div class="map-body">
+          <strong>${map.name}</strong>
+          <small>${map.blurb}</small>
+          <div class="map-tags">${map.tags.map(t => `<span class="map-tag">${t}</span>`).join("")}
+            <span class="map-tag" style="color:var(--gold)">Belohnung ✦${map.reward}</span></div>
+        </div>
+        ${owned ? "" : `<div class="map-lock"><span class="lock-cost">✦ ${map.cost}</span><small>Im Shop kaufen</small></div>`}`;
+      if (owned) card.addEventListener("click", () => { state.mapKey = key; renderMapGrid(); updateLaunch(); });
+      ui.mapGrid.appendChild(card);
+      drawMapThumb(card.querySelector(".map-thumb"), map);
+    });
+  }
+
+  function drawMapThumb(cv, map) {
+    const c = cv.getContext("2d");
+    const sx = cv.width / BASE_W, sy = cv.height / BASE_H;
+    c.fillStyle = "#102c3c"; c.fillRect(0, 0, cv.width, cv.height);
+    c.lineCap = "round"; c.lineJoin = "round";
+    const draw = (color, w) => {
+      c.beginPath();
+      c.moveTo(map.path[0][0] * sx, map.path[0][1] * sy);
+      for (let i = 1; i < map.path.length; i += 1) c.lineTo(map.path[i][0] * sx, map.path[i][1] * sy);
+      c.strokeStyle = color; c.lineWidth = w; c.stroke();
+    };
+    draw("#d0ad6b", 14); draw("#ebcc88", 9);
+  }
+
+  function metaCard({ id, color, glyph, name, blurb, state: st, cost, count }) {
+    const item = document.createElement("button");
+    item.className = "shop-item" + (st === "equipped" ? " is-active" : "");
+    item.style.setProperty("--si-color", color);
+    let cta;
+    if (st === "buy") cta = save.dust >= cost ? `<span class="shop-cta buy">✦ ${cost}</span>` : `<span class="shop-cta broke">✦ ${cost}</span>`;
+    else if (st === "owned") cta = `<span class="shop-cta owned">Auswählen</span>`;
+    else if (st === "equipped") cta = `<span class="shop-cta equipped">Ausgerüstet ✓</span>`;
+    else if (st === "stock") cta = save.dust >= cost ? `<span class="shop-cta buy">✦ ${cost} · Vorrat ${count}</span>` : `<span class="shop-cta broke">✦ ${cost} · Vorrat ${count}</span>`;
+    item.innerHTML = `<div class="si-icon">${glyph}</div><strong>${name}</strong><small>${blurb}</small>${cta}`;
+    item.dataset.id = id;
+    return item;
+  }
+
+  function renderShop() {
+    // Karten
+    ui.shopMaps.innerHTML = "";
+    Object.entries(MAPS).forEach(([key, map]) => {
+      const owned = save.maps.includes(key);
+      const card = metaCard({
+        id: key, color: "#46d7ff", glyph: map.name[0], name: map.name, blurb: map.blurb,
+        state: owned ? "equipped" : "buy", cost: map.cost
+      });
+      if (owned) card.querySelector(".shop-cta").outerHTML = `<span class="shop-cta owned">Im Besitz ✓</span>`;
+      if (!owned) card.addEventListener("click", () => buyMap(key));
+      ui.shopMaps.appendChild(card);
+    });
+    // Helden
+    ui.shopSkins.innerHTML = "";
+    Object.entries(HEROES).forEach(([key, hero]) => {
+      const owned = save.heroes.includes(key);
+      const equipped = save.selectedHero === key;
+      const card = metaCard({
+        id: key, color: hero.color, glyph: hero.glyph, name: hero.name, blurb: hero.blurb,
+        state: equipped ? "equipped" : owned ? "owned" : "buy", cost: hero.cost
+      });
+      if (equipped) card.querySelector(".shop-cta").outerHTML = `<span class="shop-cta equipped">Gewählt ✓</span>`;
+      card.addEventListener("click", () => owned ? selectHero(key) : buyHero(key));
+      ui.shopSkins.appendChild(card);
+    });
+    // Items
+    ui.shopItems.innerHTML = "";
+    Object.entries(ITEMS).forEach(([key, it]) => {
+      const card = metaCard({
+        id: key, color: it.color, glyph: it.glyph, name: it.name, blurb: it.blurb,
+        state: "stock", cost: it.cost, count: save.items[key] || 0
+      });
+      card.addEventListener("click", () => buyItem(key));
+      ui.shopItems.appendChild(card);
+    });
+  }
+
+  function buyMap(key) {
+    const map = MAPS[key];
+    if (save.dust < map.cost) return showToast("Nicht genug Sternenstaub");
+    save.dust -= map.cost; save.maps.push(key); persist();
+    playSound("buy"); showToast(`${map.name} freigeschaltet!`);
+    renderWallet(); renderShop(); renderMapGrid();
+  }
+  function buyHero(key) {
+    const hero = HEROES[key];
+    if (save.dust < hero.cost) return showToast("Nicht genug Sternenstaub");
+    save.dust -= hero.cost; save.heroes.push(key); save.selectedHero = key; persist();
+    playSound("buy"); showToast(`${hero.name} rekrutiert!`);
+    renderWallet(); renderShop();
+  }
+  function selectHero(key) { save.selectedHero = key; persist(); playSound("place"); renderShop(); }
+  function buyItem(key) {
+    const it = ITEMS[key];
+    if (save.dust < it.cost) return showToast("Nicht genug Sternenstaub");
+    save.dust -= it.cost; save.items[key] = (save.items[key] || 0) + 1; persist();
+    playSound("buy"); showToast(`${it.name} gekauft`);
+    renderWallet(); renderShop();
+  }
+
+  // ── Screen-Flow ─────────────────────────────────────────────────────────────
+  function showScreen(name) {
+    state.screen = name;
+    ui.menuScreen.classList.toggle("hidden", name !== "menu");
+    ui.shopScreen.classList.toggle("hidden", name !== "shop");
+    ui.gameScreen.classList.toggle("hidden", name !== "game");
+    if (name === "game") requestAnimationFrame(resizeCanvas);
+  }
+  function updateLaunch() {
+    ui.launchLabel.textContent = `${MAPS[state.mapKey].name} starten`;
+  }
+
+  // ── Drag-to-place: Karte aus der Leiste aufs Spielfeld ziehen ───────────────
+  // Startet bei einem echten Ziehen (nicht nur Tap) die Platzierung und folgt
+  // dem Finger/Cursor über dem Canvas. Loslassen über dem Feld platziert.
+  function addDragToPlace(card, towerKey, kind) {
+    card.addEventListener("pointerdown", event => {
+      if (event.button != null && event.button !== 0) return;
+      if (!state.started || state.phase === "over" || state.phase === "victory") return;
+      // Bezahlbarkeit grob prüfen (genaue Prüfung passiert beim Platzieren).
+      if (kind === "tower" && state.credits < TOWERS[towerKey].cost) return;
+      if (kind === "hero" && (state.heroPlaced || state.credits < HERO_PLACE_COST)) return;
+
+      const startX = event.clientX, startY = event.clientY;
+      let dragging = false;
+
+      const onMove = ev => {
+        if (!dragging) {
+          // Erst ab einer Schwelle als Ziehen werten – darunter bleibt es ein Tap
+          // bzw. ein vertikales Panel-Scrollen (touch-action: pan-y greift dann).
+          const dx = ev.clientX - startX, dy = ev.clientY - startY;
+          if (Math.hypot(dx, dy) < 12) return;
+          dragging = true;
+          // Platzierungsmodus aktivieren (wie chooseTower/chooseHero, aber ohne Toggle).
+          if (kind === "hero") {
+            state.selectedShop = save.selectedHero; state.selectedKind = "hero";
+          } else {
+            state.selectedShop = towerKey; state.selectedKind = "tower";
+          }
+          state.selectedTower = null;
+          hidePopover();
+          ui.placementHint.classList.add("show");
+          updateShop();
+        }
+        // Vorschau am Canvas aktualisieren, falls der Zeiger über dem Feld ist.
+        const rect = canvas.getBoundingClientRect();
+        if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+          state.hover = {
+            x: (ev.clientX - rect.left) / rect.width * W,
+            y: (ev.clientY - rect.top) / rect.height * H
+          };
+        } else {
+          state.hover = null;
+        }
+      };
+      const onUp = ev => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        if (!dragging) return; // war nur ein Tap → click-Handler übernimmt
+        const rect = canvas.getBoundingClientRect();
+        if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+          const x = (ev.clientX - rect.left) / rect.width * W;
+          const y = (ev.clientY - rect.top) / rect.height * H;
+          if (state.selectedShop) placeTower(x, y);
+        } else {
+          cancelPlacement(); // außerhalb losgelassen → abbrechen
+        }
+      };
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    });
+  }
+
+  // ── Turm-Shop (im Spiel) ────────────────────────────────────────────────────
   function createShop() {
+    // Held ganz oben in eigener Sektion (eine breite Karte).
+    ui.heroShop.innerHTML = "";
+    const hero = HEROES[save.selectedHero];
+    const hbtn = document.createElement("button");
+    hbtn.type = "button";
+    hbtn.className = "tower-card hero-card";
+    hbtn.dataset.hero = save.selectedHero;
+    hbtn.style.setProperty("--tower-color", hero.color);
+    hbtn.innerHTML = `
+      <span class="tower-icon">${hero.glyph}</span>
+      <span><strong>${hero.name}</strong><small>Held · levelt automatisch · Taste H</small></span>
+      <span class="tower-price">◇ ${HERO_PLACE_COST}</span>`;
+    hbtn.addEventListener("click", () => chooseHero());
+    addDragToPlace(hbtn, null, "hero");
+    ui.heroShop.appendChild(hbtn);
+
+    // Türme darunter.
     ui.shop.innerHTML = "";
     Object.entries(TOWERS).forEach(([key, tower], index) => {
       const button = document.createElement("button");
@@ -295,71 +830,98 @@
         <span class="tower-icon">${tower.glyph}</span>
         <strong>${tower.name}</strong>
         <small>${tower.description}</small>
-        <span class="tower-price">◇ ${tower.cost}</span>
-      `;
+        <span class="tower-price">◇ ${tower.cost}</span>`;
       button.addEventListener("click", () => chooseTower(key));
+      addDragToPlace(button, key, "tower");
       ui.shop.appendChild(button);
+    });
+  }
+
+  function createItemDock() {
+    ui.itemDock.innerHTML = "";
+    // Helden-Fähigkeit (sobald der Held platziert ist)
+    if (state.hero) {
+      const hero = HEROES[state.hero.heroKey];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "item-btn hero-ability";
+      btn.dataset.ability = "hero";
+      btn.style.setProperty("--ib-color", hero.color);
+      btn.innerHTML = `<span class="ib-icon">${hero.glyph}</span>
+        <span><strong>${hero.ability.name}</strong><small class="ab-sub">bereit</small></span>`;
+      btn.addEventListener("click", useHeroAbility);
+      ui.itemDock.appendChild(btn);
+    }
+    Object.entries(ITEMS).forEach(([key, it]) => {
+      if (!state.runItems[key]) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "item-btn";
+      btn.dataset.item = key;
+      btn.style.setProperty("--ib-color", it.color);
+      btn.innerHTML = `<span class="ib-icon">${it.glyph}</span>
+        <span><strong>${it.name}</strong><small>${state.runItems[key]}× übrig</small></span>`;
+      btn.addEventListener("click", () => useItem(key));
+      ui.itemDock.appendChild(btn);
     });
   }
 
   function chooseTower(key) {
     if (!state.started || state.phase === "over" || state.phase === "victory") return;
     const config = TOWERS[key];
-    if (state.credits < config.cost) {
-      showToast("Nicht genug Credits");
-      return;
-    }
-    if (state.selectedShop === key) {
-      cancelPlacement();
-      return;
-    }
+    if (state.credits < config.cost) return showToast("Nicht genug Credits");
+    if (state.selectedShop === key && state.selectedKind === "tower") return cancelPlacement();
     state.selectedShop = key;
+    state.selectedKind = "tower";
     state.selectedTower = null;
-    ui.selection.classList.add("hidden");
+    hidePopover();
     ui.placementHint.classList.add("show");
     updateShop();
   }
-
+  function chooseHero() {
+    if (!state.started || state.phase === "over" || state.phase === "victory") return;
+    if (state.heroPlaced) return showToast("Held ist bereits im Einsatz");
+    if (state.credits < HERO_PLACE_COST) return showToast("Nicht genug Credits");
+    if (state.selectedKind === "hero") return cancelPlacement();
+    state.selectedShop = save.selectedHero;
+    state.selectedKind = "hero";
+    state.selectedTower = null;
+    hidePopover();
+    ui.placementHint.classList.add("show");
+    updateShop();
+  }
   function cancelPlacement() {
     state.selectedShop = null;
+    state.selectedKind = null;
     state.hover = null;
     ui.placementHint.classList.remove("show");
     updateShop();
   }
-
+  // Türme haben einen Sichtradius von ~21px. Damit zwei direkt nebeneinander
+  // (ohne Lücke) passen, ist der Mindestabstand zwischen Zentren = 2×Radius.
+  const TOWER_RADIUS = 21;
+  const TOWER_GAP = TOWER_RADIUS * 2; // 42px → Türme berühren sich, keine Lücke
   function validPlacement(x, y) {
-    if (x < 32 || x > W - 32 || y < 32 || y > H - 32) return false;
-    if (distanceToPath(x, y) < 58) return false;
-    return !state.towers.some(tower => Math.hypot(tower.x - x, tower.y - y) < 58);
+    if (x < TOWER_RADIUS || x > W - TOWER_RADIUS || y < TOWER_RADIUS || y > H - TOWER_RADIUS) return false;
+    if (distanceToPath(x, y) < TOWER_RADIUS + 18) return false;
+    if (state.hero && Math.hypot(state.hero.x - x, state.hero.y - y) < TOWER_GAP + 4) return false;
+    return !state.towers.some(t => Math.hypot(t.x - x, t.y - y) < TOWER_GAP);
   }
-
   function placeTower(x, y) {
     if (!state.selectedShop) return;
+    if (state.selectedKind === "hero") return placeHero(x, y);
     const config = TOWERS[state.selectedShop];
-    if (!validPlacement(x, y)) {
-      showToast("Hier ist kein Platz");
-      return;
-    }
-    if (state.credits < config.cost) {
-      showToast("Nicht genug Credits");
-      cancelPlacement();
-      return;
-    }
+    if (!validPlacement(x, y)) return showToast("Hier ist kein Platz");
+    if (state.credits < config.cost) { showToast("Nicht genug Credits"); return cancelPlacement(); }
     const tower = {
-      id: ++towerId,
-      type: state.selectedShop,
-      x,
-      y,
-      level: 1,
-      cooldown: Math.random() * 0.15,
-      targetMode: "first",
-      invested: config.cost,
-      angle: -Math.PI / 2,
-      pulse: 0
+      id: ++towerId, type: state.selectedShop, x, y,
+      paths: { a: 0, b: 0, c: 0 },
+      cooldown: Math.random() * 0.15, targetMode: "first", invested: config.cost,
+      angle: -Math.PI / 2, pulse: 0
     };
     state.towers.push(tower);
     state.credits -= config.cost;
-    state.selectedShop = null;
+    state.selectedShop = null; state.selectedKind = null;
     state.selectedTower = tower;
     ui.placementHint.classList.remove("show");
     playSound("place");
@@ -367,103 +929,234 @@
     updateSelection();
     updateHUD(true);
   }
+  function placeHero(x, y) {
+    const hero = HEROES[save.selectedHero];
+    if (!validPlacement(x, y)) return showToast("Hier ist kein Platz");
+    if (state.credits < HERO_PLACE_COST) { showToast("Nicht genug Credits"); return cancelPlacement(); }
+    state.hero = {
+      id: ++towerId, heroKey: save.selectedHero, isHero: true, x, y,
+      level: 1, xp: 0, cooldown: Math.random() * 0.2, targetMode: "first",
+      angle: -Math.PI / 2, pulse: 0, ability: 0, abilityActive: 0
+    };
+    state.heroPlaced = true;
+    state.credits -= HERO_PLACE_COST;
+    state.selectedShop = null; state.selectedKind = null;
+    ui.placementHint.classList.remove("show");
+    playSound("place");
+    burst(x, y, hero.color, 18, 110);
+    createItemDock();
+    updateHUD(true);
+  }
+
+  // ── Pfad-/Stat-Logik ────────────────────────────────────────────────────────
+  function totalTier(tower) { return tower.paths.a + tower.paths.b + tower.paths.c; }
+  function usedPaths(tower) { return PATH_KEYS.filter(k => tower.paths[k] > 0).length; }
+
+  // Bloons-Regel: max 2 Pfade; ein Pfad darf auf 5, sobald ein zweiter >0 ist,
+  // darf der zweite höchstens 2 erreichen und kein dritter Pfad darf starten.
+  function canUpgradePath(tower, path) {
+    const p = tower.paths;
+    if (p[path] >= 5) return false;
+    const openOthers = PATH_KEYS.filter(k => k !== path && p[k] > 0);
+    if (p[path] === 0 && openOthers.length >= 2) return false;
+    if (p[path] >= 2 && openOthers.some(k => p[k] >= 3)) return false;
+    return true;
+  }
+
+  function pathUpgradeCost(tower, path) {
+    const base = TOWERS[tower.type].cost;
+    const tier = tower.paths[path]; // nächste Stufe = tier+1
+    // Höhere Tiers werden überproportional teurer (BTD6-Gefühl).
+    return Math.round(base * (0.5 + tier * 0.55 + tier * tier * 0.12) / 5) * 5;
+  }
+
+  // Faltet die freigeschalteten Stufen-Modifikatoren eines Pfades auf das acc-Objekt.
+  function foldPath(base, path, lvl, acc) {
+    for (let i = 0; i < lvl; i += 1) {
+      const m = base.paths[path].tiers[i];
+      if (!m) continue;
+      if (m.dmg) acc.damage *= m.dmg;
+      if (m.range) acc.range *= m.range;
+      if (m.rate) acc.rate *= m.rate;
+      if (m.proj) acc.projectileSpeed *= m.proj;
+      if (m.pierce) acc.pierce += m.pierce;
+      if (m.chain) acc.chain += m.chain;
+      if (m.splash) acc.splash += m.splash;
+      if (m.extraShots) acc.extraShots += m.extraShots;
+      if (m.slowSet) acc.slow = Math.min(acc.slow || 1, m.slowSet);
+      if (m.amp) acc.amp += m.amp;
+      if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
+      if (m.flag) acc.flags[m.flag] = true;
+    }
+  }
 
   function towerStats(tower) {
     const base = TOWERS[tower.type];
-    const level = tower.level - 1;
-    let rate = base.rate ? base.rate * (1 - level * 0.13) : 0;
-    if (!base.support && rate) {
-      let relayBoost = 0;
+    const acc = {
+      damage: base.damage || 0, range: base.range || 0, rate: base.rate || 0,
+      projectileSpeed: base.projectileSpeed || 0, pierce: base.pierce || 0,
+      chain: base.chain || 0, splash: base.splash || 0, extraShots: 0,
+      slow: base.slow || 0, amp: 0, dmgAmp: 0, flags: {}
+    };
+    PATH_KEYS.forEach(k => foldPath(base, k, tower.paths[k], acc));
+
+    // Verstärkerturm-Bonus (von benachbarten Relais) auf Nicht-Support-Türme.
+    if (!base.support) {
+      let rateBoost = 0, dmgBoost = 0;
       for (const other of state.towers) {
-        if (other.type !== "relay" || other === tower) continue;
-        const relayRange = towerStatsRaw(other).range;
-        if (Math.hypot(other.x - tower.x, other.y - tower.y) <= relayRange) {
-          relayBoost += 0.14 + (other.level - 1) * 0.04;
+        if (other === tower || other.type !== "relay") continue;
+        const o = relayStats(other);
+        if (Math.hypot(other.x - tower.x, other.y - tower.y) <= o.range) {
+          rateBoost += o.amp; dmgBoost += o.dmgAmp;
         }
       }
-      rate *= Math.max(0.55, 1 - relayBoost);
+      if (rateBoost) acc.rate *= Math.max(0.4, 1 - rateBoost);
+      if (dmgBoost) acc.damage *= (1 + dmgBoost);
     }
-    return {
-      damage: base.damage * (1 + level * 0.58),
-      range: base.range * (1 + level * 0.09),
-      rate,
-      chain: base.chain ? base.chain + level : 0,
-      splash: base.splash ? base.splash * (1 + level * 0.12) : 0,
-      slow: base.slow ? Math.max(0.38, base.slow - level * 0.06) : 0
-    };
+    return acc;
   }
 
-  function towerStatsRaw(tower) {
-    const base = TOWERS[tower.type];
-    const level = tower.level - 1;
-    return {
-      range: base.range * (1 + level * 0.09)
-    };
+  // Eigene Auswertung der Relais-Boni (range + Tempo-/Schadens-Verstärkung).
+  function relayStats(tower) {
+    const base = TOWERS.relay;
+    const acc = { range: base.range, amp: 0, dmgAmp: 0, flags: {} };
+    PATH_KEYS.forEach(k => {
+      for (let i = 0; i < tower.paths[k]; i += 1) {
+        const m = base.paths[k].tiers[i];
+        if (m.range) acc.range *= m.range;
+        if (m.amp) acc.amp += m.amp;
+        if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
+        if (m.flag) acc.flags[m.flag] = true;
+      }
+    });
+    return acc;
   }
 
-  function upgradeCost(tower) {
-    const base = TOWERS[tower.type].cost;
-    return Math.round(base * (0.7 + tower.level * 0.55) / 5) * 5;
+  // Darf diese Einheit getarnte Ballons sehen/treffen? Eigene Tarnsicht (flag
+  // camo) oder ein benachbarter Verstärker mit Tarnsensor (sharecamo).
+  function unitSeesCamo(unit, stats) {
+    if (stats && stats.flags && stats.flags.camo) return true;
+    if (unit.isHero) return false; // Helden sehen standardmäßig keine Tarnung
+    for (const other of state.towers) {
+      if (other === unit || other.type !== "relay") continue;
+      const o = relayStats(other);
+      if (o.flags.sharecamo && Math.hypot(other.x - unit.x, other.y - unit.y) <= o.range) return true;
+    }
+    return false;
   }
 
-  function sellValue(tower) {
-    return Math.round(tower.invested * 0.7);
+  function sellValue(tower) { return Math.round(tower.invested * 0.7); }
+
+  // ── Popover-Positionierung ──────────────────────────────────────────────────
+  function hidePopover() { ui.popover.classList.add("hidden"); }
+  function positionPopover(tower) {
+    const frame = canvas.getBoundingClientRect();
+    const parent = ui.popover.offsetParent.getBoundingClientRect();
+    const scaleX = frame.width / W, scaleY = frame.height / H;
+    const screenX = (frame.left - parent.left) + tower.x * scaleX;
+    const screenY = (frame.top - parent.top) + tower.y * scaleY;
+    const popW = ui.popover.offsetWidth || 226;
+    const popH = ui.popover.offsetHeight || 280;
+    // Links oder rechts vom Turm – je nachdem wo mehr Platz ist
+    const frameLeft = frame.left - parent.left;
+    const placeRight = (tower.x * scaleX) < frame.width / 2;
+    let left = placeRight ? screenX + 34 : screenX - popW - 34;
+    left = clamp(left, frameLeft + 6, frameLeft + frame.width - popW - 6);
+    let top = clamp(screenY - popH / 2, frame.top - parent.top + 6, frame.top - parent.top + frame.height - popH - 6);
+    ui.popover.style.left = `${left}px`;
+    ui.popover.style.top = `${top}px`;
   }
 
   function updateSelection() {
     const tower = state.selectedTower;
-    if (!tower || !state.towers.includes(tower)) {
-      ui.selection.classList.add("hidden");
-      state.selectedTower = null;
-      return;
-    }
+    if (!tower || !state.towers.includes(tower)) { hidePopover(); state.selectedTower = null; return; }
     const config = TOWERS[tower.type];
     const stats = towerStats(tower);
     const targets = { first: "Erstes", strong: "Stärkstes", near: "Nächstes" };
-    ui.selection.classList.remove("hidden");
+    ui.popover.classList.remove("hidden");
     ui.selectedIcon.textContent = config.glyph;
     ui.selectedIcon.style.color = config.color;
-    ui.selectedIcon.style.background = `${config.color}18`;
+    ui.selectedIcon.style.background = `${config.color}22`;
     ui.selectedName.textContent = config.name;
-    ui.selectedLevel.textContent = `Stufe ${tower.level}`;
+    ui.selectedTier.textContent = `Gesamt-Tier ${totalTier(tower)}`;
     ui.selectedDescription.textContent = config.description;
-    ui.selectedDamage.textContent = config.support ? "Support" : stats.damage.toFixed(1);
+    ui.selectedDamage.textContent = config.support ? `+${Math.round(relayStats(tower).dmgAmp * 100)}%` : stats.damage.toFixed(1);
     ui.selectedRange.textContent = Math.round(stats.range);
-    ui.selectedRate.textContent = config.support ? `+${Math.round((0.14 + (tower.level - 1) * 0.04) * 100)}%` : `${(1 / stats.rate).toFixed(1)}/s`;
+    ui.selectedRate.textContent = config.support
+      ? `+${Math.round(relayStats(tower).amp * 100)}% Tempo`
+      : config.beam ? "Strahl" : `${(1 / stats.rate).toFixed(1)}/s`;
     ui.target.textContent = config.support ? "Unterstützt nahe Türme" : `Ziel: ${targets[tower.targetMode]}`;
     ui.target.disabled = config.support;
-    const maxed = tower.level >= 3;
-    const cost = upgradeCost(tower);
-    ui.upgrade.textContent = maxed ? "Maximale Stufe" : `Upgrade · ◇ ${cost}`;
-    ui.upgrade.disabled = maxed || state.credits < cost;
+
+    // Pfad-Zeilen mit benannten Stufen (zeigt die NÄCHSTE Stufe + Effekt)
+    ui.pathList.innerHTML = "";
+    PATH_KEYS.forEach(path => {
+      const pathDef = config.paths[path];
+      const lvl = tower.paths[path];
+      const canUp = canUpgradePath(tower, path);
+      const cost = pathUpgradeCost(tower, path);
+      const next = pathDef.tiers[lvl]; // nächste Stufe (undefined wenn max)
+      const locked = !canUp && lvl < 5 && usedPaths(tower) >= 2 && lvl === 0;
+      const row = document.createElement("div");
+      row.className = "path-row" + (locked ? " locked-path" : "");
+      let pips = "";
+      for (let i = 0; i < 5; i += 1) pips += `<span class="pip${i < lvl ? " filled" : ""}"></span>`;
+      const curName = lvl > 0 ? pathDef.tiers[lvl - 1].name : pathDef.name;
+      let btnLabel, sub;
+      if (lvl >= 5) { btnLabel = "Max ✓"; sub = curName; }
+      else if (locked) { btnLabel = "Gesperrt"; sub = "Pfad-Limit (max. 2)"; }
+      else if (!canUp) { btnLabel = "Pfad-Limit"; sub = "Nur ein Pfad über Stufe 2"; }
+      else { btnLabel = `→ ${next.name} · ◇${cost}`; sub = next.blurb; }
+      row.innerHTML = `
+        <div class="path-top">
+          <span class="path-name">${PATH_ICON[path]} ${pathDef.name}</span>
+          <span class="path-pips">${pips}</span>
+        </div>
+        <div class="path-sub">${sub}</div>
+        <button class="path-upgrade" data-path="${path}" ${(lvl >= 5 || !canUp || state.credits < cost) ? "disabled" : ""}>${btnLabel}</button>`;
+      ui.pathList.appendChild(row);
+    });
+    ui.pathList.querySelectorAll(".path-upgrade").forEach(btn =>
+      btn.addEventListener("click", () => upgradePath(btn.dataset.path)));
+
     ui.sell.textContent = `Verkaufen · ◇ ${sellValue(tower)}`;
+    positionPopover(tower);
+  }
+
+  // Stats des platzierten Helden, abhängig von seiner Stufe.
+  function heroStats(hero) {
+    const base = HEROES[hero.heroKey];
+    const lvl = hero.level - 1;
+    const boost = hero.abilityActive > 0 ? (hero.heroKey === "vega" ? 3 : 1) : 1;
+    return {
+      damage: base.damage * (1 + lvl * 0.35),
+      range: base.range * (1 + lvl * 0.04),
+      rate: (base.rate || 0.6) / boost * (1 - lvl * 0.04),
+      projectileSpeed: base.projectileSpeed || 9999,
+      pierce: (base.pierce || 1) + Math.floor(lvl / 2),
+      splash: base.splash ? base.splash * (1 + lvl * 0.06) : 0,
+      hitscan: !!base.hitscan, beam: false, chain: 0, extraShots: 0, slow: 0, flags: {}
+    };
   }
 
   function selectTowerAt(x, y) {
-    let found = null;
-    let nearest = 34;
-    for (const tower of state.towers) {
-      const d = Math.hypot(tower.x - x, tower.y - y);
-      if (d < nearest) {
-        nearest = d;
-        found = tower;
-      }
+    let found = null, nearest = TOWER_RADIUS + 4;
+    for (const t of state.towers) {
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d < nearest) { nearest = d; found = t; }
     }
     state.selectedTower = found;
-    updateSelection();
+    if (found) updateSelection(); else hidePopover();
   }
 
-  function upgradeSelected() {
+  function upgradePath(path) {
     const tower = state.selectedTower;
-    if (!tower || tower.level >= 3) return;
-    const cost = upgradeCost(tower);
-    if (state.credits < cost) {
-      showToast("Nicht genug Credits");
-      return;
-    }
+    if (!tower || !canUpgradePath(tower, path)) return;
+    const cost = pathUpgradeCost(tower, path);
+    if (state.credits < cost) return showToast("Nicht genug Credits");
     state.credits -= cost;
     tower.invested += cost;
-    tower.level += 1;
+    tower.paths[path] += 1;
     tower.pulse = 1;
     playSound("upgrade");
     burst(tower.x, tower.y, TOWERS[tower.type].color, 18, 110);
@@ -475,13 +1168,12 @@
     const tower = state.selectedTower;
     if (!tower) return;
     state.credits += sellValue(tower);
-    state.towers = state.towers.filter(item => item !== tower);
+    state.towers = state.towers.filter(t => t !== tower);
     burst(tower.x, tower.y, TOWERS[tower.type].color, 10, 70);
     state.selectedTower = null;
-    updateSelection();
+    hidePopover();
     updateHUD(true);
   }
-
   function cycleTarget() {
     const tower = state.selectedTower;
     if (!tower || TOWERS[tower.type].support) return;
@@ -490,31 +1182,37 @@
     updateSelection();
   }
 
+  // ── Wellen ──────────────────────────────────────────────────────────────────
+  // Feste Reihenfolge der Gegnertypen, vom einfachsten (rot) zum zähsten.
+  // Getarnte Ballons kommen erst spät (ab Welle 13). Zeppeline & Bosse als
+  // schwere Brocken. Mengen & Tempo skalieren deutlich aggressiver als zuvor.
   function buildWave(wave) {
     const queue = [];
     let at = 0;
     const add = (type, count, interval) => {
-      for (let i = 0; i < count; i += 1) {
-        queue.push({ type, at });
-        at += interval;
-      }
-      at += 0.5;
+      for (let i = 0; i < Math.max(0, count); i += 1) { queue.push({ type, at }); at += interval; }
+      at += 0.4;
     };
+    const fast = (base) => Math.max(0.16, base - wave * 0.012);
 
-    add("breeze", 6 + Math.floor(wave * 1.45), Math.max(0.28, 0.72 - wave * 0.012));
-    if (wave >= 3) add("flare", 2 + Math.floor(wave * 0.62), Math.max(0.25, 0.66 - wave * 0.009));
-    if (wave >= 6) add("plum", 1 + Math.floor(wave * 0.35), 0.78);
-    if (wave >= 10) add("shield", 1 + Math.floor((wave - 7) * 0.24), 0.92);
-    if (wave >= 16) add("ember", 1 + Math.floor((wave - 14) * 0.17), 1.08);
-    if (wave % 10 === 0) add("boss", Math.max(1, Math.floor(wave / 20)), 2.2);
+    add("red",    7 + Math.floor(wave * 1.7), fast(0.6));
+    if (wave >= 2)  add("blue",   2 + Math.floor(wave * 0.95), fast(0.5));
+    if (wave >= 4)  add("green",  1 + Math.floor(wave * 0.7),  fast(0.46));
+    if (wave >= 7)  add("yellow", 1 + Math.floor((wave - 5) * 0.6), fast(0.42));
+    if (wave >= 10) add("pink",   1 + Math.floor((wave - 8) * 0.5), fast(0.4));
+    if (wave >= 13) add("camo",   1 + Math.floor((wave - 11) * 0.4), 0.55);
+    if (wave >= 15) add("black",  1 + Math.floor((wave - 13) * 0.42), 0.5);
+    if (wave >= 12 && wave % 4 === 0) add("zeppelin", Math.max(1, Math.floor((wave - 8) / 6)), 2.0);
+    if (wave % 10 === 0) add("boss", Math.max(1, Math.floor(wave / 20)), 2.4);
 
+    // Endlos / hohe Wellen: zusätzlicher Nachschub.
     if (wave > 30) {
-      add("ember", Math.floor((wave - 26) * 0.35), 0.62);
-      if (wave % 5 === 0) add("boss", 1 + Math.floor((wave - 30) / 15), 1.8);
+      add("black",  Math.floor((wave - 26) * 0.4), 0.34);
+      add("camo",   Math.floor((wave - 28) * 0.3), 0.4);
+      if (wave % 5 === 0) add("zeppelin", 1 + Math.floor((wave - 30) / 12), 1.6);
     }
     return queue;
   }
-
   function startWave() {
     if (!state.started || state.phase !== "between" || state.paused) return;
     state.wave += 1;
@@ -526,115 +1224,141 @@
     updateHUD(true);
   }
 
-  function createEnemy(type) {
+  function createEnemy(type, opts = {}) {
+    // opts: { progress, camo, fromSplit } — Kinder erben Fortschritt & Tarnung.
     const base = ENEMIES[type];
     const difficulty = DIFFICULTIES[state.difficulty];
     const waveScale = 1 + Math.pow(Math.max(0, state.wave - 1), 1.18) * 0.055;
     const bossScale = type === "boss" ? 1 + Math.max(0, state.wave - 10) * 0.035 : 1;
     const hp = base.hp * waveScale * difficulty.hp * bossScale;
     const shield = (base.shield || 0) * waveScale * difficulty.hp;
-    const point = pathPoint(0);
+    const progress = opts.progress || 0;
+    const point = pathPoint(progress);
     state.enemies.push({
-      id: ++enemyId,
-      type,
-      x: point.x,
-      y: point.y,
-      progress: 0,
-      hp,
-      maxHp: hp,
-      shield,
-      maxShield: shield,
-      speed: base.speed * difficulty.speed * (1 + Math.min(0.32, state.wave * 0.004)),
+      id: ++enemyId, type, x: point.x, y: point.y, progress,
+      hp, maxHp: hp, shield, maxShield: shield,
+      speed: base.speed * difficulty.speed * (1 + Math.min(0.4, state.wave * 0.005)),
       reward: Math.round(base.reward * difficulty.reward),
-      radius: base.radius,
-      leak: base.leak || 1,
-      slowFactor: 1,
-      slowUntil: 0,
-      dead: false,
-      wobble: Math.random() * TAU,
-      hitFlash: 0
+      radius: base.radius, leak: base.leak || 1,
+      camo: opts.camo != null ? opts.camo : !!base.camo, mob: !!base.mob,
+      slowFactor: 1, slowUntil: 0, dead: false, wobble: Math.random() * TAU, hitFlash: 0
     });
+    return state.enemies[state.enemies.length - 1];
   }
 
-  function chooseTarget(tower, range) {
-    const available = state.enemies.filter(enemy =>
-      !enemy.dead && Math.hypot(enemy.x - tower.x, enemy.y - tower.y) <= range
-    );
+  function chooseTarget(tower, range, seesCamo = true) {
+    const available = state.enemies.filter(e => !e.dead && (!e.camo || seesCamo) && Math.hypot(e.x - tower.x, e.y - tower.y) <= range);
     if (!available.length) return null;
-    if (tower.targetMode === "strong") {
-      available.sort((a, b) => (b.hp + b.shield) - (a.hp + a.shield));
-    } else if (tower.targetMode === "near") {
-      available.sort((a, b) =>
-        Math.hypot(a.x - tower.x, a.y - tower.y) - Math.hypot(b.x - tower.x, b.y - tower.y)
-      );
-    } else {
-      available.sort((a, b) => b.progress - a.progress);
-    }
+    if (tower.targetMode === "strong") available.sort((a, b) => (b.hp + b.shield) - (a.hp + a.shield));
+    else if (tower.targetMode === "near") available.sort((a, b) => Math.hypot(a.x - tower.x, a.y - tower.y) - Math.hypot(b.x - tower.x, b.y - tower.y));
+    else available.sort((a, b) => b.progress - a.progress);
     return available[0];
   }
 
-  function fireTower(tower, target, stats) {
-    const config = TOWERS[tower.type];
-    tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
-    tower.pulse = 0.35;
+  // unit = Turm ODER Held. meta liefert {color, beam, hitscan, projectileSpeed}.
+  function fireUnit(unit, target, stats, meta, source) {
+    unit.angle = Math.atan2(target.y - unit.y, target.x - unit.x);
+    unit.pulse = 0.35;
+    const dmg = stats.damage;
+    const slow = stats.slow || 0;
+    const flags = stats.flags || {};
+    const seesCamo = unitSeesCamo(unit, stats);
 
-    if (config.chain) {
+    if (stats.chain && stats.chain > 0 && !meta.projectile) {
       const hit = [target];
       let current = target;
       for (let i = 1; i < stats.chain; i += 1) {
         const next = state.enemies
-          .filter(enemy => !enemy.dead && !hit.includes(enemy) && distance(enemy, current) < 82)
+          .filter(e => !e.dead && (!e.camo || seesCamo) && !hit.includes(e) && distance(e, current) < 88)
           .sort((a, b) => distance(a, current) - distance(b, current))[0];
         if (!next) break;
-        hit.push(next);
-        current = next;
+        hit.push(next); current = next;
       }
-      const points = [{ x: tower.x, y: tower.y }, ...hit.map(enemy => ({ x: enemy.x, y: enemy.y }))];
-      hit.forEach((enemy, index) => damageEnemy(enemy, stats.damage * Math.pow(0.86, index)));
-      state.effects.push({ type: "arc", points, color: config.color, life: 0.16, maxLife: 0.16 });
+      const points = [{ x: unit.x, y: unit.y }, ...hit.map(e => ({ x: e.x, y: e.y }))];
+      hit.forEach((e, i) => damageEnemy(e, dmg * Math.pow(0.86, i), slow, source));
+      if (flags.burn) hit.forEach(e => ignite(e, dmg));
+      state.effects.push({ type: "arc", points, color: meta.color, life: 0.16, maxLife: 0.16 });
+      playSound("shot");
+      return;
+    }
+    if (meta.beam) {
+      const targets = [target];
+      for (let i = 1; i < 1 + (stats.extraShots || 0); i += 1) {
+        const t = chooseExtra(unit, stats.range, targets, seesCamo);
+        if (t) targets.push(t);
+      }
+      targets.forEach(t => {
+        damageEnemy(t, dmg, slow, source);
+        if (flags.burn) ignite(t, dmg);
+        if (stats.splash) splashAround(t, stats.splash, dmg * 0.6, slow, source, meta.color);
+        state.effects.push({ type: "beam", x1: unit.x, y1: unit.y, x2: t.x, y2: t.y, color: meta.color, life: 0.08, maxLife: 0.08 });
+      });
+      return;
+    }
+    if (meta.hitscan) {
+      const targets = [target];
+      for (let i = 1; i < 1 + (stats.extraShots || 0); i += 1) {
+        const t = chooseExtra(unit, stats.range, targets, seesCamo);
+        if (t) targets.push(t);
+      }
+      targets.forEach(t => {
+        let d = dmg;
+        if (flags.boss && ENEMIES[t.type].leak) d *= 1.5;
+        damageEnemy(t, d, slow, source);
+        if (flags.burn) ignite(t, dmg);
+        if (stats.splash) splashAround(t, stats.splash, dmg, slow, source, meta.color);
+        state.effects.push({ type: "beam", x1: unit.x, y1: unit.y, x2: t.x, y2: t.y, color: meta.color, life: 0.06, maxLife: 0.06 });
+      });
       playSound("shot");
       return;
     }
 
-    if (config.beam) {
-      damageEnemy(target, stats.damage);
-      state.effects.push({
-        type: "beam",
-        x1: tower.x,
-        y1: tower.y,
-        x2: target.x,
-        y2: target.y,
-        color: config.color,
-        life: 0.08,
-        maxLife: 0.08
+    // Projektil-Türme: extraShots = Fächer
+    const shots = 1 + (stats.extraShots || 0);
+    for (let i = 0; i < shots; i += 1) {
+      const spread = shots > 1 ? (i - (shots - 1) / 2) * 0.14 : 0;
+      const ang = unit.angle + spread;
+      state.projectiles.push({
+        x: unit.x + Math.cos(ang) * 20, y: unit.y + Math.sin(ang) * 20,
+        target: i === 0 ? target : null, tx: target.x, ty: target.y,
+        vx: Math.cos(ang), vy: Math.sin(ang),
+        speed: meta.projectileSpeed, damage: dmg, color: meta.color,
+        radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
+        pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
+        burn: !!flags.burn, seesCamo, dead: false
       });
-      return;
     }
-
-    state.projectiles.push({
-      x: tower.x + Math.cos(tower.angle) * 20,
-      y: tower.y + Math.sin(tower.angle) * 20,
-      target,
-      tx: target.x,
-      ty: target.y,
-      speed: config.projectileSpeed,
-      damage: stats.damage,
-      color: config.color,
-      radius: config.splash ? 6 : 4,
-      splash: stats.splash,
-      slow: stats.slow,
-      dead: false
-    });
     playSound("shot");
   }
+  function fireTower(tower, target, stats) {
+    const config = TOWERS[tower.type];
+    fireUnit(tower, target, stats, {
+      color: config.color, beam: !!config.beam, hitscan: !!config.hitscan,
+      projectileSpeed: config.projectileSpeed || 400
+    }, tower);
+  }
+  function chooseExtra(unit, range, exclude, seesCamo = true) {
+    return state.enemies
+      .filter(e => !e.dead && (!e.camo || seesCamo) && !exclude.includes(e) && Math.hypot(e.x - unit.x, e.y - unit.y) <= range)
+      .sort((a, b) => b.progress - a.progress)[0] || null;
+  }
+  function splashAround(center, radius, dmg, slow, source, color) {
+    state.enemies.forEach(e => {
+      if (!e.dead && e !== center && Math.hypot(e.x - center.x, e.y - center.y) <= radius) damageEnemy(e, dmg, slow, source);
+    });
+    state.effects.push({ type: "blast", x: center.x, y: center.y, radius, color, life: 0.24, maxLife: 0.24 });
+  }
+  function ignite(enemy, dmg) {
+    enemy.burnUntil = state.gameTime + 2.4;
+    enemy.burnDps = Math.max(enemy.burnDps || 0, dmg * 0.5);
+  }
 
-  function damageEnemy(enemy, amount, slow = 0) {
+  function damageEnemy(enemy, amount, slow = 0, source = null) {
     if (!enemy || enemy.dead) return;
     let remaining = amount;
     if (enemy.shield > 0) {
       const absorbed = Math.min(enemy.shield, remaining);
-      enemy.shield -= absorbed;
-      remaining -= absorbed;
+      enemy.shield -= absorbed; remaining -= absorbed;
     }
     if (remaining > 0) enemy.hp -= remaining;
     if (slow) {
@@ -642,18 +1366,65 @@
       enemy.slowUntil = Math.max(enemy.slowUntil, state.gameTime + 2.1);
     }
     enemy.hitFlash = 0.12;
-    if (enemy.hp <= 0) destroyEnemy(enemy);
+    if (enemy.hp <= 0) destroyEnemy(enemy, source);
   }
-
-  function destroyEnemy(enemy) {
+  function destroyEnemy(enemy, source = null) {
     if (enemy.dead) return;
     enemy.dead = true;
     state.credits += enemy.reward;
     state.popped += 1;
-    state.best = Math.max(state.best, state.popped);
-    localStorage.setItem("skywardDefenseBest", String(state.best));
-    burst(enemy.x, enemy.y, ENEMIES[enemy.type].color, enemy.type === "boss" ? 30 : 8, enemy.type === "boss" ? 160 : 80);
+    grantHeroXp(enemy.reward + (enemy.mob ? 60 : 0));
+    burst(enemy.x, enemy.y, ENEMIES[enemy.type].color, enemy.mob ? 30 : 8, enemy.mob ? 160 : 80);
     playSound("pop");
+    spawnChildren(enemy);
+  }
+
+  // Ballon platzt → schwächere Nachfolger erscheinen am selben Pfad-Fortschritt.
+  // Normale Ballons: 1× nächst-schwächere Farbe. Mobs (Zeppelin/Boss): mehrere.
+  function spawnChildren(enemy) {
+    const base = ENEMIES[enemy.type];
+    if (base.mobChildren) {
+      const { type, count } = base.mobChildren;
+      for (let i = 0; i < count; i += 1) {
+        // leicht versetzter Fortschritt, damit sie sich auffächern
+        const back = i * 14;
+        createEnemy(type, { progress: Math.max(0, enemy.progress - back) });
+      }
+    } else if (base.child) {
+      createEnemy(base.child, { progress: enemy.progress, camo: enemy.camo });
+    }
+  }
+
+  function grantHeroXp(amount) {
+    const hero = state.hero;
+    if (!hero || hero.level >= HERO_MAX_LEVEL) return;
+    hero.xp += amount;
+    while (hero.level < HERO_MAX_LEVEL && hero.xp >= HERO_XP[hero.level]) {
+      hero.level += 1;
+      hero.pulse = 1.2;
+      burst(hero.x, hero.y, HEROES[hero.heroKey].color, 20, 120);
+      showBanner(`${HEROES[hero.heroKey].name.toUpperCase()} · STUFE ${hero.level}`);
+      playSound("upgrade");
+    }
+  }
+  function useHeroAbility() {
+    const hero = state.hero;
+    if (!hero || state.phase !== "wave" || state.paused || hero.ability > 0) return;
+    const def = HEROES[hero.heroKey].ability;
+    if (hero.heroKey === "vega") {
+      hero.abilityActive = def.duration;
+    } else {
+      // Kade: sofortiger Meteorregen auf alle Gegner
+      state.enemies.slice().forEach(e => {
+        damageEnemy(e, heroStats(hero).damage * 2.2, 0, hero);
+        state.effects.push({ type: "blast", x: e.x, y: e.y, radius: 40, color: "#ff9e64", life: 0.3, maxLife: 0.3 });
+      });
+      state.effects.push({ type: "nova", x: W / 2, y: H / 2, life: 0.7, maxLife: 0.7, color: "#ff9e64" });
+    }
+    hero.ability = def.cooldown;
+    showBanner(def.name.toUpperCase());
+    playSound("ability");
+    updateHUD(true);
   }
 
   function burst(x, y, color, count, speed) {
@@ -661,35 +1432,27 @@
       const angle = Math.random() * TAU;
       const velocity = speed * (0.35 + Math.random() * 0.65);
       state.particles.push({
-        x,
-        y,
-        vx: Math.cos(angle) * velocity,
-        vy: Math.sin(angle) * velocity,
-        color,
-        size: 2 + Math.random() * 4,
-        life: 0.35 + Math.random() * 0.45,
-        maxLife: 0.8
+        x, y, vx: Math.cos(angle) * velocity, vy: Math.sin(angle) * velocity,
+        color, size: 2 + Math.random() * 4, life: 0.35 + Math.random() * 0.45, maxLife: 0.8
       });
     }
   }
 
-  function useAbility(type) {
-    if (!state.started || state.phase !== "wave" || state.paused || state.ability[type] > 0) return;
+  function useItem(type) {
+    if (!state.started || state.phase !== "wave" || state.paused) return;
+    if (!state.runItems[type]) return showToast("Kein Vorrat in dieser Mission");
     if (type === "nova") {
-      state.enemies.forEach(enemy => damageEnemy(enemy, 8 + state.wave * 0.45));
+      state.enemies.forEach(e => damageEnemy(e, 8 + state.wave * 0.45));
       state.effects.push({ type: "nova", x: W / 2, y: H / 2, life: 0.75, maxLife: 0.75, color: "#ffd166" });
-      state.ability.nova = 28;
       showBanner("NOVA-IMPULS");
-    } else {
-      state.enemies.forEach(enemy => {
-        enemy.slowFactor = 0.32;
-        enemy.slowUntil = state.gameTime + 6;
-      });
+    } else if (type === "stasis") {
+      state.enemies.forEach(e => { e.slowFactor = 0.32; e.slowUntil = state.gameTime + 6; });
       state.effects.push({ type: "stasis", life: 1.1, maxLife: 1.1, color: "#55d9ff" });
-      state.ability.stasis = 34;
       showBanner("STASISFELD");
     }
+    state.runItems[type] -= 1;
     playSound("ability");
+    createItemDock();
     updateHUD(true);
   }
 
@@ -700,22 +1463,38 @@
     showBanner(`WELLE GESCHAFFT · +${bonus} CREDITS`);
     if (state.wave === state.maxWaves && !state.endless) {
       state.phase = "victory";
-      setTimeout(() => showEnd(true), 900);
+      setTimeout(() => endMission(true), 900);
     }
     updateHUD(true);
   }
 
-  function showEnd(victory) {
+  function missionReward(victory) {
+    const map = MAPS[state.mapKey];
+    const diff = DIFFICULTIES[state.difficulty];
+    const base = victory ? map.reward : Math.round(map.reward * 0.25);
+    const wavePart = Math.round(state.wave * 4 * diff.payout);
+    return Math.round((base + wavePart) * (victory ? diff.payout : 1));
+  }
+
+  function endMission(victory) {
+    const reward = missionReward(victory);
+    state.rewardEarned = reward;
+    save.dust += reward;
+    save.best = Math.max(save.best, state.popped);
+    persist();
+    renderWallet();
+
     ui.endEmblem.textContent = victory ? "✦" : "×";
     ui.endEmblem.style.color = victory ? "var(--gold)" : "var(--danger)";
     ui.endEyebrow.textContent = victory ? "Mission erfüllt" : "Mission gescheitert";
     ui.endTitle.textContent = victory ? "Route gesichert" : "Reaktor verloren";
     ui.endText.textContent = victory
-      ? "Alle 30 Angriffswellen wurden abgewehrt. Das Verteidigungsnetz hält."
-      : "Zu viele Luftkapseln haben den Reaktor erreicht. Passe deine Turmkombination an und versuche es erneut.";
+      ? `Alle ${state.maxWaves} Wellen abgewehrt. Das Netz hält.`
+      : "Zu viele Kapseln haben den Reaktor erreicht — aber du hast Sternenstaub verdient.";
+    ui.rewardValue.textContent = reward;
     ui.resultWave.textContent = state.wave;
     ui.resultPopped.textContent = state.popped;
-    ui.resultBest.textContent = state.best;
+    ui.resultBest.textContent = save.best;
     ui.endless.classList.toggle("hidden", !victory);
     ui.endModal.classList.add("show");
   }
@@ -728,55 +1507,60 @@
     updateHUD(true);
   }
 
-  function resetGame() {
+  function startMission() {
     const difficulty = DIFFICULTIES[state.difficulty];
+    BASE_ISLANDS = MAPS[state.mapKey].islands;
+    buildPath(MAPS[state.mapKey].path);
+    scaleIslands();
     Object.assign(state, {
-      started: true,
-      phase: "between",
-      lives: difficulty.lives,
-      credits: difficulty.credits,
-      wave: 0,
-      endless: false,
-      popped: 0,
-      towers: [],
-      enemies: [],
-      projectiles: [],
-      particles: [],
-      effects: [],
-      selectedShop: null,
-      selectedTower: null,
-      hover: null,
-      queue: [],
-      spawnClock: 0,
-      gameTime: 0,
-      speed: 1,
-      paused: false,
-      ability: { nova: 0, stasis: 0 }
+      started: true, phase: "between",
+      lives: difficulty.lives, credits: difficulty.credits,
+      wave: 0, endless: false, popped: 0, rewardEarned: 0,
+      towers: [], enemies: [], projectiles: [], particles: [], effects: [],
+      selectedShop: null, selectedKind: null, selectedTower: null, hover: null,
+      hero: null, heroPlaced: false, queue: [],
+      spawnClock: 0, gameTime: 0, speed: 1, paused: false, autoTimer: 0,
+      autoWave: save.autoWave === true, volume: save.volume ?? 70,
+      runItems: { nova: save.items.nova || 0, stasis: save.items.stasis || 0 }
     });
-    ui.startModal.classList.remove("show");
+    // Items werden aus dem Lager in die Mission übernommen und dort verbraucht.
+    save.items = { nova: 0, stasis: 0 };
+    persist();
+    renderWallet();
+    ui.hangarMapName.textContent = MAPS[state.mapKey].name;
     ui.endModal.classList.remove("show");
-    ui.selection.classList.add("hidden");
+    hidePopover();
     ui.placementHint.classList.remove("show");
+    createItemDock();
+    showScreen("game");
     updateHUD(true);
     showBanner("VERTEIDIGUNG BEREIT");
   }
 
+  // ── Update-Loop ─────────────────────────────────────────────────────────────
   function update(dt) {
-    if (!state.started || state.paused || state.phase === "over" || state.phase === "victory") return;
+    if (state.screen !== "game" || !state.started || state.paused || state.phase === "over" || state.phase === "victory") return;
     state.gameTime += dt;
-    state.ability.nova = Math.max(0, state.ability.nova - dt);
-    state.ability.stasis = Math.max(0, state.ability.stasis - dt);
+
+    // Automatischer Wellenstart: zwischen den Wellen läuft ein kurzer Countdown.
+    if (state.phase === "between" && state.autoWave && (state.endless || state.wave < state.maxWaves)) {
+      if (state.autoTimer <= 0) state.autoTimer = state.wave === 0 ? 6 : 4;
+      state.autoTimer -= dt;
+      if (state.autoTimer <= 0) { state.autoTimer = 0; startWave(); }
+    }
 
     if (state.phase === "wave") {
       state.spawnClock += dt;
-      while (state.queue.length && state.spawnClock >= state.queue[0].at) {
-        createEnemy(state.queue.shift().type);
-      }
+      while (state.queue.length && state.spawnClock >= state.queue[0].at) createEnemy(state.queue.shift().type);
     }
 
     for (const enemy of state.enemies) {
       if (enemy.dead) continue;
       if (enemy.slowUntil <= state.gameTime) enemy.slowFactor = 1;
+      if (enemy.burnUntil && enemy.burnUntil > state.gameTime) {
+        enemy.hp -= (enemy.burnDps || 0) * dt;
+        if (enemy.hp <= 0) { destroyEnemy(enemy); continue; }
+      }
       enemy.progress += enemy.speed * enemy.slowFactor * dt;
       const point = pathPoint(enemy.progress);
       enemy.x = point.x;
@@ -786,68 +1570,101 @@
         enemy.dead = true;
         state.lives -= enemy.leak;
         playSound("leak");
-        state.effects.push({ type: "leak", x: W - 24, y: 220, life: 0.5, maxLife: 0.5, color: "#ff647c" });
+        const exit = pathPoint(pathLength);
+        state.effects.push({ type: "leak", x: exit.x, y: exit.y, life: 0.5, maxLife: 0.5, color: "#ff647c" });
         if (state.lives <= 0) {
-          state.lives = 0;
-          state.phase = "over";
-          setTimeout(() => showEnd(false), 450);
+          state.lives = 0; state.phase = "over";
+          setTimeout(() => endMission(false), 450);
         }
       }
     }
-    state.enemies = state.enemies.filter(enemy => !enemy.dead);
+    state.enemies = state.enemies.filter(e => !e.dead);
 
     for (const tower of state.towers) {
       tower.pulse = Math.max(0, tower.pulse - dt);
       if (TOWERS[tower.type].support) continue;
+      const stats = towerStats(tower);
+
+      // Frostaura: verlangsamt passiv alle Gegner in Reichweite (leicht), auch
+      // getarnte, solange der Turm Tarnsicht hat.
+      if (stats.flags && stats.flags.slowaura) {
+        const sees = unitSeesCamo(tower, stats);
+        for (const e of state.enemies) {
+          if (e.dead || (e.camo && !sees)) continue;
+          if (Math.hypot(e.x - tower.x, e.y - tower.y) <= stats.range) {
+            e.slowFactor = Math.min(e.slowFactor, 0.7);   // mild, nicht so stark
+            e.slowUntil = Math.max(e.slowUntil, state.gameTime + 0.2);
+          }
+        }
+      }
+
       tower.cooldown -= dt;
       if (tower.cooldown <= 0) {
-        const stats = towerStats(tower);
-        const target = chooseTarget(tower, stats.range);
+        const target = chooseTarget(tower, stats.range, unitSeesCamo(tower, stats));
+        if (target) { fireTower(tower, target, stats); tower.cooldown = stats.rate; }
+      }
+    }
+
+    // Held
+    if (state.hero) {
+      const hero = state.hero;
+      hero.pulse = Math.max(0, hero.pulse - dt);
+      hero.ability = Math.max(0, hero.ability - dt);
+      hero.abilityActive = Math.max(0, hero.abilityActive - dt);
+      hero.cooldown -= dt;
+      if (hero.cooldown <= 0) {
+        const stats = heroStats(hero);
+        const target = chooseTarget(hero, stats.range, unitSeesCamo(hero, stats));
         if (target) {
-          fireTower(tower, target, stats);
-          tower.cooldown = stats.rate;
+          const base = HEROES[hero.heroKey];
+          fireUnit(hero, target, stats, {
+            color: base.color, beam: false, hitscan: !!base.hitscan,
+            projectileSpeed: base.projectileSpeed || 9999
+          }, hero);
+          hero.cooldown = stats.rate;
         }
       }
     }
 
-    for (const projectile of state.projectiles) {
-      if (projectile.dead) continue;
-      if (projectile.target && !projectile.target.dead) {
-        projectile.tx = projectile.target.x;
-        projectile.ty = projectile.target.y;
-      }
-      const dx = projectile.tx - projectile.x;
-      const dy = projectile.ty - projectile.y;
-      const d = Math.hypot(dx, dy);
-      const step = projectile.speed * dt;
-      if (d <= step + 5) {
-        projectile.x = projectile.tx;
-        projectile.y = projectile.ty;
-        if (projectile.splash) {
-          state.enemies.forEach(enemy => {
-            if (!enemy.dead && Math.hypot(enemy.x - projectile.x, enemy.y - projectile.y) <= projectile.splash) {
-              damageEnemy(enemy, projectile.damage);
-            }
-          });
-          state.effects.push({
-            type: "blast",
-            x: projectile.x,
-            y: projectile.y,
-            radius: projectile.splash,
-            color: projectile.color,
-            life: 0.26,
-            maxLife: 0.26
-          });
-        } else if (projectile.target && !projectile.target.dead) {
-          damageEnemy(projectile.target, projectile.damage, projectile.slow);
+    for (const p of state.projectiles) {
+      if (p.dead) continue;
+      if (p.target && !p.target.dead) { p.tx = p.target.x; p.ty = p.target.y; }
+      const dx = p.tx - p.x, dy = p.ty - p.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const step = p.speed * dt;
+      // Durchschlag: prüfe Kollision mit Gegnern entlang des Schritts
+      if (p.pierce > 0 && !p.splash) {
+        let consumed = false;
+        for (const e of state.enemies) {
+          if (e.dead || p.hits.includes(e.id) || (e.camo && !p.seesCamo)) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) <= e.radius + p.radius + 2) {
+            damageEnemy(e, p.damage, p.slow, p.source);
+            if (p.burn) ignite(e, p.damage);
+            p.hits.push(e.id);
+            if (--p.pierce < 0) { consumed = true; break; }
+          }
         }
-        projectile.dead = true;
+        if (consumed) { p.dead = true; continue; }
+      }
+      if (d <= step + 5) {
+        p.x = p.tx; p.y = p.ty;
+        if (p.splash) {
+          state.enemies.forEach(e => {
+            if (!e.dead && (!e.camo || p.seesCamo) && Math.hypot(e.x - p.x, e.y - p.y) <= p.splash) damageEnemy(e, p.damage, p.slow, p.source);
+          });
+          state.effects.push({ type: "blast", x: p.x, y: p.y, radius: p.splash, color: p.color, life: 0.26, maxLife: 0.26 });
+        } else if (p.target && !p.target.dead && !p.hits.includes(p.target.id)) {
+          damageEnemy(p.target, p.damage, p.slow, p.source);
+          if (p.burn) ignite(p.target, p.damage);
+        }
+        p.dead = true;
       } else {
-        projectile.x += dx / d * step;
-        projectile.y += dy / d * step;
+        p.x += dx / d * step; p.y += dy / d * step;
+        // Projektile, die das Feld verlassen, entfernen
+        if (p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) p.dead = true;
       }
     }
-    state.projectiles = state.projectiles.filter(projectile => !projectile.dead);
+    state.projectiles = state.projectiles.filter(p => !p.dead);
 
     for (const particle of state.particles) {
       particle.x += particle.vx * dt;
@@ -856,211 +1673,207 @@
       particle.vy = particle.vy * Math.pow(0.08, dt) + 18 * dt;
       particle.life -= dt;
     }
-    state.particles = state.particles.filter(particle => particle.life > 0);
-
-    for (const effect of state.effects) effect.life -= dt;
-    state.effects = state.effects.filter(effect => effect.life > 0);
+    state.particles = state.particles.filter(p => p.life > 0);
+    for (const e of state.effects) e.life -= dt;
+    state.effects = state.effects.filter(e => e.life > 0);
 
     if (state.phase === "wave" && !state.queue.length && !state.enemies.length) completeWave();
   }
 
+  // ── Rendering ───────────────────────────────────────────────────────────────
   function roundedPath() {
     ctx.beginPath();
     ctx.moveTo(PATH[0][0], PATH[0][1]);
     for (let i = 1; i < PATH.length; i += 1) ctx.lineTo(PATH[i][0], PATH[i][1]);
   }
-
+  function fieldColors() {
+    const cs = getComputedStyle(document.body);
+    return {
+      f1: cs.getPropertyValue("--field-1").trim() || "#173f50",
+      f2: cs.getPropertyValue("--field-2").trim() || "#102c3c",
+      mint: cs.getPropertyValue("--mint").trim() || "#62f5bd"
+    };
+  }
   function drawBackground() {
+    const col = fieldColors();
     const gradient = ctx.createLinearGradient(0, 0, W, H);
-    gradient.addColorStop(0, "#173f50");
-    gradient.addColorStop(1, "#102c3c");
+    gradient.addColorStop(0, col.f1);
+    gradient.addColorStop(1, col.f2);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, W, H);
 
     ctx.strokeStyle = "rgba(164, 231, 239, .045)";
     ctx.lineWidth = 1;
-    for (let x = 20; x < W; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
-    }
-    for (let y = 20; y < H; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
-    }
+    for (let x = 20; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 20; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
-    drawIsland(70, 470, 85, 44);
-    drawIsland(255, 420, 62, 37);
-    drawIsland(460, 520, 105, 48);
-    drawIsland(690, 92, 70, 38);
-    drawIsland(880, 510, 90, 45);
+    for (const isl of ISLANDS) drawIsland(isl[0], isl[1], isl[2], isl[3]);
 
     ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    roundedPath();
-    ctx.strokeStyle = "rgba(2, 13, 21, .46)";
-    ctx.lineWidth = 92;
-    ctx.stroke();
-    roundedPath();
-    ctx.strokeStyle = "#d0ad6b";
-    ctx.lineWidth = 78;
-    ctx.stroke();
-    roundedPath();
-    ctx.strokeStyle = "#ebcc88";
-    ctx.lineWidth = 61;
-    ctx.stroke();
-    roundedPath();
-    ctx.strokeStyle = "rgba(255,255,255,.16)";
-    ctx.setLineDash([5, 15]);
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    roundedPath(); ctx.strokeStyle = "rgba(2, 13, 21, .46)"; ctx.lineWidth = 92; ctx.stroke();
+    roundedPath(); ctx.strokeStyle = "#d0ad6b"; ctx.lineWidth = 78; ctx.stroke();
+    roundedPath(); ctx.strokeStyle = "#ebcc88"; ctx.lineWidth = 61; ctx.stroke();
+    roundedPath(); ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.setLineDash([5, 15]); ctx.lineWidth = 2; ctx.stroke();
     ctx.restore();
 
-    drawPortal(-8, 114, "#62f5bd", "IN");
-    drawPortal(948, 220, "#ff647c", "CORE");
+    const inP = pathPoint(0), outP = pathPoint(pathLength);
+    drawPortal(inP.x, inP.y, "#62f5bd", "IN");
+    drawPortal(outP.x, outP.y, "#ff647c", "CORE");
   }
-
   function drawIsland(x, y, rx, ry) {
-    ctx.save();
-    ctx.translate(x, y);
+    ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = "rgba(7, 26, 35, .30)";
-    ctx.beginPath();
-    ctx.ellipse(4, 8, rx, ry, -0.08, 0, TAU);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4, 8, rx, ry, -0.08, 0, TAU); ctx.fill();
     ctx.fillStyle = "#1b4c50";
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, -0.08, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(98, 245, 189, .14)";
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, -0.08, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "rgba(98, 245, 189, .14)"; ctx.lineWidth = 3; ctx.stroke();
     for (let i = 0; i < 5; i += 1) {
-      const px = Math.cos(i * 2.1) * rx * 0.62;
-      const py = Math.sin(i * 1.7) * ry * 0.58;
+      const px = Math.cos(i * 2.1) * rx * 0.62, py = Math.sin(i * 1.7) * ry * 0.58;
       ctx.fillStyle = i % 2 ? "#2d6a62" : "#255c58";
-      ctx.beginPath();
-      ctx.arc(px, py, 5 + (i % 3), 0, TAU);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 5 + (i % 3), 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
-
   function drawPortal(x, y, color, label) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(0, 0, 27, 0, TAU);
-    ctx.stroke();
+    ctx.save(); ctx.translate(x, y);
+    ctx.shadowColor = color; ctx.shadowBlur = 18;
+    ctx.strokeStyle = color; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, 0, 27, 0, TAU); ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.fillStyle = "rgba(4, 16, 24, .76)";
-    ctx.beginPath();
-    ctx.arc(0, 0, 21, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = color;
-    ctx.font = "800 8px Syne";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.fill();
+    ctx.fillStyle = color; ctx.font = "800 8px Syne"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(label, 0, 0);
     ctx.restore();
   }
 
+  // Einfache, klare Turm-Grafik (gut lesbar, später leicht aufzuhübschen):
+  // runde Basis in Turmfarbe + Glyph in der Mitte + Tier-Pips als Ring.
   function drawTower(tower, ghost = false, valid = true) {
     const config = TOWERS[tower.type];
-    const stats = towerStats(tower);
+    const tier = ghost ? 0 : totalTier(tower);
+    const stats = ghost ? { range: config.range } : towerStats(tower);
     ctx.save();
     ctx.translate(tower.x, tower.y);
-    ctx.globalAlpha = ghost ? 0.68 : 1;
+    ctx.globalAlpha = ghost ? 0.7 : 1;
+
+    // Frostaura sichtbar machen: sanft pulsierendes Kältefeld.
+    if (!ghost && stats.flags && stats.flags.slowaura) {
+      const pulse = 0.5 + 0.5 * Math.sin(state.gameTime * 1.6);
+      ctx.fillStyle = `rgba(120, 200, 255, ${0.05 + pulse * 0.04})`;
+      ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.fill();
+      ctx.strokeStyle = `rgba(140, 215, 255, ${0.2 + pulse * 0.18})`;
+      ctx.lineWidth = 1.5; ctx.setLineDash([5, 8]);
+      ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     if (ghost || state.selectedTower === tower) {
       ctx.fillStyle = valid ? `${config.color}12` : "rgba(255, 80, 100, .12)";
       ctx.strokeStyle = valid ? `${config.color}65` : "rgba(255, 80, 100, .7)";
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, stats.range, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.fill(); ctx.stroke();
     }
 
+    // Schatten
     ctx.fillStyle = "rgba(3, 13, 20, .34)";
-    ctx.beginPath();
-    ctx.ellipse(4, 8, 27, 15, 0, 0, TAU);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(3, 7, 24, 13, 0, 0, TAU); ctx.fill();
 
-    ctx.fillStyle = ghost && !valid ? "#60313a" : "#173244";
-    ctx.strokeStyle = ghost && !valid ? "#ff647c" : config.color;
+    // Basisscheibe
+    const bad = ghost && !valid;
+    ctx.fillStyle = bad ? "#3a1c22" : "#0e2433";
+    ctx.strokeStyle = bad ? "#ff647c" : config.color;
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, 0, 23 + tower.pulse * 4, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 21 + tower.pulse * 4, 0, TAU); ctx.fill(); ctx.stroke();
 
-    if (config.support) {
-      ctx.rotate(state.gameTime * 0.35);
-      ctx.strokeStyle = config.color;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      for (let i = 0; i < 6; i += 1) {
-        const angle = i / 6 * TAU;
-        const px = Math.cos(angle) * 13;
-        const py = Math.sin(angle) * 13;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = config.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, 5, 0, TAU);
-      ctx.fill();
-    } else if (tower.type === "arc") {
-      ctx.strokeStyle = config.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-10, 8);
-      ctx.lineTo(-2, -8);
-      ctx.lineTo(4, 1);
-      ctx.lineTo(11, -11);
-      ctx.stroke();
-    } else if (tower.type === "frost") {
-      ctx.strokeStyle = config.color;
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 3; i += 1) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(-13, 0);
-        ctx.lineTo(13, 0);
-        ctx.stroke();
-      }
-    } else {
+    // Innerer Ring in Turmfarbe
+    ctx.globalAlpha *= 0.85;
+    ctx.fillStyle = config.color;
+    ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill();
+    ctx.globalAlpha = ghost ? 0.7 : 1;
+
+    // Lauf-Indikator (zeigt Feuerrichtung) für Nicht-Support-Türme
+    if (!config.support) {
+      ctx.save();
       ctx.rotate(tower.angle);
-      ctx.fillStyle = config.color;
-      const barrelLength = tower.type === "mortar" ? 20 : 25;
-      const barrelWidth = tower.type === "prism" ? 8 : 10;
-      ctx.fillRect(3, -barrelWidth / 2, barrelLength, barrelWidth);
-      ctx.fillStyle = "#203e4e";
-      ctx.beginPath();
-      ctx.arc(0, 0, tower.type === "mortar" ? 14 : 12, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = config.color;
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      ctx.fillStyle = "#0b1c28";
+      ctx.fillRect(8, -3.5, 16, 7);
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = "#0b1c28"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 8, state.gameTime % TAU, state.gameTime % TAU + Math.PI * 1.4); ctx.stroke();
     }
+
+    // Glyph
+    ctx.fillStyle = "#07131e";
+    ctx.font = "800 15px Syne";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(config.glyph, 0, 1);
+
+    // Tier-Pips als Ring
+    if (!ghost && tier > 0) {
+      for (let i = 0; i < Math.min(tier, 11); i += 1) {
+        ctx.fillStyle = config.color;
+        const a = -Math.PI / 2 + i * 0.34;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 28, Math.sin(a) * 28 + 1, 2.3, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Held: größere Scheibe mit Doppelring + Stufen-Badge.
+  function drawHero(hero, ghost = false, valid = true) {
+    const base = HEROES[hero.heroKey];
+    const stats = ghost ? { range: base.range } : heroStats(hero);
+    ctx.save();
+    ctx.translate(hero.x, hero.y);
+    ctx.globalAlpha = ghost ? 0.7 : 1;
+
+    if (ghost) {
+      ctx.fillStyle = valid ? `${base.color}12` : "rgba(255, 80, 100, .12)";
+      ctx.strokeStyle = valid ? `${base.color}65` : "rgba(255, 80, 100, .7)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.fill(); ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(3, 13, 20, .4)";
+    ctx.beginPath(); ctx.ellipse(3, 8, 28, 15, 0, 0, TAU); ctx.fill();
+
+    // Aura-Ring (rotiert)
+    ctx.save();
+    ctx.rotate(state.gameTime * 0.6);
+    ctx.strokeStyle = `${base.color}${hero.abilityActive > 0 ? "" : "88"}`;
+    ctx.lineWidth = hero.abilityActive > 0 ? 4 : 2.5;
+    ctx.setLineDash([6, 7]);
+    ctx.beginPath(); ctx.arc(0, 0, 27 + (hero.pulse || 0) * 5, 0, TAU); ctx.stroke();
+    ctx.restore();
+
+    const bad = ghost && !valid;
+    ctx.fillStyle = bad ? "#3a1c22" : "#0e2433";
+    ctx.strokeStyle = bad ? "#ff647c" : base.color;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, 0, 23, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = base.color;
+    ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill();
 
     if (!ghost) {
-      for (let i = 0; i < tower.level; i += 1) {
-        ctx.fillStyle = config.color;
-        ctx.beginPath();
-        ctx.arc(-8 + i * 8, 31, 2.5, 0, TAU);
-        ctx.fill();
-      }
+      ctx.save(); ctx.rotate(hero.angle);
+      ctx.fillStyle = "#07131e"; ctx.fillRect(9, -4, 17, 8);
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#07131e"; ctx.font = "800 16px Syne";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(base.glyph, 0, 1);
+
+    // Stufen-Badge
+    if (!ghost) {
+      ctx.fillStyle = "#07131e";
+      ctx.beginPath(); ctx.arc(18, -18, 9, 0, TAU); ctx.fill();
+      ctx.strokeStyle = base.color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = base.color; ctx.font = "800 10px Syne";
+      ctx.fillText(String(hero.level), 18, -17);
     }
     ctx.restore();
   }
@@ -1074,19 +1887,15 @@
     ctx.translate(enemy.x, enemy.y);
     ctx.rotate(Math.sin(state.gameTime * 2.8 + enemy.wobble) * 0.08);
 
-    ctx.strokeStyle = "rgba(6, 20, 30, .42)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, r * 0.78);
-    ctx.quadraticCurveTo(8, r + 14, -3, r + 22);
-    ctx.stroke();
+    // Getarnte Ballons leicht durchscheinend zeichnen.
+    if (enemy.camo) ctx.globalAlpha = 0.55;
 
-    ctx.shadowColor = config.color;
-    ctx.shadowBlur = enemy.type === "boss" ? 18 : 8;
+    ctx.strokeStyle = "rgba(6, 20, 30, .42)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, r * 0.78); ctx.quadraticCurveTo(8, r + 14, -3, r + 22); ctx.stroke();
+
+    ctx.shadowColor = config.color; ctx.shadowBlur = enemy.mob ? 18 : 8;
     ctx.fillStyle = enemy.hitFlash > 0 ? "#ffffff" : config.color;
-    ctx.beginPath();
-    ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.fill();
     ctx.shadowBlur = 0;
 
     const shade = ctx.createLinearGradient(-r, -r, r, r);
@@ -1094,96 +1903,74 @@
     shade.addColorStop(.34, "rgba(255,255,255,0)");
     shade.addColorStop(1, "rgba(3,12,18,.28)");
     ctx.fillStyle = shade;
-    ctx.beginPath();
-    ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.fill();
 
-    ctx.fillStyle = config.color;
-    ctx.beginPath();
-    ctx.moveTo(-4, r * 0.72);
-    ctx.lineTo(0, r + 5);
-    ctx.lineTo(5, r * 0.72);
-    ctx.fill();
-
-    if (enemy.shield > 0) {
-      ctx.strokeStyle = `rgba(130, 231, 255, ${0.45 + shieldRatio * 0.45})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, -2, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * shieldRatio);
-      ctx.stroke();
+    // Schwarze Ballons bekommen eine helle Kontur, sonst kaum sichtbar.
+    if (config.outline) {
+      ctx.strokeStyle = config.outline; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(0, -2, r * 0.82, r, 0, 0, TAU); ctx.stroke();
     }
 
+    ctx.fillStyle = config.color;
+    ctx.beginPath(); ctx.moveTo(-4, r * 0.72); ctx.lineTo(0, r + 5); ctx.lineTo(5, r * 0.72); ctx.fill();
+
+    // Tarn-Markierung: gestrichelter Ring um getarnte Gegner.
+    if (enemy.camo) {
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(127, 230, 200, .9)"; ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(0, -2, r + 4, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (enemy.shield > 0) {
+      ctx.strokeStyle = `rgba(130, 231, 255, ${0.45 + shieldRatio * 0.45})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, -2, r + 6, -Math.PI / 2, -Math.PI / 2 + TAU * shieldRatio); ctx.stroke();
+    }
     if (enemy.slowFactor < 1) {
       ctx.fillStyle = "rgba(177, 239, 255, .7)";
       for (let i = 0; i < 3; i += 1) {
         const angle = state.gameTime * 1.6 + i * TAU / 3;
-        ctx.beginPath();
-        ctx.arc(Math.cos(angle) * (r + 7), Math.sin(angle) * (r + 7) - 2, 2.2, 0, TAU);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(Math.cos(angle) * (r + 7), Math.sin(angle) * (r + 7) - 2, 2.2, 0, TAU); ctx.fill();
       }
     }
     ctx.restore();
 
     if (enemy.maxHp > 3) {
       const width = Math.max(28, r * 2);
-      const x = enemy.x - width / 2;
-      const y = enemy.y - r - 12;
-      ctx.fillStyle = "rgba(3, 13, 20, .62)";
-      ctx.fillRect(x, y, width, 4);
-      ctx.fillStyle = healthRatio > .35 ? "#62f5bd" : "#ff647c";
-      ctx.fillRect(x, y, width * healthRatio, 4);
+      const x = enemy.x - width / 2, y = enemy.y - r - 12;
+      ctx.fillStyle = "rgba(3, 13, 20, .62)"; ctx.fillRect(x, y, width, 4);
+      ctx.fillStyle = healthRatio > .35 ? "#62f5bd" : "#ff647c"; ctx.fillRect(x, y, width * healthRatio, 4);
     }
   }
 
   function drawEffects() {
     for (const effect of state.effects) {
       const alpha = clamp(effect.life / effect.maxLife, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = alpha;
+      ctx.save(); ctx.globalAlpha = alpha;
       if (effect.type === "arc") {
-        ctx.strokeStyle = effect.color;
-        ctx.shadowColor = effect.color;
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = effect.color; ctx.shadowColor = effect.color; ctx.shadowBlur = 12; ctx.lineWidth = 3;
         ctx.beginPath();
-        effect.points.forEach((point, index) => {
-          const jitterX = index > 0 ? (Math.random() - .5) * 7 : 0;
-          const jitterY = index > 0 ? (Math.random() - .5) * 7 : 0;
-          if (index === 0) ctx.moveTo(point.x, point.y);
-          else ctx.lineTo(point.x + jitterX, point.y + jitterY);
+        effect.points.forEach((p, i) => {
+          const jx = i > 0 ? (Math.random() - .5) * 7 : 0, jy = i > 0 ? (Math.random() - .5) * 7 : 0;
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x + jx, p.y + jy);
         });
         ctx.stroke();
       } else if (effect.type === "beam") {
-        ctx.strokeStyle = effect.color;
-        ctx.shadowColor = effect.color;
-        ctx.shadowBlur = 15;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(effect.x1, effect.y1);
-        ctx.lineTo(effect.x2, effect.y2);
-        ctx.stroke();
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        ctx.strokeStyle = effect.color; ctx.shadowColor = effect.color; ctx.shadowBlur = 15; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(effect.x1, effect.y1); ctx.lineTo(effect.x2, effect.y2); ctx.stroke();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.stroke();
       } else if (effect.type === "blast" || effect.type === "leak") {
         const t = 1 - alpha;
-        ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 4 * alpha;
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, (effect.radius || 34) * (.35 + t), 0, TAU);
-        ctx.stroke();
+        ctx.strokeStyle = effect.color; ctx.lineWidth = 4 * alpha;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, (effect.radius || 34) * (.35 + t), 0, TAU); ctx.stroke();
       } else if (effect.type === "nova") {
         const t = 1 - alpha;
         ctx.fillStyle = `rgba(255, 209, 102, ${alpha * .12})`;
-        ctx.beginPath();
-        ctx.arc(effect.x, effect.y, 80 + t * 580, 0, TAU);
-        ctx.fill();
-        ctx.strokeStyle = effect.color;
-        ctx.lineWidth = 8 * alpha;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, 80 + t * 580, 0, TAU); ctx.fill();
+        ctx.strokeStyle = effect.color; ctx.lineWidth = 8 * alpha; ctx.stroke();
       } else if (effect.type === "stasis") {
-        ctx.fillStyle = `rgba(85, 217, 255, ${alpha * .16})`;
-        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = `rgba(85, 217, 255, ${alpha * .16})`; ctx.fillRect(0, 0, W, H);
       }
       ctx.restore();
     }
@@ -1192,61 +1979,56 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     drawBackground();
-
     for (const tower of state.towers) drawTower(tower);
-    for (const projectile of state.projectiles) {
+    if (state.hero) drawHero(state.hero);
+    for (const p of state.projectiles) {
       ctx.save();
-      ctx.fillStyle = projectile.color;
-      ctx.shadowColor = projectile.color;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.arc(projectile.x, projectile.y, projectile.radius, 0, TAU);
-      ctx.fill();
+      ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, TAU); ctx.fill();
       ctx.restore();
     }
     for (const enemy of state.enemies) drawEnemy(enemy);
 
     if (state.selectedShop && state.hover) {
-      drawTower({
-        type: state.selectedShop,
-        x: state.hover.x,
-        y: state.hover.y,
-        level: 1,
-        pulse: 0,
-        angle: -Math.PI / 2
-      }, true, validPlacement(state.hover.x, state.hover.y));
+      const valid = validPlacement(state.hover.x, state.hover.y);
+      if (state.selectedKind === "hero") {
+        drawHero({ heroKey: state.selectedShop, x: state.hover.x, y: state.hover.y, level: 1, pulse: 0, angle: -Math.PI / 2, abilityActive: 0 }, true, valid);
+      } else {
+        drawTower({ type: state.selectedShop, x: state.hover.x, y: state.hover.y,
+          paths: { a: 0, b: 0, c: 0 }, pulse: 0, angle: -Math.PI / 2 }, true, valid);
+      }
     }
 
     for (const particle of state.particles) {
       ctx.save();
       ctx.globalAlpha = clamp(particle.life / particle.maxLife, 0, 1);
       ctx.fillStyle = particle.color;
-      ctx.beginPath();
-      ctx.arc(particle.x, particle.y, particle.size, 0, TAU);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(particle.x, particle.y, particle.size, 0, TAU); ctx.fill();
       ctx.restore();
     }
     drawEffects();
 
     if (state.paused && state.started) {
-      ctx.fillStyle = "rgba(3, 12, 19, .58)";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#f4fbff";
-      ctx.textAlign = "center";
-      ctx.font = "800 34px Syne";
+      ctx.fillStyle = "rgba(3, 12, 19, .58)"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#f4fbff"; ctx.textAlign = "center"; ctx.font = "800 34px Syne";
       ctx.fillText("PAUSE", W / 2, H / 2 - 6);
-      ctx.fillStyle = "#7f9db1";
-      ctx.font = "600 13px DM Sans";
+      ctx.fillStyle = "#7f9db1"; ctx.font = "600 13px DM Sans";
       ctx.fillText("Tippe auf Pause, um weiterzuspielen", W / 2, H / 2 + 24);
     }
   }
 
   function updateShop() {
-    ui.shop.querySelectorAll(".tower-card").forEach(button => {
+    const over = state.phase === "over" || state.phase === "victory";
+    ui.shop.querySelectorAll(".tower-card[data-tower]").forEach(button => {
       const key = button.dataset.tower;
-      button.classList.toggle("active", state.selectedShop === key);
-      button.disabled = !state.started || state.credits < TOWERS[key].cost || state.phase === "over" || state.phase === "victory";
+      button.classList.toggle("active", state.selectedKind === "tower" && state.selectedShop === key);
+      button.disabled = !state.started || state.credits < TOWERS[key].cost || over;
     });
+    const heroBtn = ui.heroShop.querySelector(".tower-card[data-hero]");
+    if (heroBtn) {
+      heroBtn.classList.toggle("active", state.selectedKind === "hero");
+      heroBtn.disabled = !state.started || over || state.heroPlaced || state.credits < HERO_PLACE_COST;
+    }
   }
 
   function updateHUD(force = false) {
@@ -1255,29 +2037,74 @@
     ui.lives.textContent = state.lives;
     ui.credits.textContent = state.credits;
     ui.wave.textContent = state.endless ? `${state.wave} / ∞` : `${state.wave} / ${state.maxWaves}`;
-    ui.popped.textContent = state.popped;
-    ui.best.textContent = state.best;
-    ui.progress.style.width = `${state.endless ? 100 : clamp(state.wave / state.maxWaves * 100, 0, 100)}%`;
     ui.pause.textContent = state.paused ? "▶" : "Ⅱ";
     ui.speed.textContent = `${state.speed}×`;
-    ui.sound.classList.toggle("muted", !state.sound);
-    ui.sound.textContent = state.sound ? "♪" : "×";
+    ui.auto.classList.toggle("active", state.autoWave);
 
     const canStart = state.started && state.phase === "between" && !state.paused;
     ui.startWave.disabled = !canStart;
-    ui.startWaveLabel.textContent = state.phase === "wave"
-      ? `Welle ${state.wave} läuft`
-      : `Welle ${state.wave + 1} starten`;
+    if (state.phase === "wave") {
+      ui.startWaveLabel.textContent = `Welle ${state.wave} läuft`;
+    } else if (state.autoWave && state.autoTimer > 0) {
+      ui.startWaveLabel.textContent = `Sofort starten (${Math.ceil(state.autoTimer)}s)`;
+    } else {
+      ui.startWaveLabel.textContent = `Welle ${state.wave + 1} starten`;
+    }
 
-    ui.nova.disabled = state.phase !== "wave" || state.ability.nova > 0 || state.paused;
-    ui.stasis.disabled = state.phase !== "wave" || state.ability.stasis > 0 || state.paused;
-    ui.novaCooldown.style.transform = `scaleX(${state.ability.nova / 28})`;
-    ui.stasisCooldown.style.transform = `scaleX(${state.ability.stasis / 34})`;
-    ui.nova.querySelector("small").textContent = state.ability.nova > 0 ? `${Math.ceil(state.ability.nova)}s Abklingzeit` : "Flächenschaden";
-    ui.stasis.querySelector("small").textContent = state.ability.stasis > 0 ? `${Math.ceil(state.ability.stasis)}s Abklingzeit` : "Alle verlangsamen";
+    ui.itemDock.querySelectorAll(".item-btn[data-item]").forEach(btn => {
+      const key = btn.dataset.item;
+      btn.disabled = state.phase !== "wave" || state.paused || !state.runItems[key];
+    });
+    const abBtn = ui.itemDock.querySelector(".hero-ability");
+    if (abBtn && state.hero) {
+      const cd = state.hero.ability;
+      abBtn.disabled = state.phase !== "wave" || state.paused || cd > 0;
+      const sub = abBtn.querySelector(".ab-sub");
+      if (sub) sub.textContent = cd > 0 ? `${Math.ceil(cd)}s` : (state.hero.abilityActive > 0 ? "aktiv!" : "bereit");
+    }
 
     updateShop();
-    if (state.selectedTower) updateSelection();
+    if (state.selectedTower) {
+      // Buttons aktualisieren (Kosten/Verfügbarkeit), aber Popover nicht neu positionieren
+      ui.pathList.querySelectorAll(".path-upgrade").forEach(btn => {
+        const path = btn.dataset.path;
+        const tower = state.selectedTower;
+        const lvl = tower.paths[path];
+        const cost = pathUpgradeCost(tower, path);
+        btn.disabled = lvl >= 5 || !canUpgradePath(tower, path) || state.credits < cost;
+      });
+    }
+  }
+
+  // ── Canvas-Skalierung: füllt den Rahmen randlos ──────────────────────────────
+  function resizeCanvas() {
+    if (state.screen !== "game") return;
+    const frame = document.getElementById("canvasFrame");
+    const avail = frame.getBoundingClientRect();
+    if (avail.width < 10 || avail.height < 10) return;
+
+    // Logische Feldgröße = Rahmengröße (auf vernünftige Grenzen geklemmt), damit
+    // das Spielfeld den ganzen Platz nutzt statt eines fixen 16:10-Rechtecks.
+    const oldLen = pathLength;
+    W = clamp(Math.round(avail.width), 480, 2200);
+    H = clamp(Math.round(avail.height), 360, 1400);
+    buildPath();
+    scaleIslands();
+
+    // Laufende Gegner proportional auf die neue Pfadlänge umrechnen.
+    if (oldLen > 0 && pathLength > 0 && state.enemies.length) {
+      const f = pathLength / oldLen;
+      for (const e of state.enemies) e.progress *= f;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.style.width = `${W}px`;
+    canvas.style.height = `${H}px`;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    if (state.selectedTower) positionPopover(state.selectedTower);
   }
 
   function canvasPoint(event) {
@@ -1288,99 +2115,110 @@
     };
   }
 
+  // ── Events ──────────────────────────────────────────────────────────────────
   canvas.addEventListener("pointermove", event => {
     if (!state.selectedShop) return;
     state.hover = canvasPoint(event);
   });
-  canvas.addEventListener("pointerleave", () => {
-    state.hover = null;
-  });
+  canvas.addEventListener("pointerleave", () => { state.hover = null; });
   canvas.addEventListener("pointerdown", event => {
     if (!state.started || state.paused) return;
     const point = canvasPoint(event);
     if (state.selectedShop) placeTower(point.x, point.y);
     else selectTowerAt(point.x, point.y);
   });
-  canvas.addEventListener("contextmenu", event => {
-    event.preventDefault();
-    cancelPlacement();
-  });
+  canvas.addEventListener("contextmenu", event => { event.preventDefault(); cancelPlacement(); });
 
   ui.startWave.addEventListener("click", startWave);
   ui.pause.addEventListener("click", () => {
     if (!state.started || state.phase === "over" || state.phase === "victory") return;
-    state.paused = !state.paused;
-    state.lastTime = performance.now();
-    updateHUD(true);
+    state.paused = !state.paused; state.lastTime = performance.now(); updateHUD(true);
   });
   ui.speed.addEventListener("click", () => {
-    state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
-    updateHUD(true);
+    state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1; updateHUD(true);
   });
-  ui.sound.addEventListener("click", () => {
-    state.sound = !state.sound;
-    localStorage.setItem("skywardDefenseSound", state.sound ? "on" : "off");
-    if (state.sound) playSound("place");
-    updateHUD(true);
+  ui.auto.addEventListener("click", () => {
+    state.autoWave = !state.autoWave; save.autoWave = state.autoWave; persist();
+    if (!state.autoWave) state.autoTimer = 0;
+    playSound("place"); updateHUD(true);
   });
-  ui.help.addEventListener("click", () => {
-    ui.helpModal.classList.add("show");
-    if (state.started) state.paused = true;
-    updateHUD(true);
+  ui.settingsBtn.addEventListener("click", openSettings);
+  ui.closeSettings.addEventListener("click", closeSettings);
+  ui.settingsOkay.addEventListener("click", closeSettings);
+  ui.soundToggle.addEventListener("click", () => {
+    state.sound = !state.sound; save.sound = state.sound; persist();
+    if (state.sound) playSound("place"); syncSettingsUI(); updateHUD(true);
   });
-  const closeHelp = () => {
-    ui.helpModal.classList.remove("show");
-    if (state.started && state.phase !== "over" && state.phase !== "victory") state.paused = false;
-    state.lastTime = performance.now();
-    updateHUD(true);
-  };
-  ui.closeHelp.addEventListener("click", closeHelp);
-  ui.helpOkay.addEventListener("click", closeHelp);
-  ui.upgrade.addEventListener("click", upgradeSelected);
+  ui.volumeSlider.addEventListener("input", () => {
+    state.volume = Number(ui.volumeSlider.value); save.volume = state.volume; persist();
+  });
+  ui.volumeSlider.addEventListener("change", () => playSound("pop"));
+  ui.popClose.addEventListener("click", () => { state.selectedTower = null; hidePopover(); });
   ui.sell.addEventListener("click", sellSelected);
   ui.target.addEventListener("click", cycleTarget);
-  ui.nova.addEventListener("click", () => useAbility("nova"));
-  ui.stasis.addEventListener("click", () => useAbility("stasis"));
-  ui.begin.addEventListener("click", resetGame);
+  ui.leave.addEventListener("click", () => {
+    if (!confirm("Mission wirklich aufgeben? Der Fortschritt dieser Runde geht verloren.")) return;
+    closeSettings();
+    state.started = false;
+    hidePopover();
+    showScreen("menu");
+    renderMapGrid();
+  });
   ui.restart.addEventListener("click", () => {
     ui.endModal.classList.remove("show");
-    ui.startModal.classList.add("show");
+    state.started = false;
+    showScreen("menu");
+    renderMapGrid();
   });
   ui.endless.addEventListener("click", continueEndless);
 
-  document.querySelectorAll(".difficulty-option").forEach(button => {
+  ui.launchBtn.addEventListener("click", startMission);
+  ui.openShop.addEventListener("click", () => { renderShop(); showScreen("shop"); });
+  ui.closeShop.addEventListener("click", () => { renderMapGrid(); showScreen("menu"); });
+
+  ui.difficultyGrid.querySelectorAll(".difficulty-option").forEach(button => {
     button.addEventListener("click", () => {
       state.difficulty = button.dataset.difficulty;
-      document.querySelectorAll(".difficulty-option").forEach(item => item.classList.toggle("active", item === button));
-      ui.difficultyPill.textContent = DIFFICULTIES[state.difficulty].label;
+      ui.difficultyGrid.querySelectorAll(".difficulty-option").forEach(i => i.classList.toggle("active", i === button));
       playSound("place");
     });
   });
 
   window.addEventListener("keydown", event => {
     if (event.key === "Escape") {
-      if (ui.helpModal.classList.contains("show")) closeHelp();
+      if (ui.settingsModal.classList.contains("show")) closeSettings();
+      else if (state.selectedTower) { state.selectedTower = null; hidePopover(); }
       else cancelPlacement();
       return;
     }
-    if (!state.started || ui.startModal.classList.contains("show")) return;
-    if (event.code === "Space") {
-      event.preventDefault();
-      startWave();
-      return;
-    }
+    if (state.screen !== "game" || !state.started) return;
+    if (event.code === "Space") { event.preventDefault(); startWave(); return; }
+    if (event.key === "h" || event.key === "H") { chooseHero(); return; }
     const index = Number(event.key) - 1;
     const keys = Object.keys(TOWERS);
     if (index >= 0 && index < keys.length) chooseTower(keys[index]);
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && state.started && state.phase !== "over" && state.phase !== "victory") {
-      state.paused = true;
-      updateHUD(true);
+    if (document.hidden && state.started && state.screen === "game" && state.phase !== "over" && state.phase !== "victory") {
+      state.paused = true; updateHUD(true);
     }
     state.lastTime = performance.now();
   });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  // ── Doppeltipp-Zoom hart unterbinden (iOS/Safari ignorieren touch-action) ────
+  // 1) Doppeltipp: zweiter Tap innerhalb 350ms → preventDefault blockiert Zoom.
+  let lastTouchEnd = 0;
+  document.addEventListener("touchend", event => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 350) event.preventDefault();
+    lastTouchEnd = now;
+  }, { passive: false });
+  // 2) Doppelklick/Gesture (Desktop + iOS Pinch-Gesten) ebenfalls abfangen.
+  document.addEventListener("dblclick", event => event.preventDefault(), { passive: false });
+  document.addEventListener("gesturestart", event => event.preventDefault(), { passive: false });
 
   function loop(now) {
     const rawDt = Math.min(0.05, Math.max(0, (now - state.lastTime) / 1000));
@@ -1392,12 +2230,17 @@
       if (state.bannerTimer <= 0) ui.roundBanner.classList.remove("show");
     }
     update(dt);
-    draw();
-    updateHUD();
+    if (state.screen === "game") { draw(); updateHUD(); }
     requestAnimationFrame(loop);
   }
 
+  // ── Boot ─────────────────────────────────────────────────────────────────────
+  applyTheme(save.theme);
   createShop();
-  updateHUD(true);
+  renderWallet();
+  renderMapGrid();
+  renderThemeGrid();
+  updateLaunch();
+  showScreen("menu");
   requestAnimationFrame(loop);
 })();
