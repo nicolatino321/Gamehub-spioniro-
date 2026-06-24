@@ -1,0 +1,17 @@
+<svg width="80" height="80" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="40" cy="69" rx="20" ry="6" fill="#ff8fd0" opacity=".12"/>
+  <ellipse cx="40" cy="69" rx="20" ry="6" fill="none" stroke="#ff8fd0" stroke-width="1.5" opacity=".5"/>
+  <ellipse cx="40" cy="69" rx="12" ry="3.5" fill="#000" opacity=".25"/>
+  <!-- Sockel -->
+  <rect x="33" y="50" width="14" height="16" rx="3" fill="#2a1422"/>
+  <!-- Hufeisenmagnet -->
+  <path d="M27 48 L27 30 A13 13 0 0 1 53 30 L53 48 L45 48 L45 30 A5 5 0 0 0 35 30 L35 48 Z"
+        fill="#ff8fd0"/>
+  <!-- Polkappen -->
+  <rect x="27" y="46" width="8" height="8" rx="1.5" fill="#d63a8a"/>
+  <rect x="45" y="46" width="8" height="8" rx="1.5" fill="#5a8bff"/>
+  <!-- Glanz -->
+  <path d="M30 44 L30 31 A10 10 0 0 1 36 23" fill="none" stroke="#ffd0ec" stroke-width="2" opacity=".7"/>
+  <!-- Feldlinien -->
+  <path d="M22 26 A26 22 0 0 1 58 26" fill="none" stroke="#ff8fd0" stroke-width="1.6" opacity=".45" stroke-dasharray="3 4"/>
+</svg>

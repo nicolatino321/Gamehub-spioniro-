@@ -160,6 +160,12 @@
   // Pfad-Regel: max. 2 Pfade ausbauen; einer bis 5, der zweite bis 2 (5-2-0).
   const T = (name, blurb, mods = {}) => ({ name, blurb, ...mods });
 
+  // ── Config-Brücke ───────────────────────────────────────────────────────────
+  // Alle Preise, Skalierungen, Gegner-/Helden-Werte und Upgrade-Bäume kommen aus
+  // config.js (window.SKYWARD_CONFIG). Fehlt die Datei, greift ein leeres Objekt
+  // und die hier hinterlegten Default-Werte bleiben aktiv.
+  const CFG = (window.SKYWARD_CONFIG || {});
+
   const TOWERS = {
     dart: {
       name: "Pfeilwerfer", glyph: "➤", color: "#62f5bd", cost: 110,
@@ -435,8 +441,98 @@
           T("Tarnsensor", "Gibt nahen Türmen Tarnsicht.", { flag: "sharecamo", range: 1.1 }),
           T("Kommandozentrale", "Riesiges Feld + Bonus.", { range: 1.35, amp: 0.1, dmgAmp: 0.1 }) ] }
       }
+    },
+
+    // ── NEU: Giftgärtner ── verankert Gegner (root) & legt ein Giftfeld. ──
+    thorn: {
+      name: "Giftgärtner", glyph: "✿", color: "#7fe04a", cost: 360,
+      damage: 2.4, range: 110, rate: 1.2, projectileSpeed: 300, pierce: 1,
+      rootTime: 1.2,
+      description: "Schießt Dornen, die Gegner kurz festwurzeln und vergiften — stoppt sie wirklich, statt nur zu bremsen.",
+      paths: {
+        a: { name: "Wurzel", tiers: [
+          T("Klammerwurzel", "Hält Gegner länger fest.", { flag: "root", rootTime: 0.4 }),
+          T("Dornenranke", "Wurzel hält deutlich länger.", { rootTime: 0.6, dmg: 1.15 }),
+          T("Würgewurzel", "Festgewurzelte nehmen Schaden über Zeit.", { flag: "burn", rootTime: 0.4 }),
+          T("Tiefwurzel", "Festwurzeln auch zäher Gegner.", { rootTime: 0.8, dmg: 1.3 }),
+          T("Urwald", "Lange Wurzel, hoher Giftschaden.", { rootTime: 1.0, dmg: 1.6 }) ] },
+        b: { name: "Gift", tiers: [
+          T("Giftspitze", "Mehr Schaden.", { dmg: 1.3 }),
+          T("Sporenwolke", "Dorn zersplittert in eine Giftwolke.", { splash: 24, dmg: 1.1 }),
+          T("Säuregift", "Gift wirkt nach (DoT).", { flag: "burn", dmg: 1.2 }),
+          T("Giftpfütze", "Hinterlässt eine giftige Pfütze.", { flag: "puddle", splash: 14 }),
+          T("Verwesung", "Verheerendes Dauergift.", { dmg: 1.8, splash: 22, flag: "burn" }) ] },
+        c: { name: "Beet", tiers: [
+          T("Rankenblick", "+Reichweite, sieht getarnt.", { range: 1.18, flag: "camo" }),
+          T("Wurfschleuder", "Schnellere Dornen, mehr Tempo.", { rate: 0.8 }),
+          T("Doppeldorn", "Wirft 2 Dornen.", { extraShots: 1 }),
+          T("Weitwuchs", "Deutlich mehr Reichweite.", { range: 1.28 }),
+          T("Lebensbaum", "Riesiges Beet, dichte Dornsalven.", { range: 1.3, extraShots: 1, rate: 0.85 }) ] }
+      }
+    },
+
+    // ── NEU: Schallturm ── feuert Schallringe statt Geschosse, mit Rückstoß. ──
+    sonic: {
+      name: "Schallturm", glyph: "◎", color: "#5ad0ff", cost: 420,
+      damage: 1.6, range: 116, rate: 1.1, ring: true,
+      description: "Sendet Schallringe aus, die alles in Reichweite treffen und Gegner zurückstoßen — perfekt gegen dichte Pulks.",
+      paths: {
+        a: { name: "Lautstärke", tiers: [
+          T("Verstärkt", "Lauterer Knall, mehr Schaden.", { dmg: 1.35 }),
+          T("Bassschlag", "Schwere Schallwelle.", { dmg: 1.5 }),
+          T("Resonanz", "Bricht Schilde doppelt schnell.", { flag: "shatter", dmg: 1.2 }),
+          T("Donnerhall", "Wuchtiger Flächenklang.", { dmg: 1.7 }),
+          T("Schallkanone", "Ohrenbetäubende Entladung.", { dmg: 2.4 }) ] },
+        b: { name: "Rückstoß", tiers: [
+          T("Druckwelle", "Stößt Gegner zurück.", { flag: "knockback", knockback: 14 }),
+          T("Schockknall", "Stärkerer Rückstoß.", { knockback: 12 }),
+          T("Betäubung", "Trifft so hart, dass Gegner kurz erstarren.", { flag: "stun" }),
+          T("Sturmstoß", "Weiter Rückstoß.", { knockback: 16 }),
+          T("Orkanknall", "Schleudert ganze Pulks zurück.", { knockback: 22, flag: "stun" }) ] },
+        c: { name: "Reichweite", tiers: [
+          T("Echolot", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Schnellpuls", "Sendet Ringe schneller.", { rate: 0.8 }),
+          T("Weitschall", "Deutlich größere Ringe.", { range: 1.3 }),
+          T("Dauerpuls", "Pausenloser Schall.", { rate: 0.7 }),
+          T("Schallbastion", "Riesige Reichweite & Frequenz.", { range: 1.35, rate: 0.8 }) ] }
+      }
+    },
+
+    // ── NEU: Magnetturm ── kein Schaden, zieht Gegner zur Bahnmitte zusammen. ──
+    magnet: {
+      name: "Magnetturm", glyph: "⊕", color: "#ff8fd0", cost: 380, support: true,
+      damage: 0, range: 120, rate: 0, pull: 0.6,
+      description: "Bündelt Gegner zu engen Pulks — macht jeden Splash-/Flächenturm daneben drastisch stärker.",
+      paths: {
+        a: { name: "Sogkraft", tiers: [
+          T("Stärkerer Sog", "Zieht Gegner enger zusammen.", { pull: 0.25 }),
+          T("Magnetkern", "Noch stärkerer Sog.", { pull: 0.3 }),
+          T("Schwerkraft", "Bündelt selbst schwere Gegner.", { pull: 0.35 }),
+          T("Singularität", "Massiver Sog.", { pull: 0.45 }),
+          T("Schwarzes Loch", "Reißt alles in einen dichten Pulk.", { pull: 0.6 }) ] },
+        b: { name: "Schwächung", tiers: [
+          T("Magnetstörung", "Gezogene Gegner nehmen +30 % Schaden.", { flag: "mark" }),
+          T("Rüttelfeld", "Reißt an Schilden — sie brechen leichter.", { flag: "shatter" }),
+          T("Bremsfeld", "Verlangsamt gezogene Gegner.", { slowSet: 0.6 }),
+          T("Magnetsturm", "Stärkere Verlangsamung & Markierung.", { slowSet: 0.45 }),
+          T("Kraftfeld", "Hält Pulks dicht & schwach.", { slowSet: 0.35, flag: "mark" }) ] },
+        c: { name: "Feldgröße", tiers: [
+          T("Weitfeld", "+Reichweite, sieht getarnt.", { range: 1.2, flag: "camo" }),
+          T("Großfeld", "Größeres Sogfeld.", { range: 1.2 }),
+          T("Fernmagnet", "Wirkt sehr weit.", { range: 1.25 }),
+          T("Sammellinse", "Riesiges Feld.", { range: 1.3 }),
+          T("Gravitationszentrum", "Gewaltiges Feld + Sog.", { range: 1.35, pull: 0.3 }) ] }
+      }
     }
   };
+
+  // Config-Overrides: Basispreise und komplette Upgrade-Bäume aus config.js
+  // übernehmen (falls vorhanden). Die obigen Inline-Werte dienen nur als
+  // Fallback, falls config.js fehlt oder einen Turm nicht abdeckt.
+  Object.keys(TOWERS).forEach(key => {
+    if (CFG.towerCost && CFG.towerCost[key] != null) TOWERS[key].cost = CFG.towerCost[key];
+    if (CFG.towerPaths && CFG.towerPaths[key]) TOWERS[key].paths = CFG.towerPaths[key];
+  });
 
   const PATH_KEYS = ["a", "b", "c"];
   const PATH_ICON = { a: "①", b: "②", c: "③" };
@@ -445,7 +541,9 @@
   // So tritt der Schuss wirklich an der Waffe des Sprites aus statt aus der Mitte.
   const MUZZLE = {
     dart: 24, bomb: 20, frost: 17, sniper: 26, tesla: 15,
-    laser: 20, boomerang: 15, spike: 13, spikes: 0, alchemy: 17, relay: 0
+    laser: 20, boomerang: 15, spike: 13, spikes: 0, alchemy: 17, relay: 0,
+    // Neue Türme: Giftgärtner wirft Dornen, Schall & Magnet brauchen keinen Offset.
+    thorn: 16, sonic: 0, magnet: 0
   };
 
   // Gegner als feste Farb-/Schwierigkeitsleiter (BTD-inspiriert):
@@ -454,7 +552,7 @@
   // ist die HP je Schicht klein gehalten, damit der Gesamt-Stack fair bleibt.
   // Getarnte Ballons (camo) tauchen erst später auf und brauchen Tarnsicht.
   // Zeppeline & Bosse (mobs) zerplatzen in mehrere kleinere Brocken.
-  const ENEMIES = {
+  const ENEMIES = CFG.enemies || {
     red:    { color: "#ff5b6b", hp: 1,   speed: 58, reward: 4,  radius: 13, name: "Rot" },
     blue:   { color: "#55a8ff", hp: 1.6, speed: 70, reward: 5,  radius: 14, name: "Blau", child: "red" },
     green:  { color: "#5df0a8", hp: 2.6, speed: 80, reward: 6,  radius: 15, name: "Grün", child: "blue" },
@@ -466,7 +564,7 @@
     boss:   { color: "#ffcf57", hp: 280, shield: 70, speed: 28, reward: 220, radius: 36, leak: 14, name: "Sturmkoloss", mob: true, mobChildren: { type: "zeppelin", count: 3 } }
   };
 
-  const DIFFICULTIES = {
+  const DIFFICULTIES = CFG.difficulties || {
     easy:   { label: "Entspannt", lives: 60, credits: 700, hp: 0.92, speed: 0.96, reward: 1.05, payout: 1.0 },
     normal: { label: "Normal",    lives: 45, credits: 600, hp: 1.18, speed: 1.04, reward: 1,    payout: 1.5 },
     hard:   { label: "Veteran",   lives: 30, credits: 540, hp: 1.5,  speed: 1.14, reward: 0.92, payout: 2.2 },
@@ -497,9 +595,15 @@
   };
 
   // XP-Schwellen pro Heldenstufe (Stufe 1 = Start). Index = Stufe-1.
-  const HERO_XP = [0, 70, 180, 360, 620, 1000, 1500, 2200, 3200, 4600];
+  const HERO_CFG = CFG.hero || {};
+  const HERO_XP = HERO_CFG.xp || [0, 70, 180, 360, 620, 1000, 1500, 2200, 3200, 4600];
   const HERO_MAX_LEVEL = HERO_XP.length;
-  const HERO_PLACE_COST = 300; // In-Mission-Diamanten zum Aufstellen des Helden.
+  const HERO_PLACE_COST = HERO_CFG.placeCost != null ? HERO_CFG.placeCost : 300; // In-Mission-Diamanten zum Aufstellen.
+
+  // Freischalt-Stufe der Heldenfähigkeit zentral aus config.js setzen.
+  if (HERO_CFG.abilityLevel != null) {
+    Object.keys(HEROES).forEach(k => { if (HEROES[k].ability) HEROES[k].ability.level = HERO_CFG.abilityLevel; });
+  }
 
   // ── Persistenz (neues Schema) ──────────────────────────────────────────────
   const SAVE_KEY = "skyward.save.v3";
@@ -551,13 +655,14 @@
     lives: 50,
     credits: 650,
     wave: 0,
-    maxWaves: 30,
+    maxWaves: (CFG.scaling && CFG.scaling.maxWaves != null) ? CFG.scaling.maxWaves : 30,
     endless: false,
     popped: 0,
     rewardEarned: 0,
     towers: [],
     enemies: [],
     projectiles: [],
+    pendingShots: [],         // zeitversetzte Geschosse (gestaffelter Mehrfachschuss)
     spikes: [],
     particles: [],
     effects: [],
@@ -662,18 +767,21 @@
     return nearest;
   }
   // Nächstgelegener Punkt AUF der Bahn (Bahn-Mitte) zu (x,y) + dessen Abstand.
+  // prog = Bahn-Fortschritt (Bogenlänge) dieses Punkts – für den Magnetturm.
   function closestPathPoint(x, y) {
-    let best = { x, y, dist: Infinity };
+    let best = { x, y, dist: Infinity, prog: 0 };
     for (const s of pathSegments) {
       const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1];
       const denom = dx * dx + dy * dy;
       const t = denom ? clamp(((x - s.a[0]) * dx + (y - s.a[1]) * dy) / denom, 0, 1) : 0;
       const px = s.a[0] + t * dx, py = s.a[1] + t * dy;
       const dist = Math.hypot(x - px, y - py);
-      if (dist < best.dist) best = { x: px, y: py, dist };
+      if (dist < best.dist) best = { x: px, y: py, dist, prog: s.start + t * s.length };
     }
     return best;
   }
+  // Bahn-Fortschritt eines Bahn-Punkts (aus closestPathPoint).
+  function progressAt(point) { return point.prog || 0; }
 
   function playSound(kind) {
     if (!state.sound) return;
@@ -1210,8 +1318,9 @@
   function pathUpgradeCost(tower, path) {
     const base = TOWERS[tower.type].cost;
     const tier = tower.paths[path]; // nächste Stufe = tier+1
-    // Höhere Tiers werden überproportional teurer (BTD6-Gefühl).
-    return Math.round(base * (0.5 + tier * 0.55 + tier * tier * 0.12) / 5) * 5;
+    // Höhere Tiers werden überproportional teurer (Formel aus config.js).
+    const uc = CFG.upgradeCost;
+    return Math.round(base * (uc.base + tier * uc.linear + tier * tier * uc.quadratic) / 5) * 5;
   }
 
   // Faltet die freigeschalteten Stufen-Modifikatoren eines Pfades auf das acc-Objekt.
@@ -1235,6 +1344,9 @@
       if (m.slowSet) acc.slow = Math.min(acc.slow || 1, m.slowSet);
       if (m.amp) acc.amp += m.amp;
       if (m.dmgAmp) acc.dmgAmp += m.dmgAmp;
+      if (m.pull) acc.pull += m.pull;
+      if (m.knockback) acc.knockback += m.knockback;
+      if (m.rootTime) acc.rootTime += m.rootTime;
       if (m.flag) acc.flags[m.flag] = true;
       if (m.flags) m.flags.forEach(f => acc.flags[f] = true);
     }
@@ -1249,7 +1361,10 @@
       radial: base.radial || 0,
       spikeCount: base.spikeCount || 0, spikePierce: base.spikePierce || 0,
       spikeLife: base.spikeLife || 0, spikeSplash: 0,
-      slow: base.slow || 0, amp: 0, dmgAmp: 0, flags: {}
+      slow: base.slow || 0, amp: 0, dmgAmp: 0,
+      // Spezial-Türme: Magnet (pull), Schall (knockback), Giftgärtner (rootTime).
+      pull: base.pull || 0, knockback: base.knockback || 0, rootTime: base.rootTime || 0,
+      flags: {}
     };
     PATH_KEYS.forEach(k => foldPath(base, k, tower.paths[k], acc));
 
@@ -1322,7 +1437,7 @@
     return false;
   }
 
-  function sellValue(tower) { return Math.round(tower.invested * 0.7); }
+  function sellValue(tower) { return Math.round(tower.invested * CFG.sellRefund); }
 
   // ── Popover-Positionierung ──────────────────────────────────────────────────
   function hidePopover() { ui.popover.classList.add("hidden"); }
@@ -1418,10 +1533,13 @@
     const base = HEROES[hero.heroKey];
     const lvl = hero.level - 1;
     const boost = hero.abilityActive > 0 ? (hero.heroKey === "vega" ? 3 : 1) : 1;
+    const lvlDmg = HERO_CFG.levelDamage != null ? HERO_CFG.levelDamage : 0.35;
+    const lvlRange = HERO_CFG.levelRange != null ? HERO_CFG.levelRange : 0.04;
+    const lvlRate = HERO_CFG.levelRateBonus != null ? HERO_CFG.levelRateBonus : 0.04;
     return {
-      damage: base.damage * (1 + lvl * 0.35),
-      range: base.range * (1 + lvl * 0.04),
-      rate: (base.rate || 0.6) / boost * (1 - lvl * 0.04),
+      damage: base.damage * (1 + lvl * lvlDmg),
+      range: base.range * (1 + lvl * lvlRange),
+      rate: (base.rate || 0.6) / boost * (1 - lvl * lvlRate),
       projectileSpeed: base.projectileSpeed || 9999,
       pierce: (base.pierce || 1) + Math.floor(lvl / 2),
       splash: base.splash ? base.splash * (1 + lvl * 0.06) : 0,
@@ -1542,23 +1660,44 @@
       for (let i = 0; i < Math.max(0, count); i += 1) { queue.push({ type, at }); at += interval; }
       at += 0.4;
     };
-    const fast = (base) => Math.max(0.16, base - wave * 0.012);
+    const sc = CFG.scaling || {};
+    const tighten = sc.intervalTighten != null ? sc.intervalTighten : 0.012;
+    const gapMin = sc.intervalMin != null ? sc.intervalMin : 0.16;
+    const fast = (base) => Math.max(gapMin, base - wave * tighten);
 
-    add("red",    7 + Math.floor(wave * 1.7), fast(0.6));
-    if (wave >= 2)  add("blue",   2 + Math.floor(wave * 0.95), fast(0.5));
-    if (wave >= 4)  add("green",  1 + Math.floor(wave * 0.7),  fast(0.46));
-    if (wave >= 7)  add("yellow", 1 + Math.floor((wave - 5) * 0.6), fast(0.42));
-    if (wave >= 10) add("pink",   1 + Math.floor((wave - 8) * 0.5), fast(0.4));
-    if (wave >= 13) add("camo",   1 + Math.floor((wave - 11) * 0.4), 0.55);
-    if (wave >= 15) add("black",  1 + Math.floor((wave - 13) * 0.42), 0.5);
-    if (wave >= 12 && wave % 4 === 0) add("zeppelin", Math.max(1, Math.floor((wave - 8) / 6)), 2.0);
-    if (wave % 10 === 0) add("boss", Math.max(1, Math.floor(wave / 20)), 2.4);
+    // Reguläre Gegner aus config.waves (mit Fallback auf die Standardleiter).
+    const waveDefs = CFG.waves || [
+      { type: "red",    spawn: 1,  base: 7, per: 1.7,  gap: 0.6 },
+      { type: "blue",   spawn: 2,  base: 2, per: 0.95, gap: 0.5 },
+      { type: "green",  spawn: 4,  base: 1, per: 0.7,  gap: 0.46 },
+      { type: "yellow", spawn: 7,  base: 1, per: 0.6,  gap: 0.42, since: 5 },
+      { type: "pink",   spawn: 10, base: 1, per: 0.5,  gap: 0.4,  since: 8 },
+      { type: "camo",   spawn: 13, base: 1, per: 0.4,  gap: 0.55, since: 11, fixedGap: true },
+      { type: "black",  spawn: 15, base: 1, per: 0.42, gap: 0.5,  since: 13, fixedGap: true }
+    ];
+    waveDefs.forEach(d => {
+      if (wave < d.spawn) return;
+      const ref = d.since != null ? d.since : 0;
+      const count = d.base + Math.floor((wave - ref) * d.per);
+      add(d.type, count, d.fixedGap ? d.gap : fast(d.gap));
+    });
+
+    // Schwere Brocken.
+    const zep = CFG.zeppelin || { spawn: 12, every: 4, base: 1, per: (1 / 6), since: 8, gap: 2.0 };
+    if (wave >= zep.spawn && wave % zep.every === 0) {
+      add("zeppelin", Math.max(zep.base, Math.floor((wave - zep.since) * zep.per)), zep.gap);
+    }
+    const bossCfg = CFG.boss || { every: 10, per: (1 / 20), gap: 2.4 };
+    if (wave % bossCfg.every === 0) {
+      add("boss", Math.max(1, Math.floor(wave * bossCfg.per)), bossCfg.gap);
+    }
 
     // Endlos / hohe Wellen: zusätzlicher Nachschub.
-    if (wave > 30) {
-      add("black",  Math.floor((wave - 26) * 0.4), 0.34);
-      add("camo",   Math.floor((wave - 28) * 0.3), 0.4);
-      if (wave % 5 === 0) add("zeppelin", 1 + Math.floor((wave - 30) / 12), 1.6);
+    const endlessFrom = (sc.maxWaves != null ? sc.maxWaves : 30);
+    if (wave > endlessFrom) {
+      add("black",  Math.floor((wave - endlessFrom + 4) * 0.4), Math.max(gapMin, 0.34));
+      add("camo",   Math.floor((wave - endlessFrom + 2) * 0.3), 0.4);
+      if (wave % 5 === 0) add("zeppelin", 1 + Math.floor((wave - endlessFrom) / 12), 1.6);
     }
     return queue;
   }
@@ -1582,8 +1721,14 @@
     // opts: { progress, camo, fromSplit } — Kinder erben Fortschritt & Tarnung.
     const base = ENEMIES[type];
     const difficulty = DIFFICULTIES[state.difficulty];
-    const waveScale = 1 + Math.pow(Math.max(0, state.wave - 1), 1.18) * 0.055;
-    const bossScale = type === "boss" ? 1 + Math.max(0, state.wave - 10) * 0.035 : 1;
+    const sc = CFG.scaling || {};
+    const hpExp = sc.hpExponent != null ? sc.hpExponent : 1.18;
+    const hpFac = sc.hpFactor != null ? sc.hpFactor : 0.055;
+    const bossPer = sc.bossExtraPerWave != null ? sc.bossExtraPerWave : 0.035;
+    const spdPer = sc.speedPerWave != null ? sc.speedPerWave : 0.005;
+    const spdCap = sc.speedCap != null ? sc.speedCap : 0.4;
+    const waveScale = 1 + Math.pow(Math.max(0, state.wave - 1), hpExp) * hpFac;
+    const bossScale = type === "boss" ? 1 + Math.max(0, state.wave - 10) * bossPer : 1;
     const hp = base.hp * waveScale * difficulty.hp * bossScale;
     const shield = (base.shield || 0) * waveScale * difficulty.hp;
     const progress = opts.progress || 0;
@@ -1591,7 +1736,7 @@
     state.enemies.push({
       id: ++enemyId, type, x: point.x, y: point.y, progress,
       hp, maxHp: hp, shield, maxShield: shield,
-      speed: base.speed * difficulty.speed * (1 + Math.min(0.4, state.wave * 0.005)),
+      speed: base.speed * difficulty.speed * (1 + Math.min(spdCap, state.wave * spdPer)),
       reward: Math.round(base.reward * difficulty.reward),
       radius: base.radius, leak: base.leak || 1,
       camo: opts.camo != null ? opts.camo : !!base.camo, mob: !!base.mob,
@@ -1623,13 +1768,35 @@
     // Schadens-Zusatzeffekte aus den Flags – an damageEnemy & Projektil weiterreichen.
     const dmgOpts = {
       armor: !!flags.armor, shatter: !!flags.shatter, mark: !!flags.mark,
-      stun: !!(flags.stun || flags.freeze), gold: !!flags.gold, shrink: !!flags.shrink
+      stun: !!(flags.stun || flags.freeze), gold: !!flags.gold, shrink: !!flags.shrink,
+      // Giftgärtner: Wurzel hält fest; Stufe verlängert die Dauer (rootTime).
+      root: !!flags.root, rootTime: stats.rootTime || 1.4,
+      // Schallturm: Rückstoß-Distanz entlang der Bahn (Bogenlänge).
+      knockback: flags.knockback ? (stats.knockback || 26) : 0
     };
     // Mündungspunkt: Geschosse/Strahlen treten an der Waffe aus (in Feuerrichtung),
     // nicht aus der Turmmitte. meta.muzzle = Abstand vom Zentrum.
     const muz = meta.muzzle || 0;
     const mx = unit.x + Math.cos(unit.angle) * muz;
     const my = unit.y + Math.sin(unit.angle) * muz;
+
+    // Schallturm (ring): feuert KEINE Geschosse, sondern einen Schallring, der
+    // sich vom Turm ausbreitet und alle Gegner auf seinem Weg trifft + zurück-
+    // stößt. Trifft sofort alles in Reichweite (der Ring ist nur die Optik).
+    if (meta.ring) {
+      let hits = 0;
+      for (const e of state.enemies) {
+        if (e.dead || (e.camo && !seesCamo)) continue;
+        if (Math.hypot(e.x - unit.x, e.y - unit.y) <= stats.range) {
+          damageEnemy(e, dmg, slow, source, dmgOpts);
+          if (flags.burn) ignite(e, dmg);
+          hits += 1;
+        }
+      }
+      state.effects.push({ type: "shockring", x: unit.x, y: unit.y, radius: stats.range, color: meta.color, life: 0.45, maxLife: 0.45 });
+      if (hits) playSound("shot");
+      return;
+    }
 
     // Prismaturm (beam): IMMER ein echter Dauerstrahl – auch mit Reflektor (chain)
     // oder Zwillingsstrahl (extraShots). Trifft mehrere Ziele über je einen Strahl,
@@ -1691,58 +1858,84 @@
     }
 
     // Speerturm (radial): feuert gleichmäßig in alle Richtungen. Geschosse treten
-    // ringsum am Turmrand aus (radialer Mündungs-Offset r ≈ Turmradius).
+    // ringsum am Turmrand aus (radialer Mündungs-Offset r ≈ Turmradius). Die
+    // Speere lösen sich als sichtbar expandierender Ring – paarweise gegenüber
+    // leicht gestaffelt, damit der Vollkreis nicht in einem Frame „aufploppt".
     if (stats.radial && stats.radial > 0) {
       const count = stats.radial;
       const offset = unit.angle, r = 16;
+      const spawnSpear = (ang) => state.projectiles.push({
+        x: unit.x + Math.cos(ang) * r, y: unit.y + Math.sin(ang) * r,
+        target: null, tx: unit.x + Math.cos(ang) * 1000, ty: unit.y + Math.sin(ang) * 1000,
+        vx: Math.cos(ang), vy: Math.sin(ang),
+        speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
+        radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
+        pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
+        burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
+        puddle: !!flags.puddle, opts: dmgOpts, seesCamo, dead: false
+      });
+      // Ring in 2 Hälften: erst die geraden Speere, einen Hauch später die ungeraden.
       for (let i = 0; i < count; i += 1) {
         const ang = offset + (TAU * i) / count;
-        state.projectiles.push({
-          x: unit.x + Math.cos(ang) * r, y: unit.y + Math.sin(ang) * r,
-          target: null, tx: unit.x + Math.cos(ang) * 1000, ty: unit.y + Math.sin(ang) * 1000,
-          vx: Math.cos(ang), vy: Math.sin(ang),
-          speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
-          radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
-          pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-          burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
-          puddle: !!flags.puddle, opts: dmgOpts, seesCamo, dead: false
-        });
+        if (i % 2 === 0) spawnSpear(ang);
+        else state.pendingShots.push({ at: state.gameTime + 0.05, fn: () => spawnSpear(ang), unit, sound: false });
       }
       playSound("shot");
       return;
     }
 
     // Projektil-Türme: extraShots = Fächer auf das Ziel. Start an der Mündung.
+    // Mehrere Geschosse gehen NICHT alle im selben Frame raus, sondern leicht
+    // zeitlich gestaffelt (STAGGER) und mit breiterem Fächer (SPREAD), damit man
+    // jedes einzelne Geschoss/jede Klinge wirklich sieht.
     const shots = 1 + (stats.extraShots || 0);
+    const SPREAD = 0.26;      // Winkelabstand pro Geschoss (vorher 0.14 → breiter)
+    const STAGGER = 0.07;     // Sekunden Versatz zwischen den Geschossen
     for (let i = 0; i < shots; i += 1) {
-      const spread = shots > 1 ? (i - (shots - 1) / 2) * 0.14 : 0;
-      const ang = unit.angle + spread;
-      state.projectiles.push({
-        x: mx, y: my,
-        target: i === 0 ? target : null, tx: target.x, ty: target.y,
-        vx: Math.cos(ang), vy: Math.sin(ang),
-        speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
-        radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
-        pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
-        burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
-        puddle: !!flags.puddle, opts: dmgOpts,
-        // Klingenturm-Flugbahnen: Bumerang kehrt um, Sägeblatt bleibt liegen.
-        boomerang: !!flags.return, linger: !!flags.linger,
-        ox: mx, oy: my, returning: false, traveled: 0,
-        seesCamo, dead: false
-      });
+      const spread = shots > 1 ? (i - (shots - 1) / 2) * SPREAD : 0;
+      const make = () => spawnProjectile(unit, target, stats, meta, flags, dmg, slow, source, dmgOpts, seesCamo, spread, i === 0);
+      if (i === 0) make();
+      else state.pendingShots.push({ at: state.gameTime + i * STAGGER, fn: make, unit, sound: false });
     }
     playSound("shot");
+  }
+
+  // Erzeugt ein einzelnes Projektil an der aktuellen Mündung des Turms. Wird
+  // direkt oder zeitversetzt (gestaffelter Mehrfachschuss) aufgerufen.
+  function spawnProjectile(unit, target, stats, meta, flags, dmg, slow, source, dmgOpts, seesCamo, spread, primary) {
+    const muz = meta.muzzle || 0;
+    const mx = unit.x + Math.cos(unit.angle) * muz;
+    const my = unit.y + Math.sin(unit.angle) * muz;
+    // Bei zeitversetzten Schüssen das Ziel ggf. nachführen, solange es lebt.
+    const aimX = (target && !target.dead) ? target.x : (target ? target.x : mx + Math.cos(unit.angle) * 100);
+    const aimY = (target && !target.dead) ? target.y : (target ? target.y : my + Math.sin(unit.angle) * 100);
+    const baseAng = (target && !target.dead) ? Math.atan2(aimY - my, aimX - mx) : unit.angle;
+    const ang = baseAng + spread;
+    state.projectiles.push({
+      x: mx, y: my,
+      target: primary ? target : null, tx: aimX, ty: aimY,
+      vx: Math.cos(ang), vy: Math.sin(ang),
+      speed: meta.projectileSpeed, damage: dmg, color: meta.color, shape: meta.shape,
+      radius: stats.splash ? 6 : 4, splash: stats.splash || 0, slow,
+      pierce: Math.max(0, (stats.pierce || 1) - 1), hits: [], source,
+      burn: !!flags.burn, cluster: !!flags.cluster, seek: !!flags.seek,
+      puddle: !!flags.puddle, opts: dmgOpts,
+      // Klingenturm-Flugbahnen: Bumerang kehrt um, Sägeblatt bleibt liegen.
+      boomerang: !!flags.return, linger: !!flags.linger,
+      ox: mx, oy: my, returning: false, traveled: 0,
+      seesCamo, dead: false
+    });
   }
   // Projektil-Form je Turm (für die Optik beim Zeichnen).
   const PROJ_SHAPE = {
     dart: "dart", bomb: "bomb", frost: "frost", boomerang: "blade",
-    spike: "spear", alchemy: "flask"
+    spike: "spear", alchemy: "flask", thorn: "spear"
   };
   function fireTower(tower, target, stats) {
     const config = TOWERS[tower.type];
     fireUnit(tower, target, stats, {
       color: config.color, beam: !!config.beam, hitscan: !!config.hitscan,
+      ring: !!config.ring,
       projectileSpeed: config.projectileSpeed || 400,
       muzzle: MUZZLE[tower.type] || 0, shape: PROJ_SHAPE[tower.type] || "dot"
     }, tower);
@@ -1881,6 +2074,10 @@
     }
     if (opts.mark) enemy.markUntil = Math.max(enemy.markUntil, state.gameTime + 3);
     if (opts.stun && !enemy.mob) enemy.stunUntil = Math.max(enemy.stunUntil, state.gameTime + 0.7);
+    // Wurzel (Giftgärtner): hält Gegner deutlich länger fest als ein Stun.
+    if (opts.root && !enemy.mob) enemy.stunUntil = Math.max(enemy.stunUntil, state.gameTime + (opts.rootTime || 1.4));
+    // Rückstoß (Schallturm): schiebt den Gegner ein Stück auf der Bahn zurück.
+    if (opts.knockback) enemy.progress = Math.max(0, enemy.progress - opts.knockback * (enemy.mob ? 0.35 : 1));
     if (opts.gold) enemy.goldTagged = true;
     if (opts.shrink && !enemy.shrunk && !enemy.mob) {
       enemy.shrunk = true;
@@ -2040,7 +2237,7 @@
       started: true, phase: "between",
       lives: difficulty.lives, credits: difficulty.credits,
       wave: 0, endless: false, popped: 0, rewardEarned: 0,
-      towers: [], enemies: [], projectiles: [], spikes: [], particles: [], effects: [],
+      towers: [], enemies: [], projectiles: [], pendingShots: [], spikes: [], particles: [], effects: [],
       selectedShop: null, selectedKind: null, selectedTower: null, hover: null,
       hero: null, heroPlaced: false, queue: [],
       spawnClock: 0, gameTime: 0, speed: 1, paused: false, autoTimer: 0,
@@ -2108,8 +2305,46 @@
     }
     state.enemies = state.enemies.filter(e => !e.dead);
 
+    // Zeitversetzte Geschosse (gestaffelter Mehrfachschuss) auslösen, sobald ihr
+    // Zeitpunkt erreicht ist. Türme, die in der Zwischenzeit verkauft wurden,
+    // werden übersprungen (unit ist dann nicht mehr in state.towers).
+    if (state.pendingShots.length) {
+      const ready = [];
+      state.pendingShots = state.pendingShots.filter(s => {
+        if (s.at <= state.gameTime) { ready.push(s); return false; }
+        return true;
+      });
+      for (const s of ready) {
+        if (s.unit && s.unit.isHero) { if (state.hero === s.unit) s.fn(); }
+        else if (!s.unit || state.towers.includes(s.unit)) s.fn();
+      }
+    }
+
     for (const tower of state.towers) {
       tower.pulse = Math.max(0, tower.pulse - dt);
+
+      // ── Magnetturm: zieht nahe Gegner entlang der Bahn zur Magnet-Position
+      //    zusammen (bündelt Gruppen für Splash-Türme). Verschiebt enemy.progress
+      //    sanft zum projizierten Bahnpunkt des Turms. Reiner Support-Effekt. ──
+      if (tower.type === "magnet") {
+        const mstats = towerStats(tower);
+        const seesM = unitSeesCamo(tower, mstats);
+        const proj = closestPathPoint(tower.x, tower.y);
+        const pullProg = progressAt(proj);
+        const strength = (mstats.pull || 0.6);
+        for (const e of state.enemies) {
+          if (e.dead || (e.camo && !seesM)) continue;
+          if (Math.hypot(e.x - tower.x, e.y - tower.y) <= mstats.range) {
+            const diff = pullProg - e.progress;
+            // nur „nach vorne" oder leicht zurück ziehen, gedeckelt pro Frame.
+            e.progress += clamp(diff, -1, 1) * strength * 60 * dt;
+            e.magnetTouched = state.gameTime;
+            if (mstats.flags && mstats.flags.mark) { e.markUntil = Math.max(e.markUntil || 0, state.gameTime + 1.2); }
+          }
+        }
+        continue;
+      }
+
       if (TOWERS[tower.type].support) continue;
       const stats = towerStats(tower);
 
@@ -2395,6 +2630,22 @@
     ctx.translate(tower.x, tower.y);
     ctx.globalAlpha = ghost ? 0.7 : 1;
 
+    // Magnetfeld sichtbar machen: rotierende Sog-Speichen + Ring.
+    if (!ghost && tower.type === "magnet") {
+      const spin = state.gameTime * 1.4;
+      ctx.strokeStyle = `${config.color}33`; ctx.lineWidth = 1.5; ctx.setLineDash([4, 7]);
+      ctx.beginPath(); ctx.arc(0, 0, stats.range, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = `${config.color}55`; ctx.lineWidth = 2;
+      for (let s = 0; s < 6; s += 1) {
+        const a = spin + (TAU * s) / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * stats.range * 0.55, Math.sin(a) * stats.range * 0.55);
+        ctx.lineTo(Math.cos(a) * stats.range * 0.9, Math.sin(a) * stats.range * 0.9);
+        ctx.stroke();
+      }
+    }
+
     // Frostaura sichtbar machen (nur Perk slowaura): sanft pulsierendes Kältefeld.
     if (!ghost && stats.flags && stats.flags.slowaura) {
       const pulse = 0.5 + 0.5 * Math.sin(state.gameTime * 1.6);
@@ -2677,6 +2928,15 @@
         ctx.fillStyle = `rgba(255, 209, 102, ${alpha * .12})`;
         ctx.beginPath(); ctx.arc(effect.x, effect.y, 80 + t * 580, 0, TAU); ctx.fill();
         ctx.strokeStyle = effect.color; ctx.lineWidth = 8 * alpha; ctx.stroke();
+      } else if (effect.type === "shockring") {
+        // Schallturm: ein expandierender, schnell verblassender Ring.
+        const t = 1 - alpha;
+        const r = (effect.radius || 120) * (0.25 + t * 0.85);
+        ctx.strokeStyle = effect.color; ctx.shadowColor = effect.color; ctx.shadowBlur = 14;
+        ctx.lineWidth = 5 * alpha;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = alpha * 0.5; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(effect.x, effect.y, r * 0.7, 0, TAU); ctx.stroke();
       } else if (effect.type === "stasis") {
         ctx.fillStyle = `rgba(85, 217, 255, ${alpha * .16})`; ctx.fillRect(0, 0, W, H);
       }
@@ -3102,5 +3362,13 @@
   renderMapGrid();
   updateLaunch();
   showScreen("menu");
+
+  // Test-Hook (nur mit ?sktest=1): erlaubt automatisierte Smoke-Tests, indem
+  // Spielzustand & Kernfunktionen gezielt freigegeben werden. Kein Effekt im
+  // normalen Spielbetrieb.
+  if (typeof location !== "undefined" && /[?&]sktest=1/.test(location.search)) {
+    window.__sk = { state, startMission, startWave, placeTower, chooseTower, TOWERS, towerStats };
+  }
+
   requestAnimationFrame(loop);
 })();
