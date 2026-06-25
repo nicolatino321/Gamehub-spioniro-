@@ -257,10 +257,8 @@
       <!-- 2b. Online-Einstellungen -->
       <div id="onlineSection" class="hidden" style="flex-direction:column;gap:14px">
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;display:flex;flex-direction:column;gap:12px">
-          <div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-bottom:8px">Dein Name</div>
-            <input class="input" id="onlineNameInput" type="text" maxlength="14" placeholder="Dein Name">
-          </div>
+          <!-- Kein „Dein Name"-Feld: Name kommt aus dem Account und ist
+               erst in der Lobby editierbar (Online-Offline-System-Muster). -->
           <button class="btn btn-primary" id="btnCreateLobby" type="button">🏠 Lobby erstellen</button>
           <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
           <div style="display:flex;gap:8px">
@@ -373,6 +371,8 @@
 <script src="/theme-guard.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 <script src="/hub-online.js?v=3"></script>
+<script src="/account.js?v=2"></script>
+<script src="/account-ui.js?v=1"></script>
 <script src="./game.js"></script>
 </body>
 </html>

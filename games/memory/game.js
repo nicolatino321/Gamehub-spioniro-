@@ -264,6 +264,15 @@
   function loadOnlineNameLocal() {
     try { return localStorage.getItem('mem_online_name') || ''; } catch(_) { return ''; }
   }
+  // Name kommt aus dem Account (Anzeigename → Username); Gäste = gespeicherter
+  // Name bzw. „Spieler". Umbenannt wird erst in der Lobby (kein Vorab-Feld).
+  function getName() {
+    const acc = window.SpioniroAccount;
+    if (acc && acc.isLoggedIn && acc.isLoggedIn()) {
+      return ((acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || 'Spieler').slice(0, 14);
+    }
+    return (loadOnlineNameLocal() || 'Spieler').slice(0, 14);
+  }
   function saveOnlineEmojiLocal(em) {
     try { localStorage.setItem('mem_online_emoji', em); } catch(_) {}
   }
@@ -277,8 +286,6 @@
     loadPlayersLocal();
     setGridKey('S', 'gridChips');
     renderPlayerList();
-    const savedOnlineName = loadOnlineNameLocal();
-    if (savedOnlineName) $('onlineNameInput').value = savedOnlineName;
     state.myEmoji = loadOnlineEmojiLocal();
     setMode('offline');
   }
@@ -496,7 +503,7 @@
   async function createLobby() {
     const sb = getSupabase();
     if (!sb) { toast('Kein Netz / keine Config'); return; }
-    const name = $('onlineNameInput').value.trim() || 'Host';
+    const name = getName();
     saveOnlineNameLocal(name);
     const code = genCode();
     state.lobbyCode = code;
@@ -520,7 +527,7 @@
     if (!sb) { toast('Kein Netz / keine Config'); return; }
     code = code.toUpperCase().trim();
     if (code.length !== 6) { toast('Code muss 6 Zeichen haben'); return; }
-    const name = $('onlineNameInput').value.trim() || 'Gast';
+    const name = getName();
     saveOnlineNameLocal(name);
     state.lobbyCode = code;
     state.isHost = false;
@@ -807,10 +814,6 @@
   });
   $('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(e.target.value); });
 
-  $('onlineNameInput').addEventListener('input', e => {
-    saveOnlineNameLocal(e.target.value.trim());
-  });
-
   $('btnStartOnline').addEventListener('click', startOnlineGame);
 
   $('btnPlayAgain').addEventListener('click', () => {
@@ -835,6 +838,16 @@
     clearTimeout(_gridResizeTimer);
     _gridResizeTimer = setTimeout(applyGridShape, 150);
   });
+
+  // Account-Wechsel live übernehmen (Name folgt dem Anzeigenamen, solange der
+  // Spieler ihn nicht in der Lobby manuell überschrieben hat).
+  if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
+    window.SpioniroAccount.onChange(snap => {
+      if (snap && snap.display_name && !state.lobbyCode) {
+        state.myName = snap.display_name.slice(0, 14);
+      }
+    });
+  }
 
   // ── Init ──────────────────────────────────────────────────────────────────
   initLobby();
