@@ -1,18 +1,25 @@
 /**
- * net.js – Supabase-Wrapper für Schiffe versenken.
+ * net.js – Supabase-Wrapper für Schiffe versenken (v2, sicheres Modell).
  *
- * Gleiches Modell wie Poker: Host = erster Spieler im Raum, treibt
- * den State, andere senden via setState ihre Aktionen.
+ * Modell (wie Schach/„Online-Offline-System" im Vault):
+ *   • Ein Raum = eine Zeile in `battleships_rooms`.
+ *   • `state` (öffentlich lesbar): { phase, players:[{id,name,ready,shots,sunk,lastSeen}],
+ *       turnIdx, winner, lastShot, reveal? }
+ *   • `secret` (NICHT lesbar für anon): { "<playerId>": [ships...] } – die Schiffe
+ *       beider Spieler. Trefferauswertung passiert serverseitig in `battleships_fire`,
+ *       deshalb kann kein Client die gegnerischen Schiffe sehen (bis Spielende:
+ *       dann legt der Server beide Flotten in `state.reveal` offen).
  *
- * Da hier nur 2 Spieler sind und beide gleichberechtigt ziehen, lassen
- * wir BEIDE direkt setState callen (mit version-Check). Konflikte sind
- * extrem selten weil immer nur der dranne Spieler etwas schreibt.
+ * Wichtige Folge: `fetchRoom` darf NICHT `select('*')` nutzen (würde die gesperrte
+ * Spalte `secret` anfragen → Fehler). Wir selektieren nur die öffentlichen Spalten.
  */
 window.BattleNet = (function () {
   'use strict';
   let supa = null;
   const channels = new Map();
   const ROOM_POLL_MS = 1000;
+  // Öffentliche Spalten (secret ist serverseitig gesperrt):
+  const PUBLIC_COLS = 'id,code,is_public,state,version,created_at,updated_at';
 
   function init() {
     if (supa) return supa;
@@ -26,10 +33,12 @@ window.BattleNet = (function () {
     return supa;
   }
 
+  function available() { return !!init(); }
+
   async function createRoom({ isPublic, playerId, playerName }) {
-    const c = init(); if (!c) throw new Error('no supabase');
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
     const { data, error } = await c.rpc('battleships_create_room', {
-      p_is_public: isPublic, p_player_id: playerId, p_player_name: playerName,
+      p_is_public: isPublic !== false, p_player_id: playerId, p_player_name: playerName,
     });
     if (error) throw error;
     const row = Array.isArray(data) ? data[0] : data;
@@ -37,7 +46,7 @@ window.BattleNet = (function () {
   }
 
   async function joinRoom({ code, playerId, playerName }) {
-    const c = init(); if (!c) throw new Error('no supabase');
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
     const { data, error } = await c.rpc('battleships_join_room', {
       p_code: code, p_player_id: playerId, p_player_name: playerName,
     });
@@ -47,23 +56,54 @@ window.BattleNet = (function () {
 
   async function leaveRoom(roomId, playerId) {
     const c = init(); if (!c) return;
-    await c.rpc('battleships_leave_room', { p_room_id: roomId, p_player_id: playerId });
+    try { await c.rpc('battleships_leave_room', { p_room_id: roomId, p_player_id: playerId }); } catch (_) {}
   }
 
-  async function pushState(roomId, playerId, expectedVersion, newState) {
-    const c = init(); if (!c) throw new Error('no supabase');
-    const slim = JSON.parse(JSON.stringify(newState));
-    const { data, error } = await c.rpc('battleships_set_state', {
-      p_room_id: roomId, p_player_id: playerId,
-      p_expected_version: expectedVersion, p_new_state: slim,
+  // Namen in der Lobby ändern (eigener Eintrag). Gibt neue version zurück.
+  async function rename(roomId, playerId, name) {
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
+    const { data, error } = await c.rpc('battleships_rename', {
+      p_room_id: roomId, p_player_id: playerId, p_name: name,
     });
     if (error) throw error;
     return data;
   }
 
+  // Eigene Flotte (geheim) ablegen + ready setzen. Gibt neue version zurück.
+  async function place(roomId, playerId, ships) {
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
+    const slim = JSON.parse(JSON.stringify(ships));
+    const { data, error } = await c.rpc('battleships_place', {
+      p_room_id: roomId, p_player_id: playerId, p_ships: slim,
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  // Schuss abgeben – serverseitige Auswertung. Gibt {hit,sunk,allSunk,version}.
+  async function fire(roomId, playerId, r, c) {
+    const cl = init(); if (!cl) throw new Error('Online nicht verfügbar');
+    const { data, error } = await cl.rpc('battleships_fire', {
+      p_room_id: roomId, p_player_id: playerId, p_r: r, p_c: c,
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  // Heartbeat: Re-Join aktualisiert nur lastSeen (kein Spielzustand verändert).
+  async function heartbeat(roomId, playerId, playerName) {
+    const c = init(); if (!c) return;
+    try {
+      const { data } = await c.from('battleships_rooms').select('code').eq('id', roomId).maybeSingle();
+      if (data && data.code) {
+        await c.rpc('battleships_join_room', { p_code: data.code, p_player_id: playerId, p_player_name: playerName || 'Spieler' });
+      }
+    } catch (_) {}
+  }
+
   async function fetchRoom(roomId) {
     const c = init(); if (!c) return null;
-    const { data, error } = await c.from('battleships_rooms').select('*').eq('id', roomId).maybeSingle();
+    const { data, error } = await c.from('battleships_rooms').select(PUBLIC_COLS).eq('id', roomId).maybeSingle();
     if (error) { console.warn('[BattleNet.fetchRoom]', error.message); return null; }
     return data;
   }
@@ -99,8 +139,10 @@ window.BattleNet = (function () {
       .on('postgres_changes',
           { event: '*', schema: 'public', table: 'battleships_rooms', filter: 'id=eq.' + roomId },
           payload => {
+            // payload.new enthält evtl. secret nicht – aber wir laden eh frisch,
+            // um konsistent nur öffentliche Spalten zu sehen.
             if (payload.eventType === 'DELETE') { emit(null); return; }
-            emit(payload.new);
+            fetchRoom(roomId).then(emit).catch(() => {});
           })
       .subscribe();
     fetchRoom(roomId).then(emit).catch(() => {});
@@ -113,5 +155,8 @@ window.BattleNet = (function () {
     };
   }
 
-  return { init, createRoom, joinRoom, leaveRoom, pushState, fetchRoom, listPublic, subscribeRoom };
+  return {
+    init, available, createRoom, joinRoom, leaveRoom, rename, place, fire,
+    heartbeat, fetchRoom, listPublic, subscribeRoom,
+  };
 })();

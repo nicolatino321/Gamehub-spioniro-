@@ -251,17 +251,6 @@
           </div>
         </div>
       </a>
-      <div class="game-card coming-soon" id="battleshipsTile" role="button" aria-label="Schiffe versenken – in Bearbeitung" style="opacity:.45;filter:grayscale(60%);cursor:not-allowed;">
-        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#0a2a4a 0%,#0d3a5c 45%,#1a5d8a 100%)"><span class="emoji">⚓</span></div>
-        <div class="card-body">
-          <div class="card-title">Schiffe versenken</div>
-          <div class="card-desc">Klassisches 10×10 Online-Duell: Schiffe platzieren, abwechselnd schießen, Flotte zuerst versenken gewinnt.</div>
-          <div class="card-meta">
-            <span class="badge badge-soon">In Bearbeitung</span>
-            <span class="badge badge-players">2 Spieler</span>
-          </div>
-        </div>
-      </div>
     </div>
     <footer class="hub-footer">
       <p>Spioniro.de · <a href="mailto:support@spioniro.de">support@spioniro.de</a></p>
@@ -289,19 +278,8 @@
       try{if(window.caches&&caches.keys){const k=await caches.keys();await Promise.all(k.map(x=>caches.delete(x)));}}catch(_){}
       const u=new URL(location.href);u.searchParams.set('_t',String(Date.now()));location.replace(u.toString());
     };
-    // Schiffe versenken: Tile ist sichtbar aber deaktiviert (in Bearbeitung).
-    // Klick zeigt einen kleinen Toast statt zum Spiel zu navigieren.
-    (function(){
-      const tile=document.getElementById('battleshipsTile');if(!tile)return;
-      tile.addEventListener('click',()=>{
-        const t=document.createElement('div');
-        t.textContent='⚓ Schiffe versenken – in Bearbeitung';
-        t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1c28;color:#fff;padding:12px 18px;border-radius:999px;font-family:DM Sans,system-ui,sans-serif;font-weight:600;font-size:14px;z-index:99999;box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;';
-        document.body.appendChild(t);
-        requestAnimationFrame(()=>{t.style.opacity='1'});
-        setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),250);},2200);
-      });
-    })();
+    // Schiffe versenken läuft als Beta nur im Dev-Bereich (DevArena, hinter
+    // beta-guard.js) – daher keine Hub-Kachel mehr.
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
     if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
     /* Online-Counter laden (Supabase + ENV + hub-online.js) */
