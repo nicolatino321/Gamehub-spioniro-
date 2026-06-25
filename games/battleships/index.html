@@ -191,24 +191,16 @@
       <div class="title">⚓ Schiffe versenken</div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
+        <!-- Bot/Lokal-Schnellstart (klein, oben) – Spiel ist sonst Online-only
+             wie UNO. Hier bleibt der Bot griffbereit, um ihn später leicht wieder
+             prominent zu machen. -->
+        <button class="icon-btn" id="btnBot" title="Gegen Computer (Bot)">🤖</button>
         <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
       </div>
     </div>
 
-    <!-- MENÜ (Modus-Auswahl: Online; Lokal vs Computer) -->
+    <!-- MENÜ – Online-only (wie UNO). Bot/Lokal über den 🤖-Button oben. -->
     <div class="lobby" id="lobby">
-      <!-- Modus-Kacheln -->
-      <div>
-        <div class="lobby-label">Spielmodus</div>
-        <div class="mode-tiles" id="modeSeg">
-          <button class="mode-tile active" data-mode="online" type="button">
-            <span class="tile-ico">🌐</span><span>Online</span><span class="tile-sub">Lobby mit Code</span>
-          </button>
-          <button class="mode-tile" data-mode="local" type="button">
-            <span class="tile-ico">👥</span><span>Lokal</span><span class="tile-sub">Gegen Computer</span>
-          </button>
-        </div>
-      </div>
 
       <!-- ONLINE-Box -->
       <div id="onlineBox">
@@ -219,8 +211,8 @@
           </div>
           <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0;">— oder —</div>
           <div class="row" style="margin-top:0;">
-            <input class="input code" id="inputCode" maxlength="4" placeholder="CODE">
-            <button class="btn btn-ghost" id="btnJoin" style="flex:none;padding:12px 18px;">Beitreten</button>
+            <input class="input code" id="inputCode" maxlength="4" placeholder="CODE" style="flex:1 1 auto;min-width:0;width:auto;">
+            <button class="btn btn-ghost" id="btnJoin" style="flex:0 0 auto;width:auto;padding:12px 18px;">Beitreten</button>
           </div>
         </div>
         <div style="margin-top:14px;">
@@ -234,16 +226,6 @@
         </div>
       </div>
 
-      <!-- LOKAL-Box (gegen Computer) -->
-      <div id="localBox" class="hidden">
-        <div class="lobby-label">Gegen den Computer</div>
-        <div class="lobby-card">
-          <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
-            Platziere deine Flotte und spiele gegen einen einfachen Bot – ohne Internet.
-          </p>
-          <button class="btn btn-primary" id="btnLocal" style="width:100%;">Gegen Computer starten →</button>
-        </div>
-      </div>
     </div>
 
     <!-- WARTERAUM / LOBBY (online) -->

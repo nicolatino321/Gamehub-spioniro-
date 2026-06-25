@@ -29,10 +29,10 @@
 
   const $ = id => document.getElementById(id);
   const dom = {
-    lobby: $('lobby'), modeSeg: $('modeSeg'),
-    onlineBox: $('onlineBox'), localBox: $('localBox'),
+    lobby: $('lobby'),
+    onlineBox: $('onlineBox'),
     btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), inputCode: $('inputCode'),
-    btnRefresh: $('btnRefresh'), pubList: $('pubList'), btnLocal: $('btnLocal'),
+    btnRefresh: $('btnRefresh'), pubList: $('pubList'), btnBot: $('btnBot'),
 
     screenWait: $('screenWait'), waitCode: $('waitCode'), btnCopyCode: $('btnCopyCode'),
     waitPlayers: $('waitPlayers'), waitMsg: $('waitMsg'),
@@ -100,16 +100,8 @@
 
   if (window.HubOnline && window.HubOnline.mountPill) window.HubOnline.mountPill('hubOnlinePill');
 
-  // ── MODUS-UMSCHALTER ────────────────────────────────────────────────
-  dom.modeSeg.querySelectorAll('.mode-tile').forEach(tile => {
-    tile.addEventListener('click', () => {
-      dom.modeSeg.querySelectorAll('.mode-tile').forEach(t => t.classList.remove('active'));
-      tile.classList.add('active');
-      const m = tile.dataset.mode;
-      dom.onlineBox.classList.toggle('hidden', m !== 'online');
-      dom.localBox.classList.toggle('hidden', m !== 'local');
-    });
-  });
+  // Online-only (wie UNO): kein Modus-Umschalter mehr. Der Bot läuft über den
+  // kleinen 🤖-Button in der Topbar (startLocalSetup).
 
   // ── ONLINE: Lobby-Liste ─────────────────────────────────────────────
   async function refreshPublicList() {
@@ -544,7 +536,7 @@
   // ════════════════════════════════════════════════════════════════════
   //  LOKALER MODUS (gegen Bot) – komplett clientseitig
   // ════════════════════════════════════════════════════════════════════
-  dom.btnLocal.addEventListener('click', startLocalSetup);
+  dom.btnBot.addEventListener('click', startLocalSetup);
 
   function startLocalSetup() {
     mode = 'local'; room = null; local = null;

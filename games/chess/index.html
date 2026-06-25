@@ -107,11 +107,13 @@
 
     @media (min-width:820px){
       .play-area{flex-direction:row;align-items:flex-start;justify-content:center;gap:18px;max-width:1100px;}
-      .board-col{width:auto;flex:0 0 auto;}
+      .board-col{width:auto;flex:0 0 auto;min-width:0;}
       .side-panel{width:320px;flex:0 0 320px;max-width:none;align-self:stretch;}
-      .board-shell{--bsize:min(76vw, calc(100dvh - 120px), 760px);}
       .side-panel .moves-card{flex:1;min-height:0;}
       .side-panel .moves-body{max-height:none;}
+      /* HINWEIS: Die Brett-Größe (--bsize) für diesen Breakpoint wird NACH der
+         .board-shell-Basisregel gesetzt (weiter unten), sonst überschreibt der
+         Default dort den Media-Query und das Brett läuft links aus dem Bild. */
     }
 
     /* Spieler-Pillen (Uhr rechts, geschlagene Figuren unter dem Namen) */
@@ -141,6 +143,15 @@
       /* Long-Press auf Touch darf KEIN iOS-Callout / keine Textauswahl auslösen –
          sonst „springt"/zittert die Figur oder die Auswahl wird abgebrochen. */
       -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    }
+    /* Nebeneinander-Layout (≥820px): Brett darf nie breiter werden als der
+       Platz neben dem 320px-Panel (320 + 18 Gap + ~40 Außenabstand). MUSS nach
+       der .board-shell-Basisregel stehen, um deren --bsize-Default zu schlagen. */
+    @media (min-width:820px){
+      .board-shell{--bsize:min(calc(100vw - 320px - 18px - 40px), calc(100dvh - 120px), 760px);}
+    }
+    @media (min-width:1180px){
+      .board-shell{--bsize:min(calc(100dvh - 120px), 760px);}
     }
     .board-shell[data-board="green"]{--bl:#eeeed2;--bd:#769656;--mh:#f6f683;--md:#bbcb46;--bsel:#f6f683;}
     .board-shell[data-board="wood"] {--bl:#f0d9b5;--bd:#b58863;--mh:#f6eb72;--md:#dac431;--bsel:#f7ec74;}
@@ -231,6 +242,12 @@
     .overlay.show{opacity:1;pointer-events:auto;}
     .overlay-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:24px;max-width:360px;width:100%;text-align:center;transform:scale(.94);transition:transform .25s;}
     .overlay.show .overlay-box{transform:scale(1);}
+    /* Vollwertiger Lobby-Screen (kein „kleines Fenster"): oben ausgerichtet,
+       breit wie das Menü, scrollbar. Nutzt dieselbe show/hide-Logik. */
+    .overlay.lobby-screen{align-items:flex-start;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow-y:auto;}
+    .overlay.lobby-screen .overlay-box{max-width:520px;border:none;background:transparent;padding:20px 16px 40px;text-align:left;transform:none;margin:0 auto;}
+    .overlay.lobby-screen .lobby-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+    .overlay.lobby-screen h3{text-align:center;font-size:24px;margin:6px 0 16px;}
     .overlay-box h3{font-family:'Syne',sans-serif;font-size:22px;margin-bottom:8px;}
     .overlay-box p{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5;}
     .win-emoji{font-size:46px;margin-bottom:6px;}
@@ -255,6 +272,13 @@
     .chips{display:flex;flex-wrap:wrap;gap:7px;}
     .chip{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:40px;}
     .chip.active{border-color:var(--accent);}
+    /* Schnellwahl-Kacheln (klassische Modi) */
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+    .preset{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:11px 6px;border-radius:14px;border:2px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;cursor:pointer;min-height:56px;transition:border-color .15s,background .15s;}
+    .preset:hover{border-color:var(--border2);}
+    .preset.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface2));}
+    .preset b{font-family:'Syne',sans-serif;font-weight:800;font-size:13px;}
+    .preset span{font-size:12px;color:var(--muted);font-weight:600;}
     .chip .cdot{width:13px;height:13px;border-radius:50%;}
     /* Mini-Vorschau für Brett (diagonale 2-Farben) und Figuren (Kreis-Duo) */
     .chip .board-swatch{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%);border:1px solid var(--border2);}
@@ -334,17 +358,39 @@
             </div>
           </div>
 
+          <!-- Schnellwahl: klassische Modi (setzt Zeit + Inkrement zugleich) -->
+          <div class="card">
+            <div class="card-title">Schnellwahl</div>
+            <div class="presets" id="timePresets">
+              <button class="preset" type="button" data-min="1" data-inc="0"><b>Bullet</b><span>1+0</span></button>
+              <button class="preset" type="button" data-min="2" data-inc="1"><b>Bullet</b><span>2+1</span></button>
+              <button class="preset" type="button" data-min="3" data-inc="2"><b>Blitz</b><span>3+2</span></button>
+              <button class="preset" type="button" data-min="5" data-inc="0"><b>Blitz</b><span>5+0</span></button>
+              <button class="preset" type="button" data-min="10" data-inc="0"><b>Rapid</b><span>10+0</span></button>
+              <button class="preset" type="button" data-min="15" data-inc="10"><b>Rapid</b><span>15+10</span></button>
+            </div>
+          </div>
+
           <!-- Bedenkzeit -->
           <div class="card">
             <div class="card-title">Bedenkzeit pro Seite</div>
             <div class="chips" id="timeChips">
               <span class="chip active" data-time="0">∞ Unbegrenzt</span>
               <span class="chip" data-time="1">1 Min</span>
+              <span class="chip" data-time="2">2 Min</span>
               <span class="chip" data-time="3">3 Min</span>
               <span class="chip" data-time="5">5 Min</span>
               <span class="chip" data-time="10">10 Min</span>
               <span class="chip" data-time="15">15 Min</span>
               <span class="chip" data-time="30">30 Min</span>
+              <span class="chip" data-time="60">60 Min</span>
+            </div>
+            <div class="card-title" style="margin-top:14px;">Zeit pro Zug (Inkrement)</div>
+            <div class="chips" id="incChips">
+              <span class="chip active" data-inc="0">Kein</span>
+              <span class="chip" data-inc="2">+2 Sek</span>
+              <span class="chip" data-inc="5">+5 Sek</span>
+              <span class="chip" data-inc="10">+10 Sek</span>
             </div>
           </div>
         </div>
@@ -352,10 +398,9 @@
         <!-- 2b. Online -->
         <div id="onlineBox" class="hidden">
           <div class="card">
-            <div class="card-title">Dein Name</div>
-            <input class="input" id="inputName" type="text" maxlength="14" placeholder="Dein Name">
-
-            <div class="card-title" style="margin-top:14px;">Sichtbarkeit</div>
+            <!-- Kein „Dein Name"-Feld: Name kommt aus dem Account und ist
+                 erst in der Lobby editierbar (Online-Offline-System-Muster). -->
+            <div class="card-title">Sichtbarkeit</div>
             <div class="mode-toggle" id="visToggle">
               <button type="button" data-vis="public" class="on">🌍 Öffentlich</button>
               <button type="button" data-vis="private">🔒 Privat</button>
@@ -484,29 +529,46 @@
     </div>
   </div>
 
-  <!-- WARTERAUM / LOBBY-SETTINGS (online) -->
-  <div class="overlay" id="waitOverlay">
-    <div class="overlay-box" style="text-align:left;max-width:380px;">
-      <h3 style="text-align:center;">Lobby</h3>
+  <!-- WARTERAUM / LOBBY (online) – vollwertiger Screen, kein kleines Fenster -->
+  <div class="overlay lobby-screen" id="waitOverlay">
+    <div class="overlay-box">
+      <h3>🏠 Lobby</h3>
 
-      <button class="code-badge" id="waitCode" type="button" style="margin-bottom:4px;">####</button>
-      <p style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:14px;">Tippen zum Kopieren</p>
+      <div class="lobby-card" style="text-align:center;">
+        <button class="code-badge" id="waitCode" type="button" style="margin-bottom:6px;">####</button>
+        <p style="font-size:12px;color:var(--muted);">Tippen zum Kopieren · Code teilen</p>
+      </div>
 
-      <div class="settings-label">Spieler</div>
-      <div id="waitPlayers" class="player-list" style="margin-bottom:6px;"></div>
+      <div class="lobby-card">
+        <div class="settings-label" style="margin-top:0;">Spieler</div>
+        <div id="waitPlayers" class="player-list"></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">
+          🎲 Die Farben (Weiß/Schwarz) werden beim Start zufällig ausgelost.
+        </p>
+      </div>
 
-      <!-- Bedenkzeit (nur Host kann ändern) -->
-      <div id="waitTimeWrap">
-        <div class="settings-label">Bedenkzeit pro Seite</div>
+      <!-- Zeit + Inkrement (nur Host kann ändern) -->
+      <div class="lobby-card" id="waitTimeWrap">
+        <div class="settings-label" style="margin-top:0;">Bedenkzeit pro Seite</div>
         <div class="chips" id="waitTimeChips">
           <span class="chip active" data-time="0">∞</span>
+          <span class="chip" data-time="1">1 Min</span>
           <span class="chip" data-time="3">3 Min</span>
           <span class="chip" data-time="5">5 Min</span>
           <span class="chip" data-time="10">10 Min</span>
+          <span class="chip" data-time="15">15 Min</span>
+          <span class="chip" data-time="30">30 Min</span>
+        </div>
+        <div class="settings-label">Zeit pro Zug (Inkrement)</div>
+        <div class="chips" id="waitIncChips">
+          <span class="chip active" data-inc="0">Kein</span>
+          <span class="chip" data-inc="2">+2 Sek</span>
+          <span class="chip" data-inc="5">+5 Sek</span>
+          <span class="chip" data-inc="10">+10 Sek</span>
         </div>
       </div>
 
-      <p id="waitMsg" style="text-align:center;font-size:13px;color:var(--muted);margin-top:14px;"></p>
+      <p id="waitMsg" style="text-align:center;font-size:13px;color:var(--muted);margin-top:4px;"></p>
 
       <div class="overlay-actions" style="margin-top:14px;">
         <button class="btn btn-primary" id="waitStart" type="button" style="display:none;">Spiel starten →</button>

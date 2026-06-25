@@ -30,7 +30,7 @@
     modeSeg: $('modeSeg'), localBox: $('localBox'), onlineBox: $('onlineBox'),
     startLocalBtn: $('startLocalBtn'),
     whiteNameInput: $('whiteNameInput'), blackNameInput: $('blackNameInput'),
-    inputName: $('inputName'), inputCode: $('inputCode'),
+    inputCode: $('inputCode'),
     btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), btnRefresh: $('btnRefresh'), pubList: $('pubList'),
     boardShell: $('boardShell'), board: $('board'),
     pillTop: $('pillTop'), pillBot: $('pillBot'),
@@ -48,7 +48,7 @@
     promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
     waitOverlay: $('waitOverlay'), waitCode: $('waitCode'), waitCancel: $('waitCancel'),
     waitPlayers: $('waitPlayers'), waitStart: $('waitStart'), waitMsg: $('waitMsg'),
-    waitTimeChips: $('waitTimeChips'), waitTimeWrap: $('waitTimeWrap'),
+    waitTimeChips: $('waitTimeChips'), waitTimeWrap: $('waitTimeWrap'), waitIncChips: $('waitIncChips'),
     discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
     discNew: $('discNew'), discMenu: $('discMenu'),
     dragLayer: $('dragLayer'), toast: $('toast'),
@@ -68,6 +68,7 @@
   // Spielernamen (lokal) + gewählte Bedenkzeit (Minuten, 0 = unbegrenzt)
   let names = { w: 'Weiß', b: 'Schwarz' };
   let timeMin = 0;               // gewählte Zeit pro Seite in Minuten
+  let incSec = 0;                // Inkrement (Bonus-Sekunden pro Zug)
   let lobbyPublic = true;        // Online-Lobby öffentlich (in Liste) vs. privat
 
   // Freeplay (freies Brett): active, ob Regeln gelten, aktuelles Setz-Werkzeug
@@ -577,10 +578,22 @@
     lastMove = { from: rec.from, to: rec.to };
     selected = null; legalForSel = [];
 
+    // Inkrement: der Spieler, der gerade gezogen hat (jetzt = Gegenseite von
+    // g.turn), bekommt die Bonus-Sekunden gutgeschrieben – aber nur, wenn die
+    // Uhr schon lief (nicht „vor dem allerersten Zug") und Zeit aktiv ist.
+    const justMoved = E.other(g.turn);
+    if (timeMin > 0 && incSec > 0 && clock.running) {
+      clock[justMoved] += incSec * 1000;
+    }
+
     if (mode === 'online') {
-      // im Online-Modus: State hochladen
+      // Online: Uhr läuft clientseitig (ohne perfekte Server-Sync). Inkrement
+      // ist bereits oben gutgeschrieben; danach State hochladen.
+      if (timeMin > 0 && !clock.running) startClock();
+      else clock.last = performance.now();
       render();
       await pushOnline();
+      if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') stopClockTimer();
     } else {
       // lokal: Uhr läuft jetzt für die andere Seite weiter. Beim allerersten
       // Zug die Uhr starten (vorher läuft sie nicht – „Weiß zieht zuerst").
@@ -702,6 +715,7 @@
       localStorage.setItem('chessWhiteName', names.w === 'Weiß' ? '' : names.w);
       localStorage.setItem('chessBlackName', names.b === 'Schwarz' ? '' : names.b);
       localStorage.setItem('chessTimeMin', String(timeMin));
+      localStorage.setItem('chessIncSec', String(incSec));
     } catch (_) {}
     // Uhr initialisieren
     stopClockTimer();
@@ -834,16 +848,14 @@
   // ════════════════════════════════════════════════════════════════════════
   //  SPIEL-START: ONLINE
   // ════════════════════════════════════════════════════════════════════════
+  // Name kommt aus dem Account (Anzeigename → Username); Gäste = „Spieler".
+  // Kein Vorab-Eingabefeld mehr — umbenannt wird erst in der Lobby.
   function getName() {
     const acc = window.SpioniroAccount;
     if (acc && acc.isLoggedIn && acc.isLoggedIn()) {
       return (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || 'Spieler';
     }
-    const n = (dom.inputName.value || '').trim();
-    if (n.length < 2) { toast('Name min. 2 Zeichen', 'danger'); dom.inputName.focus(); return null; }
-    playerName = n.slice(0, 14);
-    try { localStorage.setItem('chessName', playerName); } catch (_) {}
-    return playerName;
+    return (playerName || 'Spieler').slice(0, 14);
   }
 
   async function createOnline() {
@@ -938,6 +950,20 @@
       return;
     }
 
+    // Meine Farbe aus dem aktuellen State übernehmen – wichtig, weil der Host
+    // sie beim Spielstart zufällig auslost (kann sich gegenüber dem Beitritt
+    // ändern). Beim Wechsel Brett neu aufbauen, damit die Sicht stimmt.
+    const meNow = (room.state.players || []).find(p => p.id === playerId);
+    if (meNow && meNow.color && meNow.color !== myColor) {
+      myColor = meNow.color;
+      flipped = myColor === 'b';
+      buildBoard();
+    }
+    // Zeit/Inkrement beim Übergang in die laufende Partie übernehmen.
+    if (prevPhase !== 'playing' && room.state.phase === 'playing') {
+      applyOnlineTimeFromState();
+    }
+
     // State übernehmen + rendern
     adoptState(room.state);
     selected = null; legalForSel = [];
@@ -970,7 +996,13 @@
   }
 
   // ── Warteraum (Lobby mit Settings, Host startet – wie Memory) ─────────────
-  const iAmHost = () => myColor === 'w';
+  // Host = Spieler auf seat 0 (stabil, unabhängig von der ausgelosten Farbe).
+  // Fallback auf Farbe 'w' für ganz frische Räume ohne seat-Info.
+  const iAmHost = () => {
+    const me = room && (room.state.players || []).find(p => p.id === playerId);
+    if (me && me.seat != null) return me.seat === 0;
+    return myColor === 'w';
+  };
 
   function updateWaitOverlay(prevPhase) {
     const phase = room ? room.state.phase : null;
@@ -996,6 +1028,14 @@
     dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
       c.classList.toggle('active', parseInt(c.dataset.time, 10) === stTime));
     dom.waitTimeChips.classList.toggle('locked', !iAmHost());
+
+    // Inkrement-Chips: ebenso aus dem State spiegeln, nur Host darf wählen.
+    const stInc = (room.state.incSec | 0) || 0;
+    if (dom.waitIncChips) {
+      dom.waitIncChips.querySelectorAll('.chip').forEach(c =>
+        c.classList.toggle('active', parseInt(c.dataset.inc, 10) === stInc));
+      dom.waitIncChips.classList.toggle('locked', !iAmHost());
+    }
 
     // Start-Button nur für Host, wenn beide da sind
     const full = players.length >= 2;
@@ -1042,19 +1082,44 @@
     } catch (_) { /* version race → kommt per subscribe */ }
   }
 
-  // Host startet das Spiel: phase=playing + Zeit fixieren.
+  // Host wählt Inkrement (Sek/Zug) → in den Raum-State schreiben.
+  async function setLobbyInc(sec) {
+    if (!iAmHost() || !room) return;
+    const merged = Object.assign({}, room.state, { incSec: sec });
+    try {
+      const v = await NET.pushState(room.id, playerId, room.version, merged);
+      room = { ...room, state: merged, version: v };
+      updateWaitOverlay(room.state.phase);
+    } catch (_) { /* version race → kommt per subscribe */ }
+  }
+
+  // Host startet das Spiel: Farben zufällig auslosen + phase=playing + Zeit fixieren.
   async function startOnlineGame() {
     if (!iAmHost() || !room) return;
-    if ((room.state.players || []).length < 2) { toast('Warte auf 2. Spieler', 'danger'); return; }
+    const players = (room.state.players || []).slice();
+    if (players.length < 2) { toast('Warte auf 2. Spieler', 'danger'); return; }
     const min = (room.state.timeMin | 0) || 0;
+    const inc = (room.state.incSec | 0) || 0;
+
+    // Farben IMMER zufällig zuweisen (kein Picker). Wir mischen, welcher der
+    // beiden Spieler Weiß bekommt; der Rest erbt Schwarz. Beide Clients lesen
+    // ihre Farbe danach aus players[].color (s. enterRoom/onRoomUpdate).
+    const whiteIdx = Math.random() < 0.5 ? 0 : 1;
+    const recolored = players.map((p, i) => ({ ...p, color: i === whiteIdx ? 'w' : 'b' }));
+
     const merged = Object.assign({}, room.state, {
-      phase: 'playing', timeMin: min,
+      players: recolored,
+      phase: 'playing', timeMin: min, incSec: inc,
       clockW: min * 60000, clockB: min * 60000, clockUpdated: Date.now(),
     });
     try {
       const v = await NET.pushState(room.id, playerId, room.version, merged);
       room = { ...room, state: merged, version: v };
+      // eigene Farbe nach dem Auslosen neu bestimmen
+      const me = recolored.find(p => p.id === playerId);
+      if (me) { myColor = me.color; flipped = myColor === 'b'; }
       applyOnlineTimeFromState();
+      buildBoard();
       hide(dom.waitOverlay);
     } catch (e) { toast('Konnte nicht starten: ' + (e.message || e), 'danger'); }
   }
@@ -1063,6 +1128,7 @@
   function applyOnlineTimeFromState() {
     if (!room) return;
     timeMin = (room.state.timeMin | 0) || 0;
+    incSec = (room.state.incSec | 0) || 0;
     clock = {
       w: (room.state.clockW != null ? room.state.clockW : timeMin * 60000),
       b: (room.state.clockB != null ? room.state.clockB : timeMin * 60000),
@@ -1226,18 +1292,42 @@
       // Der große „Runde starten"-Button gehört nur zum Lokal-Modus.
       dom.startLocalBtn.style.display = m === 'local' ? '' : 'none';
       if (m === 'online') {
-        if (playerName) dom.inputName.value = playerName;
         refreshPublicList();
       }
     }));
 
     dom.startLocalBtn.addEventListener('click', startLocal);
 
-    // Bedenkzeit-Chips
+    // Zeit + Inkrement in der UI spiegeln und das passende Preset markieren.
+    function syncTimeUI() {
+      document.querySelectorAll('#timeChips .chip').forEach(x =>
+        x.classList.toggle('active', (parseInt(x.dataset.time, 10) || 0) === timeMin));
+      document.querySelectorAll('#incChips .chip').forEach(x =>
+        x.classList.toggle('active', (parseInt(x.dataset.inc, 10) || 0) === incSec));
+      document.querySelectorAll('#timePresets .preset').forEach(p =>
+        p.classList.toggle('active',
+          (parseInt(p.dataset.min, 10) || 0) === timeMin &&
+          (parseInt(p.dataset.inc, 10) || 0) === incSec));
+    }
+
+    // Bedenkzeit-Chips (Gesamtzeit pro Seite)
     document.querySelectorAll('#timeChips .chip').forEach(c => c.addEventListener('click', () => {
       timeMin = parseInt(c.dataset.time, 10) || 0;
-      document.querySelectorAll('#timeChips .chip').forEach(x => x.classList.toggle('active', x === c));
+      syncTimeUI();
     }));
+    // Inkrement-Chips (Bonus-Sekunden pro Zug)
+    document.querySelectorAll('#incChips .chip').forEach(c => c.addEventListener('click', () => {
+      incSec = parseInt(c.dataset.inc, 10) || 0;
+      syncTimeUI();
+    }));
+    // Schnellwahl-Presets (setzen Zeit + Inkrement zugleich)
+    document.querySelectorAll('#timePresets .preset').forEach(p => p.addEventListener('click', () => {
+      timeMin = parseInt(p.dataset.min, 10) || 0;
+      incSec = parseInt(p.dataset.inc, 10) || 0;
+      syncTimeUI();
+    }));
+    // Geladene Werte (aus localStorage, s. Init) in der UI spiegeln.
+    syncTimeUI();
 
     // Sichtbarkeits-Umschalter (öffentlich / privat)
     document.querySelectorAll('#visToggle button').forEach(b => b.addEventListener('click', () => {
@@ -1297,6 +1387,8 @@
     dom.waitStart.addEventListener('click', startOnlineGame);
     dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
       c.addEventListener('click', () => setLobbyTime(parseInt(c.dataset.time, 10) || 0)));
+    if (dom.waitIncChips) dom.waitIncChips.querySelectorAll('.chip').forEach(c =>
+      c.addEventListener('click', () => setLobbyInc(parseInt(c.dataset.inc, 10) || 0)));
 
     // Disconnect
     dom.discNew.addEventListener('click', newOnlineGame);
@@ -1344,23 +1436,22 @@
   // ── Account → Name vorbefüllen ───────────────────────────────────────────
   if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
     window.SpioniroAccount.onChange(snap => {
-      if (snap && snap.display_name) { playerName = snap.display_name; if (dom.inputName) dom.inputName.value = playerName; }
+      if (snap && snap.display_name) { playerName = snap.display_name; }
     });
   }
   // Online-Counter-Pille
   if (window.HubOnline && window.HubOnline.mountPill) window.HubOnline.mountPill('hubOnlinePill');
 
   // ── Init ──────────────────────────────────────────────────────────────────
-  if (playerName) dom.inputName.value = playerName;
   // Gespeicherte Spielernamen + Bedenkzeit laden
   try {
     const wn = localStorage.getItem('chessWhiteName'); if (wn) dom.whiteNameInput.value = wn;
     const bn = localStorage.getItem('chessBlackName'); if (bn) dom.blackNameInput.value = bn;
     const tm = parseInt(localStorage.getItem('chessTimeMin') || '0', 10);
-    if (Number.isFinite(tm) && tm >= 0) {
-      timeMin = tm;
-      document.querySelectorAll('#timeChips .chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.time, 10) === tm));
-    }
+    if (Number.isFinite(tm) && tm >= 0) timeMin = tm;
+    const ic = parseInt(localStorage.getItem('chessIncSec') || '0', 10);
+    if (Number.isFinite(ic) && ic >= 0) incSec = ic;
+    // UI-Spiegelung übernimmt syncTimeUI() am Ende von wire().
   } catch (_) {}
   applyTheme(curMode, curFamily);
   applyBoardStyle(curBoard);
