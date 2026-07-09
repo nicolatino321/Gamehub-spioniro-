@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker – v110
-const CACHE = 'spy-platform-v110';
+// Spioniro Platform Service Worker – v112
+const CACHE = 'spy-platform-v112';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -77,7 +77,6 @@ const PRECACHE = [
   '/favicon-32.png',
   '/favicon-16.png',
   '/apple-touch-icon.png',
-  '/apple-touch-icon.svg',
   '/logo-192.png',
   '/logo-512.png',
   '/icon-maskable-192.png',

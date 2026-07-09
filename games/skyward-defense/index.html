@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
 </head>
 <body>
   <div class="app-shell">
@@ -56,9 +56,14 @@
         <div class="menu-head">
           <span class="eyebrow">Kampagne</span>
           <h1>Wähle deine Route</h1>
-          <button class="ghost-btn" id="openShopBtn" type="button">
-            <span class="ghost-icon">✦</span> Hangar-Shop
-          </button>
+          <div class="menu-head-actions">
+            <button class="ghost-btn" id="openTableBtn" type="button">
+              <span class="ghost-icon">📖</span> Upgrade-Tabelle
+            </button>
+            <button class="ghost-btn" id="openShopBtn" type="button">
+              <span class="ghost-icon">✦</span> Hangar-Shop
+            </button>
+          </div>
         </div>
 
         <div class="map-grid" id="mapGrid" aria-label="Karten"></div>
@@ -135,13 +140,13 @@
               <button class="pop-info" id="popInfoBtn" type="button" aria-label="Upgrade-Baum anzeigen">i</button>
               <button class="pop-close" id="popCloseBtn" type="button" aria-label="Schließen">×</button>
             </div>
-            <p id="selectedDescription"></p>
             <div class="mini-stats">
               <div><span>Schaden</span><strong id="selectedDamage">0</strong></div>
               <div><span>Reichweite</span><strong id="selectedRange">0</strong></div>
               <div><span>Tempo</span><strong id="selectedRate">0</strong></div>
             </div>
             <div class="path-list" id="pathList"></div>
+            <button class="ability-btn hidden" id="abilityBtn" type="button">★ Fähigkeit</button>
             <button class="target-btn" id="targetBtn" type="button">Ziel: Erstes</button>
             <button class="sell-btn" id="sellBtn" type="button">Verkaufen</button>
           </div>
@@ -242,6 +247,20 @@
     </div>
   </div>
 
+  <!-- Upgrade-Tabelle: alle Türme & alle 210 Upgrades, direkt aus towers.js -->
+  <div class="modal" id="tableModal" role="dialog" aria-modal="true" aria-labelledby="tableTitle">
+    <div class="modal-card table-card">
+      <button class="modal-close" id="closeTableBtn" type="button" aria-label="Tabelle schließen">×</button>
+      <span class="eyebrow">Alle Türme · 3 Pfade × 5 Stufen · nur 💎, kein XP</span>
+      <h2 id="tableTitle">Upgrade-Tabelle</h2>
+      <div class="table-filter" id="tableFilter"></div>
+      <div class="table-scroll">
+        <table class="upgrade-table" id="upgradeTable"></table>
+      </div>
+      <button class="primary-btn" id="tableOkayBtn" type="button">Schließen</button>
+    </div>
+  </div>
+
   <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
     <div class="modal-card end-card">
       <div class="end-emblem" id="endEmblem">✦</div>
@@ -265,7 +284,8 @@
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=1"></script>
   <script src="/beta-guard.js?v=1"></script>
-  <script src="./config.js?v=1"></script>
-  <script src="./game.js?v=10"></script>
+  <script src="./config.js?v=2"></script>
+  <script src="./towers.js?v=2"></script>
+  <script src="./game.js?v=12"></script>
 </body>
 </html>

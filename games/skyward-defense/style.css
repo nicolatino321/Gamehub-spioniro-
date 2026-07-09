@@ -251,7 +251,7 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .pop-info:hover { background: var(--cyan); color: #06131f; }
 .tower-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: color-mix(in srgb, var(--tower-color) 14%, var(--panel-2)); color: var(--tower-color); font: 800 15px "Syne", sans-serif; margin-bottom: 7px; }
 .tower-card strong { display: block; font: 800 12px "Syne", sans-serif; }
-.tower-card small { display: block; min-height: 26px; color: var(--muted); font-size: 9px; line-height: 1.32; margin: 4px 0 7px; }
+.tower-card small { display: block; min-height: 26px; color: #9db8cc; font-size: 9.5px; line-height: 1.35; margin: 4px 0 7px; }
 .tower-price { color: var(--gold); font-size: 11px; font-weight: 800; }
 
 /* ── Einsatz-Leiste unten links (Overlay auf dem Spielfeld) ──────────────────
@@ -338,7 +338,7 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 
 /* ── Floatendes Turm-Panel ──────────────────────────────────────────────── */
 .tower-popover {
-  position: absolute; z-index: 12; width: 226px; padding: 13px;
+  position: absolute; z-index: 12; width: 252px; padding: 13px;
   border: 1px solid var(--line-strong); border-radius: 16px;
   background: rgba(10, 22, 34, .96); backdrop-filter: blur(14px);
   box-shadow: 0 18px 50px rgba(0,0,0,.5); transition: opacity .12s ease;
@@ -352,28 +352,40 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 .pop-title strong { font: 800 14px "Syne", sans-serif; }
 .pop-title span { color: var(--muted); font-size: 10px; margin-top: 2px; }
 .pop-close { width: 26px; height: 26px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; font-size: 14px; }
-#selectedDescription { color: var(--muted); font-size: 10px; line-height: 1.45; margin-top: 9px; }
+#selectedDescription { color: #a9c4d8; font-size: 11px; line-height: 1.5; margin-top: 9px; }
 .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 11px 0; }
 .mini-stats div { padding: 7px; border-radius: 9px; background: var(--panel-2); }
 .mini-stats span, .mini-stats strong { display: block; }
-.mini-stats span { color: var(--muted); font-size: 8px; text-transform: uppercase; }
-.mini-stats strong { font-size: 12px; margin-top: 2px; }
+.mini-stats span { color: var(--muted); font-size: 8.5px; text-transform: uppercase; letter-spacing: .04em; }
+.mini-stats strong { font-size: 13px; margin-top: 2px; }
 
-.path-list { display: grid; gap: 7px; }
-.path-row { border: 1px solid var(--line); border-radius: 11px; padding: 8px 9px; background: var(--panel); }
-.path-row.locked-path { opacity: .5; }
+/* Pfad-Zeilen: nächste Stufe mit Name + Kosten + Beschreibung; darunter der
+   Grund, falls nicht kaufbar (Geld / Pfadregel / Max). Gut lesbar & kontrastreich. */
+.path-list { display: grid; gap: 6px; }
+.path-row { padding: 8px 2px; }
+.path-row + .path-row { border-top: 1px solid var(--line); }
+.path-row.locked-path { opacity: .6; }
 .path-top { display: flex; align-items: center; gap: 8px; }
-.path-name { font-size: 11px; font-weight: 800; }
+.path-name { font-size: 11.5px; font-weight: 800; }
 .path-pips { margin-left: auto; display: flex; gap: 3px; }
-.pip { width: 9px; height: 9px; border-radius: 3px; background: var(--panel-3); }
-.pip.filled { background: var(--mint); }
-.path-sub { color: var(--muted); font-size: 9px; line-height: 1.35; margin: 5px 0 1px; min-height: 24px; }
-.path-cap { color: var(--muted); font-size: 9px; }
+.pip { width: 10px; height: 10px; border-radius: 3px; background: var(--panel-3); box-shadow: inset 0 0 0 1px var(--line); }
+.pip.filled { background: var(--mint); box-shadow: 0 0 6px color-mix(in srgb, var(--mint) 60%, transparent); }
+.path-next { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 7px; }
+.path-next-name { color: var(--ink); font-size: 11.5px; font-weight: 800; line-height: 1.25; }
+.path-cost { color: var(--gold); font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.path-cost.broke { color: var(--danger); }
+.path-sub { color: #a9c4d8; font-size: 10.5px; line-height: 1.4; margin: 4px 0 1px; }
+.path-reason { font-size: 10px; line-height: 1.35; margin-top: 6px; font-weight: 600; }
+.path-reason.broke { color: var(--danger); }
+.path-reason.locked { color: var(--muted); }
+.path-reason.done { color: var(--mint); }
 .path-upgrade {
-  width: 100%; margin-top: 6px; min-height: 30px; border-radius: 9px; border: 1px solid transparent;
-  cursor: pointer; font-size: 10px; font-weight: 800; color: #06221b; background: var(--mint);
+  width: 100%; margin-top: 7px; min-height: 32px; border-radius: 9px; border: 1px solid transparent;
+  cursor: pointer; font-size: 11px; font-weight: 800; color: #06221b; background: var(--mint);
+  transition: .14s ease;
 }
-.path-upgrade:disabled { opacity: .4; cursor: not-allowed; background: var(--panel-2); color: var(--muted); }
+.path-upgrade:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(98, 245, 189, .25); }
+.path-upgrade:disabled { opacity: .5; cursor: not-allowed; background: var(--panel-3); color: var(--muted); }
 
 /* Held-Karte ganz oben in der Leiste (volle Breite, horizontal) */
 .tower-card.hero-card {
@@ -446,8 +458,8 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
   background: color-mix(in srgb, var(--tower-color) 80%, white);
 }
 .info-tier-body { min-width: 0; }
-.info-tier-body strong { display: block; font-size: 10.5px; color: var(--ink); line-height: 1.2; }
-.info-tier-body small { display: block; color: var(--muted); font-size: 9px; line-height: 1.3; margin-top: 2px; }
+.info-tier-body strong { display: block; font-size: 11px; color: var(--ink); line-height: 1.25; }
+.info-tier-body small { display: block; color: #9db8cc; font-size: 9.5px; line-height: 1.35; margin-top: 2px; }
 .info-note { color: var(--muted); font-size: 10px; line-height: 1.45; margin: 14px 0; text-align: center; }
 @media (max-width: 640px) {
   .info-row { grid-template-columns: repeat(5, 1fr); gap: 5px; }
@@ -509,3 +521,52 @@ h1, h2 { font-family: "Syne", sans-serif; line-height: 1.1; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* ── Aktive Turm-Fähigkeit (Button im Turm-Popover) ─────────────────────── */
+.ability-btn {
+  width: 100%; margin-top: 9px; min-height: 34px; padding: 8px;
+  border-radius: 10px; cursor: pointer; font-size: 10px; font-weight: 800;
+  color: var(--gold); background: rgba(255, 209, 102, .1);
+  border: 1px solid rgba(255, 209, 102, .3); transition: .15s ease;
+}
+.ability-btn:hover:not(:disabled) { background: rgba(255, 209, 102, .2); transform: translateY(-1px); }
+.ability-btn:disabled { opacity: .45; cursor: default; }
+
+/* ── Menü-Kopf: Upgrade-Tabelle + Shop nebeneinander ────────────────────── */
+.menu-head-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+/* ── Upgrade-Tabelle (Modal mit allen 210 Upgrades aus towers.js) ───────── */
+.table-card { width: min(100%, 1180px); text-align: left; }
+.table-filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 12px; }
+.table-chip {
+  padding: 5px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+  cursor: pointer; transition: .15s ease;
+  --chip-color: var(--cyan);
+}
+.table-chip:hover { color: var(--ink); border-color: var(--line-strong); }
+.table-chip.active { color: var(--chip-color); border-color: var(--chip-color); background: color-mix(in srgb, var(--chip-color) 12%, transparent); }
+.table-scroll {
+  overflow: auto; max-height: min(58vh, 620px);
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+}
+.upgrade-table { border-collapse: collapse; width: 100%; min-width: 1320px; font-size: 10.5px; }
+.upgrade-table th {
+  position: sticky; top: 0; z-index: 2; text-align: left;
+  padding: 8px 9px; background: var(--panel-3); color: var(--cyan);
+  font-size: 9px; text-transform: uppercase; letter-spacing: .08em; white-space: nowrap;
+}
+.upgrade-table td { padding: 6px 9px; border-top: 1px solid var(--line); color: var(--muted); vertical-align: top; }
+.upgrade-table .table-name { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.upgrade-table .table-cost { color: var(--gold); font-weight: 800; white-space: nowrap; }
+.upgrade-table .table-glyph { font-size: 13px; }
+.upgrade-table .table-effect { max-width: 220px; }
+.upgrade-table .table-desc { max-width: 260px; }
+.table-tower-row td {
+  background: color-mix(in srgb, var(--chip-color, #46d7ff) 10%, var(--panel-2));
+  color: var(--ink); font-size: 11px; border-top: 2px solid var(--chip-color, var(--line-strong));
+}
+.table-tower-row em { color: var(--danger); font-style: normal; font-weight: 700; }
+
+/* Kosten-Badge im Turm-Info-Baum */
+.info-tier-cost { color: var(--gold); font-style: normal; font-weight: 700; font-size: 9px; margin-left: 4px; }
