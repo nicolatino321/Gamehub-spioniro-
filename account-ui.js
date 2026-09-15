@@ -223,7 +223,8 @@ window.SpioniroAccountUI = (function () {
     const nextCodeDate = lastCode ? new Date(lastCode.getTime() + 7*24*3600*1000) : null;
     const fmtDate = d => d ? d.toLocaleDateString('de-DE') : '—';
 
-    const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap && snap.role) : '';
+    const identity = (A() && A().identityHtml) ? A().identityHtml(snap, { avatar: true }) : escapeHtml(display);
+    const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
     const isDev = !!(snap && snap.role === 'dev');
 
     const initialTab = (renderSettings._tab === 'mehr') ? 'mehr' : 'konto';
@@ -311,7 +312,7 @@ window.SpioniroAccountUI = (function () {
 
     const box = overlay.querySelector('#saBox');
     box.innerHTML = `
-      <div class="sa-h">👤 <span>${escapeHtml(display)}${badge}</span></div>
+      <div class="sa-h">👤 <span>${identity}</span></div>
       <div class="sa-tabs">
         <button class="sa-tab ${initialTab==='konto'?'on':''}" data-tab="konto">Konto</button>
         <button class="sa-tab ${initialTab==='mehr'?'on':''}" data-tab="mehr">Mehr</button>
@@ -510,11 +511,11 @@ window.SpioniroAccountUI = (function () {
           const isOnline = (now - lastSeen) < 5 * 60 * 1000;
           const role = r.role || '';
           const locked = !!r.locked;
-          const badge = (A() && A().badgeHtml) ? A().badgeHtml(role) : '';
+          const identity = (A() && A().identityHtml) ? A().identityHtml(r, { avatar: true, showUsername: true }) : (escapeHtml(r.display_name) + ' <span style="color:var(--muted);font-weight:500;font-size:12px;">@' + escapeHtml(r.username) + '</span>');
           return `<div class="dev-acc-row" data-open-user="${escapeHtml(r.username)}" style="display:flex;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid var(--border);cursor:pointer;">
             <span style="width:8px;height:8px;border-radius:50%;background:${isOnline ? '#5cf490' : '#666'};flex-shrink:0;"></span>
             <div style="flex:1;min-width:0;">
-              <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.display_name)}${badge} <span style="color:var(--muted);font-weight:500;font-size:12px;">@${escapeHtml(r.username)}</span></div>
+              <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${identity}</div>
               <div class="sa-info" style="margin-top:0;">${role ? '· ' + role.toUpperCase() : ''}${isOnline ? ' · online' : ''}${locked ? ' · <span style="color:#ff5c7d;font-weight:700;">🔒 gesperrt</span>' : ''}</div>
             </div>
             <span style="color:var(--muted);font-size:18px;flex-shrink:0;">›</span>
@@ -561,7 +562,8 @@ window.SpioniroAccountUI = (function () {
 
     const role = p.role || '';
     const locked = !!p.locked;
-    const badge = (A() && A().badgeHtml) ? A().badgeHtml(role) : '';
+    const identity = (A() && A().identityHtml) ? A().identityHtml(p, { avatar: true }) : escapeHtml(p.display_name);
+    const badge = (A() && A().badgeHtml) ? A().badgeHtml(p) : '';
     const hs = (p.highscores && typeof p.highscores === 'object') ? p.highscores : {};
     const hsKeys = Object.keys(hs).sort();
     const fmtD = s => s ? new Date(s).toLocaleDateString('de-DE') : '—';
@@ -579,7 +581,7 @@ window.SpioniroAccountUI = (function () {
       </div>`).join('') : '<div class="sa-info" style="padding:6px 0;">Keine Highscores.</div>';
 
     box.innerHTML = `
-      <div class="sa-h">🛠 <span>${escapeHtml(p.display_name)}${badge}</span></div>
+      <div class="sa-h">🛠 <span>${identity}</span></div>
       <div class="sa-info" style="margin-top:-8px;margin-bottom:10px;">@${escapeHtml(p.username)} · erstellt ${fmtD(p.created_at)} · zuletzt ${fmtD(p.last_seen_at)}</div>
       <div class="sa-error" id="devPErr"></div>
       <div class="sa-success" id="devPOk"></div>

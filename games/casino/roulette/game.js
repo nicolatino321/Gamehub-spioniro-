@@ -70,9 +70,9 @@
     // solange sein Guthaben ausreicht. Die technische Grenze ist
     // Number.MAX_SAFE_INTEGER (Bank.MAX_BALANCE_CENTS = 10^15 Cent).
     maxBetEur: Number.MAX_SAFE_INTEGER,
-    spinMs: 4200,
-    rotorTurns: 5,        // volle Umdrehungen Rotor
-    ballTurns: 9,         // volle Umdrehungen Ball (gegenläufig)
+    spinMs: 4800,
+    rotorTurns: 6,        // Basis-Umdrehungen Rotor
+    ballTurns: 11,        // Basis-Umdrehungen Ball (gegenläufig)
   };
 
   const state = {
@@ -287,8 +287,14 @@
   }
 
   // ── Spin-Animation ────────────────────────────────────────────────────────
+  function easeInCubic(t) { return t * t * t; }
   function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
-  function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+  function easeOutQuint(t) { return 1 - Math.pow(1 - t, 5); }
+  function spinCurve(t) {
+    if (t < 0.18) return 0.11 * easeInCubic(t / 0.18);
+    if (t < 0.62) return 0.11 + 0.50 * ((t - 0.18) / 0.44);
+    return 0.61 + 0.39 * easeOutQuint((t - 0.62) / 0.38);
+  }
 
   async function spin() {
     if (state.phase !== 'betting') return;
@@ -315,19 +321,22 @@
 
     const winNum = R.spin();
     const angleWin = R.angleOf(winNum); // 0 = 12 Uhr
+    const rotorTurns = CFG.rotorTurns + Math.floor(Math.random() * 3);
+    const ballTurns = CFG.ballTurns + Math.floor(Math.random() * 4);
+    const spinMs = CFG.spinMs + Math.floor(Math.random() * 450);
 
     // Wir wollen, dass die Pocket-Mitte am Ende OBEN unter dem Pointer ist.
     // Rotor-Winkel(rotorTheta) verschiebt 12-Uhr-Pocket-Position.
     // Wenn die Pocket-Position vor Drehung auf angleWin liegt, muss der Rotor
     // um -angleWin gedreht werden, damit sie oben landet.
-    const targetRotor = -angleWin + Math.PI * 2 * CFG.rotorTurns;
+    const targetRotor = -angleWin + Math.PI * 2 * rotorTurns;
     const startRotor  = state.rotorOffsetRad % (Math.PI * 2);
     const deltaRotor  = targetRotor - startRotor;
 
     // Ball läuft gegenläufig (negative Richtung) mit mehr Umdrehungen, landet
     // dann an der Pocket-Position (12 Uhr).
     const ballStart = 0;                       // Startwinkel des Balls (12 Uhr)
-    const ballEnd   = -Math.PI * 2 * CFG.ballTurns; // gegenläufig
+    const ballEnd   = -Math.PI * 2 * ballTurns; // gegenläufig
 
     const wheelHalf = dom.ball.parentElement.getBoundingClientRect().width / 2;
     const rOuter = Math.max(45, wheelHalf * 0.80);   // Ball läuft erst auf äußerem Track
@@ -359,12 +368,12 @@
     }
 
     const t0 = performance.now();
-    const dur = CFG.spinMs;
+    const dur = spinMs;
     return new Promise((resolve) => {
       function step(now) {
         const t = Math.min(1, (now - t0) / dur);
-        const eR = easeOutCubic(t);
-        const eB = easeOutQuart(t);
+        const eR = spinCurve(t);
+        const eB = spinCurve(t);
         const rotor = startRotor + deltaRotor * eR;
         const ball  = ballStart + (ballEnd - ballStart) * eB + angleJitterAt(t);
         dom.rotor.style.transform = `rotate(${(rotor * 180 / Math.PI).toFixed(2)}deg)`;

@@ -408,6 +408,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=1"></script>
   <script src="./shared/session-lock.js"></script>
@@ -449,8 +450,7 @@
     const _snapAtEntry = Bank.snapshot();
     const _wasBankrupt = Bank.isBankrupt(_snapAtEntry);
     if (_wasBankrupt) {
-      console.info('[Casino-Hub] Auto-Recovery von Pleite (<1 €)');
-      Bank.softReset();   // erhöht BankPot automatisch
+      console.info('[Casino-Hub] Pleite erkannt (<1 €) – Navigation bleibt frei, neuer Run nur per Nutzeraktion.');
     }
     if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
 

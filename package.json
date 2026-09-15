@@ -5,7 +5,9 @@
   "scripts": {
     "ci:check": "node scripts/ci-check.js",
     "lint:html": "echo 'HTML validation: add html-validate if needed'",
-    "serve": "npx serve . -l 3000"
+    "serve": "npx serve . -l 3000",
+    "db:build": "node scripts/build_setup.mjs",
+    "db:check": "node scripts/build_setup.mjs --check"
   },
   "engines": {
     "node": ">=18"

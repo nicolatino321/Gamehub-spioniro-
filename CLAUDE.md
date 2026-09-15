@@ -1,8 +1,19 @@
 # CLAUDE.md — Projektreferenz für Spioniro Platform
 
-Zentrale Referenz für Claude/CLI-Sessions in diesem Repo. Tiefergehende Doku liegt
-im Obsidian-Vault unter `docs/obsidian-vault/` (Einstieg: `Home.md`,
-Taskboard: `Project Dashboard.md`).
+Zentrale Referenz für Claude/CLI-Sessions in diesem Repo.
+
+> **📍 Obsidian-Vault liegt in iCloud (Single Source of Truth), NICHT im Repo.**
+> **Vault-Root (= dieser Ordner ist der Vault):**
+> `C:\Users\Nico\iCloudDrive\iCloud~md~obsidian\Gamehub-Spioniro`
+> (= der von der Obsidian-App genutzte iCloud-Ordner → auf PC **und** Handy sichtbar.)
+> Einstieg `Home.md`, Taskboard `Project Dashboard.md`, Wichtigste Seiten
+> `Funktionsweise.md` + `Design-System.md`, Aufgaben unter `Project Management\`
+> (Bugs/Features/Technical Debt/Todo). Die Seiten liegen **direkt im Vault-Root**
+> (kein `obsidian-vault\`-Unterordner). Der frühere `docs/`-Ordner im Projekt
+> existiert nicht mehr. Wenn du (Claude) die Doku/Aufgaben brauchst, lies/schreibe
+> direkt unter diesem iCloud-Pfad. Hinweis: iCloud lagert Dateien manchmal aus
+> (dataless) — dann erst Download anstoßen/erneut lesen.
+> Bearbeitung durch den User: Obsidian-App (PC + Handy) über iCloud-Sync.
 
 ## Projektbeschreibung
 
@@ -35,9 +46,10 @@ games/casino/<spiel>/   14 Casino-Unterspiele + shared/ (bank, cards, chips, onl
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
 supabase/               SQL-Setup/-Migrationen (SETUP_COMPLETE.sql = Source of Truth)
 scripts/                Hilfsskripte (create_github_repo.ps1; ci-check.js fehlt – BUG-001)
-docs/obsidian-vault/    Wissensbasis + Projektverwaltung (Dashboard, Project Management/)
-docs/.obsidian/         Obsidian-Konfiguration (Vault = docs/)
 .vscode/                Workspace-Konfig (in .gitignore → lokal)
+
+# Obsidian-Vault liegt AUSSERHALB des Repos in iCloud (siehe Kasten oben):
+# C:\Users\Nico\iCloudDrive\iCloud~md~obsidian\Gamehub-Spioniro\ (Vault-Root: Home.md, Funktionsweise.md, Design-System.md, Project Management/)
 ```
 `*` = im Hub als „in Bearbeitung". `†` = Beta, nur über DevArena hinter `beta-guard.js`.
 

@@ -290,7 +290,8 @@
           inject('/hub-online.js?v=3',function(){
             if(window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
           });
-          inject('/account.js?v=2',function(){
+          inject('/player-identity.js?v=1',function(){
+            inject('/account.js?v=2',function(){
             inject('/account-ui.js?v=1',function(){
               const openAcc=()=>window.SpioniroAccountUI.open();
               const btn=document.getElementById('hubAccountBtn');

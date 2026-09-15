@@ -11,6 +11,7 @@
  *
  * API
  *   SpioniroAccount.isLoggedIn()
+ *   SpioniroAccount.getUserId()
  *   SpioniroAccount.getUsername()
  *   SpioniroAccount.getDisplayName()
  *   SpioniroAccount.getSnapshot()
@@ -92,9 +93,31 @@ window.SpioniroAccount = (function () {
   }
   function isLoggedIn() { return !!(getUsername() && getCode() && snapshot); }
   function getSnapshot() { return snapshot; }
+  function getUserId() {
+    return (snapshot && (snapshot.user_id || snapshot.id)) || getUsername() || null;
+  }
   function getDisplayName() {
     if (snapshot && snapshot.display_name) return snapshot.display_name;
     return getUsername() || null;
+  }
+  function getAvatar() {
+    return (snapshot && snapshot.avatar) || '🐸';
+  }
+
+  function normalizeBadges(source) {
+    const payload = source || snapshot || {};
+    if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.normalizeBadges) {
+      return window.SpioniroPlayerIdentity.normalizeBadges(payload);
+    }
+    const arr = Array.isArray(payload.badges) ? payload.badges : [];
+    const out = new Set(arr.map(b => String(b || '').toLowerCase().trim()).filter(Boolean));
+    const role = payload.role ? String(payload.role).toLowerCase().trim() : '';
+    if (role === 'dev') { out.add('developer'); out.add('verified'); }
+    else if (role === 'support') out.add('verified');
+    return Array.from(out);
+  }
+  function getBadges() {
+    return normalizeBadges(snapshot || {});
   }
 
   function onChange(fn) {
@@ -409,7 +432,7 @@ window.SpioniroAccount = (function () {
       p_username: getUsername(), p_code: getCode(), p_new_display: newDisplay,
     });
     if (error) throw error;
-    if (snapshot) { snapshot.display_name = newDisplay; snapshot.last_name_change_at = new Date().toISOString(); emit(); }
+    if (snapshot) { snapshot.display_name = newDisplay; snapshot.last_name_change_at = new Date().toISOString(); writeCachedSnapshot(snapshot); emit(); }
   }
   /**
    * changeCode(newCode?) – Code ändern.
@@ -760,19 +783,35 @@ window.SpioniroAccount = (function () {
   // (Leaderboard, Account-Modal, Casino-Topbar, …). Inline-Styles, damit das
   // ohne extra CSS funktioniert – konsumierender Code muss nichts laden.
   function badgeRole() {
+    const badges = getBadges();
+    if (badges.includes('developer')) return 'developer';
+    if (badges.includes('verified')) return 'verified';
     return (snapshot && snapshot.role) ? String(snapshot.role).toLowerCase() : null;
   }
-  function badgeHtml(role) {
-    const r = role ? String(role).toLowerCase() : null;
-    if (r !== 'dev' && r !== 'support') return '';
-    const isDev = r === 'dev';
-    const color = isDev ? '#c47eff' : '#3dc088';
-    const label = isDev ? 'Verifizierter Entwickler' : 'Verifizierter Support';
-    return `<span class="sa-badge sa-badge-${r}" title="${label}" aria-label="${label}" style="display:inline-flex;align-items:center;justify-content:center;width:1em;height:1em;background:${color};color:#fff;border-radius:50%;font-size:.7em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;">✓</span>`;
+  function badgeHtml(source) {
+    const payload = Array.isArray(source) ? { badges: source }
+      : typeof source === 'string' ? { role: source }
+      : source || snapshot || {};
+    if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.badgesHtml) {
+      return window.SpioniroPlayerIdentity.badgesHtml(payload);
+    }
+    return normalizeBadges(payload).map(b => {
+      const text = b === 'developer' ? 'DEV' : 'OK';
+      const color = b === 'developer' ? '#7c5cfc' : '#2f9d68';
+      return '<span class="sa-badge sa-badge-' + b + '" style="display:inline-flex;align-items:center;justify-content:center;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;background:' + color + ';color:#fff;">' + text + '</span>';
+    }).join('');
+  }
+  function identityHtml(user, opts) {
+    const payload = user || snapshot || {};
+    if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.render) {
+      return window.SpioniroPlayerIdentity.render(payload, opts || {});
+    }
+    const name = payload.display_name || payload.name || payload.username || 'Anon';
+    return String(name).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + badgeHtml(payload);
   }
 
   return {
-    isLoggedIn, getUsername, getCode, getSnapshot, getDisplayName, onChange,
+    isLoggedIn, getUserId, getUsername, getCode, getSnapshot, getDisplayName, getAvatar, getBadges, onChange,
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
     rememberRecord, registerUploader, getPendingRecord, flushPending,
@@ -782,6 +821,6 @@ window.SpioniroAccount = (function () {
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,
     isValidCode, normalizeCode,
-    badgeRole, badgeHtml,
+    badgeRole, badgeHtml, identityHtml,
   };
 })();
