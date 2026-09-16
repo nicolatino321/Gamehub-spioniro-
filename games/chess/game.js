@@ -42,7 +42,7 @@
     controls: $('controls'), undoBtn: $('undoBtn'), flipBtn: $('flipBtn'), restartBtn: $('restartBtn'),
     freeplayBar: $('freeplayBar'), fpPalette: $('fpPalette'),
     movesBody: $('movesBody'), moveCount: $('moveCount'),
-    netBar: $('netBar'), netCode: $('netCode'), netCopy: $('netCopy'), connDot: $('connDot'),
+    netBar: $('netBar'), connDot: $('connDot'),
     endOverlay: $('endOverlay'), endEmoji: $('endEmoji'), endTitle: $('endTitle'), endText: $('endText'),
     endRematch: $('endRematch'), endMenu: $('endMenu'),
     promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
@@ -51,6 +51,7 @@
     waitTimeChips: $('waitTimeChips'), waitTimeWrap: $('waitTimeWrap'), waitIncChips: $('waitIncChips'),
     discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
     discNew: $('discNew'), discMenu: $('discMenu'),
+    betaOverlay: $('betaOverlay'), betaConfirm: $('betaConfirm'),
     dragLayer: $('dragLayer'), toast: $('toast'),
   };
 
@@ -886,6 +887,7 @@
     const row = await NET.fetchRoom(roomId);
     if (!row) { toast('Raum nicht gefunden', 'danger'); return; }
     room = row;
+    syncSocialRoom(code);
     // meine Farbe ermitteln
     const me = (room.state.players || []).find(p => p.id === playerId);
     myColor = me ? me.color : (isHost ? 'w' : 'b');
@@ -900,7 +902,6 @@
     dom.menu.classList.remove('on');
     dom.game.classList.add('on');
     dom.netBar.classList.remove('hidden');
-    dom.netCode.textContent = code;
     // Online: keine Steuerleiste (kein Undo/Drehen/Neues Spiel). Neues Spiel
     // läuft über das End-Overlay bzw. ← Hub.
     dom.controls.style.display = 'none';
@@ -919,6 +920,19 @@
     updateWaitOverlay();
   }
 
+  function syncSocialRoom(code) {
+    if (!window.SpioniroSocial || !room) return;
+    const phase = room.state && room.state.phase;
+    window.SpioniroSocial.setGameContext({
+      gameId: 'chess', lobbyId: room.id, matchId: room.id,
+      joinUrl: window.SpioniroSocial.buildJoinUrl('chess', code || room.code),
+      status: phase === 'waiting' ? 'IN_LOBBY' : 'IN_GAME',
+      lateJoin: phase === 'waiting', capacity: 2,
+      size: (room.state.players || []).filter(p => !p.left).length,
+      playerSlot: myColor,
+    });
+  }
+
   // Übernimmt den (engine-kompatiblen) State aus der DB in `g`. Die DB-State
   // enthält zusätzlich players/phase – die kopieren wir in room.state, nicht in g.
   function adoptState(dbState) {
@@ -933,6 +947,16 @@
     lastMove = g.history.length ? { from: g.history[g.history.length - 1].from, to: g.history[g.history.length - 1].to } : null;
   }
 
+  function hasSamePosition(dbState) {
+    if (!g || !dbState || !dbState.board) return false;
+    return dbState.turn === g.turn &&
+      dbState.status === g.status &&
+      JSON.stringify(dbState.board) === JSON.stringify(g.board) &&
+      JSON.stringify(dbState.castling || null) === JSON.stringify(g.castling || null) &&
+      JSON.stringify(dbState.enPassant || null) === JSON.stringify(g.enPassant || null) &&
+      (dbState.history || []).length === (g.history || []).length;
+  }
+
   function onRoomUpdate(newRow) {
     if (!newRow) {
       // Raum gelöscht (Gegner hat verlassen & Cleanup)
@@ -941,7 +965,9 @@
     }
     if (room && newRow.version < room.version) return;
     const prevPhase = room ? room.state.phase : null;
+    const positionChanged = !hasSamePosition(newRow.state);
     room = newRow;
+    syncSocialRoom(room.code);
 
     // Gegner hat verlassen?
     const opp = (room.state.players || []).find(p => p.id !== playerId);
@@ -966,7 +992,10 @@
 
     // State übernehmen + rendern
     adoptState(room.state);
-    selected = null; legalForSel = [];
+    if (positionChanged) {
+      selected = null;
+      legalForSel = [];
+    }
     render();
     updateWaitOverlay(prevPhase);
     checkEnd();
@@ -1187,6 +1216,7 @@
 
   async function leaveOnline() {
     if (room) { try { await NET.leaveRoom(room.id, playerId); } catch (_) {} }
+    if (window.SpioniroSocial) await window.SpioniroSocial.clearGameContext();
     teardownOnline();
   }
 
@@ -1199,6 +1229,9 @@
 
   function backToMenu() {
     stopClockTimer();
+    if (window.SpioniroSocial && room) {
+      window.SpioniroSocial.clearGameContext({ finished: ['over', 'left'].includes(room.state.phase) });
+    }
     teardownOnline();
     dom.game.classList.remove('on');
     dom.menu.classList.add('on');
@@ -1349,6 +1382,12 @@
       if (item) joinOnline(item.dataset.code);
     });
 
+    const requestedJoin = new URLSearchParams(location.search).get('join');
+    if (requestedJoin) {
+      dom.inputCode.value = requestedJoin.toUpperCase();
+      setTimeout(() => joinOnline(requestedJoin), 350);
+    }
+
     // Board-Eingabe
     dom.board.addEventListener('mousedown', onPointerDown);
     dom.board.addEventListener('touchstart', onPointerDown, { passive: false });
@@ -1370,13 +1409,13 @@
     $('fpStartBtn').addEventListener('click', freeplayReset);
     $('fpExitBtn').addEventListener('click', exitFreeplay);
 
-    // Code kopieren
+    // Lobby-Code kopieren
     const copyCode = (codeText) => {
       try { navigator.clipboard.writeText(codeText); toast('Code kopiert: ' + codeText, 'success'); }
       catch (_) { toast('Code: ' + codeText); }
     };
-    dom.netCopy.addEventListener('click', () => room && copyCode(room.code));
     dom.waitCode.addEventListener('click', () => room && copyCode(room.code));
+    dom.betaConfirm.addEventListener('click', () => hide(dom.betaOverlay));
 
     // End-Overlay
     dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
@@ -1427,10 +1466,8 @@
       rT = setTimeout(() => { if (g && dom.game.classList.contains('on')) render(); }, 150);
     });
 
-    // beim Schließen/Verlassen leave (pagehide ist auf Mobil zuverlässiger)
-    const leaveOnExit = () => { if (room) { try { NET.leaveRoom(room.id, playerId); } catch (_) {} } };
-    window.addEventListener('beforeunload', leaveOnExit);
-    window.addEventListener('pagehide', leaveOnExit);
+    // Reload oder Tab-Schliessen beendet den Raum nicht. Der Heartbeat laeuft
+    // aus und der zentrale Rejoin fuehrt spaeter in dieselbe Partie zurueck.
   }
 
   // ── Account → Name vorbefüllen ───────────────────────────────────────────

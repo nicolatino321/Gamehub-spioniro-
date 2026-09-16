@@ -1,19 +1,11 @@
 /**
- * leaderboard.js – Suika öffentliches Highscore-Board.
+ * leaderboard.js - Suika Leaderboards.
  *
- * Speichert {name, score} in der Supabase-Tabelle `suika_scores`. Lesen
- * ist anonym (RLS allows select). Insert ist anonym mit Check-Constraint
- * auf Score (0..50_000_000) und Name-Länge (2..14 Zeichen).
- *
- * Wortfilter (DE/EN, strikt + Leetspeak-Normalisierung) maskiert
- * erkannte Begriffe zu '???'. Wird BEIM EINTRAGEN angewandt, damit auch
- * in der Datenbank nichts Anstößiges landet.
- *
- * Fallback: wenn Supabase nicht erreichbar ist (Offline, kein ENV),
- * funktioniert das Spiel trotzdem – Highscore wird lokal gehalten,
- * Leaderboard-UI zeigt einen Hinweis.
+ * Aktuelle Rankings sind getrennt:
+ *   - Account: ein Bestscore pro accounts.id, Submit nur via Username+Code-RPC.
+ *   - Guest: anonyme Gaeste mit manuellem Anzeigenamen, mehrere gleiche Namen erlaubt.
+ *   - Legacy: alte suika_scores, nur noch lesbare Historie.
  */
-
 window.SuikaLeaderboard = (function(){
   'use strict';
 
@@ -27,68 +19,32 @@ window.SuikaLeaderboard = (function(){
     return client;
   }
 
-  // ── Wortfilter ──────────────────────────────────────────────────────────
-  // Konservative Liste, primär DE + häufige EN-Begriffe. Lieber etwas zu
-  // viel maskieren als beleidigende Namen zulassen. Liste lässt sich
-  // ergänzen ohne Logik-Änderung.
   const BAD = [
-    // DE klassisch
-    'scheiss','scheisse','scheisser','scheissdreck','scheisskerl','scheisser','schiess','schweinerei',
-    'arsch','arschloch','arschgesicht','arschkriecher',
-    'fick','ficker','fickerei','fickfehler',
-    'wichs','wichser','wichserin','wichsen',
-    'fotze','fotzen','fotzengesicht',
-    'hure','huren','hurensohn','hurensohne','huerensohn',
-    'mistkerl','miststueck','misststueck',
-    'nutte','nutten','nuttensohn',
-    'spast','spasti','spastiker','spasten',
-    'schlampe','schlampen',
-    'penner','penna',
-    'kanake','kanaken',
-    'neger','nigga',
-    'jude','juden','judensau',
-    'kacke','kacker','kackerei',
-    'pisser','piss','pissen',
-    // EN
-    'fuck','fucking','fucker','motherfucker','shit','bitch','bastard','asshole','dickhead',
-    'cock','cunt','pussy','slut','whore','retard','retarded','faggot','nigger','niglet',
-    // NSDAP/extrem
-    'hitler','nsdap','nazi','heilhitler','heilhiter','sieghitler','hakenkreuz','swastika','blut und ehre',
-    // Sexuell explizit
-    'porno','porn','sex','sextoy','dildo','blowjob','rimjob','handjob','milf',
-    // Sonstiges
-    'ngga','nigg','phaggot',
+    'scheiss','scheisse','scheisser','arsch','arschloch','fick','ficker','wichs','wichser',
+    'fotze','hure','hurensohn','nutte','spast','schlampe','kanake','neger','nigga',
+    'jude','judensau','kacke','pisser','fuck','fucker','shit','bitch','bastard',
+    'asshole','cunt','retard','faggot','nigger','hitler','nsdap','nazi','heilhitler',
+    'sieghitler','hakenkreuz','swastika','porno','porn','sex','dildo','blowjob'
   ];
 
-  // Leet/Diakritik-Normalisierung, damit "h1tl3r" / "schéiße" auch greift.
   function normalize(s) {
     return String(s || '')
       .toLowerCase()
-      .normalize('NFD').replace(/[̀-ͯ]/g, '')   // Diakritika weg
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e')
       .replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't')
       .replace(/@/g, 'a').replace(/\$/g, 's').replace(/!/g, 'i')
       .replace(/ß/g, 'ss')
-      .replace(/[^a-z]/g, ' ')        // alles Nicht-Buchstabige als Trenner
+      .replace(/[^a-z]/g, ' ')
       .replace(/\s+/g, ' ').trim();
   }
 
   function containsBadWord(name) {
     const n = normalize(name);
     if (!n) return false;
-    // Ganzwort-Match ODER Substring-Match (strikt). Beides nötig, damit
-    // sowohl "fuck" als auch "schfucker" erkannt wird.
-    for (const w of BAD) {
-      if (!w) continue;
-      if (n.includes(w)) return true;
-    }
-    return false;
+    return BAD.some(w => w && n.includes(w));
   }
 
-  /**
-   * cleanName – maskiert beleidigende Eingaben zu '???'. Wenn der Name
-   * sauber ist, wird er nur getrimmt + auf 14 Zeichen begrenzt.
-   */
   function cleanName(raw) {
     let s = String(raw || '').trim().replace(/\s+/g, ' ');
     if (s.length > 14) s = s.slice(0, 14);
@@ -96,19 +52,62 @@ window.SuikaLeaderboard = (function(){
     return s;
   }
 
-  // ── Supabase API ────────────────────────────────────────────────────────
-  async function fetchTop(limit) {
-    const c = getClient();
-    if (!c) return [];
-    const acc = window.SpioniroAccount;
-    if (acc && acc.topHighscores) {
-      const rows = await acc.topHighscores('suika', limit || 50);
-      return (rows || []).map(r => ({ name: r.display_name || 'Anon', score: Number(r.score) || 0, verified: true }));
-    }
-    return [];
+  function safeScore(score) {
+    return Math.max(0, Math.min(50_000_000, Math.floor(Number(score) || 0)));
   }
 
-  async function fetchClassicTop(limit) {
+  async function fetchAccountTop(limit) {
+    const c = getClient();
+    if (!c) return [];
+    const { data, error } = await c.rpc('suika_account_scores_top', { p_limit: limit || 50 });
+    if (error) {
+      const acc = window.SpioniroAccount;
+      if (acc && acc.topHighscores) {
+        const rows = await acc.topHighscores('suika', limit || 50);
+        return (rows || []).map(r => ({
+          type: 'account',
+          user_id: r.user_id || null,
+          username: r.username || null,
+          display_name: r.display_name || 'Anon',
+          avatar: r.avatar || null,
+          badges: Array.isArray(r.badges) ? r.badges : [],
+          score: Number(r.score) || 0,
+        }));
+      }
+      throw error;
+    }
+    return (data || []).map(r => ({
+      type: 'account',
+      user_id: r.user_id || null,
+      username: r.username || null,
+      display_name: r.display_name || 'Anon',
+      avatar: r.avatar || null,
+      badges: Array.isArray(r.badges) ? r.badges : [],
+      role: r.role || null,
+      score: Number(r.best_score) || Number(r.score) || 0,
+      updated_at: r.updated_at || null,
+    }));
+  }
+
+  async function fetchGuestTop(limit) {
+    const c = getClient();
+    if (!c) return [];
+    const { data, error } = await c
+      .from('suika_guest_scores')
+      .select('display_name, score, created_at')
+      .order('score', { ascending: false })
+      .order('created_at', { ascending: true })
+      .limit(limit || 50);
+    if (error) throw error;
+    return (data || []).map(r => ({
+      type: 'guest',
+      display_name: r.display_name || 'Gast',
+      score: Number(r.score) || 0,
+      created_at: r.created_at || null,
+    }));
+  }
+
+  async function fetchLegacyTop(limit) {
     const c = getClient();
     if (!c) return [];
     const { data, error } = await c
@@ -117,39 +116,77 @@ window.SuikaLeaderboard = (function(){
       .order('score', { ascending: false })
       .limit(limit || 50);
     if (error) throw error;
-    return (data || []).map(r => ({ name: r.name, score: r.score | 0, verified: false }));
+    return (data || []).map(r => ({
+      type: 'legacy',
+      display_name: r.name || 'Alt',
+      score: Number(r.score) || 0,
+      created_at: r.created_at || null,
+    }));
+  }
+
+  const fetchTop = fetchAccountTop;
+  const fetchClassicTop = fetchLegacyTop;
+
+  async function submitAccount(score) {
+    const c = getClient();
+    if (!c) throw new Error('supabase-unavailable');
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) throw new Error('account-required');
+    const finalScore = safeScore(score);
+    const { data, error } = await c.rpc('suika_account_score_submit', {
+      p_score: finalScore,
+      p_username: acc.getUsername(),
+      p_code: acc.getCode(),
+    });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (acc.saveHighscore) await acc.saveHighscore('suika', finalScore);
+    return {
+      updated: !!(row && row.updated),
+      best_score: Number(row && row.best_score) || finalScore,
+    };
+  }
+
+  async function submitGuest(name, score) {
+    const c = getClient();
+    if (!c) throw new Error('supabase-unavailable');
+    const acc = window.SpioniroAccount;
+    if (acc && acc.isLoggedIn && acc.isLoggedIn()) throw new Error('guest-disabled-for-account');
+    const cleaned = cleanName(name);
+    if (cleaned.length < 2) throw new Error('name-too-short');
+    const finalScore = safeScore(score);
+    const { error } = await c.rpc('suika_guest_score_submit', {
+      p_display_name: cleaned,
+      p_score: finalScore,
+    });
+    if (error) throw error;
+    try { localStorage.setItem('suikaName', cleaned); } catch (_) {}
+    return { updated: true, best_score: finalScore, name: cleaned };
   }
 
   async function submit(name, score) {
-    const c = getClient();
-    if (!c) throw new Error('supabase-unavailable');
-    const cleaned = cleanName(name);
-    const safeScore = Math.max(0, Math.min(50_000_000, score | 0));
     const acc = window.SpioniroAccount;
-    if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) throw new Error('account-required');
-    await acc.saveHighscore('suika', safeScore);
-    return true;
+    if (acc && acc.isLoggedIn && acc.isLoggedIn()) return submitAccount(score);
+    return submitGuest(name, score);
   }
 
-  // Zentralen Pending-Record-Uploader registrieren: damit ein ausgeloggt
-  // erzielter Suika-Rekord nach dem Login automatisch eingetragen wird.
-  // account.js lädt per defer evtl. erst nach diesem Script – darum warten.
-  (function registerSuikaUploader() {
-    const tryReg = () => {
-      const acc = window.SpioniroAccount;
-      if (acc && acc.registerUploader) {
-        acc.registerUploader('suika', (score) => {
-          const safe = Math.max(0, Math.min(50_000_000, score | 0));
-          return acc.saveHighscore('suika', safe);
-        });
-        return true;
+  function renderName(row) {
+    if (row && row.type === 'account') {
+      if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.render) {
+        return window.SpioniroPlayerIdentity.render(row, { avatar: true });
       }
-      return false;
-    };
-    if (tryReg()) return;
-    const iv = setInterval(() => { if (tryReg()) clearInterval(iv); }, 200);
-    setTimeout(() => clearInterval(iv), 10000);
-  })();
+      if (window.SpioniroAccount && window.SpioniroAccount.identityHtml) {
+        return window.SpioniroAccount.identityHtml(row, { avatar: true });
+      }
+    }
+    const name = row && (row.display_name || row.name) || 'Gast';
+    return (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.escapeHtml)
+      ? window.SpioniroPlayerIdentity.escapeHtml(name)
+      : String(name).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
 
-  return { fetchTop, fetchClassicTop, submit, cleanName, _badList: BAD };
+  return {
+    fetchTop, fetchAccountTop, fetchGuestTop, fetchLegacyTop, fetchClassicTop,
+    submit, submitAccount, submitGuest, cleanName, renderName, _badList: BAD
+  };
 })();

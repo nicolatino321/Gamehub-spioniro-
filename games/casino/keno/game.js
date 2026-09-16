@@ -50,7 +50,7 @@
     MAX_PICKS:    10,
     MIN_PICKS:    1,
     minBetEur:    0.5,
-    maxBetEur:    1_000_000,
+    maxBetEur:    Number.MAX_SAFE_INTEGER,
     REVEAL_MS:    140,     // Zeit zwischen einzelnen gezogenen Zahlen
     SETTLE_DELAY: 700,     // Wartezeit nach letzter Ziehung vor Settle
   };
@@ -176,10 +176,49 @@
       const cell = document.createElement('div');
       cell.className = 'kn-cell';
       cell.dataset.num = String(n);
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('tabindex', '0');
+      cell.setAttribute('aria-pressed', 'false');
       cell.textContent = String(n);
-      cell.addEventListener('click', () => toggleNumber(n));
+      bindCellInput(cell, n);
       dom.grid.appendChild(cell);
     }
+  }
+
+  function bindCellInput(cell, n) {
+    let handledAt = 0;
+    const pick = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      handledAt = Date.now();
+      toggleNumber(n);
+    };
+    if (window.PointerEvent) {
+      cell.addEventListener('pointerup', pick, { passive: false });
+      cell.addEventListener('click', (e) => {
+        if (Date.now() - handledAt < 500) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        pick(e);
+      });
+    } else {
+      cell.addEventListener('touchend', pick, { passive: false });
+      cell.addEventListener('click', (e) => {
+        if (Date.now() - handledAt < 500) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        pick(e);
+      });
+    }
+    cell.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') pick(e);
+    });
   }
 
   function toggleNumber(n) {
@@ -198,7 +237,9 @@
   function syncGrid() {
     [...dom.grid.children].forEach(cell => {
       const n = +cell.dataset.num;
-      cell.classList.toggle('picked', state.picks.has(n));
+      const picked = state.picks.has(n);
+      cell.classList.toggle('picked', picked);
+      cell.setAttribute('aria-pressed', picked ? 'true' : 'false');
       cell.classList.remove('drawn', 'hit', 'dim');
     });
   }

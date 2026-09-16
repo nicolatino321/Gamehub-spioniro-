@@ -11,7 +11,7 @@
  *   • Reconnect              – auto-resubscribe + Lobby re-fetch bei CHANNEL_ERROR
  *
  * Public API:
- *   init(), createLobby(name, colorIdx, cbs), joinLobby(code, name, colorIdx, cbs)
+ *   init(), createLobby(name, colorIdx, avatar, cbs), joinLobby(code, name, colorIdx, avatar, cbs)
  *   setReady(bool), setDifficulty(0..3), setLength(0..3) [host only]
  *   startRace(seed?), startSync(playerCar), stopSync(), sendFinish(time)
  *   leave(), getMyColorIdx(), getCode(), isHost(), remotePositions(), playerList()
@@ -42,6 +42,7 @@ window.MultiplayerManager = (function () {
   let code         = null;          // 6-stelliger Lobby-Code
   let myId         = null;          // Eigene Player-ID (UUID-like)
   let myName       = null;
+  let myAvatar     = '';
   let myColorIdx   = 0;
   let amHost       = false;
   let lobbyState   = null;          // letzter bekannter Lobby-DB-State
@@ -138,7 +139,7 @@ window.MultiplayerManager = (function () {
     const seed = Math.floor(Math.random() * 0x7fffffff);
     const initial = {
       players: [{
-        id: myId, name: myName, colorIdx: myColorIdx,
+        id: myId, name: myName, avatar: myAvatar, colorIdx: myColorIdx,
         ready: true, host: true, finished: false, finishTime: null
       }],
       seed,
@@ -191,7 +192,7 @@ window.MultiplayerManager = (function () {
       state.players = Array.isArray(state.players) ? state.players : [];
       const idx = state.players.findIndex(p => p.id === myId);
       const me = {
-        id: myId, name: myName, colorIdx: myColorIdx,
+        id: myId, name: myName, avatar: myAvatar, colorIdx: myColorIdx,
         ready: idx >= 0 ? !!state.players[idx].ready : false,
         host: amHost,
         finished: idx >= 0 ? !!state.players[idx].finished : false,
@@ -348,7 +349,7 @@ window.MultiplayerManager = (function () {
           startLobbyPolling();
           // Presence-Track senden (zeigt, dass wir da sind)
           try {
-            await ch.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() });
+            await ch.track({ id: myId, name: myName, avatar: myAvatar, colorIdx: myColorIdx, host: amHost, at: now() });
           } catch (e) { warn('presence.track', e); }
           resolve();
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
@@ -549,6 +550,7 @@ window.MultiplayerManager = (function () {
       const cur = players[lp.id] || (players[lp.id] = {});
       const safeName = (typeof lp.name === 'string' && lp.name.trim()) ? lp.name.trim() : 'Player';
       cur.name = safeName;
+      cur.avatar = typeof lp.avatar === 'string' ? lp.avatar : '';
       cur.colorIdx = (typeof lp.colorIdx === 'number' && lp.colorIdx >= 0) ? lp.colorIdx : 0;
       cur.ready = !!lp.ready;
       cur.host  = !!lp.host;
@@ -597,7 +599,7 @@ window.MultiplayerManager = (function () {
       const safeColor = (p && typeof p.colorIdx === 'number' && p.colorIdx >= 0)
         ? p.colorIdx : 0;
       return {
-        id, name: safeName, colorIdx: safeColor,
+        id, name: safeName, avatar: p && p.avatar || '', colorIdx: safeColor,
         ready: !!(p && p.ready), host: !!(p && p.host),
         isMe: id === myId, online: !p || p.online !== false
       };
@@ -616,12 +618,13 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Public: Lobby erstellen ─────────────────────────────────────────────
-  async function createLobby(name, colorIdx, cbs) {
+  async function createLobby(name, colorIdx, avatar, cbs) {
     if (!sb) throw new Error('Supabase nicht konfiguriert');
     bindCallbacks(cbs);
     code       = genCode();
     myId       = genId();
     myName     = name;
+    myAvatar   = typeof avatar === 'string' ? avatar : '';
     myColorIdx = clamp(colorIdx | 0, 0, 11);
     amHost     = true;
     manuallyLeft = false;
@@ -637,13 +640,14 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Public: Lobby beitreten ─────────────────────────────────────────────
-  async function joinLobby(c, name, colorIdx, cbs) {
+  async function joinLobby(c, name, colorIdx, avatar, cbs) {
     if (!sb) throw new Error('Supabase nicht konfiguriert');
     bindCallbacks(cbs);
     code       = (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 6) throw new Error('Ungültiger Lobby-Code');
     myId       = genId();
     myName     = name;
+    myAvatar   = typeof avatar === 'string' ? avatar : '';
     myColorIdx = clamp(colorIdx | 0, 0, 11);
     amHost     = false;
     manuallyLeft = false;
@@ -674,17 +678,18 @@ window.MultiplayerManager = (function () {
   }
 
   // ── Eigene Identity (Name / Farbe) live in Lobby aktualisieren ──────────
-  async function setIdentity({ name, colorIdx }) {
+  async function setIdentity({ name, avatar, colorIdx }) {
     if (typeof name === 'string' && name.trim()) myName = name.trim().slice(0, 16);
+    if (typeof avatar === 'string') myAvatar = avatar;
     if (typeof colorIdx === 'number') myColorIdx = clamp(colorIdx | 0, 0, 11);
     await dbUpdateLobbyState(state => {
       const me = (state.players || []).find(p => p.id === myId);
-      if (me) { me.name = myName; me.colorIdx = myColorIdx; }
+      if (me) { me.name = myName; me.avatar = myAvatar; me.colorIdx = myColorIdx; }
       return state;
     });
     // Sofort Presence-Track aktualisieren
     if (channel && isSubscribed) {
-      try { await channel.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() }); }
+      try { await channel.track({ id: myId, name: myName, avatar: myAvatar, colorIdx: myColorIdx, host: amHost, at: now() }); }
       catch (_) {}
     }
   }
@@ -705,7 +710,7 @@ window.MultiplayerManager = (function () {
   // postgres_changes-Hook bringt dann ggf. Korrekturen (selten — wir sind
   // Source-of-Truth für den eigenen Ready-Status).
   async function setReady(ready) {
-    if (!players[myId]) players[myId] = { name: myName, colorIdx: myColorIdx, host: amHost };
+    if (!players[myId]) players[myId] = { name: myName, avatar: myAvatar, colorIdx: myColorIdx, host: amHost };
     players[myId].ready = !!ready;
     // Sofort feuern, damit lokale UI sofort den neuen Status zeigt.
     _onPlayers(_playerList());
@@ -910,7 +915,7 @@ window.MultiplayerManager = (function () {
     stopPresenceHeartbeat();
     presenceHb = setInterval(() => {
       if (channel && isSubscribed) {
-        try { channel.track({ id: myId, name: myName, colorIdx: myColorIdx, host: amHost, at: now() }); }
+        try { channel.track({ id: myId, name: myName, avatar: myAvatar, colorIdx: myColorIdx, host: amHost, at: now() }); }
         catch (e) { /* swallow */ }
       }
     }, PRESENCE_HB_MS);

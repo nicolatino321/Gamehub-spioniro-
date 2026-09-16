@@ -29,6 +29,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
+  <link rel="stylesheet" href="/social.css?v=3">
   <style>
     /* ═══ THEME ═══ */
     :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent-glow:rgba(124,92,252,.3);--accent2:#fc5c8a;--accent3:#5cfcbc;--red:#f05050;--green:#40c878;--radius:16px;--radius-lg:22px;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);--tap:44px}
@@ -798,7 +799,7 @@ function showSummary(isOnline=false){
   members.forEach(m=>{
     const isSpy=isOnline?(spiesSet.has(m.id)||m.isSpy):m.isSpy;
     const row=document.createElement('div');row.className='player-row';
-    const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||'🙂';
+    const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||(m.id===online.meId&&window.SpioniroAccount?.isLoggedIn?.()?'⚙':'');
     const n=document.createElement('div');n.className='player-name';n.textContent=m.name||'';
     const b=document.createElement('span');b.className='summary-badge '+(isSpy?'badge-spy':'badge-player');b.textContent=isSpy?'🕵️ Spion':'Spieler';
     row.append(av,n,b);list.appendChild(row);
@@ -977,6 +978,8 @@ const NORMAL_POLL_MS=1000;
 const online={running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:[],selectedMinutes:'4',spyHintEnabled:true,selectedSpyCount:1,votingEnabled:true,isPublic:false,joinedAt:0,phase:'lobby',startedAt:null};
 function isHost(){return online.meId&&online.meId===online.hostId}
 function myName(){const m=online.members.find(m=>m.id===online.meId);return(m&&m.name)||'Gast'}
+function socialIdentity(fallbackName){const a=window.SpioniroAccount;if(a&&a.isLoggedIn&&a.isLoggedIn())return{name:(a.getDisplayName&&a.getDisplayName())||fallbackName||'Spieler',emoji:(a.getAvatar&&a.getAvatar())||''};return{name:fallbackName||'Gast',emoji:''}}
+function syncSocialSpioniro(status){if(!window.SpioniroSocial||!online.code)return;window.SpioniroSocial.setGameContext({gameId:'spioniro',lobbyId:online.code,joinUrl:window.SpioniroSocial.buildJoinUrl('spioniro',online.code),status:status||'IN_LOBBY',lateJoin:status!=='IN_GAME',capacity:12,size:online.members.length})}
 
 async function ensureAnon(){if(!supa)return null;try{const{data:{session}}=await supa.auth.getSession();if(session?.user)return session.user;const{data,error}=await supa.auth.signInAnonymously();if(error)throw error;return data?.user||null}catch(e){console.warn('Auth',e);return null}}
 function buildDbState(){return{v:3,settings:{selectedCats:online.selectedCats.slice(),selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:!!online.spyHintEnabled,votingEnabled:!!online.votingEnabled,isPublic:!!online.isPublic},game:{running:online.running,phase:online.phase,category:online.category,word:online.word,spies:online.spies.slice(),startedAt:online.startedAt},clientUpdatedAt:Date.now()}}
@@ -984,7 +987,7 @@ async function dbCreate(code){if(!supa)return;try{const user=await ensureAnon();
 async function dbUpdate(){if(!supa||!online.code)return;try{await supa.from('lobbies').update({state:buildDbState()}).eq('code',online.code)}catch(e){console.warn('dbUpdate',e)}}
 async function dbLoad(code){if(!supa)return null;try{const{data}=await supa.from('lobbies').select('state').eq('code',code).maybeSingle();return data?.state||null}catch(e){return null}}
 async function dbUpsertMember(){if(!supa||!online.code||!online.userUid)return;try{const me=online.members.find(m=>m.id===online.meId)||{};await supa.from('lobby_members').upsert({code:online.code,uid:online.userUid,client_id:online.meId,name:myName(),emoji:me.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt||Date.now(),reveal_ready:!!online.revealReady,last_seen:new Date().toISOString()},{onConflict:'code,uid'})}catch(e){console.warn('upsertMember',e)}}
-async function dbLoadMembers(){if(!supa||!online.code)return[];try{const cutoff=new Date(Date.now()-ACTIVE_MS).toISOString();const{data}=await supa.from('lobby_members').select('uid,client_id,name,emoji,is_host,joined_at,last_seen').eq('code',online.code).gte('last_seen',cutoff).order('joined_at',{ascending:true});return(data||[]).map(r=>({id:r.client_id||String(r.uid),userUid:r.uid,name:r.name||'Gast',emoji:r.emoji||'🙂',isHost:!!r.is_host,isSpy:(online.spies||[]).includes(r.client_id||String(r.uid)),joinedAt:Number(r.joined_at)||0}))}catch(e){return[]}}
+async function dbLoadMembers(){if(!supa||!online.code)return[];try{const cutoff=new Date(Date.now()-ACTIVE_MS).toISOString();const{data}=await supa.from('lobby_members').select('uid,client_id,name,emoji,is_host,joined_at,last_seen').eq('code',online.code).gte('last_seen',cutoff).order('joined_at',{ascending:true});return(data||[]).map(r=>({id:r.client_id||String(r.uid),userUid:r.uid,name:r.name||'Gast',emoji:r.emoji||'',isHost:!!r.is_host,isSpy:(online.spies||[]).includes(r.client_id||String(r.uid)),joinedAt:Number(r.joined_at)||0}))}catch(e){return[]}}
 async function dbRevealCounts(){if(!supa||!online.code)return{active:0,ready:0};try{const{data}=await supa.from('lobby_members').select('reveal_ready,last_seen').eq('code',online.code);const now=Date.now();let a=0,r=0;(data||[]).forEach(x=>{if(now-Date.parse(x.last_seen)<=ACTIVE_MS){a++;if(x.reveal_ready)r++}});return{active:a,ready:r}}catch(e){return{active:0,ready:0}}}
 async function rpcTry(){if(!supa)return false;try{const{data}=await supa.rpc('try_reveal_active',{p_code:online.code,p_active_ms:ACTIVE_MS});return!!data}catch(e){return false}}
 async function rpcForce(){if(!supa)return false;try{const{data}=await supa.rpc('force_reveal',{p_code:online.code});return!!data}catch(e){return false}}
@@ -1036,7 +1039,7 @@ async function joinRealtime(code){
     }catch(e){}
   });
 
-  function promoteHost(){const me=online.members.find(m=>m.id===online.meId)||{name:'Host',emoji:'🙂'};rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt});dbUpsertMember();toast('Du bist jetzt Host');enterLobby()}
+  function promoteHost(){const me=online.members.find(m=>m.id===online.meId)||{name:'Host',emoji:''};rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt});dbUpsertMember();toast('Du bist jetzt Host');enterLobby()}
   function getSettings(){return{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic}}
   function applySettings(s){if(!s)return;if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic;renderOnlineCatChips();renderOnlinePresets()}
 
@@ -1067,10 +1070,10 @@ async function joinRealtime(code){
 
   await rtc.subscribe(async status=>{
     if(status!=='SUBSCRIBED')return;
-    // Initial-Track: nutze gespeicherten Emoji aus localStorage, sonst Member-State.
-    let storedEmoji='';try{storedEmoji=localStorage.getItem('spyMyEmoji')||''}catch(_){}
     const me=online.members.find(m=>m.id===online.meId)||{};
-    const myEmoji=me.emoji||storedEmoji||'🙂';
+    const identity=socialIdentity(me.name||'Gast');
+    const myEmoji=identity.emoji||'';
+    if(identity.name)me.name=identity.name;
     if(me)me.emoji=myEmoji;
     await rtc.track({id:online.meId,name:me.name||'Gast',emoji:myEmoji,isHost:isHost(),isSpy:false,joinedAt:online.joinedAt});
     await dbUpsertMember();
@@ -1096,6 +1099,7 @@ function enterLobby(){
   document.getElementById('onlineCode').textContent=online.code||'—';
   document.getElementById('btnStartOnline').style.display=isHost()?'':'none';
   renderOnlineCatChips();renderOnlinePresets();renderOnlinePlayers();updateStartBtn();
+  syncSocialSpioniro('IN_LOBBY');
 }
 
 function updateStartBtn(){const btn=document.getElementById('btnStartOnline');if(!btn||!isHost())return;const ok=online.members.length>=2;btn.disabled=!ok;btn.style.opacity=ok?'1':'0.42'}
@@ -1140,18 +1144,12 @@ function renderOnlinePlayers(){
   l.innerHTML='';
   online.members.forEach(m=>{
     const row=document.createElement('div');row.className='online-player-row';
-    const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||'🙂';
+    const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||'';
     const isMe=m.id===online.meId;
-    if(isMe){av.style.borderColor='var(--accent)';if(!inGame){av.style.cursor='pointer';av.onclick=()=>openEmojiPicker(async em=>{
-      const old=av.textContent;m.emoji=em;
-      try{localStorage.setItem('spyMyEmoji',em)}catch(_){}
-      av.classList.remove('emoji-changed');av.textContent=em;
-      requestAnimationFrame(()=>requestAnimationFrame(()=>av.classList.add('emoji-changed')));
-      try{await rtc?.track({id:online.meId,name:m.name,emoji:em,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}
-      try{await dbUpsertMember()}catch(e){}
-    })}}
+    if(isMe){av.style.borderColor='var(--accent)';const identity=socialIdentity(m.name);if(!inGame&&identity.emoji!==undefined){av.style.cursor='pointer';av.title='Profileinstellungen öffnen';av.onclick=()=>window.SpioniroAccountUI&&window.SpioniroAccountUI.openSocial()}}
     const info=document.createElement('div');info.style.flex='1';
-    if(isMe&&!inGame){
+    const account=window.SpioniroAccount;const accountLoggedIn=!!(account&&account.isLoggedIn&&account.isLoggedIn());
+    if(isMe&&!inGame&&!accountLoggedIn){
       const inp=document.createElement('input');inp.className='inline-input';inp.value=(preserve?preserve.val:(m.name||''));inp.placeholder='Dein Name';inp.dataset.id=m.id;inp.maxLength=24;
       inp.oninput=()=>{m.name=inp.value};
       const commit=async()=>{const newName=(inp.value||'').trim()||'Gast';m.name=newName;try{await rtc?.track({id:online.meId,name:newName,emoji:m.emoji,isHost:isHost(),isSpy:!!m.isSpy,joinedAt:online.joinedAt})}catch(e){}try{if(supa&&online.code&&online.userUid){await supa.from('lobby_members').update({name:newName,client_id:online.meId,emoji:m.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt,last_seen:new Date().toISOString()}).eq('code',online.code).eq('uid',online.userUid)}}catch(e){}};
@@ -1192,9 +1190,10 @@ $('#btnStartOnline').onclick=()=>{
 };
 
 function enterOnlineGame(){
+  syncSocialSpioniro('IN_GAME');
   startNormalTableSync();
   switchTo('online-game');online.roundRoster=online.members.map(m=>({...m}));
-  const me=online.members.find(m=>m.id===online.meId)||{emoji:'🙂',name:''};
+  const me=online.members.find(m=>m.id===online.meId)||{emoji:'',name:''};
   $('#meAvatar').textContent=me.emoji;$('#meNameInline').textContent=me.name||'Spieler';
   online.myCardHidden=true;updateMyCard();clearInterval(timerIv);
   const inf=String(online.selectedMinutes)==='∞';const start=online.startedAt||Date.now();
@@ -1285,7 +1284,7 @@ function renderOnlineVoteGrid(){
   roster.forEach(m=>{
     const cnt=_voteMap[m.id]||0;const row=document.createElement('div');const isLeading=cnt===maxV&&maxV>0;
     row.className='vote-row'+(myOnlineVote===m.id?' voted-by-me selected':'')+(isLeading?' leading':'');
-    const av=document.createElement('div');av.className='vote-avatar';av.textContent=m.emoji||'🙂';
+    const av=document.createElement('div');av.className='vote-avatar';av.textContent=m.emoji||'';
     const nm=document.createElement('div');nm.className='vote-name';nm.textContent=m.name||'Spieler';
     const bw=document.createElement('div');bw.className='vote-bar-wrap';const bar=document.createElement('div');bar.className='vote-bar';bar.style.width=(maxV>0?(cnt/maxV*100):0)+'%';bw.appendChild(bar);
     const ct=document.createElement('div');ct.className='vote-count';ct.textContent=cnt;
@@ -1320,6 +1319,7 @@ async function leaveOnline(){
   const ch=rtc;rtc=null;
   Object.assign(online,{running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:selectedCats.slice(),selectedMinutes,spyHintEnabled,votingEnabled,selectedSpyCount,isPublic:false,joinedAt:0,phase:'lobby',startedAt:null});
   summaryMode='offline';const oc=document.getElementById('outcomeCard');if(oc)oc.style.display='none';
+  if(window.SpioniroSocial)await window.SpioniroSocial.clearGameContext();
   switchTo('setup',true);if(ch){try{await supa.removeChannel(ch)}catch(e){}}
 }
 
@@ -1330,17 +1330,15 @@ $('#btnHost').onclick=async()=>{
   online.code=String(Math.floor(100000+Math.random()*900000));
   online.meId=crypto.randomUUID();online.hostId=online.meId;online.joinedAt=Date.now();
   online.selectedCats=selectedCats.slice();online.selectedMinutes=selectedMinutes;online.selectedSpyCount=selectedSpyCount;online.spyHintEnabled=spyHintEnabled;online.votingEnabled=votingEnabled;online.isPublic=false;
-  // Host-Emoji: erst gespeicherten Wert aus localStorage nutzen, sonst deterministisch
-  let _hostEmoji='';try{_hostEmoji=localStorage.getItem('spyMyEmoji')||''}catch(_){}
-  if(!_hostEmoji)_hostEmoji=pickEmoji(players[0]||'Host');
-  online.members=[{id:online.meId,name:players[0]||'Host',emoji:_hostEmoji,isHost:true,isSpy:false,joinedAt:online.joinedAt}];
+  const hostIdentity=socialIdentity(players[0]||'Host');
+  online.members=[{id:online.meId,name:hostIdentity.name,emoji:hostIdentity.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt}];
   await dbCreate(online.code);const ok=await joinRealtime(online.code);if(ok===false)return showNotice('Fehler','Hosting fehlgeschlagen.');
   startHb();startNormalTableSync();enterLobby();broadcastSettings();
 };
 $('#btnJoin').onclick=async()=>{
   const code=($('#joinCode').value||'').replace(/\D/g,'');
   if(code.length!==6)return showNotice('Ungültig','6-stelligen Code eingeben.');
-  hide('overlayOnline');online.code=code;online.meId=crypto.randomUUID();online.joinedAt=Date.now();online.members=[];
+  hide('overlayOnline');online.code=code;online.meId=crypto.randomUUID();online.joinedAt=Date.now();const joinIdentity=socialIdentity('Gast');online.members=[{id:online.meId,name:joinIdentity.name,emoji:joinIdentity.emoji,isHost:false,isSpy:false,joinedAt:online.joinedAt}];
   const ok=await joinRealtime(code);if(ok===false){online.code=null;return}
   startHb();startNormalTableSync();await resync();enterLobby();
 };
@@ -1366,9 +1364,26 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // ── Boot ──
 initData();rebuildOfflineEmojis();renderCategoryChips();renderPresets();renderPlayers();renderHintVotingToggles();switchTo('setup',true);
 loadWordsJson();
+const requestedSocialJoin=new URLSearchParams(location.search).get('join');if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){setTimeout(()=>{$('#joinCode').value=requestedSocialJoin;$('#btnJoin').click()},500)}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
 </script>
 <script src="/hub-online.js?v=3"></script>
 <script>if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');</script>
+<script src="/player-identity.js?v=1"></script>
+<script src="/account.js?v=2"></script>
+<script src="/account-ui.js?v=1"></script>
+<script src="/social.js?v=3"></script>
+<script>
+if(window.SpioniroAccount&&window.SpioniroAccount.onChange){
+  window.SpioniroAccount.onChange(async snap=>{
+    if(!snap||!online.code||!online.meId)return;
+    const me=online.members.find(member=>member.id===online.meId);if(!me)return;
+    me.name=(snap.display_name||snap.username||'Spieler').slice(0,24);me.emoji=snap.avatar||'';
+    try{await rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:isHost(),isSpy:!!me.isSpy,joinedAt:online.joinedAt})}catch(_){}
+    try{await dbUpsertMember()}catch(_){}
+    renderOnlinePlayers();
+  });
+}
+</script>
 </body>
 </html>

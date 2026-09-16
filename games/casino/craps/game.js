@@ -53,7 +53,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 1_000_000,
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     MAX_POINT_TRIES: 3,
     MULT_COMEOUT_WIN: 2,   // 7 oder 11 beim ersten Wurf
     MULT_POINT_WIN:   4,   // Zielzahl in Phase 2 wiederholt

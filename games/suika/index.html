@@ -228,8 +228,9 @@
           Eingetragen als <strong id="goAccountName">—</strong>
         </div>
         <div id="goNoAccount" style="display:none;text-align:center;padding:8px;font-size:13px;color:var(--red);margin-bottom:10px;">
-          Du brauchst einen Account fürs Leaderboard.
+          Als Gast eintragen oder anmelden.
         </div>
+        <input class="input" id="goGuestName" maxlength="14" autocomplete="off" placeholder="Gastname" style="display:none;margin-bottom:10px;">
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" id="btnGoSkip" style="flex:1">Überspringen</button>
           <button class="btn btn-secondary" id="btnGoLogin" style="flex:1;display:none;">Anmelden</button>
@@ -237,7 +238,7 @@
         </div>
       </div>
       <div id="goAfter" style="display:none">
-        <div class="sub">Eingetragen ✓</div>
+        <div class="sub" id="goAfterMsg">Eingetragen</div>
         <button class="btn btn-primary" id="btnGoAgain">Nochmal spielen</button>
       </div>
     </div>
@@ -248,8 +249,9 @@
     <div class="overlay-box" style="text-align:left">
       <h2 style="text-align:center;margin-bottom:14px">🏆 Top 50</h2>
       <div id="suikaLbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:0 0 12px;">
-        <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Mit Account</button>
-        <button data-tab="classic" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Alte Rekorde</button>
+        <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Account</button>
+        <button data-tab="guest" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Gaeste</button>
+        <button data-tab="legacy" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Legacy</button>
       </div>
       <div id="lbUploadHint" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(240,200,96,.12);border:1px solid rgba(240,200,96,.4);border-radius:12px;font-size:13px;line-height:1.5;">
         <div style="margin-bottom:8px;">🏆 Du hast einen neuen Highscore, der noch nicht eingetragen ist. Möchtest du ihn jetzt hochladen?</div>
@@ -309,6 +311,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
+  <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2" defer></script>
   <script src="/account-ui.js?v=1" defer></script>
   <!-- Supabase JS Client (für Leaderboard) -->
@@ -376,55 +379,26 @@
   document.getElementById('btnSetHowto').onclick   = ()=>{ hideOv('overlaySettings'); showOv('overlayHow'); };
   let suikaLbTab = 'account';
 
-  // Zeigt die „Highscore hochladen?"-Nachfrage über dem Leaderboard, wenn ein
-  // lokal erzielter Rekord höher ist als der online gespeicherte Stand (oder man
-  // ausgeloggt ist und noch nichts hochgeladen wurde).
-  function refreshLbUploadHint(){
-    const hint = document.getElementById('lbUploadHint');
-    if (!hint) return;
-    const acc = window.SpioniroAccount;
-    const show = !!(acc && acc.hasUnsyncedRecord && acc.hasUnsyncedRecord('suika'));
-    hint.style.display = show ? '' : 'none';
-  }
-  document.getElementById('btnLbUpload')?.addEventListener('click', async () => {
-    const acc = window.SpioniroAccount;
-    const btn = document.getElementById('btnLbUpload');
-    if (!acc) return;
-    if (!acc.isLoggedIn()) {
-      // Ausgeloggt → erst anmelden; nach Login lädt account.js automatisch hoch.
-      if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
-      return;
-    }
-    const pend = acc.getPendingRecord ? acc.getPendingRecord('suika') : null;
-    const score = pend ? (pend.score | 0) : 0;
-    btn.disabled = true; btn.textContent = 'Sende …';
-    try {
-      const res = await acc.rememberRecord('suika', score);
-      if (res && res.uploaded) { window.showToast && window.showToast('🏆 Rekord eingetragen ✓'); }
-      else { window.showToast && window.showToast('Konnte nicht senden – wird später nachgeholt'); }
-    } catch(_) { window.showToast && window.showToast('Konnte nicht senden – wird später nachgeholt'); }
-    finally {
-      btn.disabled = false; btn.textContent = 'Highscore hochladen';
-      refreshLbUploadHint();
-      loadSuikaLeaderboard();
-    }
-  });
-
   async function loadSuikaLeaderboard(){
     showOv('overlayLb');
-    refreshLbUploadHint();
     const list = document.getElementById('lbList');
-    list.innerHTML = '<div class="lb-empty">Lade …</div>';
+    list.innerHTML = '<div class="lb-empty">Lade ...</div>';
     try {
-      const rows = suikaLbTab === 'account'
-        ? await window.SuikaLeaderboard.fetchTop(50)
-        : await window.SuikaLeaderboard.fetchClassicTop(50);
-      if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Einträge.</div>'; return; }
-      const myName = (localStorage.getItem('suikaName')||'').trim();
+      let rows;
+      if (suikaLbTab === 'guest') rows = await window.SuikaLeaderboard.fetchGuestTop(50);
+      else if (suikaLbTab === 'legacy') rows = await window.SuikaLeaderboard.fetchLegacyTop(50);
+      else rows = await window.SuikaLeaderboard.fetchAccountTop(50);
+      if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Eintraege.</div>'; return; }
+      const acc = window.SpioniroAccount;
+      const myId = acc && acc.getUserId ? acc.getUserId() : null;
+      const myGuest = (localStorage.getItem('suikaName')||'').trim();
       list.innerHTML = rows.map((r,i)=>{
         const rankCls = i===0?' gold':(i===1?' silver':(i===2?' bronze':''));
-        const meCls = (myName && r.name===myName)?' me':'';
-        return `<div class="lb-row${meCls}"><span class="lb-rank${rankCls}">${i+1}</span><span class="lb-name">${escapeHtml(r.name)}</span><span class="lb-score">${r.score.toLocaleString('de-DE')}</span></div>`;
+        const sameAccount = r.type === 'account' && myId && r.user_id === myId;
+        const sameGuest = r.type === 'guest' && myGuest && r.display_name === myGuest;
+        const meCls = sameAccount || sameGuest ? ' me' : '';
+        const nameHtml = window.SuikaLeaderboard.renderName ? window.SuikaLeaderboard.renderName(r) : escapeHtml(r.display_name || r.name);
+        return `<div class="lb-row${meCls}"><span class="lb-rank${rankCls}">${i+1}</span><span class="lb-name">${nameHtml}</span><span class="lb-score">${Number(r.score||0).toLocaleString('de-DE')}</span></div>`;
       }).join('');
     } catch(e){
       list.innerHTML = '<div class="lb-empty">Leaderboard nicht erreichbar.</div>';
@@ -445,66 +419,49 @@
 
   function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-  // Aktueller Game-Over-Score (für Auto-Upload & Hochladen-Knopf gemerkt).
+  // Aktueller Game-Over-Score.
   let goCurrentScore = 0;
 
-  // Zustand des Game-Over-Overlays anhand Login + Pending-Record rendern.
+  function accountIdentityHtml(acc) {
+    const snap = acc && acc.getSnapshot ? acc.getSnapshot() : null;
+    if (acc && acc.identityHtml) return acc.identityHtml(snap, { avatar: true });
+    return escapeHtml((acc && (acc.getDisplayName() || acc.getUsername())) || 'Account');
+  }
+
   function renderGoAccountState() {
     const acc = window.SpioniroAccount;
     const isIn = acc && acc.isLoggedIn();
     const info = document.getElementById('goAccountInfo');
     const no = document.getElementById('goNoAccount');
+    const guest = document.getElementById('goGuestName');
     const loginBtn = document.getElementById('btnGoLogin');
     const submitBtn = document.getElementById('btnGoSubmit');
     const skipBtn = document.getElementById('btnGoSkip');
-    // Ist der aktuelle Rekord bereits eingetragen?
-    const pend = (acc && acc.getPendingRecord) ? acc.getPendingRecord('suika') : null;
-    const uploaded = !!(pend && pend.uploaded && pend.score >= goCurrentScore);
 
+    document.getElementById('goLbForm').style.display = '';
+    document.getElementById('goAfter').style.display = 'none';
     if (isIn) {
-      document.getElementById('goAccountName').textContent = acc.getDisplayName() || acc.getUsername();
+      document.getElementById('goAccountName').innerHTML = accountIdentityHtml(acc);
       info.style.display = '';
       no.style.display = 'none';
+      if (guest) guest.style.display = 'none';
       loginBtn.style.display = 'none';
-      if (uploaded) {
-        // Schon automatisch eingetragen → kein Knopf nötig, „Eingetragen ✓".
-        document.getElementById('goLbForm').style.display = 'none';
-        document.getElementById('goAfter').style.display  = '';
-      } else {
-        // Eingeloggt aber (noch) nicht eingetragen → „Hochladen"-Knopf zeigen.
-        document.getElementById('goLbForm').style.display = '';
-        document.getElementById('goAfter').style.display  = 'none';
-        submitBtn.style.display = '';
-        submitBtn.textContent = 'Hochladen';
-      }
+      submitBtn.style.display = '';
+      submitBtn.textContent = 'Account-Rekord speichern';
     } else {
       info.style.display = 'none';
       no.style.display = '';
+      if (guest) {
+        guest.style.display = '';
+        if (!guest.value) guest.value = (localStorage.getItem('suikaName') || '').trim();
+      }
       loginBtn.style.display = '';
-      submitBtn.style.display = 'none';
+      submitBtn.style.display = '';
+      submitBtn.textContent = 'Gast eintragen';
     }
     if (skipBtn) skipBtn.style.display = '';
   }
 
-  // Game-Over UI-Hooks – werden von game.js via Custom-Event 'suika:gameover' getriggert
-  window.addEventListener('suika:gameover', async (e) => {
-    const score = e.detail?.score | 0;
-    goCurrentScore = score;
-    document.getElementById('goScore').textContent = score.toLocaleString('de-DE');
-    document.getElementById('goAfter').style.display = 'none';
-    document.getElementById('goLbForm').style.display = '';
-    showOv('overlayGameOver');
-
-    // Rekord zentral merken. Eingeloggt ⇒ automatisch hochladen (+ Toast über
-    // das record-uploaded-Event). Ausgeloggt ⇒ nur gemerkt, Upload nach Login.
-    const acc = window.SpioniroAccount;
-    if (acc && acc.rememberRecord && score > 0) {
-      try { await acc.rememberRecord('suika', score); } catch (_) {}
-    }
-    renderGoAccountState();
-  });
-
-  // account.js lädt per defer evtl. erst nach diesem Inline-Script → warten.
   function whenAccount(fn) {
     if (window.SpioniroAccount) { try { fn(window.SpioniroAccount); } catch (_) {} return; }
     const iv = setInterval(() => {
@@ -512,50 +469,51 @@
     }, 200);
     setTimeout(() => clearInterval(iv), 10000);
   }
-
-  // Account-Wechsel (z.B. Login im Overlay) → Status neu rendern. Der
-  // Auto-Upload selbst passiert zentral in account.js (flushPending nach Login).
   whenAccount(acc => { if (acc.onChange) acc.onChange(renderGoAccountState); });
 
-  // Zentrales Auto-Upload-Event → Bestätigung anzeigen.
-  window.addEventListener('spioniro:record-uploaded', (e) => {
-    if (!e.detail || e.detail.game !== 'suika') return;
-    window.showToast('🏆 Rekord eingetragen ✓');
+  window.addEventListener('suika:gameover', (e) => {
+    const score = e.detail?.score | 0;
+    goCurrentScore = score;
+    document.getElementById('goScore').textContent = score.toLocaleString('de-DE');
+    showOv('overlayGameOver');
     renderGoAccountState();
-    refreshLbUploadHint();
   });
+
+  async function submitGoScore(){
+    const acc = window.SpioniroAccount;
+    const btn = document.getElementById('btnGoSubmit');
+    const msg = document.getElementById('goAfterMsg');
+    const score = goCurrentScore || (parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0);
+    let completed = false;
+    btn.disabled = true; btn.textContent = 'Sende ...';
+    try {
+      const res = acc && acc.isLoggedIn && acc.isLoggedIn()
+        ? await window.SuikaLeaderboard.submitAccount(score)
+        : await window.SuikaLeaderboard.submitGuest(document.getElementById('goGuestName')?.value || '', score);
+      if (res && res.updated === false) {
+        msg.textContent = 'Du hast bereits einen hoeheren Rekord (' + Number(res.best_score || 0).toLocaleString('de-DE') + ').';
+        window.showToast && window.showToast('Bestehender Rekord bleibt');
+      } else {
+        msg.textContent = 'Eingetragen';
+        window.showToast && window.showToast('Rekord eingetragen');
+      }
+      document.getElementById('goLbForm').style.display = 'none';
+      document.getElementById('goAfter').style.display  = '';
+      suikaLbTab = acc && acc.isLoggedIn && acc.isLoggedIn() ? 'account' : 'guest';
+      completed = true;
+    } catch(e){
+      const text = e && e.message === 'name-too-short' ? 'Name mindestens 2 Zeichen' : 'Konnte nicht senden';
+      window.showToast && window.showToast(text);
+    } finally {
+      btn.disabled = false;
+      if (!completed) renderGoAccountState();
+    }
+  }
 
   document.getElementById('btnGoSkip').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
   document.getElementById('btnGoAgain').onclick = ()=>{ hideOv('overlayGameOver'); window.SuikaGame.restart(); };
-  document.getElementById('btnGoLogin').onclick = ()=>{
-    // Overlay offen lassen wäre schöner, aber das Account-Overlay legt sich
-    // ohnehin darüber. Nach erfolgreichem Login trägt account.js den gemerkten
-    // Rekord automatisch ein und feuert record-uploaded → Toast.
-    if (window.SpioniroAccountUI) window.SpioniroAccountUI.open();
-  };
-
-  // „Hochladen"-Knopf: trägt den (offline erzielten) Rekord nachträglich ein.
-  document.getElementById('btnGoSubmit').onclick = async ()=>{
-    const acc = window.SpioniroAccount;
-    if (!acc || !acc.isLoggedIn()) { window.showToast('Bitte einloggen'); return; }
-    const score = goCurrentScore || (parseInt(document.getElementById('goScore').textContent.replace(/\D/g,''),10) || 0);
-    const btn = document.getElementById('btnGoSubmit');
-    btn.disabled = true; btn.textContent = 'Sende …';
-    try {
-      const res = await acc.rememberRecord('suika', score);
-      if (res && res.uploaded) {
-        window.showToast('🏆 Rekord eingetragen ✓');
-        document.getElementById('goLbForm').style.display = 'none';
-        document.getElementById('goAfter').style.display  = '';
-      } else {
-        window.showToast('Konnte nicht senden – wird später automatisch nachgeholt');
-      }
-    } catch(e){
-      window.showToast('Konnte nicht senden – wird später nachgeholt');
-    } finally {
-      btn.disabled = false; btn.textContent = 'Hochladen';
-    }
-  };
+  document.getElementById('btnGoLogin').onclick = ()=>{ if (window.SpioniroAccountUI) window.SpioniroAccountUI.open(); };
+  document.getElementById('btnGoSubmit').onclick = submitGoScore;
 
   // Globaler Reload-Block bei F5 nicht nötig – Suika ist ein Single-Page Spiel ohne Lobby-State.
 

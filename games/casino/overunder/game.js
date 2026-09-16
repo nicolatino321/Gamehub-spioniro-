@@ -60,7 +60,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 1_000_000,
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     targetRTP: 0.95,
     minChance: 2,     // %
     maxChance: 98,    // %

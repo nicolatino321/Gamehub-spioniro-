@@ -1,24 +1,19 @@
 /**
- * HiLo – Kartenspiel mit Pick "höher oder gleich" vs. "niedriger".
+ * HiLo – Kartenspiel mit strikt "höher" vs. strikt "niedriger".
  *
  * Kartenwerte 1..13:  1 = Ass (niedrigste), 11/12/13 = Bube/Dame/König.
  * Farben sind rein dekorativ und für den Wertvergleich egal.
  *
- * Wie beim echten Glücksspiel-HiLo (z. B. Stake) ergänzen sich die beiden
- * Wetten zu EXAKT 100 %: jede neue Karte erfüllt genau eine der beiden Wetten.
- * Die Gleichheit gehört nur zu „Höher oder gleich" – „Niedriger" ist strikt.
+ * Gleichstand ist eindeutig: gleiche Karte verliert bei beiden Picks.
  *
  * Wahrscheinlichkeit und Multiplikator (mit 4 % Hausvorteil):
- *   p_higher_or_same(v) = (14 - v) / 13      // newCard.v >= v
+ *   p_higher(v)         = (13 - v) / 13      // newCard.v > v
  *   p_lower_strict(v)   = (v - 1)  / 13      // newCard.v <  v
- *   → p_higher_or_same + p_lower_strict = 1
  *   mult                = (1 / p) * 0.96
  *
  * Sonderfälle:
- *   v = 1  (Ass): „Höher oder gleich" ist sicher (100 % → 0,96×),
- *                 „Niedriger" ist unmöglich (0 % → Button deaktiviert).
- *   v = 13 (König): „Niedriger" ist quasi sicher (92,31 % → 1,04×),
- *                 „Höher oder gleich" ist nur bei einem weiteren König (7,69 %).
+ *   v = 1  (Ass): „Niedriger" ist unmöglich (0 % → Button deaktiviert).
+ *   v = 13 (König): „Höher" ist unmöglich (0 % → Button deaktiviert).
  *
  * Spielablauf:
  *   1. Einsatz setzen → Bank.lockBet → erste Karte ziehen.
@@ -70,7 +65,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 1_000_000,
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     HOUSE_EDGE: 0.96,        // ~4 % Hausvorteil pro Pick
     FLIP_MS: 480,
   };
@@ -90,11 +85,13 @@
     crypto.getRandomValues(arr);
     return { v: (arr[0] % 13) + 1, suit: arr[1] % 4 };
   }
-  // „Höher oder gleich" bekommt die Gleichheit, „Niedriger" ist strikt – so
-  // ergänzen sich beide Wetten zu genau 1 (echtes Glücksspiel-HiLo).
-  function probHigherOrSame(v) { return (14 - v) / 13; }
+  // Gleichstand verliert bei beiden Richtungen.
+  function probHigherStrict(v) { return (13 - v) / 13; }
   function probLowerStrict(v)  { return  (v - 1) / 13; }
-  function multForHigher(v)    { return (1 / probHigherOrSame(v)) * CFG.HOUSE_EDGE; }
+  function multForHigher(v)    {
+    const p = probHigherStrict(v);
+    return p > 0 ? (1 / p) * CFG.HOUSE_EDGE : 0;
+  }
   function multForLower(v)     {
     const p = probLowerStrict(v);
     return p > 0 ? (1 / p) * CFG.HOUSE_EDGE : 0; // bei v=1 unmöglich → kein Mult
@@ -109,6 +106,7 @@
     multiplier: 1.0,
     picksMade: 0,
     history: [],
+    actionSeq: 0,
   };
 
   // ── HUD ──────────────────────────────────────────────────────────────────
@@ -176,14 +174,14 @@
     const v = state.currentCard.v;
     const mh = multForHigher(v);
     const ml = multForLower(v);
+    const ph = probHigherStrict(v);
     const pl = probLowerStrict(v);
-    dom.multHigher.textContent = mh.toFixed(2) + '×';
+    dom.multHigher.textContent = ph > 0 ? mh.toFixed(2) + '×' : '—';
     dom.multLower.textContent  = pl > 0 ? ml.toFixed(2) + '×' : '—';
-    dom.probHigher.textContent = (probHigherOrSame(v) * 100).toFixed(2).replace('.', ',') + ' %';
+    dom.probHigher.textContent = (ph * 100).toFixed(2).replace('.', ',') + ' %';
     dom.probLower.textContent  = (pl * 100).toFixed(2).replace('.', ',') + ' %';
-    // „Niedriger" bei Ass (v=1) unmöglich → Button im Spiel deaktivieren,
-    // damit nicht auf eine 0-%-Chance gesetzt werden kann.
     if (state.phase === 'playing') {
+      dom.btnHigher.disabled = ph <= 0;
       dom.btnLower.disabled = pl <= 0;
     }
   }
@@ -248,8 +246,7 @@
     } else if (state.phase === 'playing') {
       dom.btnStart.style.display = 'none';
       dom.btnCashout.style.display = state.picksMade > 0 ? '' : 'none';
-      dom.btnHigher.disabled = false;
-      // „Niedriger" bei Ass (v=1) unmöglich → deaktiviert lassen.
+      dom.btnHigher.disabled = probHigherStrict(state.currentCard.v) <= 0;
       dom.btnLower.disabled  = probLowerStrict(state.currentCard.v) <= 0;
       dom.btnSkip.disabled   = false;
       dom.betInput.disabled = true;
@@ -295,16 +292,19 @@
 
   function pick(direction) {
     if (state.phase !== 'playing') return;
+    const seq = ++state.actionSeq;
     const oldCard = state.currentCard;
     const useMult = direction === 'higher' ? multForHigher(oldCard.v) : multForLower(oldCard.v);
+    if (useMult <= 0) return;
     const newCard = drawRandomCard();
     const correct = direction === 'higher'
-      ? newCard.v >= oldCard.v   // „Höher oder gleich" (Gleichheit gewinnt hier)
-      : newCard.v <  oldCard.v;  // „Niedriger" strikt – gleiche Karte verliert
+      ? newCard.v > oldCard.v
+      : newCard.v < oldCard.v;
 
     flipCard(newCard);
 
     setTimeout(() => {
+      if (seq !== state.actionSeq) return;
       state.history.push({ v: newCard.v, suit: newCard.suit, correct });
       if (correct) {
         state.multiplier *= useMult;
@@ -317,7 +317,6 @@
         showBanner('Richtig · ×' + useMult.toFixed(2), 'win');
       } else {
         // Verloren – Einsatz weg.
-        const lost = state.betCents;
         Bank.settle(state.betCents, 0);
         Hist.record({
           game: 'hilo',
@@ -336,17 +335,20 @@
         state.betCents = 0;
         updateUiForPhase();
         refreshHud();
-        hideBanner();
+        showBanner(newCard.v === oldCard.v ? 'Gleichstand · Einsatz verloren' : 'Falsch · Einsatz verloren', 'lose');
       }
     }, CFG.FLIP_MS);
   }
 
   function skipCard() {
     if (state.phase !== 'playing') return;
+    const seq = ++state.actionSeq;
     const newCard = drawRandomCard();
     state.history.push({ skip: true, v: newCard.v, suit: newCard.suit });
     flipCard(newCard);
     setTimeout(() => {
+      if (seq !== state.actionSeq) return;
+      state.phase = 'playing';
       renderPickButtons();
       renderHistory();
       updateUiForPhase();

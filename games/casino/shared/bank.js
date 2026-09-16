@@ -27,6 +27,7 @@ window.CasinoBank = (function () {
   'use strict';
 
   const STARTING_BALANCE_CENTS = 100_000;            // 1.000,00 €
+  const BANK_STATE_VERSION     = 3;
   // Praktisch unendlich: Number.MAX_SAFE_INTEGER liegt bei 9.007.199.254.740.991.
   // Wir setzen es auf 10^15 Cent (= 10 Billionen €), was weit unter MAX_SAFE_INTEGER
   // liegt und alle realistischen Spielstände abdeckt OHNE Float-Präzisionsrisiken.
@@ -60,7 +61,7 @@ window.CasinoBank = (function () {
   const MAX_JUMP_MULT = 1000;
   // Mindestabsolutsprung erlaubt (auch ohne Bet) – kleine Float-Rundungen
   // oder erste Initialisierungen sollen nicht False-Positive auslösen.
-  const MIN_JUMP_ABS_CENTS = 100_000; // 1.000 € (Startgeld)
+  const MIN_JUMP_ABS_CENTS = STARTING_BALANCE_CENTS;
 
   /**
    * isBankrupt – einheitliche Pleite-Definition für alle Casino-Spiele.
@@ -70,6 +71,12 @@ window.CasinoBank = (function () {
     if (!snap) snap = state ? getView() : null;
     if (!snap) return false;
     return snap.balance < BANKRUPT_THRESHOLD_CENTS && snap.lockedBet <= 0;
+  }
+
+  function isZeroFinishedRun(snap) {
+    if (!snap) snap = state ? getView() : null;
+    if (!snap) return false;
+    return snap.balance <= 0 && snap.lockedBet <= 0;
   }
 
   // ── Hash: SHA-256 (Web Crypto) wenn verfügbar, sonst FNV-1a ─────────────
@@ -130,7 +137,7 @@ window.CasinoBank = (function () {
       nonce: Math.floor(Math.random() * 0xffffffff),
       lastSeenBet: 0,        // höchster jemals gelockter Bet – Basis für Jump-Limit
       freshFromBust: false,
-      ver: 2,
+      ver: BANK_STATE_VERSION,
     };
   }
 
@@ -185,8 +192,8 @@ window.CasinoBank = (function () {
     try {
       const obj = JSON.parse(raw);
       if (!obj || typeof obj !== 'object') return freshState();
-      // Akzeptiere v1 (Migration) und v2 (aktuell).
-      if (obj.ver !== 1 && obj.ver !== 2) return freshState();
+      // Alte Bankstände werden einmalig auf das aktuelle Datenformat angehoben.
+      if (![1, 2, BANK_STATE_VERSION].includes(obj.ver)) return freshState();
       if (typeof obj.balance !== 'number' || obj.balance < 0 || obj.balance > MAX_BALANCE_CENTS) return freshState();
       if (typeof obj.lockedBet !== 'number' || obj.lockedBet < 0 || obj.lockedBet > obj.balance) return freshState();
       if (typeof obj.runId !== 'string' || obj.runId.length < 4) return freshState();
@@ -217,14 +224,15 @@ window.CasinoBank = (function () {
         }
       }
 
+      const migrateStartingBalance = obj.ver < BANK_STATE_VERSION;
       return {
         runId: obj.runId,
-        balance: obj.balance,
+        balance: migrateStartingBalance ? Math.max(obj.balance, STARTING_BALANCE_CENTS) : obj.balance,
         lockedBet: obj.lockedBet,
-        nonce: obj.nonce,
+        nonce: migrateStartingBalance ? ((obj.nonce + 1) >>> 0) : obj.nonce,
         lastSeenBet: typeof obj.lastSeenBet === 'number' ? obj.lastSeenBet : 0,
         freshFromBust: !!obj.freshFromBust,
-        ver: 2,
+        ver: BANK_STATE_VERSION,
       };
     } catch (_) {
       return freshState();
@@ -255,6 +263,9 @@ window.CasinoBank = (function () {
   function init() {
     if (state) return getView();
     state = load();
+    if (isZeroFinishedRun(getView())) {
+      return recoverZeroBalanceRun('entry').snapshot;
+    }
     save();   // sichert sofortige Signatur falls fresh
     return getView();
   }
@@ -275,6 +286,7 @@ window.CasinoBank = (function () {
    */
   function reload() {
     state = load();
+    if (isZeroFinishedRun(getView())) return recoverZeroBalanceRun('reload').snapshot;
     emit();
     return getView();
   }
@@ -384,11 +396,7 @@ window.CasinoBank = (function () {
    *  Triggert BankPot.addBankrupt() – die Bank bekommt 1.000 €, weil der
    *  Spieler den Run effektiv "abgibt" statt cashzuouten. */
   function resetRun() {
-    state = freshState();
-    save();
-    emit();
-    try { window.CasinoBankPot && window.CasinoBankPot.addBankrupt(); } catch (_) {}
-    return getView();
+    return startFreshRun(false);
   }
 
   /**
@@ -399,13 +407,25 @@ window.CasinoBank = (function () {
    * Triggert BankPot.addBankrupt() (falls geladen) – die Bank schluckt 1.000 €.
    */
   function softReset() {
-    if (!state) init();
+    if (!state) state = load();
+    return startFreshRun(true);
+  }
+
+  function startFreshRun(freshFromBust) {
     state = freshState();
-    state.freshFromBust = true;
+    state.freshFromBust = !!freshFromBust;
     save();
     emit();
     try { window.CasinoBankPot && window.CasinoBankPot.addBankrupt(); } catch (_) {}
     return getView();
+  }
+
+  function recoverZeroBalanceRun(reason) {
+    if (!state) state = load();
+    if (!isZeroFinishedRun(getView())) return { recovered: false, snapshot: getView() };
+    const snapshot = startFreshRun(true);
+    try { console.info('[Bank] Zero-balance run recovered:', reason || 'unknown'); } catch (_) {}
+    return { recovered: true, snapshot };
   }
 
   /**
@@ -455,16 +475,19 @@ window.CasinoBank = (function () {
   /**
    * setBalanceFromAccount – nach Login: überschreibt lokale Balance mit dem
    * Wert vom Account. Macht NICHT save() (kein Echo zurück zum Server).
-   * Falls Account-Balance 0 ist, behalten wir die lokale, damit der erste
-   * Login (frischer Account) sofort 1000€ Startgeld hat.
+   * Auch 0 ist ein gültiger Serverstand: Pleite darf nicht lokal durch einen
+   * alten Run überschrieben werden.
    */
   function setBalanceFromAccount(cents) {
     if (!state) init();
     cents = Math.max(0, Math.floor(cents || 0));
-    if (cents === 0) return getView();      // frischer Account → lokal lassen
+    if (cents <= 0 && state.freshFromBust && state.balance >= STARTING_BALANCE_CENTS && state.lockedBet <= 0) {
+      return getView();
+    }
     state.balance = Math.min(MAX_BALANCE_CENTS, cents);
     state.lockedBet = 0;
     state.nonce = (state.nonce + 1) >>> 0;
+    if (isZeroFinishedRun(getView())) return recoverZeroBalanceRun('account').snapshot;
     // Direkt nur lokal speichern, KEIN Account-Sync (wäre Echo)
     const payload = { ...state, sig: sign(state) };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (_) {}
@@ -597,8 +620,10 @@ window.CasinoBank = (function () {
         return;
       }
       const nm = (acc.getDisplayName && acc.getDisplayName()) || (acc.getUsername && acc.getUsername()) || '';
-      const badge = (acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '';
-      if (target) target.innerHTML = String(nm || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + badge;
+      if (target) {
+        if (acc.identityHtml) target.innerHTML = acc.identityHtml(acc.getSnapshot ? acc.getSnapshot() : null, { avatar: true });
+        else target.innerHTML = String(nm || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + ((acc.badgeHtml && acc.badgeRole) ? acc.badgeHtml(acc.badgeRole()) : '');
+      }
       if (info) info.style.display = '';
       const inp = ov.querySelector('#cashoutName');
       if (inp) inp.value = nm;
@@ -697,9 +722,9 @@ window.CasinoBank = (function () {
   return {
     init, snapshot, subscribe, reload,
     lockBet, unlockBet, unlockAll, forfeitLockedBet, adjustBet, settle,
-    resetRun, softReset, cashOut,
+    resetRun, softReset, recoverZeroBalanceRun, cashOut,
     setBalanceFromAccount,
-    fmt, fmtShort, fmtNum, isBankrupt,
+    fmt, fmtShort, fmtNum, isBankrupt, isZeroFinishedRun,
     STARTING_BALANCE_CENTS, MAX_BALANCE_CENTS, BANKRUPT_THRESHOLD_CENTS,
   };
 })();
