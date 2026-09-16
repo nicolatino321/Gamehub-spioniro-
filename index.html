@@ -119,6 +119,7 @@
     .card-meta{display:flex;align-items:center;gap:8px;margin-top:4px}
     .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.04em;text-transform:uppercase}
     .badge-live{background:rgba(92,244,92,.12);color:#5cf490;border:1px solid rgba(92,244,92,.2)}
+    .badge-beta{background:rgba(245,196,72,.12);color:#f5c448;border:1px solid rgba(245,196,72,.24)}
     .badge-soon{background:rgba(240,240,248,.06);color:var(--muted);border:1px solid var(--border)}
     .badge-players{background:rgba(124,92,252,.12);color:#a88bfd;border:1px solid rgba(124,92,252,.2)}
     .card-arrow{width:36px;height:36px;border-radius:10px;background:rgba(124,92,252,.15);border:1px solid rgba(124,92,252,.25);display:inline-flex;align-items:center;justify-content:center;color:#a88bfd;font-size:16px;margin-left:auto;transition:all .2s cubic-bezier(.2,.8,.2,1)}
@@ -132,6 +133,7 @@
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
   <link rel="stylesheet" href="/hub-online.css">
+<link rel="stylesheet" href="/social.css?v=3">
   <script src="/theme-guard.js"></script>
 </head>
 <body>
@@ -179,18 +181,6 @@
       <p>Wähle ein Spiel – starte sofort, offline oder online mit Freunden.</p>
     </div>
     <div class="games-grid">
-      <a class="game-card" href="./games/spioniro/" role="button" aria-label="Spioniro spielen">
-        <div class="card-header card-header-spioniro"><span class="emoji">🕵️</span></div>
-        <div class="card-body">
-          <div class="card-title">Spioniro</div>
-          <div class="card-desc">Einer ist der Spion – alle anderen kennen das geheime Wort. Findet den Spion, bevor er euch entlarvt!</div>
-          <div class="card-meta">
-            <span class="badge badge-live">Live</span>
-            <span class="badge badge-players">3–10 Spieler</span>
-            <span class="card-arrow">→</span>
-          </div>
-        </div>
-      </a>
       <a class="game-card" href="./games/uno/" role="button" aria-label="Color Clash spielen">
         <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#2f1438 0%,#6b1f68 42%,#24376f 100%)"><span class="emoji">🃏</span></div>
         <div class="card-body">
@@ -251,6 +241,30 @@
           </div>
         </div>
       </a>
+      <a class="game-card" href="./games/chess/" role="button" aria-label="Schach spielen">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#161821 0%,#343b4d 45%,#4f596d 100%)"><span class="emoji">♟️</span></div>
+        <div class="card-body">
+          <div class="card-title">Schach</div>
+          <div class="card-desc">Vollständiges Schach lokal oder online mit Lobby, Bedenkzeit und allen wichtigen Regeln.</div>
+          <div class="card-meta">
+            <span class="badge badge-beta">Beta</span>
+            <span class="badge badge-players">2 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
+      <a class="game-card" href="./games/spioniro/" role="button" aria-label="Spioniro spielen">
+        <div class="card-header card-header-spioniro"><span class="emoji">🕵️</span></div>
+        <div class="card-body">
+          <div class="card-title">Spioniro</div>
+          <div class="card-desc">Einer ist der Spion – alle anderen kennen das geheime Wort. Findet den Spion, bevor er euch entlarvt!</div>
+          <div class="card-meta">
+            <span class="badge badge-live">Live</span>
+            <span class="badge badge-players">3–10 Spieler</span>
+            <span class="card-arrow">→</span>
+          </div>
+        </div>
+      </a>
     </div>
     <footer class="hub-footer">
       <p>Spioniro.de · <a href="mailto:support@spioniro.de">support@spioniro.de</a></p>
@@ -293,6 +307,7 @@
           inject('/player-identity.js?v=1',function(){
             inject('/account.js?v=2',function(){
             inject('/account-ui.js?v=1',function(){
+              inject('/social.js?v=3');
               const openAcc=()=>window.SpioniroAccountUI.open();
               const btn=document.getElementById('hubAccountBtn');
               if(btn)btn.addEventListener('click',openAcc);
@@ -311,6 +326,7 @@
             });
           });
         });
+      });
       });
     })();
     /* Globaler No-Zoom-Schutz (iOS Doppeltipp + Pinch) */

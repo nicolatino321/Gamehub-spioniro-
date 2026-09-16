@@ -27,6 +27,7 @@ window.CasinoBank = (function () {
   'use strict';
 
   const STARTING_BALANCE_CENTS = 100_000;            // 1.000,00 €
+  const BANK_STATE_VERSION     = 3;
   // Praktisch unendlich: Number.MAX_SAFE_INTEGER liegt bei 9.007.199.254.740.991.
   // Wir setzen es auf 10^15 Cent (= 10 Billionen €), was weit unter MAX_SAFE_INTEGER
   // liegt und alle realistischen Spielstände abdeckt OHNE Float-Präzisionsrisiken.
@@ -60,7 +61,7 @@ window.CasinoBank = (function () {
   const MAX_JUMP_MULT = 1000;
   // Mindestabsolutsprung erlaubt (auch ohne Bet) – kleine Float-Rundungen
   // oder erste Initialisierungen sollen nicht False-Positive auslösen.
-  const MIN_JUMP_ABS_CENTS = 100_000; // 1.000 € (Startgeld)
+  const MIN_JUMP_ABS_CENTS = STARTING_BALANCE_CENTS;
 
   /**
    * isBankrupt – einheitliche Pleite-Definition für alle Casino-Spiele.
@@ -136,7 +137,7 @@ window.CasinoBank = (function () {
       nonce: Math.floor(Math.random() * 0xffffffff),
       lastSeenBet: 0,        // höchster jemals gelockter Bet – Basis für Jump-Limit
       freshFromBust: false,
-      ver: 2,
+      ver: BANK_STATE_VERSION,
     };
   }
 
@@ -191,8 +192,8 @@ window.CasinoBank = (function () {
     try {
       const obj = JSON.parse(raw);
       if (!obj || typeof obj !== 'object') return freshState();
-      // Akzeptiere v1 (Migration) und v2 (aktuell).
-      if (obj.ver !== 1 && obj.ver !== 2) return freshState();
+      // Alte Bankstände werden einmalig auf das aktuelle Datenformat angehoben.
+      if (![1, 2, BANK_STATE_VERSION].includes(obj.ver)) return freshState();
       if (typeof obj.balance !== 'number' || obj.balance < 0 || obj.balance > MAX_BALANCE_CENTS) return freshState();
       if (typeof obj.lockedBet !== 'number' || obj.lockedBet < 0 || obj.lockedBet > obj.balance) return freshState();
       if (typeof obj.runId !== 'string' || obj.runId.length < 4) return freshState();
@@ -223,14 +224,15 @@ window.CasinoBank = (function () {
         }
       }
 
+      const migrateStartingBalance = obj.ver < BANK_STATE_VERSION;
       return {
         runId: obj.runId,
-        balance: obj.balance,
+        balance: migrateStartingBalance ? Math.max(obj.balance, STARTING_BALANCE_CENTS) : obj.balance,
         lockedBet: obj.lockedBet,
-        nonce: obj.nonce,
+        nonce: migrateStartingBalance ? ((obj.nonce + 1) >>> 0) : obj.nonce,
         lastSeenBet: typeof obj.lastSeenBet === 'number' ? obj.lastSeenBet : 0,
         freshFromBust: !!obj.freshFromBust,
-        ver: 2,
+        ver: BANK_STATE_VERSION,
       };
     } catch (_) {
       return freshState();

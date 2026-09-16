@@ -157,6 +157,7 @@
     const row = await N.fetchRoom(roomId);
     if (!row) { toast('Raum nicht gefunden', 'danger'); return; }
     room = row;
+    syncSocialRoom(code);
     placement = { ships: [], activeIdx: 0, orient: 'h' };
     // Eigene Flotte aus vorherigem Besuch wiederherstellen (Reload während Spiel).
     try {
@@ -170,6 +171,19 @@
     render();
   }
 
+  function syncSocialRoom(code) {
+    if (!window.SpioniroSocial || !room) return;
+    const phase = room.state && room.state.phase;
+    window.SpioniroSocial.setGameContext({
+      gameId: 'battleships', lobbyId: room.id, matchId: room.id,
+      joinUrl: window.SpioniroSocial.buildJoinUrl('battleships', code || room.code),
+      status: phase === 'lobby' ? 'IN_LOBBY' : 'IN_GAME',
+      lateJoin: phase === 'lobby', capacity: 2,
+      size: (room.state.players || []).length,
+      playerSlot: String(myIdx()),
+    });
+  }
+
   function startHeartbeat() {
     stopHeartbeat();
     hbTimer = setInterval(() => { if (room) N.heartbeat(room.id, playerId, playerName); }, 8000);
@@ -180,6 +194,7 @@
     if (!newRow) { toast('Raum geschlossen', 'danger'); cleanupRoom(); return; }
     if (room && newRow.version < room.version) return;
     room = newRow;
+    syncSocialRoom(room.code);
     render();
   }
 
@@ -187,6 +202,7 @@
     if (unsubRoom) { unsubRoom(); unsubRoom = null; }
     stopHeartbeat();
     room = null;
+    if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext();
     hide(dom.screenWait); hide(dom.screenPlace); hide(dom.screenGame);
     show(dom.lobby);
     closeOverlay(dom.endOverlay);
@@ -498,6 +514,7 @@
     dom.endTitle.textContent = iWon ? '🏆 Gewonnen!' : '💀 Verloren';
     dom.endText.textContent = iWon ? 'Du hast alle Schiffe deines Gegners versenkt!' : 'Dein Gegner hat alle deine Schiffe versenkt.';
     openOverlay(dom.endOverlay);
+    if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext({ finished: true });
   }
   function renderEnemyBoardReveal() {
     dom.enemyBoard.innerHTML = '';
@@ -539,6 +556,7 @@
   dom.btnBot.addEventListener('click', startLocalSetup);
 
   function startLocalSetup() {
+    if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext();
     mode = 'local'; room = null; local = null;
     placement = { ships: [], activeIdx: 0, orient: 'h' };
     hide(dom.lobby); hide(dom.screenWait); hide(dom.screenGame);
@@ -668,7 +686,10 @@
       try { await N.leaveRoom(room.id, playerId); } catch (_) {}
     }
   });
-  window.addEventListener('beforeunload', () => {
-    if (mode === 'online' && room) { try { N.leaveRoom(room.id, playerId); } catch (_) {} }
-  });
+
+  const requestedJoin = new URLSearchParams(location.search).get('join');
+  if (requestedJoin) {
+    dom.inputCode.value = requestedJoin.toUpperCase();
+    setTimeout(() => joinByCode(requestedJoin), 350);
+  }
 })();

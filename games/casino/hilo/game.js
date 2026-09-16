@@ -65,7 +65,7 @@
 
   const CFG = {
     minBetEur: 0.5,
-    maxBetEur: 1_000_000,
+    maxBetEur: Number.MAX_SAFE_INTEGER,
     HOUSE_EDGE: 0.96,        // ~4 % Hausvorteil pro Pick
     FLIP_MS: 480,
   };
@@ -317,7 +317,6 @@
         showBanner('Richtig · ×' + useMult.toFixed(2), 'win');
       } else {
         // Verloren – Einsatz weg.
-        const lost = state.betCents;
         Bank.settle(state.betCents, 0);
         Hist.record({
           game: 'hilo',
@@ -336,7 +335,7 @@
         state.betCents = 0;
         updateUiForPhase();
         refreshHud();
-        hideBanner();
+        showBanner(newCard.v === oldCard.v ? 'Gleichstand · Einsatz verloren' : 'Falsch · Einsatz verloren', 'lose');
       }
     }, CFG.FLIP_MS);
   }

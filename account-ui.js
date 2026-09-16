@@ -28,10 +28,11 @@ window.SpioniroAccountUI = (function () {
         opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1);font-family:'DM Sans',system-ui,sans-serif;}
       .sa-overlay.show{display:flex;}
       .sa-overlay.visible{opacity:1;}
-      .sa-box{width:100%;max-width:380px;background:var(--surface,#13131f);color:var(--ink,#ededf5);
+      .sa-box{width:100%;max-width:380px;background:var(--surface-strong,var(--bg,#13131f));color:var(--ink,#ededf5);
         border:1px solid var(--border,rgba(255,255,255,.14));border-radius:20px;padding:22px;
         max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 40px);
         overflow-y:auto;}
+      .sa-box.sa-box-social{max-width:620px;}
       .sa-h{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
       .sa-tabs{display:flex;gap:4px;background:var(--surface2,#1c1c28);padding:3px;border-radius:999px;margin-bottom:14px;}
       .sa-tab{flex:1;padding:8px 10px;border:none;background:transparent;border-radius:999px;cursor:pointer;
@@ -60,6 +61,21 @@ window.SpioniroAccountUI = (function () {
         border-top:1px solid var(--border,rgba(255,255,255,.08));font-size:13px;}
       .sa-meta-row .k{color:var(--muted,#7878a0);}
       .sa-meta-row .v{font-weight:700;}
+      .sa-social-form{display:grid;gap:12px;}
+      .sa-social-form label{display:grid;gap:5px;color:var(--muted,#7878a0);font-size:11px;font-weight:700;}
+      .sa-social-form textarea,.sa-social-form select{width:100%;padding:10px 12px;background:var(--surface2,#1c1c28);border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;color:var(--ink,#ededf5);font:inherit;outline:none;}
+      .sa-social-form textarea:focus,.sa-social-form select:focus{border-color:var(--accent,#7c5cfc);}
+      .sa-profile-summary{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface2,#1c1c28);}
+      .sa-profile-summary-avatar{width:54px;height:54px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface-strong,var(--bg,#13131f));font-size:30px;}
+      .sa-profile-summary-copy{min-width:0;flex:1;}.sa-profile-summary-copy strong{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.sa-profile-summary-copy span{display:block;margin-top:2px;color:var(--muted,#7878a0);font-size:13px;}
+      .sa-profile-name-btn{border:0;background:transparent;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:8px;}
+      .sa-avatar-categories{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;}.sa-avatar-categories::-webkit-scrollbar{display:none;}
+      .sa-avatar-category{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);font-size:19px;cursor:pointer;}
+      .sa-avatar-category.on{border-color:var(--accent,#7c5cfc);background:color-mix(in srgb,var(--accent,#7c5cfc) 13%,var(--surface2,#1c1c28));}
+      .sa-avatar-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px;max-height:290px;overflow-y:auto;padding:2px;}
+      .sa-avatar-choice{aspect-ratio:1;min-width:0;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);font-size:24px;cursor:pointer;}
+      .sa-avatar-choice.on{border-color:var(--accent,#7c5cfc);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#7c5cfc) 30%,transparent);}
+      @media(max-width:620px){.sa-box.sa-box-social{max-width:420px}.sa-avatar-grid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:260px;}}
     `;
     document.head.appendChild(s);
   }
@@ -77,13 +93,20 @@ window.SpioniroAccountUI = (function () {
 
   function open() {
     mount();
+    closeSocialPanel();
     if (A() && A().isLoggedIn()) renderSettings();
     else renderAuth('login');
     show();
   }
-  function openLogin()    { mount(); renderAuth('login');    show(); }
-  function openRegister() { mount(); renderAuth('register'); show(); }
-  function openSettings() { mount(); renderSettings();       show(); }
+  function openLogin()    { mount(); closeSocialPanel(); renderAuth('login');    show(); }
+  function openRegister() { mount(); closeSocialPanel(); renderAuth('register'); show(); }
+  function openSettings() { mount(); closeSocialPanel(); renderSettings();       show(); }
+
+  function closeSocialPanel() {
+    if (window.SpioniroSocial && typeof window.SpioniroSocial.close === 'function') {
+      window.SpioniroSocial.close(true);
+    }
+  }
 
   function show() {
     overlay.classList.add('show');
@@ -97,6 +120,7 @@ window.SpioniroAccountUI = (function () {
   // ── Auth-Screen: Login + Register als Tabs ──────────────────────────
   function renderAuth(initialTab) {
     const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-social');
     box.innerHTML = `
       <div class="sa-h">👤 <span>Account</span></div>
       <div class="sa-tabs">
@@ -227,7 +251,7 @@ window.SpioniroAccountUI = (function () {
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
     const isDev = !!(snap && snap.role === 'dev');
 
-    const initialTab = (renderSettings._tab === 'mehr') ? 'mehr' : 'konto';
+    const initialTab = ['konto', 'sozial', 'mehr'].includes(renderSettings._tab) ? renderSettings._tab : 'konto';
 
     const editName = !!renderSettings._editName;
     const editCode = !!renderSettings._editCode;
@@ -310,14 +334,22 @@ window.SpioniroAccountUI = (function () {
       </div>
     `;
 
+    const sozialBody = `
+      <div id="saSocialBody">
+        <div class="sa-info" style="padding:18px 0;text-align:center;">Sozialprofil wird geladen...</div>
+      </div>
+    `;
+
     const box = overlay.querySelector('#saBox');
+    box.classList.toggle('sa-box-social', initialTab === 'sozial');
     box.innerHTML = `
-      <div class="sa-h">👤 <span>${identity}</span></div>
+      <div class="sa-h"><span>${identity}</span></div>
       <div class="sa-tabs">
         <button class="sa-tab ${initialTab==='konto'?'on':''}" data-tab="konto">Konto</button>
+        <button class="sa-tab ${initialTab==='sozial'?'on':''}" data-tab="sozial">Sozial</button>
         <button class="sa-tab ${initialTab==='mehr'?'on':''}" data-tab="mehr">Mehr</button>
       </div>
-      <div id="saSettingsBody">${initialTab === 'mehr' ? mehrBody : kontoBody}</div>
+      <div id="saSettingsBody">${initialTab === 'mehr' ? mehrBody : initialTab === 'sozial' ? sozialBody : kontoBody}</div>
       <div class="sa-row" style="margin-top:14px;">
         <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
       </div>
@@ -337,6 +369,8 @@ window.SpioniroAccountUI = (function () {
     on('saEditCode',  'click', () => { renderSettings._editCode  = true;  renderSettings(); });
     on('saCodeCancel','click', () => { renderSettings._editCode  = false; renderSettings(); });
     on('saOpenDev',   'click', openDevPanel);
+
+    if (initialTab === 'sozial') renderSocialSettings(box);
 
     on('saNameBtn', 'click', async () => {
       const v = box.querySelector('#saNewName').value.trim();
@@ -391,6 +425,133 @@ window.SpioniroAccountUI = (function () {
       url.searchParams.set('_t', String(Date.now()));
       location.replace(url.toString());
     });
+  }
+
+  async function renderSocialSettings(box) {
+    const host = box && box.querySelector('#saSocialBody');
+    if (!host) return;
+    try {
+      let social = window.SpioniroSocial;
+      for (let i = 0; !social && i < 30; i++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        social = window.SpioniroSocial;
+      }
+      if (!social || !social.ProfileService) throw new Error('Sozial-Dienste sind gerade nicht erreichbar.');
+      const [profile, avatars] = await Promise.all([
+        social.ProfileService.getProfile(),
+        social.ProfileService.getAvatars(),
+      ]);
+      if (!host.isConnected || renderSettings._tab !== 'sozial') return;
+      const settings = profile.settings || {};
+      const avatarRows = avatars || [];
+      const legacyAnimals = new Set(['frog','fox','panda','monkey','tiger','octopus','lion','penguin','wolf','unicorn','dragon','bee']);
+      const avatarCategory = avatar => {
+        const prefix = String(avatar.id || '').split('-')[0];
+        if (legacyAnimals.has(avatar.id)) return 'animal';
+        if (['ghost','robot','alien'].includes(avatar.id)) return 'object';
+        return ['smile','animal','food','sport','travel','object'].includes(prefix) ? prefix : 'object';
+      };
+      const avatarCategories = [
+        ['all', 'Alle', '✦'], ['smile', 'Smileys', '😀'], ['animal', 'Tiere', '🐶'],
+        ['food', 'Essen', '🍕'], ['sport', 'Spiele und Sport', '🎮'],
+        ['travel', 'Reisen', '🚀'], ['object', 'Objekte', '💎'],
+      ];
+      const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
+      host.innerHTML = `
+        <form class="sa-social-form" id="saSocialForm">
+          <div class="sa-profile-summary">
+            <span class="sa-profile-summary-avatar">${escapeHtml(profile.avatar || '')}</span>
+            <div class="sa-profile-summary-copy"><strong>${escapeHtml(profile.display_name || profile.username)}</strong><span>@${escapeHtml(profile.username)}</span></div>
+            <button class="sa-profile-name-btn" id="saSocialEditName" type="button">Name ändern</button>
+          </div>
+          <label>Avatar anpassen
+            <input class="sa-input" id="saAvatarSearch" type="search" maxlength="30" placeholder="Avatar suchen" autocomplete="off">
+            <div class="sa-avatar-categories">
+              ${avatarCategories.map(([id, label, icon]) => `<button class="sa-avatar-category ${id === 'all' ? 'on' : ''}" type="button" data-avatar-category="${id}" title="${label}" aria-label="${label}">${icon}</button>`).join('')}
+            </div>
+            <div class="sa-avatar-grid" data-current="${escapeHtml(profile.avatar_id || '')}"></div>
+          </label>
+          <label>Status<input class="sa-input" name="status_text" maxlength="60" value="${escapeHtml(profile.status_text || '')}" placeholder="Kurzer Status"></label>
+          <label>Bio<textarea name="bio" maxlength="160" rows="3" placeholder="Erzähl kurz etwas über dich">${escapeHtml(profile.bio || '')}</textarea></label>
+          <label>Freunde dürfen beitreten<select name="default_join_permission">
+            ${option('FRIENDS', 'Ja', settings.default_join_permission)}
+            ${option('INVITE_ONLY', 'Nur mit Einladung', settings.default_join_permission)}
+            ${option('NOBODY', 'Nein', settings.default_join_permission)}
+          </select></label>
+          <label>Online-Status sichtbar<select name="show_online_status">
+            ${option('EVERYONE', 'Alle', settings.show_online_status)}${option('FRIENDS', 'Freunde', settings.show_online_status)}${option('NOBODY', 'Niemand', settings.show_online_status)}
+          </select></label>
+          <label>Aktuelles Spiel sichtbar<select name="show_current_game">
+            ${option('EVERYONE', 'Alle', settings.show_current_game)}${option('FRIENDS', 'Freunde', settings.show_current_game)}${option('NOBODY', 'Niemand', settings.show_current_game)}
+          </select></label>
+          <label>Profil sichtbar<select name="show_profile">
+            ${option('EVERYONE', 'Alle', settings.show_profile)}${option('FRIENDS', 'Freunde', settings.show_profile)}${option('NOBODY', 'Niemand', settings.show_profile)}
+          </select></label>
+          <div class="sa-error" id="saSocialErr"></div>
+          <div class="sa-success" id="saSocialOk"></div>
+          <button class="sa-btn sa-btn-gold" type="submit">Speichern</button>
+        </form>`;
+
+      const grid = host.querySelector('.sa-avatar-grid');
+      const preview = host.querySelector('.sa-profile-summary-avatar');
+      const search = host.querySelector('#saAvatarSearch');
+      let activeCategory = 'all';
+      const renderAvatars = () => {
+        const query = (search.value || '').trim().toLocaleLowerCase('de-DE');
+        const filtered = avatarRows.filter(avatar =>
+          (activeCategory === 'all' || avatarCategory(avatar) === activeCategory) &&
+          (!query || `${avatar.name} ${avatar.value}`.toLocaleLowerCase('de-DE').includes(query)));
+        grid.innerHTML = filtered.map(avatar => `<button class="sa-avatar-choice ${avatar.id === grid.dataset.current ? 'on' : ''}" type="button" data-avatar-id="${escapeHtml(avatar.id)}" title="${escapeHtml(avatar.name)}" aria-label="${escapeHtml(avatar.name)}">${escapeHtml(avatar.value)}</button>`).join('');
+      };
+      renderAvatars();
+      search.addEventListener('input', renderAvatars);
+      host.querySelectorAll('[data-avatar-category]').forEach(button => button.addEventListener('click', () => {
+        activeCategory = button.dataset.avatarCategory;
+        host.querySelectorAll('[data-avatar-category]').forEach(item => item.classList.toggle('on', item === button));
+        renderAvatars();
+      }));
+      grid.addEventListener('click', event => {
+        const button = event.target.closest('[data-avatar-id]');
+        if (!button) return;
+        grid.dataset.current = button.dataset.avatarId;
+        grid.querySelectorAll('button').forEach(item => item.classList.toggle('on', item === button));
+        preview.textContent = button.textContent;
+      });
+      host.querySelector('#saSocialEditName').addEventListener('click', () => {
+        renderSettings._tab = 'konto';
+        renderSettings._editName = true;
+        renderSettings();
+      });
+      host.querySelector('#saSocialForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const submit = form.querySelector('[type="submit"]');
+        const error = form.querySelector('#saSocialErr');
+        const success = form.querySelector('#saSocialOk');
+        const data = new FormData(form);
+        const patch = {
+          status_text: data.get('status_text'), bio: data.get('bio'),
+          default_join_permission: data.get('default_join_permission'),
+          show_online_status: data.get('show_online_status'),
+          show_current_game: data.get('show_current_game'),
+          show_profile: data.get('show_profile'),
+        };
+        if (grid.dataset.current) patch.avatar_id = grid.dataset.current;
+        submit.disabled = true; error.textContent = ''; success.textContent = '';
+        try {
+          await social.ProfileService.updateProfile(patch);
+          await A().login(A().getUsername(), A().getCode());
+          await social.refresh({ silent: true });
+          success.textContent = 'Sozialprofil gespeichert.';
+        } catch (err) {
+          error.textContent = err.message || String(err);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    } catch (error) {
+      if (host.isConnected) host.innerHTML = `<div class="sa-error" style="padding:18px 0;">${escapeHtml(error.message || String(error))}</div>`;
+    }
   }
 
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
@@ -714,5 +875,30 @@ window.SpioniroAccountUI = (function () {
     return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  return { open, openLogin, openRegister, openSettings, openDev: openDevPanel, close };
+  function ensureSocialAssets() {
+    if (!document.querySelector('link[href^="/social.css"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/social.css?v=3';
+      document.head.appendChild(link);
+    }
+    if (!window.SpioniroSocial && !document.querySelector('script[src^="/social.js"]')) {
+      const script = document.createElement('script');
+      script.src = '/social.js?v=3';
+      document.body.appendChild(script);
+    }
+  }
+
+  function openSocial() {
+    renderSettings._tab = 'sozial';
+    openSettings();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureSocialAssets, { once: true });
+  } else {
+    setTimeout(ensureSocialAssets, 0);
+  }
+
+  return { open, openLogin, openRegister, openSettings, openSocial, openDev: openDevPanel, close };
 })();

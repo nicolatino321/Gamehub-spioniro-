@@ -8,6 +8,7 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | Datei | Inhalt |
 |-------|--------|
 | `00_core.sql` | Basis: Extensions, Helper, Accounts, Casino, Suika, Spioniro-Lobbys, UNO, TurboRush, Poker, system_flags + deren RLS/Triggers/RPCs + Cleanup + Erstkonfiguration. |
+| `05_social.sql` | Zentrale Profile, Avatare, Badges, Freunde, Presence, Einladungen, Chat, Notifications, Join/Rejoin und Social-RPCs. |
 | `10_chess.sql` | Schach-Online: `chess_rooms` + RPCs (self-contained, idempotent). |
 | `20_battleships.sql` | Schiffe versenken v2: `battleships_rooms` (mit verborgener `secret`-Spalte) + serverseitige Trefferlogik. |
 

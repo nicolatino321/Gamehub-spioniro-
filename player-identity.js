@@ -12,7 +12,7 @@ window.SpioniroPlayerIdentity = (function () {
   'use strict';
 
   const BADGE_META = {
-    verified:  { label: 'Verifiziert', text: 'OK', className: 'spi-badge-verified' },
+    verified:  { label: 'Verifiziert', text: '✓', className: 'spi-badge-verified' },
     developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
   };
 

@@ -30,11 +30,16 @@ for (const vp of viewports) {
     const metrics = await page.evaluate(() => ({
       title: document.title,
       path: location.pathname,
+      startingBalance: window.CasinoBank && window.CasinoBank.STARTING_BALANCE_CENTS,
+      currentBalance: window.CasinoBank && window.CasinoBank.snapshot().balance,
       scrollW: document.documentElement.scrollWidth,
       bodyScrollW: document.body.scrollWidth,
       clientW: document.documentElement.clientWidth,
       overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > document.documentElement.clientWidth + 1,
     }));
+    if (metrics.startingBalance !== 100_000 || metrics.currentBalance !== 100_000) {
+      throw new Error(`${pagePath} startet nicht mit 1.000 Chips: ${JSON.stringify(metrics)}`);
+    }
 
     if (pagePath.includes('keno') && vp.name === 'tablet') {
       await page.locator('.kn-cell[data-num="7"]').click({ timeout: 5000 });

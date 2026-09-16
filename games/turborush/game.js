@@ -82,6 +82,7 @@
   let trackData   = null;
   let gameMode    = 'solo';
   let playerName  = 'Fahrer';
+  let playerAvatar = '';
   let lobbyIntent = 'create';
   let isRacing    = false;
   let inputLocked = true;
@@ -353,7 +354,7 @@
     gameMode = 'solo';                  // sofort umstellen → kein launchMulti mehr
     _lastLaunchedSeed   = null;
     _lastLaunchedRaceId = null;
-    if (wasMulti) MultiplayerManager.leave();
+    if (wasMulti) { MultiplayerManager.leave(); clearSocialTurbo(); }
     clearRace();
     showScreen('screenHome');
     _navStack = ['home'];
@@ -520,7 +521,9 @@
     const iAmHost = gameMode === 'multi' && MultiplayerManager.isHost();
     el.innerHTML = list.map(p => {
       const col = COLS[p.colorIdx % COL_MOD];
-      const clickable = p.isMe ? ' data-edit="1" style="cursor:pointer"' : '';
+      const clickable = p.isMe
+        ? ` data-edit="1" style="cursor:pointer" title="${hasProfileAccount() ? 'Profileinstellungen öffnen' : 'Name und Farbe anpassen'}"`
+        : '';
       const kickBtn = (iAmHost && !p.isMe)
         ? `<button class="btn btn-danger btn-sm" data-kick="${p.id}" style="margin-left:auto;padding:6px 10px;min-height:32px;font-size:12px">Kick</button>`
         : '';
@@ -528,10 +531,10 @@
       return `
       <div class="online-player-row"${clickable}>
         <div class="avatar" style="background:${col}20;border-color:${col}50">
-          <span style="font-size:18px">🏎️</span>
+          <span style="font-size:18px">${esc(p.avatar || '')}</span>
         </div>
         <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${offline}</div>
-        ${p.isMe ? '<span class="you-chip">Du ✎</span>' : ''}
+        ${p.isMe ? `<span class="you-chip">Du ${hasProfileAccount() ? '⚙' : '✎'}</span>` : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}
         ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">✓ Bereit</span>' : ''}
         ${kickBtn}
@@ -542,7 +545,11 @@
       row.onclick = (e) => {
         // Kick-Button-Klick nicht als Row-Klick interpretieren
         if (e.target && e.target.matches('[data-kick]')) return;
-        openIdentitySheet();
+        if (hasProfileAccount()) {
+          window.SpioniroAccountUI && window.SpioniroAccountUI.openSocial();
+        } else {
+          openIdentitySheet();
+        }
       };
     });
     // Kick-Buttons
@@ -593,7 +600,11 @@
     const ov = document.getElementById('overlayIdentity');
     if (!ov) return;
     const ni = document.getElementById('identNameInput');
-    if (ni) ni.value = playerName || '';
+    if (ni) {
+      ni.value = playerName || '';
+      ni.disabled = hasProfileAccount();
+      ni.title = hasProfileAccount() ? 'Der Name kommt aus deinem Profil.' : '';
+    }
     // Belegte Farben aus Lobby-State holen (außer eigene)
     const lobbyState = MultiplayerManager.getLobbyState?.();
     const myId = MultiplayerManager.getMyId?.();
@@ -626,7 +637,7 @@
     }
     ov.classList.remove('hidden');
     document.body.classList.add('overlay-open');
-    setTimeout(() => { if (ni) ni.focus(); }, 200);
+    setTimeout(() => { if (ni && !ni.disabled) ni.focus(); }, 200);
   }
   function closeIdentitySheet() {
     document.getElementById('overlayIdentity')?.classList.add('hidden');
@@ -634,7 +645,8 @@
   }
   function saveIdentity() {
     const ni = document.getElementById('identNameInput');
-    const newName = (ni?.value || '').trim().slice(0, 16) || 'Fahrer';
+    syncProfileIdentity();
+    const newName = hasProfileAccount() ? playerName : ((ni?.value || '').trim().slice(0, 16) || 'Fahrer');
     playerName = newName;
     saveName(playerName);
     // Farb-Kollisionsschutz: falls jemand inzwischen die gewählte Farbe genommen hat,
@@ -652,7 +664,7 @@
       }
     }
     if (gameMode === 'multi' && MultiplayerManager.setIdentity) {
-      MultiplayerManager.setIdentity({ name: playerName, colorIdx: selectedColorIdx });
+      MultiplayerManager.setIdentity({ name: playerName, avatar: playerAvatar, colorIdx: selectedColorIdx });
     }
     closeIdentitySheet();
   }
@@ -700,7 +712,7 @@
         ? confirm('Möchtest du das Spiel wirklich verlassen?')
         : true;
       if (!proceed) return;
-      if (gameMode === 'multi') MultiplayerManager.leave();
+      if (gameMode === 'multi') { MultiplayerManager.leave(); clearSocialTurbo(); }
       window.location.href = '/';
       return;
     }
@@ -722,7 +734,7 @@
       // screenName entfernt – führt direkt zum Online-Menü
       showScreen('screenOnlineMenu');
     } else if (prev === 'lobby') {
-      if (gameMode === 'multi') MultiplayerManager.leave();
+      if (gameMode === 'multi') { MultiplayerManager.leave(); clearSocialTurbo(); }
       _navStack = ['home', 'onlineMenu'];
       showScreen('screenOnlineMenu');
     } else {
@@ -801,6 +813,7 @@
     isRacing = false;
     clearRace();
     try { MultiplayerManager.leave(); } catch (_) {}
+    clearSocialTurbo();
     gameMode = 'solo';
     _navStack = ['home'];
     showScreen('screenHome');
@@ -838,7 +851,8 @@
       return;
     }
     gameMode = 'multi';
-    MultiplayerManager.createLobby(playerName, selectedColorIdx, mpCallbacks()).then(({ code }) => {
+    syncProfileIdentity();
+    MultiplayerManager.createLobby(playerName, selectedColorIdx, playerAvatar, mpCallbacks()).then(({ code }) => {
       document.getElementById('lobbyCodeDisplay').textContent = code;
       document.getElementById('btnReady').style.display = 'none';
       document.getElementById('btnStartRace').style.display = '';
@@ -847,6 +861,7 @@
       MultiplayerManager.setLength(selectedLength);
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
+      syncSocialTurbo('IN_LOBBY');
     }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
   }
 
@@ -854,12 +869,14 @@
     if (!MultiplayerManager.init()) { showToast('Multiplayer nicht verfügbar'); return; }
     gameMode = 'multi';
     resetReadyButton();
-    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, mpCallbacks()).then(() => {
+    syncProfileIdentity();
+    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, playerAvatar, mpCallbacks()).then(() => {
       document.getElementById('lobbyCodeDisplay').textContent = MultiplayerManager.getCode();
       document.getElementById('btnStartRace').style.display = 'none';
       document.getElementById('btnReady').style.display = '';
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
+      syncSocialTurbo('IN_LOBBY');
     }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
   }
 
@@ -873,6 +890,7 @@
     if (resultsVisible) return;
     _lastLaunchedSeed   = seed;
     _lastLaunchedRaceId = (raceCfg && raceCfg.raceId) || null;
+    syncSocialTurbo('IN_GAME');
 
     // Track-Settings aus dem Race-State übernehmen, BEVOR die Map generiert wird.
     // Damit ist garantiert: alle Clients nutzen denselben difficulty/length/type/obstacleCount.
@@ -1040,6 +1058,7 @@
       clearRace();
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
+      syncSocialTurbo('IN_LOBBY');
     };
 
     // In-race: Zahnrad öffnet das normale Settings-Sheet. Im Sheet sitzt
@@ -1103,8 +1122,40 @@
   window.showToast = showToast;
 
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  function saveName(n) { try { localStorage.setItem('trName', n); } catch (_) {} }
-  function loadName() { try { return localStorage.getItem('trName') || ''; } catch (_) { return ''; } }
+  function hasProfileAccount() {
+    const account = window.SpioniroAccount;
+    return !!(account && account.isLoggedIn && account.isLoggedIn());
+  }
+  function syncProfileIdentity() {
+    const account = window.SpioniroAccount;
+    if (!hasProfileAccount()) return;
+    playerName = ((account.getDisplayName && account.getDisplayName()) || (account.getUsername && account.getUsername()) || 'Fahrer').slice(0, 16);
+    playerAvatar = (account.getAvatar && account.getAvatar()) || '';
+  }
+  function syncSocialTurbo(status) {
+    const lobbyCode = MultiplayerManager.getCode && MultiplayerManager.getCode();
+    if (!window.SpioniroSocial || !lobbyCode) return;
+    const players = MultiplayerManager.playerList ? MultiplayerManager.playerList() : [];
+    window.SpioniroSocial.setGameContext({ gameId: 'turborush', lobbyId: lobbyCode, joinUrl: window.SpioniroSocial.buildJoinUrl('turborush', lobbyCode), status: status || 'IN_LOBBY', lateJoin: status !== 'IN_GAME', capacity: 8, size: players.length });
+  }
+  function clearSocialTurbo() {
+    if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext().catch(() => {});
+  }
+  function saveName(n) { if (!hasProfileAccount()) try { localStorage.setItem('trName', n); } catch (_) {} }
+  function loadName() {
+    syncProfileIdentity();
+    if (hasProfileAccount()) return playerName;
+    try { return localStorage.getItem('trName') || ''; } catch (_) { return ''; }
+  }
+
+  window.TurboRushIdentitySync = snap => {
+    if (!snap) return;
+    playerName = (snap.display_name || snap.username || 'Fahrer').slice(0, 16);
+    playerAvatar = snap.avatar || '';
+    if (gameMode === 'multi' && MultiplayerManager.setIdentity) {
+      MultiplayerManager.setIdentity({ name: playerName, avatar: playerAvatar, colorIdx: selectedColorIdx });
+    }
+  };
 
   function setupColorPickers() {
     buildColorPicker('soloColorPicker');

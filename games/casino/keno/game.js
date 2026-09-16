@@ -50,7 +50,7 @@
     MAX_PICKS:    10,
     MIN_PICKS:    1,
     minBetEur:    0.5,
-    maxBetEur:    1_000_000,
+    maxBetEur:    Number.MAX_SAFE_INTEGER,
     REVEAL_MS:    140,     // Zeit zwischen einzelnen gezogenen Zahlen
     SETTLE_DELAY: 700,     // Wartezeit nach letzter Ziehung vor Settle
   };

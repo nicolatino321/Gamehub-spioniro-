@@ -101,6 +101,7 @@ window.CasinoLeaderboard = (function () {
           verified: true,
           accountId: r.user_id || null,
           accountUsername: r.username || null,
+          source: 'account',
         }));
       } catch (e) {
         console.warn('[CasinoLeaderboard.accountTop]', e);
@@ -129,16 +130,13 @@ window.CasinoLeaderboard = (function () {
       verified: !!r.account_verified,
       accountId: r.account_id || null,
       accountUsername: r.account_username || null,
+      source: 'casino_scores',
     }));
-    const best = new Map();
-    const classic = [];
-    [...accountRows, ...rows].forEach(r => {
-      if (!r.verified) { classic.push(r); return; }
-      const key = r.accountId || r.accountUsername || ('name:' + String(r.name || '').toLowerCase());
-      const prev = best.get(key);
-      if (!prev || r.balance > prev.balance) best.set(key, r);
-    });
-    return [...best.values(), ...classic].sort((a, b) => b.balance - a.balance).slice(0, limit || 100);
+    // Account-Rekorde kommen ausschließlich aus accounts.highscores. Dadurch
+    // kann ein alter, noch nicht zugeordneter Casino-Eintrag keinen Account
+    // doppelt anzeigen. Nicht verifizierte Zeilen bleiben im Tab „Alte Rekorde“.
+    const classic = rows.filter(r => !r.verified);
+    return [...accountRows, ...classic].sort((a, b) => b.balance - a.balance).slice(0, limit || 100);
   }
 
   // Cashout ist nur noch mit angemeldetem Account möglich (Server prüft die

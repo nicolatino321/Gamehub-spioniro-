@@ -76,10 +76,11 @@
     isHost: false,
     lobbyCode: null,
     myName: '',
-    myEmoji: '😀',
+    myEmoji: '',
     channel: null,
     onlinePlayers: [],
     myId: null,
+    myJoinedAt: 0,
   };
 
   const $ = id => document.getElementById(id);
@@ -277,7 +278,24 @@
     try { localStorage.setItem('mem_online_emoji', em); } catch(_) {}
   }
   function loadOnlineEmojiLocal() {
-    try { return localStorage.getItem('mem_online_emoji') || '😀'; } catch(_) { return '😀'; }
+    const acc = window.SpioniroAccount;
+    if (acc && acc.isLoggedIn && acc.isLoggedIn() && acc.getAvatar) return acc.getAvatar();
+    return '';
+  }
+
+  function hasAccount() {
+    const acc = window.SpioniroAccount;
+    return !!(acc && acc.isLoggedIn && acc.isLoggedIn());
+  }
+
+  function syncSocialContext(status) {
+    if (!window.SpioniroSocial || !state.lobbyCode) return;
+    window.SpioniroSocial.setGameContext({
+      gameId: 'memory', lobbyId: state.lobbyCode,
+      joinUrl: window.SpioniroSocial.buildJoinUrl('memory', state.lobbyCode),
+      status: status || 'IN_LOBBY', lateJoin: status !== 'IN_GAME',
+      capacity: 8, size: state.onlinePlayers.length,
+    });
   }
 
   // ── Init Lobby ────────────────────────────────────────────────────────────
@@ -451,7 +469,12 @@
   }
 
   function nextPlayer() {
-    state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+    if (!state.players.length) return;
+    let attempts = 0;
+    do {
+      state.currentPlayer = (state.currentPlayer + 1) % state.players.length;
+      attempts++;
+    } while (state.players[state.currentPlayer].connected === false && attempts < state.players.length);
     renderPlayersBar();
     renderTurnBanner();
   }
@@ -481,6 +504,7 @@
     broadcastLeave();
     if (state.channel && supabase) supabase.removeChannel(state.channel);
     state.channel = null;
+    if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext();
     closeOverlay('resultOverlay');
     showScreen('screenLobby');
     initLobby();
@@ -499,6 +523,43 @@
     return String(Math.floor(100000 + Math.random() * 900000));
   }
   function genId() { return Math.random().toString(36).slice(2, 10); }
+  function getLobbyPlayerId(code) {
+    const account = window.SpioniroAccount;
+    const accountId = account && account.isLoggedIn && account.isLoggedIn() && account.getUserId
+      ? account.getUserId()
+      : null;
+    if (accountId) return `account:${accountId}`;
+    const key = `mem_player_${code}`;
+    let id = '';
+    try { id = localStorage.getItem(key) || ''; } catch (_) {}
+    if (!id) {
+      id = `guest:${genId()}`;
+      try { localStorage.setItem(key, id); } catch (_) {}
+    }
+    return id;
+  }
+  function getLobbyJoinedAt(code, playerId, fresh) {
+    const key = `mem_joined_${code}_${playerId}`;
+    let joinedAt = 0;
+    if (!fresh) {
+      try { joinedAt = Number(localStorage.getItem(key)) || 0; } catch (_) {}
+    }
+    if (!joinedAt) {
+      joinedAt = Date.now();
+      try { localStorage.setItem(key, String(joinedAt)); } catch (_) {}
+    }
+    return joinedAt;
+  }
+
+  function syncHostControls() {
+    const settings = $('hostSettings');
+    if (settings) {
+      settings.style.display = '';
+      settings.querySelectorAll('.chip').forEach(chip => { chip.style.pointerEvents = state.isHost ? '' : 'none'; });
+    }
+    $('btnStartOnline').style.display = state.isHost ? '' : 'none';
+    $('lobbyWaitMsg').style.display = state.isHost ? 'none' : '';
+  }
 
   async function createLobby() {
     const sb = getSupabase();
@@ -508,18 +569,17 @@
     const code = genCode();
     state.lobbyCode = code;
     state.isHost = true;
-    state.myId = genId();
+    state.myId = getLobbyPlayerId(code);
+    state.myJoinedAt = getLobbyJoinedAt(code, state.myId, true);
     state.myName = name;
     state.myEmoji = loadOnlineEmojiLocal();
-    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: true }];
+    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: true, joinedAt: state.myJoinedAt }];
     $('waitingCode').textContent = code;
-    $('hostSettings').style.display = '';
-    $('hostSettings').querySelectorAll('.chip').forEach(c => c.style.pointerEvents = '');
-    $('btnStartOnline').style.display = '';
-    $('lobbyWaitMsg').style.display = 'none';
+    syncHostControls();
     updateWaitingPlayers();
     showScreen('screenWaiting');
     joinChannel(code);
+    syncSocialContext('IN_LOBBY');
   }
 
   async function joinLobby(code) {
@@ -531,18 +591,17 @@
     saveOnlineNameLocal(name);
     state.lobbyCode = code;
     state.isHost = false;
-    state.myId = genId();
+    state.myId = getLobbyPlayerId(code);
+    state.myJoinedAt = getLobbyJoinedAt(code, state.myId, false);
     state.myName = name;
     state.myEmoji = loadOnlineEmojiLocal();
-    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: false }];
+    state.onlinePlayers = [{ id: state.myId, name: state.myName, emoji: state.myEmoji, score: 0, host: false, joinedAt: state.myJoinedAt }];
     $('waitingCode').textContent = code;
-    $('hostSettings').style.display = '';
-    $('hostSettings').querySelectorAll('.chip').forEach(c => c.style.pointerEvents = 'none');
-    $('btnStartOnline').style.display = 'none';
-    $('lobbyWaitMsg').style.display = '';
+    syncHostControls();
     updateWaitingPlayers();
     showScreen('screenWaiting');
     joinChannel(code);
+    syncSocialContext('IN_LOBBY');
     setTimeout(() => broadcastPresence(), 500);
   }
 
@@ -554,16 +613,51 @@
       allChannels.forEach(ch => { if (ch.topic && ch.topic.startsWith('memory:')) sb.removeChannel(ch); });
     } catch(_) {}
     if (state.channel) { try { sb.removeChannel(state.channel); } catch(_) {} }
-    state.channel = sb.channel(`memory:${code}`, { config: { broadcast: { self: false } } });
+    let subscribedOnce = false;
+    state.channel = sb.channel(`memory:${code}`, {
+      config: { broadcast: { self: false }, presence: { key: state.myId } },
+    });
     state.channel
       .on('broadcast', { event: 'presence' }, ({ payload }) => handlePresence(payload))
       .on('broadcast', { event: 'leave' }, ({ payload }) => handleRemoteLeave(payload))
+      .on('broadcast', { event: 'host-change' }, ({ payload }) => applyHostChange(payload && payload.hostId))
+      .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+        (leftPresences || []).forEach(presence => handleRemoteLeave({ id: presence.id || presence.playerId }));
+      })
       .on('broadcast', { event: 'settings' }, ({ payload }) => { if (!state.isHost) applyOnlineSettings(payload); })
       .on('broadcast', { event: 'start' }, ({ payload }) => applyGameStart(payload))
+      .on('broadcast', { event: 'state-request' }, ({ payload }) => {
+        if (state.inGame && payload && payload.playerId !== state.myId) sendGameState(payload.playerId);
+      })
+      .on('broadcast', { event: 'state-sync' }, ({ payload }) => {
+        if (payload && payload.targetId === state.myId) applyGameState(payload);
+      })
       .on('broadcast', { event: 'flip' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteFlip(payload.idx); })
       .on('broadcast', { event: 'match' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteMatch(payload.a, payload.b, payload.playerIdx); })
       .on('broadcast', { event: 'nomatch' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteNoMatch(payload.a, payload.b); })
-      .subscribe();
+      .subscribe(status => {
+        if (status !== 'SUBSCRIBED') return;
+        if (subscribedOnce) {
+          state.isHost = false;
+          state.onlinePlayers.forEach(player => { if (player.id === state.myId) player.host = false; });
+          state.players.forEach(player => { if (player.id === state.myId) player.host = false; });
+          syncHostControls();
+        }
+        subscribedOnce = true;
+        if (state.channel.track) {
+          state.channel.track({
+            id: state.myId,
+            playerId: state.myId,
+            name: state.myName,
+            joinedAt: state.myJoinedAt,
+            host: state.isHost,
+          });
+        }
+        broadcastPresence();
+        if (!state.inGame) {
+          state.channel.send({ type: 'broadcast', event: 'state-request', payload: { playerId: state.myId } });
+        }
+      });
   }
 
   function broadcastLeave() {
@@ -572,35 +666,93 @@
   }
 
   function handleRemoteLeave(payload) {
+    if (!payload || !payload.id || payload.id === state.myId) return;
+    const leaving = state.onlinePlayers.find(p => p.id === payload.id);
+    if (!leaving) return;
     state.onlinePlayers = state.onlinePlayers.filter(p => p.id !== payload.id);
-    // Auch aus players entfernen falls Spiel läuft
     if (state.inGame) {
-      state.players = state.players.filter(p => p.id !== payload.id);
-      if (state.players.length < 2) {
-        toast('Ein Spieler hat das Spiel verlassen.');
-        setTimeout(() => { showResult(); }, 800);
-        return;
+      const player = state.players.find(p => p.id === payload.id);
+      if (player) {
+        player.connected = false;
+        player.host = false;
       }
-      if (state.currentPlayer >= state.players.length) state.currentPlayer = 0;
+      if (state.players[state.currentPlayer] && state.players[state.currentPlayer].connected === false) nextPlayer();
       renderPlayersBar();
       renderTurnBanner();
       toast('Ein Spieler hat das Spiel verlassen.');
     } else {
       updateWaitingPlayers();
     }
+    if (leaving.host || !state.onlinePlayers.some(player => player.host)) electHost();
   }
 
   function broadcastPresence() {
     if (!state.channel) return;
-    state.channel.send({ type: 'broadcast', event: 'presence', payload: { id: state.myId, name: state.myName, emoji: state.myEmoji, host: state.isHost } });
+    state.channel.send({
+      type: 'broadcast',
+      event: 'presence',
+      payload: {
+        id: state.myId,
+        name: state.myName,
+        emoji: state.myEmoji,
+        host: state.isHost,
+        joinedAt: state.myJoinedAt,
+      },
+    });
   }
 
   function handlePresence(payload) {
+    if (!payload || !payload.id || payload.id === state.myId) return;
+    const hasHost = state.onlinePlayers.some(player => player.host);
     const existing = state.onlinePlayers.find(p => p.id === payload.id);
-    if (!existing) state.onlinePlayers.push({ id: payload.id, name: payload.name, emoji: payload.emoji || '😀', host: payload.host, score: 0 });
-    else { existing.name = payload.name; existing.emoji = payload.emoji || existing.emoji || '😀'; }
+    if (!existing) {
+      state.onlinePlayers.push({
+        id: payload.id,
+        name: payload.name,
+        emoji: payload.emoji || '',
+        host: !hasHost && !!payload.host,
+        score: 0,
+        joinedAt: Number(payload.joinedAt) || Date.now(),
+      });
+    } else {
+      existing.name = payload.name;
+      existing.emoji = payload.emoji || '';
+      existing.joinedAt = Number(payload.joinedAt) || existing.joinedAt;
+      if (!hasHost || existing.host) existing.host = !!payload.host;
+    }
+    const gamePlayer = state.players.find(player => player.id === payload.id);
+    if (gamePlayer) {
+      gamePlayer.connected = true;
+      gamePlayer.name = payload.name || gamePlayer.name;
+    }
     updateWaitingPlayers();
     if (state.isHost) { broadcastSettings(); broadcastPresence(); }
+    if (state.inGame && payload.id !== state.myId) sendGameState(payload.id);
+  }
+
+  function applyHostChange(hostId, announce) {
+    if (!hostId) return;
+    state.onlinePlayers.forEach(player => { player.host = player.id === hostId; });
+    state.players.forEach(player => { player.host = player.id === hostId; });
+    const becameHost = !state.isHost && hostId === state.myId;
+    state.isHost = hostId === state.myId;
+    syncHostControls();
+    updateWaitingPlayers();
+    if (state.inGame) renderPlayersBar();
+    if (announce || becameHost) toast(becameHost ? 'Du bist jetzt Host.' : 'Ein neuer Host wurde bestimmt.');
+  }
+
+  function electHost() {
+    const current = state.onlinePlayers.find(player => player.host);
+    if (current) { applyHostChange(current.id); return; }
+    const next = [...state.onlinePlayers].sort((a, b) =>
+      (Number(a.joinedAt) || 0) - (Number(b.joinedAt) || 0) || String(a.id).localeCompare(String(b.id)))[0];
+    if (!next) return;
+    applyHostChange(next.id, true);
+    if (next.id === state.myId && state.channel) {
+      state.channel.send({ type: 'broadcast', event: 'host-change', payload: { hostId: next.id } });
+      broadcastPresence();
+    }
   }
 
   let _renderWaitingPending = false, _renderWaitingDebounce = null;
@@ -628,20 +780,16 @@
       const av = document.createElement('button');
       av.type = 'button';
       av.className = 'avatar' + (isMe ? ' me' : '');
-      av.textContent = p.emoji || (isMe ? state.myEmoji : '😀');
+      av.textContent = p.emoji || (isMe ? state.myEmoji : '') || (isMe && hasAccount() ? '⚙' : '');
       av.style.border = '2px solid ' + (isMe ? 'var(--accent)' : 'var(--border2)');
-      if (isMe) av.onclick = () => openEmojiPicker(em => {
-        state.myEmoji = em;
-        saveOnlineEmojiLocal(em);
-        const mp = state.onlinePlayers.find(q => q.id === state.myId);
-        if (mp) mp.emoji = em;
-        broadcastPresence();
-        updateWaitingPlayers();
-      });
+      if (isMe && hasAccount()) {
+        av.title = 'Profileinstellungen öffnen';
+        av.onclick = () => window.SpioniroAccountUI && window.SpioniroAccountUI.openSocial();
+      }
       // Name
       const info = document.createElement('div');
       info.style.flex = '1';
-      if (isMe) {
+      if (isMe && !hasAccount()) {
         const inp = document.createElement('input');
         inp.className = 'inline-input';
         inp.value = state.myName || '';
@@ -660,7 +808,7 @@
         inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
         info.appendChild(inp);
       } else {
-        info.textContent = p.name || 'Spieler';
+        info.textContent = p.name || state.myName || 'Spieler';
         info.style.fontWeight = '500';
         info.style.fontSize = '15px';
       }
@@ -687,11 +835,65 @@
     }
   }
 
+  function sendGameState(targetId) {
+    if (!state.channel || !state.inGame || !targetId) return;
+    state.channel.send({
+      type: 'broadcast',
+      event: 'state-sync',
+      payload: {
+        targetId,
+        gridKey: state.gridKey,
+        gridCols: state.gridCols,
+        gridRows: state.gridRows,
+        players: state.players,
+        cards: state.cards,
+        currentPlayer: state.currentPlayer,
+        foundPairs: state.foundPairs,
+        flipped: state.flipped,
+      },
+    });
+  }
+
+  function applyGameState(payload) {
+    if (!Array.isArray(payload.cards) || !Array.isArray(payload.players)) return;
+    state.gridKey = payload.gridKey || 'S';
+    state.gridCols = payload.gridCols || 4;
+    state.gridRows = payload.gridRows || 4;
+    state.players = payload.players.map(player => ({ ...player, connected: player.connected !== false }));
+    state.cards = payload.cards.map((card, i) => ({
+      id: Number.isFinite(card.id) ? card.id : i,
+      emoji: card.emoji,
+      flipped: !!card.flipped,
+      matched: !!card.matched,
+    }));
+    state.currentPlayer = Math.max(0, Math.min(Number(payload.currentPlayer) || 0, state.players.length - 1));
+    state.foundPairs = Number(payload.foundPairs) || state.cards.filter(card => card.matched).length / 2;
+    state.totalPairs = state.cards.length / 2;
+    state.flipped = Array.isArray(payload.flipped) ? payload.flipped.slice(0, 2) : [];
+    state.locked = state.flipped.length === 2;
+    state.mode = 'online';
+    const me = state.players.find(player => player.id === state.myId);
+    state.isHost = !!(me && me.host);
+    syncHostControls();
+    showScreen('screenGame');
+    syncSocialContext('IN_GAME');
+    renderGame();
+    toast('Laufende Runde wiederhergestellt');
+  }
+
   function startOnlineGame() {
     if (!state.isHost) return;
     buildCards();
     const serialized = state.cards.map(c => c.emoji);
-    state.players = state.onlinePlayers.map((p, i) => ({ name: p.name, color: PLAYER_COLORS[i % PLAYER_COLORS.length], score: 0, id: p.id }));
+    state.players = state.onlinePlayers.map((p, i) => ({
+      name: p.name,
+      color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+      score: 0,
+      id: p.id,
+      host: !!p.host,
+      joinedAt: p.joinedAt,
+      connected: true,
+    }));
     state.currentPlayer = 0;
     state.foundPairs = 0;
     state.flipped = [];
@@ -699,6 +901,7 @@
     state.mode = 'online';
     state.channel.send({ type: 'broadcast', event: 'start', payload: { cards: serialized, players: state.players, gridKey: state.gridKey, gridCols: state.gridCols, gridRows: state.gridRows } });
     showScreen('screenGame');
+    syncSocialContext('IN_GAME');
     renderGame();
   }
 
@@ -706,7 +909,7 @@
     state.gridKey = payload.gridKey || 'S';
     state.gridCols = payload.gridCols || 4;
     state.gridRows = payload.gridRows || 4;
-    state.players = payload.players;
+    state.players = payload.players.map(player => ({ ...player, connected: player.connected !== false }));
     state.cards = payload.cards.map((emoji, i) => ({ id: i, emoji, flipped: false, matched: false }));
     state.totalPairs = state.cards.length / 2;
     state.currentPlayer = 0;
@@ -715,6 +918,7 @@
     state.locked = false;
     state.mode = 'online';
     showScreen('screenGame');
+    syncSocialContext('IN_GAME');
     renderGame();
   }
 
@@ -768,6 +972,7 @@
       broadcastLeave();
       if (state.channel && supabase) supabase.removeChannel(state.channel);
       state.channel = null;
+      if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext();
       showScreen('screenLobby');
     } else {
       window.location.href = '../../';
@@ -816,6 +1021,19 @@
 
   $('btnStartOnline').addEventListener('click', startOnlineGame);
 
+  window.addEventListener('pagehide', () => {
+    if (!state.channel || !state.lobbyCode) return;
+    broadcastLeave();
+    try { if (state.channel.untrack) state.channel.untrack(); } catch (_) {}
+  });
+
+  const requestedJoin = new URLSearchParams(location.search).get('join');
+  if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
+    setMode('online');
+    $('joinCodeInput').value = requestedJoin;
+    setTimeout(() => joinLobby(requestedJoin), 350);
+  }
+
   $('btnPlayAgain').addEventListener('click', () => {
     closeOverlay('resultOverlay');
     if (state.mode === 'offline') startOfflineGame();
@@ -843,8 +1061,16 @@
   // Spieler ihn nicht in der Lobby manuell überschrieben hat).
   if (window.SpioniroAccount && window.SpioniroAccount.onChange) {
     window.SpioniroAccount.onChange(snap => {
-      if (snap && snap.display_name && !state.lobbyCode) {
+      if (snap && snap.display_name) {
         state.myName = snap.display_name.slice(0, 14);
+        state.myEmoji = snap.avatar || '';
+        const me = state.onlinePlayers.find(player => player.id === state.myId);
+        if (me) {
+          me.name = state.myName;
+          me.emoji = state.myEmoji;
+          broadcastPresence();
+          updateWaitingPlayers();
+        }
       }
     });
   }

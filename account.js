@@ -101,7 +101,7 @@ window.SpioniroAccount = (function () {
     return getUsername() || null;
   }
   function getAvatar() {
-    return (snapshot && snapshot.avatar) || '🐸';
+    return (snapshot && snapshot.avatar) || '';
   }
 
   function normalizeBadges(source) {
@@ -796,7 +796,7 @@ window.SpioniroAccount = (function () {
       return window.SpioniroPlayerIdentity.badgesHtml(payload);
     }
     return normalizeBadges(payload).map(b => {
-      const text = b === 'developer' ? 'DEV' : 'OK';
+      const text = b === 'developer' ? 'DEV' : '✓';
       const color = b === 'developer' ? '#7c5cfc' : '#2f9d68';
       return '<span class="sa-badge sa-badge-' + b + '" style="display:inline-flex;align-items:center;justify-content:center;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;background:' + color + ';color:#fff;">' + text + '</span>';
     }).join('');
