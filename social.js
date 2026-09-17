@@ -167,16 +167,19 @@ window.SpioniroSocial = (function () {
 
   const InviteService = {
     getInvites() { return rpc('social_invites_get'); },
-    sendInvite(receiverId, context) {
+    async sendInvite(receiverId, context) {
       const c = context || gameContext;
       if (!c || !c.gameId || !c.joinUrl) return Promise.reject(new Error('Erstelle zuerst eine Online-Lobby.'));
-      return rpc('social_invite_send', {
+      await PresenceService.heartbeat();
+      const result = await rpc('social_invite_send', {
         p_receiver_id: receiverId,
         p_game_id: c.gameId,
         p_lobby_id: c.lobbyId || null,
         p_match_id: c.matchId || null,
         p_join_url: c.joinUrl,
-      }).then(result => { signal(receiverId); return result; });
+      });
+      signal(receiverId);
+      return result;
     },
     async acceptInvite(inviteId, senderId) {
       const result = await rpc('social_invite_respond', { p_invite_id: inviteId, p_accept: true });

@@ -40,11 +40,12 @@
     clockTop: $('clockTop'), clockBot: $('clockBot'),
     status: $('status'),
     controls: $('controls'), undoBtn: $('undoBtn'), flipBtn: $('flipBtn'), restartBtn: $('restartBtn'),
-    freeplayBar: $('freeplayBar'), fpPalette: $('fpPalette'),
+    freeplayBar: $('freeplayBar'), freeplaySettings: $('freeplaySettings'), fpPalette: $('fpPalette'),
+    moveHistoryCard: $('moveHistoryCard'), moveHistoryToggle: $('moveHistoryToggle'),
     movesBody: $('movesBody'), moveCount: $('moveCount'), movePrev: $('movePrev'), moveNext: $('moveNext'), moveLive: $('moveLive'),
     netBar: $('netBar'), connDot: $('connDot'),
     endOverlay: $('endOverlay'), endEmoji: $('endEmoji'), endTitle: $('endTitle'), endText: $('endText'),
-    endRematch: $('endRematch'), endMenu: $('endMenu'),
+    endReview: $('endReview'), endRematch: $('endRematch'), endMenu: $('endMenu'),
     promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
     waitOverlay: $('waitOverlay'), waitCode: $('waitCode'), waitCancel: $('waitCancel'),
     waitPlayers: $('waitPlayers'), waitStart: $('waitStart'), waitMsg: $('waitMsg'),
@@ -363,6 +364,16 @@
   // ════════════════════════════════════════════════════════════════════════
   function renderMoves() {
     const h = g.history;
+    const capturedNames = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' };
+    const moveHtml = (record, ply) => {
+      if (!record) return '<button type="button" class="mv" disabled></button>';
+      const captured = record.captured;
+      const value = captured ? (E.VALUE[captured] || 0) : 0;
+      const capture = captured
+        ? `<small class="mv-capture" aria-label="${capturedNames[captured] || 'Figur'} geschlagen, ${value} Punkte">${P.svg(E.other(record.color), captured)}<b>+${value}</b></small>`
+        : '';
+      return `<button type="button" data-ply="${ply}" class="mv${shownPly === ply ? ' cur' : ''}"><span class="mv-san">${record.san}</span>${capture}</button>`;
+    };
     const shownPly = historyViewPly === null ? h.length : historyViewPly;
     dom.moveCount.textContent = h.length ? Math.ceil(h.length / 2) + ' Züge' : '';
     dom.movePrev.disabled = !h.length || shownPly === 0;
@@ -377,13 +388,23 @@
       const num = i / 2 + 1;
       const w = h[i], b = h[i + 1];
       html += `<div class="mn">${num}</div>`;
-      html += `<button type="button" data-ply="${i + 1}" class="mv${shownPly === i + 1 ? ' cur' : ''}">${w ? w.san : ''}</button>`;
-      html += b
-        ? `<button type="button" data-ply="${i + 2}" class="mv${shownPly === i + 2 ? ' cur' : ''}">${b.san}</button>`
-        : '<button type="button" class="mv" disabled></button>';
+      html += moveHtml(w, i + 1);
+      html += moveHtml(b, i + 2);
     }
     dom.movesBody.innerHTML = html;
-    if (historyViewPly === null) dom.movesBody.scrollTop = dom.movesBody.scrollHeight;
+    if (historyViewPly === null) {
+      dom.movesBody.scrollTop = dom.movesBody.scrollHeight;
+    } else {
+      const active = dom.movesBody.querySelector('.mv.cur');
+      if (active) {
+        const top = active.offsetTop;
+        const bottom = top + active.offsetHeight;
+        if (top < dom.movesBody.scrollTop) dom.movesBody.scrollTop = top;
+        else if (bottom > dom.movesBody.scrollTop + dom.movesBody.clientHeight) {
+          dom.movesBody.scrollTop = bottom - dom.movesBody.clientHeight;
+        }
+      }
+    }
   }
 
   function showHistoryPly(ply) {
@@ -804,6 +825,10 @@
   //  FREEPLAY (freies Brett)
   // ════════════════════════════════════════════════════════════════════════
   function startFreeplay() {
+    if (dom.game.classList.contains('on') && !freeplay.active) {
+      toast('Freeplay ist während einer laufenden Partie nicht verfügbar.');
+      return;
+    }
     clearTurnReminder();
     hide($('settingsOverlay'));
     mode = 'local';
@@ -1332,6 +1357,15 @@
     document.querySelectorAll('#pieceChips .chip').forEach(el => el.classList.toggle('active', el.dataset.pieces === curPieces));
   }
 
+  let moveHistoryVisible = true;
+  try { moveHistoryVisible = localStorage.getItem('chessMoveHistoryVisible') !== '0'; } catch (_) {}
+  function applyMoveHistoryVisibility(visible) {
+    moveHistoryVisible = visible !== false;
+    dom.moveHistoryCard.classList.toggle('moves-list-hidden', !moveHistoryVisible);
+    dom.moveHistoryToggle.checked = moveHistoryVisible;
+    try { localStorage.setItem('chessMoveHistoryVisible', moveHistoryVisible ? '1' : '0'); } catch (_) {}
+  }
+
   // ════════════════════════════════════════════════════════════════════════
   //  EVENT-WIRING
   // ════════════════════════════════════════════════════════════════════════
@@ -1433,6 +1467,11 @@
     dom.betaConfirm.addEventListener('click', () => hide(dom.betaOverlay));
 
     // End-Overlay
+    dom.endReview.addEventListener('click', () => {
+      historyViewPly = null;
+      hide(dom.endOverlay);
+      render();
+    });
     dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
     dom.endMenu.addEventListener('click', backToMenu);
 
@@ -1447,7 +1486,10 @@
     dom.discMenu.addEventListener('click', backToMenu);
 
     // Settings / Rules
-    $('settingsBtn').addEventListener('click', () => show($('settingsOverlay')));
+    $('settingsBtn').addEventListener('click', () => {
+      dom.freeplaySettings.hidden = dom.game.classList.contains('on');
+      show($('settingsOverlay'));
+    });
     $('settingsClose').addEventListener('click', () => hide($('settingsOverlay')));
     $('rulesBtn').addEventListener('click', () => show($('rulesOverlay')));
     $('rulesClose').addEventListener('click', () => hide($('rulesOverlay')));
@@ -1457,6 +1499,7 @@
     document.querySelectorAll('#themeChips .chip').forEach(b => b.addEventListener('click', () => applyTheme(curMode, b.dataset.family)));
     document.querySelectorAll('#boardChips .chip').forEach(b => b.addEventListener('click', () => applyBoardStyle(b.dataset.board)));
     document.querySelectorAll('#pieceChips .chip').forEach(b => b.addEventListener('click', () => applyPieceStyle(b.dataset.pieces)));
+    dom.moveHistoryToggle.addEventListener('change', () => applyMoveHistoryVisibility(dom.moveHistoryToggle.checked));
     // Settings-Tabs umschalten
     document.querySelectorAll('#setTabs .set-tab').forEach(tab => tab.addEventListener('click', () => {
       const t = tab.dataset.tab;
@@ -1506,5 +1549,6 @@
   applyTheme(curMode, curFamily);
   applyBoardStyle(curBoard);
   applyPieceStyle(curPieces);
+  applyMoveHistoryVisibility(moveHistoryVisible);
   wire();
 })();

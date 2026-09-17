@@ -624,6 +624,7 @@
     });
     state.channel
       .on('broadcast', { event: 'presence' }, ({ payload }) => handlePresence(payload))
+      .on('presence', { event: 'sync' }, syncPresenceState)
       .on('broadcast', { event: 'leave' }, ({ payload }) => handleRemoteLeave(payload))
       .on('broadcast', { event: 'host-change' }, ({ payload }) => applyHostChange(payload && payload.hostId))
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
@@ -654,11 +655,13 @@
             id: state.myId,
             playerId: state.myId,
             name: state.myName,
+            emoji: state.myEmoji,
             joinedAt: state.myJoinedAt,
             host: state.isHost,
           });
         }
         broadcastPresence();
+        [350, 1000, 2200].forEach(delay => setTimeout(broadcastPresence, delay));
         if (!state.inGame) {
           state.channel.send({ type: 'broadcast', event: 'state-request', payload: { playerId: state.myId } });
         }
@@ -713,6 +716,23 @@
         host: state.isHost,
         joinedAt: state.myJoinedAt,
       },
+    });
+  }
+
+  function syncPresenceState() {
+    if (!state.channel || !state.channel.presenceState) return;
+    const presence = state.channel.presenceState() || {};
+    Object.values(presence).forEach(entries => {
+      (Array.isArray(entries) ? entries : [entries]).forEach(entry => {
+        if (!entry) return;
+        handlePresence({
+          id: entry.id || entry.playerId,
+          name: entry.name,
+          emoji: entry.emoji,
+          host: entry.host,
+          joinedAt: entry.joinedAt,
+        });
+      });
     });
   }
 
@@ -1087,5 +1107,6 @@
   }
 
   // ── Init ──────────────────────────────────────────────────────────────────
+  if (window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
   initLobby();
 })();

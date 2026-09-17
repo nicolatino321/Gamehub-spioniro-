@@ -108,11 +108,11 @@
     .side-panel{display:flex;flex-direction:column;gap:10px;width:100%;max-width:var(--bsize,460px);}
 
     @media (min-width:820px){
-      .play-area{flex-direction:row;align-items:flex-start;justify-content:center;gap:18px;max-width:1100px;}
+      .play-area{--gameboard-size:min(calc(100vw - 320px - 18px - 40px),calc(100dvh - 120px),760px);flex-direction:row;align-items:flex-start;justify-content:center;gap:18px;max-width:1100px;}
       .board-col{width:auto;flex:0 0 auto;min-width:0;}
-      .side-panel{width:320px;flex:0 0 320px;max-width:none;align-self:stretch;}
-      .side-panel .moves-card{flex:1;min-height:0;}
-      .side-panel .moves-body{max-height:none;}
+      .side-panel{width:320px;height:var(--gameboard-size);max-height:var(--gameboard-size);flex:0 0 320px;align-self:flex-start;overflow:hidden;}
+      .side-panel .moves-card{flex:1;min-height:0;overflow:hidden;}
+      .side-panel .moves-body{max-height:none;flex:1;overflow-y:auto;}
       /* HINWEIS: Die Brett-Größe (--bsize) für diesen Breakpoint wird NACH der
          .board-shell-Basisregel gesetzt (weiter unten), sonst überschreibt der
          Default dort den Media-Query und das Brett läuft links aus dem Bild. */
@@ -152,10 +152,10 @@
        Platz neben dem 320px-Panel (320 + 18 Gap + ~40 Außenabstand). MUSS nach
        der .board-shell-Basisregel stehen, um deren --bsize-Default zu schlagen. */
     @media (min-width:820px){
-      .board-shell{--bsize:min(calc(100vw - 320px - 18px - 40px), calc(100dvh - 120px), 760px);}
+      .board-shell{--bsize:var(--gameboard-size);}
     }
     @media (min-width:1180px){
-      .board-shell{--bsize:min(calc(100dvh - 120px), 760px);}
+      .play-area{--gameboard-size:min(calc(100dvh - 120px),760px);}
     }
     .board-shell[data-board="green"]{--bl:#eeeed2;--bd:#769656;--mh:#f6f683;--md:#bbcb46;--bsel:#f6f683;}
     .board-shell[data-board="wood"] {--bl:#f0d9b5;--bd:#b58863;--mh:#f6eb72;--md:#dac431;--bsel:#f7ec74;}
@@ -230,11 +230,17 @@
     .moves-nav button[data-live]{font-size:12px;}
     .moves-nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
     .moves-nav button:disabled{opacity:.35;cursor:default;}
-    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;gap:0;max-height:120px;min-height:0;overflow-y:auto;font-size:13px;}
+    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;grid-auto-rows:max-content;align-content:start;gap:0;max-height:120px;min-height:0;overflow-y:auto;font-size:13px;}
     .moves-body .mn{padding:5px 6px;color:var(--muted);font-weight:600;background:var(--surface2);text-align:center;}
-    .moves-body .mv{padding:5px 8px;border:0;background:transparent;text-align:left;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:pointer;}
+    .moves-body .mv{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 8px;border:0;background:transparent;text-align:left;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:pointer;}
     .moves-body .mv:empty{cursor:default;}
     .moves-body .mv.cur{background:var(--lastmove);border-radius:6px;}
+    .mv-san{font-weight:800;line-height:1.15;}
+    .mv-capture{display:inline-flex;align-items:center;gap:2px;margin-top:2px;color:var(--accent2);font-size:9px;font-weight:900;line-height:1;}
+    .mv-capture svg{width:16px;height:16px;flex:0 0 16px;}
+    .moves-card.moves-list-hidden .moves-head,.moves-card.moves-list-hidden .moves-body{display:none;}
+    .moves-card.moves-list-hidden{background:transparent;border-color:transparent;}
+    .moves-card.moves-list-hidden .moves-nav{border:1px solid var(--border);border-radius:12px;}
     .moves-empty{grid-column:1/4;padding:12px;text-align:center;color:var(--muted);font-size:12px;}
 
     /* Lobby-Code-Badge (Warteraum) */
@@ -278,6 +284,13 @@
     .set-pane{display:none;}
     .set-pane.active{display:block;}
     .settings-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--muted);margin:10px 0 8px;text-align:left;}
+    .setting-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+    .setting-switch input{position:absolute;opacity:0;pointer-events:none;}
+    .switch-track{position:relative;width:42px;height:24px;flex:0 0 42px;border-radius:12px;background:var(--border2);transition:background .18s;}
+    .switch-track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .18s,background .18s;}
+    .setting-switch input:checked+.switch-track{background:var(--accent);}
+    .setting-switch input:checked+.switch-track::after{transform:translateX(18px);background:#fff;}
+    .setting-switch input:focus-visible+.switch-track{outline:2px solid var(--ink);outline-offset:2px;}
     .mode-toggle{display:flex;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;}
     .mode-toggle button{flex:1;border:none;background:transparent;color:var(--muted);border-radius:999px;padding:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;min-height:40px;}
     .mode-toggle button.on{background:var(--accent);color:#fff;}
@@ -456,7 +469,7 @@
           </div>
 
           <!-- Zugverlauf -->
-          <div class="moves-card">
+          <div class="moves-card" id="moveHistoryCard">
             <div class="moves-head">
               <span>Zugverlauf</span>
               <div class="moves-meta"><span id="moveCount"></span></div>
@@ -500,7 +513,8 @@
       <h3 id="endTitle">Schachmatt!</h3>
       <p id="endText">Weiß gewinnt.</p>
       <div class="overlay-actions">
-        <button class="btn btn-primary" id="endRematch">Neues Spiel</button>
+        <button class="btn btn-primary" id="endReview">Spielfeld ansehen</button>
+        <button class="btn btn-ghost" id="endRematch">Neues Spiel</button>
         <button class="btn btn-ghost" id="endMenu">Zum Menü</button>
       </div>
     </div>
@@ -612,9 +626,18 @@
           <button class="chip" data-pieces="ice"><span class="piece-swatch" style="--a:#eaf6ff;--b:#2e4a6b"></span>Eis</button>
         </div>
 
-        <div class="settings-label">Freeplay</div>
-        <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 10px;">Brett frei aufbauen: Figuren beliebig setzen, entfernen, schieben. Mit Schalter „Regeln" spielst du normal weiter oder schiebst völlig frei.</p>
-        <button class="btn btn-primary" id="freeplayBtn" type="button">🧩 Freeplay starten</button>
+        <div class="settings-label">Zugverlauf</div>
+        <label class="setting-switch" for="moveHistoryToggle">
+          <span>Zugliste anzeigen</span>
+          <input id="moveHistoryToggle" type="checkbox" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <div id="freeplaySettings">
+          <div class="settings-label">Freeplay</div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 10px;">Brett frei aufbauen: Figuren beliebig setzen, entfernen, schieben. Mit Schalter „Regeln" spielst du normal weiter oder schiebst völlig frei.</p>
+          <button class="btn btn-primary" id="freeplayBtn" type="button">🧩 Freeplay starten</button>
+        </div>
       </div>
 
       <div class="overlay-actions" style="margin-top:18px;">

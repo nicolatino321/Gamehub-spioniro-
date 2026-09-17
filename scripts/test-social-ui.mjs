@@ -185,6 +185,27 @@ try {
     } catch (error) {
       throw new Error(`${config.name}: Social-UI nicht geladen. Browserfehler: ${browserErrors.join(' | ') || 'keine'}`, { cause: error });
     }
+    const networkHint = page.locator('.hub-network-hint');
+    if (await networkHint.count() !== 1) throw new Error(`${config.name}: Schulnetzwerk-Hinweis fehlt auf der Startseite.`);
+    const hintPlacement = await page.evaluate(() => {
+      const hint = document.querySelector('.hub-network-hint').getBoundingClientRect();
+      const friends = document.querySelector('.soc-launch').getBoundingClientRect();
+      const dev = document.getElementById('hubDevBtn').getBoundingClientRect();
+      const devOverlap = dev.width > 0 && !(hint.right <= dev.left || hint.left >= dev.right || hint.bottom <= dev.top || hint.top >= dev.bottom);
+      return { hintRight: hint.right, friendsLeft: friends.left, gap: friends.left - hint.right, devOverlap };
+    });
+    if (hintPlacement.hintRight > hintPlacement.friendsLeft || hintPlacement.gap > 14 || hintPlacement.devOverlap) {
+      throw new Error(`${config.name}: Schulnetzwerk-Hinweis sitzt nicht links neben Freunde: ${JSON.stringify(hintPlacement)}`);
+    }
+    await networkHint.click();
+    const networkLink = page.locator('.hub-network-go');
+    await networkLink.waitFor({ state: 'visible' });
+    const networkText = await page.locator('.hub-network-dialog').textContent();
+    if (await networkLink.getAttribute('href') !== 'https://spygamenico.netlify.app/'
+      || !networkText.includes('gerade in Arbeit') || !networkText.includes('einmal erneut')) {
+      throw new Error(`${config.name}: Erklärung oder alternative Domain ist unvollständig.`);
+    }
+    await page.getByRole('button', { name: 'Hinweis schließen' }).click();
     await page.locator('.soc-launch').click();
     await page.locator('.soc-panel.open').waitFor({ state: 'visible' });
     await page.locator('.soc-panel').getByText('Felix', { exact: false }).waitFor({ state: 'visible' });
@@ -430,6 +451,9 @@ try {
     const docked = await page.locator('.soc-launch').evaluate(element =>
       element.classList.contains('soc-docked') || element.classList.contains('soc-hub-docked'));
     if (!docked) throw new Error(`${gamePath}: Freunde-Button ist nicht in der Topbar angedockt.`);
+    if (await page.locator('.hub-network-hint').count()) {
+      throw new Error(`${gamePath}: Schulnetzwerk-Hinweis darf nur auf der Startseite stehen.`);
+    }
     if (gamePath === '/games/turborush/') {
       const turboLayout = await page.evaluate(() => {
         const launch = document.querySelector('.soc-launch').getBoundingClientRect();
@@ -505,6 +529,10 @@ try {
       await page.locator('#betaConfirm').click();
       if (await page.locator('#netCode, #netCopy').count()) throw new Error('/games/chess/: Lobby-Code ist noch in der laufenden Partie vorhanden.');
       if (await page.getByText('Online-Partie', { exact: true }).count()) throw new Error('/games/chess/: Online-Partie-Pille ist noch vorhanden.');
+      await page.locator('#settingsBtn').click();
+      await page.locator('#setTabs [data-tab="game"]').click();
+      if (!(await page.locator('#freeplaySettings').isVisible())) throw new Error('/games/chess/: Freeplay fehlt im Hauptmenü.');
+      await page.locator('#settingsClose').click();
       await page.locator('#startLocalBtn').click();
       const move = async (from, to) => {
         await page.locator(`.sqr[data-r="${from[0]}"][data-c="${from[1]}"]`).click();
@@ -514,6 +542,24 @@ try {
       await move([1, 3], [3, 3]);
       await move([4, 4], [3, 3]);
       if (!(await page.locator('#capBot svg').count())) throw new Error('/games/chess/: Geschlagene Figuren verwenden nicht das eigene SVG-Set.');
+      const capturedMove = page.locator('.mv-capture');
+      if (await capturedMove.count() !== 1 || await capturedMove.locator('svg').count() !== 1
+        || (await capturedMove.textContent()).trim() !== '+1') {
+        throw new Error('/games/chess/: Geschlagene Figur und Wert fehlen im Zugverlauf.');
+      }
+      await page.locator('#settingsBtn').click();
+      await page.locator('#settingsOverlay.show').waitFor({ state: 'visible' });
+      await page.locator('#setTabs [data-tab="game"]').click();
+      if (await page.locator('#freeplaySettings').isVisible()) throw new Error('/games/chess/: Freeplay ist während einer Partie verfügbar.');
+      const historyToggle = page.locator('#moveHistoryToggle');
+      const historyToggleRow = page.locator('label[for="moveHistoryToggle"]');
+      await historyToggleRow.click();
+      if (await historyToggle.isChecked() || await page.locator('#movesBody').isVisible() || !(await page.locator('.moves-nav').isVisible())
+        || await page.evaluate(() => localStorage.getItem('chessMoveHistoryVisible')) !== '0') {
+        throw new Error('/games/chess/: Zugliste lässt sich nicht getrennt von der Navigation ausblenden.');
+      }
+      await historyToggleRow.click();
+      await page.locator('#settingsClose').click();
       await page.locator('#movePrev').click();
       if (await page.locator('.moves-body .mv.cur[data-ply="2"]').count() !== 1) throw new Error('/games/chess/: Zurückspulen zeigt nicht den vorherigen Zug.');
       if (await page.locator('#moveLive').isDisabled()) throw new Error('/games/chess/: Schaltfläche für den aktuellen Zug fehlt beim Zurückspulen.');
@@ -521,6 +567,49 @@ try {
       if (await page.locator('.moves-body .mv.cur[data-ply="3"]').count() !== 1) throw new Error('/games/chess/: Vorspulen erreicht nicht wieder den aktuellen Zug.');
       const navHeight = await page.locator('#movePrev').evaluate(button => button.getBoundingClientRect().height);
       if (navHeight < 40) throw new Error('/games/chess/: Zugnavigation ist nicht groß genug.');
+      await page.evaluate(() => document.getElementById('startLocalBtn').click());
+      await move([6, 5], [5, 5]);
+      await move([1, 4], [3, 4]);
+      await move([6, 6], [4, 6]);
+      await move([0, 3], [4, 7]);
+      const review = page.getByRole('button', { name: 'Spielfeld ansehen' });
+      await review.waitFor({ state: 'visible' });
+      await review.click();
+      if (await page.locator('#endOverlay.show').count()) throw new Error('/games/chess/: Spielfeld ansehen schließt das Ergebnis nicht.');
+      await page.locator('#movePrev').click();
+      if (await page.locator('.moves-body .mv.cur[data-ply="3"]').count() !== 1) {
+        throw new Error('/games/chess/: Beendete Partie kann nach dem Ergebnis nicht zurückgespult werden.');
+      }
+      const historyLayout = await page.evaluate(() => {
+        const body = document.getElementById('movesBody');
+        for (let i = 0; i < 60; i++) {
+          body.insertAdjacentHTML('beforeend', `<div class="mn">${i + 3}</div><button class="mv"><span class="mv-san">Sf3</span></button><button class="mv"><span class="mv-san">Sc6</span></button>`);
+        }
+        body.scrollTop = body.scrollHeight;
+        const board = document.getElementById('boardShell').getBoundingClientRect();
+        const side = document.getElementById('sidePanel').getBoundingClientRect();
+        const card = body.closest('.moves-card').getBoundingClientRect();
+        const list = body.getBoundingClientRect();
+        const nav = document.querySelector('.moves-nav').getBoundingClientRect();
+        return {
+          boardHeight: board.height,
+          sideHeight: side.height,
+          cardBottom: card.bottom,
+          sideBottom: side.bottom,
+          listBottom: list.bottom,
+          navTop: nav.top,
+          navBottom: nav.bottom,
+          scrollable: body.scrollHeight > body.clientHeight,
+          overflowY: getComputedStyle(body).overflowY,
+        };
+      });
+      if (Math.abs(historyLayout.boardHeight - historyLayout.sideHeight) > 1
+        || !historyLayout.scrollable || historyLayout.overflowY !== 'auto'
+        || historyLayout.listBottom > historyLayout.navTop + 1
+        || historyLayout.navBottom > historyLayout.sideBottom + 1
+        || historyLayout.cardBottom > historyLayout.sideBottom + 1) {
+        throw new Error(`/games/chess/: Zugverlauf ist nicht fest am Brett ausgerichtet: ${JSON.stringify(historyLayout)}`);
+      }
       if (await page.locator('#waitPresets .preset').count() !== 6) throw new Error('/games/chess/: Online-Lobby nutzt nicht die Schnellwahl-Presets.');
       if (await page.locator('#waitTimeChips, #waitIncChips').count()) throw new Error('/games/chess/: Alte getrennte Zeiteinstellungen sind noch vorhanden.');
     }
@@ -603,6 +692,59 @@ try {
   if (turboErrors.length) throw new Error(`/games/turborush/?join=: Browserfehler: ${turboErrors.join(' | ')}`);
   await turboInviteContext.close();
 
+  const unoInviteContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    serviceWorkers: 'block',
+  });
+  const unoInvite = await unoInviteContext.newPage();
+  const unoErrors = [];
+  unoInvite.on('pageerror', error => unoErrors.push(error.message));
+  await unoInvite.route('**/*supabase-js@2*', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `(() => {
+      let room = {
+        hostId: 'host-player',
+        lobby: { hostId: 'host-player', started: false },
+        players: [{ id: 'host-player', name: 'Host', emoji: '😀', connected: true, hand: [], seat: 0 }],
+        turn: 0,
+      };
+      window.supabase = {
+        createClient() {
+          return {
+            from() {
+              const query = {
+                select() { return query; },
+                update(payload) { if (payload && payload.state) room = payload.state; return query; },
+                eq() { return query; },
+                maybeSingle() { return Promise.resolve({ data: { code: '825850', state: room }, error: null }); },
+                then(resolve, reject) { return Promise.resolve({ data: null, error: null }).then(resolve, reject); },
+              };
+              return query;
+            },
+            channel() {
+              const channel = {
+                on() { return channel; },
+                subscribe(callback) { setTimeout(() => callback && callback('SUBSCRIBED'), 0); return channel; },
+                send() { return Promise.resolve('ok'); },
+              };
+              return channel;
+            },
+            removeChannel() { return Promise.resolve(); },
+            rpc() { return Promise.resolve({ data: null, error: null }); },
+          };
+        },
+      };
+    })();`,
+  }));
+  await unoInvite.goto(new URL('/games/uno/?join=825850', baseUrl).href, { waitUntil: 'domcontentloaded' });
+  await unoInvite.locator('#screen-lobby:not(.hidden)').waitFor({ state: 'visible', timeout: 5000 });
+  if ((await unoInvite.locator('#onlineCode').textContent()).trim() !== '825850') {
+    throw new Error('/games/uno/: Einladungslink öffnet nicht direkt die Lobby.');
+  }
+  if (unoErrors.length) throw new Error(`/games/uno/?join=: Browserfehler: ${unoErrors.join(' | ')}`);
+  await unoInviteContext.close();
+
   const memoryContext = await browser.newContext({
     viewport: { width: 1280, height: 800 },
     serviceWorkers: 'block',
@@ -655,7 +797,7 @@ try {
   await returningHost.screenshot({ path: fileURLToPath(new URL('memory-rejoin.png', artifacts)), fullPage: false });
   await memoryContext.close();
 
-  console.log('Social UI: Desktop, Mobile, zehn Spielseiten, Turbo-Einladungslink, Memory-Hostwechsel und Wiederbeitritt erfolgreich geprüft.');
+  console.log('Social UI: Desktop, Mobile, zehn Spielseiten, Turbo-/UNO-Einladungslinks, Memory-Hostwechsel und Wiederbeitritt erfolgreich geprüft.');
 } finally {
   await browser.close();
 }

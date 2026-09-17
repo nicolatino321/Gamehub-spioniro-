@@ -1663,6 +1663,11 @@ document.addEventListener('visibilitychange',()=>{
 /* ── BOOT ── */
 switchTo('setup',true);
 initSupabase();
+const requestedSocialJoin=new URLSearchParams(location.search).get('join');
+if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){
+  document.getElementById('joinCode').value=requestedSocialJoin;
+  setTimeout(()=>joinRoom(requestedSocialJoin),500);
+}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 <script src="/hub-online.js?v=3"></script>
