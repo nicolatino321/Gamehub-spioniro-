@@ -79,8 +79,8 @@
 
     /* Card */
     .hl-card-frame{perspective:1200px;}
-    .hl-card{width:clamp(140px,28vw,200px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.0,.2,1);}
-    .hl-card.flip{transform:rotateY(180deg);}
+    .hl-card{width:clamp(140px,28vw,200px);aspect-ratio:5/7;position:relative;transform-style:preserve-3d;transition:transform .3s cubic-bezier(.4,.0,.2,1);}
+    .hl-card.flip{transform:rotateY(90deg) scale(.96);}
     .hl-card-face,.hl-card-back{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#f8f9fc;color:#18181f;box-shadow:0 14px 38px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.6);display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px;}
     .hl-card-back{transform:rotateY(180deg);background:linear-gradient(135deg,#262a3e 0%,#1a1c2a 60%,#262a3e 100%);color:#7c5cfc;display:grid;place-items:center;font-family:'Syne',sans-serif;font-weight:800;font-size:32px;letter-spacing:.18em;border:2px solid rgba(124,92,252,.4);}
     .hl-card-back::after{content:'?';font-size:80px;color:rgba(124,92,252,.4);}
@@ -371,6 +371,7 @@
   <script src="../shared/leaderboard.js"></script>
   <script src="/hub-online.js?v=3"></script>
   <script src="/games/casino/shared/casino-chrome.js?v=1"></script>
+  <script src="./rules.js"></script>
   <script src="./game.js"></script>
 </body>
 </html>

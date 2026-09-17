@@ -196,7 +196,9 @@
       toggleNumber(n);
     };
     if (window.PointerEvent) {
-      cell.addEventListener('pointerup', pick, { passive: false });
+      cell.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse') pick(e);
+      }, { passive: false });
       cell.addEventListener('click', (e) => {
         if (Date.now() - handledAt < 500) {
           e.preventDefault();
@@ -206,7 +208,7 @@
         pick(e);
       });
     } else {
-      cell.addEventListener('touchend', pick, { passive: false });
+      cell.addEventListener('touchstart', pick, { passive: false });
       cell.addEventListener('click', (e) => {
         if (Date.now() - handledAt < 500) {
           e.preventDefault();

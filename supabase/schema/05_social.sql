@@ -39,6 +39,25 @@ on conflict (id) do update set
   value = excluded.value,
   name = excluded.name;
 
+-- Breiter, zentral gepflegter Emoji-Katalog. Profilbilder werden nur aus
+-- dieser Liste gewählt; freie Texteingabe ist absichtlich nicht vorgesehen.
+with catalog(category, emojis) as (values
+  ('smile', array['😀','😃','😄','😁','😆','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😘','😋','😛','😜','🤪','🤗','🤭','🤫','🤔','🫡','🤐','😐','😑','😶','😏','😒','🙄','😬','😌','😪','🤤','😴','😷','🤒','🤕','🤠','🥸','🤓','🧐','😕','🫤','😮','😲','🥺','😢','😭','😤','😠','😡','🤯','😳','🥶','🥵','😱','🤗','🫠']::text[]),
+  ('animal', array['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🪲','🐞','🦋','🐌','🐛','🐜','🪰','🪱','🦗','🕷️','🦂','🐢','🐍','🦎','🐙','🦑','🦐','🦀','🐡','🐠','🐟','🐬','🐳','🦈','🐊','🐅','🐆','🦓','🦍','🦧','🐘','🦛','🦏','🐪','🦒','🦘','🦬','🦥','🦦','🦫','🦚','🦜','🦢','🦩']::text[]),
+  ('food', array['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🫒','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧇','🥞','🥓','🥩','🍗','🌭','🍔','🍟','🍕','🌮','🌯','🥙','🧆','🍣','🍜','🍝','🍦','🍧','🍨','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🫖','🥤','🧋','🍺','🍷']::text[]),
+  ('sport', array['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','🏂','🏋️','🤸','🏄','🏊','🚴','🏆','🥇','🥈','🥉','🎮','🕹️','🎲','🎯','🎳','♟️','🧩']::text[]),
+  ('travel', array['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚜','🏍️','🛵','🚲','🛴','🚨','🚠','🚂','🚆','🚇','🚊','✈️','🛩️','🛫','🚀','🛸','🚁','⛵','🚤','🛥️','🚢','⚓','🗺️','🗽','🗼','🏰','🏟️','🎡','🎢','⛲','🏖️','🏝️','🏜️','🏕️','⛰️','🏔️','🌋','🌃','🌅','🌄','🌈','🌊']::text[]),
+  ('object', array['⌚','📱','💻','⌨️','🖥️','🖨️','🖱️','📷','📸','🎥','📺','📻','🎙️','🎧','🎤','🎹','🥁','🎷','🎺','🎸','🎻','🪕','🔔','⏰','⌛','💡','🔦','🕯️','🧯','🛒','🎁','🎈','🎉','🎊','🎀','🪄','🔮','🧿','🪬','🎨','🧵','🧶','👑','💍','💎','🔑','🗝️','🛡️','⚔️','🧲','🧪','🔬','🔭','📚','📖','✏️','📝','💰','💳','📦','⚙️','🧸','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💖','💫','⭐','🌟','✨','⚡','🔥','❄️','☀️','🌙']::text[])
+), expanded as (
+  select c.category, e.value, e.ordinality
+  from catalog c cross join lateral unnest(c.emojis) with ordinality as e(value, ordinality)
+)
+insert into avatars (id, type, value, name)
+select category || '-catalog-' || lpad(ordinality::text, 3, '0'), 'emoji', value, value
+from expanded e
+where not exists (select 1 from avatars a where a.value = e.value)
+on conflict (id) do update set value = excluded.value, name = excluded.name;
+
 insert into avatars (id, type, value, name) values
   ('smile-happy', 'emoji', '😀', 'Fröhlich'),
   ('smile-laugh', 'emoji', '😂', 'Lachen'),
@@ -105,7 +124,7 @@ on conflict (id) do update set
 alter table accounts add column if not exists avatar_id text;
 alter table accounts add column if not exists bio text;
 alter table accounts add column if not exists status_text text;
-alter table accounts add column if not exists default_join_permission text not null default 'FRIENDS';
+alter table accounts add column if not exists default_join_permission text not null default 'INVITE_ONLY';
 alter table accounts add column if not exists show_online_status text not null default 'FRIENDS';
 alter table accounts add column if not exists show_current_game text not null default 'FRIENDS';
 alter table accounts add column if not exists show_profile text not null default 'EVERYONE';
@@ -134,6 +153,7 @@ do $$ begin
   end if;
 end $$;
 create index if not exists accounts_avatar_id_idx on accounts (avatar_id);
+alter table accounts alter column default_join_permission set default 'INVITE_ONLY';
 
 alter table accounts alter column avatar set default '';
 update accounts set avatar = ''
@@ -142,6 +162,29 @@ update accounts a
 set avatar_id = av.id
 from avatars av
 where a.avatar_id is null and nullif(a.avatar, '') is not null and av.value = a.avatar;
+
+create or replace function _social_assign_default_avatar()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.avatar_id is null and nullif(trim(coalesce(new.avatar, '')), '') is null then
+    select a.id into new.avatar_id
+    from avatars a where a.type = 'emoji'
+    order by md5(coalesce(new.username, '') || ':' || a.id)
+    limit 1;
+  end if;
+  return new;
+end $$;
+revoke execute on function _social_assign_default_avatar() from public, anon, authenticated;
+drop trigger if exists trg_accounts_default_avatar on accounts;
+create trigger trg_accounts_default_avatar
+  before insert or update of avatar_id, avatar on accounts
+  for each row execute procedure _social_assign_default_avatar();
+
+update accounts a set avatar_id = (
+  select av.id from avatars av where av.type = 'emoji'
+  order by md5(a.username || ':' || av.id) limit 1
+)
+where a.avatar_id is null and nullif(trim(coalesce(a.avatar, '')), '') is null;
 
 create table if not exists user_badges (
   user_id     uuid not null references accounts(id) on delete cascade,
@@ -217,7 +260,7 @@ create table if not exists presence_sessions (
   lobby_id         text,
   match_id         text,
   join_url         text,
-  join_permission  text not null default 'FRIENDS'
+  join_permission  text not null default 'INVITE_ONLY'
                    check (join_permission in ('NOBODY', 'FRIENDS', 'INVITE_ONLY')),
   late_join        boolean not null default true,
   lobby_capacity   integer,
@@ -230,6 +273,8 @@ create index if not exists presence_sessions_active_idx
 create index if not exists presence_sessions_lobby_idx
   on presence_sessions (game_id, lobby_id)
   where lobby_id is not null;
+
+alter table presence_sessions alter column join_permission set default 'INVITE_ONLY';
 
 create table if not exists game_invites (
   id           uuid primary key default gen_random_uuid(),
@@ -395,7 +440,7 @@ returns jsonb language sql stable security definer set search_path = public as $
       'last_seen_at', p.last_seen_at
     )
     from presence_sessions p
-    where p.user_id = p_user_id and p.last_seen_at > now() - interval '45 seconds'
+    where p.user_id = p_user_id and p.last_seen_at > now() - interval '90 seconds'
     order by case p.status when 'IN_GAME' then 1 when 'IN_LOBBY' then 2 when 'ONLINE' then 3 else 4 end,
              p.last_seen_at desc
     limit 1
@@ -475,7 +520,9 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_me accounts%rowtype; v_avatar avatars%rowtype;
 begin
   v_me := _social_require_account(p_username, p_code);
-  if p_patch ? 'avatar_id' then
+  if p_patch ? 'avatar' then
+    raise exception 'custom avatars disabled';
+  elsif p_patch ? 'avatar_id' then
     select * into v_avatar from avatars where id = p_patch->>'avatar_id';
     if not found then raise exception 'avatar not found'; end if;
   end if;
@@ -628,6 +675,26 @@ begin
   end if;
 end $$;
 
+create or replace function social_friend_cancel(
+  p_username text, p_code text, p_friendship_id uuid
+) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_me accounts%rowtype; v_friendship friendships%rowtype;
+begin
+  v_me := _social_require_account(p_username, p_code);
+  select * into v_friendship from friendships where id = p_friendship_id for update;
+  if not found or v_friendship.requester_id <> v_me.id or v_friendship.status <> 'pending' then
+    raise exception 'request not found';
+  end if;
+
+  delete from notifications
+  where user_id = v_friendship.addressee_id
+    and actor_id = v_me.id
+    and type = 'friend_request'
+    and payload->>'friendship_id' = p_friendship_id::text;
+  delete from friendships where id = p_friendship_id;
+end $$;
+
 create or replace function social_friend_remove(
   p_username text, p_code text, p_friend_user_id uuid
 ) returns void
@@ -674,7 +741,7 @@ declare v_me accounts%rowtype; v_status text := upper(coalesce(p_status, 'ONLINE
 begin
   v_me := _social_require_account(p_username, p_code);
   if v_status not in ('ONLINE', 'IN_LOBBY', 'IN_GAME', 'AWAY') then raise exception 'invalid presence status'; end if;
-  v_permission := upper(coalesce(p_join_permission, v_me.default_join_permission, 'FRIENDS'));
+  v_permission := upper(coalesce(p_join_permission, v_me.default_join_permission, 'INVITE_ONLY'));
   if v_permission not in ('NOBODY', 'FRIENDS', 'INVITE_ONLY') then raise exception 'invalid join permission'; end if;
 
   insert into presence_sessions (
@@ -771,7 +838,7 @@ begin
       and p.game_id = v_session.game_id
       and p.lobby_id = v_session.lobby_id
       and p.status in ('IN_LOBBY', 'IN_GAME')
-      and p.last_seen_at > now() - interval '45 seconds'
+      and p.last_seen_at > now() - interval '90 seconds'
   ) then
     update active_game_sessions
     set status = 'FINISHED', updated_at = now()
@@ -826,6 +893,13 @@ begin
   end if;
   if v_presence->>'status' = 'IN_GAME' and coalesce((v_presence->>'late_join')::boolean, true) = false then
     raise exception 'game already started';
+  end if;
+  if exists (
+    select 1 from game_invites
+    where sender_id = v_me.id and receiver_id = p_receiver_id
+      and status = 'declined' and updated_at > now() - interval '10 seconds'
+  ) then
+    raise exception 'invite cooldown';
   end if;
   perform _social_rate_limit_check(v_me.id, 'game_invite', 15, interval '10 minutes');
 
@@ -919,6 +993,15 @@ end $$;
 -- -----------------------------------------------------------------------------
 -- ChatService und NotificationService
 -- -----------------------------------------------------------------------------
+create or replace function _social_cleanup_expired_messages()
+returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  delete from notifications where type = 'message' and created_at <= now() - interval '24 hours';
+  delete from messages where created_at <= now() - interval '24 hours';
+end $$;
+revoke execute on function _social_cleanup_expired_messages() from public, anon, authenticated;
+
 create or replace function social_message_send(
   p_username text, p_code text, p_receiver_id uuid, p_text text
 ) returns bigint
@@ -926,6 +1009,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_me accounts%rowtype; v_text text := trim(coalesce(p_text, '')); v_id bigint;
 begin
   v_me := _social_require_account(p_username, p_code);
+  perform _social_cleanup_expired_messages();
   if not _social_are_friends(v_me.id, p_receiver_id) then raise exception 'not friends'; end if;
   if _social_is_blocked(v_me.id, p_receiver_id) then raise exception 'interaction blocked'; end if;
   if length(v_text) < 1 or length(v_text) > 300 then raise exception 'message must be 1-300 chars'; end if;
@@ -944,13 +1028,15 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_me accounts%rowtype;
 begin
   v_me := _social_require_account(p_username, p_code);
+  perform _social_cleanup_expired_messages();
   if not _social_are_friends(v_me.id, p_friend_user_id) then raise exception 'not friends'; end if;
   if _social_is_blocked(v_me.id, p_friend_user_id) then raise exception 'interaction blocked'; end if;
   return query
   with recent as (
     select m.* from messages m
     where ((m.sender_id = v_me.id and m.receiver_id = p_friend_user_id)
-       or (m.sender_id = p_friend_user_id and m.receiver_id = v_me.id))
+      or (m.sender_id = p_friend_user_id and m.receiver_id = v_me.id))
+      and m.created_at > now() - interval '24 hours'
       and (p_before_id is null or m.id < p_before_id)
     order by m.id desc limit 100
   )
@@ -966,7 +1052,8 @@ declare v_me accounts%rowtype; v_count integer;
 begin
   v_me := _social_require_account(p_username, p_code);
   update messages set read_at = now()
-  where receiver_id = v_me.id and sender_id = p_friend_user_id and read_at is null;
+  where receiver_id = v_me.id and sender_id = p_friend_user_id and read_at is null
+    and created_at > now() - interval '24 hours';
   get diagnostics v_count = row_count;
   return v_count;
 end $$;
@@ -980,6 +1067,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_me accounts%rowtype;
 begin
   v_me := _social_require_account(p_username, p_code);
+  perform _social_cleanup_expired_messages();
   return query
   select n.id, n.type, n.actor_id, a.display_name, coalesce(av.value, a.avatar),
          coalesce((select array_agg(ub.badge_type order by ub.badge_type)
@@ -989,6 +1077,7 @@ begin
   left join accounts a on a.id = n.actor_id
   left join avatars av on av.id = a.avatar_id
   where n.user_id = v_me.id
+    and (n.type <> 'message' or n.created_at > now() - interval '24 hours')
   order by n.created_at desc
   limit greatest(1, least(coalesce(p_limit, 50), 100));
 end $$;
@@ -1034,6 +1123,7 @@ revoke execute on function social_user_search(text, text, text) from public;
 revoke execute on function social_friends_get(text, text) from public;
 revoke execute on function social_friend_request(text, text, uuid) from public;
 revoke execute on function social_friend_respond(text, text, uuid, boolean) from public;
+revoke execute on function social_friend_cancel(text, text, uuid) from public;
 revoke execute on function social_friend_remove(text, text, uuid) from public;
 revoke execute on function social_block_user(text, text, uuid, boolean) from public;
 revoke execute on function social_presence_heartbeat(text, text, uuid, text, text, text, text, text, text, boolean, integer, integer) from public;
@@ -1058,6 +1148,7 @@ grant execute on function social_user_search(text, text, text) to anon, authenti
 grant execute on function social_friends_get(text, text) to anon, authenticated;
 grant execute on function social_friend_request(text, text, uuid) to anon, authenticated;
 grant execute on function social_friend_respond(text, text, uuid, boolean) to anon, authenticated;
+grant execute on function social_friend_cancel(text, text, uuid) to anon, authenticated;
 grant execute on function social_friend_remove(text, text, uuid) to anon, authenticated;
 grant execute on function social_block_user(text, text, uuid, boolean) to anon, authenticated;
 grant execute on function social_presence_heartbeat(text, text, uuid, text, text, text, text, text, text, boolean, integer, integer) to anon, authenticated;

@@ -90,6 +90,9 @@
   let selectedDifficulty = 1;
   let selectedLength = 1; // 0=Kurz,1=Mittel,2=Lang,3=Sehr Lang
   let remoteFinishSeen = new Set();
+  const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
+    ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
+    : (value || '🙂');
 
   // Navigation stack: 'home' | 'soloSetup' | 'onlineMenu' | 'name' | 'lobby' | 'results'
   let _navStack = [];
@@ -317,7 +320,7 @@
 
     RaceManager.runCountdown(() => {
       inputLocked = false;
-      showToast('🏎️ LOS!');
+      showToast('LOS!');
     });
   }
 
@@ -447,7 +450,7 @@
 
   // ── UI Rendering ──
   function renderResults(results) {
-    const medals = ['🥇','🥈','🥉'];
+    const medals = ['1.','2.','3.'];
     const rClass = ['gold','silver','bronze'];
     document.getElementById('resultsList').innerHTML = results.map((r, i) => `
       <div class="result-item">
@@ -457,8 +460,8 @@
       </div>`).join('');
   }
 
-  const DIFF_LABELS = ['🟢 Leicht', '🟡 Mittel', '🟠 Schwer', '🔴 Extrem'];
-  const LEN_LABELS  = ['🔹 Kurz', '🔷 Mittel', '🔵 Lang', '🌐 Sehr Lang'];
+  const DIFF_LABELS = ['Leicht', 'Mittel', 'Schwer', 'Extrem'];
+  const LEN_LABELS  = ['Kurz', 'Mittel', 'Lang', 'Sehr lang'];
 
   function renderLobbySettings() {
     const isH = gameMode === 'multi' && MultiplayerManager.isHost();
@@ -522,7 +525,7 @@
     el.innerHTML = list.map(p => {
       const col = COLS[p.colorIdx % COL_MOD];
       const clickable = p.isMe
-        ? ` data-edit="1" style="cursor:pointer" title="${hasProfileAccount() ? 'Profileinstellungen öffnen' : 'Name und Farbe anpassen'}"`
+        ? ' data-edit="1" style="cursor:pointer" title="Farbe anpassen"'
         : '';
       const kickBtn = (iAmHost && !p.isMe)
         ? `<button class="btn btn-danger btn-sm" data-kick="${p.id}" style="margin-left:auto;padding:6px 10px;min-height:32px;font-size:12px">Kick</button>`
@@ -530,13 +533,11 @@
       const offline = p.online === false ? '<span style="font-size:10px;color:var(--muted);font-weight:700;margin-left:6px">offline</span>' : '';
       return `
       <div class="online-player-row"${clickable}>
-        <div class="avatar" style="background:${col}20;border-color:${col}50">
-          <span style="font-size:18px">${esc(p.avatar || '')}</span>
-        </div>
+        <div class="avatar" aria-hidden="true" style="background:${col}22;border-color:${col}">${esc(lobbyEmoji(p.avatar,p.id||p.name))}</div>
         <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${offline}</div>
-        ${p.isMe ? `<span class="you-chip">Du ${hasProfileAccount() ? '⚙' : '✎'}</span>` : ''}
+        ${p.isMe ? '<span class="you-chip">Du</span>' : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}
-        ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">✓ Bereit</span>' : ''}
+        ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">Bereit</span>' : ''}
         ${kickBtn}
       </div>`;
     }).join('');
@@ -545,11 +546,7 @@
       row.onclick = (e) => {
         // Kick-Button-Klick nicht als Row-Klick interpretieren
         if (e.target && e.target.matches('[data-kick]')) return;
-        if (hasProfileAccount()) {
-          window.SpioniroAccountUI && window.SpioniroAccountUI.openSocial();
-        } else {
-          openIdentitySheet();
-        }
+        openIdentitySheet();
       };
     });
     // Kick-Buttons
@@ -831,7 +828,7 @@
     const p = list.find(x => x.id === payload.id);
     const name = p ? p.name : 'Spieler';
     remoteFinishSeen.add(payload.id);
-    if (window.showToast) window.showToast(`🏁 ${name} ist im Ziel!`, 3000);
+    if (window.showToast) window.showToast(`${name} ist im Ziel!`, 3000);
     // Ghost-Tracker authoritativ als finished markieren (mit echter Zeit).
     // Erst DANACH wird der Ghost unsichtbar.
     if (raceManager.markGhostFinished) {
@@ -941,7 +938,7 @@
   function resetReadyButton() {
     const btn = document.getElementById('btnReady');
     if (!btn) return;
-    btn.textContent = '✓ Bereit';
+    btn.textContent = 'Bereit';
     btn.style.opacity = '1';
     // Host hat keinen Bereit-Button – er steuert den Start direkt.
     // Nur Mitspieler bekommen den Button zurück.
@@ -1005,7 +1002,7 @@
       // UI sofort umschalten, damit der Spieler nicht denkt, der Klick sei
       // ins Leere gegangen. setReady() macht intern Optimistic-Update +
       // DB-Sync; der postgres_changes-Hook synchronisiert dann den Host-Client.
-      btn.textContent = '✓ Bereit!';
+      btn.textContent = 'Bereit';
       btn.style.opacity = '0.5';
       btn.disabled = true;
       MultiplayerManager.setReady(true);
@@ -1083,7 +1080,7 @@
     // Lobby code copy
     document.getElementById('lobbyCodeDisplay').onclick = () => {
       const c = document.getElementById('lobbyCodeDisplay').textContent;
-      navigator.clipboard?.writeText(c).then(() => showToast('Code kopiert ✓')).catch(() => {});
+      navigator.clipboard?.writeText(c).then(() => showToast('Code kopiert')).catch(() => {});
     };
   }
 
@@ -1130,13 +1127,13 @@
     const account = window.SpioniroAccount;
     if (!hasProfileAccount()) return;
     playerName = ((account.getDisplayName && account.getDisplayName()) || (account.getUsername && account.getUsername()) || 'Fahrer').slice(0, 16);
-    playerAvatar = (account.getAvatar && account.getAvatar()) || '';
+    playerAvatar = lobbyEmoji((account.getAvatar && account.getAvatar()) || '',(account.getUserId&&account.getUserId())||(account.getUsername&&account.getUsername()));
   }
   function syncSocialTurbo(status) {
     const lobbyCode = MultiplayerManager.getCode && MultiplayerManager.getCode();
     if (!window.SpioniroSocial || !lobbyCode) return;
     const players = MultiplayerManager.playerList ? MultiplayerManager.playerList() : [];
-    window.SpioniroSocial.setGameContext({ gameId: 'turborush', lobbyId: lobbyCode, joinUrl: window.SpioniroSocial.buildJoinUrl('turborush', lobbyCode), status: status || 'IN_LOBBY', lateJoin: status !== 'IN_GAME', capacity: 8, size: players.length });
+    window.SpioniroSocial.setGameContext({ gameId: 'turborush', lobbyId: lobbyCode, joinUrl: window.SpioniroSocial.buildJoinUrl('turborush', lobbyCode), joinPermission: 'INVITE_ONLY', status: status || 'IN_LOBBY', lateJoin: status !== 'IN_GAME', capacity: 8, size: players.length });
   }
   function clearSocialTurbo() {
     if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext().catch(() => {});
@@ -1151,7 +1148,7 @@
   window.TurboRushIdentitySync = snap => {
     if (!snap) return;
     playerName = (snap.display_name || snap.username || 'Fahrer').slice(0, 16);
-    playerAvatar = snap.avatar || '';
+    playerAvatar = lobbyEmoji(snap.avatar,snap.user_id||snap.username||MultiplayerManager.getMyId?.());
     if (gameMode === 'multi' && MultiplayerManager.setIdentity) {
       MultiplayerManager.setIdentity({ name: playerName, avatar: playerAvatar, colorIdx: selectedColorIdx });
     }
@@ -1177,8 +1174,17 @@
 
     setTimeout(() => {
       document.getElementById('loadingScreen').style.display = 'none';
-      _navStack = ['home']; // home ist immer der erste Eintrag
-      showScreen('screenHome');
+      const requestedJoin = new URLSearchParams(location.search).get('join');
+      if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
+        document.getElementById('joinCodeInput').value = requestedJoin;
+        playerName = loadName() || 'Fahrer';
+        _navStack = ['home', 'onlineMenu'];
+        showScreen('screenOnlineMenu');
+        doJoin(requestedJoin);
+      } else {
+        _navStack = ['home'];
+        showScreen('screenHome');
+      }
       requestAnimationFrame(loop);
     }, 400);
   }

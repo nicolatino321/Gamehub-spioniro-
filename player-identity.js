@@ -15,6 +15,19 @@ window.SpioniroPlayerIdentity = (function () {
     verified:  { label: 'Verifiziert', text: '✓', className: 'spi-badge-verified' },
     developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
   };
+  const DEFAULT_AVATARS = ['🙂','😀','😎','🤩','🥳','🐶','🐱','🐼','🦊','🐸','🐧','🦁','🐙','🦄','🐝','🚀','🎮','⚽','🍕','🌈'];
+
+  function avatarFor(value, seed) {
+    const selected = String(value || '').trim();
+    if (selected) return selected;
+    const source = String(seed || 'spieler');
+    let hash = 2166136261;
+    for (let i = 0; i < source.length; i++) {
+      hash ^= source.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return DEFAULT_AVATARS[(hash >>> 0) % DEFAULT_AVATARS.length];
+  }
 
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, c => (
@@ -57,7 +70,7 @@ window.SpioniroPlayerIdentity = (function () {
   function render(user, opts) {
     opts = opts || {};
     const name = user && (user.display_name || user.name || user.username) || 'Anon';
-    const avatar = user && user.avatar ? String(user.avatar) : '';
+    const avatar = avatarFor(user && user.avatar, user && (user.user_id || user.id || user.username || name));
     const sub = opts.showUsername && user && user.username ? ` <span class="spi-user">@${escapeHtml(user.username)}</span>` : '';
     const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar">${escapeHtml(avatar)}</span>`;
     return `<span class="spi-identity">${av}<span class="spi-name">${escapeHtml(name)}</span>${badgesHtml(user)}${sub}</span>`;
@@ -84,5 +97,5 @@ window.SpioniroPlayerIdentity = (function () {
     else mountCss();
   }
 
-  return { render, badgesHtml, normalizeBadges, escapeHtml, mountCss };
+  return { render, badgesHtml, normalizeBadges, escapeHtml, avatarFor, DEFAULT_AVATARS, mountCss };
 })();

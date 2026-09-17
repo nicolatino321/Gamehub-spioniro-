@@ -24,6 +24,7 @@ window.MultiplayerManager = (function () {
   const POS_HZ          = 5;        // Broadcast: 5 Position-Updates/Sek, Interpolation glaettet (halbiert Supabase-Traffic)
   const SNAPSHOT_HZ     = 0.5;      // DB-Snapshot nur als Reconnect-Buffer (alle 2s)
   const PRESENCE_HB_MS  = 5000;     // Presence-Heartbeat (alive-Marker)
+  const PRESENCE_GRACE_MS = 45000;  // Kurze Netzunterbrechungen bleiben unsichtbar.
   const RECONNECT_MS    = 2000;     // Wartezeit vor Reconnect-Versuch
   const RECONNECT_MAX   = 6;        // max. aufeinanderfolgende Versuche
   const JOIN_TIMEOUT_MS = 10000;    // Verbindungs-Timeout
@@ -285,13 +286,16 @@ window.MultiplayerManager = (function () {
       ch.on('presence', { event: 'sync' }, () => onPresenceSync(ch));
       ch.on('presence', { event: 'join' }, ({ key }) => {
         log('presence join', key);
-        if (players[key]) players[key]._lostAt = null;
+        if (players[key]) {
+          players[key]._lostAt = null;
+          players[key].online = true;
+        }
       });
       ch.on('presence', { event: 'leave' }, ({ key }) => {
         log('presence leave', key);
-        // Marker setzen; falls Spieler länger als 12 s weg ist → aus Lobby entfernen.
+        // Marker setzen; erst nach Ablauf der Toleranz als offline behandeln.
         // Damit gibt's bei kurzen Disconnects keinen Lobby-Wechsel.
-        if (players[key]) players[key]._lostAt = now();
+        if (players[key] && !players[key]._lostAt) players[key]._lostAt = now();
       });
 
       // ─ Postgres-Changes: Lobby-State-Updates ─
@@ -394,7 +398,15 @@ window.MultiplayerManager = (function () {
     const presenceState = ch.presenceState();
     const onlineIds = new Set(Object.keys(presenceState));
     Object.keys(players).forEach(id => {
-      if (players[id]) players[id].online = onlineIds.has(id);
+      const player = players[id];
+      if (!player) return;
+      if (onlineIds.has(id)) {
+        player._lostAt = null;
+        player.online = true;
+      } else {
+        if (!player._lostAt) player._lostAt = now();
+        player.online = (now() - player._lostAt) < PRESENCE_GRACE_MS;
+      }
     });
     _onPlayers(_playerList());
   }
@@ -910,7 +922,7 @@ window.MultiplayerManager = (function () {
 
   // ── Heartbeat (Presence-refresh, hält Verbindung warm) ──────────────────
   let cleanupTicker = null;
-  const LOST_TIMEOUT_MS = 12000;     // 12 s ohne presence → aus Lobby werfen
+  const LOST_TIMEOUT_MS = PRESENCE_GRACE_MS;
   function startPresenceHeartbeat() {
     stopPresenceHeartbeat();
     presenceHb = setInterval(() => {
@@ -921,8 +933,16 @@ window.MultiplayerManager = (function () {
     }, PRESENCE_HB_MS);
     // Geister-Cleanup: nur Host macht das, prüft alle 4 s.
     cleanupTicker = setInterval(() => {
-      if (!amHost || !lobbyState || !Array.isArray(lobbyState.players)) return;
       const ts = now();
+      let statusChanged = false;
+      Object.values(players).forEach(p => {
+        if (p && p._lostAt && p.online !== false && (ts - p._lostAt) > PRESENCE_GRACE_MS) {
+          p.online = false;
+          statusChanged = true;
+        }
+      });
+      if (statusChanged) _onPlayers(_playerList());
+      if (!amHost || !lobbyState || !Array.isArray(lobbyState.players)) return;
       const toRemove = [];
       Object.entries(players).forEach(([id, p]) => {
         if (id === myId) return;

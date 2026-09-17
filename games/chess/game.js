@@ -4,8 +4,8 @@
  * Modi:
  *   'local'  – beide Farben am selben Gerät. Brett dreht sich (optional) je
  *              nach Zug; Undo/Neustart frei verfügbar.
- *   'online' – Lobby über ChessNet. Host=Weiß, Gast=Schwarz. Nur der Spieler
- *              am Zug darf ziehen; Züge werden live über Supabase übertragen.
+ *   'online' – Lobby über ChessNet. Farben werden beim Start ausgelost. Nur
+ *              der Spieler am Zug darf ziehen; Züge werden live übertragen.
  *
  * Der vollständige Spielzustand (Brett, Rochade, EP, Verlauf …) kommt aus
  * ChessEngine. Im Online-Modus wird genau dieser Engine-State (g) als jsonb in
@@ -31,7 +31,7 @@
     startLocalBtn: $('startLocalBtn'),
     whiteNameInput: $('whiteNameInput'), blackNameInput: $('blackNameInput'),
     inputCode: $('inputCode'),
-    btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), btnRefresh: $('btnRefresh'), pubList: $('pubList'),
+    btnCreate: $('btnCreate'), btnJoin: $('btnJoin'),
     boardShell: $('boardShell'), board: $('board'),
     pillTop: $('pillTop'), pillBot: $('pillBot'),
     nameTop: $('nameTop'), nameBot: $('nameBot'),
@@ -41,14 +41,14 @@
     status: $('status'),
     controls: $('controls'), undoBtn: $('undoBtn'), flipBtn: $('flipBtn'), restartBtn: $('restartBtn'),
     freeplayBar: $('freeplayBar'), fpPalette: $('fpPalette'),
-    movesBody: $('movesBody'), moveCount: $('moveCount'),
+    movesBody: $('movesBody'), moveCount: $('moveCount'), movePrev: $('movePrev'), moveNext: $('moveNext'), moveLive: $('moveLive'),
     netBar: $('netBar'), connDot: $('connDot'),
     endOverlay: $('endOverlay'), endEmoji: $('endEmoji'), endTitle: $('endTitle'), endText: $('endText'),
     endRematch: $('endRematch'), endMenu: $('endMenu'),
     promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
     waitOverlay: $('waitOverlay'), waitCode: $('waitCode'), waitCancel: $('waitCancel'),
     waitPlayers: $('waitPlayers'), waitStart: $('waitStart'), waitMsg: $('waitMsg'),
-    waitTimeChips: $('waitTimeChips'), waitTimeWrap: $('waitTimeWrap'), waitIncChips: $('waitIncChips'),
+    waitPresets: $('waitPresets'), waitTimeWrap: $('waitTimeWrap'),
     discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
     discNew: $('discNew'), discMenu: $('discMenu'),
     betaOverlay: $('betaOverlay'), betaConfirm: $('betaConfirm'),
@@ -63,6 +63,7 @@
   let selected = null;           // [r,c] der aktuell gewählten Figur
   let legalForSel = [];          // legale Züge der gewählten Figur
   let lastMove = null;           // { from:[r,c], to:[r,c] } – Hervorhebung
+  let historyViewPly = null;      // null = live, Zahl = Stellung nach so vielen Halbzügen
   let myColor = null;            // im Online-Modus: 'w' | 'b'; lokal null
   let busy = false;              // während Promotion-Auswahl o. Ä. sperren
 
@@ -70,7 +71,6 @@
   let names = { w: 'Weiß', b: 'Schwarz' };
   let timeMin = 0;               // gewählte Zeit pro Seite in Minuten
   let incSec = 0;                // Inkrement (Bonus-Sekunden pro Zug)
-  let lobbyPublic = true;        // Online-Lobby öffentlich (in Liste) vs. privat
 
   // Freeplay (freies Brett): active, ob Regeln gelten, aktuelles Setz-Werkzeug
   let freeplay = { active: false, rules: false, tool: null }; // tool: {color,type} | 'erase' | null(=ziehen)
@@ -84,6 +84,9 @@
   let hbTimer = 0;               // Heartbeat-Sender
   let watchTimer = 0;            // Gegner-Offline-Beobachter
   let oppOffline = false;
+  let turnReminderTimer = 0;
+  let turnReminderKey = '';
+  let turnReminderHandledKey = '';
   let playerId = ensurePlayerId();
   let playerName = readName();
 
@@ -116,6 +119,34 @@
   }
   function show(el) { el.classList.add('show'); }
   function hide(el) { el.classList.remove('show'); }
+
+  function clearTurnReminder() {
+    clearTimeout(turnReminderTimer);
+    turnReminderTimer = 0;
+    turnReminderKey = '';
+  }
+  function currentTurnReminderKey() {
+    return room && g ? `${room.id}:${g.history.length}:${g.turn}` : '';
+  }
+  function acknowledgeTurnReminder() {
+    if (mode !== 'online' || !g || g.turn !== myColor) return;
+    turnReminderHandledKey = currentTurnReminderKey();
+    clearTurnReminder();
+  }
+  function syncTurnReminder(over) {
+    const shouldWait = mode === 'online' && room?.state?.phase === 'playing' && !over && !oppOffline && g.turn === myColor;
+    if (!shouldWait) { clearTurnReminder(); return; }
+    const key = currentTurnReminderKey();
+    if (!key || key === turnReminderHandledKey || (key === turnReminderKey && turnReminderTimer)) return;
+    clearTurnReminder();
+    turnReminderKey = key;
+    turnReminderTimer = window.setTimeout(() => {
+      turnReminderTimer = 0;
+      if (currentTurnReminderKey() !== key || mode !== 'online' || g.turn !== myColor) return;
+      turnReminderHandledKey = key;
+      toast('Du bist dran', 'success');
+    }, 10000);
+  }
 
   // Brett-Koordinate → Bildschirm-Reihe/Spalte unter Berücksichtigung der Drehung
   function viewRC(r, c) { return flipped ? [7 - r, 7 - c] : [r, c]; }
@@ -155,8 +186,14 @@
 
   function render() {
     if (!g) return;
-    const checkColor = (g.status === 'check' || g.status === 'checkmate') ? g.turn : null;
-    const kingPos = checkColor ? E.findKing(g.board, checkColor) : null;
+    const boardGame = historyViewPly === null ? g : gameFromHistory(g.history.slice(0, historyViewPly));
+    const shownHistory = boardGame.history || [];
+    const shownRecord = shownHistory.length ? shownHistory[shownHistory.length - 1] : null;
+    const shownLastMove = historyViewPly === null
+      ? lastMove
+      : (shownRecord ? { from: shownRecord.from, to: shownRecord.to } : null);
+    const checkColor = (boardGame.status === 'check' || boardGame.status === 'checkmate') ? boardGame.turn : null;
+    const kingPos = checkColor ? E.findKing(boardGame.board, checkColor) : null;
 
     for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
       const [r, c] = modelRC(vr, vc);
@@ -164,18 +201,18 @@
       // Klassen zurücksetzen (Basis behalten)
       el.className = 'sqr ' + ((r + c) % 2 === 0 ? 'lt' : 'dk');
       // letzte-Zug-Markierung
-      if (lastMove && ((lastMove.from[0] === r && lastMove.from[1] === c) || (lastMove.to[0] === r && lastMove.to[1] === c))) {
+      if (shownLastMove && ((shownLastMove.from[0] === r && shownLastMove.from[1] === c) || (shownLastMove.to[0] === r && shownLastMove.to[1] === c))) {
         el.classList.add('last');
       }
       // Auswahl
-      if (selected && selected[0] === r && selected[1] === c) el.classList.add('sel');
+      if (historyViewPly === null && selected && selected[0] === r && selected[1] === c) el.classList.add('sel');
       // König im Schach
       if (kingPos && kingPos[0] === r && kingPos[1] === c) el.classList.add('check');
 
       // Inhalt neu (Figur + ggf. Zughinweis)
       // Vorhandene Figur/Hinweise entfernen, Koordinaten erhalten
       Array.from(el.querySelectorAll('.piece,.hint-dot,.hint-ring')).forEach(n => n.remove());
-      const piece = g.board[r][c];
+      const piece = boardGame.board[r][c];
       if (piece) {
         const pc = document.createElement('div');
         pc.className = 'piece';
@@ -185,7 +222,7 @@
     }
 
     // Zughinweise der gewählten Figur
-    if (selected) {
+    if (historyViewPly === null && selected) {
       for (const mv of legalForSel) {
         const [tr, tc] = mv.to;
         const [vr, vc] = viewRC(tr, tc);
@@ -209,14 +246,14 @@
     const bottomColor = (mode === 'online' && myColor) ? myColor : (flipped ? 'b' : 'w');
     const topColor = E.other(bottomColor);
 
+    const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
     dom.nameBot.textContent = playerLabel(bottomColor);
     dom.nameTop.textContent = playerLabel(topColor);
     dom.avBot.textContent = P.glyph(bottomColor, 'k');
     dom.avTop.textContent = P.glyph(topColor, 'k');
 
-    const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
     dom.pillBot.classList.toggle('active', g.turn === bottomColor && !over);
-    dom.pillTop.classList.toggle('active', g.turn === topColor && !over);
+    dom.pillTop.classList.toggle('active', mode !== 'online' && g.turn === topColor && !over);
 
     // Geschlagene Figuren + Materialvorteil
     renderCaptured(dom.capBot, bottomColor);
@@ -239,13 +276,14 @@
       txt = `<b>${NAMES[g.turn]}</b> steht im Schach!`; cls = 'status check';
     } else {
       if (mode === 'online' && myColor) {
-        txt = g.turn === myColor ? 'Du bist am Zug.' : `<b>${playerLabel(g.turn)}</b> ist am Zug…`;
+        txt = g.turn === myColor ? '' : `<b>${playerLabel(g.turn)}</b> ist am Zug…`;
       } else {
         txt = `<b>${NAMES[g.turn]}</b> ist am Zug.`;
       }
     }
     dom.status.className = cls;
     dom.status.innerHTML = txt;
+    syncTurnReminder(over);
   }
 
   function playerLabel(color) {
@@ -312,7 +350,7 @@
   function renderCaptured(el, color) {
     const list = (g.captured[color] || []).slice().sort((a, b) => E.VALUE[b] - E.VALUE[a]);
     const enemy = E.other(color);
-    el.innerHTML = list.map(t => `<span>${P.glyph(enemy, t)}</span>`).join('');
+    el.innerHTML = list.map(t => `<span>${P.svg(enemy, t)}</span>`).join('');
     // Materialvorteil
     const myScore = (g.captured[color] || []).reduce((s, t) => s + E.VALUE[t], 0);
     const oppScore = (g.captured[enemy] || []).reduce((s, t) => s + E.VALUE[t], 0);
@@ -325,7 +363,11 @@
   // ════════════════════════════════════════════════════════════════════════
   function renderMoves() {
     const h = g.history;
+    const shownPly = historyViewPly === null ? h.length : historyViewPly;
     dom.moveCount.textContent = h.length ? Math.ceil(h.length / 2) + ' Züge' : '';
+    dom.movePrev.disabled = !h.length || shownPly === 0;
+    dom.moveNext.disabled = !h.length || shownPly === h.length;
+    dom.moveLive.disabled = !h.length || historyViewPly === null;
     if (!h.length) {
       dom.movesBody.innerHTML = '<div class="moves-empty">Noch keine Züge.</div>';
       return;
@@ -334,13 +376,23 @@
     for (let i = 0; i < h.length; i += 2) {
       const num = i / 2 + 1;
       const w = h[i], b = h[i + 1];
-      const last = i + 1 >= h.length - 1;
       html += `<div class="mn">${num}</div>`;
-      html += `<div class="mv${i === h.length - 1 ? ' cur' : ''}">${w ? w.san : ''}</div>`;
-      html += `<div class="mv${i + 1 === h.length - 1 ? ' cur' : ''}">${b ? b.san : ''}</div>`;
+      html += `<button type="button" data-ply="${i + 1}" class="mv${shownPly === i + 1 ? ' cur' : ''}">${w ? w.san : ''}</button>`;
+      html += b
+        ? `<button type="button" data-ply="${i + 2}" class="mv${shownPly === i + 2 ? ' cur' : ''}">${b.san}</button>`
+        : '<button type="button" class="mv" disabled></button>';
     }
     dom.movesBody.innerHTML = html;
-    dom.movesBody.scrollTop = dom.movesBody.scrollHeight;
+    if (historyViewPly === null) dom.movesBody.scrollTop = dom.movesBody.scrollHeight;
+  }
+
+  function showHistoryPly(ply) {
+    if (!g || !g.history.length) return;
+    const nextPly = Math.max(0, Math.min(g.history.length, ply));
+    historyViewPly = nextPly === g.history.length ? null : nextPly;
+    selected = null;
+    legalForSel = [];
+    render();
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -412,6 +464,14 @@
   let lastTouchAt = 0;
   function onPointerDown(ev) {
     if (busy) return;
+    acknowledgeTurnReminder();
+    if (historyViewPly !== null) {
+      historyViewPly = null;
+      selected = null;
+      legalForSel = [];
+      render();
+      return;
+    }
     const isTouch = !!ev.touches;
     if (isTouch) lastTouchAt = Date.now();
     else if (Date.now() - lastTouchAt < 700) return;   // synthetisches Maus-Event nach Touch → ignorieren
@@ -564,6 +624,7 @@
   // ════════════════════════════════════════════════════════════════════════
   async function commitMove(from, to) {
     if (!from) return;
+    historyViewPly = null;
     // Promotion nötig?
     const moves = E.legalMovesFrom(g, from[0], from[1]).filter(m => m.to[0] === to[0] && m.to[1] === to[1]);
     if (!moves.length) { selected = null; legalForSel = []; render(); return; }
@@ -638,6 +699,7 @@
     if (!g.history.length) return;
     const hist = g.history.slice(0, -1);
     rebuildFromHistory(hist);
+    historyViewPly = null;
     selected = null; legalForSel = [];
     lastMove = hist.length ? { from: hist[hist.length - 1].from, to: hist[hist.length - 1].to } : null;
     // Spiel war evtl. beendet (z. B. nach Zeit) → Uhr wieder freigeben.
@@ -646,11 +708,15 @@
   }
 
   function rebuildFromHistory(hist) {
+    g = gameFromHistory(hist);
+  }
+
+  function gameFromHistory(hist) {
     const fresh = E.createGame();
     for (const rec of hist) {
       E.makeMove(fresh, rec.from, rec.to, rec.flags && rec.flags.promotion ? rec.flags.promotion : null);
     }
-    g = fresh;
+    return fresh;
   }
 
   function flip() {
@@ -701,10 +767,11 @@
   //  SPIEL-START: LOKAL
   // ════════════════════════════════════════════════════════════════════════
   function startLocal() {
+    clearTurnReminder();
     mode = 'local';
     g = E.createGame();
     flipped = false;
-    selected = null; legalForSel = []; lastMove = null; myColor = null;
+    selected = null; legalForSel = []; lastMove = null; historyViewPly = null; myColor = null;
     busy = false; oppOffline = false;
     teardownOnline();
     // Spielernamen aus den Eingabefeldern (Default Weiß/Schwarz)
@@ -725,7 +792,7 @@
     dom.freeplayBar.classList.add('hidden');
     dom.menu.classList.remove('on');
     dom.game.classList.add('on');
-    dom.netBar.classList.add('hidden');
+    dom.netBar?.classList.add('hidden');
     // Offline ohne Steuer-Buttons – neues Spiel nur übers Menü (← Hub).
     dom.controls.style.display = 'none';
     hide(dom.endOverlay);
@@ -737,11 +804,12 @@
   //  FREEPLAY (freies Brett)
   // ════════════════════════════════════════════════════════════════════════
   function startFreeplay() {
+    clearTurnReminder();
     hide($('settingsOverlay'));
     mode = 'local';
     g = E.createGame();           // Grundstellung als Start
     flipped = false;
-    selected = null; legalForSel = []; lastMove = null; myColor = null;
+    selected = null; legalForSel = []; lastMove = null; historyViewPly = null; myColor = null;
     busy = false; oppOffline = false;
     teardownOnline();
     stopClockTimer(); timeMin = 0;
@@ -750,7 +818,7 @@
     freeplay = { active: true, rules: false, tool: null };
     dom.menu.classList.remove('on');
     dom.game.classList.add('on');
-    dom.netBar.classList.add('hidden');
+    dom.netBar?.classList.add('hidden');
     dom.controls.style.display = 'none';
     dom.freeplayBar.classList.remove('hidden');
     hide(dom.endOverlay);
@@ -864,7 +932,7 @@
     const name = getName(); if (!name) return;
     try {
       const base = E.createGame();              // frische Startstellung als Basis-State
-      const { roomId, code } = await NET.createRoom({ playerId, playerName: name, initialState: base, isPublic: lobbyPublic });
+      const { roomId, code } = await NET.createRoom({ playerId, playerName: name, initialState: base, isPublic: false });
       myColor = 'w';
       await enterRoom(roomId, code, true);
     } catch (e) { toast('Fehler: ' + (e.message || e), 'danger'); }
@@ -892,7 +960,7 @@
     const me = (room.state.players || []).find(p => p.id === playerId);
     myColor = me ? me.color : (isHost ? 'w' : 'b');
     flipped = myColor === 'b';
-    selected = null; legalForSel = []; lastMove = null; busy = false; oppOffline = false;
+    selected = null; legalForSel = []; lastMove = null; historyViewPly = null; busy = false; oppOffline = false;
     // Online vorerst ohne Uhr → ∞ anzeigen
     stopClockTimer(); timeMin = 0; names = { w: 'Weiß', b: 'Schwarz' };
 
@@ -901,7 +969,7 @@
 
     dom.menu.classList.remove('on');
     dom.game.classList.add('on');
-    dom.netBar.classList.remove('hidden');
+    dom.netBar?.classList.remove('hidden');
     // Online: keine Steuerleiste (kein Undo/Drehen/Neues Spiel). Neues Spiel
     // läuft über das End-Overlay bzw. ← Hub.
     dom.controls.style.display = 'none';
@@ -993,6 +1061,7 @@
     // State übernehmen + rendern
     adoptState(room.state);
     if (positionChanged) {
+      historyViewPly = null;
       selected = null;
       legalForSel = [];
     }
@@ -1000,8 +1069,8 @@
     updateWaitOverlay(prevPhase);
     checkEnd();
     oppOffline = false;
-    dom.netBar.classList.remove('disconnected');
-    dom.connDot.classList.remove('off');
+    dom.netBar?.classList.remove('disconnected');
+    dom.connDot?.classList.remove('off');
   }
 
   async function pushOnline() {
@@ -1052,19 +1121,12 @@
     dom.waitCode.textContent = room ? room.code : '####';
     renderWaitPlayers(players);
 
-    // Zeit-Chips: nur Host darf wählen; aktiven Wert aus State spiegeln
+    // Schnellwahl: Zeit und Inkrement werden gemeinsam gesetzt.
     const stTime = (room.state.timeMin | 0) || 0;
-    dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
-      c.classList.toggle('active', parseInt(c.dataset.time, 10) === stTime));
-    dom.waitTimeChips.classList.toggle('locked', !iAmHost());
-
-    // Inkrement-Chips: ebenso aus dem State spiegeln, nur Host darf wählen.
     const stInc = (room.state.incSec | 0) || 0;
-    if (dom.waitIncChips) {
-      dom.waitIncChips.querySelectorAll('.chip').forEach(c =>
-        c.classList.toggle('active', parseInt(c.dataset.inc, 10) === stInc));
-      dom.waitIncChips.classList.toggle('locked', !iAmHost());
-    }
+    dom.waitPresets.querySelectorAll('.preset').forEach(p => p.classList.toggle('active',
+      parseInt(p.dataset.min, 10) === stTime && parseInt(p.dataset.inc, 10) === stInc));
+    dom.waitPresets.classList.toggle('locked', !iAmHost());
 
     // Start-Button nur für Host, wenn beide da sind
     const full = players.length >= 2;
@@ -1079,42 +1141,24 @@
   }
 
   function renderWaitPlayers(players) {
-    const dotFor = c => c === 'w' ? '#f7f5ef' : '#3b3b40';
     let html = '';
-    for (const p of players) {
-      const tags = [];
-      if (p.id === playerId) tags.push('<span class="wp-tag you">Du</span>');
-      if (p.seat === 0) tags.push('<span class="wp-tag host">Host</span>');
+    for (const p of players.slice(0, 2)) {
       html += `<div class="player-row">
-        <div class="player-dot" style="background:${dotFor(p.color)};border:1px solid var(--border2)"></div>
-        <span class="wp-name">${escapeHtml(p.name)} <span style="color:var(--muted);font-weight:500;">(${p.color === 'w' ? 'Weiß' : 'Schwarz'})</span></span>
-        ${tags.join('')}
+        <span class="wp-name">${escapeHtml(p.name)}</span>
       </div>`;
     }
     if (players.length < 2) {
       html += `<div class="player-row" style="opacity:.6;">
-        <div class="player-dot" style="background:#3b3b40;border:1px solid var(--border2)"></div>
         <span class="wp-name" style="color:var(--muted);">Warte auf 2. Spieler…</span>
       </div>`;
     }
     dom.waitPlayers.innerHTML = html;
   }
 
-  // Host wählt Bedenkzeit → in den Raum-State schreiben (beide sehen es).
-  async function setLobbyTime(min) {
+  // Host wählt ein Schnellzeit-Preset; beide Werte werden atomar synchronisiert.
+  async function setLobbyPreset(min, sec) {
     if (!iAmHost() || !room) return;
-    const merged = Object.assign({}, room.state, { timeMin: min });
-    try {
-      const v = await NET.pushState(room.id, playerId, room.version, merged);
-      room = { ...room, state: merged, version: v };
-      updateWaitOverlay(room.state.phase);
-    } catch (_) { /* version race → kommt per subscribe */ }
-  }
-
-  // Host wählt Inkrement (Sek/Zug) → in den Raum-State schreiben.
-  async function setLobbyInc(sec) {
-    if (!iAmHost() || !room) return;
-    const merged = Object.assign({}, room.state, { incSec: sec });
+    const merged = Object.assign({}, room.state, { timeMin: min, incSec: sec });
     try {
       const v = await NET.pushState(room.id, playerId, room.version, merged);
       room = { ...room, state: merged, version: v };
@@ -1185,17 +1229,17 @@
       if (!opp) return;
       const now = Math.floor(Date.now() / 1000);
       const seen = opp.lastSeen || 0;
-      const gone = now - seen > 20;   // 20s ohne Heartbeat → offline
+      const gone = now - seen > 45;   // Kurze Netzunterbrechungen nicht als offline anzeigen.
       if (gone && !oppOffline) {
         oppOffline = true;
-        dom.netBar.classList.add('disconnected');
-        dom.connDot.classList.add('off');
+        dom.netBar?.classList.add('disconnected');
+        dom.connDot?.classList.add('off');
         toast('⚠️ Gegner scheint offline…', 'danger');
         render();
       } else if (!gone && oppOffline) {
         oppOffline = false;
-        dom.netBar.classList.remove('disconnected');
-        dom.connDot.classList.remove('off');
+        dom.netBar?.classList.remove('disconnected');
+        dom.connDot?.classList.remove('off');
         render();
       }
     }, 4000);
@@ -1209,6 +1253,7 @@
   }
 
   function teardownOnline() {
+    clearTurnReminder();
     if (unsubRoom) { unsubRoom(); unsubRoom = null; }
     stopHeartbeat(); stopOppWatch();
     room = null; oppOffline = false;
@@ -1236,31 +1281,6 @@
     dom.game.classList.remove('on');
     dom.menu.classList.add('on');
     hide(dom.endOverlay); hide(dom.discOverlay); hide(dom.waitOverlay);
-    if (mode === 'online') refreshPublicList();
-  }
-
-  // ════════════════════════════════════════════════════════════════════════
-  //  ÖFFENTLICHE LOBBYS
-  // ════════════════════════════════════════════════════════════════════════
-  async function refreshPublicList() {
-    if (!NET || !NET.available()) {
-      dom.pubList.innerHTML = '<div class="pub-empty">Online nicht verfügbar.</div>';
-      return;
-    }
-    dom.pubList.innerHTML = '<div class="pub-empty">Lade…</div>';
-    let rows;
-    try { rows = await NET.listPublic(); }
-    catch (e) { dom.pubList.innerHTML = '<div class="pub-empty">Fehler: ' + escapeHtml(e.message) + '</div>'; return; }
-    if (!rows || !rows.length) {
-      dom.pubList.innerHTML = '<div class="pub-empty">Keine offenen Lobbys. Erstelle eine!</div>';
-      return;
-    }
-    dom.pubList.innerHTML = rows.map(r => `
-      <div class="pub-item" data-code="${escapeHtml(r.code)}">
-        <div class="code">${escapeHtml(r.code)}</div>
-        <div class="info">von ${escapeHtml(r.name)}</div>
-        <div style="font-size:11px;color:var(--muted);">beitreten →</div>
-      </div>`).join('');
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -1324,9 +1344,6 @@
       dom.onlineBox.classList.toggle('hidden', m !== 'online');
       // Der große „Runde starten"-Button gehört nur zum Lokal-Modus.
       dom.startLocalBtn.style.display = m === 'local' ? '' : 'none';
-      if (m === 'online') {
-        refreshPublicList();
-      }
     }));
 
     dom.startLocalBtn.addEventListener('click', startLocal);
@@ -1362,25 +1379,10 @@
     // Geladene Werte (aus localStorage, s. Init) in der UI spiegeln.
     syncTimeUI();
 
-    // Sichtbarkeits-Umschalter (öffentlich / privat)
-    document.querySelectorAll('#visToggle button').forEach(b => b.addEventListener('click', () => {
-      lobbyPublic = b.dataset.vis === 'public';
-      document.querySelectorAll('#visToggle button').forEach(x => x.classList.toggle('on', x === b));
-      const hint = $('visHint');
-      if (hint) hint.textContent = lobbyPublic
-        ? 'Erscheint in der Liste „Offene Lobbys".'
-        : 'Nicht in der Liste – nur per Code beitretbar.';
-    }));
-
     // Online
     dom.btnCreate.addEventListener('click', createOnline);
     dom.btnJoin.addEventListener('click', () => joinOnline(dom.inputCode.value));
     dom.inputCode.addEventListener('keydown', e => { if (e.key === 'Enter') joinOnline(dom.inputCode.value); });
-    dom.btnRefresh.addEventListener('click', refreshPublicList);
-    dom.pubList.addEventListener('click', e => {
-      const item = e.target.closest('.pub-item');
-      if (item) joinOnline(item.dataset.code);
-    });
 
     const requestedJoin = new URLSearchParams(location.search).get('join');
     if (requestedJoin) {
@@ -1400,6 +1402,19 @@
     dom.undoBtn.addEventListener('click', undo);
     dom.flipBtn.addEventListener('click', flip);
     dom.restartBtn.addEventListener('click', restart);
+    dom.movePrev.addEventListener('click', () => {
+      const shownPly = historyViewPly === null ? g.history.length : historyViewPly;
+      showHistoryPly(shownPly - 1);
+    });
+    dom.moveNext.addEventListener('click', () => {
+      const shownPly = historyViewPly === null ? g.history.length : historyViewPly;
+      showHistoryPly(shownPly + 1);
+    });
+    dom.moveLive.addEventListener('click', () => showHistoryPly(g.history.length));
+    dom.movesBody.addEventListener('click', e => {
+      const move = e.target.closest('[data-ply]');
+      if (move) showHistoryPly(parseInt(move.dataset.ply, 10));
+    });
 
     // Freeplay
     $('freeplayBtn').addEventListener('click', startFreeplay);
@@ -1421,13 +1436,11 @@
     dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
     dom.endMenu.addEventListener('click', backToMenu);
 
-    // Warteraum: Lobby verlassen, Spiel starten (Host), Zeit-Auswahl (Host)
+    // Warteraum: Lobby verlassen, Spiel starten und Schnellzeit wählen.
     dom.waitCancel.addEventListener('click', () => { leaveOnline(); backToMenu(); });
     dom.waitStart.addEventListener('click', startOnlineGame);
-    dom.waitTimeChips.querySelectorAll('.chip').forEach(c =>
-      c.addEventListener('click', () => setLobbyTime(parseInt(c.dataset.time, 10) || 0)));
-    if (dom.waitIncChips) dom.waitIncChips.querySelectorAll('.chip').forEach(c =>
-      c.addEventListener('click', () => setLobbyInc(parseInt(c.dataset.inc, 10) || 0)));
+    dom.waitPresets.querySelectorAll('.preset').forEach(p => p.addEventListener('click', () =>
+      setLobbyPreset(parseInt(p.dataset.min, 10) || 0, parseInt(p.dataset.inc, 10) || 0)));
 
     // Disconnect
     dom.discNew.addEventListener('click', newOnlineGame);

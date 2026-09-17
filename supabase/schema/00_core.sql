@@ -239,6 +239,11 @@ create table if not exists lobby_members (
   voted_for     uuid,
   primary key (code, uid)
 );
+alter table lobby_members add column if not exists client_id text;
+alter table lobby_members add column if not exists emoji text;
+alter table lobby_members add column if not exists is_host boolean not null default false;
+alter table lobby_members add column if not exists joined_at bigint not null default 0;
+create index if not exists lobby_members_code_client_idx on lobby_members (code, client_id);
 
 -- ── UNO ────────────────────────────────────────────────────────────────────
 create table if not exists uno_rooms (

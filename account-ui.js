@@ -69,8 +69,14 @@ window.SpioniroAccountUI = (function () {
       .sa-profile-summary-avatar{width:54px;height:54px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface-strong,var(--bg,#13131f));font-size:30px;}
       .sa-profile-summary-copy{min-width:0;flex:1;}.sa-profile-summary-copy strong{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.sa-profile-summary-copy span{display:block;margin-top:2px;color:var(--muted,#7878a0);font-size:13px;}
       .sa-profile-name-btn{border:0;background:transparent;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:8px;}
-      .sa-avatar-categories{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none;}.sa-avatar-categories::-webkit-scrollbar{display:none;}
-      .sa-avatar-category{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);font-size:19px;cursor:pointer;}
+      .sa-avatar-picker{border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface2,#1c1c28);overflow:hidden;}
+      .sa-avatar-picker summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none;color:var(--ink,#ededf5);font-size:13px;font-weight:800;}
+      .sa-avatar-picker summary::-webkit-details-marker{display:none}.sa-avatar-picker summary::after{content:'⌄';margin-left:auto;color:var(--muted,#7878a0);font-size:18px;transition:transform .15s}.sa-avatar-picker[open] summary::after{transform:rotate(180deg)}
+      .sa-avatar-picker-current{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--surface-strong,var(--bg,#13131f));font-size:20px;}
+      .sa-avatar-picker-body{display:grid;gap:10px;padding:0 12px 12px;border-top:1px solid var(--border,rgba(255,255,255,.1));}
+      .sa-avatar-categories{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 4px;}
+      .sa-avatar-category{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:6px 9px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);color:var(--ink,#ededf5);font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+      .sa-avatar-category span{font-size:16px}
       .sa-avatar-category.on{border-color:var(--accent,#7c5cfc);background:color-mix(in srgb,var(--accent,#7c5cfc) 13%,var(--surface2,#1c1c28));}
       .sa-avatar-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px;max-height:290px;overflow-y:auto;padding:2px;}
       .sa-avatar-choice{aspect-ratio:1;min-width:0;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);font-size:24px;cursor:pointer;}
@@ -444,6 +450,9 @@ window.SpioniroAccountUI = (function () {
       if (!host.isConnected || renderSettings._tab !== 'sozial') return;
       const settings = profile.settings || {};
       const avatarRows = avatars || [];
+      const profileAvatar = window.SpioniroPlayerIdentity?.avatarFor
+        ? window.SpioniroPlayerIdentity.avatarFor(profile.avatar, profile.user_id || profile.username)
+        : (profile.avatar || '🙂');
       const legacyAnimals = new Set(['frog','fox','panda','monkey','tiger','octopus','lion','penguin','wolf','unicorn','dragon','bee']);
       const avatarCategory = avatar => {
         const prefix = String(avatar.id || '').split('-')[0];
@@ -460,17 +469,20 @@ window.SpioniroAccountUI = (function () {
       host.innerHTML = `
         <form class="sa-social-form" id="saSocialForm">
           <div class="sa-profile-summary">
-            <span class="sa-profile-summary-avatar">${escapeHtml(profile.avatar || '')}</span>
+            <span class="sa-profile-summary-avatar">${escapeHtml(profileAvatar)}</span>
             <div class="sa-profile-summary-copy"><strong>${escapeHtml(profile.display_name || profile.username)}</strong><span>@${escapeHtml(profile.username)}</span></div>
             <button class="sa-profile-name-btn" id="saSocialEditName" type="button">Name ändern</button>
           </div>
-          <label>Avatar anpassen
-            <input class="sa-input" id="saAvatarSearch" type="search" maxlength="30" placeholder="Avatar suchen" autocomplete="off">
-            <div class="sa-avatar-categories">
-              ${avatarCategories.map(([id, label, icon]) => `<button class="sa-avatar-category ${id === 'all' ? 'on' : ''}" type="button" data-avatar-category="${id}" title="${label}" aria-label="${label}">${icon}</button>`).join('')}
+          <details class="sa-avatar-picker">
+            <summary><span>Emoji auswählen</span><span class="sa-avatar-picker-current">${escapeHtml(profileAvatar)}</span></summary>
+            <div class="sa-avatar-picker-body">
+              <input class="sa-input" id="saAvatarSearch" type="search" maxlength="30" placeholder="Emoji suchen" autocomplete="off">
+              <div class="sa-avatar-categories">
+                ${avatarCategories.map(([id, label, icon]) => `<button class="sa-avatar-category ${id === 'all' ? 'on' : ''}" type="button" data-avatar-category="${id}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}
+              </div>
+              <div class="sa-avatar-grid" data-current="${escapeHtml(profile.avatar_id || '')}"></div>
             </div>
-            <div class="sa-avatar-grid" data-current="${escapeHtml(profile.avatar_id || '')}"></div>
-          </label>
+          </details>
           <label>Status<input class="sa-input" name="status_text" maxlength="60" value="${escapeHtml(profile.status_text || '')}" placeholder="Kurzer Status"></label>
           <label>Bio<textarea name="bio" maxlength="160" rows="3" placeholder="Erzähl kurz etwas über dich">${escapeHtml(profile.bio || '')}</textarea></label>
           <label>Freunde dürfen beitreten<select name="default_join_permission">
@@ -494,6 +506,7 @@ window.SpioniroAccountUI = (function () {
 
       const grid = host.querySelector('.sa-avatar-grid');
       const preview = host.querySelector('.sa-profile-summary-avatar');
+      const pickerPreview = host.querySelector('.sa-avatar-picker-current');
       const search = host.querySelector('#saAvatarSearch');
       let activeCategory = 'all';
       const renderAvatars = () => {
@@ -516,6 +529,7 @@ window.SpioniroAccountUI = (function () {
         grid.dataset.current = button.dataset.avatarId;
         grid.querySelectorAll('button').forEach(item => item.classList.toggle('on', item === button));
         preview.textContent = button.textContent;
+        pickerPreview.textContent = button.textContent;
       });
       host.querySelector('#saSocialEditName').addEventListener('click', () => {
         renderSettings._tab = 'konto';

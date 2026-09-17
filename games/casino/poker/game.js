@@ -56,10 +56,8 @@
     lobby: $('pkLobby'),
     chooseLow: $('pkChooseLow'),
     chooseHigh: $('pkChooseHigh'),
-    publicList: $('pkPublicList'),
-    btnCreatePublic: $('pkBtnCreatePublic'),
+    btnCreate: $('pkBtnCreate'),
     btnPlayBots: $('pkBtnPlayBots'),
-    btnRefresh: $('pkBtnRefresh'),
     inputCode: $('pkInputCode'),
     btnJoinCode: $('pkBtnJoinCode'),
     inputName: $('pkInputName'),
@@ -85,7 +83,7 @@
 
   // ── Lokale State ───────────────────────────────────────────────────────
   let chosenType = 'low';     // 'low' | 'high'
-  let pendingCreate = null;   // 'public' | 'private' | { mode:'join', code }
+  let pendingCreate = null;
   let playerId = ensurePlayerId();
   let playerName = (() => { try { return localStorage.getItem('pokerName') || ''; } catch (_) { return ''; } })();
   let room = null;            // {id, code, state, version}
@@ -196,7 +194,6 @@
     chosenType = type;
     dom.chooseLow.classList.toggle('active', type === 'low');
     dom.chooseHigh.classList.toggle('active', type === 'high');
-    refreshPublicList();
   }
   // Event-Delegation auf der ganzen Lobby – fehlertolerant, fängt auch
   // dynamisch eingefügte Elemente. Anstatt einzelner addEventListener calls,
@@ -219,41 +216,8 @@
         setChosenType(type);
         return;
       }
-      // Public-Liste klick
-      const pubItem = target.closest('.pk-public-item');
-      if (pubItem) {
-        promptJoin(pubItem.dataset.code);
-        return;
-      }
     });
   }
-
-  async function refreshPublicList() {
-    if (!dom.publicList) return;
-    dom.publicList.innerHTML = '<div class="pk-public-empty">Lade…</div>';
-    let rows;
-    try {
-      rows = await Net.listPublic(chosenType);
-    } catch (e) {
-      dom.publicList.innerHTML = '<div class="pk-public-empty">Fehler: ' + escapeHtml(e.message || String(e)) + '</div>';
-      return;
-    }
-    if (!rows || rows.length === 0) {
-      dom.publicList.innerHTML = '<div class="pk-public-empty">Keine offenen ' + (chosenType === 'high' ? 'Highroller-' : 'Niedrig-') + 'Tische. Erstelle einen!</div>';
-      return;
-    }
-    dom.publicList.innerHTML = rows.map(r => `
-      <div class="pk-public-item" data-code="${escapeHtml(r.code)}">
-        <div class="code">${escapeHtml(r.code)}</div>
-        <div class="info">Blinds ${Bank.fmtShort(r.small_blind)} / ${Bank.fmtShort(r.big_blind)} · min ${Bank.fmtShort(r.min_buyin)}</div>
-        <div class="seats">${r.seats_used}/${r.max_seats}</div>
-      </div>
-    `).join('');
-    // Click-Handler nicht hier – läuft via Event-Delegation auf .pk-lobby
-  }
-  if (dom.btnRefresh) dom.btnRefresh.addEventListener('click', refreshPublicList);
-  setInterval(refreshPublicList, 15000);
-  refreshPublicList();
 
   function getName() {
     const n = (dom.inputName.value || '').trim();
@@ -356,9 +320,9 @@
   // Aktionen-Buttons: Event-Delegation via id-Check auf dem schon
   // registrierten Lobby-Listener wäre möglich, aber direkte Bindings
   // sind hier sicher (Element existiert garantiert im neuen HTML).
-  if (dom.btnCreatePublic) dom.btnCreatePublic.addEventListener('click', () => {
+  if (dom.btnCreate) dom.btnCreate.addEventListener('click', () => {
     if (!getName()) return;
-    openBuyIn({ mode: 'create', type: chosenType, isPublic: true });
+    openBuyIn({ mode: 'create', type: chosenType, isPublic: false });
   });
   if (dom.btnPlayBots) dom.btnPlayBots.addEventListener('click', () => {
     if (!getName()) return;
@@ -702,7 +666,6 @@
   function backToLobby() {
     dom.table.classList.add('casino-hidden');
     dom.lobby.classList.remove('casino-hidden');
-    refreshPublicList();
   }
 
   // beforeunload: best-effort leave

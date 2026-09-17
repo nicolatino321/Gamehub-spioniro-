@@ -350,18 +350,13 @@
         <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">Color Clash</div>
         <div style="font-size:14px;color:var(--muted);margin-bottom:24px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">🌐 Lobby erstellen</button>
-          <button id="btnJoinOpen" class="btn btn-secondary" style="font-size:16px;padding:16px 20px">🔑 Lobby beitreten</button>
+          <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">Lobby erstellen</button>
+          <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
         </div>
-      </div>
-      <!-- Join-Eingabe (versteckt, wird nach Klick sichtbar) -->
-      <div id="joinCard" class="card" style="width:100%;display:none">
-        <div class="card-title">Lobby beitreten</div>
         <div style="display:flex;gap:8px">
           <input id="joinCode" class="input" placeholder="6-stelliger Code" inputmode="numeric" type="tel" maxlength="6" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center"/>
-          <button id="btnJoin" class="btn btn-primary btn-sm">Beitreten</button>
+          <button id="btnJoin" class="btn btn-secondary btn-sm">Beitreten</button>
         </div>
-        <button id="btnJoinCancel" class="btn btn-secondary btn-sm" style="margin-top:8px">Abbrechen</button>
       </div>
     </div>
   </div>
@@ -716,18 +711,19 @@ function assignEmojis(players){
     if(p.emoji){state.playerEmojis[p.id]=p.emoji}
     else if(p.id===state.myPlayerId&&state.myOnlineEmoji){state.playerEmojis[p.id]=state.myOnlineEmoji}
     else if(p.isBot){state.playerEmojis[p.id]='🤖'}
-    else if(!state.playerEmojis[p.id]){state.playerEmojis[p.id]=''}
+    else if(!state.playerEmojis[p.id]){state.playerEmojis[p.id]=lobbyEmoji('',p.id||p.name)}
     if(state.playerEmojis[p.id])used.add(state.playerEmojis[p.id]);
   });
 }
 function getEmoji(pid){return state.playerEmojis[pid]||''}
+function lobbyEmoji(value,seed){return window.SpioniroPlayerIdentity?.avatarFor?window.SpioniroPlayerIdentity.avatarFor(value,seed):(value||'🙂')}
 
 function accountIdentity(){
   const account=window.SpioniroAccount;
   if(account&&account.isLoggedIn&&account.isLoggedIn())return{
     loggedIn:true,
     name:((account.getDisplayName&&account.getDisplayName())||(account.getUsername&&account.getUsername())||'Spieler').slice(0,18),
-    emoji:(account.getAvatar&&account.getAvatar())||''
+    emoji:lobbyEmoji((account.getAvatar&&account.getAvatar())||'',(account.getUserId&&account.getUserId())||(account.getUsername&&account.getUsername()))
   };
   return{loggedIn:false,name:'',emoji:''};
 }
@@ -1290,7 +1286,7 @@ async function openChannel(code){
         state.game.players.forEach(p=>{
           if(p.id===state.myPlayerId||p.isBot)return;
           const last=seenMap.get(p.id)||0;
-          const online=(now-last)<30000;
+          const online=(now-last)<45000;
           if(p.connected!==online){p.connected=online;changed=true}
         });
         if(changed)renderLobbyPlayers();
@@ -1386,10 +1382,8 @@ function renderLobbyPlayers(){
     const isMe=p.id===state.myPlayerId;
     const isHost=p.id===hostId;
     const row=document.createElement('div');row.className='online-player-row';
-    // Avatar (klickbar für mich)
     const identity=isMe?accountIdentity():{loggedIn:false};
-    const av=document.createElement('button');av.type='button';av.className='avatar';av.textContent=getEmoji(p.id)||(isMe&&identity.loggedIn?'⚙':'');av.style.cssText='font-size:22px;cursor:'+(isMe&&identity.loggedIn?'pointer':'default')+';border:2px solid '+(isMe?'var(--accent)':'var(--border2)');
-    if(isMe&&identity.loggedIn){av.title='Profileinstellungen öffnen';av.onclick=()=>window.SpioniroAccountUI&&window.SpioniroAccountUI.openSocial()}
+    const av=document.createElement('div');av.className='avatar';av.textContent=lobbyEmoji(getEmoji(p.id)||p.emoji,p.id||p.name);av.style.cssText='cursor:default;border:2px solid '+(isMe?'var(--accent)':'var(--border2)');
     // Name: inline-edit für mich, text für andere
     const info=document.createElement('div');info.style.flex='1';
     if(isMe&&!identity.loggedIn){
@@ -1535,15 +1529,6 @@ async function leaveLobby(){
 /* ── UI WIRING ── */
 // Setup-Screen: Lobby erstellen / beitreten
 document.getElementById('btnHost').onclick=async()=>createRoom();
-document.getElementById('btnJoinOpen').onclick=()=>{
-  const jc=document.getElementById('joinCard');
-  jc.style.display='';
-  document.getElementById('joinCode').focus();
-};
-document.getElementById('btnJoinCancel').onclick=()=>{
-  document.getElementById('joinCard').style.display='none';
-  document.getElementById('joinCode').value='';
-};
 document.getElementById('btnJoin').onclick=async()=>joinRoom(document.getElementById('joinCode').value);
 document.getElementById('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('btnJoin').click()}});
 

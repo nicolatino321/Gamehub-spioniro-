@@ -101,7 +101,10 @@ window.SpioniroAccount = (function () {
     return getUsername() || null;
   }
   function getAvatar() {
-    return (snapshot && snapshot.avatar) || '';
+    const avatar = (snapshot && snapshot.avatar) || '';
+    return window.SpioniroPlayerIdentity?.avatarFor
+      ? window.SpioniroPlayerIdentity.avatarFor(avatar, getUserId() || getUsername())
+      : (avatar || '🙂');
   }
 
   function normalizeBadges(source) {

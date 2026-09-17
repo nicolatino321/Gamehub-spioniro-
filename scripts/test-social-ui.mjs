@@ -12,10 +12,13 @@ const friendId = '22222222-2222-4222-8222-222222222222';
 function supabaseStub() {
   const ownId = '11111111-1111-4111-8111-111111111111';
   const friendId = '22222222-2222-4222-8222-222222222222';
+  const incomingId = '44444444-4444-4444-8444-444444444444';
+  const outgoingId = '55555555-5555-4555-8555-555555555555';
   const now = new Date().toISOString();
   let currentAvatar = null;
   let messageReads = 0;
-  const avatarValue = id => id === 'bee' ? '🐝' : id === 'frog' ? '🐸' : null;
+  let outgoingPending = true;
+  const avatarValue = id => id === 'bee' ? '🐝' : id === 'frog' ? '🐸' : id === 'travel-rocket' ? '🚀' : null;
   const response = name => {
     if (name === 'account_login') return [{
       user_id: ownId, username: 'nico', display_name: 'Nico', avatar: avatarValue(currentAvatar),
@@ -28,13 +31,26 @@ function supabaseStub() {
       settings: { default_join_permission: 'FRIENDS', show_online_status: 'FRIENDS', show_current_game: 'FRIENDS', show_profile: 'EVERYONE' },
     };
     if (name === 'social_friends_get') return [{
-      friendship_id: '33333333-3333-4333-8333-333333333333', user_id: friendId,
+        friendship_id: '33333333-3333-4333-8333-333333333333', user_id: friendId,
+        username: 'felix', display_name: 'Felix', avatar: '🦊', badges: [],
+        relationship: 'accepted', direction: 'incoming',
+        presence: { status: 'IN_GAME', game_id: 'memory', lobby_id: '123456', join_url: '/games/memory/?join=123456', join_permission: 'FRIENDS', late_join: true, lobby_capacity: 8, lobby_size: 2 },
+        last_seen_at: now,
+      }, {
+        friendship_id: '66666666-6666-4666-8666-666666666666', user_id: incomingId,
+        username: 'mia', display_name: 'Mia', avatar: '🙂', badges: [],
+        relationship: 'pending', direction: 'incoming', presence: { status: 'OFFLINE' }, last_seen_at: now,
+      }, ...(outgoingPending ? [{
+        friendship_id: '77777777-7777-4777-8777-777777777777', user_id: outgoingId,
+        username: 'olivia', display_name: 'Olivia', avatar: '😀', badges: [],
+        relationship: 'pending', direction: 'outgoing', presence: { status: 'OFFLINE' }, last_seen_at: now,
+      }] : [])];
+    if (name === 'social_invites_get') return globalThis.__socialInviteEnabled ? [{
+      invite_id: '88888888-8888-4888-8888-888888888888', sender_id: friendId,
       username: 'felix', display_name: 'Felix', avatar: '🦊', badges: [],
-      relationship: 'accepted', direction: 'incoming',
-      presence: { status: 'IN_GAME', game_id: 'memory', lobby_id: '123456', join_url: '/games/memory/?join=123456', join_permission: 'FRIENDS', late_join: true, lobby_capacity: 8, lobby_size: 2 },
-      last_seen_at: now,
-    }];
-    if (name === 'social_invites_get') return [];
+      game_id: 'memory', join_url: '/games/memory/?join=246810', created_at: now,
+    }] : [];
+    if (name === 'social_invite_respond') return { join_url: '/games/memory/?join=246810' };
     if (name === 'social_notifications_get') return [];
     if (name === 'social_presence_heartbeat' || name === 'social_presence_stop') return null;
     if (name === 'social_active_session_get') return null;
@@ -73,9 +89,11 @@ function supabaseStub() {
     createClient() {
       return {
         rpc(name, params) {
+          globalThis.__lastSocialRpc = name;
           if (name === 'social_profile_update' && params && params.p_patch && params.p_patch.avatar_id) {
             currentAvatar = params.p_patch.avatar_id;
           }
+          if (name === 'social_friend_cancel') outgoingPending = false;
           return Promise.resolve({ data: response(name), error: null });
         },
         channel() {
@@ -171,8 +189,22 @@ try {
     await page.locator('.soc-panel.open').waitFor({ state: 'visible' });
     await page.locator('.soc-panel').getByText('Felix', { exact: false }).waitFor({ state: 'visible' });
     const launcherText = await page.locator('.soc-launch').textContent();
-    if (!launcherText.includes('1 Freund') || !launcherText.includes('Felix')) {
-      throw new Error(`${config.name}: Online-Freunde fehlen in der Pille: ${launcherText}`);
+    if (!launcherText.includes('1 online') || launcherText.includes('Felix')) {
+      throw new Error(`${config.name}: Online-Anzahl in der Pille ist falsch: ${launcherText}`);
+    }
+    if ((await page.locator('[data-soc-tab]').count()) !== 2 || !(await page.locator('.soc-search-form').isVisible())) {
+      throw new Error(`${config.name}: Freunde, Suche und Anfragen sind nicht in der gemeinsamen Ansicht.`);
+    }
+    const groupHeadings = (await page.locator('.soc-body > .soc-group > h3').allTextContents()).map(text => text.trim());
+    if (!groupHeadings[0]?.startsWith('Online') || !groupHeadings.at(-2)?.startsWith('Anfragen') || !groupHeadings.at(-1)?.startsWith('Gesendet')) {
+      throw new Error(`${config.name}: Anfragen stehen nicht am Ende der Freundeliste: ${groupHeadings.join(', ')}`);
+    }
+    const outgoingRow = page.locator('.soc-person', { hasText: 'Olivia' });
+    await outgoingRow.getByRole('button', { name: 'Zurückziehen' }).click();
+    await page.getByText('Anfrage zurückgezogen.', { exact: true }).waitFor({ state: 'visible' });
+    await outgoingRow.waitFor({ state: 'detached' });
+    if (!(await page.locator('.soc-person', { hasText: 'Mia' }).getByRole('button', { name: 'Ablehnen' }).isVisible())) {
+      throw new Error(`${config.name}: Eingehende Anfrage kann nicht abgelehnt werden.`);
     }
     await page.waitForTimeout(300);
 
@@ -200,15 +232,50 @@ try {
       gameId: 'memory', lobbyId: '654321', joinUrl: '/games/memory/?join=654321', status: 'IN_LOBBY', capacity: 8, size: 1,
     }));
     await page.locator('.soc-panel [data-soc-action="invite"]').waitFor({ state: 'visible' });
-    if (!(await page.locator('.soc-launch').textContent()).includes('Freunde einladen')) {
-      throw new Error(`${config.name}: Lobby-Einladung fehlt in der Freunde-Pille.`);
+    const lobbyLauncherText = await page.locator('.soc-launch').textContent();
+    if (!lobbyLauncherText.includes('1 online') || lobbyLauncherText.includes('Freunde einladen')) {
+      throw new Error(`${config.name}: Freunde-Pille ändert sich in der Lobby unerwartet: ${lobbyLauncherText}`);
     }
     await page.screenshot({ path: fileURLToPath(new URL(`social-${config.name}.png`, artifacts)), fullPage: false });
+
+    await page.evaluate(() => {
+      window.__socialInviteEnabled = true;
+      return window.SpioniroSocial.refresh();
+    });
+    const inviteToast = page.locator('.soc-invite-toast');
+    await inviteToast.waitFor({ state: 'visible' });
+    if (!(await inviteToast.getByRole('button', { name: 'Annehmen' }).isVisible())) {
+      throw new Error(`${config.name}: Neue Spieleinladung kann nicht direkt angenommen werden.`);
+    }
+    const inviteLayout = await inviteToast.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return { top: rect.top, rightGap: innerWidth - rect.right, width: rect.width, fullscreen: rect.width >= innerWidth - 8 || rect.height > innerHeight * .8 };
+    });
+    if (inviteLayout.fullscreen || inviteLayout.top < 50 || inviteLayout.rightGap > 40 || inviteLayout.width > 350) {
+      throw new Error(`${config.name}: Einladung ist keine kompakte Meldung oben rechts: ${JSON.stringify(inviteLayout)}`);
+    }
+    await inviteToast.getByRole('button', { name: 'Einladung schließen' }).click();
+    await inviteToast.waitFor({ state: 'detached' });
+    const mute = page.locator('.soc-mute');
+    await mute.click();
+    if (await mute.getAttribute('aria-pressed') !== 'true') throw new Error(`${config.name}: Stummmodus wurde nicht aktiviert.`);
+    await page.evaluate(() => window.SpioniroSocial.refresh());
+    await page.waitForTimeout(350);
+    if (await page.locator('.soc-invite-toast').count()) throw new Error(`${config.name}: Stummmodus unterdrückt Einladungsmeldung nicht.`);
+    await page.evaluate(() => {
+      window.__socialInviteEnabled = false;
+      return window.SpioniroSocial.refresh({ silent: true });
+    });
+    await mute.click();
+    if (await mute.getAttribute('aria-pressed') !== 'false') throw new Error(`${config.name}: Stummmodus wurde nicht deaktiviert.`);
 
     await page.locator('.soc-person .soc-actions button[title="Chat"]').first().click();
     const chat = page.locator('.soc-chat:not([hidden])');
     await chat.waitFor({ state: 'visible' });
     if (await chat.locator('.soc-quick').count()) throw new Error(`${config.name}: Schnellnachrichten sind noch sichtbar.`);
+    if (!(await chat.getByText('Nachrichten werden nach 24 Stunden gelöscht.', { exact: true }).isVisible())) {
+      throw new Error(`${config.name}: Hinweis zur 24-Stunden-Löschung fehlt.`);
+    }
     await chat.getByText('Live angekommen', { exact: true }).waitFor({ state: 'visible', timeout: 3500 });
     const chatInside = await chat.evaluate(element => {
       const rect = element.getBoundingClientRect();
@@ -232,6 +299,10 @@ try {
     await ownProfile.getByRole('button', { name: 'Profileinstellungen öffnen' }).click();
     await page.locator('.sa-overlay.visible').waitFor({ state: 'visible' });
     const avatarGrid = page.locator('.sa-avatar-grid');
+    if (await avatarGrid.isVisible()) {
+      throw new Error(`${config.name}: Emoji-Auswahl ist vor dem Aufklappen sichtbar.`);
+    }
+    await page.locator('.sa-avatar-picker summary').click();
     await avatarGrid.waitFor({ state: 'visible' });
     if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 15) {
       throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
@@ -254,17 +325,43 @@ try {
     await page.getByText('Sozialprofil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
     const savedAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
     if (savedAvatar !== '🐝') throw new Error(`${config.name}: Avatar wurde nicht zentral uebernommen.`);
+    if (await page.locator('#saAvatarCustom').count()) throw new Error(`${config.name}: Freie Emoji-Eingabe ist noch vorhanden.`);
+    const rocket = avatarGrid.locator('[data-avatar-id="travel-rocket"]');
+    await rocket.click();
+    await page.locator('#saSocialForm').getByRole('button', { name: 'Speichern' }).click();
+    await page.getByText('Sozialprofil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
+    const savedListAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
+    if (savedListAvatar !== '🚀') throw new Error(`${config.name}: Emoji aus der Liste wurde nicht übernommen.`);
+    if (config.name === 'desktop') {
+      await page.evaluate(() => {
+        window.__socialInviteEnabled = true;
+        return window.SpioniroSocial.refresh();
+      });
+      const acceptToast = page.locator('.soc-invite-toast');
+      await acceptToast.waitFor({ state: 'visible' });
+      await acceptToast.getByRole('button', { name: 'Annehmen' }).click();
+      await page.waitForTimeout(500);
+      const inviteTarget = new URL('/games/memory/?join=246810', baseUrl).href;
+      if (page.url() !== inviteTarget) {
+        const inviteDiagnostic = await page.evaluate(() => ({
+          rpc: window.__lastSocialRpc,
+          toast: document.querySelector('.soc-toast')?.textContent || '',
+        }));
+        throw new Error(`${config.name}: Einladung führt nicht zum Spiel (${page.url()}): ${JSON.stringify(inviteDiagnostic)}`);
+      }
+    }
     await context.close();
   }
 
   for (const gamePath of [
     '/games/memory/', '/games/chess/', '/games/battleships/',
     '/games/spioniro/', '/games/uno/', '/games/turborush/', '/games/suika/',
-    '/games/casino/chicken/', '/games/casino/hilo/',
+    '/games/casino/chicken/', '/games/casino/hilo/', '/games/casino/keno/',
   ]) {
     const context = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
+      viewport: gamePath === '/games/turborush/' ? { width: 770, height: 600 } : { width: 1280, height: 800 },
       serviceWorkers: 'block',
+      hasTouch: gamePath === '/games/casino/keno/',
     });
     await context.addInitScript(({ ownId }) => {
       localStorage.setItem('spioniroAccountUsername', 'nico');
@@ -333,6 +430,20 @@ try {
     const docked = await page.locator('.soc-launch').evaluate(element =>
       element.classList.contains('soc-docked') || element.classList.contains('soc-hub-docked'));
     if (!docked) throw new Error(`${gamePath}: Freunde-Button ist nicht in der Topbar angedockt.`);
+    if (gamePath === '/games/turborush/') {
+      const turboLayout = await page.evaluate(() => {
+        const launch = document.querySelector('.soc-launch').getBoundingClientRect();
+        const settings = document.getElementById('btnSettings').getBoundingClientRect();
+        const toasts = document.querySelector('.soc-toasts').getBoundingClientRect();
+        return { launchRight: launch.right, settingsLeft: settings.left, toastTop: toasts.top };
+      });
+      if (turboLayout.launchRight > turboLayout.settingsLeft + 1 || turboLayout.toastTop < 68) {
+        throw new Error(`${gamePath}: Social-UI blockiert die Topbar: ${JSON.stringify(turboLayout)}`);
+      }
+      await page.evaluate(() => { document.getElementById('loadingScreen').style.display = 'none'; });
+      await page.locator('#btnSettings').click();
+      await page.locator('#overlaySettings:not(.hidden)').waitFor({ state: 'visible' });
+    }
     if (gamePath.includes('/games/casino/')) {
       const slug = gamePath.split('/').filter(Boolean).pop();
       if (slug === 'chicken') {
@@ -347,6 +458,16 @@ try {
         }
       }
       if (slug === 'hilo') {
+        const rulesOk = await page.evaluate(() => {
+          for (let previous = 1; previous <= 13; previous++) {
+            for (let next = 1; next <= 13; next++) {
+              if (HiLoRules.isCorrectGuess(previous, next, 'higher') !== (next > previous)) return false;
+              if (HiLoRules.isCorrectGuess(previous, next, 'lower') !== (next < previous)) return false;
+            }
+          }
+          return HiLoRules.probability(1, 'lower') === 0 && HiLoRules.probability(13, 'higher') === 0;
+        });
+        if (!rulesOk) throw new Error('/games/casino/hilo/: Höher-/Niedriger-Regeln sind inkonsistent.');
         const start = page.locator('#hlBtnStart');
         if (!(await start.isVisible())) throw new Error('/games/casino/hilo/: Startknopf fehlt.');
         await start.click();
@@ -367,7 +488,15 @@ try {
           throw new Error(`/games/casino/hilo/: Kartenlogik inkonsistent: ${JSON.stringify(hilo)}`);
         }
       }
-      await page.screenshot({ path: fileURLToPath(new URL(`social-${slug}-topbar.png`, artifacts)), fullPage: false });
+      if (slug === 'keno') {
+        const firstNumber = page.locator('.kn-cell[data-num="1"]');
+        await firstNumber.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true });
+        if (!(await firstNumber.evaluate(cell => cell.classList.contains('picked') && cell.getAttribute('aria-pressed') === 'true'))) {
+          throw new Error('/games/casino/keno/: Erster Touch wird nicht sofort sichtbar ausgewählt.');
+        }
+      } else {
+        await page.screenshot({ path: fileURLToPath(new URL(`social-${slug}-topbar.png`, artifacts)), fullPage: false });
+      }
     }
     if (gamePath === '/games/chess/') {
       const beta = page.locator('#betaOverlay.show');
@@ -375,12 +504,104 @@ try {
       if (await page.locator('#betaGuardOverlay').count()) throw new Error('/games/chess/: Alte Zugangssperre ist noch aktiv.');
       await page.locator('#betaConfirm').click();
       if (await page.locator('#netCode, #netCopy').count()) throw new Error('/games/chess/: Lobby-Code ist noch in der laufenden Partie vorhanden.');
+      if (await page.getByText('Online-Partie', { exact: true }).count()) throw new Error('/games/chess/: Online-Partie-Pille ist noch vorhanden.');
+      await page.locator('#startLocalBtn').click();
+      const move = async (from, to) => {
+        await page.locator(`.sqr[data-r="${from[0]}"][data-c="${from[1]}"]`).click();
+        await page.locator(`.sqr[data-r="${to[0]}"][data-c="${to[1]}"]`).click();
+      };
+      await move([6, 4], [4, 4]);
+      await move([1, 3], [3, 3]);
+      await move([4, 4], [3, 3]);
+      if (!(await page.locator('#capBot svg').count())) throw new Error('/games/chess/: Geschlagene Figuren verwenden nicht das eigene SVG-Set.');
+      await page.locator('#movePrev').click();
+      if (await page.locator('.moves-body .mv.cur[data-ply="2"]').count() !== 1) throw new Error('/games/chess/: Zurückspulen zeigt nicht den vorherigen Zug.');
+      if (await page.locator('#moveLive').isDisabled()) throw new Error('/games/chess/: Schaltfläche für den aktuellen Zug fehlt beim Zurückspulen.');
+      await page.locator('#moveNext').click();
+      if (await page.locator('.moves-body .mv.cur[data-ply="3"]').count() !== 1) throw new Error('/games/chess/: Vorspulen erreicht nicht wieder den aktuellen Zug.');
+      const navHeight = await page.locator('#movePrev').evaluate(button => button.getBoundingClientRect().height);
+      if (navHeight < 40) throw new Error('/games/chess/: Zugnavigation ist nicht groß genug.');
+      if (await page.locator('#waitPresets .preset').count() !== 6) throw new Error('/games/chess/: Online-Lobby nutzt nicht die Schnellwahl-Presets.');
+      if (await page.locator('#waitTimeChips, #waitIncChips').count()) throw new Error('/games/chess/: Alte getrennte Zeiteinstellungen sind noch vorhanden.');
+    }
+    if (gamePath === '/games/spioniro/') {
+      const deduped = await page.evaluate(() => dedupeOnlineMembers([
+        { id: 'account:test', name: 'Alt', joinedAt: 1 },
+        { id: 'account:test', name: 'Neu', joinedAt: 2 },
+      ]));
+      if (deduped.length !== 1 || deduped[0].name !== 'Neu') throw new Error('/games/spioniro/: Doppelte Lobby-Spieler werden nicht zusammengeführt.');
     }
     if (browserErrors.length) {
       throw new Error(`${gamePath}: Browserfehler: ${browserErrors.join(' | ')}`);
     }
     await context.close();
   }
+
+  const turboInviteContext = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    serviceWorkers: 'block',
+  });
+  await turboInviteContext.addInitScript(({ ownId }) => {
+    localStorage.setItem('spioniroAccountUsername', 'nico');
+    localStorage.setItem('spioniroAccountCode', 'AB12');
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({
+      user_id: ownId, username: 'nico', display_name: 'Nico', avatar: null, highscores: {},
+    }));
+  }, { ownId });
+  const turboInvite = await turboInviteContext.newPage();
+  const turboErrors = [];
+  turboInvite.on('pageerror', error => turboErrors.push(error.message));
+  await turboInvite.route('**/*supabase-js@2*', route => route.fulfill({
+    status: 200, contentType: 'application/javascript', body: `window.supabase = (${supabaseStub.toString()})();`,
+  }));
+  await turboInvite.route('**/three.min.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `(() => {
+      class Color { setHex() {} }
+      class Base { constructor() { this.position = { set() {} }; this.color = new Color(); } add() {} lookAt() {} }
+      class Renderer { constructor() { this.shadowMap = {}; } setPixelRatio() {} setClearColor() {} setSize() {} render() {} }
+      class Scene extends Base {}
+      class Fog { constructor() { this.color = new Color(); } }
+      class Camera extends Base { updateProjectionMatrix() {} }
+      class Material { constructor() { this.color = new Color(); } }
+      window.THREE = {
+        WebGLRenderer: Renderer, Scene, Fog, PerspectiveCamera: Camera,
+        AmbientLight: Base, DirectionalLight: Base, MeshBasicMaterial: Material,
+        Mesh: Base, SphereGeometry: Base, BackSide: 1,
+      };
+    })();`,
+  }));
+  await turboInvite.route('**/games/turborush/track.js', route => route.fulfill({
+    status: 200, contentType: 'application/javascript', body: 'window.TrackGen = {};',
+  }));
+  await turboInvite.route('**/games/turborush/car.js', route => route.fulfill({
+    status: 200, contentType: 'application/javascript', body: 'window.CarFactory = {};',
+  }));
+  await turboInvite.route('**/games/turborush/race.js', route => route.fulfill({
+    status: 200, contentType: 'application/javascript', body: 'window.RaceManager = {};',
+  }));
+  await turboInvite.route('**/games/turborush/multiplayer.js', route => route.fulfill({
+    status: 200,
+    contentType: 'application/javascript',
+    body: `(() => {
+      let code = '';
+      window.MultiplayerManager = {
+        init: () => true,
+        joinLobby: nextCode => { code = String(nextCode); window.__turboJoinedCode = code; return Promise.resolve(); },
+        getCode: () => code, playerList: () => [], isHost: () => false,
+        getMyId: () => 'test-player', leave() {}, setReady() {}, stopSync() {},
+      };
+    })();`,
+  }));
+  await turboInvite.goto(new URL('/games/turborush/?join=825850', baseUrl).href, { waitUntil: 'domcontentloaded' });
+  await turboInvite.waitForFunction(() => window.__turboJoinedCode === '825850', null, { timeout: 5000 });
+  await turboInvite.locator('#screenLobby:not(.hidden)').waitFor({ state: 'visible' });
+  if ((await turboInvite.locator('#lobbyCodeDisplay').textContent()).trim() !== '825850') {
+    throw new Error('/games/turborush/: Einladungslink öffnet nicht direkt die Lobby.');
+  }
+  if (turboErrors.length) throw new Error(`/games/turborush/?join=: Browserfehler: ${turboErrors.join(' | ')}`);
+  await turboInviteContext.close();
 
   const memoryContext = await browser.newContext({
     viewport: { width: 1280, height: 800 },
@@ -394,6 +615,9 @@ try {
   await host.locator('#chipOnline').click();
   await host.locator('#btnCreateLobby').click();
   await host.locator('#screenWaiting:not(.hidden)').waitFor({ state: 'visible' });
+  if (!(await host.locator('#waitingPlayers .avatar').count())) {
+    throw new Error('/games/memory/: Eigenes Lobby-Emoji fehlt.');
+  }
   const memoryCode = (await host.locator('#waitingCode').textContent()).trim();
   const originalHostId = await host.evaluate(code => localStorage.getItem(`mem_player_${code}`), memoryCode);
   await host.evaluate(code => localStorage.setItem(`mem_player_${code}`, 'guest:second-player'), memoryCode);
@@ -431,7 +655,7 @@ try {
   await returningHost.screenshot({ path: fileURLToPath(new URL('memory-rejoin.png', artifacts)), fullPage: false });
   await memoryContext.close();
 
-  console.log('Social UI: Desktop, Mobile, neun Spielseiten, Memory-Hostwechsel und Wiederbeitritt erfolgreich geprüft.');
+  console.log('Social UI: Desktop, Mobile, zehn Spielseiten, Turbo-Einladungslink, Memory-Hostwechsel und Wiederbeitritt erfolgreich geprüft.');
 } finally {
   await browser.close();
 }

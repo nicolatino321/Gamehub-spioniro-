@@ -439,11 +439,12 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">Online spielen</div>
     <div style="display:flex;flex-direction:column;gap:10px">
+      <button id="btnHost" class="btn btn-primary">Lobby erstellen</button>
+      <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
       <div style="display:flex;gap:8px">
         <input id="joinCode" class="input" placeholder="6-stelliger Code" inputmode="numeric" type="tel" maxlength="6" style="flex:1"/>
-        <button id="btnJoin" class="btn btn-primary btn-sm">Beitreten</button>
+        <button id="btnJoin" class="btn btn-secondary btn-sm">Beitreten</button>
       </div>
-      <button id="btnHost" class="btn btn-secondary">Lobby erstellen</button>
       <button id="btnCloseOnline" class="btn btn-secondary">Abbrechen</button>
     </div>
   </div>
@@ -559,7 +560,16 @@ function show(id){const el=document.getElementById(id);if(!el)return;el.classLis
 function hide(id){const el=document.getElementById(id);if(!el)return;el.classList.add('hidden');if(id.startsWith('overlay')){const still=Array.from(document.querySelectorAll('.overlay')).some(o=>!o.classList.contains('hidden'));if(!still)document.body.classList.remove('overlay-open')}}
 function isHidden(id){return document.getElementById(id)?.classList.contains('hidden')??true}
 function toast(msg,ms=1800){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms)}
-function showNotice(title,msg,cb,cancelCb){$('#noticeTitle').textContent=title||'Hinweis';$('#noticeMsg').textContent=msg||'';$('#notice').style.display='flex';const cancelBtn=$('#noticeCancel');cancelBtn.style.display=cancelCb?'':'none';const h=()=>{$('#notice').style.display='none';cb?.();clean()};const hc=()=>{$('#notice').style.display='none';cancelCb?.();clean()};function clean(){$('#noticeOk').removeEventListener('click',h);cancelBtn.removeEventListener('click',hc)}$('#noticeOk').addEventListener('click',h);if(cancelCb)cancelBtn.addEventListener('click',hc)}
+function showNotice(title,msg,cb,cancelCb,labels){
+  $('#noticeTitle').textContent=title||'Hinweis';$('#noticeMsg').textContent=msg||'';$('#notice').style.display='flex';
+  const okBtn=$('#noticeOk'),cancelBtn=$('#noticeCancel');
+  okBtn.textContent=labels?.ok||'OK';cancelBtn.textContent=labels?.cancel||'Abbrechen';
+  cancelBtn.style.display=cancelCb?'':'none';
+  const h=()=>{$('#notice').style.display='none';cb?.();clean()};
+  const hc=()=>{$('#notice').style.display='none';cancelCb?.();clean()};
+  function clean(){okBtn.removeEventListener('click',h);cancelBtn.removeEventListener('click',hc);okBtn.textContent='OK';cancelBtn.textContent='Abbrechen'}
+  okBtn.addEventListener('click',h);if(cancelCb)cancelBtn.addEventListener('click',hc)
+}
 function hashStr(s){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 
 // ── Theme System ──
@@ -971,23 +981,40 @@ let supa=null;
 try{if(SUPA_URL&&SUPA_KEY)supa=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(e){console.warn('Supabase init',e)}
 
 let rtc=null;
-const ACTIVE_MS=30000,HB_MS=5000;
+const ACTIVE_MS=45000,HB_MS=5000;
 let hbIv=null,pollIv=null,dbPollIv=null,prevSig='';
 const NORMAL_POLL_MS=1000;
 
-const online={running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:[],selectedMinutes:'4',spyHintEnabled:true,selectedSpyCount:1,votingEnabled:true,isPublic:false,joinedAt:0,phase:'lobby',startedAt:null};
+const online={running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:[],selectedMinutes:'4',spyHintEnabled:true,selectedSpyCount:1,votingEnabled:true,isPublic:false,joinLocked:true,joinedAt:0,phase:'lobby',startedAt:null};
 function isHost(){return online.meId&&online.meId===online.hostId}
 function myName(){const m=online.members.find(m=>m.id===online.meId);return(m&&m.name)||'Gast'}
-function socialIdentity(fallbackName){const a=window.SpioniroAccount;if(a&&a.isLoggedIn&&a.isLoggedIn())return{name:(a.getDisplayName&&a.getDisplayName())||fallbackName||'Spieler',emoji:(a.getAvatar&&a.getAvatar())||''};return{name:fallbackName||'Gast',emoji:''}}
+function lobbyEmoji(value,seed){return window.SpioniroPlayerIdentity?.avatarFor?window.SpioniroPlayerIdentity.avatarFor(value,seed):(value||'🙂')}
+function socialIdentity(fallbackName){const a=window.SpioniroAccount;if(a&&a.isLoggedIn&&a.isLoggedIn())return{name:(a.getDisplayName&&a.getDisplayName())||fallbackName||'Spieler',emoji:lobbyEmoji((a.getAvatar&&a.getAvatar())||'',(a.getUserId&&a.getUserId())||(a.getUsername&&a.getUsername()))};return{name:fallbackName||'Gast',emoji:lobbyEmoji('',online.meId||fallbackName)}}
+function stableOnlinePlayerId(){
+  const account=window.SpioniroAccount;
+  if(account?.isLoggedIn?.()&&account.getUserId?.())return'account:'+account.getUserId();
+  let id='';try{id=localStorage.getItem('spioniroGuestPlayerId')||''}catch(_){}
+  if(!id){id=crypto.randomUUID();try{localStorage.setItem('spioniroGuestPlayerId',id)}catch(_){}}
+  return'guest:'+id;
+}
+function dedupeOnlineMembers(members){
+  const unique=new Map();
+  (members||[]).forEach(member=>{
+    if(!member?.id)return;
+    const current=unique.get(member.id);
+    if(!current||member.id===online.meId||Number(member.joinedAt||0)>=Number(current.joinedAt||0))unique.set(member.id,member);
+  });
+  return Array.from(unique.values()).sort((a,b)=>Number(a.joinedAt||0)-Number(b.joinedAt||0));
+}
 function syncSocialSpioniro(status){if(!window.SpioniroSocial||!online.code)return;window.SpioniroSocial.setGameContext({gameId:'spioniro',lobbyId:online.code,joinUrl:window.SpioniroSocial.buildJoinUrl('spioniro',online.code),status:status||'IN_LOBBY',lateJoin:status!=='IN_GAME',capacity:12,size:online.members.length})}
 
 async function ensureAnon(){if(!supa)return null;try{const{data:{session}}=await supa.auth.getSession();if(session?.user)return session.user;const{data,error}=await supa.auth.signInAnonymously();if(error)throw error;return data?.user||null}catch(e){console.warn('Auth',e);return null}}
-function buildDbState(){return{v:3,settings:{selectedCats:online.selectedCats.slice(),selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:!!online.spyHintEnabled,votingEnabled:!!online.votingEnabled,isPublic:!!online.isPublic},game:{running:online.running,phase:online.phase,category:online.category,word:online.word,spies:online.spies.slice(),startedAt:online.startedAt},clientUpdatedAt:Date.now()}}
+function buildDbState(){return{v:3,settings:{selectedCats:online.selectedCats.slice(),selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:!!online.spyHintEnabled,votingEnabled:!!online.votingEnabled,isPublic:!!online.isPublic,joinLocked:online.joinLocked!==false},game:{running:online.running,phase:online.phase,category:online.category,word:online.word,spies:online.spies.slice(),startedAt:online.startedAt},clientUpdatedAt:Date.now()}}
 async function dbCreate(code){if(!supa)return;try{const user=await ensureAnon();if(!user){showNotice('Auth fehlt','Anonymous Auth in Supabase aktivieren.');return}online.userUid=user.id;const{error}=await supa.from('lobbies').insert({code,state:buildDbState(),host_uid:user.id});if(error)throw error}catch(e){showNotice('DB Fehler',String(e?.message||e))}}
 async function dbUpdate(){if(!supa||!online.code)return;try{await supa.from('lobbies').update({state:buildDbState()}).eq('code',online.code)}catch(e){console.warn('dbUpdate',e)}}
 async function dbLoad(code){if(!supa)return null;try{const{data}=await supa.from('lobbies').select('state').eq('code',code).maybeSingle();return data?.state||null}catch(e){return null}}
-async function dbUpsertMember(){if(!supa||!online.code||!online.userUid)return;try{const me=online.members.find(m=>m.id===online.meId)||{};await supa.from('lobby_members').upsert({code:online.code,uid:online.userUid,client_id:online.meId,name:myName(),emoji:me.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt||Date.now(),reveal_ready:!!online.revealReady,last_seen:new Date().toISOString()},{onConflict:'code,uid'})}catch(e){console.warn('upsertMember',e)}}
-async function dbLoadMembers(){if(!supa||!online.code)return[];try{const cutoff=new Date(Date.now()-ACTIVE_MS).toISOString();const{data}=await supa.from('lobby_members').select('uid,client_id,name,emoji,is_host,joined_at,last_seen').eq('code',online.code).gte('last_seen',cutoff).order('joined_at',{ascending:true});return(data||[]).map(r=>({id:r.client_id||String(r.uid),userUid:r.uid,name:r.name||'Gast',emoji:r.emoji||'',isHost:!!r.is_host,isSpy:(online.spies||[]).includes(r.client_id||String(r.uid)),joinedAt:Number(r.joined_at)||0}))}catch(e){return[]}}
+async function dbUpsertMember(){if(!supa||!online.code||!online.userUid)return;try{const me=online.members.find(m=>m.id===online.meId)||{};await supa.from('lobby_members').delete().eq('code',online.code).eq('client_id',online.meId).neq('uid',online.userUid);await supa.from('lobby_members').upsert({code:online.code,uid:online.userUid,client_id:online.meId,name:myName(),emoji:me.emoji||'',is_host:!!isHost(),joined_at:online.joinedAt||Date.now(),reveal_ready:!!online.revealReady,last_seen:new Date().toISOString()},{onConflict:'code,uid'})}catch(e){console.warn('upsertMember',e)}}
+async function dbLoadMembers(){if(!supa||!online.code)return[];try{const cutoff=new Date(Date.now()-ACTIVE_MS).toISOString();const{data}=await supa.from('lobby_members').select('uid,client_id,name,emoji,is_host,joined_at,last_seen').eq('code',online.code).gte('last_seen',cutoff).order('joined_at',{ascending:true});return dedupeOnlineMembers((data||[]).map(r=>({id:r.client_id||String(r.uid),userUid:r.uid,name:r.name||'Gast',emoji:r.emoji||'',isHost:!!r.is_host,isSpy:(online.spies||[]).includes(r.client_id||String(r.uid)),joinedAt:Number(r.joined_at)||0})))}catch(e){return[]}}
 async function dbRevealCounts(){if(!supa||!online.code)return{active:0,ready:0};try{const{data}=await supa.from('lobby_members').select('reveal_ready,last_seen').eq('code',online.code);const now=Date.now();let a=0,r=0;(data||[]).forEach(x=>{if(now-Date.parse(x.last_seen)<=ACTIVE_MS){a++;if(x.reveal_ready)r++}});return{active:a,ready:r}}catch(e){return{active:0,ready:0}}}
 async function rpcTry(){if(!supa)return false;try{const{data}=await supa.rpc('try_reveal_active',{p_code:online.code,p_active_ms:ACTIVE_MS});return!!data}catch(e){return false}}
 async function rpcForce(){if(!supa)return false;try{const{data}=await supa.rpc('force_reveal',{p_code:online.code});return!!data}catch(e){return false}}
@@ -996,7 +1023,7 @@ function stopHb(){clearInterval(hbIv);hbIv=null;clearInterval(pollIv);pollIv=nul
 
 function applyDbState(st){
   if(!st)return;const s=st.settings;
-  if(s){if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic}
+  if(s){if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic;if(typeof s.joinLocked==='boolean')online.joinLocked=s.joinLocked}
   const g=st.game;if(g){online.running=!!g.running;online.phase=g.phase||online.phase;online.category=g.category||online.category;online.word=g.word||online.word;if(Array.isArray(g.spies))online.spies=g.spies;online.startedAt=g.startedAt||online.startedAt;online.members.forEach(m=>m.isSpy=(online.spies||[]).includes(m.id))}
   renderOnlineCatChips();renderOnlinePresets();
 }
@@ -1007,8 +1034,7 @@ async function normalTableSync(){
   const members=await dbLoadMembers();
   if(members.length){
     const me=online.members.find(m=>m.id===online.meId);
-    online.members=members;
-    if(me&&!online.members.some(m=>m.id===online.meId))online.members.push(me);
+    online.members=dedupeOnlineMembers(me?[...members,me]:members);
     const host=online.members.find(m=>m.isHost)||online.members[0];
     if(host)online.hostId=host.id;
     const sig=online.members.map(m=>m.id+':'+m.name+':'+m.emoji+':'+m.isHost).join('|');
@@ -1017,6 +1043,83 @@ async function normalTableSync(){
   await resync();
 }
 function startNormalTableSync(){clearInterval(dbPollIv);normalTableSync();dbPollIv=setInterval(normalTableSync,NORMAL_POLL_MS)}
+
+const JOIN_REQUEST_TIMEOUT_MS=30000;
+const pendingJoinRequests=new Map();
+let joinRequestDialogOpen=false;
+
+function localOnlineName(){
+  const fallback=String((players&&players[0])||'').trim()||'Gast';
+  return socialIdentity(fallback).name;
+}
+
+function localOnlineEmoji(name){
+  return socialIdentity(name||'Gast').emoji;
+}
+
+function showNextJoinRequest(){
+  if(joinRequestDialogOpen||!isHost())return;
+  const req=pendingJoinRequests.values().next().value;
+  if(!req)return;
+  joinRequestDialogOpen=true;
+  showNotice(
+    'Beitrittsanfrage',
+    `${req.emoji||''} ${req.name||'Gast'} möchte der Lobby beitreten.`,
+    ()=>{
+      pendingJoinRequests.delete(req.requestId);
+      try{rtc?.send({type:'broadcast',event:'join_accept',payload:{requestId:req.requestId}})}catch(_){}
+      toast(`${req.name||'Gast'} angenommen`);
+      joinRequestDialogOpen=false;
+      showNextJoinRequest();
+    },
+    ()=>{
+      pendingJoinRequests.delete(req.requestId);
+      try{rtc?.send({type:'broadcast',event:'join_reject',payload:{requestId:req.requestId}})}catch(_){}
+      joinRequestDialogOpen=false;
+      showNextJoinRequest();
+    },
+    {ok:'Annehmen',cancel:'Ablehnen'}
+  );
+}
+
+function handleJoinRequest(payload){
+  if(!isHost()||!payload?.requestId)return;
+  if(online.running||online.phase!=='lobby'){
+    try{rtc?.send({type:'broadcast',event:'join_reject',payload:{requestId:payload.requestId}})}catch(_){}
+    return;
+  }
+  if(online.joinLocked===false){
+    try{rtc?.send({type:'broadcast',event:'join_accept',payload:{requestId:payload.requestId}})}catch(_){}
+    return;
+  }
+  if(pendingJoinRequests.has(payload.requestId))return;
+  pendingJoinRequests.set(payload.requestId,{...payload,at:Date.now()});
+  showNextJoinRequest();
+}
+
+async function requestJoinApproval(code){
+  if(!supa){showNotice('Offline','Supabase nicht konfiguriert.');return false}
+  const requestId=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));
+  const name=localOnlineName();
+  const emoji=localOnlineEmoji(name);
+  let temp=null,done=false,timer=0;
+  return await new Promise(resolve=>{
+    const finish=async ok=>{
+      if(done)return;done=true;clearTimeout(timer);
+      if(temp){try{await supa.removeChannel(temp)}catch(_){}}
+      resolve(!!ok);
+    };
+    temp=supa.channel('spy-'+code);
+    temp.on('broadcast',{event:'join_accept'},({payload})=>{if(payload?.requestId===requestId)finish(true)});
+    temp.on('broadcast',{event:'join_reject'},({payload})=>{if(payload?.requestId!==requestId)return;showNotice('Abgelehnt','Der Host hat die Anfrage abgelehnt.');finish(false)});
+    temp.subscribe(status=>{
+      if(status!=='SUBSCRIBED')return;
+      try{temp.send({type:'broadcast',event:'join_request',payload:{requestId,name,emoji,at:Date.now()}})}catch(_){}
+      toast('Beitrittsanfrage gesendet...',2600);
+    });
+    timer=setTimeout(()=>{showNotice('Keine Antwort','Der Host hat nicht reagiert.');finish(false)},JOIN_REQUEST_TIMEOUT_MS);
+  });
+}
 
 async function joinRealtime(code){
   if(!supa){showNotice('Offline','Supabase nicht konfiguriert.');return false}
@@ -1028,10 +1131,11 @@ async function joinRealtime(code){
 
   rtc.on('presence',{event:'sync'},()=>{
     try{
-      const st=rtc.presenceState();const byId=new Map();
+      const previous=new Map(online.members.map(m=>[m.id,m]));const st=rtc.presenceState();const byId=new Map();
       Object.values(st).forEach(arr=>arr.forEach(meta=>{if(!meta?.id)return;const prev=byId.get(meta.id);if(!prev||(meta.joinedAt||0)>=(prev.joinedAt||0))byId.set(meta.id,meta)}));
       online.members=Array.from(byId.values()).map(m=>({id:m.id,name:m.name,emoji:m.emoji,isHost:!!m.isHost,isSpy:!!m.isSpy,joinedAt:m.joinedAt||0}));
-      online.members.sort((a,b)=>a.joinedAt-b.joinedAt);
+      const localMe=previous.get(online.meId);if(localMe&&!byId.has(online.meId))online.members.push(localMe);
+      online.members=dedupeOnlineMembers(online.members);
       const host=online.members.find(m=>m.isHost);
       if(host)online.hostId=host.id;else if(online.members.length){const cand=online.members[0];online.hostId=cand.id;if(cand.id===online.meId)promoteHost()}
       const sig=online.members.map(m=>m.id+':'+m.name+':'+m.emoji).join('|');
@@ -1040,9 +1144,10 @@ async function joinRealtime(code){
   });
 
   function promoteHost(){const me=online.members.find(m=>m.id===online.meId)||{name:'Host',emoji:''};rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt});dbUpsertMember();toast('Du bist jetzt Host');enterLobby()}
-  function getSettings(){return{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic}}
-  function applySettings(s){if(!s)return;if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic;renderOnlineCatChips();renderOnlinePresets()}
+  function getSettings(){return{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic,joinLocked:online.joinLocked!==false}}
+  function applySettings(s){if(!s)return;if(Array.isArray(s.selectedCats))online.selectedCats=s.selectedCats;if(s.selectedSpyCount!=null)online.selectedSpyCount=s.selectedSpyCount;if(s.selectedMinutes!=null)online.selectedMinutes=s.selectedMinutes;if(typeof s.spyHintEnabled==='boolean')online.spyHintEnabled=s.spyHintEnabled;if(typeof s.votingEnabled==='boolean')online.votingEnabled=s.votingEnabled;if(typeof s.isPublic==='boolean')online.isPublic=s.isPublic;if(typeof s.joinLocked==='boolean')online.joinLocked=s.joinLocked;renderOnlineCatChips();renderOnlinePresets()}
 
+  rtc.on('broadcast',{event:'join_request'},({payload})=>handleJoinRequest(payload));
   rtc.on('broadcast',{event:'hello'},({payload})=>{if(!isHost()||!payload?.id)return;rtc.send({type:'broadcast',event:'welcome',payload:{to:payload.id,settings:getSettings()}});broadcastSettings()});
   rtc.on('broadcast',{event:'welcome'},({payload})=>{if(payload?.to!==online.meId)return;gotWelcome=true;applySettings(payload.settings);try{wr(true)}catch(e){}});
   rtc.on('broadcast',{event:'settings'},({payload})=>applySettings(payload));
@@ -1087,7 +1192,7 @@ async function joinRealtime(code){
   return true;
 }
 
-function broadcastSettings(){if(!rtc||!isHost())return;rtc.send({type:'broadcast',event:'settings',payload:{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic}});dbUpdate()}
+function broadcastSettings(){if(!rtc||!isHost())return;rtc.send({type:'broadcast',event:'settings',payload:{selectedCats:online.selectedCats,selectedSpyCount:online.selectedSpyCount,selectedMinutes:online.selectedMinutes,spyHintEnabled:online.spyHintEnabled,votingEnabled:online.votingEnabled,isPublic:online.isPublic,joinLocked:online.joinLocked!==false}});dbUpdate()}
 
 // ── Online UI ──
 function enterLobby(){
@@ -1123,8 +1228,9 @@ function renderOnlinePresets(){
   const tw=$('#onlineTimePresets');tw.innerHTML='';
   getTimePresets().forEach(({v,l})=>{const c=document.createElement('span');c.className='chip'+(String(online.selectedMinutes)===v?' active':'');c.textContent=l;if(isHost())c.onclick=()=>{online.selectedMinutes=v;broadcastSettings();renderOnlinePresets()};tw.appendChild(c)});
   const ew=$('#onlineExtras');ew.innerHTML='';
-  const hc=document.createElement('span');hc.className='chip'+(online.spyHintEnabled?' active':'');hc.textContent='💡 Kategorie-Hinweis';if(isHost())hc.onclick=()=>{online.spyHintEnabled=!online.spyHintEnabled;broadcastSettings();renderOnlinePresets()};ew.appendChild(hc);
-  const vc=document.createElement('span');vc.className='chip'+(online.votingEnabled?' active':'');vc.textContent='🗳 Voting';if(isHost())vc.onclick=()=>{online.votingEnabled=!online.votingEnabled;broadcastSettings();renderOnlinePresets()};ew.appendChild(vc);
+  const hc=document.createElement('span');hc.className='chip'+(online.spyHintEnabled?' active':'');hc.textContent='Kategorie-Hinweis';if(isHost())hc.onclick=()=>{online.spyHintEnabled=!online.spyHintEnabled;broadcastSettings();renderOnlinePresets()};ew.appendChild(hc);
+  const vc=document.createElement('span');vc.className='chip'+(online.votingEnabled?' active':'');vc.textContent='Voting';if(isHost())vc.onclick=()=>{online.votingEnabled=!online.votingEnabled;broadcastSettings();renderOnlinePresets()};ew.appendChild(vc);
+  const lc=document.createElement('span');lc.className='chip'+(online.joinLocked!==false?' active':'');lc.textContent=online.joinLocked!==false?'Beitritt gesperrt':'Frei beitreten';if(isHost())lc.onclick=()=>{online.joinLocked=!(online.joinLocked!==false);broadcastSettings();renderOnlinePresets()};ew.appendChild(lc);
 }
 
 let _spyRenderDebounce=null,_spyRenderPending=false;
@@ -1144,9 +1250,8 @@ function renderOnlinePlayers(){
   l.innerHTML='';
   online.members.forEach(m=>{
     const row=document.createElement('div');row.className='online-player-row';
-    const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||'';
     const isMe=m.id===online.meId;
-    if(isMe){av.style.borderColor='var(--accent)';const identity=socialIdentity(m.name);if(!inGame&&identity.emoji!==undefined){av.style.cursor='pointer';av.title='Profileinstellungen öffnen';av.onclick=()=>window.SpioniroAccountUI&&window.SpioniroAccountUI.openSocial()}}
+    const av=document.createElement('div');av.className='avatar';av.textContent=lobbyEmoji(m.emoji,m.id||m.name);av.style.cursor='default';if(isMe)av.style.borderColor='var(--accent)';
     const info=document.createElement('div');info.style.flex='1';
     const account=window.SpioniroAccount;const accountLoggedIn=!!(account&&account.isLoggedIn&&account.isLoggedIn());
     if(isMe&&!inGame&&!accountLoggedIn){
@@ -1317,7 +1422,7 @@ async function leaveOnline(){
   stopHb();clearInterval(timerIv);timerIv=null;clearInterval(pollIv);pollIv=null;
   if(typeof onlineVotePollIv!=='undefined'){clearInterval(onlineVotePollIv);onlineVotePollIv=null}
   const ch=rtc;rtc=null;
-  Object.assign(online,{running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:selectedCats.slice(),selectedMinutes,spyHintEnabled,votingEnabled,selectedSpyCount,isPublic:false,joinedAt:0,phase:'lobby',startedAt:null});
+  Object.assign(online,{running:false,code:null,members:[],meId:null,hostId:null,userUid:null,revealReady:false,ignoreReveal:false,myCardHidden:true,category:null,word:null,spies:[],roundRoster:[],selectedCats:selectedCats.slice(),selectedMinutes,spyHintEnabled,votingEnabled,selectedSpyCount,isPublic:false,joinLocked:true,joinedAt:0,phase:'lobby',startedAt:null});
   summaryMode='offline';const oc=document.getElementById('outcomeCard');if(oc)oc.style.display='none';
   if(window.SpioniroSocial)await window.SpioniroSocial.clearGameContext();
   switchTo('setup',true);if(ch){try{await supa.removeChannel(ch)}catch(e){}}
@@ -1328,8 +1433,8 @@ $('#btnCloseOnline').onclick=()=>hide('overlayOnline');
 $('#btnHost').onclick=async()=>{
   hide('overlayOnline');
   online.code=String(Math.floor(100000+Math.random()*900000));
-  online.meId=crypto.randomUUID();online.hostId=online.meId;online.joinedAt=Date.now();
-  online.selectedCats=selectedCats.slice();online.selectedMinutes=selectedMinutes;online.selectedSpyCount=selectedSpyCount;online.spyHintEnabled=spyHintEnabled;online.votingEnabled=votingEnabled;online.isPublic=false;
+  online.meId=stableOnlinePlayerId();online.hostId=online.meId;online.joinedAt=Date.now();
+  online.selectedCats=selectedCats.slice();online.selectedMinutes=selectedMinutes;online.selectedSpyCount=selectedSpyCount;online.spyHintEnabled=spyHintEnabled;online.votingEnabled=votingEnabled;online.isPublic=false;online.joinLocked=true;
   const hostIdentity=socialIdentity(players[0]||'Host');
   online.members=[{id:online.meId,name:hostIdentity.name,emoji:hostIdentity.emoji,isHost:true,isSpy:false,joinedAt:online.joinedAt}];
   await dbCreate(online.code);const ok=await joinRealtime(online.code);if(ok===false)return showNotice('Fehler','Hosting fehlgeschlagen.');
@@ -1338,7 +1443,11 @@ $('#btnHost').onclick=async()=>{
 $('#btnJoin').onclick=async()=>{
   const code=($('#joinCode').value||'').replace(/\D/g,'');
   if(code.length!==6)return showNotice('Ungültig','6-stelligen Code eingeben.');
-  hide('overlayOnline');online.code=code;online.meId=crypto.randomUUID();online.joinedAt=Date.now();const joinIdentity=socialIdentity('Gast');online.members=[{id:online.meId,name:joinIdentity.name,emoji:joinIdentity.emoji,isHost:false,isSpy:false,joinedAt:online.joinedAt}];
+  hide('overlayOnline');
+  const accepted=await requestJoinApproval(code);
+  if(!accepted)return;
+  const joinIdentity=socialIdentity('Gast');
+  online.code=code;online.meId=stableOnlinePlayerId();online.joinedAt=Date.now();online.members=[{id:online.meId,name:joinIdentity.name,emoji:joinIdentity.emoji,isHost:false,isSpy:false,joinedAt:online.joinedAt}];
   const ok=await joinRealtime(code);if(ok===false){online.code=null;return}
   startHb();startNormalTableSync();await resync();enterLobby();
 };
@@ -1378,7 +1487,7 @@ if(window.SpioniroAccount&&window.SpioniroAccount.onChange){
   window.SpioniroAccount.onChange(async snap=>{
     if(!snap||!online.code||!online.meId)return;
     const me=online.members.find(member=>member.id===online.meId);if(!me)return;
-    me.name=(snap.display_name||snap.username||'Spieler').slice(0,24);me.emoji=snap.avatar||'';
+    me.name=(snap.display_name||snap.username||'Spieler').slice(0,24);me.emoji=lobbyEmoji(snap.avatar,snap.user_id||snap.username||online.meId);
     try{await rtc?.track({id:online.meId,name:me.name,emoji:me.emoji,isHost:isHost(),isSpy:!!me.isSpy,joinedAt:online.joinedAt})}catch(_){}
     try{await dbUpsertMember()}catch(_){}
     renderOnlinePlayers();

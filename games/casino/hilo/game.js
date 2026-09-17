@@ -28,6 +28,9 @@
   const Bank = window.CasinoBank;
   const Hist = window.CasinoHistory;
   const LB   = window.CasinoLeaderboard;
+  const Rules = window.HiLoRules;
+
+  if (!Rules) throw new Error('HiLo-Regeln konnten nicht geladen werden.');
 
   Bank.init();
   if (Bank.snapshot().lockedBet > 0) Bank.unlockAll();
@@ -66,8 +69,7 @@
   const CFG = {
     minBetEur: 0.5,
     maxBetEur: Number.MAX_SAFE_INTEGER,
-    HOUSE_EDGE: 0.96,        // ~4 % Hausvorteil pro Pick
-    FLIP_MS: 480,
+    FLIP_MS: 600,
   };
 
   const SUITS = ['♠', '♥', '♦', '♣'];
@@ -81,21 +83,20 @@
     return String(v);
   }
   function drawRandomCard() {
-    const arr = new Uint32Array(2);
-    crypto.getRandomValues(arr);
-    return { v: (arr[0] % 13) + 1, suit: arr[1] % 4 };
+    const randomInt = max => {
+      const range = 0x100000000;
+      const limit = range - (range % max);
+      const value = new Uint32Array(1);
+      do { crypto.getRandomValues(value); } while (value[0] >= limit);
+      return value[0] % max;
+    };
+    return { v: randomInt(13) + 1, suit: randomInt(4) };
   }
   // Gleichstand verliert bei beiden Richtungen.
-  function probHigherStrict(v) { return (13 - v) / 13; }
-  function probLowerStrict(v)  { return  (v - 1) / 13; }
-  function multForHigher(v)    {
-    const p = probHigherStrict(v);
-    return p > 0 ? (1 / p) * CFG.HOUSE_EDGE : 0;
-  }
-  function multForLower(v)     {
-    const p = probLowerStrict(v);
-    return p > 0 ? (1 / p) * CFG.HOUSE_EDGE : 0; // bei v=1 unmöglich → kein Mult
-  }
+  function probHigherStrict(v) { return Rules.probability(v, 'higher'); }
+  function probLowerStrict(v)  { return Rules.probability(v, 'lower'); }
+  function multForHigher(v)    { return Rules.multiplier(v, 'higher'); }
+  function multForLower(v)     { return Rules.multiplier(v, 'lower'); }
 
   // ── State ────────────────────────────────────────────────────────────────
   const state = {
@@ -157,8 +158,7 @@
     dom.card.classList.toggle('red',   SUIT_RED.has(card.suit));
     dom.card.classList.toggle('black', !SUIT_RED.has(card.suit));
   }
-  function flipCard(newCard) {
-    // Drehung anstoßen – nach FLIP_MS/2 das Karten-Gesicht ändern.
+  function flipCard(newCard, complete) {
     state.phase = 'flipping';
     setControlsDisabled(true);
     dom.card.classList.add('flip');
@@ -167,6 +167,7 @@
       state.currentCard = newCard;
       dom.card.classList.remove('flip');
     }, CFG.FLIP_MS / 2);
+    setTimeout(() => complete && complete(), CFG.FLIP_MS);
   }
 
   // ── Pick-Multiplikatoren rendern ─────────────────────────────────────────
@@ -180,6 +181,8 @@
     dom.multLower.textContent  = pl > 0 ? ml.toFixed(2) + '×' : '—';
     dom.probHigher.textContent = (ph * 100).toFixed(2).replace('.', ',') + ' %';
     dom.probLower.textContent  = (pl * 100).toFixed(2).replace('.', ',') + ' %';
+    dom.btnHigher.querySelector('.lbl').textContent = 'Höher als ' + rankLabel(v);
+    dom.btnLower.querySelector('.lbl').textContent = 'Niedriger als ' + rankLabel(v);
     if (state.phase === 'playing') {
       dom.btnHigher.disabled = ph <= 0;
       dom.btnLower.disabled = pl <= 0;
@@ -230,12 +233,14 @@
     dom.btnHigher.disabled = d;
     dom.btnLower.disabled  = d;
     dom.btnSkip.disabled   = d;
+    dom.btnCashout.disabled = d;
   }
   function updateUiForPhase() {
     if (state.phase === 'idle') {
       dom.btnStart.style.display = '';
       dom.btnStart.disabled = false;
       dom.btnCashout.style.display = 'none';
+      dom.btnCashout.disabled = false;
       dom.btnHigher.disabled = true;
       dom.btnLower.disabled  = true;
       dom.btnSkip.disabled   = true;
@@ -246,6 +251,7 @@
     } else if (state.phase === 'playing') {
       dom.btnStart.style.display = 'none';
       dom.btnCashout.style.display = state.picksMade > 0 ? '' : 'none';
+      dom.btnCashout.disabled = state.picksMade === 0;
       dom.btnHigher.disabled = probHigherStrict(state.currentCard.v) <= 0;
       dom.btnLower.disabled  = probLowerStrict(state.currentCard.v) <= 0;
       dom.btnSkip.disabled   = false;
@@ -297,15 +303,13 @@
     const useMult = direction === 'higher' ? multForHigher(oldCard.v) : multForLower(oldCard.v);
     if (useMult <= 0) return;
     const newCard = drawRandomCard();
-    const correct = direction === 'higher'
-      ? newCard.v > oldCard.v
-      : newCard.v < oldCard.v;
+    const correct = Rules.isCorrectGuess(oldCard.v, newCard.v, direction);
+    const oldLabel = rankLabel(oldCard.v);
+    const newLabel = rankLabel(newCard.v);
 
-    flipCard(newCard);
-
-    setTimeout(() => {
+    flipCard(newCard, () => {
       if (seq !== state.actionSeq) return;
-      state.history.push({ v: newCard.v, suit: newCard.suit, correct });
+      state.history.push({ v: newCard.v, suit: newCard.suit, correct, previousV: oldCard.v, direction });
       if (correct) {
         state.multiplier *= useMult;
         state.picksMade += 1;
@@ -314,7 +318,7 @@
         renderHistory();
         state.phase = 'playing';
         updateUiForPhase();
-        showBanner('Richtig · ×' + useMult.toFixed(2), 'win');
+        showBanner(`${newLabel} ist ${direction === 'higher' ? 'höher' : 'niedriger'} als ${oldLabel} · Richtig`, 'win');
       } else {
         // Verloren – Einsatz weg.
         Bank.settle(state.betCents, 0);
@@ -335,9 +339,12 @@
         state.betCents = 0;
         updateUiForPhase();
         refreshHud();
-        showBanner(newCard.v === oldCard.v ? 'Gleichstand · Einsatz verloren' : 'Falsch · Einsatz verloren', 'lose');
+        const result = newCard.v === oldCard.v
+          ? `${newLabel} = ${oldLabel} · Gleichstand verliert`
+          : `${newLabel} ist ${newCard.v > oldCard.v ? 'höher' : 'niedriger'} als ${oldLabel} · ${direction === 'higher' ? 'Höher' : 'Niedriger'} war falsch`;
+        showBanner(result, 'lose');
       }
-    }, CFG.FLIP_MS);
+    });
   }
 
   function skipCard() {
@@ -345,15 +352,14 @@
     const seq = ++state.actionSeq;
     const newCard = drawRandomCard();
     state.history.push({ skip: true, v: newCard.v, suit: newCard.suit });
-    flipCard(newCard);
-    setTimeout(() => {
+    flipCard(newCard, () => {
       if (seq !== state.actionSeq) return;
       state.phase = 'playing';
       renderPickButtons();
       renderHistory();
       updateUiForPhase();
       showBanner('Karte übersprungen', 'gold');
-    }, CFG.FLIP_MS);
+    });
   }
 
   function cashoutRound() {

@@ -120,15 +120,17 @@
 
     /* Spieler-Pillen (Uhr rechts, geschlagene Figuren unter dem Namen) */
     .pill{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);transition:border-color .2s,box-shadow .2s;min-width:0;}
-    .pill.active{border-color:var(--border2);box-shadow:0 0 0 2px var(--accent) inset;}
+    .pill.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,0 0 18px color-mix(in srgb,var(--accent) 30%,transparent);}
+    .pill.active .pname{color:var(--accent);text-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent);}
     .pill .avatar{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);border:1px solid var(--border);}
     .pill .pinfo{min-width:0;flex:1;}
     .pill .pname{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .pill .psub{font-size:11px;color:var(--muted);font-weight:600;}
     /* geschlagene Figuren neben dem Namen */
-    .pill .captured{display:flex;flex-wrap:wrap;gap:0;font-size:15px;line-height:1;margin-top:1px;min-height:15px;opacity:.9;}
-    .pill .captured span{margin-right:-2px;}
-    .pill .adv{font-size:11px;font-weight:700;color:var(--muted);margin-left:3px;}
+    .pill .captured{display:flex;flex-wrap:wrap;align-items:center;gap:0;line-height:1;margin-top:1px;min-height:17px;opacity:.9;}
+    .pill .captured span{display:inline-flex;width:17px;height:17px;margin-right:-2px;}
+    .pill .captured svg{display:block;width:17px;height:17px;}
+    .pill .captured .adv{display:inline-flex;width:auto;height:auto;margin-left:3px;margin-right:0;font-size:11px;font-weight:700;color:var(--muted);}
     /* Schachuhr */
     .clock{margin-left:auto;flex:0 0 auto;font-family:'Syne',monospace;font-weight:800;font-size:18px;letter-spacing:.02em;color:var(--ink);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 11px;min-width:62px;text-align:center;transition:background .2s,color .2s,border-color .2s;}
     .clock.infinite{font-size:20px;color:var(--muted);}
@@ -195,6 +197,7 @@
     #dragLayer .piece{position:absolute;left:0;top:0;transition:none;will-change:transform;}
 
     .status{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:13px;color:var(--muted);font-weight:600;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .status:empty{display:none;}
     .status.turn{color:var(--ink);}
     .status.check{color:var(--accent2);font-weight:800;}
     .status b{color:var(--ink);}
@@ -221,9 +224,16 @@
     /* Zugverlauf */
     .moves-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
     .moves-head{padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
-    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;gap:0;max-height:120px;overflow-y:auto;font-size:13px;}
+    .moves-meta{display:flex;align-items:center;gap:8px;}
+    .moves-nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin-top:auto;padding:8px;border-top:1px solid var(--border);background:var(--surface);flex:0 0 auto;}
+    .moves-nav button{width:100%;height:42px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--ink);font:800 22px/1 'DM Sans',sans-serif;cursor:pointer;}
+    .moves-nav button[data-live]{font-size:12px;}
+    .moves-nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+    .moves-nav button:disabled{opacity:.35;cursor:default;}
+    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;gap:0;max-height:120px;min-height:0;overflow-y:auto;font-size:13px;}
     .moves-body .mn{padding:5px 6px;color:var(--muted);font-weight:600;background:var(--surface2);text-align:center;}
-    .moves-body .mv{padding:5px 8px;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:default;}
+    .moves-body .mv{padding:5px 8px;border:0;background:transparent;text-align:left;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:pointer;}
+    .moves-body .mv:empty{cursor:default;}
     .moves-body .mv.cur{background:var(--lastmove);border-radius:6px;}
     .moves-empty{grid-column:1/4;padding:12px;text-align:center;color:var(--muted);font-size:12px;}
 
@@ -237,7 +247,7 @@
     #waitPlayers .wp-tag{font-size:10px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap;}
     #waitPlayers .wp-tag.you{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);}
     #waitPlayers .wp-tag.host{background:rgba(255,200,0,.1);color:#e0a800;border:1px solid rgba(255,200,0,.25);}
-    #waitTimeChips.locked{opacity:.55;pointer-events:none;}
+    #waitPresets.locked{opacity:.55;pointer-events:none;}
 
     /* ── OVERLAYS ─────────────────────────────────────────── */
     .overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;}
@@ -364,65 +374,26 @@
           <div class="card">
             <div class="card-title">Schnellwahl</div>
             <div class="presets" id="timePresets">
-              <button class="preset" type="button" data-min="1" data-inc="0"><b>Bullet</b><span>1+0</span></button>
-              <button class="preset" type="button" data-min="2" data-inc="1"><b>Bullet</b><span>2+1</span></button>
+              <button class="preset active" type="button" data-min="0" data-inc="0"><b>Ohne Uhr</b><span>∞</span></button>
               <button class="preset" type="button" data-min="3" data-inc="2"><b>Blitz</b><span>3+2</span></button>
               <button class="preset" type="button" data-min="5" data-inc="0"><b>Blitz</b><span>5+0</span></button>
               <button class="preset" type="button" data-min="10" data-inc="0"><b>Rapid</b><span>10+0</span></button>
               <button class="preset" type="button" data-min="15" data-inc="10"><b>Rapid</b><span>15+10</span></button>
+              <button class="preset" type="button" data-min="30" data-inc="0"><b>Lang</b><span>30+0</span></button>
             </div>
           </div>
 
-          <!-- Bedenkzeit -->
-          <div class="card">
-            <div class="card-title">Bedenkzeit pro Seite</div>
-            <div class="chips" id="timeChips">
-              <span class="chip active" data-time="0">∞ Unbegrenzt</span>
-              <span class="chip" data-time="1">1 Min</span>
-              <span class="chip" data-time="2">2 Min</span>
-              <span class="chip" data-time="3">3 Min</span>
-              <span class="chip" data-time="5">5 Min</span>
-              <span class="chip" data-time="10">10 Min</span>
-              <span class="chip" data-time="15">15 Min</span>
-              <span class="chip" data-time="30">30 Min</span>
-              <span class="chip" data-time="60">60 Min</span>
-            </div>
-            <div class="card-title" style="margin-top:14px;">Zeit pro Zug (Inkrement)</div>
-            <div class="chips" id="incChips">
-              <span class="chip active" data-inc="0">Kein</span>
-              <span class="chip" data-inc="2">+2 Sek</span>
-              <span class="chip" data-inc="5">+5 Sek</span>
-              <span class="chip" data-inc="10">+10 Sek</span>
-            </div>
-          </div>
         </div>
 
         <!-- 2b. Online -->
         <div id="onlineBox" class="hidden">
           <div class="card">
-            <!-- Kein „Dein Name"-Feld: Name kommt aus dem Account und ist
-                 erst in der Lobby editierbar (Online-Offline-System-Muster). -->
-            <div class="card-title">Sichtbarkeit</div>
-            <div class="mode-toggle" id="visToggle">
-              <button type="button" data-vis="public" class="on">🌍 Öffentlich</button>
-              <button type="button" data-vis="private">🔒 Privat</button>
-            </div>
-            <p id="visHint" style="font-size:11px;color:var(--muted);margin:6px 2px 0;line-height:1.4;">Erscheint in der Liste „Offene Lobbys".</p>
-
-            <button class="btn btn-primary" id="btnCreate" type="button" style="margin-top:14px;">🏠 Lobby erstellen</button>
+            <button class="btn btn-primary" id="btnCreate" type="button">Lobby erstellen</button>
             <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0;">— oder —</div>
             <div style="display:flex;gap:8px;">
               <input class="input code" id="inputCode" type="text" maxlength="4" placeholder="CODE" style="flex:1;min-width:0;text-align:center;font-family:Syne,sans-serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;">
               <button class="btn btn-secondary btn-sm" id="btnJoin" type="button" style="flex-shrink:0;">Beitreten</button>
             </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-              <span>Offene Lobbys</span>
-              <button id="btnRefresh" type="button" style="background:none;border:none;color:var(--accent);font-size:11px;cursor:pointer;font-family:inherit;font-weight:700;">↻ Aktualisieren</button>
-            </div>
-            <div class="pub-list" id="pubList"><div class="pub-empty">Lade…</div></div>
           </div>
         </div>
 
@@ -438,12 +409,6 @@
 
         <!-- Linke Spalte: nur das Brett -->
         <div class="board-col">
-          <!-- Online-Leiste (nur online sichtbar) -->
-          <div class="net-bar hidden" id="netBar">
-            <span class="conn-dot" id="connDot"></span>
-            <span class="label">Online-Partie</span>
-          </div>
-
           <div class="board-shell" id="boardShell">
             <div class="board" id="board"></div>
           </div>
@@ -492,8 +457,16 @@
 
           <!-- Zugverlauf -->
           <div class="moves-card">
-            <div class="moves-head"><span>Zugverlauf</span><span id="moveCount"></span></div>
+            <div class="moves-head">
+              <span>Zugverlauf</span>
+              <div class="moves-meta"><span id="moveCount"></span></div>
+            </div>
             <div class="moves-body" id="movesBody"><div class="moves-empty">Noch keine Züge.</div></div>
+            <div class="moves-nav">
+              <button id="movePrev" type="button" title="Einen Zug zurück" aria-label="Einen Zug zurück">‹</button>
+              <button id="moveLive" data-live type="button" title="Zur aktuellen Stellung" aria-label="Zur aktuellen Stellung">Aktueller Zug</button>
+              <button id="moveNext" type="button" title="Einen Zug vor" aria-label="Einen Zug vor">›</button>
+            </div>
           </div>
 
           <!-- Steuerung -->
@@ -545,7 +518,7 @@
   <!-- WARTERAUM / LOBBY (online) – vollwertiger Screen, kein kleines Fenster -->
   <div class="overlay lobby-screen" id="waitOverlay">
     <div class="overlay-box">
-      <h3>🏠 Lobby</h3>
+      <h3>Lobby</h3>
 
       <div class="lobby-card" style="text-align:center;">
         <button class="code-badge" id="waitCode" type="button" style="margin-bottom:6px;">####</button>
@@ -555,29 +528,18 @@
       <div class="lobby-card">
         <div class="settings-label" style="margin-top:0;">Spieler</div>
         <div id="waitPlayers" class="player-list"></div>
-        <p style="font-size:12px;color:var(--muted);margin-top:8px;">
-          🎲 Die Farben (Weiß/Schwarz) werden beim Start zufällig ausgelost.
-        </p>
       </div>
 
-      <!-- Zeit + Inkrement (nur Host kann ändern) -->
+      <!-- Dieselbe Schnellwahl wie im lokalen Modus; nur der Host kann ändern. -->
       <div class="lobby-card" id="waitTimeWrap">
-        <div class="settings-label" style="margin-top:0;">Bedenkzeit pro Seite</div>
-        <div class="chips" id="waitTimeChips">
-          <span class="chip active" data-time="0">∞</span>
-          <span class="chip" data-time="1">1 Min</span>
-          <span class="chip" data-time="3">3 Min</span>
-          <span class="chip" data-time="5">5 Min</span>
-          <span class="chip" data-time="10">10 Min</span>
-          <span class="chip" data-time="15">15 Min</span>
-          <span class="chip" data-time="30">30 Min</span>
-        </div>
-        <div class="settings-label">Zeit pro Zug (Inkrement)</div>
-        <div class="chips" id="waitIncChips">
-          <span class="chip active" data-inc="0">Kein</span>
-          <span class="chip" data-inc="2">+2 Sek</span>
-          <span class="chip" data-inc="5">+5 Sek</span>
-          <span class="chip" data-inc="10">+10 Sek</span>
+        <div class="settings-label" style="margin-top:0;">Schnellwahl</div>
+        <div class="presets" id="waitPresets">
+          <button class="preset active" type="button" data-min="0" data-inc="0"><b>Ohne Uhr</b><span>∞</span></button>
+          <button class="preset" type="button" data-min="3" data-inc="2"><b>Blitz</b><span>3+2</span></button>
+          <button class="preset" type="button" data-min="5" data-inc="0"><b>Blitz</b><span>5+0</span></button>
+          <button class="preset" type="button" data-min="10" data-inc="0"><b>Rapid</b><span>10+0</span></button>
+          <button class="preset" type="button" data-min="15" data-inc="10"><b>Rapid</b><span>15+10</span></button>
+          <button class="preset" type="button" data-min="30" data-inc="0"><b>Lang</b><span>30+0</span></button>
         </div>
       </div>
 

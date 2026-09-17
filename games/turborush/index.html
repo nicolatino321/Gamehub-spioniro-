@@ -115,9 +115,6 @@
     .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
 
     /* ── EMOJI PICKER ── */
-    .emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
-    .emoji-btn{aspect-ratio:1;min-height:44px;border-radius:12px;border:2px solid transparent;background:var(--surface2);font-size:22px;cursor:pointer;display:grid;place-items:center;transition:all .15s;touch-action:manipulation}
-    .emoji-btn:hover,.emoji-btn:active{border-color:var(--border2);transform:scale(1.05)}
 
     /* ── NOTICE ── */
     #notice{position:fixed;inset:0;background:rgba(0,0,0,.68);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:500;padding:calc(var(--sa-top) + 20px) 20px calc(var(--sa-bottom) + 20px)}
@@ -248,7 +245,7 @@
     .loading-spinner{width:40px;height:40px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--accent);animation:spin .8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
+    @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}}
 
     /* ── Phone-Kompakt (≤ 600px Breite, gilt NICHT für iPad ≥ 768px) ─────
        Pre-Lobby, Setup-Screens und Settings-Sheet werden enger gepackt
@@ -299,11 +296,11 @@
   <div class="topbar" id="topbar">
     <div class="topbar-left">
       <button class="back-btn" id="backBtn">←</button>
-      <span class="game-title">🏎️ Turbo Rush</span>
+      <span class="game-title">Turbo Rush</span>
     </div>
     <div class="topbar-actions">
       <div id="hubOnlinePill"></div>
-      <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
+      <button class="icon-btn" id="btnSettings" title="Einstellungen" aria-label="Einstellungen">⋮</button>
     </div>
   </div>
 
@@ -315,8 +312,8 @@
         <div class="brand">TURBO<br>RUSH</div>
         <div class="brand-sub" style="margin-bottom:24px">3D Arcade-Rennen · Online-Multiplayer</div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="btn btn-primary" id="btnSolo" style="font-size:16px;padding:16px 20px">🏎️ Solo fahren</button>
-          <button class="btn btn-secondary" id="btnOnline" style="font-size:16px;padding:16px 20px">🌐 Online spielen</button>
+          <button class="btn btn-primary" id="btnSolo" style="font-size:16px;padding:16px 20px">Solo fahren</button>
+          <button class="btn btn-secondary" id="btnOnline" style="font-size:16px;padding:16px 20px">Online spielen</button>
         </div>
       </div>
     </div>
@@ -332,22 +329,22 @@
       <div class="card">
         <div class="card-title">Schwierigkeit</div>
         <div class="diff-row" id="soloDiffPicker">
-          <button class="diff-chip" data-diff="0">🟢 Leicht</button>
-          <button class="diff-chip active" data-diff="1">🟡 Mittel</button>
-          <button class="diff-chip" data-diff="2">🟠 Schwer</button>
-          <button class="diff-chip" data-diff="3">🔴 Extrem</button>
+          <button class="diff-chip" data-diff="0">Leicht</button>
+          <button class="diff-chip active" data-diff="1">Mittel</button>
+          <button class="diff-chip" data-diff="2">Schwer</button>
+          <button class="diff-chip" data-diff="3">Extrem</button>
         </div>
       </div>
       <div class="card">
         <div class="card-title">Streckenlänge</div>
         <div class="diff-row" id="soloLengthPicker">
-          <button class="diff-chip" data-len="0">🔹 Kurz</button>
-          <button class="diff-chip active" data-len="1">🔷 Mittel</button>
-          <button class="diff-chip" data-len="2">🔵 Lang</button>
-          <button class="diff-chip" data-len="3">🌐 Sehr Lang</button>
+          <button class="diff-chip" data-len="0">Kurz</button>
+          <button class="diff-chip active" data-len="1">Mittel</button>
+          <button class="diff-chip" data-len="2">Lang</button>
+          <button class="diff-chip" data-len="3">Sehr lang</button>
         </div>
       </div>
-      <button class="btn btn-primary" id="btnSoloStart">▶ Starten</button>
+      <button class="btn btn-primary" id="btnSoloStart">Starten</button>
     </div>
   </div>
 
@@ -355,11 +352,10 @@
   <div class="screen hidden" id="screenOnlineMenu">
     <div class="inner" style="align-items:center;justify-content:center;min-height:calc(100dvh - 80px)">
       <div class="card" style="width:100%;text-align:center;padding:24px">
-        <div style="font-size:36px;margin-bottom:10px">🌐</div>
         <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:6px">Online spielen</div>
-        <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Erstelle eine Lobby oder tritt einer bei</p>
-        <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="btn btn-primary" id="btnCreate" style="font-size:16px;padding:16px 20px">➕ Lobby erstellen</button>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px">
+          <button class="btn btn-primary" id="btnCreate" style="font-size:16px;padding:16px 20px">Lobby erstellen</button>
+          <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
           <div style="display:flex;gap:8px;align-items:center">
             <input class="input" id="joinCodeInput" type="tel" inputmode="numeric" maxlength="6" placeholder="6-stellig" autocomplete="off" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
             <button class="btn btn-secondary btn-sm" id="btnJoinConfirm" style="flex-shrink:0">Beitreten</button>
@@ -375,7 +371,7 @@
       <!-- Code -->
       <div class="card" style="text-align:center">
         <div class="code-badge" id="lobbyCodeDisplay">– – –</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:8px">Tippe auf dein Auto unten, um Name & Farbe zu ändern</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px">Tippe auf deine Zeile, um die Farbe zu ändern</div>
       </div>
       <!-- Einstellungen (Host: klickbar; Guest: read-only) -->
       <div class="card">
@@ -396,8 +392,8 @@
         <div class="card-title">Spieler</div>
         <div class="player-list" id="onlinePlayerList"></div>
       </div>
-      <button class="btn btn-primary" id="btnStartRace" style="display:none">▶ Rennen starten</button>
-      <button class="btn btn-secondary" id="btnReady">✓ Bereit</button>
+      <button class="btn btn-primary" id="btnStartRace" style="display:none">Rennen starten</button>
+      <button class="btn btn-secondary" id="btnReady">Bereit</button>
     </div>
   </div>
 
@@ -405,7 +401,6 @@
   <div class="screen hidden" id="screenResults">
     <div class="inner">
       <div class="card" style="text-align:center;padding:20px">
-        <div style="font-size:40px;margin-bottom:8px">🏆</div>
         <h2>Ergebnis</h2>
       </div>
       <div class="card">
@@ -441,7 +436,7 @@
       <span class="hud-big-label">km/h</span>
     </div>
     <div class="hud-big-pill" id="hudTurboPill">
-      <span style="font-size:18px">⚡</span>
+      <span style="font-size:11px;color:var(--muted)">Boost</span>
       <span class="hud-big-val" id="hudTurbo" style="color:var(--accent3)">0%</span>
     </div>
   </div>
@@ -454,12 +449,11 @@
   <div id="countdown-num">3</div>
 </div>
 
-<button id="btnRaceSettings" type="button" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+<button id="btnRaceSettings" type="button" aria-label="Einstellungen" title="Einstellungen">⋮</button>
 
 <!-- EXIT CONFIRM -->
 <div id="exitConfirm">
   <div class="notice-box" style="text-align:center">
-    <div style="font-size:32px;margin-bottom:8px">🏎️</div>
     <h3>Rennen verlassen?</h3>
     <p>Du verlässt das aktuelle Rennen.</p>
     <div style="display:flex;gap:8px">
@@ -487,15 +481,15 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">Einstellungen</div>
     <div class="tabs">
-      <button class="tab-btn active" type="button" data-tab="design">🎨 Design</button>
-      <button class="tab-btn" type="button" data-tab="controls">🎮 Steuerung</button>
-      <button class="tab-btn" type="button" data-tab="misc">⚙️ Mehr</button>
+      <button class="tab-btn active" type="button" data-tab="design">Design</button>
+      <button class="tab-btn" type="button" data-tab="controls">Steuerung</button>
+      <button class="tab-btn" type="button" data-tab="misc">Mehr</button>
     </div>
     <div class="tab-panel active" id="trTabDesign">
       <div class="section-label">Modus</div>
       <div class="mode-toggle" id="trModeToggle">
-        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        <button type="button" data-mode="light">Hell</button>
+        <button type="button" data-mode="dark">Dunkel</button>
       </div>
       <div class="section-label">Farbe</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
@@ -576,18 +570,6 @@
       </div>
     </div>
     <button class="btn btn-primary" id="btnIdentitySave" style="margin-top:16px">Fertig</button>
-  </div>
-</div>
-
-<!-- EMOJI OVERLAY (for future use) -->
-<div id="overlayEmoji" class="overlay hidden">
-  <div class="sheet" id="sheetEmoji">
-    <div class="sheet-handle"></div>
-    <div class="sheet-title">Emoji wählen</div>
-    <input id="emojiPickerSearch" class="input" placeholder="🔍 Emoji suchen…" style="font-size:14px;padding:10px 14px;min-height:42px;margin-bottom:8px"/>
-    <div id="emojiPickerTabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px"></div>
-    <div id="emojiPickerGrid" class="emoji-grid"></div>
-    <button id="btnCloseEmoji" class="btn btn-secondary" style="margin-top:12px">Schließen</button>
   </div>
 </div>
 

@@ -250,7 +250,7 @@
       <h2 style="text-align:center;margin-bottom:14px">🏆 Top 50</h2>
       <div id="suikaLbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:0 0 12px;">
         <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Account</button>
-        <button data-tab="guest" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Gaeste</button>
+        <button data-tab="guest" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Gäste</button>
         <button data-tab="legacy" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Legacy</button>
       </div>
       <div id="lbUploadHint" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(240,200,96,.12);border:1px solid rgba(240,200,96,.4);border-radius:12px;font-size:13px;line-height:1.5;">
@@ -388,7 +388,7 @@
       if (suikaLbTab === 'guest') rows = await window.SuikaLeaderboard.fetchGuestTop(50);
       else if (suikaLbTab === 'legacy') rows = await window.SuikaLeaderboard.fetchLegacyTop(50);
       else rows = await window.SuikaLeaderboard.fetchAccountTop(50);
-      if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Eintraege.</div>'; return; }
+      if(!rows || rows.length===0){ list.innerHTML='<div class="lb-empty">Noch keine Einträge.</div>'; return; }
       const acc = window.SpioniroAccount;
       const myId = acc && acc.getUserId ? acc.getUserId() : null;
       const myGuest = (localStorage.getItem('suikaName')||'').trim();
@@ -491,7 +491,7 @@
         ? await window.SuikaLeaderboard.submitAccount(score)
         : await window.SuikaLeaderboard.submitGuest(document.getElementById('goGuestName')?.value || '', score);
       if (res && res.updated === false) {
-        msg.textContent = 'Du hast bereits einen hoeheren Rekord (' + Number(res.best_score || 0).toLocaleString('de-DE') + ').';
+        msg.textContent = 'Du hast bereits einen höheren Rekord (' + Number(res.best_score || 0).toLocaleString('de-DE') + ').';
         window.showToast && window.showToast('Bestehender Rekord bleibt');
       } else {
         msg.textContent = 'Eingetragen';

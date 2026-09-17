@@ -31,8 +31,7 @@
   const dom = {
     lobby: $('lobby'),
     onlineBox: $('onlineBox'),
-    btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), inputCode: $('inputCode'),
-    btnRefresh: $('btnRefresh'), pubList: $('pubList'), btnBot: $('btnBot'),
+    btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), inputCode: $('inputCode'), btnBot: $('btnBot'),
 
     screenWait: $('screenWait'), waitCode: $('waitCode'), btnCopyCode: $('btnCopyCode'),
     waitPlayers: $('waitPlayers'), waitMsg: $('waitMsg'),
@@ -103,39 +102,10 @@
   // Online-only (wie UNO): kein Modus-Umschalter mehr. Der Bot läuft über den
   // kleinen 🤖-Button in der Topbar (startLocalSetup).
 
-  // ── ONLINE: Lobby-Liste ─────────────────────────────────────────────
-  async function refreshPublicList() {
-    if (!N || !N.available()) {
-      dom.pubList.innerHTML = '<div class="pub-empty">Online nicht verfügbar.</div>';
-      return;
-    }
-    dom.pubList.innerHTML = '<div class="pub-empty">Lade…</div>';
-    let rows;
-    try { rows = await N.listPublic(); }
-    catch (e) { dom.pubList.innerHTML = '<div class="pub-empty">Fehler: ' + escapeHtml(e.message) + '</div>'; return; }
-    if (!rows || !rows.length) {
-      dom.pubList.innerHTML = '<div class="pub-empty">Keine offenen Räume. Erstelle einen!</div>';
-      return;
-    }
-    dom.pubList.innerHTML = rows.map(r => `
-      <div class="pub-item" data-code="${escapeHtml(r.code)}">
-        <div class="code">${escapeHtml(r.code)}</div>
-        <div class="info">${r.seats_used}/2 Spieler</div>
-      </div>`).join('');
-  }
-  dom.btnRefresh.addEventListener('click', refreshPublicList);
-  const pubListTimer = setInterval(() => { if (!room && mode !== 'local') refreshPublicList(); }, 12000);
-  refreshPublicList();
-
-  dom.lobby.addEventListener('click', e => {
-    const item = e.target.closest('.pub-item');
-    if (item) joinByCode(item.dataset.code);
-  });
-
   dom.btnCreate.addEventListener('click', async () => {
     if (!N || !N.available()) { toast('Online nicht verfügbar', 'danger'); return; }
     try {
-      const { roomId, code } = await N.createRoom({ isPublic: true, playerId, playerName });
+      const { roomId, code } = await N.createRoom({ isPublic: false, playerId, playerName });
       await enterRoom(roomId, code);
     } catch (e) { toast('Fehler: ' + (e.message || e), 'danger'); }
   });
@@ -206,7 +176,6 @@
     hide(dom.screenWait); hide(dom.screenPlace); hide(dom.screenGame);
     show(dom.lobby);
     closeOverlay(dom.endOverlay);
-    refreshPublicList();
   }
 
   // ── RENDER-Dispatcher ───────────────────────────────────────────────

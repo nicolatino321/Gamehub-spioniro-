@@ -82,8 +82,13 @@
     myId: null,
     myJoinedAt: 0,
   };
+  const transientLeaveTimers = new Map();
+  const PRESENCE_GRACE_MS = 45000;
 
   const $ = id => document.getElementById(id);
+  const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
+    ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
+    : (value || '🙂');
 
   // ── Screens ───────────────────────────────────────────────────────────────
   function showScreen(name) {
@@ -622,7 +627,7 @@
       .on('broadcast', { event: 'leave' }, ({ payload }) => handleRemoteLeave(payload))
       .on('broadcast', { event: 'host-change' }, ({ payload }) => applyHostChange(payload && payload.hostId))
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
-        (leftPresences || []).forEach(presence => handleRemoteLeave({ id: presence.id || presence.playerId }));
+        (leftPresences || []).forEach(presence => scheduleRemoteLeave(presence.id || presence.playerId));
       })
       .on('broadcast', { event: 'settings' }, ({ payload }) => { if (!state.isHost) applyOnlineSettings(payload); })
       .on('broadcast', { event: 'start' }, ({ payload }) => applyGameStart(payload))
@@ -667,6 +672,8 @@
 
   function handleRemoteLeave(payload) {
     if (!payload || !payload.id || payload.id === state.myId) return;
+    clearTimeout(transientLeaveTimers.get(payload.id));
+    transientLeaveTimers.delete(payload.id);
     const leaving = state.onlinePlayers.find(p => p.id === payload.id);
     if (!leaving) return;
     state.onlinePlayers = state.onlinePlayers.filter(p => p.id !== payload.id);
@@ -686,6 +693,14 @@
     if (leaving.host || !state.onlinePlayers.some(player => player.host)) electHost();
   }
 
+  function scheduleRemoteLeave(playerId) {
+    if (!playerId || playerId === state.myId || transientLeaveTimers.has(playerId)) return;
+    transientLeaveTimers.set(playerId, setTimeout(() => {
+      transientLeaveTimers.delete(playerId);
+      handleRemoteLeave({ id: playerId });
+    }, PRESENCE_GRACE_MS));
+  }
+
   function broadcastPresence() {
     if (!state.channel) return;
     state.channel.send({
@@ -703,6 +718,8 @@
 
   function handlePresence(payload) {
     if (!payload || !payload.id || payload.id === state.myId) return;
+    clearTimeout(transientLeaveTimers.get(payload.id));
+    transientLeaveTimers.delete(payload.id);
     const hasHost = state.onlinePlayers.some(player => player.host);
     const existing = state.onlinePlayers.find(p => p.id === payload.id);
     if (!existing) {
@@ -776,16 +793,10 @@
       const isMe = p.id === state.myId;
       const row = document.createElement('div');
       row.className = 'online-player-row';
-      // Avatar
-      const av = document.createElement('button');
-      av.type = 'button';
-      av.className = 'avatar' + (isMe ? ' me' : '');
-      av.textContent = p.emoji || (isMe ? state.myEmoji : '') || (isMe && hasAccount() ? '⚙' : '');
-      av.style.border = '2px solid ' + (isMe ? 'var(--accent)' : 'var(--border2)');
-      if (isMe && hasAccount()) {
-        av.title = 'Profileinstellungen öffnen';
-        av.onclick = () => window.SpioniroAccountUI && window.SpioniroAccountUI.openSocial();
-      }
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar';
+      avatar.textContent = lobbyEmoji(p.emoji, p.id || p.name);
+      avatar.style.border = '2px solid ' + (isMe ? 'var(--accent)' : 'var(--border2)');
       // Name
       const info = document.createElement('div');
       info.style.flex = '1';
@@ -812,7 +823,7 @@
         info.style.fontWeight = '500';
         info.style.fontSize = '15px';
       }
-      row.append(av, info);
+      row.append(avatar, info);
       if (isMe) { const yc = document.createElement('span'); yc.className = 'you-chip'; yc.textContent = 'Du'; row.appendChild(yc); }
       if (p.host) { const hc = document.createElement('span'); hc.className = 'host-chip'; hc.textContent = 'Host'; row.appendChild(hc); }
       container.appendChild(row);
@@ -1063,7 +1074,7 @@
     window.SpioniroAccount.onChange(snap => {
       if (snap && snap.display_name) {
         state.myName = snap.display_name.slice(0, 14);
-        state.myEmoji = snap.avatar || '';
+        state.myEmoji = lobbyEmoji(snap.avatar, snap.user_id || snap.username || state.myId);
         const me = state.onlinePlayers.find(player => player.id === state.myId);
         if (me) {
           me.name = state.myName;
