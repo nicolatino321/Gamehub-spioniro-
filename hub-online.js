@@ -32,6 +32,7 @@ window.HubOnline = (function () {
   const mounts = new Set();
 
   function mountNetworkHint(anchor) {
+    if (String(window.location.hostname || '').toLowerCase() === 'spygamenico.netlify.app') return;
     const target = typeof anchor === 'string' ? document.querySelector(anchor) : anchor;
     if (!target || document.querySelector('.hub-network-hint')) return;
     if (!document.getElementById('hub-network-hint-css')) {

@@ -9,11 +9,8 @@
 window.RaceManager = (function () {
   'use strict';
 
-  const TOTAL_LAPS = 3;
+  const DEFAULT_TOTAL_LAPS = 3;
   const WP_R       = 25;
-  // Strenger Radius für die Ziellinie (waypoints[0] beim Lap-Übergang),
-  // damit „im Ziel"-State nicht 25 m zu früh getriggert wird.
-  const FINISH_R   = 9;
 
   const CAM_BACK   = 12;
   const CAM_HEIGHT = 5.5;
@@ -23,6 +20,11 @@ window.RaceManager = (function () {
   function create(scene, camera, trackData, playerCar, onFinish, onLocalFinish) {
     const { waypoints } = trackData;
     const NUM_WP = waypoints.length;
+    const TOTAL_LAPS = Math.max(1, Number(trackData.laps) || DEFAULT_TOTAL_LAPS);
+    const finishLine = window.TurboFinishLine.frame(waypoints[0], waypoints[1]);
+    // Curbs gehören zur gültigen Ziellinienbreite; außerhalb davon zählt die
+    // Querung nicht. legacyAdapter liefert width nicht pro Waypoint mit.
+    const finishHalfWidth = Math.max(4, (Number(trackData.roadWidth) || 18) * 0.5 + 1.5);
 
     const MM       = 76;
     const mmCanvas = document.getElementById('minimapCanvas');
@@ -65,61 +67,72 @@ window.RaceManager = (function () {
         announced: false,
         lapTimes: [],       // ms pro Runde
         lapStart: null,     // wann aktuelle Runde begann
+        finishArmed: false,
+        previousPosition: { x: car.state.x, z: car.state.z },
       });
     }
 
     function tickTracker(tr) {
       if (tr.finished) return;
+      const currentPosition = { x: tr.car.state.x, z: tr.car.state.z };
+      const crossedFinish = window.TurboFinishLine.crossedForward(
+        finishLine,
+        tr.previousPosition,
+        currentPosition,
+        finishHalfWidth,
+      );
+      tr.previousPosition = currentPosition;
+
+      // Nach dem letzten Wegpunkt wird die Runde erst an der tatsächlichen
+      // sichtbaren Linie verbucht. Kein 25-m-Radius und keine Rückwärtsquerung.
+      if (tr.finishArmed) {
+        if (!crossedFinish || tr.car.state.speed <= 0.5) return;
+        tr.finishArmed = false;
+
+        const now = performance.now();
+        if (tr.lapStart !== null) {
+          const lapMs = now - tr.lapStart;
+          tr.lapTimes.push(lapMs);
+          if (tr.car === playerCar) {
+            const secs = (lapMs / 1000).toFixed(2);
+            const prev = tr.lapTimes[tr.lapTimes.length - 2];
+            let diff = '';
+            if (prev != null) {
+              const delta = lapMs - prev;
+              diff = delta < 0
+                ? ` ▼ ${(Math.abs(delta) / 1000).toFixed(2)}s schneller`
+                : ` ▲ ${(delta / 1000).toFixed(2)}s langsamer`;
+            }
+            if (window.showToast) window.showToast(`Runde ${tr.lap}: ${secs}s${diff}`, 3000);
+          }
+        }
+
+        tr.lapStart = now;
+        tr.lap++;
+        tr.car.state.lap = tr.lap;
+        tr.wpIdx = 1;
+        tr.car.state.wpIdx = tr.wpIdx;
+        if (tr.lap > TOTAL_LAPS) {
+          tr.finished = true;
+          tr.finishTime = now;
+          tr.car.state.hasFinished = true;
+          tr.car.state.finishTime = now;
+        }
+        return;
+      }
+
       const wp = waypoints[tr.wpIdx];
       const dx = tr.car.state.x - wp.pos.x;
       const dz = tr.car.state.z - wp.pos.z;
-      // Strenger Radius beim Ziel-Übergang (letzter WP → 0): nur akzeptieren,
-      // wenn das Auto wirklich nah ist UND in Streckenrichtung fährt. Vermeidet
-      // „Finish wird schon 25 m vorher getriggert".
-      const isFinishCross = (tr.wpIdx === 0 && tr.lap >= TOTAL_LAPS && tr.lapStarted);
-      const radius = isFinishCross ? FINISH_R : WP_R;
       const dist2 = dx * dx + dz * dz;
-      if (dist2 >= radius * radius) return;
-      // Bei Finish: zusätzlich die Bewegungsrichtung prüfen (Auto fährt vorwärts).
-      if (isFinishCross && tr.car.state.speed < 0.5) return;
+      if (dist2 >= WP_R * WP_R) return;
 
       const prevIdx = tr.wpIdx;
       tr.wpIdx = (tr.wpIdx + 1) % NUM_WP;
+      tr.car.state.wpIdx = tr.wpIdx;
 
       if (prevIdx === NUM_WP - 1 && tr.wpIdx === 0) {
-        if (tr.lapStarted) {
-          const now = performance.now();
-          // Rundenzeit aufzeichnen
-          if (tr.lapStart !== null) {
-            const lapMs = now - tr.lapStart;
-            tr.lapTimes.push(lapMs);
-            // Nur eigenes Auto: Rundenzeit anzeigen
-            if (tr.car === playerCar && tr.lapTimes.length > 0) {
-              const secs = (lapMs / 1000).toFixed(2);
-              const prev = tr.lapTimes[tr.lapTimes.length - 2];
-              let diff = '';
-              if (prev != null) {
-                const delta = lapMs - prev;
-                diff = delta < 0
-                  ? ` ▼ ${(Math.abs(delta)/1000).toFixed(2)}s schneller`
-                  : ` ▲ ${(delta/1000).toFixed(2)}s langsamer`;
-              }
-              if (window.showToast) window.showToast(`Runde ${tr.lap}: ${secs}s${diff}`, 3000);
-            }
-          }
-          tr.lapStart = now;
-          tr.lap++;
-          tr.car.state.lap = tr.lap;
-          if (tr.lap > TOTAL_LAPS) {
-            tr.finished = true;
-            tr.finishTime = performance.now();
-            tr.car.state.hasFinished = true;
-            tr.car.state.finishTime = tr.finishTime;
-          }
-        } else {
-          tr.lapStart = performance.now();
-        }
-        tr.lapStarted = true;
+        tr.finishArmed = tr.lapStarted;
       } else if (tr.wpIdx === 1) {
         if (!tr.lapStarted) tr.lapStart = performance.now();
         tr.lapStarted = true;
@@ -332,9 +345,21 @@ window.RaceManager = (function () {
       const eS = document.getElementById('hudSpeed');
       const eL = document.getElementById('hudLap');
       const eR = document.getElementById('hudRank');
+      const eT = document.getElementById('hudRaceTime');
       if (eS) eS.textContent = kmh;
       if (eL) eL.textContent = `${lap}/${TOTAL_LAPS}`;
       if (eR) eR.textContent = rank;
+      if (eT) {
+        const start = window._raceStartTime || 0;
+        const end = tr?.finished && tr.finishTime ? tr.finishTime : performance.now();
+        const elapsedMs = start ? Math.max(0, end - start) : 0;
+        const totalTenths = Math.floor(elapsedMs / 100);
+        const tenths = totalTenths % 10;
+        const totalSeconds = Math.floor(totalTenths / 10);
+        const seconds = totalSeconds % 60;
+        const minutes = Math.floor(totalSeconds / 60);
+        eT.textContent = `${minutes}:${String(seconds).padStart(2, '0')}.${tenths}`;
+      }
 
       // Boost-Anzeige (Speed-System)
       const eTurbo = document.getElementById('hudTurbo');
@@ -510,6 +535,8 @@ window.RaceManager = (function () {
   function runCountdown(cb) {
     const el  = document.getElementById('countdown');
     const num = document.getElementById('countdown-num');
+    const timeHud = document.getElementById('hudRaceTime');
+    if (timeHud) timeHud.textContent = '0:00.0';
     if (!el || !num) { cb(); return; }
     el.style.display = 'flex';
     let count = 3;
@@ -530,5 +557,5 @@ window.RaceManager = (function () {
     tick();
   }
 
-  return { create, runCountdown, TOTAL_LAPS };
+  return { create, runCountdown, TOTAL_LAPS: DEFAULT_TOTAL_LAPS };
 })();

@@ -1,19 +1,19 @@
 /**
  * HiLo – Kartenspiel mit strikt "höher" vs. strikt "niedriger".
  *
- * Kartenwerte 1..13:  1 = Ass (niedrigste), 11/12/13 = Bube/Dame/König.
+ * Kartenwerte 1..13:  1 = Ass (höchste), 11/12/13 = Bube/Dame/König.
  * Farben sind rein dekorativ und für den Wertvergleich egal.
  *
  * Gleichstand ist eindeutig: gleiche Karte verliert bei beiden Picks.
  *
  * Wahrscheinlichkeit und Multiplikator (mit 4 % Hausvorteil):
- *   p_higher(v)         = (13 - v) / 13      // newCard.v > v
- *   p_lower_strict(v)   = (v - 1)  / 13      // newCard.v <  v
+ *   Die Wahrscheinlichkeiten werden über alle 13 möglichen Folgeränge
+ *   berechnet; das Ass besitzt dabei die Stärke 14.
  *   mult                = (1 / p) * 0.96
  *
  * Sonderfälle:
- *   v = 1  (Ass): „Niedriger" ist unmöglich (0 % → Button deaktiviert).
- *   v = 13 (König): „Höher" ist unmöglich (0 % → Button deaktiviert).
+ *   v = 1  (Ass): „Höher" ist unmöglich (0 % → Button deaktiviert).
+ *   v = 2: „Niedriger" ist unmöglich (0 % → Button deaktiviert).
  *
  * Spielablauf:
  *   1. Einsatz setzen → Bank.lockBet → erste Karte ziehen.
@@ -128,6 +128,28 @@
     }
   }
   Bank.subscribe(refreshHud);
+
+  function loseRound(message) {
+    Bank.settle(state.betCents, 0);
+    Hist.record({
+      game: 'hilo',
+      betCents: state.betCents,
+      payoutCents: 0,
+      deltaCents: -state.betCents,
+      balanceAfter: Bank.snapshot().balance,
+      result: 'lose',
+    });
+    state.phase = 'idle';
+    state.picksMade = 0;
+    state.multiplier = 1.0;
+    state.betCents = 0;
+    renderPickButtons();
+    renderMultDisplay();
+    renderHistory();
+    updateUiForPhase();
+    refreshHud();
+    showBanner(message, 'lose');
+  }
 
   // ── Bet-Input ────────────────────────────────────────────────────────────
   function parseBet(s) {
@@ -320,29 +342,10 @@
         updateUiForPhase();
         showBanner(`${newLabel} ist ${direction === 'higher' ? 'höher' : 'niedriger'} als ${oldLabel} · Richtig`, 'win');
       } else {
-        // Verloren – Einsatz weg.
-        Bank.settle(state.betCents, 0);
-        Hist.record({
-          game: 'hilo',
-          betCents: state.betCents,
-          payoutCents: 0,
-          deltaCents: -state.betCents,
-          balanceAfter: Bank.snapshot().balance,
-          result: 'lose',
-        });
-        renderPickButtons();
-        renderMultDisplay();
-        renderHistory();
-        state.phase = 'idle';
-        state.picksMade = 0;
-        state.multiplier = 1.0;
-        state.betCents = 0;
-        updateUiForPhase();
-        refreshHud();
         const result = newCard.v === oldCard.v
           ? `${newLabel} = ${oldLabel} · Gleichstand verliert`
-          : `${newLabel} ist ${newCard.v > oldCard.v ? 'höher' : 'niedriger'} als ${oldLabel} · ${direction === 'higher' ? 'Höher' : 'Niedriger'} war falsch`;
-        showBanner(result, 'lose');
+          : `${newLabel} ist ${Rules.strength(newCard.v) > Rules.strength(oldCard.v) ? 'höher' : 'niedriger'} als ${oldLabel} · ${direction === 'higher' ? 'Höher' : 'Niedriger'} war falsch`;
+        loseRound(result);
       }
     });
   }
@@ -546,6 +549,7 @@
   });
   $('resetCancel').addEventListener('click', () => closeOverlay('resetConfirmOverlay'));
   $('resetConfirm').addEventListener('click', () => {
+    ++state.actionSeq;
     if (state.phase !== 'idle') {
       try { Bank.unlockAll(); } catch (_) {}
       state.phase = 'idle'; state.betCents = 0; state.multiplier = 1.0; state.picksMade = 0;

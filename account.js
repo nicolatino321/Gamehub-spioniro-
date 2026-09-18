@@ -104,7 +104,7 @@ window.SpioniroAccount = (function () {
     const avatar = (snapshot && snapshot.avatar) || '';
     return window.SpioniroPlayerIdentity?.avatarFor
       ? window.SpioniroPlayerIdentity.avatarFor(avatar, getUserId() || getUsername())
-      : (avatar || '🙂');
+      : (avatar || '👤');
   }
 
   function normalizeBadges(source) {

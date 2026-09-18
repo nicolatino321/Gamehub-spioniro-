@@ -18,8 +18,59 @@ function supabaseStub() {
   let currentAvatar = null;
   let messageReads = 0;
   let outgoingPending = true;
+  let notificationRead = false;
+  let ownE2eeKey = null;
+  let incomingEnvelope = null;
+  const sentEnvelopes = [];
+  const sentPlaintexts = [];
+  const encoder = new TextEncoder();
+  const toBase64 = bytes => {
+    let binary = '';
+    for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  };
+  const keyIdFor = async key => toBase64(await crypto.subtle.digest(
+    'SHA-256', encoder.encode(`P-256:${key.x}:${key.y}`)
+  ));
+  const friendIdentity = crypto.subtle.generateKey(
+    { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']
+  ).then(async pair => {
+    const jwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+    const publicKey = { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y };
+    return { privateKey: pair.privateKey, publicKey, keyId: await keyIdFor(publicKey) };
+  });
+  const encryptForOwnAccount = async plaintext => {
+    const friend = await friendIdentity;
+    if (!ownE2eeKey) return null;
+    const remote = await crypto.subtle.importKey(
+      'jwk', { ...ownE2eeKey.public_key, ext: true },
+      { name: 'ECDH', namedCurve: 'P-256' }, false, []
+    );
+    const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: remote }, friend.privateKey, 256);
+    const material = await crypto.subtle.importKey('raw', shared, 'HKDF', false, ['deriveKey']);
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const message = {
+      sender_id: friendId, receiver_id: ownId,
+      sender_key_id: friend.keyId, receiver_key_id: ownE2eeKey.key_id,
+      encryption_version: 1,
+    };
+    const info = encoder.encode(`spioniro-e2ee-v1|${message.sender_key_id}|${message.receiver_key_id}`);
+    const aes = await crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt, info }, material,
+      { name: 'AES-GCM', length: 256 }, false, ['encrypt']
+    );
+    const aad = encoder.encode([
+      'spioniro-e2ee', message.encryption_version, message.sender_id, message.receiver_id,
+      message.sender_key_id, message.receiver_key_id,
+    ].join('|'));
+    const ciphertext = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: aad, tagLength: 128 }, aes, encoder.encode(plaintext)
+    );
+    return { ...message, ciphertext: toBase64(ciphertext), iv: toBase64(iv), salt: toBase64(salt) };
+  };
   const avatarValue = id => id === 'bee' ? '🐝' : id === 'frog' ? '🐸' : id === 'travel-rocket' ? '🚀' : null;
-  const response = name => {
+  const response = async (name, params) => {
     if (name === 'account_login') return [{
       user_id: ownId, username: 'nico', display_name: 'Nico', avatar: avatarValue(currentAvatar),
       balance_cents: 100000, highscores: { suika: 8920 }, role: 'support',
@@ -51,7 +102,10 @@ function supabaseStub() {
       game_id: 'memory', join_url: '/games/memory/?join=246810', created_at: now,
     }] : [];
     if (name === 'social_invite_respond') return { join_url: '/games/memory/?join=246810' };
-    if (name === 'social_notifications_get') return [];
+    if (name === 'social_notifications_get') return notificationRead ? [] : [{
+      id: 9001, type: 'message', actor_id: friendId, actor_name: 'Felix', actor_avatar: '🦊',
+      actor_badges: [], payload: { message_id: 1 }, read_at: null, created_at: now,
+    }];
     if (name === 'social_presence_heartbeat' || name === 'social_presence_stop') return null;
     if (name === 'social_active_session_get') return null;
     if (name === 'social_avatars_get') return [
@@ -74,27 +128,84 @@ function supabaseStub() {
       { id: 'travel-rocket', type: 'emoji', value: '🚀', name: 'Rakete' },
       { id: 'object-diamond', type: 'emoji', value: '💎', name: 'Diamant' },
       { id: 'object-crown', type: 'emoji', value: '👑', name: 'Krone' },
+      { id: 'people-catalog-001', type: 'emoji', value: '👋', name: 'Winken' },
+      { id: 'people-catalog-002', type: 'emoji', value: '👍', name: 'Daumen hoch' },
+      { id: 'people-catalog-003', type: 'emoji', value: '🧑‍🚀', name: 'Astronaut' },
+      { id: 'nature-catalog-001', type: 'emoji', value: '🌿', name: 'Kraut' },
+      { id: 'nature-catalog-002', type: 'emoji', value: '🌻', name: 'Sonnenblume' },
+      { id: 'nature-catalog-003', type: 'emoji', value: '🌍', name: 'Erde' },
+      { id: 'symbol-catalog-001', type: 'emoji', value: '❤️', name: 'Herz' },
+      { id: 'symbol-catalog-002', type: 'emoji', value: '✅', name: 'Erledigt' },
+      { id: 'symbol-catalog-003', type: 'emoji', value: '💯', name: 'Hundert' },
     ];
+    if (name === 'social_e2ee_key_register') {
+      ownE2eeKey = { key_id: params.p_key_id, public_key: params.p_public_key, algorithm: 'ECDH-P256' };
+      return ownE2eeKey;
+    }
+    if (name === 'social_e2ee_keys_get') {
+      const friend = await friendIdentity;
+      return {
+        own: ownE2eeKey,
+        friend: globalThis.__socialPeerKeyReady === false
+          ? null
+          : { key_id: friend.keyId, public_key: friend.publicKey, algorithm: 'ECDH-P256' },
+      };
+    }
+    if (name === 'social_message_send_encrypted') {
+      if (params.p_text || String(params.p_ciphertext || '').includes('Nur wir beide')) {
+        throw new Error('Klartext wurde an Supabase übertragen.');
+      }
+      const envelope = {
+        id: 10 + sentEnvelopes.length, sender_id: ownId, receiver_id: friendId,
+        ciphertext: params.p_ciphertext, iv: params.p_iv, salt: params.p_salt,
+        sender_key_id: params.p_sender_key_id, receiver_key_id: params.p_receiver_key_id,
+        encryption_version: params.p_encryption_version, created_at: new Date().toISOString(), read_at: null,
+      };
+      sentEnvelopes.push(envelope);
+      globalThis.__lastEncryptedMessage = structuredClone(params);
+      return envelope.id;
+    }
+    if (name === 'social_message_send') {
+      if (globalThis.__socialPeerKeyReady !== false) throw new Error('encryption available');
+      const message = {
+        id: 100 + sentPlaintexts.length, sender_id: ownId, receiver_id: friendId,
+        text: params.p_text, ciphertext: null, encryption_version: null,
+        created_at: new Date().toISOString(), read_at: null,
+      };
+      sentPlaintexts.push(message);
+      globalThis.__lastPlainMessage = structuredClone(params);
+      return message.id;
+    }
     if (name === 'social_messages_get') {
       messageReads += 1;
-      return messageReads < 2 ? [] : [{
-        id: 1, sender_id: friendId, receiver_id: ownId,
-        text: 'Live angekommen', created_at: now, read_at: null,
-      }];
+      if (messageReads < 2) return [];
+      if (globalThis.__socialPeerKeyReady === false) {
+        return [{
+          id: 1, sender_id: friendId, receiver_id: ownId,
+          text: 'Noch unverschlüsselt angekommen', ciphertext: null,
+          encryption_version: null, created_at: now, read_at: null,
+        }, ...sentPlaintexts];
+      }
+      if (!incomingEnvelope) incomingEnvelope = await encryptForOwnAccount('Live angekommen');
+      return [{ id: 1, ...incomingEnvelope, created_at: now, read_at: null }, ...sentPlaintexts, ...sentEnvelopes];
     }
-    if (name === 'social_messages_mark_read') return 0;
+    if (name === 'social_messages_mark_read' || name === 'social_notifications_mark_read') {
+      notificationRead = true;
+      return 1;
+    }
     return null;
   };
   return {
     createClient() {
       return {
-        rpc(name, params) {
+        async rpc(name, params) {
           globalThis.__lastSocialRpc = name;
           if (name === 'social_profile_update' && params && params.p_patch && params.p_patch.avatar_id) {
             currentAvatar = params.p_patch.avatar_id;
           }
           if (name === 'social_friend_cancel') outgoingPending = false;
-          return Promise.resolve({ data: response(name), error: null });
+          try { return { data: await response(name, params), error: null }; }
+          catch (error) { return { data: null, error: { message: error.message || String(error) } }; }
         },
         channel() {
           const channel = {
@@ -290,14 +401,50 @@ try {
     await mute.click();
     if (await mute.getAttribute('aria-pressed') !== 'false') throw new Error(`${config.name}: Stummmodus wurde nicht deaktiviert.`);
 
-    await page.locator('.soc-person .soc-actions button[title="Chat"]').first().click();
+    await page.evaluate(() => { window.__socialPeerKeyReady = false; });
+    await page.locator('[data-soc-tab="news"]').click();
+    const messageNotice = page.locator('.soc-news-item[data-notification-id="9001"]');
+    await messageNotice.waitFor({ state: 'visible' });
+    await messageNotice.getByRole('button', { name: 'Chat' }).click();
     const chat = page.locator('.soc-chat:not([hidden])');
     await chat.waitFor({ state: 'visible' });
-    if (await chat.locator('.soc-quick').count()) throw new Error(`${config.name}: Schnellnachrichten sind noch sichtbar.`);
-    if (!(await chat.getByText('Nachrichten werden nach 24 Stunden gelöscht.', { exact: true }).isVisible())) {
-      throw new Error(`${config.name}: Hinweis zur 24-Stunden-Löschung fehlt.`);
+    await messageNotice.waitFor({ state: 'detached' });
+    if (await page.locator('.soc-news-item[data-notification-id="9001"]').count()) {
+      throw new Error(`${config.name}: Gelesene Chat-Mitteilung bleibt in der Mitteilungszentrale.`);
     }
+    if (await chat.locator('.soc-quick').count()) throw new Error(`${config.name}: Schnellnachrichten sind noch sichtbar.`);
+    await chat.locator('.soc-chat-expiry').filter({ hasText: 'Noch nicht verschlüsselt' }).waitFor({ state: 'visible' });
+    const transitionNotice = await chat.locator('.soc-chat-expiry').textContent();
+    if (!transitionNotice.includes('Automatische Verschlüsselung') || !transitionNotice.includes('24 Stunden')) {
+      throw new Error(`${config.name}: Klartext-Uebergang wird nicht neutral erklaert: ${transitionNotice}`);
+    }
+    if (await page.getByText('Dein Freund muss Spioniro einmal online', { exact: false }).count()) {
+      throw new Error(`${config.name}: Fehlermeldung fuer einen noch fehlenden Freund-Schluessel ist sichtbar.`);
+    }
+    await chat.getByText('Noch unverschlüsselt angekommen', { exact: true }).waitFor({ state: 'visible', timeout: 3500 });
+    await chat.locator('input[name="message"]').fill('Vorher normal');
+    await chat.getByRole('button', { name: 'Senden' }).click();
+    await chat.getByText('Vorher normal', { exact: true }).waitFor({ state: 'visible' });
+    const plainRpc = await page.evaluate(() => globalThis.__lastPlainMessage);
+    if (!plainRpc || plainRpc.p_text !== 'Vorher normal') {
+      throw new Error(`${config.name}: Nachricht vor dem Schluesseltausch wurde nicht normal gesendet.`);
+    }
+    await page.evaluate(() => { window.__socialPeerKeyReady = true; });
+    await chat.locator('.soc-chat-expiry').filter({ hasText: 'Ende-zu-Ende verschlüsselt' }).waitFor({ state: 'visible', timeout: 4000 });
+    const encryptionNotice = await chat.locator('.soc-chat-expiry').textContent();
+    if (!encryptionNotice.includes('Nur ihr beide könnt den Inhalt lesen') || !encryptionNotice.includes('24 Stunden')) {
+      throw new Error(`${config.name}: E2EE-/24-Stunden-Hinweis fehlt: ${encryptionNotice}`);
+    }
+    await chat.locator('.soc-chat-safety').filter({ hasText: 'Sicherheitscode:' }).waitFor({ state: 'visible' });
     await chat.getByText('Live angekommen', { exact: true }).waitFor({ state: 'visible', timeout: 3500 });
+    await chat.locator('input[name="message"]').fill('Nur wir beide');
+    await chat.getByRole('button', { name: 'Senden' }).click();
+    await chat.getByText('Nur wir beide', { exact: true }).waitFor({ state: 'visible' });
+    const encryptedRpc = await page.evaluate(() => globalThis.__lastEncryptedMessage);
+    if (!encryptedRpc || encryptedRpc.p_text || encryptedRpc.p_ciphertext.includes('Nur wir beide')
+      || !encryptedRpc.p_iv || !encryptedRpc.p_salt || encryptedRpc.p_encryption_version !== 1) {
+      throw new Error(`${config.name}: Nachricht wurde nicht ausschließlich als E2EE-Umschlag gesendet.`);
+    }
     const chatInside = await chat.evaluate(element => {
       const rect = element.getBoundingClientRect();
       return rect.left >= -1 && rect.right <= innerWidth + 1 && rect.top >= -1 && rect.bottom <= innerHeight + 1;
@@ -325,7 +472,7 @@ try {
     }
     await page.locator('.sa-avatar-picker summary').click();
     await avatarGrid.waitFor({ state: 'visible' });
-    if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 15) {
+    if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 25) {
       throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
     }
     if (!(await page.locator('.sa-profile-summary').textContent()).includes('@nico')) {
@@ -485,11 +632,13 @@ try {
         const rulesOk = await page.evaluate(() => {
           for (let previous = 1; previous <= 13; previous++) {
             for (let next = 1; next <= 13; next++) {
-              if (HiLoRules.isCorrectGuess(previous, next, 'higher') !== (next > previous)) return false;
-              if (HiLoRules.isCorrectGuess(previous, next, 'lower') !== (next < previous)) return false;
+              const previousStrength = HiLoRules.strength(previous);
+              const nextStrength = HiLoRules.strength(next);
+              if (HiLoRules.isCorrectGuess(previous, next, 'higher') !== (nextStrength > previousStrength)) return false;
+              if (HiLoRules.isCorrectGuess(previous, next, 'lower') !== (nextStrength < previousStrength)) return false;
             }
           }
-          return HiLoRules.probability(1, 'lower') === 0 && HiLoRules.probability(13, 'higher') === 0;
+          return HiLoRules.probability(1, 'higher') === 0 && HiLoRules.probability(2, 'lower') === 0;
         });
         if (!rulesOk) throw new Error('/games/casino/hilo/: Höher-/Niedriger-Regeln sind inkonsistent.');
         const start = page.locator('#hlBtnStart');
@@ -504,9 +653,9 @@ try {
           lowerMult: document.querySelector('#hlMultLower').textContent,
         }));
         const value = ({ A: 1, J: 11, Q: 12, K: 13 })[hilo.rank] || Number(hilo.rank);
-        if ((value === 1 && (!hilo.lowerDisabled || hilo.higherDisabled))
-          || (value === 13 && (!hilo.higherDisabled || hilo.lowerDisabled))
-          || (value > 1 && value < 13 && (hilo.higherDisabled || hilo.lowerDisabled))
+        if ((value === 1 && (hilo.lowerDisabled || !hilo.higherDisabled))
+          || (value === 2 && (!hilo.lowerDisabled || hilo.higherDisabled))
+          || (value > 2 && (hilo.higherDisabled || hilo.lowerDisabled))
           || (!hilo.higherDisabled && hilo.higherMult === '—')
           || (!hilo.lowerDisabled && hilo.lowerMult === '—')) {
           throw new Error(`/games/casino/hilo/: Kartenlogik inkonsistent: ${JSON.stringify(hilo)}`);

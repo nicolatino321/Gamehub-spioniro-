@@ -135,11 +135,36 @@ export function buildWalls(nodes) {
         // Linke  Wand (side=-1): Normale zeigt nach RECHTS = (+tz, -tx)
         const nx = side > 0 ? -tz :  tz;
         const nz = side > 0 ?  tx : -tx;
-        segs.push({ ax: ia.x, az: ia.z, bx: ib.x, bz: ib.z, nx, nz });
+        const sideName = side > 0 ? 'RightWall' : 'LeftWall';
+        segs.push({
+          ax: ia.x, az: ia.z, bx: ib.x, bz: ib.z, nx, nz,
+          side,
+          index: i,
+          name: `${sideName}_${String(i + 1).padStart(3, '0')}`,
+        });
       }
     }
     // Visuelle Wand: ein einziger massiver Block-Strip pro Seite.
     vis.add(buildSideWallStrip(T, nodes, side));
+  }
+
+  // Development-Ansicht: Die roten Linien sind exakt die Kanten, die der
+  // Kollisionssolver verwendet. Curbs werden absichtlich nicht markiert,
+  // weil sie frei befahrbar sind.
+  const debugColliders = new URLSearchParams(globalThis.location?.search || '')
+    .get('debugColliders') === '1';
+  if (debugColliders) {
+    const debugPositions = [];
+    for (const seg of segs) {
+      debugPositions.push(seg.ax, 0.16, seg.az, seg.bx, 0.16, seg.bz);
+    }
+    const debugGeo = new T.BufferGeometry();
+    debugGeo.setAttribute('position', new T.Float32BufferAttribute(debugPositions, 3));
+    const debugMat = new T.LineBasicMaterial({ color: 0xff2020, depthTest: false });
+    const debugLines = new T.LineSegments(debugGeo, debugMat);
+    debugLines.name = 'CollisionDebug_Walls';
+    debugLines.renderOrder = 1000;
+    vis.add(debugLines);
   }
 
   return { vis, segments: segs };

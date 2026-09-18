@@ -35,6 +35,234 @@ window.SpioniroSocial = (function () {
   const sessionId = getSessionId();
   let notificationsMuted = readNotificationsMuted();
 
+  // Private E2EE-Schluessel verlassen den Browser nie. IndexedDB kann
+  // nicht-extrahierbare Web-Crypto-Schluessel direkt speichern; Supabase
+  // erhaelt ausschliesslich den oeffentlichen Schluessel und Ciphertext.
+  const E2EE_DB_NAME = 'spioniro-e2ee';
+  const E2EE_DB_VERSION = 1;
+  const E2EE_VERSION = 1;
+  const E2EE_ALGORITHM = 'ECDH-P256-HKDF-SHA256-AES-GCM';
+  let e2eeDbPromise = null;
+  let e2eeIdentityPromise = null;
+  let e2eeIdentityAccount = null;
+
+  function requireE2EE() {
+    if (!window.isSecureContext || !window.crypto || !crypto.subtle || !window.indexedDB) {
+      throw new Error('Verschluesselte Chats brauchen HTTPS und einen aktuellen Browser.');
+    }
+  }
+
+  function e2eeBytesToBase64(bytes) {
+    let binary = '';
+    const value = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (let i = 0; i < value.length; i += 0x8000) {
+      binary += String.fromCharCode(...value.subarray(i, i + 0x8000));
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function e2eeBase64ToBytes(value) {
+    const normalized = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4);
+    const binary = atob(padded);
+    return Uint8Array.from(binary, char => char.charCodeAt(0));
+  }
+
+  function e2eeOpenDb() {
+    requireE2EE();
+    if (e2eeDbPromise) return e2eeDbPromise;
+    e2eeDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(E2EE_DB_NAME, E2EE_DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('identities')) db.createObjectStore('identities', { keyPath: 'accountId' });
+        if (!db.objectStoreNames.contains('peerPins')) db.createObjectStore('peerPins', { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Sicherheitsschluessel konnten nicht geoeffnet werden.'));
+    });
+    return e2eeDbPromise;
+  }
+
+  async function e2eeStoreGet(storeName, key) {
+    const db = await e2eeOpenDb();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(storeName, 'readonly').objectStore(storeName).get(key);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function e2eeStorePut(storeName, value) {
+    const db = await e2eeOpenDb();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction(storeName, 'readwrite').objectStore(storeName).put(value);
+      request.onsuccess = () => resolve(value);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function e2eeKeyId(publicKey) {
+    const canonical = `P-256:${publicKey.x}:${publicKey.y}`;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+    return e2eeBytesToBase64(digest);
+  }
+
+  function e2eeValidPublicKey(value) {
+    return !!value && value.kty === 'EC' && value.crv === 'P-256'
+      && /^[A-Za-z0-9_-]{43}$/.test(String(value.x || ''))
+      && /^[A-Za-z0-9_-]{43}$/.test(String(value.y || ''));
+  }
+
+  async function e2eeLocalIdentity() {
+    requireE2EE();
+    const accountId = String(account() && account().getUserId() || '');
+    if (!accountId) throw new Error('Bitte zuerst anmelden.');
+    if (e2eeIdentityPromise && e2eeIdentityAccount === accountId) return e2eeIdentityPromise;
+    e2eeIdentityAccount = accountId;
+    e2eeIdentityPromise = (async () => {
+      const saved = await e2eeStoreGet('identities', accountId);
+      if (saved && saved.privateKey && e2eeValidPublicKey(saved.publicKey)
+          && saved.keyId === await e2eeKeyId(saved.publicKey)) return saved;
+      const pair = await crypto.subtle.generateKey(
+        { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']
+      );
+      const publicKey = await crypto.subtle.exportKey('jwk', pair.publicKey);
+      const identity = {
+        accountId,
+        keyId: await e2eeKeyId(publicKey),
+        publicKey: { kty: 'EC', crv: 'P-256', x: publicKey.x, y: publicKey.y },
+        privateKey: pair.privateKey,
+        createdAt: new Date().toISOString(),
+      };
+      await e2eeStorePut('identities', identity);
+      return identity;
+    })().catch(error => {
+      e2eeIdentityPromise = null;
+      throw error;
+    });
+    return e2eeIdentityPromise;
+  }
+
+  async function e2eeRegisterIdentity() {
+    const identity = await e2eeLocalIdentity();
+    const registered = await rpc('social_e2ee_key_register', {
+      p_key_id: identity.keyId,
+      p_public_key: identity.publicKey,
+    });
+    if (!registered || registered.key_id !== identity.keyId) {
+      throw new Error('Der Sicherheitsschluessel dieses Accounts gehoert zu einem anderen Browser.');
+    }
+    return identity;
+  }
+
+  async function e2eeConversationState(friendUserId) {
+    const identity = await e2eeRegisterIdentity();
+    const result = await rpc('social_e2ee_keys_get', { p_friend_user_id: friendUserId });
+    const own = result && result.own;
+    const friend = result && result.friend;
+    if (!own || own.key_id !== identity.keyId || !e2eeValidPublicKey(own.public_key)) {
+      throw new Error('Der lokale Sicherheitsschluessel passt nicht zu diesem Account.');
+    }
+    if (!friend || !friend.key_id || !e2eeValidPublicKey(friend.public_key)) {
+      return { encrypted: false, identity, own, friend: null };
+    }
+    const pinId = `${identity.accountId}:${friendUserId}`;
+    const pin = await e2eeStoreGet('peerPins', pinId);
+    if (pin && pin.keyId !== friend.key_id) {
+      throw new Error('Der Sicherheitsschluessel deines Freundes hat sich geaendert. Chat zum Schutz blockiert.');
+    }
+    if (!pin) await e2eeStorePut('peerPins', { id: pinId, keyId: friend.key_id, pinnedAt: new Date().toISOString() });
+    return { encrypted: true, identity, own, friend };
+  }
+
+  async function e2eeConversationKeys(friendUserId) {
+    const state = await e2eeConversationState(friendUserId);
+    if (!state.encrypted) throw new Error('Ende-zu-Ende-Verschluesselung ist noch nicht bereit.');
+    return state;
+  }
+
+  function e2eeAad(message) {
+    return new TextEncoder().encode([
+      'spioniro-e2ee', message.encryption_version, message.sender_id, message.receiver_id,
+      message.sender_key_id, message.receiver_key_id,
+    ].join('|'));
+  }
+
+  async function e2eeDerivedKey(privateKey, remotePublicKey, salt, message) {
+    const remote = await crypto.subtle.importKey(
+      'jwk', { ...remotePublicKey, ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, false, []
+    );
+    const sharedBits = await crypto.subtle.deriveBits({ name: 'ECDH', public: remote }, privateKey, 256);
+    const material = await crypto.subtle.importKey('raw', sharedBits, 'HKDF', false, ['deriveKey']);
+    const info = new TextEncoder().encode([
+      'spioniro-e2ee-v1', message.sender_key_id, message.receiver_key_id,
+    ].join('|'));
+    return crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt, info }, material,
+      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+  }
+
+  async function e2eeEncrypt(friendUserId, plaintext) {
+    const keys = await e2eeConversationKeys(friendUserId);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const message = {
+      sender_id: keys.identity.accountId,
+      receiver_id: friendUserId,
+      sender_key_id: keys.identity.keyId,
+      receiver_key_id: keys.friend.key_id,
+      encryption_version: E2EE_VERSION,
+    };
+    const aesKey = await e2eeDerivedKey(keys.identity.privateKey, keys.friend.public_key, salt, message);
+    const encrypted = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv, additionalData: e2eeAad(message), tagLength: 128 },
+      aesKey, new TextEncoder().encode(plaintext)
+    );
+    return {
+      p_ciphertext: e2eeBytesToBase64(encrypted),
+      p_iv: e2eeBytesToBase64(iv),
+      p_salt: e2eeBytesToBase64(salt),
+      p_sender_key_id: message.sender_key_id,
+      p_receiver_key_id: message.receiver_key_id,
+      p_encryption_version: message.encryption_version,
+    };
+  }
+
+  async function e2eeDecrypt(friendUserId, message, keys) {
+    if (!message || Number(message.encryption_version) !== E2EE_VERSION) throw new Error('Unbekannte Verschluesselung.');
+    const values = keys || await e2eeConversationKeys(friendUserId);
+    const ownIsSender = message.sender_id === values.identity.accountId;
+    const ownKeyId = ownIsSender ? message.sender_key_id : message.receiver_key_id;
+    const friendKeyId = ownIsSender ? message.receiver_key_id : message.sender_key_id;
+    if (ownKeyId !== values.identity.keyId || friendKeyId !== values.friend.key_id) {
+      throw new Error('Sicherheitsschluessel stimmen nicht ueberein.');
+    }
+    const salt = e2eeBase64ToBytes(message.salt);
+    const iv = e2eeBase64ToBytes(message.iv);
+    if (salt.length !== 16 || iv.length !== 12) throw new Error('Ungueltiger Nachrichtenumschlag.');
+    const aesKey = await e2eeDerivedKey(values.identity.privateKey, values.friend.public_key, salt, message);
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv, additionalData: e2eeAad(message), tagLength: 128 },
+      aesKey, e2eeBase64ToBytes(message.ciphertext)
+    );
+    return new TextDecoder('utf-8', { fatal: true }).decode(plain);
+  }
+
+  async function e2eeSafetyCode(friendUserId) {
+    const keys = await e2eeConversationKeys(friendUserId);
+    const entries = [
+      `${keys.identity.accountId}:${keys.identity.keyId}`,
+      `${friendUserId}:${keys.friend.key_id}`,
+    ].sort();
+    const digest = new Uint8Array(await crypto.subtle.digest(
+      'SHA-256', new TextEncoder().encode(`spioniro-safety-v1|${entries.join('|')}`)
+    ));
+    return Array.from(digest.slice(0, 12), byte => byte.toString(16).padStart(2, '0'))
+      .join('').match(/.{4}/g).join(' ');
+  }
+
   function readNotificationsMuted() {
     try { return localStorage.getItem('spioniroSocialMuted') === '1'; } catch (_) { return false; }
   }
@@ -108,6 +336,8 @@ window.SpioniroSocial = (function () {
       [/invite not found/i, 'Diese Einladung ist nicht mehr gültig.'],
       [/invite cooldown/i, 'Nach dem Ablehnen kann erst nach 10 Sekunden erneut eingeladen werden.'],
       [/request not found/i, 'Diese Anfrage ist nicht mehr offen.'],
+      [/e2ee key already registered/i, 'Dieser Account hat bereits einen Sicherheitsschlüssel auf einem anderen Browser. Auf diesem Gerät ist der verschlüsselte Chat gesperrt.'],
+      [/encrypted messages required/i, 'Bitte aktualisiere die Seite. Nachrichten dürfen nur verschlüsselt gesendet werden.'],
       [/wrong code|account not found|account locked/i, 'Deine Anmeldung ist nicht mehr gültig.'],
     ];
     const hit = map.find(([re]) => re.test(m));
@@ -192,8 +422,41 @@ window.SpioniroSocial = (function () {
   };
 
   const ChatService = {
-    getConversation(userId, beforeId) { return rpc('social_messages_get', { p_friend_user_id: userId, p_before_id: beforeId || null }); },
-    sendMessage(userId, text) { return rpc('social_message_send', { p_receiver_id: userId, p_text: text }).then(result => { signal(userId); return result; }); },
+    prepare() { return e2eeRegisterIdentity(); },
+    encryptionState(userId) { return e2eeConversationState(userId); },
+    async getConversation(userId, beforeId, encryptionState) {
+      const [messages, keys] = await Promise.all([
+        rpc('social_messages_get', { p_friend_user_id: userId, p_before_id: beforeId || null }),
+        encryptionState ? Promise.resolve(encryptionState) : e2eeConversationState(userId),
+      ]);
+      return Promise.all((messages || []).map(async message => {
+        if (!message.ciphertext) return { ...message, text: String(message.text || ''), encrypted: false };
+        if (!keys.encrypted) return { ...message, text: '🔒 Diese verschlüsselte Nachricht ist auf diesem Gerät noch nicht lesbar.', decrypt_error: true };
+        try { return { ...message, text: await e2eeDecrypt(userId, message, keys) }; }
+        catch (_) { return { ...message, text: '🔒 Diese Nachricht kann auf diesem Gerät nicht entschlüsselt werden.', decrypt_error: true }; }
+      }));
+    },
+    async sendMessage(userId, text) {
+      const state = await e2eeConversationState(userId);
+      let result;
+      if (state.encrypted) {
+        const envelope = await e2eeEncrypt(userId, text);
+        result = await rpc('social_message_send_encrypted', { p_receiver_id: userId, ...envelope });
+      } else {
+        try {
+          result = await rpc('social_message_send', { p_receiver_id: userId, p_text: text });
+        } catch (error) {
+          // Der Freund kann genau zwischen Statuspruefung und Senden seinen
+          // Schluessel veroeffentlichen. Dann sofort verschluesselt wiederholen.
+          if (!/encryption available/i.test(String(error && error.message || error))) throw error;
+          const envelope = await e2eeEncrypt(userId, text);
+          result = await rpc('social_message_send_encrypted', { p_receiver_id: userId, ...envelope });
+        }
+      }
+      signal(userId);
+      return result;
+    },
+    safetyCode(userId) { return e2eeSafetyCode(userId); },
     markRead(userId) { return rpc('social_messages_mark_read', { p_friend_user_id: userId }).then(result => { signal(userId); return result; }); },
   };
 
@@ -395,6 +658,7 @@ window.SpioniroSocial = (function () {
     stop(false);
     startedFor = userId;
     connectRealtime(userId);
+    await ChatService.prepare().catch(error => console.warn('[Social E2EE]', error.message || error));
     await PresenceService.heartbeat().catch(() => {});
     await refresh({ silent: true }).catch(error => toast(error.message, 'error'));
     heartbeatTimer = window.setInterval(() => PresenceService.heartbeat().catch(() => {}), HEARTBEAT_MS);
@@ -410,6 +674,8 @@ window.SpioniroSocial = (function () {
     if (client && socialChannel) { try { client.removeChannel(socialChannel); } catch (_) {} }
     socialChannel = null;
     startedFor = null;
+    e2eeIdentityPromise = null;
+    e2eeIdentityAccount = null;
     state = { friends: [], invites: [], notifications: [], profile: null };
     renderUI();
   }
@@ -488,14 +754,18 @@ window.SpioniroSocial = (function () {
     ui.launch.addEventListener('click', openPanel);
     root.querySelector('.soc-close').addEventListener('click', closePanel);
     root.querySelector('.soc-scrim').addEventListener('click', closePanel);
-    root.querySelector('.soc-refresh').addEventListener('click', () => refresh().catch(e => toast(e.message, 'error')));
+    root.querySelector('.soc-refresh').addEventListener('click', async () => {
+      try {
+        await refresh();
+        if (ui.profileId) await renderProfile(ui.profileId, { preserve: true });
+      } catch (e) { toast(e.message, 'error'); }
+    });
     root.querySelector('.soc-mute').addEventListener('click', () => setNotificationsMuted(!notificationsMuted));
     root.querySelector('.soc-my-profile').addEventListener('click', () => openProfile(account() && account().getUserId()));
     root.querySelectorAll('[data-soc-tab]').forEach(button => button.addEventListener('click', () => {
       ui.tab = button.dataset.socTab; ui.profileId = null;
       root.querySelectorAll('[data-soc-tab]').forEach(b => b.classList.toggle('on', b === button));
       renderUI();
-      if (ui.tab === 'news') NotificationService.markRead().then(() => refresh({ silent: true })).catch(() => {});
     }));
     root.addEventListener('click', handleClick);
     root.addEventListener('submit', handleSubmit);
@@ -580,7 +850,7 @@ window.SpioniroSocial = (function () {
     renderLauncherStatus();
     const myAvatar = ui.root.querySelector('.soc-my-profile');
     const snap = account() && account().getSnapshot ? account().getSnapshot() : null;
-    myAvatar.textContent = state.profile && state.profile.avatar || snap && snap.avatar || '';
+    myAvatar.textContent = socialAvatar(state.profile || snap || {});
     ui.root.querySelector('.soc-subtitle').textContent = loggedIn()
       ? acceptedFriends().length + ' Freunde' : 'Nicht angemeldet';
 
@@ -588,7 +858,9 @@ window.SpioniroSocial = (function () {
       ui.body.innerHTML = `<div class="soc-empty"><strong>Mit Account verfügbar</strong><p>Melde dich an, um Freunde hinzuzufügen, Einladungen zu senden und zu chatten.</p><button class="soc-primary" data-soc-action="login" type="button">Anmelden</button></div>`;
       return;
     }
-    if (ui.profileId) { renderProfile(ui.profileId); return; }
+    // Periodische Presence-/Freunde-Updates dürfen ein geöffnetes Profil nicht
+    // alle 12 Sekunden durch Loading-State + neues Markup ersetzen.
+    if (ui.profileId) return;
     if (ui.tab === 'news') renderNews();
     else renderFriends();
   }
@@ -642,7 +914,7 @@ window.SpioniroSocial = (function () {
       && (p.game_id !== gameContext.gameId || String(p.lobby_id || '') !== String(gameContext.lobbyId || '')));
     return `<article class="soc-person" data-user-id="${attr(friend.user_id)}">
       <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}">
-        <span class="soc-avatar">${esc(friend.avatar || '')}<i class="soc-status ${statusClass(p.status)}"></i></span>
+        <span class="soc-avatar">${esc(socialAvatar(friend))}<i class="soc-status ${statusClass(p.status)}"></i></span>
         <span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>${esc(statusLabel(p, friend.last_seen_at))}</small></span>
       </button>
       <div class="soc-actions">
@@ -655,7 +927,7 @@ window.SpioniroSocial = (function () {
 
   function requestHtml(friend, incoming) {
     return `<article class="soc-person">
-      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${esc(friend.avatar)}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
+      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
       <div class="soc-actions">${incoming
         ? `<button type="button" data-soc-action="decline-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Annehmen</button>`
         : `<button type="button" data-soc-action="cancel-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Zurückziehen</button>`}</div>
@@ -664,7 +936,7 @@ window.SpioniroSocial = (function () {
 
   function searchResultsHtml(results) {
     if (!results.length) return '<div class="soc-empty"><p>Niemand gefunden.</p></div>';
-    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${esc(user.avatar)}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
+    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${esc(socialAvatar(user))}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
   }
 
   function renderNews() {
@@ -677,7 +949,7 @@ window.SpioniroSocial = (function () {
   }
 
   function inviteHtml(invite) {
-    return `<article class="soc-news-item"><span class="soc-avatar">${esc(invite.avatar || '')}</span><div><strong>${identityName(invite)}</strong><p>lädt dich zu ${esc(gameName(invite.game_id))} ein.</p><small>${esc(relativeTime(invite.created_at))}</small></div><div class="soc-actions"><button type="button" data-soc-action="decline-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Beitreten</button></div></article>`;
+    return `<article class="soc-news-item"><span class="soc-avatar">${esc(socialAvatar(invite))}</span><div><strong>${identityName(invite)}</strong><p>lädt dich zu ${esc(gameName(invite.game_id))} ein.</p><small>${esc(relativeTime(invite.created_at))}</small></div><div class="soc-actions"><button type="button" data-soc-action="decline-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Beitreten</button></div></article>`;
   }
 
   function notificationHtml(note) {
@@ -689,11 +961,12 @@ window.SpioniroSocial = (function () {
       message: 'hat dir geschrieben.',
       system: 'Systemmeldung',
     };
-    return `<article class="soc-news-item ${note.read_at ? '' : 'unread'}"><span class="soc-avatar">${esc(note.actor_avatar || (note.actor_id ? '' : '🔔'))}</span><div><strong>${esc(note.actor_name || 'Spioniro')} ${badgesHtml(note.actor_badges)}</strong><p>${esc(texts[note.type] || 'Neue Mitteilung')}</p><small>${esc(relativeTime(note.created_at))}</small></div>${note.type === 'message' && note.actor_id ? `<button class="soc-icon" type="button" title="Chat" aria-label="Chat" data-soc-action="chat" data-user-id="${attr(note.actor_id)}">✉</button>` : ''}</article>`;
+    const avatar = note.actor_id ? socialAvatar({ avatar: note.actor_avatar, user_id: note.actor_id }) : '🔔';
+    return `<article class="soc-news-item unread" data-notification-id="${attr(note.id)}"><span class="soc-avatar">${esc(avatar)}</span><div><strong>${esc(note.actor_name || 'Spioniro')} ${badgesHtml(note.actor_badges)}</strong><p>${esc(texts[note.type] || 'Neue Mitteilung')}</p><small>${esc(relativeTime(note.created_at))}</small></div><div class="soc-actions">${note.type === 'message' && note.actor_id ? `<button class="soc-icon" type="button" title="Chat" aria-label="Chat" data-soc-action="chat" data-user-id="${attr(note.actor_id)}">✉</button>` : ''}<button class="soc-icon" type="button" title="Gelesen" aria-label="Mitteilung als gelesen entfernen" data-soc-action="dismiss-notification" data-id="${attr(note.id)}">×</button></div></article>`;
   }
 
-  async function renderProfile(userId) {
-    ui.body.innerHTML = '<div class="soc-loading">Profil wird geladen...</div>';
+  async function renderProfile(userId, options) {
+    if (!(options && options.preserve)) ui.body.innerHTML = '<div class="soc-loading">Profil wird geladen...</div>';
     try {
       const profile = await ProfileService.getProfile(userId);
       if (!ui || ui.profileId !== userId) return;
@@ -702,7 +975,7 @@ window.SpioniroSocial = (function () {
       const highscores = Object.entries(profile.highscores || {}).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 6);
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
-        <div class="soc-profile-hero"><span class="soc-profile-avatar">${esc(profile.avatar || '')}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
+        <div class="soc-profile-hero"><span class="soc-profile-avatar">${esc(socialAvatar(profile))}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
         ${profile.bio ? `<p class="soc-bio">${esc(profile.bio)}</p>` : ''}
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
         <section class="soc-stats"><h3>Highscores</h3>${highscores.length ? highscores.map(([game, score]) => `<div><span>${esc(gameName(game))}</span><strong>${esc(formatScore(score))}</strong></div>`).join('') : '<p class="soc-muted">Noch keine Highscores.</p>'}</section>
@@ -732,18 +1005,39 @@ window.SpioniroSocial = (function () {
     const chat = ui.root.querySelector('.soc-chat');
     chat.classList.remove('closing');
     chat.hidden = false;
-    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${esc(friend.avatar)}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
+    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Verschlüsselung wird eingerichtet · Löschung nach 24 Stunden.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
     await loadChat(userId);
     startChatRefresh();
   }
 
+  function renderChatSecurity(userId, encryption) {
+    if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
+    const notice = ui.root.querySelector('.soc-chat-expiry');
+    const input = ui.root.querySelector('.soc-chat-form input[name="message"]');
+    if (!notice) return;
+    if (!encryption.encrypted) {
+      notice.textContent = 'Noch nicht verschlüsselt · Automatische Verschlüsselung, sobald beide Spioniro geöffnet haben · Löschung nach 24 Stunden.';
+      if (input) input.placeholder = 'Nachricht';
+      return;
+    }
+    notice.innerHTML = '🔒 Ende-zu-Ende verschlüsselt · Nur ihr beide könnt den Inhalt lesen · Löschung nach 24 Stunden.<small class="soc-chat-safety">Sicherheitscode wird geladen …</small>';
+    if (input) input.placeholder = 'Verschlüsselte Nachricht';
+    ChatService.safetyCode(userId).then(code => {
+      if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
+      const label = ui.root.querySelector('.soc-chat-safety');
+      if (label) label.textContent = `Sicherheitscode: ${code}`;
+    }).catch(() => {});
+  }
+
   async function loadChat(userId) {
     try {
-      const messages = await ChatService.getConversation(userId);
+      const encryption = await ChatService.encryptionState(userId);
+      const messages = await ChatService.getConversation(userId, null, encryption);
       if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
+      renderChatSecurity(userId, encryption);
       const ownId = account().getUserId();
       const box = ui.root.querySelector('.soc-messages');
-      const signature = messages.map(m => `${m.id}:${m.read_at || ''}`).join('|');
+      const signature = messages.map(m => `${m.id}:${m.read_at || ''}:${m.ciphertext || ''}`).join('|');
       if (box.dataset.signature !== signature) {
         const stayAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         box.innerHTML = messages.length ? messages.map(m => `<div class="soc-message ${m.sender_id === ownId ? 'mine' : ''}"><span>${esc(m.text)}</span><small>${esc(timeOnly(m.created_at))}</small></div>`).join('') : '<div class="soc-empty"><p>Schreib die erste Nachricht.</p></div>';
@@ -751,8 +1045,39 @@ window.SpioniroSocial = (function () {
         if (stayAtBottom || !box.dataset.loaded) box.scrollTop = box.scrollHeight;
         box.dataset.loaded = '1';
       }
-      if (messages.some(m => m.receiver_id === ownId && !m.read_at)) ChatService.markRead(userId).catch(() => {});
+      const hasUnreadMessage = messages.some(m => m.receiver_id === ownId && !m.read_at);
+      const hasMessageNotice = (state.notifications || []).some(note =>
+        note.type === 'message' && note.actor_id === userId);
+      if (hasUnreadMessage || hasMessageNotice) markConversationRead(userId).catch(() => {});
     } catch (error) { toast(error.message, 'error'); }
+  }
+
+  function removeNotifications(predicate) {
+    const before = (state.notifications || []).length;
+    state.notifications = (state.notifications || []).filter(note => !predicate(note));
+    if (state.notifications.length === before) return;
+    renderUI();
+    emit('update', state);
+  }
+
+  async function markConversationRead(userId) {
+    const ids = (state.notifications || [])
+      .filter(note => note.type === 'message' && note.actor_id === userId)
+      .map(note => note.id);
+    // Sofort aus der geöffneten Mitteilungszentrale entfernen; die RPCs
+    // gleichen Nachrichten und Mitteilungen anschließend dauerhaft ab.
+    removeNotifications(note => note.type === 'message' && note.actor_id === userId);
+    await Promise.all([
+      ChatService.markRead(userId),
+      ...ids.map(id => NotificationService.markRead(id)),
+    ]);
+  }
+
+  async function dismissNotification(id) {
+    const normalizedId = String(id || '');
+    if (!normalizedId) return;
+    removeNotifications(note => String(note.id) === normalizedId);
+    await NotificationService.markRead(id);
   }
 
   function refreshOpenChat() {
@@ -806,6 +1131,7 @@ window.SpioniroSocial = (function () {
       else if (action === 'accept-invite') { const result = await InviteService.acceptInvite(button.dataset.id, userId); location.href = safeJoinUrl(result.join_url); }
       else if (action === 'decline-invite') { await InviteService.declineInvite(button.dataset.id, userId); await refresh({ silent: true }); }
       else if (action === 'chat') { await openChat(userId); }
+      else if (action === 'dismiss-notification') { await dismissNotification(button.dataset.id); }
       else if (action === 'close-chat') { closeChat(); }
     } catch (error) { toast(error.message, 'error'); }
     finally { button.disabled = false; }
@@ -901,6 +1227,13 @@ window.SpioniroSocial = (function () {
   }
 
   function identityName(user) { return esc(user.display_name || user.username || 'Spieler') + ' ' + badgesHtml(user.badges); }
+  function socialAvatar(user) {
+    const value = user && (user.avatar || user.actor_avatar);
+    const seed = user && (user.user_id || user.actor_id || user.sender_id || user.username);
+    return window.SpioniroPlayerIdentity?.avatarFor
+      ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
+      : (value || '👤');
+  }
   function badgesHtml(badges) {
     const renderer = window.SpioniroPlayerIdentity;
     if (renderer && renderer.badgesHtml) return renderer.badgesHtml(Array.isArray(badges) ? badges : []);

@@ -25,7 +25,10 @@ window.TurboConfig = {
     boostRate:       0.055, // Boost lädt schneller auf (0.030 → 0.055)
     boostDecayWall:  0.45,
     boostDecayColl:  0.28,
-    carRadius:       1.15,  // Sehr enge Hitbox – passt fast exakt zur halben Karosserie-Breite (2.2/2 = 1.1 m)
+    // Abgerundetes 2,08 x 4,20-m-Chassis: 94,5 % der sichtbaren
+    // Karosseriebreite, aber die volle sichtbare Fahrzeuglaenge.
+    carRadius:       1.04,
+    carHalfLength:   1.06,
     turnMax:         1.95,
     turnMin:         1.10,
     steerLerpOn:     8.0,   // Lenkung glatter

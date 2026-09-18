@@ -93,7 +93,6 @@
 
     .hl-mult-display{text-align:center;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(28px,5vw,38px);color:var(--casino-gold);letter-spacing:.02em;line-height:1;}
     .hl-mult-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:4px;text-align:center;}
-
     /* Pick buttons */
     .hl-pick-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:520px;}
     .hl-pick-btn{padding:14px 12px;border:none;border-radius:12px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:transform .12s,filter .15s,opacity .2s;}
@@ -147,11 +146,11 @@
       <div class="casino-topbar-actions">
         <div id="hubOnlinePill"></div>
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
-        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
-        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"></button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
-        <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account">👤</button>
-        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+        <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account"></button>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"></button>
       </div>
     </div>
 
@@ -178,8 +177,8 @@
             <div class="hl-stat-cell"><div class="lbl">Möglicher Gewinn</div><div class="val" id="hlPotential">— €</div></div>
           </div>
 
-          <button class="hl-btn-primary" id="hlBtnStart" type="button">▶ Karte ziehen</button>
-          <button class="hl-btn-primary hl-btn-cashout" id="hlBtnCashout" type="button" style="display:none;margin-top:8px;">💰 Auszahlen</button>
+          <button class="hl-btn-primary" id="hlBtnStart" type="button"> Karte ziehen</button>
+          <button class="hl-btn-primary hl-btn-cashout" id="hlBtnCashout" type="button" style="display:none;margin-top:8px;"> Auszahlen</button>
         </div>
         <div class="hl-history-wrap">
           <div class="hl-history-label">Verlauf</div>
@@ -191,7 +190,6 @@
       <main class="hl-main">
         <div class="hl-stage">
           <div class="hl-mult-display" id="hlBigMult">1.00×</div>
-
           <div class="hl-card-frame">
             <div class="hl-card black" id="hlCard">
               <div class="hl-card-face">
@@ -218,7 +216,7 @@
           </div>
 
           <div class="hl-secondary-row">
-            <button class="hl-btn-skip" id="hlBtnSkip" type="button" disabled>⏭ Karte überspringen</button>
+            <button class="hl-btn-skip" id="hlBtnSkip" type="button" disabled> Karte überspringen</button>
           </div>
 
           <div class="hl-banner" id="hlBanner">—</div>
@@ -271,8 +269,8 @@
       <h3>Einstellungen</h3>
       <div class="casino-settings-label">Modus</div>
       <div class="casino-mode-toggle" id="settingsModeToggle">
-        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        <button type="button" data-mode="light"><span></span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span></span><span>Dunkel</span></button>
       </div>
       <div class="casino-settings-label">Farbe</div>
       <div class="casino-theme-chips">
@@ -308,24 +306,24 @@
   <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
       <h3>🃏 HiLo – Wahrscheinlichkeiten</h3>
-      <p class="casino-prob-copy">Ass ist 1, König ist 13. „Höher" gewinnt nur bei einer echt größeren Karte, „Niedriger" nur bei einer echt kleineren Karte. Gleiche Karte verliert. Multiplikator = (1 / Chance) × 0,96.</p>
+      <p class="casino-prob-copy">Das Ass ist die höchste Karte. „Höher" gewinnt nur bei einer echt höheren Karte, „Niedriger" nur bei einer echt niedrigeren Karte. Gleiche Karte verliert. Multiplikator = (1 / Chance) × 0,96.</p>
       <div class="casino-prob-scroll">
         <table class="casino-prob-table">
           <thead><tr><th>Karte</th><th>P(hoch)</th><th>Multi hoch</th><th>P(runter)</th><th>Multi runter</th></tr></thead>
           <tbody>
-            <tr><td>Ass</td><td>92,31 %</td><td>1,04×</td><td>0,00 %</td><td>—</td></tr>
-            <tr><td>2</td><td>84,62 %</td><td>1,13×</td><td>7,69 %</td><td class="gold">12,48×</td></tr>
-            <tr><td>3</td><td>76,92 %</td><td>1,25×</td><td>15,38 %</td><td class="gold">6,24×</td></tr>
-            <tr><td>4</td><td>69,23 %</td><td>1,39×</td><td>23,08 %</td><td class="gold">4,16×</td></tr>
-            <tr><td>5</td><td>61,54 %</td><td>1,56×</td><td>30,77 %</td><td class="gold">3,12×</td></tr>
-            <tr><td>6</td><td>53,85 %</td><td>1,78×</td><td>38,46 %</td><td>2,50×</td></tr>
-            <tr><td>7</td><td>46,15 %</td><td>2,08×</td><td>46,15 %</td><td>2,08×</td></tr>
-            <tr><td>8</td><td>38,46 %</td><td>2,50×</td><td>53,85 %</td><td>1,78×</td></tr>
-            <tr><td>9</td><td>30,77 %</td><td class="gold">3,12×</td><td>61,54 %</td><td>1,56×</td></tr>
-            <tr><td>10</td><td>23,08 %</td><td class="gold">4,16×</td><td>69,23 %</td><td>1,39×</td></tr>
-            <tr><td>J</td><td>15,38 %</td><td class="gold">6,24×</td><td>76,92 %</td><td>1,25×</td></tr>
-            <tr><td>Q</td><td>7,69 %</td><td class="gold">12,48×</td><td>84,62 %</td><td>1,13×</td></tr>
-            <tr><td>K</td><td>0,00 %</td><td>—</td><td>92,31 %</td><td>1,04×</td></tr>
+            <tr><td>Ass</td><td>0,00 %</td><td>—</td><td>92,31 %</td><td>1,04×</td></tr>
+            <tr><td>2</td><td>92,31 %</td><td>1,04×</td><td>0,00 %</td><td>—</td></tr>
+            <tr><td>3</td><td>84,62 %</td><td>1,13×</td><td>7,69 %</td><td class="gold">12,48×</td></tr>
+            <tr><td>4</td><td>76,92 %</td><td>1,25×</td><td>15,38 %</td><td class="gold">6,24×</td></tr>
+            <tr><td>5</td><td>69,23 %</td><td>1,39×</td><td>23,08 %</td><td class="gold">4,16×</td></tr>
+            <tr><td>6</td><td>61,54 %</td><td>1,56×</td><td>30,77 %</td><td class="gold">3,12×</td></tr>
+            <tr><td>7</td><td>53,85 %</td><td>1,78×</td><td>38,46 %</td><td>2,50×</td></tr>
+            <tr><td>8</td><td>46,15 %</td><td>2,08×</td><td>46,15 %</td><td>2,08×</td></tr>
+            <tr><td>9</td><td>38,46 %</td><td>2,50×</td><td>53,85 %</td><td>1,78×</td></tr>
+            <tr><td>10</td><td>30,77 %</td><td class="gold">3,12×</td><td>61,54 %</td><td>1,56×</td></tr>
+            <tr><td>J</td><td>23,08 %</td><td class="gold">4,16×</td><td>69,23 %</td><td>1,39×</td></tr>
+            <tr><td>Q</td><td>15,38 %</td><td class="gold">6,24×</td><td>76,92 %</td><td>1,25×</td></tr>
+            <tr><td>K</td><td>7,69 %</td><td class="gold">12,48×</td><td>84,62 %</td><td>1,13×</td></tr>
           </tbody>
         </table>
       </div>
@@ -370,8 +368,8 @@
   <script src="../shared/history.js"></script>
   <script src="../shared/leaderboard.js"></script>
   <script src="/hub-online.js?v=3"></script>
-  <script src="/games/casino/shared/casino-chrome.js?v=1"></script>
-  <script src="./rules.js"></script>
-  <script src="./game.js"></script>
+  <script src="/games/casino/shared/casino-chrome.js?v=2"></script>
+  <script src="./rules.js?v=2"></script>
+  <script src="./game.js?v=2"></script>
 </body>
 </html>

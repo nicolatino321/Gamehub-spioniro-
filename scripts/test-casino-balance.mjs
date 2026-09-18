@@ -28,6 +28,17 @@ try {
     const page = await context.newPage();
     await page.goto(`${baseUrl}/games/casino/${game}/`, { waitUntil: 'domcontentloaded', timeout: 15000 });
     await page.waitForFunction(() => window.CasinoBank && window.CasinoBank.snapshot);
+    await page.waitForTimeout(100);
+
+    const emojiControls = await page.locator('button').evaluateAll(buttons => buttons
+      .map(button => button.textContent.trim())
+      .filter(text => /\p{Extended_Pictographic}/u.test(text)));
+    if (game !== 'horses' && emojiControls.length) {
+      throw new Error(`${game}: Emojis sind noch in Steuerelementen: ${emojiControls.join(', ')}`);
+    }
+    if (game === 'horses' && !emojiControls.length) {
+      throw new Error('horses: Die gewünschte Emoji-Ausnahme wurde entfernt.');
+    }
 
     const bank = await page.evaluate(() => ({
       start: window.CasinoBank.STARTING_BALANCE_CENTS,
@@ -65,7 +76,7 @@ try {
     }
     await context.close();
   }
-  console.log('Casino: 14 Spiele starten mit 1.000 Chips; alte Einsatzgrenze ist entfernt.');
+  console.log('Casino: 14 Spiele starten mit 1.000 Chips; Einsatzgrenze entfernt; Steuerelemente emoji-frei außer Pferderennen.');
 } finally {
   await browser.close();
 }

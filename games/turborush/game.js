@@ -89,6 +89,7 @@
   let selectedColorIdx = 0;
   let selectedDifficulty = 1;
   let selectedLength = 1; // 0=Kurz,1=Mittel,2=Lang,3=Sehr Lang
+  let timeTrialChallenge = null;
   let remoteFinishSeen = new Set();
   const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
     ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
@@ -116,7 +117,7 @@
   ];
 
   // ── Screen management ──
-  const SCREENS = ['screenHome','screenSoloSetup','screenOnlineMenu','screenLobby','screenResults'];
+  const SCREENS = ['screenHome','screenTimeTrial','screenSoloSetup','screenOnlineMenu','screenLobby','screenResults'];
 
   function showScreen(id) {
     SCREENS.forEach(s => {
@@ -255,6 +256,7 @@
       window.TurboConfig.track.trackLength = selectedLength;
     }
     trackData = TrackGen.generate(scene, seed, diff);
+    if (gameMode === 'timeTrial') trackData.laps = timeTrialChallenge?.laps || 3;
     const { startPos, startDir, startRight, segments, obstacles } = trackData;
     const startYaw = Math.atan2(startDir.x, startDir.z);
 
@@ -449,15 +451,188 @@
   }
 
   // ── UI Rendering ──
+  function timeTrialAvatar(row) {
+    return window.SpioniroPlayerIdentity?.avatarFor
+      ? window.SpioniroPlayerIdentity.avatarFor(row.avatar, row.user_id || row.username)
+      : (row.avatar || '👤');
+  }
+
+  function timeTrialLeaderboardHtml(rows) {
+    if (!rows || !rows.length) return '<div class="tt-empty">Noch keine Zeiten.</div>';
+    return rows.slice(0, 10).map(row => `
+      <div class="tt-row">
+        <span>${esc(row.rank)}.</span>
+        <strong>${esc(timeTrialAvatar(row))} ${esc(row.display_name || row.username || 'Fahrer')}</strong>
+        <time>${esc(TurboTimeTrial.formatTime(row.time_ms))}</time>
+      </div>`).join('');
+  }
+
+  async function loadTimeTrialLeaderboard(challenge) {
+    const id = challenge.type === 'weekly' ? 'ttWeeklyLeaderboard' : 'ttDailyLeaderboard';
+    const target = document.getElementById(id);
+    if (!target) return;
+    try {
+      const rows = await TurboTimeTrial.leaderboard(challenge.type, 10);
+      target.innerHTML = timeTrialLeaderboardHtml(rows);
+    } catch (_) {
+      target.innerHTML = '<div class="tt-empty">Bestenliste wird mit dem Datenbank-Update aktiviert.</div>';
+    }
+  }
+
+  function drawTimeTrialMap(challenge) {
+    const canvas = document.getElementById(challenge.type === 'weekly' ? 'ttWeeklyMap' : 'ttDailyMap');
+    if (!canvas || !window.TrackGen?.buildTopology) return;
+
+    const topology = window.TrackGen.buildTopology({
+      seed: challenge.seed,
+      difficulty: challenge.difficulty,
+      length: challenge.length,
+      type: challenge.trackType,
+    });
+    const nodes = topology?.graph?.nodes || [];
+    if (nodes.length < 3) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssWidth = Math.max(260, Math.round(canvas.clientWidth || 440));
+    const cssHeight = Math.max(150, Math.round(cssWidth * 0.625));
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const styles = getComputedStyle(document.documentElement);
+    const surface = styles.getPropertyValue('--surface2').trim() || '#13131f';
+    const border = styles.getPropertyValue('--border').trim() || '#2b2940';
+    const ink = styles.getPropertyValue('--ink').trim() || '#ededf5';
+    const accent = styles.getPropertyValue('--accent').trim() || '#7c5cfc';
+    const green = styles.getPropertyValue('--green').trim() || '#4ade80';
+    ctx.fillStyle = surface;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    nodes.forEach(node => {
+      minX = Math.min(minX, node.pos.x); maxX = Math.max(maxX, node.pos.x);
+      minZ = Math.min(minZ, node.pos.z); maxZ = Math.max(maxZ, node.pos.z);
+    });
+    const padding = 26;
+    const scale = Math.min(
+      (cssWidth - padding * 2) / Math.max(1, maxX - minX),
+      (cssHeight - padding * 2) / Math.max(1, maxZ - minZ),
+    );
+    const centerX = (minX + maxX) * 0.5;
+    const centerZ = (minZ + maxZ) * 0.5;
+    const px = x => cssWidth * 0.5 + (x - centerX) * scale;
+    const py = z => cssHeight * 0.5 + (z - centerZ) * scale;
+    const trace = () => {
+      ctx.beginPath();
+      nodes.forEach((node, index) => {
+        if (index) ctx.lineTo(px(node.pos.x), py(node.pos.z));
+        else ctx.moveTo(px(node.pos.x), py(node.pos.z));
+      });
+      ctx.closePath();
+    };
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    trace();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = Math.max(8, (nodes[0].width || 18) * scale + 5);
+    ctx.stroke();
+    trace();
+    ctx.strokeStyle = '#353945';
+    ctx.lineWidth = Math.max(5, (nodes[0].width || 18) * scale);
+    ctx.stroke();
+    trace();
+    ctx.setLineDash([5, 7]);
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    const start = nodes.find(node => node.flags?.startLine) || nodes[0];
+    const halfRoad = (start.width || 18) * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(px(start.pos.x - start.right.x * halfRoad), py(start.pos.z - start.right.z * halfRoad));
+    ctx.lineTo(px(start.pos.x + start.right.x * halfRoad), py(start.pos.z + start.right.z * halfRoad));
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = green;
+    ctx.beginPath();
+    ctx.arc(px(start.pos.x), py(start.pos.z), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function renderTimeTrialScreen() {
+    const daily = TurboTimeTrial.challenge('daily');
+    const weekly = TurboTimeTrial.challenge('weekly');
+    document.getElementById('ttDailyKey').textContent = daily.key;
+    document.getElementById('ttWeeklyKey').textContent = `Woche ab ${weekly.key}`;
+    document.getElementById('ttDailySeed').textContent = `#${daily.seed}`;
+    document.getElementById('ttWeeklySeed').textContent = `#${weekly.seed}`;
+    document.getElementById('ttDailyDifficulty').textContent = daily.difficultyLabel;
+    document.getElementById('ttWeeklyDifficulty').textContent = weekly.difficultyLabel;
+    drawTimeTrialMap(daily);
+    drawTimeTrialMap(weekly);
+    loadTimeTrialLeaderboard(daily);
+    loadTimeTrialLeaderboard(weekly);
+  }
+
+  function startTimeTrial(type) {
+    timeTrialChallenge = TurboTimeTrial.challenge(type);
+    gameMode = 'timeTrial';
+    selectedDifficulty = timeTrialChallenge.difficulty;
+    selectedLength = timeTrialChallenge.length;
+    if (window.TurboConfig?.track) {
+      window.TurboConfig.track.difficulty = selectedDifficulty;
+      window.TurboConfig.track.trackLength = selectedLength;
+      window.TurboConfig.track.trackType = timeTrialChallenge.trackType;
+    }
+    playerName = loadName() || window.SpioniroAccount?.getDisplayName?.() || 'Fahrer';
+    startRace(timeTrialChallenge.seed, []);
+  }
+
+  async function submitTimeTrialResult(result) {
+    const status = document.getElementById('timeTrialResultStatus');
+    if (!timeTrialChallenge || !result?.finished) return;
+    const timeMs = Math.round(Number(result.time) * 1000);
+    if (!Number.isFinite(timeMs) || timeMs <= 0) return;
+    try {
+      const saved = await TurboTimeTrial.submit(timeTrialChallenge.type, timeMs);
+      if (status) status.textContent = saved?.saved
+        ? `Neue Bestzeit: ${TurboTimeTrial.formatTime(saved.best_time_ms)}`
+        : `Deine Bestzeit bleibt ${TurboTimeTrial.formatTime(saved?.best_time_ms || timeMs)}`;
+      loadTimeTrialLeaderboard(timeTrialChallenge);
+    } catch (error) {
+      if (status) status.textContent = error?.message || 'Zeit konnte nicht hochgeladen werden.';
+    }
+  }
+
   function renderResults(results) {
     const medals = ['1.','2.','3.'];
     const rClass = ['gold','silver','bronze'];
+    const backButton = document.getElementById('btnBackToLobby');
+    if (backButton) backButton.textContent = gameMode === 'timeTrial'
+      ? '← Zurück zu Time Trial'
+      : gameMode === 'solo' ? '← Zurück zum Solo-Setup' : '← Zurück zur Lobby';
     document.getElementById('resultsList').innerHTML = results.map((r, i) => `
       <div class="result-item">
         <div class="result-rank ${rClass[i]||''}">${medals[i]||i+1}</div>
         <div style="flex:1;font-weight:600;border-left:3px solid ${COLS[r.colorIdx%6]};padding-left:8px">${esc(r.name)}</div>
         <div style="font-size:13px;color:var(--muted);font-family:'Syne',sans-serif">${r.finished ? r.time + 's' : '—'}</div>
       </div>`).join('');
+    if (gameMode === 'timeTrial') {
+      const title = document.getElementById('resultsTitle');
+      if (title) title.textContent = timeTrialChallenge?.label || 'Time Trial';
+      document.getElementById('resultsList').insertAdjacentHTML('beforeend',
+        '<p id="timeTrialResultStatus" style="margin:14px 4px 0;text-align:center;color:var(--muted);font-size:12px">Bestzeit wird geprüft…</p>');
+      submitTimeTrialResult(results[0]);
+    } else {
+      const title = document.getElementById('resultsTitle');
+      if (title) title.textContent = 'Ergebnis';
+    }
   }
 
   const DIFF_LABELS = ['Leicht', 'Mittel', 'Schwer', 'Extrem'];
@@ -725,6 +900,9 @@
       showScreen('screenHome');
     } else if (prev === 'soloSetup') {
       showScreen('screenSoloSetup');
+    } else if (prev === 'timeTrial') {
+      showScreen('screenTimeTrial');
+      renderTimeTrialScreen();
     } else if (prev === 'onlineMenu') {
       showScreen('screenOnlineMenu');
     } else if (prev === 'name') {
@@ -956,6 +1134,14 @@
       _navStack = ['home', 'soloSetup'];
       showScreen('screenSoloSetup');
     };
+    document.getElementById('btnTimeTrial').onclick = () => {
+      gameMode = 'timeTrial';
+      _navStack = ['home', 'timeTrial'];
+      showScreen('screenTimeTrial');
+      renderTimeTrialScreen();
+    };
+    document.getElementById('btnDailyStart').onclick = () => startTimeTrial('daily');
+    document.getElementById('btnWeeklyStart').onclick = () => startTimeTrial('weekly');
     document.getElementById('btnOnline').onclick = () => {
       _navStack = ['home', 'onlineMenu'];
       showScreen('screenOnlineMenu');
@@ -1032,6 +1218,13 @@
 
     // Results: nur EIN Button — „Zurück zur Lobby"
     document.getElementById('btnBackToLobby').onclick = () => {
+      if (gameMode === 'timeTrial') {
+        clearRace();
+        _navStack = ['home', 'timeTrial'];
+        showScreen('screenTimeTrial');
+        renderTimeTrialScreen();
+        return;
+      }
       if (gameMode === 'solo') {
         // Solo: Lobby gibt's nicht → zurück zum Solo-Setup
         clearRace();

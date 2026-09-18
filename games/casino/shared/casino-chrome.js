@@ -46,6 +46,47 @@
     desktop: 'Immer die große Ansicht mit Balance oben – auch auf dem iPad.',
     mobile: 'Immer die Handy-Ansicht mit Menü und Balance-Leiste unten.',
   };
+  const CONTROL_EMOJI_RE = /\p{Extended_Pictographic}\uFE0F?/gu;
+  const CONTROL_FALLBACKS = {
+    btnInfo: 'i',
+    btnLeaderboard: 'Top',
+    btnCashout: 'Cashout',
+    btnAccount: '@',
+    btnSettings: '⋯',
+  };
+
+  function stripControlEmojis() {
+    // Beim Pferderennen bleiben die Emojis auf ausdrücklichen Wunsch erhalten.
+    if (/\/games\/casino\/horses\/?$/i.test(location.pathname)) return;
+    const cleanButton = button => {
+      const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        const clean = node.nodeValue.replace(CONTROL_EMOJI_RE, '').replace(/\s{2,}/g, ' ');
+        if (clean !== node.nodeValue) node.nodeValue = clean;
+      });
+      if (!button.textContent.trim()) {
+        button.textContent = CONTROL_FALLBACKS[button.id]
+          || (button.classList.contains('casino-dock-cashout') ? '$' : button.getAttribute('aria-label') || 'Aktion');
+      }
+    };
+    document.querySelectorAll('button').forEach(cleanButton);
+    const observer = new MutationObserver(records => {
+      records.forEach(record => {
+        const button = record.target.nodeType === Node.ELEMENT_NODE
+          ? record.target.closest && record.target.closest('button')
+          : record.target.parentElement && record.target.parentElement.closest('button');
+        if (button) cleanButton(button);
+        record.addedNodes.forEach(node => {
+          if (node.nodeType !== Node.ELEMENT_NODE) return;
+          if (node.matches('button')) cleanButton(node);
+          node.querySelectorAll && node.querySelectorAll('button').forEach(cleanButton);
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
 
   function getLayoutPref() {
     let v = 'auto';
@@ -69,6 +110,7 @@
   document.documentElement.setAttribute('data-layout', getLayoutPref());
 
   function init() {
+    stripControlEmojis();
     const topbar = document.querySelector('.casino-topbar');
     if (!topbar) return;
     const actions = topbar.querySelector('.casino-topbar-actions');

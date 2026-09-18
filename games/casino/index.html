@@ -110,16 +110,16 @@
       <div class="casino-title">Casino <span class="casino-beta-badge">BETA</span></div>
       <div class="casino-topbar-actions">
         <div id="hubOnlinePill"></div>
-        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
-        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"></button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><span class="lbl">Cashout</span></button>
         <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
-        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"></button>
       </div>
     </div>
 
     <!-- Cashout-Karte: prominenter Auszahl-Knopf direkt auf der Startseite -->
     <button class="casino-cashout-card" id="btnCashoutCard" type="button">
-      <span class="cc-ico">💸</span>
+      <span class="cc-ico"></span>
       <span class="cc-text">
         <span class="cc-title">Auszahlen</span>
         <span class="cc-sub">Trage deinen Stand ins Leaderboard ein</span>
@@ -325,8 +325,8 @@
 
       <div class="casino-settings-label">Modus</div>
       <div class="casino-mode-toggle" id="settingsModeToggle">
-        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        <button type="button" data-mode="light"><span></span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span></span><span>Dunkel</span></button>
       </div>
 
       <div class="casino-settings-label">Farbe</div>
@@ -417,7 +417,7 @@
   <script src="./shared/history.js"></script>
   <script src="./shared/leaderboard.js"></script>
   <script src="/hub-online.js?v=3"></script>
-  <script src="/games/casino/shared/casino-chrome.js?v=1"></script>
+  <script src="/games/casino/shared/casino-chrome.js?v=2"></script>
   <script>
   // Globaler Error-Handler: zeigt Fehler im UI statt silent stop
   window.addEventListener('error', function(e){

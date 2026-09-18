@@ -8,13 +8,18 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | Datei | Inhalt |
 |-------|--------|
 | `00_core.sql` | Basis: Extensions, Helper, Accounts, Casino, Suika, Spioniro-Lobbys, UNO, TurboRush, Poker, system_flags + deren RLS/Triggers/RPCs + Cleanup + Erstkonfiguration. |
-| `05_social.sql` | Zentrale Profile, Avatare, Badges, Freunde, Presence, Einladungen, Chat, Notifications, Join/Rejoin und Social-RPCs. |
+| `05_social.sql` | Zentrale Profile, Avatare, Badges, Freunde, Presence, Einladungen, Ende-zu-Ende-verschlüsselter Chat, Notifications, Join/Rejoin und Social-RPCs. |
 | `10_chess.sql` | Schach-Online: `chess_rooms` + RPCs (self-contained, idempotent). |
 | `20_battleships.sql` | Schiffe versenken v2: `battleships_rooms` (mit verborgener `secret`-Spalte) + serverseitige Trefferlogik. |
+| `30_turborush_time_trials.sql` | Turbo Rush Time Trial: tägliche/wöchentliche Challenges, persönliche Bestzeiten und Bestenlisten-RPCs. |
 
 Jede Datei ist **idempotent** (`create … if not exists`, `create or replace`,
 `do $$ … exception when duplicate_object`) und kann **einzeln** im Supabase-SQL-Editor
 ausgeführt werden — z.B. nur `20_battleships.sql`, wenn man nur Battleships updaten will.
+
+Beim ersten Einspielen der E2EE-Version von `05_social.sql` bleiben noch vorhandene
+Klartext-Chatnachrichten unangetastet, werden aber nicht mehr an den neuen Chat
+ausgeliefert. Das bestehende Cleanup entfernt sie spätestens nach 24 Stunden.
 
 ## Komplettdatei bauen / aktualisieren
 

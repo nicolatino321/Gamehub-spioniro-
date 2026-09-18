@@ -9,6 +9,7 @@
 --   • schema/05_social.sql
 --   • schema/10_chess.sql
 --   • schema/20_battleships.sql
+--   • schema/30_turborush_time_trials.sql
 --
 -- Änderungen IMMER in den Einzeldateien machen, dann neu bauen. So bleibt
 -- diese Datei automatisch aktuell (siehe supabase/schema/README.md).
@@ -1030,6 +1031,9 @@ with catalog(category, emojis) as (values
   ('food', array['🍏','🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍈','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🥬','🥒','🌶️','🫑','🌽','🥕','🫒','🧄','🧅','🥔','🍠','🥐','🥯','🍞','🥖','🥨','🧀','🥚','🍳','🧇','🥞','🥓','🥩','🍗','🌭','🍔','🍟','🍕','🌮','🌯','🥙','🧆','🍣','🍜','🍝','🍦','🍧','🍨','🍩','🍪','🎂','🍰','🧁','🍫','🍬','🍭','☕','🫖','🥤','🧋','🍺','🍷']::text[]),
   ('sport', array['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🪀','🏓','🏸','🏒','🏑','🥍','🏏','🪃','🥅','⛳','🪁','🏹','🎣','🥊','🥋','🎽','🛹','🛼','🛷','⛸️','🥌','🎿','🏂','🏋️','🤸','🏄','🏊','🚴','🏆','🥇','🥈','🥉','🎮','🕹️','🎲','🎯','🎳','♟️','🧩']::text[]),
   ('travel', array['🚗','🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚜','🏍️','🛵','🚲','🛴','🚨','🚠','🚂','🚆','🚇','🚊','✈️','🛩️','🛫','🚀','🛸','🚁','⛵','🚤','🛥️','🚢','⚓','🗺️','🗽','🗼','🏰','🏟️','🎡','🎢','⛲','🏖️','🏝️','🏜️','🏕️','⛰️','🏔️','🌋','🌃','🌅','🌄','🌈','🌊']::text[]),
+  ('people', array['👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🫰','🤟','🤘','🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜','👏','🙌','🫶','👐','🤲','🤝','🙏','✍️','💅','🤳','💪','🦾','🧠','👀','👁️','👄','🫦','🧑','👩','👨','🧒','👶','🧙','🧚','🧛','🧜','🧝','🦸','🦹','🥷','👷','🧑‍🚀','🧑‍🎨','🧑‍💻','🧑‍🚒']::text[]),
+  ('nature', array['🌱','🌿','☘️','🍀','🎍','🪴','🌵','🌴','🌳','🌲','🪵','🌾','🌷','🌹','🥀','🌺','🌸','🌼','🌻','🪻','🍄','🐚','🪨','🌍','🌎','🌏','🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘','🌙','🌞','🌝','🌛','🌜','☄️','🌠','🌌','☁️','⛅','⛈️','🌤️','🌦️','🌧️','🌨️','🌪️','🌫️','🌬️','💧','☔','🌊']::text[]),
+  ('symbol', array['❤️','🩷','🧡','💛','💚','💙','🩵','💜','🤎','🖤','🩶','🤍','💔','❤️‍🔥','❤️‍🩹','💕','💞','💓','💗','💖','💘','💝','💟','☮️','✝️','☪️','🕉️','☯️','☸️','✡️','♾️','⚛️','🆚','💯','‼️','⁉️','❓','❗','⭕','✅','❌','❎','➕','➖','➗','➰','〰️','✔️','☑️','🔘','🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪']::text[]),
   ('object', array['⌚','📱','💻','⌨️','🖥️','🖨️','🖱️','📷','📸','🎥','📺','📻','🎙️','🎧','🎤','🎹','🥁','🎷','🎺','🎸','🎻','🪕','🔔','⏰','⌛','💡','🔦','🕯️','🧯','🛒','🎁','🎈','🎉','🎊','🎀','🪄','🔮','🧿','🪬','🎨','🧵','🧶','👑','💍','💎','🔑','🗝️','🛡️','⚔️','🧲','🧪','🔬','🔭','📚','📖','✏️','📝','💰','💳','📦','⚙️','🧸','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💖','💫','⭐','🌟','✨','⚡','🔥','❄️','☀️','🌙']::text[])
 ), expanded as (
   select c.category, e.value, e.ordinality
@@ -1286,16 +1290,98 @@ create table if not exists messages (
   id           bigint generated always as identity primary key,
   sender_id    uuid not null references accounts(id) on delete cascade,
   receiver_id  uuid not null references accounts(id) on delete cascade,
-  text         text not null check (char_length(text) between 1 and 300),
+  text         text,
+  ciphertext   text,
+  iv           text,
+  salt         text,
+  sender_key_id text,
+  receiver_key_id text,
+  encryption_version smallint,
   created_at   timestamptz not null default now(),
   read_at      timestamptz,
   check (sender_id <> receiver_id)
 );
+-- Bestehende Installationen ohne Datenverlust auf E2EE umstellen. Alte
+-- Klartextnachrichten werden vom neuen RPC nicht mehr ausgeliefert und durch
+-- das bestehende 24-Stunden-Cleanup entfernt. Neue Zeilen enthalten nur noch
+-- Ciphertext; die Altspalte bleibt waehrend des Uebergangs nullable bestehen.
+alter table messages add column if not exists ciphertext text;
+alter table messages add column if not exists iv text;
+alter table messages add column if not exists salt text;
+alter table messages add column if not exists sender_key_id text;
+alter table messages add column if not exists receiver_key_id text;
+alter table messages add column if not exists encryption_version smallint;
+alter table messages add column if not exists text text;
+alter table messages alter column ciphertext drop not null;
+alter table messages alter column iv drop not null;
+alter table messages alter column salt drop not null;
+alter table messages alter column sender_key_id drop not null;
+alter table messages alter column receiver_key_id drop not null;
+alter table messages alter column encryption_version drop not null;
+alter table messages alter column encryption_version drop default;
+update messages
+set encryption_version = null,
+    iv = null,
+    salt = null,
+    sender_key_id = null,
+    receiver_key_id = null
+where text is not null and ciphertext is null;
+do $$ begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'messages' and column_name = 'text'
+  ) then
+    alter table messages drop constraint if exists messages_text_check;
+    alter table messages alter column text drop not null;
+  end if;
+end $$;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'messages_ciphertext_length_check') then
+    alter table messages add constraint messages_ciphertext_length_check
+      check (char_length(ciphertext) between 23 and 4096);
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'messages_iv_format_check') then
+    alter table messages add constraint messages_iv_format_check
+      check (iv ~ '^[A-Za-z0-9_-]{16}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'messages_salt_format_check') then
+    alter table messages add constraint messages_salt_format_check
+      check (salt ~ '^[A-Za-z0-9_-]{22}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'messages_key_ids_format_check') then
+    alter table messages add constraint messages_key_ids_format_check
+      check (sender_key_id ~ '^[A-Za-z0-9_-]{43}$' and receiver_key_id ~ '^[A-Za-z0-9_-]{43}$');
+  end if;
+  if not exists (select 1 from pg_constraint where conname = 'messages_encryption_version_check') then
+    alter table messages add constraint messages_encryption_version_check
+      check (encryption_version = 1);
+  end if;
+  alter table messages drop constraint if exists messages_payload_check;
+  alter table messages add constraint messages_payload_check check (
+    (
+      text is not null and char_length(text) between 1 and 300
+      and ciphertext is null and iv is null and salt is null
+      and sender_key_id is null and receiver_key_id is null and encryption_version is null
+    ) or (
+      text is null and ciphertext is not null and iv is not null and salt is not null
+      and sender_key_id is not null and receiver_key_id is not null and encryption_version = 1
+    )
+  );
+end $$;
 create index if not exists messages_conversation_idx
   on messages (least(sender_id, receiver_id), greatest(sender_id, receiver_id), created_at desc);
 create index if not exists messages_sender_idx on messages (sender_id);
 create index if not exists messages_unread_idx
   on messages (receiver_id, created_at desc) where read_at is null;
+
+create table if not exists social_e2ee_public_keys (
+  user_id      uuid primary key references accounts(id) on delete cascade,
+  key_id       text not null unique check (key_id ~ '^[A-Za-z0-9_-]{43}$'),
+  public_key   jsonb not null,
+  algorithm    text not null default 'ECDH-P256' check (algorithm = 'ECDH-P256'),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
 
 create table if not exists notifications (
   id          bigint generated always as identity primary key,
@@ -1344,12 +1430,13 @@ alter table user_blocks enable row level security;
 alter table presence_sessions enable row level security;
 alter table game_invites enable row level security;
 alter table messages enable row level security;
+alter table social_e2ee_public_keys enable row level security;
 alter table notifications enable row level security;
 alter table active_game_sessions enable row level security;
 alter table social_rate_limits enable row level security;
 
 revoke all on avatars, user_badges, friendships, user_blocks, presence_sessions,
-  game_invites, messages, notifications, active_game_sessions, social_rate_limits
+  game_invites, messages, social_e2ee_public_keys, notifications, active_game_sessions, social_rate_limits
   from anon, authenticated;
 
 -- -----------------------------------------------------------------------------
@@ -1985,6 +2072,71 @@ begin
 end $$;
 revoke execute on function _social_cleanup_expired_messages() from public, anon, authenticated;
 
+create or replace function social_e2ee_key_register(
+  p_username text, p_code text, p_key_id text, p_public_key jsonb
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me accounts%rowtype;
+  v_existing social_e2ee_public_keys%rowtype;
+  v_clean_key jsonb;
+begin
+  v_me := _social_require_account(p_username, p_code);
+  if coalesce(p_key_id, '') !~ '^[A-Za-z0-9_-]{43}$'
+     or jsonb_typeof(p_public_key) <> 'object'
+     or p_public_key->>'kty' <> 'EC'
+     or p_public_key->>'crv' <> 'P-256'
+     or coalesce(p_public_key->>'x', '') !~ '^[A-Za-z0-9_-]{43}$'
+     or coalesce(p_public_key->>'y', '') !~ '^[A-Za-z0-9_-]{43}$' then
+    raise exception 'invalid e2ee public key';
+  end if;
+  v_clean_key := jsonb_build_object(
+    'kty', 'EC', 'crv', 'P-256',
+    'x', p_public_key->>'x', 'y', p_public_key->>'y'
+  );
+  select * into v_existing from social_e2ee_public_keys where user_id = v_me.id for update;
+  if found and (v_existing.key_id <> p_key_id or v_existing.public_key <> v_clean_key) then
+    -- Ein neuer Browser darf den Schluessel erst ersetzen, wenn keine noch
+    -- gueltige Nachricht mehr mit dem alten Schluessel existiert.
+    if exists (
+      select 1 from messages m
+      where (m.sender_id = v_me.id or m.receiver_id = v_me.id)
+        and m.created_at > now() - interval '24 hours'
+    ) then
+      raise exception 'e2ee key already registered';
+    end if;
+    update social_e2ee_public_keys
+    set key_id = p_key_id, public_key = v_clean_key, updated_at = now()
+    where user_id = v_me.id;
+  elsif not found then
+    insert into social_e2ee_public_keys (user_id, key_id, public_key)
+    values (v_me.id, p_key_id, v_clean_key);
+  end if;
+  return jsonb_build_object('key_id', p_key_id, 'public_key', v_clean_key, 'algorithm', 'ECDH-P256');
+end $$;
+
+create or replace function social_e2ee_keys_get(
+  p_username text, p_code text, p_friend_user_id uuid
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me accounts%rowtype;
+begin
+  v_me := _social_require_account(p_username, p_code);
+  if not _social_are_friends(v_me.id, p_friend_user_id) then raise exception 'not friends'; end if;
+  if _social_is_blocked(v_me.id, p_friend_user_id) then raise exception 'interaction blocked'; end if;
+  return jsonb_build_object(
+    'own', (
+      select jsonb_build_object('key_id', k.key_id, 'public_key', k.public_key, 'algorithm', k.algorithm)
+      from social_e2ee_public_keys k where k.user_id = v_me.id
+    ),
+    'friend', (
+      select jsonb_build_object('key_id', k.key_id, 'public_key', k.public_key, 'algorithm', k.algorithm)
+      from social_e2ee_public_keys k where k.user_id = p_friend_user_id
+    )
+  );
+end $$;
+
 create or replace function social_message_send(
   p_username text, p_code text, p_receiver_id uuid, p_text text
 ) returns bigint
@@ -1996,6 +2148,11 @@ begin
   if not _social_are_friends(v_me.id, p_receiver_id) then raise exception 'not friends'; end if;
   if _social_is_blocked(v_me.id, p_receiver_id) then raise exception 'interaction blocked'; end if;
   if length(v_text) < 1 or length(v_text) > 300 then raise exception 'message must be 1-300 chars'; end if;
+  -- Klartext ist nur der kurze Uebergang, solange der Empfaenger noch keinen
+  -- E2EE-Schluessel registriert hat. Danach erzwingt der Server Verschluesselung.
+  if exists (select 1 from social_e2ee_public_keys k where k.user_id = p_receiver_id) then
+    raise exception 'encryption available';
+  end if;
   perform _social_rate_limit_check(v_me.id, 'message', 30, interval '1 minute');
   insert into messages (sender_id, receiver_id, text)
     values (v_me.id, p_receiver_id, v_text) returning id into v_id;
@@ -2004,9 +2161,58 @@ begin
   return v_id;
 end $$;
 
+create or replace function social_message_send_encrypted(
+  p_username text, p_code text, p_receiver_id uuid,
+  p_ciphertext text, p_iv text, p_salt text,
+  p_sender_key_id text, p_receiver_key_id text,
+  p_encryption_version smallint default 1
+) returns bigint
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_me accounts%rowtype; v_id bigint;
+begin
+  v_me := _social_require_account(p_username, p_code);
+  perform _social_cleanup_expired_messages();
+  if not _social_are_friends(v_me.id, p_receiver_id) then raise exception 'not friends'; end if;
+  if _social_is_blocked(v_me.id, p_receiver_id) then raise exception 'interaction blocked'; end if;
+  if p_encryption_version <> 1
+     or coalesce(p_ciphertext, '') !~ '^[A-Za-z0-9_-]{23,4096}$'
+     or coalesce(p_iv, '') !~ '^[A-Za-z0-9_-]{16}$'
+     or coalesce(p_salt, '') !~ '^[A-Za-z0-9_-]{22}$'
+     or coalesce(p_sender_key_id, '') !~ '^[A-Za-z0-9_-]{43}$'
+     or coalesce(p_receiver_key_id, '') !~ '^[A-Za-z0-9_-]{43}$' then
+    raise exception 'invalid encrypted message';
+  end if;
+  if not exists (
+    select 1 from social_e2ee_public_keys k
+    where k.user_id = v_me.id and k.key_id = p_sender_key_id
+  ) or not exists (
+    select 1 from social_e2ee_public_keys k
+    where k.user_id = p_receiver_id and k.key_id = p_receiver_key_id
+  ) then
+    raise exception 'e2ee key mismatch';
+  end if;
+  perform _social_rate_limit_check(v_me.id, 'message', 30, interval '1 minute');
+  insert into messages (
+    sender_id, receiver_id, ciphertext, iv, salt,
+    sender_key_id, receiver_key_id, encryption_version
+  ) values (
+    v_me.id, p_receiver_id, p_ciphertext, p_iv, p_salt,
+    p_sender_key_id, p_receiver_key_id, p_encryption_version
+  ) returning id into v_id;
+  insert into notifications (user_id, type, actor_id, payload)
+    values (p_receiver_id, 'message', v_me.id, jsonb_build_object('message_id', v_id));
+  return v_id;
+end $$;
+
+drop function if exists social_messages_get(text, text, uuid, bigint);
 create or replace function social_messages_get(
   p_username text, p_code text, p_friend_user_id uuid, p_before_id bigint default null
-) returns table(id bigint, sender_id uuid, receiver_id uuid, text text, created_at timestamptz, read_at timestamptz)
+) returns table(
+  id bigint, sender_id uuid, receiver_id uuid,
+  text text, ciphertext text, iv text, salt text,
+  sender_key_id text, receiver_key_id text, encryption_version smallint,
+  created_at timestamptz, read_at timestamptz
+)
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_me accounts%rowtype;
 begin
@@ -2023,7 +2229,10 @@ begin
       and (p_before_id is null or m.id < p_before_id)
     order by m.id desc limit 100
   )
-  select r.id, r.sender_id, r.receiver_id, r.text, r.created_at, r.read_at
+  select r.id, r.sender_id, r.receiver_id,
+         r.text, r.ciphertext, r.iv, r.salt,
+         r.sender_key_id, r.receiver_key_id, r.encryption_version,
+         r.created_at, r.read_at
   from recent r order by r.id;
 end $$;
 
@@ -2038,6 +2247,9 @@ begin
   where receiver_id = v_me.id and sender_id = p_friend_user_id and read_at is null
     and created_at > now() - interval '24 hours';
   get diagnostics v_count = row_count;
+  update notifications set read_at = now()
+  where user_id = v_me.id and actor_id = p_friend_user_id
+    and type = 'message' and read_at is null;
   return v_count;
 end $$;
 
@@ -2060,6 +2272,7 @@ begin
   left join accounts a on a.id = n.actor_id
   left join avatars av on av.id = a.avatar_id
   where n.user_id = v_me.id
+    and n.read_at is null
     and (n.type <> 'message' or n.created_at > now() - interval '24 hours')
   order by n.created_at desc
   limit greatest(1, least(coalesce(p_limit, 50), 100));
@@ -2118,7 +2331,10 @@ revoke execute on function social_active_session_finish(text, text) from public;
 revoke execute on function social_invite_send(text, text, uuid, text, text, text, text) from public;
 revoke execute on function social_invites_get(text, text) from public;
 revoke execute on function social_invite_respond(text, text, uuid, boolean) from public;
+revoke execute on function social_e2ee_key_register(text, text, text, jsonb) from public;
+revoke execute on function social_e2ee_keys_get(text, text, uuid) from public;
 revoke execute on function social_message_send(text, text, uuid, text) from public;
+revoke execute on function social_message_send_encrypted(text, text, uuid, text, text, text, text, text, smallint) from public;
 revoke execute on function social_messages_get(text, text, uuid, bigint) from public;
 revoke execute on function social_messages_mark_read(text, text, uuid) from public;
 revoke execute on function social_notifications_get(text, text, integer) from public;
@@ -2143,7 +2359,10 @@ grant execute on function social_active_session_finish(text, text) to anon, auth
 grant execute on function social_invite_send(text, text, uuid, text, text, text, text) to anon, authenticated;
 grant execute on function social_invites_get(text, text) to anon, authenticated;
 grant execute on function social_invite_respond(text, text, uuid, boolean) to anon, authenticated;
+grant execute on function social_e2ee_key_register(text, text, text, jsonb) to anon, authenticated;
+grant execute on function social_e2ee_keys_get(text, text, uuid) to anon, authenticated;
 grant execute on function social_message_send(text, text, uuid, text) to anon, authenticated;
+grant execute on function social_message_send_encrypted(text, text, uuid, text, text, text, text, text, smallint) to anon, authenticated;
 grant execute on function social_messages_get(text, text, uuid, bigint) to anon, authenticated;
 grant execute on function social_messages_mark_read(text, text, uuid) to anon, authenticated;
 grant execute on function social_notifications_get(text, text, integer) to anon, authenticated;
@@ -2657,3 +2876,155 @@ grant execute on function battleships_fire(uuid, text, int, int)           to an
 grant execute on function battleships_leave_room(uuid, text)               to anon, authenticated;
 grant execute on function battleships_list_public()                        to anon, authenticated;
 grant execute on function battleships_cleanup_abandoned()                  to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/30_turborush_time_trials.sql
+-- #############################################################################
+
+-- =============================================================================
+-- Turbo Rush Time Trials: tägliche/wöchentliche Challenge + Bestzeiten
+-- =============================================================================
+
+create table if not exists turborush_time_trial_scores (
+  id             bigint generated always as identity primary key,
+  period_type    text not null check (period_type in ('daily', 'weekly')),
+  period_key     date not null,
+  seed           bigint not null check (seed between 0 and 4294967295),
+  account_id     uuid not null references accounts(id) on delete cascade,
+  time_ms        integer not null check (time_ms between 1000 and 3600000),
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now(),
+  constraint turborush_time_trial_scores_period_account_key
+    unique (period_type, period_key, account_id)
+);
+
+create index if not exists turborush_time_trial_scores_leaderboard_idx
+  on turborush_time_trial_scores (period_type, period_key, time_ms, updated_at);
+
+alter table turborush_time_trial_scores enable row level security;
+revoke all on table turborush_time_trial_scores from anon, authenticated;
+
+-- UTC-Tagesdatum bzw. Montag der aktuellen UTC-Woche.
+create or replace function turborush_time_trial_period_key(p_period_type text)
+returns date
+language sql stable security invoker set search_path = '' as $$
+  select case lower(trim(p_period_type))
+    when 'daily' then (now() at time zone 'utc')::date
+    when 'weekly' then date_trunc('week', now() at time zone 'utc')::date
+    else null
+  end;
+$$;
+
+-- FNV-1a über einen reinen ASCII-Challenge-Key; entspricht time-trial.js.
+-- v2 trennt die neuen Drei-Runden-Zeiten von früheren Ein-Runden-Zeiten.
+create or replace function turborush_time_trial_seed(p_period_type text, p_period_key date)
+returns bigint
+language plpgsql immutable security invoker set search_path = '' as $$
+declare
+  v_text text := 'turborush:v2:' || lower(trim(p_period_type)) || ':' || p_period_key::text;
+  v_hash bigint := 2166136261;
+  v_i integer;
+begin
+  for v_i in 1..length(v_text) loop
+    v_hash := ((v_hash # ascii(substr(v_text, v_i, 1))) * 16777619) & 4294967295;
+  end loop;
+  return v_hash;
+end;
+$$;
+
+create or replace function turborush_time_trial_submit(
+  p_username text,
+  p_code text,
+  p_period_type text,
+  p_time_ms integer
+) returns table(saved boolean, best_time_ms integer)
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_account accounts%rowtype;
+  v_period text := lower(trim(coalesce(p_period_type, '')));
+  v_key date;
+  v_seed bigint;
+  v_saved boolean := false;
+begin
+  if v_period not in ('daily', 'weekly') then raise exception 'invalid period type'; end if;
+  if p_time_ms is null or p_time_ms < 1000 or p_time_ms > 3600000 then
+    raise exception 'invalid time';
+  end if;
+
+  select * into v_account from accounts where username = lower(trim(coalesce(p_username, '')));
+  if not found then raise exception 'account not found'; end if;
+  if coalesce(v_account.locked, false) then raise exception 'account locked'; end if;
+  if v_account.locked_until is not null and v_account.locked_until > now() then
+    raise exception 'account locked';
+  end if;
+  if v_account.code_hash is null
+     or v_account.code_hash <> crypt(upper(trim(coalesce(p_code, ''))), v_account.code_hash) then
+    raise exception 'wrong code';
+  end if;
+
+  v_key := turborush_time_trial_period_key(v_period);
+  v_seed := turborush_time_trial_seed(v_period, v_key);
+
+  insert into turborush_time_trial_scores (period_type, period_key, seed, account_id, time_ms)
+  values (v_period, v_key, v_seed, v_account.id, p_time_ms)
+  on conflict (period_type, period_key, account_id) do update
+    set time_ms = excluded.time_ms,
+        seed = excluded.seed,
+        updated_at = now()
+    where excluded.seed <> turborush_time_trial_scores.seed
+       or excluded.time_ms < turborush_time_trial_scores.time_ms;
+  v_saved := found;
+
+  return query
+    select v_saved, s.time_ms
+    from turborush_time_trial_scores s
+    where s.period_type = v_period
+      and s.period_key = v_key
+      and s.account_id = v_account.id;
+end;
+$$;
+
+revoke execute on function turborush_time_trial_submit(text, text, text, integer) from public;
+grant execute on function turborush_time_trial_submit(text, text, text, integer) to anon, authenticated;
+
+create or replace function turborush_time_trial_leaderboard(
+  p_period_type text,
+  p_limit integer default 20
+) returns table(
+  rank bigint,
+  period_key date,
+  seed bigint,
+  user_id uuid,
+  username text,
+  display_name text,
+  avatar text,
+  time_ms integer
+)
+language sql stable security definer set search_path = public, extensions as $$
+  with current_challenge as (
+    select lower(trim(p_period_type)) as period_type,
+           turborush_time_trial_period_key(p_period_type) as period_key,
+           turborush_time_trial_seed(
+             p_period_type,
+             turborush_time_trial_period_key(p_period_type)
+           ) as seed
+  ), ranked as (
+    select row_number() over (order by s.time_ms, s.updated_at, s.id) as rank,
+           s.period_key, s.seed, a.id as user_id, a.username, a.display_name,
+           coalesce(av.value, nullif(a.avatar, '')) as avatar, s.time_ms
+    from turborush_time_trial_scores s
+    join accounts a on a.id = s.account_id
+    left join avatars av on av.id = a.avatar_id
+    join current_challenge c
+      on c.period_type = s.period_type and c.period_key = s.period_key and c.seed = s.seed
+  )
+  select r.rank, r.period_key, r.seed, r.user_id, r.username,
+         r.display_name, r.avatar, r.time_ms
+  from ranked r
+  order by r.rank
+  limit greatest(1, least(coalesce(p_limit, 20), 100));
+$$;
+
+revoke execute on function turborush_time_trial_leaderboard(text, integer) from public;
+grant execute on function turborush_time_trial_leaderboard(text, integer) to anon, authenticated;

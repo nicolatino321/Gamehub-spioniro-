@@ -8,7 +8,13 @@
     "serve": "node scripts/serve-local.mjs",
     "test:sudoku": "node scripts/test-sudoku.mjs",
     "test:social-ui": "node scripts/test-social-ui.mjs",
+    "test:social-e2ee-live": "node scripts/test-social-e2ee-live.mjs",
     "test:casino-balance": "node scripts/test-casino-balance.mjs",
+    "test:hilo": "node scripts/test-hilo-timer.mjs",
+    "test:turborush-collision": "node scripts/test-turborush-collision.mjs",
+    "test:turborush-finish-line": "node scripts/test-turborush-finish-line.mjs",
+    "test:turborush-time-trial": "node scripts/test-turborush-time-trial.mjs",
+    "test:turborush-time-trial-live": "node scripts/test-turborush-time-trial-live.mjs",
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check"
   },

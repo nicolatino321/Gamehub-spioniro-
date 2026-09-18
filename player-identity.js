@@ -16,17 +16,12 @@ window.SpioniroPlayerIdentity = (function () {
     developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
   };
   const DEFAULT_AVATARS = ['🙂','😀','😎','🤩','🥳','🐶','🐱','🐼','🦊','🐸','🐧','🦁','🐙','🦄','🐝','🚀','🎮','⚽','🍕','🌈'];
+  const DEFAULT_AVATAR = '👤';
 
   function avatarFor(value, seed) {
     const selected = String(value || '').trim();
     if (selected) return selected;
-    const source = String(seed || 'spieler');
-    let hash = 2166136261;
-    for (let i = 0; i < source.length; i++) {
-      hash ^= source.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return DEFAULT_AVATARS[(hash >>> 0) % DEFAULT_AVATARS.length];
+    return DEFAULT_AVATAR;
   }
 
   function escapeHtml(s) {
@@ -97,5 +92,5 @@ window.SpioniroPlayerIdentity = (function () {
     else mountCss();
   }
 
-  return { render, badgesHtml, normalizeBadges, escapeHtml, avatarFor, DEFAULT_AVATARS, mountCss };
+  return { render, badgesHtml, normalizeBadges, escapeHtml, avatarFor, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
 })();

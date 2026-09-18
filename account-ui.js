@@ -452,18 +452,19 @@ window.SpioniroAccountUI = (function () {
       const avatarRows = avatars || [];
       const profileAvatar = window.SpioniroPlayerIdentity?.avatarFor
         ? window.SpioniroPlayerIdentity.avatarFor(profile.avatar, profile.user_id || profile.username)
-        : (profile.avatar || '🙂');
+        : (profile.avatar || '👤');
       const legacyAnimals = new Set(['frog','fox','panda','monkey','tiger','octopus','lion','penguin','wolf','unicorn','dragon','bee']);
       const avatarCategory = avatar => {
         const prefix = String(avatar.id || '').split('-')[0];
         if (legacyAnimals.has(avatar.id)) return 'animal';
         if (['ghost','robot','alien'].includes(avatar.id)) return 'object';
-        return ['smile','animal','food','sport','travel','object'].includes(prefix) ? prefix : 'object';
+        return ['smile','animal','food','sport','travel','people','nature','symbol','object'].includes(prefix) ? prefix : 'object';
       };
       const avatarCategories = [
         ['all', 'Alle', '✦'], ['smile', 'Smileys', '😀'], ['animal', 'Tiere', '🐶'],
         ['food', 'Essen', '🍕'], ['sport', 'Spiele und Sport', '🎮'],
-        ['travel', 'Reisen', '🚀'], ['object', 'Objekte', '💎'],
+        ['travel', 'Reisen', '🚀'], ['people', 'Menschen', '👋'],
+        ['nature', 'Natur', '🌿'], ['symbol', 'Symbole', '❤️'], ['object', 'Objekte', '💎'],
       ];
       const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
       host.innerHTML = `

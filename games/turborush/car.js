@@ -34,15 +34,13 @@ window.CarFactory = (function () {
 
   const TURN_MAX   = CFG.turnMax  ?? 1.85;
   const TURN_MIN   = CFG.turnMin  ?? 0.90;
-  // Schmalere Hitbox: sichtbares Auto bleibt 2.2 m breit, Kollision nutzt 1.15.
-  // Das gibt links/rechts mehr Spielraum, ohne dass man durch Wände fahren kann.
-  // ── Multi-Punkt-Hitbox (Chassis-Approximation) ──
-  // CAR_R ist der Seiten-Radius (≈ halbe Karosseriebreite ohne Spoiler/Reifen).
-  // Zusätzlich prüfen wir Front- und Heckpunkt entlang der Fahrrichtung mit
-  // kleinerem Radius, damit Auto vorne/hinten nicht durchfahrbar ist.
-  const CAR_R       = CFG.carRadius      ?? 1.15;   // Seiten-Radius (halbe Breite)
-  const CAR_HALF_L  = CFG.carHalfLength  ?? 1.55;   // halbe Länge des Chassis (Body=4.2m → 2.1, ohne Spoiler ~1.55)
-  const CAR_R_END   = CFG.carEndRadius   ?? 0.85;   // Radius am Front-/Heckpunkt (etwas schmaler als Seite)
+  // Abgerundete Chassis-Hitbox. Radius 1.04 = 94.5 % der sichtbaren
+  // Karosserie-Halbbreite (1.10 m). Mittelpunkt-Abstand 1.06 + Radius 1.04
+  // ergibt exakt die sichtbare Halb-Laenge von 2.10 m.
+  const CAR_R       = CFG.carRadius      ?? 1.04;
+  const CAR_HALF_L  = CFG.carHalfLength  ?? 1.06;
+  const HITBOX_Z    = [-CAR_HALF_L, -CAR_HALF_L * 0.5, 0, CAR_HALF_L * 0.5, CAR_HALF_L];
+  const DEBUG_COLLIDERS = new URLSearchParams(window.location.search).get('debugColliders') === '1';
   // Obstacle-Hitbox auf VISUELLER Größe. Vorher 0.72 → Auto fuhr optisch
   // durch den Reifenstapel hindurch. 1.00 = exakt sichtbar.
   const OBS_R_SHRINK = 1.00;
@@ -158,6 +156,25 @@ window.CarFactory = (function () {
     scene.add(skidGroup);
     const skidMarks  = [];
 
+    if (DEBUG_COLLIDERS) {
+      const debugMat = new THREE.MeshBasicMaterial({
+        color: 0x2488ff,
+        transparent: true,
+        opacity: 0.30,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        depthTest: false,
+      });
+      HITBOX_Z.forEach(z => {
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(CAR_R, 28), debugMat);
+        disc.name = 'CollisionDebug_Car';
+        disc.rotation.x = -Math.PI / 2;
+        disc.position.set(0, 0.12, z);
+        disc.renderOrder = 1001;
+        root.add(disc);
+      });
+    }
+
     const state = {
       x: 0, z: 0, y: 0.4, yaw: 0,
       speed: 0, rank: 1, lap: 1, wpIdx: 0,
@@ -168,12 +185,13 @@ window.CarFactory = (function () {
     };
 
     let wheelRot     = 0;
-    let tiltZ        = 0;
     let steerAmount  = 0;   // -1..1, smooth
+    let visualSteerAmount = 0; // Vorderräder folgen der Eingabe, auch rückwärts
     let driftAmount  = 0;
     let slipAngle    = 0;
     let skidTimer    = 0;
     let steerHold    = 0;   // seconds key held in same direction
+    let lastDebugCollisionAt = -Infinity;
 
     // ── Skid marks ───────────────────────────────────────────────────────
     function spawnSkidMark(localAnchor, moveYaw) {
@@ -233,9 +251,10 @@ window.CarFactory = (function () {
       const absSpd = Math.abs(state.speed);
 
       // ── Steering (smooth lerp, no jitter) ──
-      let steerTarget = 0;
-      if (inp.left  && !inp.right) steerTarget =  1;
-      if (inp.right && !inp.left)  steerTarget = -1;
+      let visualSteerTarget = 0;
+      if (inp.left  && !inp.right) visualSteerTarget =  1;
+      if (inp.right && !inp.left)  visualSteerTarget = -1;
+      let steerTarget = visualSteerTarget;
       if (state.speed < -0.5) steerTarget = -steerTarget;
 
       // Track how long in same direction (for drift trigger)
@@ -249,6 +268,9 @@ window.CarFactory = (function () {
       const lerpFactor = steerTarget !== 0 ? STEER_LERP_ON : STEER_LERP_OFF;
       steerAmount += (steerTarget - steerAmount) * Math.min(1, lerpFactor * dt);
       steerAmount  = clamp(steerAmount, -MAX_STEER, MAX_STEER);
+      const visualLerp = visualSteerTarget !== 0 ? STEER_LERP_ON : STEER_LERP_OFF;
+      visualSteerAmount += (visualSteerTarget - visualSteerAmount) * Math.min(1, visualLerp * dt);
+      visualSteerAmount = clamp(visualSteerAmount, -MAX_STEER, MAX_STEER);
 
       // ── Turning rate ── (peaks at medium speed, tapers off at very high speed)
       const canTurn = absSpd > 0.45;
@@ -283,15 +305,15 @@ window.CarFactory = (function () {
       let   newX    = state.x + moveX * state.speed * dt;
       let   newZ    = state.z + moveZ * state.speed * dt;
 
-      // ── Multi-Punkt-Hitbox: Mitte + Front + Heck (entlang Fahrzeug-Yaw) ──
+      // ── Multi-Punkt-Hitbox: abgerundetes Chassis entlang Fahrzeug-Yaw ──
       // Fahrtrichtungsvektor (Forward): sin(yaw)/cos(yaw)
       const fwdX = Math.sin(state.yaw), fwdZ = Math.cos(state.yaw);
-      // 3 Hitbox-Punkte: hinten (-CAR_HALF_L), Mitte (0), vorne (+CAR_HALF_L)
-      const hitPoints = [
-        { ox: -fwdX*CAR_HALF_L, oz: -fwdZ*CAR_HALF_L, r: CAR_R_END },  // Heck
-        { ox: 0,                 oz: 0,                 r: CAR_R     },  // Mitte (Seite)
-        { ox:  fwdX*CAR_HALF_L,  oz:  fwdZ*CAR_HALF_L,  r: CAR_R_END }   // Front
-      ];
+      const hitPoints = HITBOX_Z.map((offset, index) => ({
+        ox: fwdX * offset,
+        oz: fwdZ * offset,
+        r: CAR_R,
+        index,
+      }));
 
       // ── Wall collisions (2-Pass-Solver) ────────────────────────────────
       // Pass 1: nur Position korrigieren (alle Segmente + alle 3 Hitpoints)
@@ -309,25 +331,26 @@ window.CarFactory = (function () {
             const w = wallSegs[i];
             if (newX < Math.min(w.ax,w.bx)-maxR || newX > Math.max(w.ax,w.bx)+maxR) continue;
             if (newZ < Math.min(w.az,w.bz)-maxR || newZ > Math.max(w.az,w.bz)+maxR) continue;
-            const dx = w.bx-w.ax, dz = w.bz-w.az;
-            const lenSq = dx*dx+dz*dz;
-            if (lenSq < 0.0001) continue;
             for (let hp = 0; hp < hitPoints.length; hp++) {
               const HP = hitPoints[hp];
               const px = newX + HP.ox, pz = newZ + HP.oz;
-              const t  = clamp(((px-w.ax)*dx + (pz-w.az)*dz) / lenSq, 0, 1);
-              const cx = w.ax+t*dx, cz = w.az+t*dz;
-              const ex = px-cx,     ez = pz-cz;
-              const dot = ex*w.nx + ez*w.nz;
-              if (dot < HP.r) {
-                const push = HP.r - dot;
-                newX += w.nx*push;
-                newZ += w.nz*push;
+              const contact = window.TurboCollision.circleVsWallSegment(px, pz, HP.r, w);
+              if (contact) {
+                newX += contact.nx * contact.push;
+                newZ += contact.nz * contact.push;
                 // Im ersten Pass: tiefsten Stoß für Speed-Berechnung merken
                 if (pass === 0) {
-                  const velDotN = (moveX*state.speed)*w.nx + (moveZ*state.speed)*w.nz;
+                  const velDotN = (moveX*state.speed)*contact.nx + (moveZ*state.speed)*contact.nz;
                   if (!deepestImpact || velDotN < deepestImpact.velDotN) {
-                    deepestImpact = { velDotN, wx: w.nx, wz: w.nz };
+                    deepestImpact = {
+                      velDotN,
+                      wx: contact.nx,
+                      wz: contact.nz,
+                      wall: w,
+                      point: { x: contact.cx, z: contact.cz },
+                      hitboxIndex: HP.index,
+                      kind: contact.kind,
+                    };
                   }
                 }
               }
@@ -352,9 +375,25 @@ window.CarFactory = (function () {
         const impactFrac = Math.min(1, Math.abs(w.velDotN) / 20);
         state.boostLevel = Math.max(0, state.boostLevel - BOOST_DECAY_WALL * impactFrac);
         driftAmount *= 0.95; slipAngle *= 0.92;
+
+        if (DEBUG_COLLIDERS) {
+          const now = performance.now();
+          if (now - lastDebugCollisionAt >= 250) {
+            lastDebugCollisionAt = now;
+            console.debug('[Turbo Rush collision]', {
+              vehicle: name || 'Fahrer',
+              vehiclePosition: { x: state.x, z: state.z },
+              collider: w.wall?.name || 'WallSegment',
+              hitboxPoint: w.hitboxIndex,
+              contactType: w.kind,
+              collisionPoint: w.point,
+              normal: { x: w.wx, z: w.wz },
+            });
+          }
+        }
       }
 
-      // ── Obstacle collisions (alle 3 Punkte gegen jedes Hindernis) ──
+      // ── Obstacle collisions (alle Chassis-Punkte gegen jedes Hindernis) ──
       if (obstacles) {
         for (let i = 0; i < obstacles.length; i++) {
           const o = obstacles[i];
@@ -380,14 +419,11 @@ window.CarFactory = (function () {
 
       state.x = newX; state.z = newZ; state.y = 0.4;
 
-      // ── Visual tilt (gentle, no oscillation) ──
-      const tiltTarget = -steerAmount * 0.045 - Math.sign(steerAmount || 0)*driftAmount*0.028;
-      tiltZ += (tiltTarget - tiltZ) * Math.min(1, 7.0*dt);
-      tiltZ  = clamp(tiltZ, -0.08, 0.08);
-
       root.position.set(state.x, state.y, state.z);
       root.rotation.y = state.yaw;
-      root.rotation.z = tiltZ;
+      // Das ganze Root-Objekt bleibt aufrecht. Die frühere Z-Rotation hob bei
+      // kurzen Touch-Lenktipps Räder und Karosserie sichtbar vom Boden ab.
+      root.rotation.z = 0;
       root.updateMatrixWorld(true);
 
       // Wheel spin & steer pivot
@@ -398,7 +434,7 @@ window.CarFactory = (function () {
       // -Y bei positivem Winkel. Wir wollen das genau umgekehrt → minus.
       wheelRot -= state.speed * dt * 0.44;
       wheelMeshes.forEach(w => { w.rotation.x = wheelRot; });
-      steerPivots.forEach(p => { p.rotation.y = steerAmount * 0.40; });
+      steerPivots.forEach(p => { p.rotation.y = visualSteerAmount * 0.40; });
 
       updateSkids(dt, moveYaw);
       state.distanceTravelled += Math.abs(state.speed) * dt;
@@ -408,7 +444,7 @@ window.CarFactory = (function () {
       state.x=x; state.z=z; state.y=0.4; state.yaw=yaw;
       state.speed=0; state.hasFinished=false; state.finishTime=null; state.boostLevel=0;
       state.lap=1; state.wpIdx=0; state.rank=1; state.distanceTravelled=0;
-      steerAmount=0; driftAmount=0; slipAngle=0; steerHold=0; tiltZ=0;
+      steerAmount=0; visualSteerAmount=0; driftAmount=0; slipAngle=0; steerHold=0;
       // Sichtbarkeit/Materialien explizit zurücksetzen — bei wiederverwendeten
       // Car-Objekten konnte sonst ein 'ghostified'-Material aus der vorigen
       // Runde übrig bleiben.
