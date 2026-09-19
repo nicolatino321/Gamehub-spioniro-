@@ -1,6 +1,4 @@
--- Allow a temporary plaintext chat only while the recipient has not registered
--- an E2EE public key yet. As soon as that key exists, the server rejects the
--- plaintext RPC and the client retries with the encrypted RPC.
+-- Normaler 24-Stunden-Chat ohne Schluessel-Abhaengigkeit.
 
 alter table public.messages add column if not exists text text;
 alter table public.messages alter column ciphertext drop not null;
@@ -45,9 +43,6 @@ begin
   if not _social_are_friends(v_me.id, p_receiver_id) then raise exception 'not friends'; end if;
   if _social_is_blocked(v_me.id, p_receiver_id) then raise exception 'interaction blocked'; end if;
   if length(v_text) < 1 or length(v_text) > 300 then raise exception 'message must be 1-300 chars'; end if;
-  if exists (select 1 from social_e2ee_public_keys k where k.user_id = p_receiver_id) then
-    raise exception 'encryption available';
-  end if;
   perform _social_rate_limit_check(v_me.id, 'message', 30, interval '1 minute');
   insert into messages (sender_id, receiver_id, text)
     values (v_me.id, p_receiver_id, v_text) returning id into v_id;

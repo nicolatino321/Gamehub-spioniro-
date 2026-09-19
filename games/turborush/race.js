@@ -1,5 +1,5 @@
 /**
- * race.js v4
+ * race.js v5
  *
  * Improvements:
  * - race only ends after top 3 finishers (or fewer in small lobbies)
@@ -10,28 +10,34 @@ window.RaceManager = (function () {
   'use strict';
 
   const DEFAULT_TOTAL_LAPS = 3;
-  const WP_R       = 25;
+  const WP_R       = 26;
+  const CHECKPOINT_SIDE_MARGIN = 6;
 
   const CAM_BACK   = 12;
   const CAM_HEIGHT = 5.5;
   const CAM_AHEAD  = 7;
-  const CAM_LERP   = 0.18;  // höher = flüssiger Kamerafolge, kein Zittern
+  const CAM_FOLLOW = 12.5;
+  const CAM_PREDICT_SECONDS = 0.065;
 
-  function create(scene, camera, trackData, playerCar, onFinish, onLocalFinish) {
-    const { waypoints } = trackData;
+  function create(scene, camera, trackData, playerCar, onFinish, onLocalFinish, options = {}) {
+    const trackWaypoints = trackData.waypoints || [];
+    const flaggedCheckpoints = trackWaypoints.filter(wp => wp?.flags?.checkpoint || wp?.flags?.startLine);
+    // New tracks expose eight deliberate checkpoint gates. Older/custom
+    // tracks fall back to their original waypoint list.
+    const waypoints = flaggedCheckpoints.length >= 3 ? flaggedCheckpoints : trackWaypoints;
     const NUM_WP = waypoints.length;
     const TOTAL_LAPS = Math.max(1, Number(trackData.laps) || DEFAULT_TOTAL_LAPS);
     const finishLine = window.TurboFinishLine.frame(waypoints[0], waypoints[1]);
     // Curbs gehören zur gültigen Ziellinienbreite; außerhalb davon zählt die
     // Querung nicht. legacyAdapter liefert width nicht pro Waypoint mit.
-    const finishHalfWidth = Math.max(4, (Number(trackData.roadWidth) || 18) * 0.5 + 1.5);
+    const finishHalfWidth = Math.max(6, (Number(trackData.roadWidth) || 18) * 0.5 + 5);
 
     const MM       = 76;
     const mmCanvas = document.getElementById('minimapCanvas');
     const mmCtx    = mmCanvas ? mmCanvas.getContext('2d') : null;
 
     // Minimap-Punkte aus Waypoints (kein curve-Objekt nötig)
-    const mmPts = waypoints.map(wp => ({ x: wp.pos.x, z: wp.pos.z }));
+    const mmPts = trackWaypoints.map(wp => ({ x: wp.pos.x, z: wp.pos.z }));
 
     let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
     mmPts.forEach(p => {
@@ -55,6 +61,8 @@ window.RaceManager = (function () {
     let targetFinishers = 1;
     let announcedDone = false;
     let finishedRank = 0; // Zähler für Platz-Vergabe bei Zieleinlauf
+    const startTimerOnMove = !!options.startTimerOnMove;
+    let timerStartNotified = false;
 
     function addCar(car) {
       trackers.push({
@@ -69,15 +77,32 @@ window.RaceManager = (function () {
         lapStart: null,     // wann aktuelle Runde begann
         finishArmed: false,
         previousPosition: { x: car.state.x, z: car.state.z },
+        initialPosition: { x: car.state.x, z: car.state.z, yaw: car.state.yaw || 0 },
       });
+    }
+
+    function ensureMovementTimerStarted() {
+      if (!startTimerOnMove || window._raceStartTime || !playerCar || playerCar.state.hasFinished) return;
+      const tr = trackers.find(item => item.car === playerCar);
+      if (!tr) return;
+      const dx = playerCar.state.x - tr.initialPosition.x;
+      const dz = playerCar.state.z - tr.initialPosition.z;
+      const moved = dx * dx + dz * dz > 0.01 || Math.abs(playerCar.state.speed || 0) > 0.35;
+      if (!moved) return;
+      window._raceStartTime = performance.now();
+      if (!timerStartNotified && typeof options.onTimerStart === 'function') {
+        timerStartNotified = true;
+        try { options.onTimerStart(); } catch (_) {}
+      }
     }
 
     function tickTracker(tr) {
       if (tr.finished) return;
+      const previousPosition = tr.previousPosition;
       const currentPosition = { x: tr.car.state.x, z: tr.car.state.z };
       const crossedFinish = window.TurboFinishLine.crossedForward(
         finishLine,
-        tr.previousPosition,
+        previousPosition,
         currentPosition,
         finishHalfWidth,
       );
@@ -122,10 +147,19 @@ window.RaceManager = (function () {
       }
 
       const wp = waypoints[tr.wpIdx];
-      const dx = tr.car.state.x - wp.pos.x;
-      const dz = tr.car.state.z - wp.pos.z;
-      const dist2 = dx * dx + dz * dz;
-      if (dist2 >= WP_R * WP_R) return;
+      const nextWp = waypoints[(tr.wpIdx + 1) % NUM_WP] || wp;
+      const checkpointLine = window.TurboFinishLine.frame(wp, nextWp);
+      const checkpointHalfWidth = Math.max(
+        8,
+        (Number(wp.width) || Number(trackData.roadWidth) || 18) * 0.5 + CHECKPOINT_SIDE_MARGIN,
+      );
+      if (!window.TurboFinishLine.reachedCheckpoint(
+        checkpointLine,
+        previousPosition,
+        currentPosition,
+        checkpointHalfWidth,
+        WP_R,
+      )) return;
 
       const prevIdx = tr.wpIdx;
       tr.wpIdx = (tr.wpIdx + 1) % NUM_WP;
@@ -205,19 +239,25 @@ window.RaceManager = (function () {
 
     const _camLookCurrent = new THREE.Vector3();
     let _camLookInit = false;
-    function updateCamera() {
+    function updateCamera(dt = 1 / 60, snap = false) {
       if (!playerCar) return;
-      const { x, z, y, yaw } = playerCar.state;
+      const { x, z, y, yaw, speed } = playerCar.state;
       const fwdX = Math.sin(yaw);
       const fwdZ = Math.cos(yaw);
+      // Predict a very short distance ahead locally. This hides uneven frame
+      // spacing without changing physics or letting the camera overshoot turns.
+      const predictedDistance = Math.max(-1.2, Math.min(3.2, (speed || 0) * CAM_PREDICT_SECONDS));
+      const px = x + fwdX * predictedDistance;
+      const pz = z + fwdZ * predictedDistance;
 
-      _camPos.set(x - fwdX * CAM_BACK, y + CAM_HEIGHT, z - fwdZ * CAM_BACK);
-      _camLook.set(x + fwdX * CAM_AHEAD, y + 1.2, z + fwdZ * CAM_AHEAD);
+      _camPos.set(px - fwdX * CAM_BACK, y + CAM_HEIGHT, pz - fwdZ * CAM_BACK);
+      _camLook.set(px + fwdX * CAM_AHEAD, y + 1.2, pz + fwdZ * CAM_AHEAD);
 
-      // Lerp both position and lookAt target → kein Zucken
-      camera.position.lerp(_camPos, CAM_LERP);
+      // Frame-rate-independent smoothing: same response at 30/60/120 Hz.
+      const follow = snap ? 1 : 1 - Math.exp(-CAM_FOLLOW * Math.max(0, dt));
+      camera.position.lerp(_camPos, follow);
       if (!_camLookInit) { _camLookCurrent.copy(_camLook); _camLookInit = true; }
-      _camLookCurrent.lerp(_camLook, CAM_LERP);
+      _camLookCurrent.lerp(_camLook, follow);
       camera.lookAt(_camLookCurrent);
     }
 
@@ -406,6 +446,50 @@ window.RaceManager = (function () {
       targetFinishers = Math.max(1, Math.min(3, trackers.length));
     }
 
+    function resetPlayer(fullRun) {
+      const tr = trackers.find(item => item.car === playerCar);
+      if (!tr || !playerCar) return;
+      const previousLap = tr.lap;
+      const previousWp = tr.wpIdx;
+      const checkpointIndex = fullRun ? 0 : Math.max(0, previousWp - 1);
+      const checkpoint = waypoints[checkpointIndex] || waypoints[0];
+      const pose = fullRun
+        ? tr.initialPosition
+        : {
+            x: checkpoint.pos.x,
+            z: checkpoint.pos.z,
+            yaw: Math.atan2(checkpoint.dir.x, checkpoint.dir.z),
+          };
+
+      playerCar.setPos(pose.x, pose.z, pose.yaw || 0);
+      tr.lap = fullRun ? 1 : previousLap;
+      tr.wpIdx = fullRun ? 0 : checkpointIndex;
+      tr.lapStarted = fullRun ? false : tr.lapStarted;
+      tr.finished = false;
+      tr.finishTime = null;
+      tr.announced = false;
+      tr.finishArmed = false;
+      tr.previousPosition = { x: pose.x, z: pose.z };
+      if (fullRun) {
+        tr.lapTimes = [];
+        tr.lapStart = null;
+        playerCar.state.lap = 1;
+        playerCar.state.wpIdx = 0;
+        window._raceStartTime = 0;
+        timerStartNotified = false;
+        announcedDone = false;
+        finishedRank = 0;
+        firstFinishAt = 0;
+      } else {
+        playerCar.state.lap = tr.lap;
+        playerCar.state.wpIdx = tr.wpIdx;
+      }
+      const timeHud = document.getElementById('hudRaceTime');
+      if (fullRun && timeHud) timeHud.textContent = '0:00.0';
+      updateCamera(1 / 60, true);
+      updateHUD();
+    }
+
     function stop() { active = false; }
     function setGhostPositions(arr) {
       ghostPos = arr || [];
@@ -448,12 +532,14 @@ window.RaceManager = (function () {
         .sort(compareForRank)  // einheitliches Ranking: lap + wpIdx + Inter-WP-Progress
         .map((tr, i) => {
           let timeStr = '—';
+          let timeMs = null;
           if (tr.finished) {
             const dt = (tr.finishTime - start) / 1000;
             // Defensive Anzeige: nie negativ, nie offenkundig falsch (>2h).
             // Wenn die Zeit unplausibel ist, lieber "—" als irreführend.
             if (Number.isFinite(dt) && dt >= 0 && dt < 7200) {
               timeStr = dt.toFixed(2);
+              timeMs = Math.round(dt * 1000);
             }
           }
           return {
@@ -462,15 +548,17 @@ window.RaceManager = (function () {
             colorIdx: tr.car.state.colorIdx,
             finished: tr.finished,
             time: timeStr,
+            timeMs,
           };
         });
     }
 
     function update(dt) {
       if (!active) return;
+      ensureMovementTimerStarted();
       trackers.forEach(tr => tickTracker(tr));
       rankAll();
-      updateCamera();
+      updateCamera(dt);
       drawMinimap();
       updateHUD();
 
@@ -529,15 +617,20 @@ window.RaceManager = (function () {
       }
     }
 
-    return { start, stop, update, setGhostPositions, markGhostFinished, getResults, registerCar, unregisterCar };
+    return { start, stop, update, resetPlayer, setGhostPositions, markGhostFinished, getResults, registerCar, unregisterCar };
   }
 
-  function runCountdown(cb) {
+  function runCountdown(cb, options = {}) {
     const el  = document.getElementById('countdown');
     const num = document.getElementById('countdown-num');
     const timeHud = document.getElementById('hudRaceTime');
     if (timeHud) timeHud.textContent = '0:00.0';
-    if (!el || !num) { cb(); return; }
+    window._raceStartTime = 0;
+    if (!el || !num) {
+      if (options.startTimer !== false) window._raceStartTime = performance.now();
+      cb();
+      return;
+    }
     el.style.display = 'flex';
     let count = 3;
 
@@ -547,7 +640,7 @@ window.RaceManager = (function () {
       void num.offsetWidth;
       num.style.animation = 'countPop .6s ease-out';
       if (count === 0) {
-        window._raceStartTime = performance.now();
+        if (options.startTimer !== false) window._raceStartTime = performance.now();
         setTimeout(() => { el.style.display = 'none'; cb(); }, 500);
       } else {
         count--;

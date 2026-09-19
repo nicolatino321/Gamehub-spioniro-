@@ -18,6 +18,9 @@ for (const type of ['daily', 'weekly']) {
   const body = await response.json().catch(() => null);
   if (!response.ok) throw new Error(`${type}: ${response.status} ${JSON.stringify(body)}`);
   if (!Array.isArray(body)) throw new Error(`${type}: Bestenliste liefert keine Liste.`);
+  if (body.length && !Object.prototype.hasOwnProperty.call(body[0], 'ghost_data')) {
+    throw new Error(`${type}: Live-Datenbank braucht noch das Ghost-Data-Schema-Update.`);
+  }
 }
 
 console.log('Live-Time-Trial-Bestenlisten erreichbar: Daily und Weekly.');

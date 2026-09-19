@@ -336,8 +336,6 @@ window.SpioniroSocial = (function () {
       [/invite not found/i, 'Diese Einladung ist nicht mehr gültig.'],
       [/invite cooldown/i, 'Nach dem Ablehnen kann erst nach 10 Sekunden erneut eingeladen werden.'],
       [/request not found/i, 'Diese Anfrage ist nicht mehr offen.'],
-      [/e2ee key already registered/i, 'Dieser Account hat bereits einen Sicherheitsschlüssel auf einem anderen Browser. Auf diesem Gerät ist der verschlüsselte Chat gesperrt.'],
-      [/encrypted messages required/i, 'Bitte aktualisiere die Seite. Nachrichten dürfen nur verschlüsselt gesendet werden.'],
       [/wrong code|account not found|account locked/i, 'Deine Anmeldung ist nicht mehr gültig.'],
     ];
     const hit = map.find(([re]) => re.test(m));
@@ -422,41 +420,26 @@ window.SpioniroSocial = (function () {
   };
 
   const ChatService = {
-    prepare() { return e2eeRegisterIdentity(); },
-    encryptionState(userId) { return e2eeConversationState(userId); },
-    async getConversation(userId, beforeId, encryptionState) {
-      const [messages, keys] = await Promise.all([
-        rpc('social_messages_get', { p_friend_user_id: userId, p_before_id: beforeId || null }),
-        encryptionState ? Promise.resolve(encryptionState) : e2eeConversationState(userId),
-      ]);
-      return Promise.all((messages || []).map(async message => {
-        if (!message.ciphertext) return { ...message, text: String(message.text || ''), encrypted: false };
-        if (!keys.encrypted) return { ...message, text: '🔒 Diese verschlüsselte Nachricht ist auf diesem Gerät noch nicht lesbar.', decrypt_error: true };
-        try { return { ...message, text: await e2eeDecrypt(userId, message, keys) }; }
-        catch (_) { return { ...message, text: '🔒 Diese Nachricht kann auf diesem Gerät nicht entschlüsselt werden.', decrypt_error: true }; }
+    prepare() { return Promise.resolve(); },
+    encryptionState() { return Promise.resolve({ encrypted: false }); },
+    async getConversation(userId, beforeId) {
+      const messages = await rpc('social_messages_get', {
+        p_friend_user_id: userId,
+        p_before_id: beforeId || null,
+      });
+      return (messages || []).map(message => ({
+        ...message,
+        text: message.text == null
+          ? 'Ältere Nachricht ist nicht mehr verfügbar.'
+          : String(message.text),
+        encrypted: false,
       }));
     },
     async sendMessage(userId, text) {
-      const state = await e2eeConversationState(userId);
-      let result;
-      if (state.encrypted) {
-        const envelope = await e2eeEncrypt(userId, text);
-        result = await rpc('social_message_send_encrypted', { p_receiver_id: userId, ...envelope });
-      } else {
-        try {
-          result = await rpc('social_message_send', { p_receiver_id: userId, p_text: text });
-        } catch (error) {
-          // Der Freund kann genau zwischen Statuspruefung und Senden seinen
-          // Schluessel veroeffentlichen. Dann sofort verschluesselt wiederholen.
-          if (!/encryption available/i.test(String(error && error.message || error))) throw error;
-          const envelope = await e2eeEncrypt(userId, text);
-          result = await rpc('social_message_send_encrypted', { p_receiver_id: userId, ...envelope });
-        }
-      }
+      const result = await rpc('social_message_send', { p_receiver_id: userId, p_text: text });
       signal(userId);
       return result;
     },
-    safetyCode(userId) { return e2eeSafetyCode(userId); },
     markRead(userId) { return rpc('social_messages_mark_read', { p_friend_user_id: userId }).then(result => { signal(userId); return result; }); },
   };
 
@@ -658,7 +641,7 @@ window.SpioniroSocial = (function () {
     stop(false);
     startedFor = userId;
     connectRealtime(userId);
-    await ChatService.prepare().catch(error => console.warn('[Social E2EE]', error.message || error));
+    await ChatService.prepare();
     await PresenceService.heartbeat().catch(() => {});
     await refresh({ silent: true }).catch(error => toast(error.message, 'error'));
     heartbeatTimer = window.setInterval(() => PresenceService.heartbeat().catch(() => {}), HEARTBEAT_MS);
@@ -1005,36 +988,25 @@ window.SpioniroSocial = (function () {
     const chat = ui.root.querySelector('.soc-chat');
     chat.classList.remove('closing');
     chat.hidden = false;
-    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Verschlüsselung wird eingerichtet · Löschung nach 24 Stunden.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
+    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
     await loadChat(userId);
     startChatRefresh();
   }
 
-  function renderChatSecurity(userId, encryption) {
+  function renderChatSecurity(userId) {
     if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
     const notice = ui.root.querySelector('.soc-chat-expiry');
     const input = ui.root.querySelector('.soc-chat-form input[name="message"]');
     if (!notice) return;
-    if (!encryption.encrypted) {
-      notice.textContent = 'Noch nicht verschlüsselt · Automatische Verschlüsselung, sobald beide Spioniro geöffnet haben · Löschung nach 24 Stunden.';
-      if (input) input.placeholder = 'Nachricht';
-      return;
-    }
-    notice.innerHTML = '🔒 Ende-zu-Ende verschlüsselt · Nur ihr beide könnt den Inhalt lesen · Löschung nach 24 Stunden.<small class="soc-chat-safety">Sicherheitscode wird geladen …</small>';
-    if (input) input.placeholder = 'Verschlüsselte Nachricht';
-    ChatService.safetyCode(userId).then(code => {
-      if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
-      const label = ui.root.querySelector('.soc-chat-safety');
-      if (label) label.textContent = `Sicherheitscode: ${code}`;
-    }).catch(() => {});
+    notice.textContent = 'Nachrichten werden nach 24 Stunden gelöscht.';
+    if (input) input.placeholder = 'Nachricht';
   }
 
   async function loadChat(userId) {
     try {
-      const encryption = await ChatService.encryptionState(userId);
-      const messages = await ChatService.getConversation(userId, null, encryption);
+      const messages = await ChatService.getConversation(userId, null);
       if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
-      renderChatSecurity(userId, encryption);
+      renderChatSecurity(userId);
       const ownId = account().getUserId();
       const box = ui.root.querySelector('.soc-messages');
       const signature = messages.map(m => `${m.id}:${m.read_at || ''}:${m.ciphertext || ''}`).join('|');

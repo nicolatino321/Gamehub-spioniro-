@@ -1,5 +1,5 @@
 /**
- * game.js v5 – Turbo Rush Main Orchestrator
+ * game.js v6 – Turbo Rush Main Orchestrator
  * - Neue Spioniro-konforme UI-Navigation
  * - Ruckel-Fix: dt-Cap auf 1/60, Physics entkoppelt von Sync
  * - Zurück-Button vollständig funktional
@@ -90,6 +90,17 @@
   let selectedDifficulty = 1;
   let selectedLength = 1; // 0=Kurz,1=Mittel,2=Lang,3=Sehr Lang
   let timeTrialChallenge = null;
+  let timeTrialLeaderboardRows = [];
+  let timeTrialGhost = null;
+  let timeTrialGhostSamples = [];
+  let timeTrialGhostCursor = 0;
+  let timeTrialGhostSpawn = null;
+  let selectedTimeTrialGhostIndex = -1;
+  let timeTrialRunGhost = createEmptyTimeTrialGhost();
+  let timeTrialLastSampleAt = -Infinity;
+  let timeTrialLastInputMask = -1;
+  let resetAnimationActive = false;
+  const timeTrialLeaderboardCache = new Map();
   let remoteFinishSeen = new Set();
   const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
     ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
@@ -139,6 +150,7 @@
 
     if (id !== '__racing__') {
       document.body.classList.remove('racing');
+      document.body.classList.remove('time-trial-racing');
     }
   }
 
@@ -202,7 +214,16 @@
       m[k.brake || 'ArrowDown' ] = 'brake';
       return m;
     }
-    document.addEventListener('keydown', e => { const m=buildKmap(); if (!inputLocked && m[e.code]) input[m[e.code]] = true; });
+    document.addEventListener('keydown', e => {
+      const resetKey = window.TR_KEYS?.reset || 'KeyR';
+      if (e.code === resetKey && isRacing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!e.repeat) resetCurrentCar();
+        e.preventDefault();
+        return;
+      }
+      const m=buildKmap();
+      if (!inputLocked && m[e.code]) input[m[e.code]] = true;
+    });
     document.addEventListener('keyup',   e => { const m=buildKmap(); if (m[e.code]) input[m[e.code]] = false; });
     [canvas, document.getElementById('controls')].forEach(el => {
       if (!el) return;
@@ -220,7 +241,9 @@
   function clearRace() {
     isRacing = false;
     inputLocked = true;
+    resetAnimationActive = false;
     if (playerCar) { playerCar.dispose(); playerCar = null; }
+    if (timeTrialGhost) { timeTrialGhost.dispose(); timeTrialGhost = null; }
     Object.values(ghostCars).forEach(g => g.dispose());
     ghostCars = {};
     if (trackData) {
@@ -234,13 +257,32 @@
     if (raceManager) { raceManager.stop(); raceManager = null; }
     input.left = input.right = input.accel = input.brake = false;
     remoteFinishSeen = new Set();
+    timeTrialGhostSamples = [];
+    timeTrialGhostCursor = 0;
+    timeTrialGhostSpawn = null;
+    selectedTimeTrialGhostIndex = -1;
+    timeTrialRunGhost = createEmptyTimeTrialGhost();
+    timeTrialLastSampleAt = -Infinity;
+    timeTrialLastInputMask = -1;
+    window._raceStartTime = 0;
     const controls = document.getElementById('controls');
     if (controls) controls.classList.remove('active');
+    const ttPanel = document.getElementById('ttRacePanel');
+    if (ttPanel) ttPanel.hidden = true;
   }
 
-  function startRace(seed, remotePlayers) {
+  function startRace(seed, remotePlayers, raceContract = null) {
+    if (gameMode === 'multi' && Number.isFinite(raceContract?.trackVersion)) {
+      const localVersion = Number(window.TrackGen?.TRACK_VERSION) || 0;
+      if (localVersion !== Number(raceContract.trackVersion)) {
+        showToast('Streckenversion abweichend – bitte Seite neu laden.');
+        inputLocked = true;
+        return;
+      }
+    }
     clearRace();
     document.body.classList.add('racing');
+    document.body.classList.toggle('time-trial-racing', gameMode === 'timeTrial');
 
     // Multi: vor jedem Rundenstart ALLE per-Runde-Felder im MP-Manager löschen
     // (Ghost-Buffer, finished, lap, wpIdx, _lastOut). Sonst sickern alte
@@ -257,6 +299,19 @@
     }
     trackData = TrackGen.generate(scene, seed, diff);
     if (gameMode === 'timeTrial') trackData.laps = timeTrialChallenge?.laps || 3;
+    trackData.trackSignature = TrackGen.signature?.(trackData) || null;
+    if (gameMode === 'multi' && raceContract?.trackSignature
+        && trackData.trackSignature !== raceContract.trackSignature) {
+      console.error('[TurboRush] Track-Signatur stimmt nicht überein.', {
+        expected: raceContract.trackSignature,
+        actual: trackData.trackSignature,
+      });
+      clearRace();
+      document.body.classList.remove('racing', 'time-trial-racing');
+      showScreen('screenLobby');
+      showToast('Strecke stimmt nicht überein – Rennen wurde sicher gestoppt.');
+      return;
+    }
     const { startPos, startDir, startRight, segments, obstacles } = trackData;
     const startYaw = Math.atan2(startDir.x, startDir.z);
 
@@ -270,6 +325,10 @@
     if (gameMode === 'multi') playerCar.state._mpId = MultiplayerManager.getMyId?.() || '_me';
     const p0 = spawnPos(0);
     playerCar.setPos(p0.x, p0.z, startYaw);
+
+    if (gameMode === 'timeTrial') {
+      timeTrialGhostSpawn = { segments, obstacles, start: p0, startYaw };
+    }
 
     // Multi: für JEDEN Lobby-Spieler (außer mir) einen frischen Ghost erzeugen,
     // auf eine eindeutige Startposition setzen UND sichtbar machen. Wir nutzen
@@ -306,7 +365,20 @@
         MultiplayerManager.sendFinish(timeMs | 0);
       }
     };
-    raceManager = RaceManager.create(scene, camera, trackData, playerCar, onRaceFinished, sendLocalFinishOnce);
+    raceManager = RaceManager.create(
+      scene,
+      camera,
+      trackData,
+      playerCar,
+      onRaceFinished,
+      sendLocalFinishOnce,
+      {
+        startTimerOnMove: gameMode === 'timeTrial',
+        onTimerStart: () => {
+          if (gameMode === 'timeTrial') hideTimeTrialLeaderboard();
+        },
+      },
+    );
     raceManager.start([playerCar, ...Object.values(ghostCars)], onRaceFinished);
 
     const ctrlEl = document.getElementById('controls');
@@ -318,12 +390,50 @@
     showScreen('__racing__');
     isRacing = true;
 
+    if (gameMode === 'timeTrial') showTimeTrialRaceLeaderboard();
+
     if (gameMode === 'multi') MultiplayerManager.startSync(playerCar);
 
     RaceManager.runCountdown(() => {
       inputLocked = false;
       showToast('LOS!');
-    });
+    }, { startTimer: gameMode !== 'timeTrial' });
+  }
+
+  function resetCurrentCar() {
+    if (!isRacing || !playerCar || !raceManager?.resetPlayer || resetAnimationActive) return;
+    resetAnimationActive = true;
+    inputLocked = true;
+    input.left = input.right = input.accel = input.brake = false;
+    const resetManager = raceManager;
+    const resetCar = playerCar;
+    const flash = document.getElementById('raceResetFlash');
+    const animation = flash?.animate
+      ? flash.animate(
+          [{ opacity: 0 }, { opacity: 0.46, offset: 0.38 }, { opacity: 0 }],
+          { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        )
+      : null;
+
+    setTimeout(() => {
+      if (!isRacing || raceManager !== resetManager || playerCar !== resetCar || !resetManager?.resetPlayer) return;
+      resetManager.resetPlayer(gameMode === 'timeTrial');
+      if (gameMode === 'timeTrial') {
+        timeTrialRunGhost = createEmptyTimeTrialGhost();
+        timeTrialLastSampleAt = -Infinity;
+        timeTrialLastInputMask = -1;
+        timeTrialGhostCursor = 0;
+        positionTimeTrialGhost(0, true);
+        showTimeTrialRaceLeaderboard();
+      }
+    }, 82);
+
+    const finishReset = () => {
+      resetAnimationActive = false;
+      inputLocked = !isRacing;
+    };
+    if (animation) animation.finished.then(finishReset).catch(finishReset);
+    setTimeout(finishReset, 260);
   }
 
   function onRaceFinished(results) {
@@ -421,12 +531,9 @@
         // > 12 m Distanz (Lap-Reset / sehr langer Lag) → harter Snap
         g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
       } else {
-        // Sanfter Catch-up: Lerp-Faktor abhängig von Distanz. Bei großer
-        // Abweichung schneller (0.5), bei kleinen Korrekturen langsam (0.20).
-        // Das mathematische `interpolatedRemote` in multiplayer.js liefert
-        // schon eine geglättete Zielposition; dieser zusätzliche Lerp
-        // poliert die letzten Rest-Sprünge weg.
-        const k = dist2 > 16 ? 0.5 : 0.25;   // 4m Schwelle für stärkeren Catchup
+        // Das Ziel ist bereits interpoliert und kurz vorhergesagt. Ein zügiger
+        // Rest-Lerp glättet Rendering-Jitter, ohne spürbar hinterherzuhängen.
+        const k = dist2 > 16 ? 0.72 : 0.48;
         g.state.x += dx * k;
         g.state.z += dz * k;
         // Yaw shortest-arc lerp
@@ -450,6 +557,164 @@
     if (raceManager) raceManager.setGhostPositions(snap);
   }
 
+  function normalizedGhostSamples(value) {
+    let data = value;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (_) { return []; }
+    }
+    if (data && !Array.isArray(data)) {
+      if (Array.isArray(data.keyframes)) data = data.keyframes;
+      else if (Array.isArray(data.samples)) data = data.samples;
+    }
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter(sample => Array.isArray(sample) && sample.length >= 4 && sample.every(Number.isFinite))
+      .map(sample => [Math.max(0, +sample[0]), +sample[1], +sample[2], +sample[3]])
+      .sort((a, b) => a[0] - b[0]);
+  }
+
+  function validTimeTrialGhost(row) {
+    return !!row
+      && Number(row.seed) === Number(timeTrialChallenge?.seed)
+      && normalizedGhostSamples(row.ghost_data).length > 1;
+  }
+
+  function createTimeTrialGhost(row) {
+    if (timeTrialGhost) {
+      timeTrialGhost.dispose();
+      timeTrialGhost = null;
+    }
+    timeTrialGhostSamples = [];
+    timeTrialGhostCursor = 0;
+    if (!validTimeTrialGhost(row) || !timeTrialGhostSpawn) return;
+    const { segments, obstacles, start, startYaw } = timeTrialGhostSpawn;
+    timeTrialGhostSamples = normalizedGhostSamples(row.ghost_data);
+    const ghostName = `Geist · ${row.display_name || row.username || 'Bestzeit'}`;
+    timeTrialGhost = CarFactory.create(scene, 4, ghostName, segments, obstacles);
+    timeTrialGhost.state._ttGhost = true;
+    timeTrialGhost.setPos(start.x, start.z, startYaw);
+    timeTrialGhost.root.traverse(mesh => {
+      if (!mesh.isMesh || !mesh.material) return;
+      mesh.material = mesh.material.clone();
+      mesh.material.transparent = true;
+      mesh.material.opacity = Math.min(mesh.material.opacity ?? 1, 0.34);
+      mesh.material.depthWrite = false;
+    });
+    positionTimeTrialGhost(0, true);
+  }
+
+  function selectTimeTrialGhost(index) {
+    const nextIndex = Number(index);
+    if (!Number.isInteger(nextIndex) || !validTimeTrialGhost(timeTrialLeaderboardRows[nextIndex])) return;
+    selectedTimeTrialGhostIndex = selectedTimeTrialGhostIndex === nextIndex ? -1 : nextIndex;
+    createTimeTrialGhost(selectedTimeTrialGhostIndex >= 0 ? timeTrialLeaderboardRows[selectedTimeTrialGhostIndex] : null);
+    showTimeTrialRaceLeaderboard();
+  }
+
+  function catmullRom(p0, p1, p2, p3, t) {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * t
+      + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+      + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  }
+
+  function positionTimeTrialGhost(elapsedMs, force) {
+    if (!timeTrialGhost || timeTrialGhostSamples.length < 2) return;
+    const samples = timeTrialGhostSamples;
+    const elapsed = Math.max(0, Number(elapsedMs) || 0);
+    if (elapsed > samples[samples.length - 1][0] + 800) {
+      timeTrialGhost.root.visible = false;
+      return;
+    }
+    timeTrialGhost.root.visible = true;
+    if (force || timeTrialGhostCursor >= samples.length - 1 || elapsed < samples[timeTrialGhostCursor][0]) {
+      timeTrialGhostCursor = 0;
+    }
+    while (timeTrialGhostCursor < samples.length - 2 && samples[timeTrialGhostCursor + 1][0] <= elapsed) {
+      timeTrialGhostCursor++;
+    }
+    const a = samples[timeTrialGhostCursor];
+    const b = samples[Math.min(timeTrialGhostCursor + 1, samples.length - 1)];
+    const before = samples[Math.max(0, timeTrialGhostCursor - 1)];
+    const after = samples[Math.min(samples.length - 1, timeTrialGhostCursor + 2)];
+    const span = Math.max(1, b[0] - a[0]);
+    const k = Math.max(0, Math.min(1, (elapsed - a[0]) / span));
+    let yawDelta = b[3] - a[3];
+    while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+    while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+    // Cubic interpolation removes visible 10/20-Hz steps while sparse
+    // correction points keep the ghost exactly on the recorded route.
+    const x = catmullRom(before[1], a[1], b[1], after[1], k);
+    const z = catmullRom(before[2], a[2], b[2], after[2], k);
+    const yaw = a[3] + yawDelta * k;
+    timeTrialGhost.state.x = x;
+    timeTrialGhost.state.z = z;
+    timeTrialGhost.state.yaw = yaw;
+    timeTrialGhost.root.position.set(x, 0.4, z);
+    timeTrialGhost.root.rotation.y = yaw;
+  }
+
+  function createEmptyTimeTrialGhost() {
+    return { version: 2, inputs: [], keyframes: [], duration_ms: 0 };
+  }
+
+  function timeTrialInputMask() {
+    return (input.left ? 1 : 0)
+      | (input.right ? 2 : 0)
+      | (input.accel ? 4 : 0)
+      | (input.brake ? 8 : 0);
+  }
+
+  function appendTimeTrialKeyframe(elapsed) {
+    if (!playerCar || timeTrialRunGhost.keyframes.length >= 3000) return;
+    timeTrialRunGhost.keyframes.push([
+      Math.max(0, Math.round(elapsed)),
+      +playerCar.state.x.toFixed(2),
+      +playerCar.state.z.toFixed(2),
+      +playerCar.state.yaw.toFixed(3),
+    ]);
+  }
+
+  function recordAndReplayTimeTrial(now) {
+    if (gameMode !== 'timeTrial' || !playerCar || !raceManager) return;
+    const start = window._raceStartTime || 0;
+    if (!start) {
+      positionTimeTrialGhost(0);
+      return;
+    }
+    const elapsed = Math.max(0, now - start);
+    if (!playerCar.state.hasFinished) {
+      const mask = timeTrialInputMask();
+      if (mask !== timeTrialLastInputMask && timeTrialRunGhost.inputs.length < 20000) {
+        timeTrialRunGhost.inputs.push([Math.round(elapsed), mask]);
+        timeTrialLastInputMask = mask;
+      }
+      // Only four numbers every 250 ms. Input changes preserve driving intent;
+      // sparse poses correct unavoidable device/frame-rate drift.
+      if (elapsed - timeTrialLastSampleAt >= 250) {
+        timeTrialLastSampleAt = elapsed;
+        appendTimeTrialKeyframe(elapsed);
+      }
+    }
+    positionTimeTrialGhost(elapsed);
+  }
+
+  function hideTimeTrialLeaderboard() {
+    const panel = document.getElementById('ttRacePanel');
+    if (panel) panel.hidden = true;
+  }
+
+  function showTimeTrialRaceLeaderboard() {
+    const panel = document.getElementById('ttRacePanel');
+    const title = document.getElementById('ttRacePanelTitle');
+    const body = document.getElementById('ttRaceLeaderboard');
+    if (!panel || !body || !timeTrialChallenge) return;
+    panel.hidden = false;
+    if (title) title.textContent = timeTrialChallenge.type === 'weekly' ? 'WEEKLY · TOP 10' : 'DAILY · TOP 10';
+    body.innerHTML = timeTrialLeaderboardHtml(timeTrialLeaderboardRows, true);
+  }
+
   // ── UI Rendering ──
   function timeTrialAvatar(row) {
     return window.SpioniroPlayerIdentity?.avatarFor
@@ -457,14 +722,21 @@
       : (row.avatar || '👤');
   }
 
-  function timeTrialLeaderboardHtml(rows) {
+  function timeTrialLeaderboardHtml(rows, interactive = false) {
     if (!rows || !rows.length) return '<div class="tt-empty">Noch keine Zeiten.</div>';
-    return rows.slice(0, 10).map(row => `
+    return rows.slice(0, 10).map((row, index) => {
+      const name = `${timeTrialAvatar(row)} ${row.display_name || row.username || 'Fahrer'}`;
+      const selectable = interactive && validTimeTrialGhost(row);
+      const driver = interactive
+        ? `<button class="tt-ghost-select${selectedTimeTrialGhostIndex === index ? ' selected' : ''}" type="button" data-tt-ghost-index="${index}"${selectable ? '' : ' disabled'} title="${selectable ? 'Geist anzeigen' : 'Kein Geist verfügbar'}">${esc(name)}</button>`
+        : `<strong>${esc(name)}</strong>`;
+      return `
       <div class="tt-row">
         <span>${esc(row.rank)}.</span>
-        <strong>${esc(timeTrialAvatar(row))} ${esc(row.display_name || row.username || 'Fahrer')}</strong>
+        ${driver}
         <time>${esc(TurboTimeTrial.formatTime(row.time_ms))}</time>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   }
 
   async function loadTimeTrialLeaderboard(challenge) {
@@ -473,9 +745,12 @@
     if (!target) return;
     try {
       const rows = await TurboTimeTrial.leaderboard(challenge.type, 10);
+      timeTrialLeaderboardCache.set(challenge.type, rows);
       target.innerHTML = timeTrialLeaderboardHtml(rows);
+      return rows;
     } catch (_) {
       target.innerHTML = '<div class="tt-empty">Bestenliste wird mit dem Datenbank-Update aktiviert.</div>';
+      return [];
     }
   }
 
@@ -580,7 +855,7 @@
     loadTimeTrialLeaderboard(weekly);
   }
 
-  function startTimeTrial(type) {
+  async function startTimeTrial(type) {
     timeTrialChallenge = TurboTimeTrial.challenge(type);
     gameMode = 'timeTrial';
     selectedDifficulty = timeTrialChallenge.difficulty;
@@ -589,18 +864,33 @@
       window.TurboConfig.track.difficulty = selectedDifficulty;
       window.TurboConfig.track.trackLength = selectedLength;
       window.TurboConfig.track.trackType = timeTrialChallenge.trackType;
+      window.TurboConfig.track.obstacleCount = timeTrialChallenge.obstacleCount;
     }
     playerName = loadName() || window.SpioniroAccount?.getDisplayName?.() || 'Fahrer';
+    timeTrialLeaderboardRows = timeTrialLeaderboardCache.get(timeTrialChallenge.type) || [];
+    if (!timeTrialLeaderboardRows.length) {
+      try {
+        timeTrialLeaderboardRows = await TurboTimeTrial.leaderboard(timeTrialChallenge.type, 10);
+        timeTrialLeaderboardCache.set(timeTrialChallenge.type, timeTrialLeaderboardRows);
+      } catch (_) {
+        timeTrialLeaderboardRows = [];
+      }
+    }
     startRace(timeTrialChallenge.seed, []);
   }
 
   async function submitTimeTrialResult(result) {
     const status = document.getElementById('timeTrialResultStatus');
     if (!timeTrialChallenge || !result?.finished) return;
-    const timeMs = Math.round(Number(result.time) * 1000);
+    const timeMs = Number.isFinite(result.timeMs)
+      ? Math.round(result.timeMs)
+      : Math.round(Number(result.time) * 1000);
     if (!Number.isFinite(timeMs) || timeMs <= 0) return;
+    timeTrialRunGhost.duration_ms = timeMs;
+    const lastFrame = timeTrialRunGhost.keyframes[timeTrialRunGhost.keyframes.length - 1];
+    if (!lastFrame || Math.abs(lastFrame[0] - timeMs) > 20) appendTimeTrialKeyframe(timeMs);
     try {
-      const saved = await TurboTimeTrial.submit(timeTrialChallenge.type, timeMs);
+      const saved = await TurboTimeTrial.submit(timeTrialChallenge.type, timeMs, timeTrialRunGhost);
       if (status) status.textContent = saved?.saved
         ? `Neue Bestzeit: ${TurboTimeTrial.formatTime(saved.best_time_ms)}`
         : `Deine Bestzeit bleibt ${TurboTimeTrial.formatTime(saved?.best_time_ms || timeMs)}`;
@@ -965,6 +1255,8 @@
       trackLength:   state.trackLength,
       trackType:     state.trackType,
       obstacleCount: state.obstacleCount,
+      trackVersion:  state.trackVersion,
+      trackSignature: state.trackSignature,
       raceId:        state.raceId,
     });
   }
@@ -1090,9 +1382,9 @@
     // bis zu diesem Zeitpunkt, dann startet das Race + Countdown.
     const waitMs = startsAt ? Math.max(0, startsAt - Date.now()) : 0;
     if (waitMs > 200) {
-      showStartLoader(waitMs, () => startRace(seed, MultiplayerManager.remotePositions()));
+      showStartLoader(waitMs, () => startRace(seed, MultiplayerManager.remotePositions(), raceCfg));
     } else {
-      startRace(seed, MultiplayerManager.remotePositions());
+      startRace(seed, MultiplayerManager.remotePositions(), raceCfg);
     }
   }
 
@@ -1126,6 +1418,13 @@
 
   // ── UI wiring ──
   function wireUI() {
+    const resetButton = document.getElementById('btnRaceReset');
+    if (resetButton) resetButton.onclick = resetCurrentCar;
+    const ttRaceLeaderboard = document.getElementById('ttRaceLeaderboard');
+    if (ttRaceLeaderboard) ttRaceLeaderboard.onclick = event => {
+      const button = event.target.closest('[data-tt-ghost-index]');
+      if (button && !button.disabled) selectTimeTrialGhost(Number(button.dataset.ttGhostIndex));
+    };
     // Back button – kontextabhängig
     document.getElementById('backBtn').onclick = () => navBack();
 
@@ -1210,6 +1509,8 @@
           trackLength:   state.trackLength,
           trackType:     state.trackType,
           obstacleCount: state.obstacleCount,
+          trackVersion:  state.trackVersion,
+          trackSignature: state.trackSignature,
           raceId:        state.raceId,
         });
       }).catch(e => { showToast('Start fehlgeschlagen: ' + (e?.message || e)); });
@@ -1278,8 +1579,16 @@
   }
 
   // ── Main loop – einfach, flüssig ──
-  // Kein Fixed-Step: sauberes rawDt mit Cap, Kamera lerpt in race.js
+  // Local prediction uses small substeps. This keeps steering/collisions smooth
+  // after a slow frame without decoupling the visible car from its real state.
   let lastT = 0;
+
+  function updateLocalPlayerSmooth(dt) {
+    if (!playerCar) return;
+    const steps = Math.max(1, Math.min(4, Math.ceil(dt / (1 / 120))));
+    const step = dt / steps;
+    for (let i = 0; i < steps; i++) playerCar.update(step, input);
+  }
 
   function loop(now) {
     requestAnimationFrame(loop);
@@ -1290,10 +1599,11 @@
     if (dt <= 0) return;
 
     if (isRacing) {
-      if (playerCar) playerCar.update(dt, input);
+      updateLocalPlayerSmooth(dt);
       // Ghost-Autos interpoliert nachziehen (vor raceManager.update, damit Minimap stimmt)
       if (gameMode === 'multi') refreshInterpolatedGhosts();
       if (raceManager) raceManager.update(dt);
+      if (gameMode === 'timeTrial') recordAndReplayTimeTrial(now);
     }
 
     renderer.render(scene, camera);

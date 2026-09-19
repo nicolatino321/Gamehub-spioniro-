@@ -1,5 +1,5 @@
 /**
- * seed-lab.js – Entwickler-/Testing-Debug-Tool (v2).
+ * seed-lab.js – Entwickler-/Testing-Debug-Tool (v3).
  *
  * Funktionsumfang:
  *   - Manuelle Seed-Eingabe + Random-Seed/Random-All
@@ -27,6 +27,7 @@ const els = {
   len:         document.getElementById('lenInput'),
   type:        document.getElementById('typeInput'),
   obsCount:    document.getElementById('obstacleCountInput'),
+  hudMode:     document.getElementById('hudModeInput'),
   grid:        document.getElementById('grid'),
   sidebar:     document.getElementById('sidebar'),
   sbInfo:      document.getElementById('sbInfo'),
@@ -49,6 +50,7 @@ const els = {
   tgHeatmap:   document.getElementById('tgHeatmap'),
   tgWalls:     document.getElementById('tgWalls'),
   tgStartline: document.getElementById('tgStartline'),
+  tgSyncGhost: document.getElementById('tgSyncGhost'),
 };
 
 // ─── Seed-Helfer ─────────────────────────────────────────────────────────
@@ -441,9 +443,17 @@ const drive = {
   result: null,
   scene: null, camera: null, renderer: null,
   carInstance: null,   // CarFactory-Instanz (mit state, update, setPos, dispose)
+  syncGhost: null,
+  syncSamples: [],
+  lastSyncSampleAt: -Infinity,
+  syncPredicted: false,
+  syncGap: 0,
+  trackSignature: null,
   keys: {},
   camMode: 'chase', // chase, topdown, free
-  lapStartedAt: 0, currentLap: 0, lastNodeIdx: 0, sectorIdx: 0,
+  lapStartedAt: 0, currentLap: 0, lastLapMs: 0, lastNodeIdx: 0, sectorIdx: 0,
+  checkpoints: [], checkpointIndex: 0, checkpointHits: 0, lapArmed: false,
+  previousPosition: null,
   fpsAvg: 0, lastTs: 0, perfRender: 0, perfPhys: 0,
   cfg: null,
   // Debug-Gruppen (Three.js Groups, einzeln visible-getoggled)
@@ -461,7 +471,7 @@ const drive = {
 function startDriveMode(cfg) {
   if (drive.active) stopDriveMode();
   drive.active = true;
-  drive.cfg = cfg;
+  drive.cfg = { ...cfg, hudMode: els.hudMode?.value || 'timeTrial' };
   cachedMeta = null;            // Cache invalidieren (neue Strecke)
   els.drive.classList.add('active');
 
@@ -509,12 +519,44 @@ function startDriveMode(cfg) {
   const yaw = Math.atan2(st.x, st.z);
   drive.carInstance.setPos(sp.x - st.x * 4, sp.z - st.z * 4, yaw);
 
+  // Verzögerter Online-Geist: dieselbe Glättung/Prediction wie im Spiel.
+  // Damit lässt sich insbesondere echtes Rückwärtsfahren direkt vergleichen.
+  drive.syncGhost = window.CarFactory.create(drive.scene, 5, 'Sync-Geist', [], []);
+  drive.syncGhost.setPos(sp.x - st.x * 4, sp.z - st.z * 4, yaw);
+  drive.syncGhost.root.traverse(mesh => {
+    if (!mesh.isMesh || !mesh.material) return;
+    mesh.material = mesh.material.clone();
+    mesh.material.transparent = true;
+    mesh.material.opacity = Math.min(mesh.material.opacity ?? 1, 0.3);
+    mesh.material.depthWrite = false;
+  });
+
+  drive.checkpoints = drive.topo.graph.nodes
+    .filter(node => node.flags?.checkpoint || node.flags?.startLine)
+    .map(node => ({
+      pos: node.pos,
+      dir: node.tangent,
+      right: node.right,
+      width: Number(node.width) || drive.result.roadWidth || 18,
+      flags: node.flags,
+    }));
+  drive.checkpointIndex = 0;
+  drive.checkpointHits = 0;
+  drive.lapArmed = false;
+  drive.previousPosition = { x: drive.carInstance.state.x, z: drive.carInstance.state.z };
+  drive.syncSamples = [];
+  drive.lastSyncSampleAt = -Infinity;
+  drive.syncPredicted = false;
+  drive.syncGap = 0;
+  drive.trackSignature = window.TrackGen?.signature?.(drive.topo) || null;
+
   // 3D-Debug-Marker bauen
   buildDebugMarkers(T);
   applyToggles();
 
   drive.lapStartedAt = performance.now();
   drive.currentLap = 0;
+  drive.lastLapMs = 0;
   drive.lastNodeIdx = 0;
   drive.fpsAvg = 60;
   drive.lastTs = performance.now();
@@ -526,7 +568,7 @@ function startDriveMode(cfg) {
 
   // Toggle-Eventlistener (Live-Update)
   [els.tgCheck, els.tgNodes, els.tgAnchors, els.tgArrows,
-   els.tgHeatmap, els.tgWalls, els.tgStartline].forEach(cb => {
+   els.tgHeatmap, els.tgWalls, els.tgStartline, els.tgSyncGhost].forEach(cb => {
     cb.onchange = applyToggles;
   });
 
@@ -541,10 +583,14 @@ function stopDriveMode() {
   window.removeEventListener('keyup',   driveKeyUp);
   window.removeEventListener('resize',  driveResize);
   if (drive.carInstance?.dispose) drive.carInstance.dispose();
+  if (drive.syncGhost?.dispose) drive.syncGhost.dispose();
   if (drive.result?.dispose) drive.result.dispose();
   if (drive.renderer) drive.renderer.dispose();
   drive.scene = null; drive.camera = null; drive.renderer = null;
-  drive.carInstance = null; drive.topo = null; drive.result = null;
+  drive.carInstance = null; drive.syncGhost = null; drive.topo = null; drive.result = null;
+  drive.syncSamples = []; drive.checkpoints = []; drive.previousPosition = null;
+  drive.syncPredicted = false; drive.syncGap = 0;
+  drive.trackSignature = null;
   drive.dbg = { checkpoints:null, nodes:null, anchors:null, arrows:null,
                 heatmap:null, walls:null, startline:null };
 }
@@ -564,6 +610,18 @@ function respawnCar() {
   const st = drive.result.startTangent;
   const yaw = Math.atan2(st.x, st.z);
   drive.carInstance.setPos(sp.x - st.x * 4, sp.z - st.z * 4, yaw);
+  drive.syncGhost?.setPos(sp.x - st.x * 4, sp.z - st.z * 4, yaw);
+  drive.checkpointIndex = 0;
+  drive.checkpointHits = 0;
+  drive.lapArmed = false;
+  drive.currentLap = 0;
+  drive.lastLapMs = 0;
+  drive.lapStartedAt = performance.now();
+  drive.previousPosition = { x: drive.carInstance.state.x, z: drive.carInstance.state.z };
+  drive.syncSamples = [];
+  drive.lastSyncSampleAt = -Infinity;
+  drive.syncPredicted = false;
+  drive.syncGap = 0;
 }
 
 function driveResize() {
@@ -597,6 +655,7 @@ function driveLoop(ts) {
   drive.perfPhys = drive.perfPhys * 0.93 + (tPhys1 - tPhys0) * 0.07;
 
   updateLapAndSector();
+  updateSyncGhost(ts);
   updateCamera();
 
   const tRen0 = performance.now();
@@ -613,14 +672,84 @@ function driveLoop(ts) {
 function updateLapAndSector() {
   const s = drive.carInstance.state;
   const idx = drive.topo.graph.getNearestNodeIdx(s.x, s.z, drive.lastNodeIdx);
-  if (drive.lastNodeIdx > drive.topo.graph.nodes.length - 5 && idx < 5) {
-    drive.currentLap++;
-    drive.lapStartedAt = performance.now();
-  }
   drive.lastNodeIdx = idx;
   const totalNodes = drive.topo.graph.nodes.length;
   const sectorCount = (drive.topo.anchors || []).length || 1;
   drive.sectorIdx = Math.floor(idx / (totalNodes / sectorCount)) % sectorCount;
+
+  const current = { x: s.x, z: s.z };
+  const previous = drive.previousPosition || current;
+  drive.previousPosition = current;
+  if (!drive.checkpoints.length || !window.TurboFinishLine) return;
+
+  const finish = drive.checkpoints[0];
+  const finishNext = drive.checkpoints[1] || finish;
+  const finishLine = window.TurboFinishLine.frame(finish, finishNext);
+  if (drive.lapArmed) {
+    const crossed = window.TurboFinishLine.crossedForward(
+      finishLine,
+      previous,
+      current,
+      Math.max(8, finish.width * 0.5 + 6),
+    );
+    if (crossed && s.speed > 0.5) {
+      const now = performance.now();
+      drive.lastLapMs = Math.max(0, now - drive.lapStartedAt);
+      drive.currentLap++;
+      drive.lapStartedAt = now;
+      drive.lapArmed = false;
+      drive.checkpointIndex = Math.min(1, drive.checkpoints.length - 1);
+    }
+    return;
+  }
+
+  const expected = drive.checkpoints[drive.checkpointIndex];
+  const next = drive.checkpoints[(drive.checkpointIndex + 1) % drive.checkpoints.length] || expected;
+  const gate = window.TurboFinishLine.frame(expected, next);
+  const reached = window.TurboFinishLine.reachedCheckpoint(
+    gate,
+    previous,
+    current,
+    Math.max(8, expected.width * 0.5 + 6),
+    26,
+  );
+  if (!reached) return;
+
+  const hitIndex = drive.checkpointIndex;
+  drive.checkpointHits++;
+  drive.checkpointIndex = (drive.checkpointIndex + 1) % drive.checkpoints.length;
+  if (hitIndex === 0 && drive.checkpointHits === 1) {
+    drive.lapStartedAt = performance.now();
+  }
+  if (hitIndex === drive.checkpoints.length - 1) drive.lapArmed = true;
+}
+
+// Simuliert exakt den 15-Hz-Positionsstrom des Online-Modus. Wichtig: speed
+// bleibt vorzeichenbehaftet, damit der Geist beim Rückwärtsfahren ebenfalls
+// rückwärts extrapoliert wird und nicht stehen bleibt.
+function updateSyncGhost(ts) {
+  if (!drive.syncGhost || !drive.carInstance || !window.TurboNetSmoothing) return;
+  const s = drive.carInstance.state;
+  if (ts - drive.lastSyncSampleAt >= 1000 / 15) {
+    drive.lastSyncSampleAt = ts;
+    drive.syncSamples.push({
+      t: ts,
+      x: s.x,
+      z: s.z,
+      yaw: s.yaw,
+      speed: s.speed,
+    });
+    while (drive.syncSamples.length > 24) drive.syncSamples.shift();
+  }
+  const pose = window.TurboNetSmoothing.sample(drive.syncSamples, ts - 100, 140);
+  if (!pose) return;
+  drive.syncPredicted = !!pose.predicted;
+  drive.syncGap = Math.hypot(pose.x - s.x, pose.z - s.z);
+  drive.syncGhost.state.x = pose.x;
+  drive.syncGhost.state.z = pose.z;
+  drive.syncGhost.state.yaw = pose.yaw;
+  drive.syncGhost.root.position.set(pose.x, 0.4, pose.z);
+  drive.syncGhost.root.rotation.y = pose.yaw;
 }
 
 function updateCamera() {
@@ -790,6 +919,7 @@ function applyToggles() {
   if (drive.dbg.heatmap)     drive.dbg.heatmap.visible     = !!els.tgHeatmap.checked;
   if (drive.dbg.walls)       drive.dbg.walls.visible       = !!els.tgWalls.checked;
   if (drive.dbg.startline)   drive.dbg.startline.visible   = !!els.tgStartline.checked;
+  if (drive.syncGhost?.root) drive.syncGhost.root.visible = !!els.tgSyncGhost.checked;
 }
 
 // ─── HUD (links oben) ─ Auto-Daten ───────────────────────────────────────
@@ -810,11 +940,28 @@ function updateHud() {
   const offWarn = offtrack > 0.5 ? ' warn' : '';
   const boostPct = Math.round((s.boostLevel || 0) * 100);
 
+  const lap = Math.min(drive.currentLap + 1, topo.settings.laps);
+  const elapsedMs = Math.max(0, performance.now() - drive.lapStartedAt);
+  const fmtTime = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor(ms / 100) % 10}`;
+  const modeRows = drive.cfg.hudMode === 'timeTrial'
+    ? `<div class="row"><span>Timer</span><span>${fmtTime(elapsedMs)}</span></div>
+       <div class="row"><span>Speed</span><span>${speedKmh.toFixed(0)} km/h</span></div>
+       <div class="row"><span>Boost</span><span>${boostPct}%</span></div>`
+    : `<div class="row"><span>Platzierung</span><span>1.</span></div>`;
+
   els.driveHud.innerHTML = `
-    <div class="sec">Auto</div>
-    <div class="row"><span>Speed</span><span>${speedKmh.toFixed(0)} km/h</span></div>
-    <div class="row"><span>Boost</span><span>${boostPct}%</span></div>
-    <div class="row"><span>Lap</span><span>${drive.currentLap + 1} / ${topo.settings.laps}</span></div>
+    <div class="sec">HUD · ${drive.cfg.hudMode}</div>
+    ${modeRows}
+    <div class="row"><span>Runde</span><span>${lap} / ${topo.settings.laps}</span></div>
+    <div class="sec">Checkpoint-Test</div>
+    <div class="row"><span>Nächster</span><span>${drive.checkpointIndex + 1} / ${drive.checkpoints.length}</span></div>
+    <div class="row"><span>Treffer</span><span>${drive.checkpointHits}</span></div>
+    <div class="row"><span>Letzte Runde</span><span>${drive.lastLapMs ? fmtTime(drive.lastLapMs) : '–'}</span></div>
+    <div class="sec">Online-Sync</div>
+    <div class="row"><span>Richtung</span><span>${s.speed < -0.1 ? 'rückwärts' : s.speed > 0.1 ? 'vorwärts' : 'steht'}</span></div>
+    <div class="row"><span>Geist-Abstand</span><span>${drive.syncGap.toFixed(2)} m</span></div>
+    <div class="row"><span>Prediction</span><span>${drive.syncPredicted ? 'aktiv' : 'Interpolation'}</span></div>
+    <div class="sec">Diagnose</div>
     <div class="row"><span>Progress</span><span>${(progress * 100).toFixed(0)}%</span></div>
     <div class="row"><span>Node</span><span>${drive.lastNodeIdx}</span></div>
     <div class="row"><span>Sector</span><span>${drive.sectorIdx}</span></div>
@@ -833,6 +980,8 @@ function updatePanel() {
   els.drivePanel.innerHTML = `
     <div class="sec">Strecke</div>
     <div class="row"><span>Seed</span><span>${fmtSeed(drive.topo.seed)}</span></div>
+    <div class="row"><span>Signatur</span><span>${drive.trackSignature || '–'}</span></div>
+    <div class="row"><span>Track-Version</span><span>${window.TrackGen?.TRACK_VERSION || '–'}</span></div>
     <div class="row"><span>Diff/Len/Type</span><span>${drive.cfg.difficulty} / ${drive.cfg.length} / ${drive.cfg.type}</span></div>
     <div class="row"><span>Layout</span><span>${m.layout}${fb}</span></div>
     <div class="row"><span>Total length</span><span>${m.totalLength.toFixed(0)} m</span></div>

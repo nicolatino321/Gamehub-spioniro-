@@ -413,10 +413,10 @@ try {
       throw new Error(`${config.name}: Gelesene Chat-Mitteilung bleibt in der Mitteilungszentrale.`);
     }
     if (await chat.locator('.soc-quick').count()) throw new Error(`${config.name}: Schnellnachrichten sind noch sichtbar.`);
-    await chat.locator('.soc-chat-expiry').filter({ hasText: 'Noch nicht verschlüsselt' }).waitFor({ state: 'visible' });
+    await chat.locator('.soc-chat-expiry').filter({ hasText: 'Nachrichten werden nach 24 Stunden gelöscht.' }).waitFor({ state: 'visible' });
     const transitionNotice = await chat.locator('.soc-chat-expiry').textContent();
-    if (!transitionNotice.includes('Automatische Verschlüsselung') || !transitionNotice.includes('24 Stunden')) {
-      throw new Error(`${config.name}: Klartext-Uebergang wird nicht neutral erklaert: ${transitionNotice}`);
+    if (transitionNotice.includes('verschlüsselt') || transitionNotice.includes('Sicherheitscode')) {
+      throw new Error(`${config.name}: Alter Verschluesselungs-Hinweis ist noch sichtbar: ${transitionNotice}`);
     }
     if (await page.getByText('Dein Freund muss Spioniro einmal online', { exact: false }).count()) {
       throw new Error(`${config.name}: Fehlermeldung fuer einen noch fehlenden Freund-Schluessel ist sichtbar.`);
@@ -429,21 +429,16 @@ try {
     if (!plainRpc || plainRpc.p_text !== 'Vorher normal') {
       throw new Error(`${config.name}: Nachricht vor dem Schluesseltausch wurde nicht normal gesendet.`);
     }
-    await page.evaluate(() => { window.__socialPeerKeyReady = true; });
-    await chat.locator('.soc-chat-expiry').filter({ hasText: 'Ende-zu-Ende verschlüsselt' }).waitFor({ state: 'visible', timeout: 4000 });
-    const encryptionNotice = await chat.locator('.soc-chat-expiry').textContent();
-    if (!encryptionNotice.includes('Nur ihr beide könnt den Inhalt lesen') || !encryptionNotice.includes('24 Stunden')) {
-      throw new Error(`${config.name}: E2EE-/24-Stunden-Hinweis fehlt: ${encryptionNotice}`);
-    }
-    await chat.locator('.soc-chat-safety').filter({ hasText: 'Sicherheitscode:' }).waitFor({ state: 'visible' });
-    await chat.getByText('Live angekommen', { exact: true }).waitFor({ state: 'visible', timeout: 3500 });
-    await chat.locator('input[name="message"]').fill('Nur wir beide');
+    await chat.locator('input[name="message"]').fill('Weiter normal');
     await chat.getByRole('button', { name: 'Senden' }).click();
-    await chat.getByText('Nur wir beide', { exact: true }).waitFor({ state: 'visible' });
+    await chat.getByText('Weiter normal', { exact: true }).waitFor({ state: 'visible' });
+    const secondPlainRpc = await page.evaluate(() => globalThis.__lastPlainMessage);
+    if (!secondPlainRpc || secondPlainRpc.p_text !== 'Weiter normal') {
+      throw new Error(`${config.name}: Nachricht wurde nicht normal gesendet.`);
+    }
     const encryptedRpc = await page.evaluate(() => globalThis.__lastEncryptedMessage);
-    if (!encryptedRpc || encryptedRpc.p_text || encryptedRpc.p_ciphertext.includes('Nur wir beide')
-      || !encryptedRpc.p_iv || !encryptedRpc.p_salt || encryptedRpc.p_encryption_version !== 1) {
-      throw new Error(`${config.name}: Nachricht wurde nicht ausschließlich als E2EE-Umschlag gesendet.`);
+    if (encryptedRpc) {
+      throw new Error(`${config.name}: Es wurde weiterhin ein E2EE-Umschlag gesendet.`);
     }
     const chatInside = await chat.evaluate(element => {
       const rect = element.getBoundingClientRect();

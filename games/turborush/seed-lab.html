@@ -142,6 +142,14 @@
           <label>Obstacle Count</label>
           <input id="obstacleCountInput" type="number" min="0" max="40" step="1" value="5" />
         </div>
+        <div class="field">
+          <label>HUD-Testmodus</label>
+          <select id="hudModeInput">
+            <option value="timeTrial" selected>Time Trial</option>
+            <option value="online">Online</option>
+            <option value="solo">Solo</option>
+          </select>
+        </div>
         <button id="btnGen">Generate</button>
         <button id="btnRandom" class="secondary">🎲 Seed</button>
         <button id="btnRandomAll" class="accent">🎰 Alles randomisieren</button>
@@ -170,7 +178,7 @@
     <button id="driveExit" class="danger">✕ Beenden (Esc)</button>
     <div id="driveHud"></div>
     <div id="drivePanel"></div>
-    <div id="driveControls">WASD/Pfeile: Lenken · Space: Boost · R: Respawn · C: Kamera · Esc: Beenden</div>
+    <div id="driveControls">WASD/Pfeile: Lenken · S/↓: Rückwärts · R: Respawn · C: Kamera · Esc: Beenden</div>
     <div id="driveToggles">
       <label><input type="checkbox" id="tgCheckpoints" checked> Checkpoints</label>
       <label><input type="checkbox" id="tgNodes"> Nodes</label>
@@ -179,6 +187,7 @@
       <label><input type="checkbox" id="tgHeatmap"> Heat-Map</label>
       <label><input type="checkbox" id="tgWalls"> Wand-Linien</label>
       <label><input type="checkbox" id="tgStartline" checked> Start-Linie</label>
+      <label><input type="checkbox" id="tgSyncGhost" checked> Sync-/Prediction-Geist</label>
     </div>
     <canvas id="driveCanvas"></canvas>
   </div>
@@ -188,6 +197,9 @@
   <script src="config.js"></script>
   <script src="collision.js"></script>
   <script src="car.js"></script>
+  <script src="finish-line.js?v=2"></script>
+  <script src="net-smoothing.js?v=2"></script>
+  <script type="module" src="track.js?v=17"></script>
   <script type="module" src="src/seed-lab.js"></script>
 </body>
 </html>

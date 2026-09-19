@@ -56,6 +56,8 @@ export function legacyGenerate(scene, seed, difficulty) {
     pos:   new T.Vector3(nd.pos.x, 0, nd.pos.z),
     dir:   new T.Vector3(nd.tangent.x, 0, nd.tangent.z),
     right: new T.Vector3(nd.right.x,   0, nd.right.z),
+    width: Number(nd.width) || result.roadWidth || 18,
+    flags: { ...(nd.flags || {}) },
   }));
 
   return {

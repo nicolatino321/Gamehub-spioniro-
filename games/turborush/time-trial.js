@@ -49,6 +49,8 @@ window.TurboTimeTrial = (function () {
       difficultyLabel: normalized === 'weekly' ? 'Extrem' : 'Schwer',
       length: normalized === 'weekly' ? 2 : 1,
       trackType: 'classic',
+      obstacleCount: normalized === 'weekly' ? 12 : 8,
+      trackVersion: 16,
       laps: 3,
       label: normalized === 'weekly' ? 'Wöchentliche Strecke' : 'Tägliche Strecke',
     };
@@ -65,19 +67,33 @@ window.TurboTimeTrial = (function () {
     return data || [];
   }
 
-  async function submit(type, timeMs) {
+  async function submit(type, timeMs, ghostData) {
     const account = window.SpioniroAccount;
     if (!account?.isLoggedIn?.()) throw new Error('Melde dich für die Bestenliste an.');
     const c = getClient();
     if (!c) throw new Error('Bestenliste ist gerade nicht erreichbar.');
-    const { data, error } = await c.rpc('turborush_time_trial_submit', {
+    let response = await c.rpc('turborush_time_trial_submit', {
       p_username: account.getUsername(),
       p_code: account.getCode(),
       p_period_type: type,
       p_time_ms: Math.round(timeMs),
+      p_ghost: ghostData && typeof ghostData === 'object' ? ghostData : null,
     });
-    if (error) throw error;
-    return data && data[0] || null;
+    // Keep score submission working during a rolling deployment where the
+    // database still exposes the older four-argument function.
+    if (response.error && (
+      response.error.code === 'PGRST202'
+      || /could not find the function|schema cache/i.test(response.error.message || '')
+    )) {
+      response = await c.rpc('turborush_time_trial_submit', {
+        p_username: account.getUsername(),
+        p_code: account.getCode(),
+        p_period_type: type,
+        p_time_ms: Math.round(timeMs),
+      });
+    }
+    if (response.error) throw response.error;
+    return response.data && response.data[0] || null;
   }
 
   function formatTime(ms) {

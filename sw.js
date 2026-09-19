@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker - v121
-const CACHE = 'spy-platform-v124';
+// Spioniro Platform Service Worker - v126
+const CACHE = 'spy-platform-v126';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -21,6 +21,7 @@ const PRECACHE = [
   '/games/turborush/car.js',
   '/games/turborush/track.js',
   '/games/turborush/race.js',
+  '/games/turborush/time-trial.js',
   '/games/turborush/multiplayer.js',
   '/games/turborush/game.js',
   '/games/suika/',

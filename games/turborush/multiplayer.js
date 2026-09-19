@@ -1,5 +1,5 @@
 /**
- * multiplayer.js v5 – Supabase Realtime Online-Multiplayer
+ * multiplayer.js v6 – Supabase Realtime Online-Multiplayer
  *
  * Architektur:
  *   • race_lobbies (DB)      – persistenter Lobby-State (Source of Truth)
@@ -21,7 +21,7 @@ window.MultiplayerManager = (function () {
   'use strict';
 
   // ── Tuning ──────────────────────────────────────────────────────────────
-  const POS_HZ          = 5;        // Broadcast: 5 Position-Updates/Sek, Interpolation glaettet (halbiert Supabase-Traffic)
+  const POS_HZ          = 15;       // 15 Hz: flüssiger, Prediction überbrückt kleine Netzlücken
   const SNAPSHOT_HZ     = 0.5;      // DB-Snapshot nur als Reconnect-Buffer (alle 2s)
   const PRESENCE_HB_MS  = 5000;     // Presence-Heartbeat (alive-Marker)
   const PRESENCE_GRACE_MS = 45000;  // Kurze Netzunterbrechungen bleiben unsichtbar.
@@ -31,11 +31,12 @@ window.MultiplayerManager = (function () {
   const LOBBY_POLL_MS   = 1000;     // normale Tabellen-Abfrage: schnell, aber kein Postgres-Realtime
   // Etwas größeres Buffer-Delay = stabiler bei Jitter, leicht spürbarer Lag-Trade.
   // 150 ms erlaubt ~3 Sample-Intervalle Puffer bei 20 Hz.
-  const GHOST_BUFFER_MS = 220;
-  const GHOST_BUF_MAX   = 12;       // Buffer-Tiefe (~600 ms history)
-  const POS_FORCE_MS    = 700;      // spaetestens nach 700ms ein Broadcast, auch bei wenig Bewegung
-  const POS_MOVE_EPS2   = 0.04;     // 20cm Bewegungsschwelle
-  const POS_YAW_EPS     = 0.025;
+  const GHOST_BUFFER_MS = 100;
+  const GHOST_BUF_MAX   = 24;
+  const GHOST_PREDICT_MS = 140;     // kurze Vorhersage verhindert Wegschießen
+  const POS_FORCE_MS    = 250;
+  const POS_MOVE_EPS2   = 0.01;     // 10cm Bewegungsschwelle
+  const POS_YAW_EPS     = 0.012;
 
   // ── State ───────────────────────────────────────────────────────────────
   let sb           = null;          // Supabase-Client
@@ -252,6 +253,8 @@ window.MultiplayerManager = (function () {
             trackLength:   payload.trackLength,
             trackType:     payload.trackType,
             obstacleCount: payload.obstacleCount,
+            trackVersion:  payload.trackVersion,
+            trackSignature: payload.trackSignature,
             raceId:        payload.raceId,
           });
         }
@@ -340,7 +343,7 @@ window.MultiplayerManager = (function () {
           p.x = row.x; p.z = row.z; p.yaw = row.yaw;
           p.speed = row.speed; p.lap = row.lap;
           ensureGhostBuffer(p);
-          pushGhostSample(p, row.x, row.z, row.yaw);
+          pushGhostSample(p, row.x, row.z, row.yaw, row.last_seen ? Date.parse(row.last_seen) : now(), row.speed || 0);
           _onPosition(_remoteSnapshot());
         }
       });
@@ -432,28 +435,26 @@ window.MultiplayerManager = (function () {
     pl.progress = p.progress || 0;
     if (typeof p.finished === 'boolean') pl.finished = p.finished;
     ensureGhostBuffer(pl);
-    pushGhostSample(pl, p.x, p.z, p.yaw, p.t);
+    pushGhostSample(pl, p.x, p.z, p.yaw, p.t, p.speed || 0);
     _onPosition(_remoteSnapshot());
   }
 
   function ensureGhostBuffer(pl) {
     if (!pl._buf) pl._buf = [];   // {t, x, z, yaw}
   }
-  function pushGhostSample(pl, x, z, yaw, t) {
+  function pushGhostSample(pl, x, z, yaw, t, speed) {
     const ts = t || now();
     // Out-of-order Samples ignorieren (UDP-ähnliches Verhalten von WS):
     // wenn ein älteres Sample nach einem neueren ankommt, droppen.
     const last = pl._buf.length ? pl._buf[pl._buf.length - 1] : null;
     if (last && ts <= last.t) return;
-    pl._buf.push({ t: ts, x, z, yaw });
+    pl._buf.push({ t: ts, x, z, yaw, speed: Number(speed) || 0 });
     while (pl._buf.length > GHOST_BUF_MAX) pl._buf.shift();
   }
 
-  // Smoothstep für sanftere Übergänge zwischen Samples (statt purem Linear)
-  function smoothstep(t) { return t * t * (3 - 2 * t); }
-
   // Wird vom Renderer aufgerufen → liefert interpolierte Ghost-Positionen.
-  // Garantie: monoton vorwärts entlang der Sample-Timeline – kein Rückspringen.
+  // Die Sample-Zeit läuft monoton; die räumliche Bewegung darf dagegen
+  // ausdrücklich vorwärts ODER rückwärts sein.
   function interpolatedRemote(renderTimeMs) {
     const target = (renderTimeMs || now()) - GHOST_BUFFER_MS;
     const out = [];
@@ -480,66 +481,15 @@ window.MultiplayerManager = (function () {
       // → sie können nicht mehr ausgewählt werden.
       while (buf.length > 2 && buf[0].t < safeTarget - 250) buf.shift();
 
-      // Finde Sample-Paar zum Interpolieren
-      let a = buf[0], b = buf[buf.length - 1];
-      for (let i = 0; i < buf.length - 1; i++) {
-        if (buf[i].t <= safeTarget && buf[i + 1].t >= safeTarget) {
-          a = buf[i]; b = buf[i + 1]; break;
-        }
-      }
-      let x, z, yaw;
-      if (a === b || b.t === a.t) {
-        x = b.x; z = b.z; yaw = b.yaw;
-      } else if (safeTarget < a.t) {
-        x = a.x; z = a.z; yaw = a.yaw;
-      } else if (safeTarget > b.t) {
-        // Sample reichen nicht aus: auf letztem Sample einfrieren (keine Extrapolation
-        // mehr → eliminiert das „erst weit, dann zurück"-Verhalten beim Sample-Hit).
-        x = b.x; z = b.z; yaw = b.yaw;
-      } else {
-        const kLin = clamp((safeTarget - a.t) / (b.t - a.t), 0, 1);
-        const k    = smoothstep(kLin);
-        x = a.x + (b.x - a.x) * k;
-        z = a.z + (b.z - a.z) * k;
-        yaw = lerpAngle(a.yaw, b.yaw, k);
-      }
-
-      // Letzten ausgegebenen Punkt merken — falls neuer Punkt kürzer wäre als die
-      // bereits ausgegebene Strecke entlang des Tangenten-Vektors (= Rückwärts),
-      // verwerfen wir diesen Frame und behalten den alten Punkt.
-      const last = p._lastOut;
-      if (last) {
-        // Rückwärts-Schritt erkennen: Punkt liegt deutlich in Gegen-Bewegungs-Richtung.
-        const mvx = x - last.x, mvz = z - last.z;
-        if (last.vx != null) {
-          const dot = mvx * last.vx + mvz * last.vz;
-          if (dot < -0.05) {
-            // Rückwärts → alten Punkt behalten
-            x = last.x; z = last.z; yaw = last.yaw;
-          }
-        }
-        // Bewegungs-Richtung aktualisieren
-        const dx = x - last.x, dz = z - last.z;
-        const mlen = Math.hypot(dx, dz);
-        if (mlen > 0.01) {
-          last.vx = dx / mlen; last.vz = dz / mlen;
-        }
-        last.x = x; last.z = z; last.yaw = yaw;
-      } else {
-        p._lastOut = { x, z, yaw, vx: 0, vz: 0 };
-      }
+      const pose = window.TurboNetSmoothing?.sample(buf, safeTarget, GHOST_PREDICT_MS);
+      if (!pose) return;
+      const { x, z, yaw } = pose;
+      p._lastOut = { x, z, yaw };
 
       out.push({ id, name: p.name, colorIdx: p.colorIdx, x, z, yaw,
                  finished: !!p.finished, lap: p.lap || 1, progress: p.progress || 0 });
     });
     return out;
-  }
-
-  function lerpAngle(a, b, t) {
-    let d = b - a;
-    while (d > Math.PI)  d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    return a + d * t;
   }
 
   // ── Lobby-Players ↔ players[] ───────────────────────────────────────────
@@ -765,6 +715,7 @@ window.MultiplayerManager = (function () {
     let seed = (typeof seedOverride === 'number')
       ? seedOverride
       : Math.floor(Math.random() * 0x7fffffff);
+    seed = seed >>> 0;
     const startsAt = now() + START_LEAD_MS;
     const raceId   = genId();
     // Aktuelle Host-Settings für Track-Generierung mitschreiben.
@@ -783,6 +734,16 @@ window.MultiplayerManager = (function () {
     const obstacleCount = (lobbyState && Number.isFinite(lobbyState.obstacleCount))
       ? lobbyState.obstacleCount
       : (Number.isFinite(cfg.obstacleCount) ? cfg.obstacleCount : 5);
+    const trackVersion = Number(globalThis.TrackGen?.TRACK_VERSION) || 0;
+    let trackSignature = null;
+    try {
+      const topology = globalThis.TrackGen?.buildTopology?.({
+        seed, difficulty, length: trackLength, type: trackType,
+      });
+      trackSignature = globalThis.TrackGen?.signature?.(topology) || null;
+    } catch (e) {
+      warn('track signature', e);
+    }
     await dbUpdateLobbyState(state => {
       state.seed = seed;
       state.raceId = raceId;
@@ -790,6 +751,8 @@ window.MultiplayerManager = (function () {
       state.trackLength  = trackLength;
       state.trackType    = trackType;
       state.obstacleCount = obstacleCount;
+      state.trackVersion = trackVersion;
+      state.trackSignature = trackSignature;
       state.started = true;
       state.startedAt = now();
       state.startsAt = startsAt;       // synchroner Start-Timestamp
@@ -802,7 +765,10 @@ window.MultiplayerManager = (function () {
     // hostNow = Host-Wall-Clock beim Senden. Empfänger nutzt das, um den
     // eigenen Uhren-Offset zu berechnen und so synchron mit dem Host zu starten —
     // auch wenn die Geräteuhren um ein paar Sekunden auseinanderlaufen.
-    _send('go', { seed, startsAt, raceId, difficulty, trackLength, trackType, obstacleCount, hostNow: now() });
+    _send('go', {
+      seed, startsAt, raceId, difficulty, trackLength, trackType, obstacleCount,
+      trackVersion, trackSignature, hostNow: now(),
+    });
   }
 
   // ── Public: Liste aller Player-IDs in der Lobby ─────────────────────────
@@ -849,6 +815,7 @@ window.MultiplayerManager = (function () {
       state.startsAt  = null;
       state.raceId    = null;
       state.seed      = null;
+      state.trackSignature = null;
       (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; p.ready = !!p.host; });
       return state;
     });
@@ -1010,6 +977,7 @@ window.MultiplayerManager = (function () {
           state.startsAt = null;
           state.raceId = null;
           state.seed = null;
+          state.trackSignature = null;
         }
         return state;
       });

@@ -13,6 +13,8 @@
     "test:hilo": "node scripts/test-hilo-timer.mjs",
     "test:turborush-collision": "node scripts/test-turborush-collision.mjs",
     "test:turborush-finish-line": "node scripts/test-turborush-finish-line.mjs",
+    "test:turborush-net-smoothing": "node scripts/test-turborush-net-smoothing.mjs",
+    "test:turborush-seed-lab": "node scripts/test-turborush-seed-lab.mjs",
     "test:turborush-time-trial": "node scripts/test-turborush-time-trial.mjs",
     "test:turborush-time-trial-live": "node scripts/test-turborush-time-trial-live.mjs",
     "db:build": "node scripts/build_setup.mjs",

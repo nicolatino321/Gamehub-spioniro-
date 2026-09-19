@@ -141,17 +141,24 @@
     #gameCanvas.active{display:block}
     #hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
     #hud.active{display:block}
-    /* Oben links: Runde + Pos */
+    /* Oben links: Runde + Reset */
     .hud-top{position:absolute;top:calc(var(--sa-top) + 12px);left:16px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
     /* HUD-Pills: opak (kein Backdrop-Blur mehr) + feste Größen.
        Hintergrund komplett blickdicht, damit das Auto nicht durchscheint. */
     /* Obere Pills (Runde, Position): groß genug für 2-stellige Werte. */
     .hud-pill{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:9px 14px;font-size:13px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;height:46px;width:118px;min-width:118px;box-sizing:border-box;white-space:nowrap}
-    .hud-pill.hud-time-pill{width:142px;min-width:142px}
+    .hud-pill.hud-time-pill{display:none;width:142px;min-width:142px}
     .hud-pill > span:first-child{font-size:11px}
     .hud-speed-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:50px;display:inline-block;text-align:right;line-height:1}
     .hud-rank-val{font-family:'Syne',sans-serif;font-size:22px;color:var(--orange);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:28px;display:inline-block;text-align:right;line-height:1}
     .hud-time-val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:19px;font-weight:700;color:var(--accent3);font-variant-numeric:tabular-nums;font-feature-settings:'tnum';min-width:72px;display:inline-block;text-align:right;line-height:1}
+    body.time-trial-racing .hud-time-pill{display:flex}
+    #btnRaceReset{display:none;pointer-events:auto;justify-content:space-between;cursor:pointer;font-family:inherit;transition:transform .12s ease,background .12s ease,border-color .12s ease}
+    body.time-trial-racing #btnRaceReset{display:flex}
+    body.time-trial-racing .hud-position-pill{display:none}
+    #btnRaceReset:hover{background:var(--surface2);border-color:var(--accent)}
+    #btnRaceReset:active{transform:scale(.95)}
+    .hud-reset-key{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 7px;border-radius:9px;background:var(--surface2);border:1px solid var(--border2);font:800 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink)}
     /* Unten Mitte: Speed + Boost.
        Mobile: ganz unten, links neben den Controls (vorher: über den Controls → verdeckte Sicht).
        Desktop: zentriert unten.
@@ -167,6 +174,7 @@
     /* Mobile/iPad mit Touch-Controls: HUD knapp über dem unteren Rand, zwischen den Daumen.
        Vorher (172 px) war es zu hoch und verdeckte das Auto. Jetzt: 12 px über safe-area. */
     body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%) scale(var(--hud-scale))}
+    body:not(.time-trial-racing) #hudBottomCenter{display:none}
     /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift.
        Wichtig: nur die Block-BREITE wurde erhöht, NICHT die Schriftgröße.
        So passen 3-stellige KMH (z.B. 999) und 100% Boost sauber rein. */
@@ -227,6 +235,19 @@
                      backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
                      font-family:inherit;font-size:18px;cursor:pointer;transition:background .15s}
     #btnRaceSettings:hover{background:color-mix(in srgb, var(--surface) 96%, transparent)}
+    #ttRacePanel{position:fixed;left:16px;top:calc(var(--sa-top) + 180px);z-index:14;width:min(292px,calc(100vw - 32px));
+                 max-height:calc(100dvh - 260px);overflow:hidden;border:1px solid var(--border2);border-radius:16px;
+                 background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 12px 34px rgba(0,0,0,.24);
+                 pointer-events:auto;transition:opacity .14s ease,transform .14s ease}
+    #ttRacePanel[hidden]{display:none}
+    .tt-race-head{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
+    .tt-race-head strong{font-family:'Syne',sans-serif;font-size:12px;letter-spacing:.04em}
+    .tt-race-body{padding:4px 12px 10px;overflow:auto;max-height:calc(100dvh - 325px)}
+    @media(max-width:700px){
+      #ttRacePanel{top:calc(var(--sa-top) + 174px);width:min(250px,calc(100vw - 32px));max-height:42vh}
+      .tt-race-body{max-height:calc(42vh - 50px)}
+    }
+    #raceResetFlash{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 68%,color-mix(in srgb,var(--accent3) 34%,transparent),transparent 48%)}
     #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
 
@@ -252,6 +273,10 @@
     .tt-leaderboard{border-top:1px solid var(--border);padding-top:8px}
     .tt-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:7px;min-height:32px;border-bottom:1px solid var(--border);font-size:12px}
     .tt-row:last-child{border-bottom:0}.tt-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-row time{font-family:'Syne',sans-serif;color:var(--green);font-weight:700}
+    .tt-ghost-select{display:block;width:100%;min-width:0;padding:5px 7px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:700 12px inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+    .tt-ghost-select:hover:not(:disabled){background:var(--surface2);border-color:var(--border2)}
+    .tt-ghost-select.selected{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
+    .tt-ghost-select:disabled{cursor:default;color:var(--muted);opacity:.62}
     .tt-empty{padding:16px 4px;text-align:center;color:var(--muted);font-size:12px}
     @media(max-width:700px){.tt-grid{grid-template-columns:1fr}}
 
@@ -460,7 +485,7 @@
 
 <!-- HUD -->
 <div id="hud">
-  <!-- Oben links: Runde + Platz -->
+  <!-- Oben links: Zeit/Reset nur im Time Trial, sonst Runde + Platz -->
   <div class="hud-top">
     <div class="hud-pill hud-time-pill">
       <span style="color:var(--muted);font-size:11px">Zeit</span>
@@ -470,7 +495,11 @@
       <span style="color:var(--muted);font-size:11px">Runde</span>
       <span class="hud-speed-val" id="hudLap">1/3</span>
     </div>
-    <div class="hud-pill">
+    <button class="hud-pill" id="btnRaceReset" type="button" aria-label="Auto zurücksetzen" title="Auto zurücksetzen">
+      <span>Reset</span>
+      <span class="hud-reset-key" id="hudResetKey" aria-hidden="true">R</span>
+    </button>
+    <div class="hud-pill hud-position-pill">
       <span style="color:var(--muted);font-size:11px">Pos</span>
       <span class="hud-rank-val" id="hudRank">1</span>
     </div>
@@ -492,12 +521,20 @@
   <div id="minimap"><canvas id="minimapCanvas" width="76" height="76"></canvas></div>
 </div>
 
+<aside id="ttRacePanel" hidden aria-label="Time-Trial-Bestenliste">
+  <div class="tt-race-head">
+    <strong id="ttRacePanelTitle">TIME TRIAL</strong>
+  </div>
+  <div class="tt-race-body" id="ttRaceLeaderboard"><div class="tt-empty">Bestenliste wird geladen&hellip;</div></div>
+</aside>
+
 <!-- COUNTDOWN -->
 <div id="countdown" style="display:none">
   <div id="countdown-num">3</div>
 </div>
 
 <button id="btnRaceSettings" type="button" aria-label="Einstellungen" title="Einstellungen">⋮</button>
+<div id="raceResetFlash" aria-hidden="true"></div>
 
 <!-- EXIT CONFIRM -->
 <div id="exitConfirm">
@@ -637,14 +674,15 @@
 
 <!-- GAME SCRIPTS -->
 <script src="config.js"></script>
-<script type="module" src="track.js"></script>
+<script type="module" src="track.js?v=17"></script>
 <script src="collision.js"></script>
 <script src="car.js"></script>
-<script src="finish-line.js"></script>
-<script src="race.js?v=2"></script>
-<script src="time-trial.js?v=3"></script>
-<script src="multiplayer.js"></script>
-<script src="game.js?v=3"></script>
+<script src="finish-line.js?v=2"></script>
+<script src="net-smoothing.js?v=2"></script>
+<script src="race.js?v=5"></script>
+<script src="time-trial.js?v=5"></script>
+<script src="multiplayer.js?v=6"></script>
+<script src="game.js?v=6"></script>
 <script>
 // ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){
@@ -746,8 +784,8 @@ document.getElementById('overlaySettings').addEventListener('click',e=>{if(e.tar
 (()=>{const sheet=document.getElementById('sheetSettings'),overlay=document.getElementById('overlaySettings');let sy=0,dr=false;sheet.addEventListener('touchstart',e=>{if(sheet.scrollTop>8)return;sy=e.touches[0].clientY;dr=true;sheet.style.transition='none'},{passive:true});sheet.addEventListener('touchmove',e=>{if(!dr)return;const dy=e.touches[0].clientY-sy;if(dy>0)sheet.style.transform=`translateY(${dy}px)`},{passive:true});sheet.addEventListener('touchend',e=>{if(!dr)return;dr=false;const dy=e.changedTouches[0].clientY-sy;sheet.style.transition='';if(dy>90){sheet.style.transform='';overlay.classList.add('hidden');document.body.classList.remove('overlay-open')}else sheet.style.transform=''})})();
 
 // ── Controls Editor ──
-const TR_DEFAULT_KEYS={left:'ArrowLeft',right:'ArrowRight',accel:'ArrowUp',brake:'ArrowDown'};
-const TR_KEY_LABELS={left:'Links',right:'Rechts',accel:'Gas',brake:'Bremse'};
+const TR_DEFAULT_KEYS={left:'ArrowLeft',right:'ArrowRight',accel:'ArrowUp',brake:'ArrowDown',reset:'KeyR'};
+const TR_KEY_LABELS={left:'Links',right:'Rechts',accel:'Gas',brake:'Bremse',reset:'Reset'};
 let _trKeys=Object.assign({},TR_DEFAULT_KEYS);
 // iPad-Default deutlich größer als Phone (mehr Platz, größere Finger-Erreichbarkeit).
 let _trCtrlSize=(window.TR_isIPad && window.TR_isIPad()) ? 110 : 72;
@@ -783,6 +821,11 @@ trLoadKeys(); trLoadCtrlSize(); trLoadCtrlY(); trLoadMmSize(); trLoadHudSize(); 
 // Apply loaded keybinds to game input (hooks into game.js keydown/keyup)
 function trApplyKeys(){
   window.TR_KEYS=_trKeys;
+  const resetKey=document.getElementById('hudResetKey');
+  const resetButton=document.getElementById('btnRaceReset');
+  const label=String(_trKeys.reset||'KeyR').replace(/^Key/,'').replace(/^Digit/,'');
+  if(resetKey)resetKey.textContent=label;
+  if(resetButton)resetButton.title='Auto zurücksetzen ('+label+')';
   // game.js will pick up window.TR_KEYS if defined
 }
 trApplyKeys();
@@ -808,7 +851,7 @@ function trInitControlsTab(){
   // Keybind rows
   const list=document.getElementById('trKeybindList');
   list.innerHTML='';
-  ['left','right','accel','brake'].forEach(action=>{
+  ['left','right','accel','brake','reset'].forEach(action=>{
     const row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:12px';
     const lbl=document.createElement('span');lbl.style.cssText='font-size:14px;font-weight:600';lbl.textContent=TR_KEY_LABELS[action];
@@ -884,6 +927,7 @@ function trStartListening(action,btn){
   btn.textContent='[Taste drücken…]';btn.style.borderColor='var(--accent)';
   function onKey(e){
     e.preventDefault();
+    e.stopImmediatePropagation();
     _trKeys[action]=e.code;
     btn.textContent=e.code;btn.style.borderColor='';
     _trListeningFor=null;

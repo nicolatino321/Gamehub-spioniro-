@@ -33,8 +33,35 @@
     if (!line || !previous || !current) return false;
     const a = sample(line, previous.x, previous.z);
     const b = sample(line, current.x, current.z);
-    return a.side < -0.02 && b.side >= 0 && Math.abs(b.lateral) <= halfWidth;
+    if (!(a.side < -0.02 && b.side >= 0)) return false;
+    const span = b.side - a.side;
+    const t = span > 1e-8 ? Math.max(0, Math.min(1, -a.side / span)) : 1;
+    const crossingLateral = a.lateral + (b.lateral - a.lateral) * t;
+    return Math.abs(crossingLateral) <= halfWidth;
   }
 
-  return { frame, sample, crossedForward };
+  function reachedCheckpoint(line, previous, current, halfWidth, radius) {
+    if (!line || !previous || !current) return false;
+    const moveX = current.x - previous.x;
+    const moveZ = current.z - previous.z;
+    // Checkpoints count only in track direction. Reversing across one must not
+    // accidentally advance the lap state.
+    if (moveX * line.tx + moveZ * line.tz <= 0.001) return false;
+    if (crossedForward(line, previous, current, halfWidth)) return true;
+
+    // Swept-circle fallback catches a checkpoint even when one slow frame
+    // jumps completely across its trigger area.
+    const segLen2 = moveX * moveX + moveZ * moveZ;
+    const toX = line.x - previous.x;
+    const toZ = line.z - previous.z;
+    const t = segLen2 > 1e-8 ? Math.max(0, Math.min(1, (toX * moveX + toZ * moveZ) / segLen2)) : 0;
+    const nearX = previous.x + moveX * t;
+    const nearZ = previous.z + moveZ * t;
+    const near = sample(line, nearX, nearZ);
+    const triggerRadius = Math.max(4, Number(radius) || 24);
+    return near.side * near.side + near.lateral * near.lateral <= triggerRadius * triggerRadius
+      && Math.abs(near.lateral) <= halfWidth;
+  }
+
+  return { frame, sample, crossedForward, reachedCheckpoint };
 });
