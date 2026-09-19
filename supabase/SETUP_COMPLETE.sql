@@ -1517,11 +1517,54 @@ returns jsonb language sql stable security definer set search_path = public as $
   ), jsonb_build_object('status', 'OFFLINE'));
 $$;
 
+-- Interner Profilwert: echte Rang-1-Platzierungen je Time-Trial-Zyklus.
+-- Dynamisches SQL hält 05_social.sql auch beim leeren Neuaufbau ausführbar,
+-- bevor die Time-Trial-Tabelle später in 30_turborush_time_trials.sql entsteht.
+create or replace function _social_turborush_time_trial_wins(p_account_id uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_default constant jsonb := jsonb_build_object('daily', 0, 'three_hour', 0, 'weekly', 0);
+  v_wins jsonb;
+begin
+  if pg_catalog.to_regclass('public.turborush_time_trial_scores') is null then
+    return v_default;
+  end if;
+
+  execute $wins$
+    with totals as (
+      select s.period_type, count(*)::integer as wins
+      from public.turborush_time_trial_scores s
+      where s.account_id = $1
+        and not exists (
+          select 1
+          from public.turborush_time_trial_scores better
+          where better.period_type = s.period_type
+            and better.period_key = s.period_key
+            and better.seed = s.seed
+            and (better.time_ms, better.updated_at, better.id)
+              < (s.time_ms, s.updated_at, s.id)
+        )
+      group by s.period_type
+    )
+    select pg_catalog.jsonb_build_object(
+      'daily', coalesce(max(t.wins) filter (where t.period_type = 'daily'), 0),
+      'three_hour', coalesce(max(t.wins) filter (where t.period_type = 'three_hour'), 0),
+      'weekly', coalesce(max(t.wins) filter (where t.period_type = 'weekly'), 0)
+    )
+    from totals t
+  $wins$ into v_wins using p_account_id;
+
+  return coalesce(v_wins, v_default);
+end;
+$$;
+
 revoke execute on function _social_require_account(text, text) from public, anon, authenticated;
 revoke execute on function _social_are_friends(uuid, uuid) from public, anon, authenticated;
 revoke execute on function _social_is_blocked(uuid, uuid) from public, anon, authenticated;
 revoke execute on function _social_rate_limit_check(uuid, text, integer, interval) from public, anon, authenticated;
 revoke execute on function _social_presence_json(uuid) from public, anon, authenticated;
+revoke execute on function _social_turborush_time_trial_wins(uuid) from public, anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- ProfileService
@@ -1569,6 +1612,7 @@ begin
     'status_text', v_target.status_text,
     'created_at', v_target.created_at,
     'highscores', coalesce(v_target.highscores, '{}'::jsonb),
+    'turborush_time_trial_wins', _social_turborush_time_trial_wins(v_target.id),
     'badges', coalesce((select jsonb_agg(ub.badge_type order by ub.badge_type)
                          from user_badges ub where ub.user_id = v_target.id), '[]'::jsonb),
     'presence', v_presence,
@@ -2878,13 +2922,13 @@ grant execute on function battleships_cleanup_abandoned()                  to an
 -- #############################################################################
 
 -- =============================================================================
--- Turbo Rush Time Trials: tägliche/wöchentliche Challenge + Bestzeiten
+-- Turbo Rush Time Trials: tägliche/3-stündliche/7-tägige Challenge + Bestzeiten
 -- =============================================================================
 
 create table if not exists turborush_time_trial_scores (
   id             bigint generated always as identity primary key,
-  period_type    text not null check (period_type in ('daily', 'weekly')),
-  period_key     date not null,
+  period_type    text not null check (period_type in ('daily', 'three_hour', 'weekly')),
+  period_key     text not null,
   seed           bigint not null check (seed between 0 and 4294967295),
   account_id     uuid not null references accounts(id) on delete cascade,
   time_ms        integer not null check (time_ms between 1000 and 3600000),
@@ -2897,26 +2941,51 @@ create table if not exists turborush_time_trial_scores (
 
 alter table turborush_time_trial_scores add column if not exists ghost_data jsonb;
 
+-- Alte RPCs zuerst entfernen, da sich period_key von date zu text ändert.
+drop function if exists turborush_time_trial_leaderboard(text, integer);
+drop function if exists turborush_time_trial_submit(text, text, text, integer);
+drop function if exists turborush_time_trial_submit(text, text, text, integer, jsonb);
+drop function if exists turborush_time_trial_seed(text, date);
+drop function if exists turborush_time_trial_seed(text, text);
+drop function if exists turborush_time_trial_period_key(text);
+
+alter table turborush_time_trial_scores
+  drop constraint if exists turborush_time_trial_scores_period_type_check;
+alter table turborush_time_trial_scores
+  alter column period_key type text using period_key::text;
+alter table turborush_time_trial_scores
+  add constraint turborush_time_trial_scores_period_type_check
+  check (period_type in ('daily', 'three_hour', 'weekly')) not valid;
+alter table turborush_time_trial_scores
+  validate constraint turborush_time_trial_scores_period_type_check;
+
+drop index if exists turborush_time_trial_scores_leaderboard_idx;
 create index if not exists turborush_time_trial_scores_leaderboard_idx
-  on turborush_time_trial_scores (period_type, period_key, time_ms, updated_at);
+  on turborush_time_trial_scores (period_type, period_key, seed, time_ms, updated_at, id);
+create index if not exists turborush_time_trial_scores_account_period_idx
+  on turborush_time_trial_scores (account_id, period_type, period_key);
 
 alter table turborush_time_trial_scores enable row level security;
 revoke all on table turborush_time_trial_scores from anon, authenticated;
 
--- UTC-Tagesdatum bzw. Montag der aktuellen UTC-Woche.
+-- UTC-Tagesdatum, Beginn des aktuellen 3-Stunden-Fensters oder Wochen-Montag.
 create or replace function turborush_time_trial_period_key(p_period_type text)
-returns date
+returns text
 language sql stable security invoker set search_path = '' as $$
   select case lower(trim(p_period_type))
-    when 'daily' then (now() at time zone 'utc')::date
-    when 'weekly' then date_trunc('week', now() at time zone 'utc')::date
+    when 'daily' then to_char((now() at time zone 'utc')::date, 'YYYY-MM-DD')
+    when 'three_hour' then to_char(
+      date_bin(interval '3 hours', now() at time zone 'utc', timestamp '2000-01-01'),
+      'YYYY-MM-DD"T"HH24:MI"Z"'
+    )
+    when 'weekly' then to_char(date_trunc('week', now() at time zone 'utc')::date, 'YYYY-MM-DD')
     else null
   end;
 $$;
 
 -- FNV-1a über einen reinen ASCII-Challenge-Key; entspricht time-trial.js.
 -- v2 trennt die neuen Drei-Runden-Zeiten von früheren Ein-Runden-Zeiten.
-create or replace function turborush_time_trial_seed(p_period_type text, p_period_key date)
+create or replace function turborush_time_trial_seed(p_period_type text, p_period_key text)
 returns bigint
 language plpgsql immutable security invoker set search_path = '' as $$
 declare
@@ -2931,7 +3000,6 @@ begin
 end;
 $$;
 
-drop function if exists turborush_time_trial_submit(text, text, text, integer);
 create or replace function turborush_time_trial_submit(
   p_username text,
   p_code text,
@@ -2943,11 +3011,11 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_account accounts%rowtype;
   v_period text := lower(trim(coalesce(p_period_type, '')));
-  v_key date;
+  v_key text;
   v_seed bigint;
   v_saved boolean := false;
 begin
-  if v_period not in ('daily', 'weekly') then raise exception 'invalid period type'; end if;
+  if v_period not in ('daily', 'three_hour', 'weekly') then raise exception 'invalid period type'; end if;
   if p_time_ms is null or p_time_ms < 1000 or p_time_ms > 3600000 then
     raise exception 'invalid time';
   end if;
@@ -3009,13 +3077,12 @@ $$;
 revoke execute on function turborush_time_trial_submit(text, text, text, integer, jsonb) from public;
 grant execute on function turborush_time_trial_submit(text, text, text, integer, jsonb) to anon, authenticated;
 
-drop function if exists turborush_time_trial_leaderboard(text, integer);
 create or replace function turborush_time_trial_leaderboard(
   p_period_type text,
   p_limit integer default 20
 ) returns table(
   rank bigint,
-  period_key date,
+  period_key text,
   seed bigint,
   user_id uuid,
   username text,

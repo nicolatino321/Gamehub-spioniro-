@@ -78,6 +78,7 @@ function supabaseStub() {
     if (name === 'social_profile_get') return {
       user_id: ownId, username: 'nico', display_name: 'Nico', avatar_id: currentAvatar, avatar: avatarValue(currentAvatar),
       bio: 'Bereit fuer eine Runde.', status_text: 'Online', highscores: { casino: 12840, suika: 8920 },
+      turborush_time_trial_wins: { daily: 4, three_hour: 9, weekly: 2 },
       badges: ['verified'], presence: { status: 'ONLINE' }, is_self: true, is_friend: false,
       settings: { default_join_permission: 'FRIENDS', show_online_status: 'FRIENDS', show_current_game: 'FRIENDS', show_profile: 'EVERYONE' },
     };
@@ -455,6 +456,10 @@ try {
     await ownProfile.waitFor({ state: 'visible' });
     if (!(await ownProfile.textContent()).includes('@nico')) {
       throw new Error(`${config.name}: @Benutzername fehlt im eigenen Profil.`);
+    }
+    const timeTrialStats = await ownProfile.locator('.soc-stats').filter({ hasText: 'Turbo Rush' }).textContent();
+    if (!timeTrialStats.includes('Daily4') || !timeTrialStats.includes('3 Stunden9') || !timeTrialStats.includes('7 Tage2')) {
+      throw new Error(`${config.name}: getrennte Time-Trial-Siege fehlen im Profil: ${timeTrialStats}`);
     }
     if (await ownProfile.locator('.soc-avatar-picker, .soc-profile-form').count()) {
       throw new Error(`${config.name}: Profil ist noch ausserhalb der Settings bearbeitbar.`);

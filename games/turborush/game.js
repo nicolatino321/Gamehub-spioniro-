@@ -739,7 +739,12 @@
     timeTrialLeaderboardHideTimer = 0;
     panel.classList.remove('is-leaving');
     panel.hidden = false;
-    if (title) title.textContent = timeTrialChallenge.type === 'weekly' ? 'WEEKLY · TOP 10' : 'DAILY · TOP 10';
+    if (title) {
+      const label = timeTrialChallenge.type === 'weekly'
+        ? '7 TAGE'
+        : timeTrialChallenge.type === 'three_hour' ? '3 STUNDEN' : 'DAILY';
+      title.textContent = `${label} · TOP 10`;
+    }
     body.innerHTML = timeTrialLeaderboardHtml(timeTrialLeaderboardRows, true);
   }
 
@@ -768,7 +773,9 @@
   }
 
   async function loadTimeTrialLeaderboard(challenge) {
-    const id = challenge.type === 'weekly' ? 'ttWeeklyLeaderboard' : 'ttDailyLeaderboard';
+    const id = challenge.type === 'weekly'
+      ? 'ttWeeklyLeaderboard'
+      : challenge.type === 'three_hour' ? 'ttThreeHourLeaderboard' : 'ttDailyLeaderboard';
     const target = document.getElementById(id);
     if (!target) return;
     try {
@@ -783,7 +790,10 @@
   }
 
   function drawTimeTrialMap(challenge) {
-    const canvas = document.getElementById(challenge.type === 'weekly' ? 'ttWeeklyMap' : 'ttDailyMap');
+    const canvasId = challenge.type === 'weekly'
+      ? 'ttWeeklyMap'
+      : challenge.type === 'three_hour' ? 'ttThreeHourMap' : 'ttDailyMap';
+    const canvas = document.getElementById(canvasId);
     if (!canvas || !window.TrackGen?.buildTopology) return;
 
     const topology = window.TrackGen.buildTopology({
@@ -870,16 +880,24 @@
 
   function renderTimeTrialScreen() {
     const daily = TurboTimeTrial.challenge('daily');
+    const threeHour = TurboTimeTrial.challenge('three_hour');
     const weekly = TurboTimeTrial.challenge('weekly');
     document.getElementById('ttDailyKey').textContent = daily.key;
+    const threeHourStart = new Date(threeHour.key);
+    const threeHourEnd = new Date(threeHourStart.getTime() + 3 * 60 * 60 * 1000);
+    document.getElementById('ttThreeHourKey').textContent = `${String(threeHourStart.getUTCHours()).padStart(2, '0')}:00–${String(threeHourEnd.getUTCHours()).padStart(2, '0')}:00 UTC`;
     document.getElementById('ttWeeklyKey').textContent = `Woche ab ${weekly.key}`;
     document.getElementById('ttDailySeed').textContent = `#${daily.seed}`;
+    document.getElementById('ttThreeHourSeed').textContent = `#${threeHour.seed}`;
     document.getElementById('ttWeeklySeed').textContent = `#${weekly.seed}`;
     document.getElementById('ttDailyDifficulty').textContent = daily.difficultyLabel;
+    document.getElementById('ttThreeHourDifficulty').textContent = threeHour.difficultyLabel;
     document.getElementById('ttWeeklyDifficulty').textContent = weekly.difficultyLabel;
     drawTimeTrialMap(daily);
+    drawTimeTrialMap(threeHour);
     drawTimeTrialMap(weekly);
     loadTimeTrialLeaderboard(daily);
+    loadTimeTrialLeaderboard(threeHour);
     loadTimeTrialLeaderboard(weekly);
   }
 
@@ -1468,6 +1486,7 @@
       renderTimeTrialScreen();
     };
     document.getElementById('btnDailyStart').onclick = () => startTimeTrial('daily');
+    document.getElementById('btnThreeHourStart').onclick = () => startTimeTrial('three_hour');
     document.getElementById('btnWeeklyStart').onclick = () => startTimeTrial('weekly');
     document.getElementById('btnOnline').onclick = () => {
       _navStack = ['home', 'onlineMenu'];

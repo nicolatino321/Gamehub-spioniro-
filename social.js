@@ -956,11 +956,17 @@ window.SpioniroSocial = (function () {
       const p = profile.presence || {};
       const self = !!profile.is_self;
       const highscores = Object.entries(profile.highscores || {}).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 6);
+      const timeTrialWins = profile.turborush_time_trial_wins || {};
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
         <div class="soc-profile-hero"><span class="soc-profile-avatar">${esc(socialAvatar(profile))}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
         ${profile.bio ? `<p class="soc-bio">${esc(profile.bio)}</p>` : ''}
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
+        <section class="soc-stats"><h3>Turbo Rush · 1. Plätze</h3>
+          <div><span>Daily</span><strong>${esc(Number(timeTrialWins.daily) || 0)}</strong></div>
+          <div><span>3 Stunden</span><strong>${esc(Number(timeTrialWins.three_hour) || 0)}</strong></div>
+          <div><span>7 Tage</span><strong>${esc(Number(timeTrialWins.weekly) || 0)}</strong></div>
+        </section>
         <section class="soc-stats"><h3>Highscores</h3>${highscores.length ? highscores.map(([game, score]) => `<div><span>${esc(gameName(game))}</span><strong>${esc(formatScore(score))}</strong></div>`).join('') : '<p class="soc-muted">Noch keine Highscores.</p>'}</section>
       </div>`;
     } catch (error) {

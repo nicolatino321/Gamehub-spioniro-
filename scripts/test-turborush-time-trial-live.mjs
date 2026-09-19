@@ -5,7 +5,7 @@ const url = [...envSource.matchAll(/SUPABASE_URL:\s*"([^"]+)"/g)].at(-1)?.[1];
 const key = [...envSource.matchAll(/SUPABASE_ANON_KEY:\s*"([^"]+)"/g)].at(-1)?.[1];
 if (!url || !key) throw new Error('Aktive Supabase-Konfiguration fehlt in env.js.');
 
-for (const type of ['daily', 'weekly']) {
+for (const type of ['daily', 'three_hour', 'weekly']) {
   const response = await fetch(`${url}/rest/v1/rpc/turborush_time_trial_leaderboard`, {
     method: 'POST',
     headers: {
@@ -23,4 +23,4 @@ for (const type of ['daily', 'weekly']) {
   }
 }
 
-console.log('Live-Time-Trial-Bestenlisten erreichbar: Daily und Weekly.');
+console.log('Live-Time-Trial-Bestenlisten erreichbar: Daily, 3 Stunden und 7 Tage.');

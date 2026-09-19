@@ -10,31 +10,44 @@ const gameSource = readFileSync(new URL('../games/turborush/game.js', import.met
 const raceSource = readFileSync(new URL('../games/turborush/race.js', import.meta.url), 'utf8');
 const multiplayerSource = readFileSync(new URL('../games/turborush/multiplayer.js', import.meta.url), 'utf8');
 const htmlSource = readFileSync(new URL('../games/turborush/index.html', import.meta.url), 'utf8');
+const schemaSource = readFileSync(new URL('../supabase/schema/30_turborush_time_trials.sql', import.meta.url), 'utf8');
+const socialSchemaSource = readFileSync(new URL('../supabase/schema/05_social.sql', import.meta.url), 'utf8');
+const socialSource = readFileSync(new URL('../social.js', import.meta.url), 'utf8');
 const context = { window: {} };
 runInNewContext(source, context);
 const api = context.window.TurboTimeTrial;
 
 const date = new Date('2026-09-18T18:30:00Z');
 assert.equal(api.periodKey('daily', date), '2026-09-18');
+assert.equal(api.periodKey('three_hour', date), '2026-09-18T18:00Z');
 assert.equal(api.periodKey('weekly', date), '2026-09-14');
+assert.equal(api.periodKey('three_hour', new Date('2026-09-18T20:59:59Z')), '2026-09-18T18:00Z');
+assert.equal(api.periodKey('three_hour', new Date('2026-09-18T21:00:00Z')), '2026-09-18T21:00Z');
 assert.equal(api.challenge('daily', date).seed, api.seedFor('daily', '2026-09-18'));
+assert.equal(api.challenge('three_hour', date).seed, api.seedFor('three_hour', '2026-09-18T18:00Z'));
 assert.notEqual(api.challenge('daily', date).seed, api.challenge('weekly', date).seed);
+assert.notEqual(api.challenge('daily', date).seed, api.challenge('three_hour', date).seed);
 assert.notEqual(api.seedFor('daily', '2026-09-18'), 0, 'Versionierter Seed darf nicht leer sein');
 assert.equal(api.challenge('daily', date).difficulty, 2, 'Daily muss immer Schwer sein');
+assert.equal(api.challenge('three_hour', date).difficulty, 2, '3 Stunden muss immer Schwer sein');
 assert.equal(api.challenge('weekly', date).difficulty, 3, 'Weekly muss immer Extrem sein');
 assert.equal(api.challenge('daily', date).difficultyLabel, 'Schwer');
 assert.equal(api.challenge('weekly', date).difficultyLabel, 'Extrem');
 assert.equal(api.challenge('daily', date).trackType, 'classic');
 assert.equal(api.challenge('daily', date).laps, 3, 'Daily muss drei Runden haben');
+assert.equal(api.challenge('three_hour', date).laps, 3, '3 Stunden muss drei Runden haben');
 assert.equal(api.challenge('weekly', date).laps, 3, 'Weekly muss drei Runden haben');
 assert.equal(api.challenge('daily', date).obstacleCount, 8);
+assert.equal(api.challenge('three_hour', date).obstacleCount, 10);
 assert.equal(api.challenge('weekly', date).obstacleCount, 12);
 assert.match(gameSource, /trackData\.laps\s*=\s*timeTrialChallenge\?\.laps\s*\|\|\s*3/);
 assert.match(gameSource, /drawTimeTrialMap\(daily\)/);
+assert.match(gameSource, /drawTimeTrialMap\(threeHour\)/);
 assert.match(gameSource, /drawTimeTrialMap\(weekly\)/);
 assert.match(htmlSource, /<h1 class="tt-title">TIME TRIAL<\/h1>/);
 assert.doesNotMatch(htmlSource, /Eine Runde · gleiche Strecke/);
 assert.match(htmlSource, /id="ttDailyMap"/);
+assert.match(htmlSource, /id="ttThreeHourMap"/);
 assert.match(htmlSource, /id="ttWeeklyMap"/);
 assert.match(htmlSource, /id="ttDailyDifficulty">Schwer/);
 assert.match(htmlSource, /id="ttWeeklyDifficulty">Extrem/);
@@ -60,6 +73,12 @@ assert.match(htmlSource, /#ttRacePanel\.is-leaving/);
 assert.match(raceSource, /CAM_PREDICT_SECONDS/);
 assert.match(multiplayerSource, /const POS_HZ\s*=\s*15/);
 assert.match(multiplayerSource, /GHOST_PREDICT_MS/);
+assert.match(schemaSource, /'daily', 'three_hour', 'weekly'/);
+assert.match(schemaSource, /returns text/);
+assert.match(socialSchemaSource, /_social_turborush_time_trial_wins/);
+assert.match(socialSchemaSource, /'turborush_time_trial_wins'/);
+assert.match(socialSource, /Turbo Rush · 1\. Plätze/);
+assert.match(socialSource, /timeTrialWins\.three_hour/);
 
 const baseUrl = process.argv[2];
 if (baseUrl) {
@@ -92,13 +111,16 @@ if (baseUrl) {
     await page.locator('#screenTimeTrial:not(.hidden)').waitFor({ state: 'visible' });
     await assert.doesNotReject(() => page.getByRole('heading', { name: 'TIME TRIAL' }).waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.getByRole('button', { name: 'Daily starten' }).waitFor({ state: 'visible' }));
-    await assert.doesNotReject(() => page.getByRole('button', { name: 'Weekly starten' }).waitFor({ state: 'visible' }));
+    await assert.doesNotReject(() => page.getByRole('button', { name: '3 Stunden starten' }).waitFor({ state: 'visible' }));
+    await assert.doesNotReject(() => page.getByRole('button', { name: '7 Tage starten' }).waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.locator('#ttDailyDifficulty').waitFor({ state: 'visible' }));
+    await assert.doesNotReject(() => page.locator('#ttThreeHourDifficulty').waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.locator('#ttWeeklyDifficulty').waitFor({ state: 'visible' }));
     assert.equal(await page.locator('#ttDailyDifficulty').textContent(), 'Schwer');
+    assert.equal(await page.locator('#ttThreeHourDifficulty').textContent(), 'Schwer');
     assert.equal(await page.locator('#ttWeeklyDifficulty').textContent(), 'Extrem');
 
-    const previews = await page.evaluate(() => ['ttDailyMap', 'ttWeeklyMap'].map(id => {
+    const previews = await page.evaluate(() => ['ttDailyMap', 'ttThreeHourMap', 'ttWeeklyMap'].map(id => {
       const canvas = document.getElementById(id);
       const ctx = canvas.getContext('2d');
       const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -112,11 +134,14 @@ if (baseUrl) {
 
     const liveChallenges = await page.evaluate(() => ({
       daily: window.TurboTimeTrial.challenge('daily'),
+      threeHour: window.TurboTimeTrial.challenge('three_hour'),
       weekly: window.TurboTimeTrial.challenge('weekly'),
     }));
     assert.equal(liveChallenges.daily.difficulty, 2);
+    assert.equal(liveChallenges.threeHour.difficulty, 2);
     assert.equal(liveChallenges.weekly.difficulty, 3);
     assert.equal(liveChallenges.daily.laps, 3);
+    assert.equal(liveChallenges.threeHour.laps, 3);
     assert.equal(liveChallenges.weekly.laps, 3);
 
     const deterministicTracks = await page.evaluate(() => {
@@ -134,6 +159,13 @@ if (baseUrl) {
       return [JSON.stringify(build()), JSON.stringify(build())];
     });
     assert.equal(deterministicTracks[0], deterministicTracks[1], 'Gleicher Challenge-Seed muss exakt dieselbe Strecke erzeugen');
+
+    const artifacts = new URL('../test-artifacts/', import.meta.url);
+    await mkdir(artifacts, { recursive: true });
+    await page.screenshot({
+      path: fileURLToPath(new URL('turborush-time-trial-menu.png', artifacts)),
+      fullPage: true,
+    });
 
     await page.locator('#btnDailyStart').click();
     await page.locator('#hud.active').waitFor({ state: 'visible', timeout: 15000 });
@@ -182,8 +214,6 @@ if (baseUrl) {
     await page.waitForTimeout(280);
     await page.locator('#ttRacePanel').waitFor({ state: 'visible' });
 
-    const artifacts = new URL('../test-artifacts/', import.meta.url);
-    await mkdir(artifacts, { recursive: true });
     await page.screenshot({
       path: fileURLToPath(new URL('turborush-time-trial-race.png', artifacts)),
       fullPage: false,

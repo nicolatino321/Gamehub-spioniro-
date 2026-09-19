@@ -263,7 +263,8 @@
 
     /* ── TIME TRIAL ── */
     .tt-title{margin:4px 0 12px;text-align:center;font-family:'Syne',sans-serif;font-size:clamp(34px,7vw,58px);font-weight:900;letter-spacing:.08em;line-height:1;color:var(--ink)}
-    .tt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    #screenTimeTrial .inner{max-width:1180px}
+    .tt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
     .tt-card{display:flex;flex-direction:column;gap:13px}
     .tt-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
     .tt-card-head strong{display:block;font-family:'Syne',sans-serif;font-size:18px}
@@ -281,6 +282,7 @@
     .tt-ghost-select.selected{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
     .tt-ghost-select:disabled{cursor:default;color:var(--muted);opacity:.62}
     .tt-empty{padding:16px 4px;text-align:center;color:var(--muted);font-size:12px}
+    @media(max-width:1050px){.tt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:700px){.tt-grid{grid-template-columns:1fr}}
 
     /* ── DIFF CHIPS ── */
@@ -368,7 +370,7 @@
     </div>
   </div>
 
-  <!-- DAILY / WEEKLY TIME TRIAL -->
+  <!-- DAILY / 3 HOURS / 7 DAYS TIME TRIAL -->
   <div class="screen hidden" id="screenTimeTrial">
     <div class="inner">
       <h1 class="tt-title">TIME TRIAL</h1>
@@ -380,11 +382,18 @@
           <button class="btn btn-primary" id="btnDailyStart">Daily starten</button>
           <div class="tt-leaderboard" id="ttDailyLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
         </section>
+        <section class="card tt-card" data-tt-period="three_hour">
+          <div class="tt-card-head"><div><strong>3 Stunden</strong><small id="ttThreeHourKey"></small></div><span class="tt-seed" id="ttThreeHourSeed"></span></div>
+          <div class="tt-map-wrap"><canvas class="tt-map" id="ttThreeHourMap" aria-label="Vorschau der 3-Stunden-Strecke"></canvas></div>
+          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttThreeHourDifficulty">Schwer</strong><span>3 Runden</span></div>
+          <button class="btn btn-primary" id="btnThreeHourStart">3 Stunden starten</button>
+          <div class="tt-leaderboard" id="ttThreeHourLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
+        </section>
         <section class="card tt-card" data-tt-period="weekly">
-          <div class="tt-card-head"><div><strong>Wöchentlich</strong><small id="ttWeeklyKey"></small></div><span class="tt-seed" id="ttWeeklySeed"></span></div>
+          <div class="tt-card-head"><div><strong>7 Tage</strong><small id="ttWeeklyKey"></small></div><span class="tt-seed" id="ttWeeklySeed"></span></div>
           <div class="tt-map-wrap"><canvas class="tt-map" id="ttWeeklyMap" aria-label="Vorschau der wöchentlichen Strecke"></canvas></div>
           <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttWeeklyDifficulty">Extrem</strong><span>3 Runden</span></div>
-          <button class="btn btn-primary" id="btnWeeklyStart">Weekly starten</button>
+          <button class="btn btn-primary" id="btnWeeklyStart">7 Tage starten</button>
           <div class="tt-leaderboard" id="ttWeeklyLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
         </section>
       </div>
@@ -682,10 +691,10 @@
 <script src="car.js"></script>
 <script src="finish-line.js?v=2"></script>
 <script src="net-smoothing.js?v=2"></script>
-<script src="race.js?v=5"></script>
-<script src="time-trial.js?v=5"></script>
+<script src="race.js?v=6"></script>
+<script src="time-trial.js?v=6"></script>
 <script src="multiplayer.js?v=6"></script>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 <script>
 // ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){
@@ -962,7 +971,7 @@ function trStartListening(action,btn){
 <script src="/player-identity.js?v=1"></script>
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=1"></script>
-<script src="/social.js?v=4"></script>
+<script src="/social.js?v=5"></script>
 <script>
 if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');
 if(window.SpioniroAccount&&window.SpioniroAccount.onChange){

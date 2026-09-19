@@ -533,11 +533,54 @@ returns jsonb language sql stable security definer set search_path = public as $
   ), jsonb_build_object('status', 'OFFLINE'));
 $$;
 
+-- Interner Profilwert: echte Rang-1-Platzierungen je Time-Trial-Zyklus.
+-- Dynamisches SQL hält 05_social.sql auch beim leeren Neuaufbau ausführbar,
+-- bevor die Time-Trial-Tabelle später in 30_turborush_time_trials.sql entsteht.
+create or replace function _social_turborush_time_trial_wins(p_account_id uuid)
+returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_default constant jsonb := jsonb_build_object('daily', 0, 'three_hour', 0, 'weekly', 0);
+  v_wins jsonb;
+begin
+  if pg_catalog.to_regclass('public.turborush_time_trial_scores') is null then
+    return v_default;
+  end if;
+
+  execute $wins$
+    with totals as (
+      select s.period_type, count(*)::integer as wins
+      from public.turborush_time_trial_scores s
+      where s.account_id = $1
+        and not exists (
+          select 1
+          from public.turborush_time_trial_scores better
+          where better.period_type = s.period_type
+            and better.period_key = s.period_key
+            and better.seed = s.seed
+            and (better.time_ms, better.updated_at, better.id)
+              < (s.time_ms, s.updated_at, s.id)
+        )
+      group by s.period_type
+    )
+    select pg_catalog.jsonb_build_object(
+      'daily', coalesce(max(t.wins) filter (where t.period_type = 'daily'), 0),
+      'three_hour', coalesce(max(t.wins) filter (where t.period_type = 'three_hour'), 0),
+      'weekly', coalesce(max(t.wins) filter (where t.period_type = 'weekly'), 0)
+    )
+    from totals t
+  $wins$ into v_wins using p_account_id;
+
+  return coalesce(v_wins, v_default);
+end;
+$$;
+
 revoke execute on function _social_require_account(text, text) from public, anon, authenticated;
 revoke execute on function _social_are_friends(uuid, uuid) from public, anon, authenticated;
 revoke execute on function _social_is_blocked(uuid, uuid) from public, anon, authenticated;
 revoke execute on function _social_rate_limit_check(uuid, text, integer, interval) from public, anon, authenticated;
 revoke execute on function _social_presence_json(uuid) from public, anon, authenticated;
+revoke execute on function _social_turborush_time_trial_wins(uuid) from public, anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- ProfileService
@@ -585,6 +628,7 @@ begin
     'status_text', v_target.status_text,
     'created_at', v_target.created_at,
     'highscores', coalesce(v_target.highscores, '{}'::jsonb),
+    'turborush_time_trial_wins', _social_turborush_time_trial_wins(v_target.id),
     'badges', coalesce((select jsonb_agg(ub.badge_type order by ub.badge_type)
                          from user_badges ub where ub.user_id = v_target.id), '[]'::jsonb),
     'presence', v_presence,

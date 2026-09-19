@@ -1,4 +1,4 @@
-/** Daily/Weekly Time Trial client. Maps are derived from UTC period keys. */
+/** Daily/3-hour/Weekly Time Trial client. Maps are derived from UTC period keys. */
 window.TurboTimeTrial = (function () {
   'use strict';
 
@@ -21,6 +21,10 @@ window.TurboTimeTrial = (function () {
 
   function periodKey(type, now = new Date()) {
     const utc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    if (type === 'three_hour') {
+      const slotHour = Math.floor(now.getUTCHours() / 3) * 3;
+      return `${isoDate(utc)}T${String(slotHour).padStart(2, '0')}:00Z`;
+    }
     if (type === 'weekly') {
       const day = utc.getUTCDay() || 7;
       utc.setUTCDate(utc.getUTCDate() - day + 1);
@@ -39,20 +43,22 @@ window.TurboTimeTrial = (function () {
   }
 
   function challenge(type, now = new Date()) {
-    const normalized = type === 'weekly' ? 'weekly' : 'daily';
+    const normalized = type === 'weekly' ? 'weekly' : type === 'three_hour' ? 'three_hour' : 'daily';
     const key = periodKey(normalized, now);
+    const isWeekly = normalized === 'weekly';
+    const isThreeHour = normalized === 'three_hour';
     return {
       type: normalized,
       key,
       seed: seedFor(normalized, key),
-      difficulty: normalized === 'weekly' ? 3 : 2,
-      difficultyLabel: normalized === 'weekly' ? 'Extrem' : 'Schwer',
-      length: normalized === 'weekly' ? 2 : 1,
+      difficulty: isWeekly ? 3 : 2,
+      difficultyLabel: isWeekly ? 'Extrem' : 'Schwer',
+      length: isWeekly ? 2 : 1,
       trackType: 'classic',
-      obstacleCount: normalized === 'weekly' ? 12 : 8,
+      obstacleCount: isWeekly ? 12 : isThreeHour ? 10 : 8,
       trackVersion: 16,
       laps: 3,
-      label: normalized === 'weekly' ? 'Wöchentliche Strecke' : 'Tägliche Strecke',
+      label: isWeekly ? '7-Tage-Strecke' : isThreeHour ? '3-Stunden-Strecke' : 'Tägliche Strecke',
     };
   }
 

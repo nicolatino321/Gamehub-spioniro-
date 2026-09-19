@@ -1,5 +1,5 @@
 /**
- * race.js v5
+ * race.js v6
  *
  * Improvements:
  * - race only ends after top 3 finishers (or fewer in small lobbies)
@@ -10,8 +10,9 @@ window.RaceManager = (function () {
   'use strict';
 
   const DEFAULT_TOTAL_LAPS = 3;
-  const WP_R       = 26;
-  const CHECKPOINT_SIDE_MARGIN = 6;
+  const WP_R       = 34;
+  const CHECKPOINT_SIDE_MARGIN = 12;
+  const FINISH_SIDE_MARGIN = 10;
 
   const CAM_BACK   = 12;
   const CAM_HEIGHT = 5.5;
@@ -30,7 +31,8 @@ window.RaceManager = (function () {
     const finishLine = window.TurboFinishLine.frame(waypoints[0], waypoints[1]);
     // Curbs gehören zur gültigen Ziellinienbreite; außerhalb davon zählt die
     // Querung nicht. legacyAdapter liefert width nicht pro Waypoint mit.
-    const finishHalfWidth = Math.max(6, (Number(trackData.roadWidth) || 18) * 0.5 + 5);
+    const finishRoadWidth = Number(waypoints[0]?.width) || Number(trackData.roadWidth) || 18;
+    const finishHalfWidth = Math.max(10, finishRoadWidth * 0.5 + FINISH_SIDE_MARGIN);
 
     const MM       = 76;
     const mmCanvas = document.getElementById('minimapCanvas');
@@ -111,7 +113,11 @@ window.RaceManager = (function () {
       // Nach dem letzten Wegpunkt wird die Runde erst an der tatsächlichen
       // sichtbaren Linie verbucht. Kein 25-m-Radius und keine Rückwärtsquerung.
       if (tr.finishArmed) {
-        if (!crossedFinish || tr.car.state.speed <= 0.5) return;
+        // crossedForward prüft die Fahrtrichtung bereits über die tatsächliche
+        // Positionsbewegung. Ein zusätzlicher Speed-Check konnte beim Rutschen,
+        // Kollidieren oder sehr langsamen Überqueren eine gültige Runde bis zum
+        // nächsten Umlauf verzögern.
+        if (!crossedFinish) return;
         tr.finishArmed = false;
 
         const now = performance.now();
