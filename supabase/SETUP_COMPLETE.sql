@@ -1536,6 +1536,8 @@ begin
       select s.period_type, count(*)::integer as wins
       from public.turborush_time_trial_scores s
       where s.account_id = $1
+        and public.turborush_time_trial_period_end(s.period_type, s.period_key)
+              <= pg_catalog.now()
         and not exists (
           select 1
           from public.turborush_time_trial_scores better
@@ -2968,20 +2970,54 @@ create index if not exists turborush_time_trial_scores_account_period_idx
 alter table turborush_time_trial_scores enable row level security;
 revoke all on table turborush_time_trial_scores from anon, authenticated;
 
--- UTC-Tagesdatum, Beginn des aktuellen 3-Stunden-Fensters oder Wochen-Montag.
+-- Berliner Tagesdatum, Beginn des lokalen 3-Stunden-Fensters oder Wochen-Montag.
+-- Die IANA-Zeitzone berücksichtigt Sommer- und Winterzeit automatisch.
 create or replace function turborush_time_trial_period_key(p_period_type text)
 returns text
 language sql stable security invoker set search_path = '' as $$
+  with berlin_clock as (
+    select now() at time zone 'Europe/Berlin' as local_now
+  )
   select case lower(trim(p_period_type))
-    when 'daily' then to_char((now() at time zone 'utc')::date, 'YYYY-MM-DD')
+    when 'daily' then to_char(local_now::date, 'YYYY-MM-DD')
     when 'three_hour' then to_char(
-      date_bin(interval '3 hours', now() at time zone 'utc', timestamp '2000-01-01'),
-      'YYYY-MM-DD"T"HH24:MI"Z"'
+      date_bin(interval '3 hours', local_now, timestamp '2000-01-01'),
+      'YYYY-MM-DD"T"HH24:MI'
     )
-    when 'weekly' then to_char(date_trunc('week', now() at time zone 'utc')::date, 'YYYY-MM-DD')
+    when 'weekly' then to_char(date_trunc('week', local_now)::date, 'YYYY-MM-DD')
     else null
-  end;
+  end
+  from berlin_clock;
 $$;
+
+-- Absolutes Ende einer Challenge. Alte UTC-3-Stunden-Keys mit Z bleiben
+-- auswertbar; neue Perioden folgen der Berliner Wanduhr.
+create or replace function turborush_time_trial_period_end(
+  p_period_type text,
+  p_period_key text
+) returns timestamptz
+language plpgsql immutable security invoker set search_path = '' as $$
+declare
+  v_period text := pg_catalog.lower(pg_catalog.btrim(p_period_type));
+begin
+  if v_period = 'daily' and p_period_key ~ '^\d{4}-\d{2}-\d{2}$' then
+    return ((p_period_key::date + 1)::timestamp at time zone 'Europe/Berlin');
+  elsif v_period = 'weekly' and p_period_key ~ '^\d{4}-\d{2}-\d{2}$' then
+    return ((p_period_key::date + 7)::timestamp at time zone 'Europe/Berlin');
+  elsif v_period = 'three_hour'
+        and p_period_key ~ '^\d{4}-\d{2}-\d{2}T\d{2}:00Z$' then
+    return p_period_key::timestamptz + interval '3 hours';
+  elsif v_period = 'three_hour'
+        and p_period_key ~ '^\d{4}-\d{2}-\d{2}T\d{2}:00$' then
+    return ((p_period_key::timestamp + interval '3 hours') at time zone 'Europe/Berlin');
+  end if;
+  return null;
+exception when others then
+  return null;
+end;
+$$;
+
+revoke execute on function turborush_time_trial_period_end(text, text) from public, anon, authenticated;
 
 -- FNV-1a über einen reinen ASCII-Challenge-Key; entspricht time-trial.js.
 -- v2 trennt die neuen Drei-Runden-Zeiten von früheren Ein-Runden-Zeiten.

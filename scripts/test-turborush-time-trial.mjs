@@ -17,14 +17,22 @@ const context = { window: {} };
 runInNewContext(source, context);
 const api = context.window.TurboTimeTrial;
 
-const date = new Date('2026-09-18T18:30:00Z');
+const date = new Date('2026-09-18T20:30:00Z');
 assert.equal(api.periodKey('daily', date), '2026-09-18');
-assert.equal(api.periodKey('three_hour', date), '2026-09-18T18:00Z');
+assert.equal(api.periodKey('three_hour', date), '2026-09-18T21:00');
 assert.equal(api.periodKey('weekly', date), '2026-09-14');
-assert.equal(api.periodKey('three_hour', new Date('2026-09-18T20:59:59Z')), '2026-09-18T18:00Z');
-assert.equal(api.periodKey('three_hour', new Date('2026-09-18T21:00:00Z')), '2026-09-18T21:00Z');
+assert.equal(api.periodKey('three_hour', new Date('2026-09-18T20:59:59Z')), '2026-09-18T21:00');
+assert.equal(api.periodKey('three_hour', new Date('2026-09-18T21:00:00Z')), '2026-09-18T21:00');
+assert.equal(api.periodKey('three_hour', new Date('2026-09-18T22:00:00Z')), '2026-09-19T00:00');
+assert.equal(api.periodKey('daily', new Date('2026-09-18T22:00:00Z')), '2026-09-19');
+assert.equal(api.periodEnd('daily', '2026-09-18'), Date.parse('2026-09-18T22:00:00Z'));
+assert.equal(api.periodEnd('three_hour', '2026-09-18T21:00'), Date.parse('2026-09-18T22:00:00Z'));
+assert.equal(api.periodEnd('three_hour', '2026-09-18T18:00Z'), Date.parse('2026-09-18T21:00:00Z'));
+assert.equal(api.periodEnd('weekly', '2026-09-14'), Date.parse('2026-09-20T22:00:00Z'));
+assert.equal(api.periodEnd('daily', '2026-03-29'), Date.parse('2026-03-29T22:00:00Z'), 'Sommerzeitwechsel muss Berliner Mitternacht treffen');
+assert.equal(api.periodEnd('daily', '2026-10-25'), Date.parse('2026-10-25T23:00:00Z'), 'Winterzeitwechsel muss Berliner Mitternacht treffen');
 assert.equal(api.challenge('daily', date).seed, api.seedFor('daily', '2026-09-18'));
-assert.equal(api.challenge('three_hour', date).seed, api.seedFor('three_hour', '2026-09-18T18:00Z'));
+assert.equal(api.challenge('three_hour', date).seed, api.seedFor('three_hour', '2026-09-18T21:00'));
 assert.notEqual(api.challenge('daily', date).seed, api.challenge('weekly', date).seed);
 assert.notEqual(api.challenge('daily', date).seed, api.challenge('three_hour', date).seed);
 assert.notEqual(api.seedFor('daily', '2026-09-18'), 0, 'Versionierter Seed darf nicht leer sein');
@@ -40,6 +48,12 @@ assert.equal(api.challenge('weekly', date).laps, 3, 'Weekly muss drei Runden hab
 assert.equal(api.challenge('daily', date).obstacleCount, 8);
 assert.equal(api.challenge('three_hour', date).obstacleCount, 10);
 assert.equal(api.challenge('weekly', date).obstacleCount, 12);
+assert.equal(api.challenge('three_hour', date).length, 1, '3 Stunden muss mittellang bleiben');
+assert.equal(api.challenge('daily', date).length, 1, 'Aktuelle Daily-Strecke darf sich nicht ändern');
+assert.equal(api.challenge('weekly', date).length, 2, 'Aktuelle 7-Tage-Strecke darf sich nicht ändern');
+assert.equal(api.challenge('daily', new Date('2026-09-20T00:00:00Z')).length, 2, 'Nächste Daily-Strecke muss lang sein');
+assert.equal(api.challenge('weekly', new Date('2026-09-21T00:00:00Z')).length, 3, 'Nächste 7-Tage-Strecke muss extrem lang sein');
+assert.equal(api.challenge('weekly', new Date('2026-09-21T00:00:00Z')).lengthLabel, 'Extrem lang');
 assert.match(gameSource, /trackData\.laps\s*=\s*timeTrialChallenge\?\.laps\s*\|\|\s*3/);
 assert.match(gameSource, /drawTimeTrialMap\(daily\)/);
 assert.match(gameSource, /drawTimeTrialMap\(threeHour\)/);
@@ -63,6 +77,8 @@ assert.match(htmlSource, /body\.time-trial-racing \.hud-position-pill\{display:n
 assert.match(raceSource, /startTimerOnMove/);
 assert.match(raceSource, /function resetPlayer\(fullRun\)/);
 assert.match(gameSource, /window\.TR_KEYS\?\.reset \|\| 'KeyR'/);
+assert.match(gameSource, /e\.code === resetKey && isRacing && gameMode === 'timeTrial'/);
+assert.match(gameSource, /if \(gameMode !== 'timeTrial' \|\| !isRacing/);
 assert.match(gameSource, /p_ghost|ghost_data|timeTrialRunGhost/);
 assert.match(gameSource, /version: 2, inputs: \[\], keyframes: \[\]/);
 assert.match(gameSource, /catmullRom/);
@@ -73,10 +89,26 @@ assert.match(htmlSource, /#ttRacePanel\.is-leaving/);
 assert.match(raceSource, /CAM_PREDICT_SECONDS/);
 assert.match(multiplayerSource, /const POS_HZ\s*=\s*15/);
 assert.match(multiplayerSource, /GHOST_PREDICT_MS/);
+assert.ok(htmlSource.indexOf('data-tt-period="three_hour"') < htmlSource.indexOf('data-tt-period="daily"'), '3-Stunden-Karte muss links stehen');
+assert.match(htmlSource, /id="ttThreeHourRemaining"/);
+assert.match(htmlSource, /id="ttDailyRemaining"/);
+assert.match(htmlSource, /id="ttWeeklyRemaining"/);
+assert.match(htmlSource, /id="trFpsToggle"/);
+assert.doesNotMatch(htmlSource, /weniger FPS sparen Akku und Leistung/);
+assert.match(htmlSource, /data-fps="120"/);
+assert.match(htmlSource, /data-fps="240"/);
+assert.match(htmlSource, /id="trFpsCustomInput"/);
+assert.match(htmlSource, /data-fps-min-hz/);
+assert.match(gameSource, /window\.TR_FPS_LIMIT/);
+assert.match(gameSource, /pixelRatioCap/);
+assert.match(gameSource, /if \(!isRacing\) return/);
 assert.match(schemaSource, /'daily', 'three_hour', 'weekly'/);
 assert.match(schemaSource, /returns text/);
+assert.match(schemaSource, /time zone 'Europe\/Berlin'/);
+assert.match(schemaSource, /turborush_time_trial_period_end/);
 assert.match(socialSchemaSource, /_social_turborush_time_trial_wins/);
 assert.match(socialSchemaSource, /'turborush_time_trial_wins'/);
+assert.match(socialSchemaSource, /turborush_time_trial_period_end[\s\S]*?<= pg_catalog\.now\(\)/);
 assert.match(socialSource, /Turbo Rush · 1\. Plätze/);
 assert.match(socialSource, /timeTrialWins\.three_hour/);
 
@@ -119,6 +151,13 @@ if (baseUrl) {
     assert.equal(await page.locator('#ttDailyDifficulty').textContent(), 'Schwer');
     assert.equal(await page.locator('#ttThreeHourDifficulty').textContent(), 'Schwer');
     assert.equal(await page.locator('#ttWeeklyDifficulty').textContent(), 'Extrem');
+    assert.equal(await page.locator('#ttThreeHourLength').textContent(), 'Mittellang');
+    assert.ok((await page.locator('#ttThreeHourRemaining').textContent()).startsWith('Noch '));
+    assert.ok((await page.locator('#ttDailyRemaining').textContent()).startsWith('Noch '));
+    assert.ok((await page.locator('#ttWeeklyRemaining').textContent()).startsWith('Noch '));
+    assert.equal(await page.evaluate(() => window.TR_FPS_LIMIT), 60, 'FPS-Limit muss standardmäßig bei 60 liegen');
+    const cardOrder = await page.locator('.tt-card').allTextContents();
+    assert.match(cardOrder[0], /3 Stunden/, '3-Stunden-Karte muss ganz links stehen');
 
     const previews = await page.evaluate(() => ['ttDailyMap', 'ttThreeHourMap', 'ttWeeklyMap'].map(id => {
       const canvas = document.getElementById(id);
@@ -204,6 +243,21 @@ if (baseUrl) {
     await page.locator('[data-action="reset"]').click();
     await page.keyboard.press('KeyT');
     assert.equal(await page.locator('#hudResetKey').textContent(), 'T', 'Reset-Taste muss im HUD aktualisiert werden');
+    await page.locator('[data-tab="misc"]').click();
+    await page.locator('[data-fps="30"]').click();
+    assert.equal(await page.evaluate(() => window.TR_FPS_LIMIT), 30, '30-FPS-Limit muss sofort aktiv werden');
+    assert.equal(await page.evaluate(() => localStorage.getItem('trFpsLimit')), '30', 'FPS-Limit muss gespeichert werden');
+    await page.locator('#trFpsCustomButton').click();
+    await page.locator('#trFpsCustomInput').fill('50');
+    await page.locator('#trFpsCustomApply').click();
+    assert.equal(await page.evaluate(() => window.TR_FPS_LIMIT), 50, 'Benutzerdefiniertes FPS-Limit muss aktiv werden');
+    const displayHz = await page.evaluate(() => window.TR_DISPLAY_HZ);
+    if(displayHz <= 65){
+      assert.equal(await page.locator('[data-fps="120"]').isVisible(), false, '120 FPS darf auf einem 60-Hz-Gerät nicht erscheinen');
+      assert.equal(await page.locator('[data-fps="240"]').isVisible(), false, '240 FPS darf auf einem 60-Hz-Gerät nicht erscheinen');
+    }
+    await page.locator('[data-fps="60"]').click();
+    assert.equal(await page.evaluate(() => window.TR_FPS_LIMIT), 60, '60-FPS-Limit muss wiederherstellbar sein');
     await page.locator('#btnCloseSettings').click();
 
     await page.keyboard.down('ArrowUp');
@@ -218,6 +272,21 @@ if (baseUrl) {
       path: fileURLToPath(new URL('turborush-time-trial-race.png', artifacts)),
       fullPage: false,
     });
+
+    const soloPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await soloPage.goto(`${baseUrl.replace(/\/$/, '')}/games/turborush/`, { waitUntil: 'domcontentloaded' });
+    await soloPage.evaluate(() => localStorage.removeItem('trKeys'));
+    await soloPage.reload({ waitUntil: 'domcontentloaded' });
+    await soloPage.locator('#screenHome:not(.hidden)').waitFor({ state: 'visible', timeout: 10000 });
+    await soloPage.locator('#btnSolo').click();
+    await soloPage.locator('#btnSoloStart').click();
+    await soloPage.locator('#hud.active').waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await soloPage.locator('#btnRaceReset').isVisible(), false, 'Reset darf im Solo-Modus nicht sichtbar sein');
+    await soloPage.keyboard.press('KeyR');
+    await soloPage.waitForTimeout(100);
+    assert.equal(await soloPage.locator('#raceResetFlash').evaluate(node => node.getAnimations().length), 0,
+      'R darf im Solo-Modus keinen Reset auslösen');
+    await soloPage.close();
   } finally {
     await browser.close();
   }

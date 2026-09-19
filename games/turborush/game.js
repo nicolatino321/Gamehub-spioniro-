@@ -1,5 +1,5 @@
 /**
- * game.js v7 – Turbo Rush Main Orchestrator
+ * game.js v9 – Turbo Rush Main Orchestrator
  * - Neue Spioniro-konforme UI-Navigation
  * - Ruckel-Fix: dt-Cap auf 1/60, Physics entkoppelt von Sync
  * - Zurück-Button vollständig funktional
@@ -9,7 +9,10 @@
 
   const canvas   = document.getElementById('gameCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const lowPowerDevice = (Number(navigator.deviceMemory) > 0 && Number(navigator.deviceMemory) <= 4)
+    || (Number(navigator.hardwareConcurrency) > 0 && Number(navigator.hardwareConcurrency) <= 4);
+  const pixelRatioCap = lowPowerDevice ? 1.25 : 1.5;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
   renderer.shadowMap.enabled = false;
   renderer.setClearColor(0x0e0e20);
   // Sicherstellen: DoubleSide-Materialien werden nicht durch globales Culling weggekippt.
@@ -101,6 +104,8 @@
   let timeTrialLastInputMask = -1;
   let timeTrialLeaderboardHideTimer = 0;
   let resetAnimationActive = false;
+  let timeTrialMenuChallenges = [];
+  let timeTrialCountdownTimer = 0;
   const timeTrialLeaderboardCache = new Map();
   let remoteFinishSeen = new Set();
   const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
@@ -153,6 +158,7 @@
       document.body.classList.remove('racing');
       document.body.classList.remove('time-trial-racing');
     }
+    if (id !== 'screenTimeTrial') stopTimeTrialCountdowns();
   }
 
   // ── Input ──
@@ -217,7 +223,7 @@
     }
     document.addEventListener('keydown', e => {
       const resetKey = window.TR_KEYS?.reset || 'KeyR';
-      if (e.code === resetKey && isRacing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === resetKey && isRacing && gameMode === 'timeTrial' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!e.repeat) resetCurrentCar();
         e.preventDefault();
         return;
@@ -414,7 +420,7 @@
   }
 
   function resetCurrentCar() {
-    if (!isRacing || !playerCar || !raceManager?.resetPlayer || resetAnimationActive) return;
+    if (gameMode !== 'timeTrial' || !isRacing || !playerCar || !raceManager?.resetPlayer || resetAnimationActive) return;
     resetAnimationActive = true;
     inputLocked = true;
     input.left = input.right = input.accel = input.brake = false;
@@ -535,30 +541,34 @@
     });
   }
 
-  function applyInterpolatedGhost(rp) {
+  function applyInterpolatedGhost(rp, dt) {
     const g = ghostCars[rp.id];
     if (!g || rp.x == null) return;
     // Initialisierung: erstes Sample → direkt setzen ohne Lerp
-    if (g.state.x == null || g.state.x === 0 && g.state.z === 0) {
+    if (!g.state._netInitialized) {
       g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
+      g.state._netInitialized = true;
     } else {
       const dx = rp.x - g.state.x;
       const dz = rp.z - g.state.z;
       const dist2 = dx * dx + dz * dz;
-      if (dist2 > 144) {
-        // > 12 m Distanz (Lap-Reset / sehr langer Lag) → harter Snap
+      if (dist2 > 900) {
+        // Nur nach einem echten Reconnect/Teleport hart setzen. Normale kurze
+        // Netzlücken werden weich aufgeholt und erzeugen keinen sichtbaren Snap.
         g.state.x = rp.x; g.state.z = rp.z; g.state.yaw = rp.yaw || 0;
       } else {
-        // Das Ziel ist bereits interpoliert und kurz vorhergesagt. Ein zügiger
-        // Rest-Lerp glättet Rendering-Jitter, ohne spürbar hinterherzuhängen.
-        const k = dist2 > 16 ? 0.72 : 0.48;
+        // Zeitbasierte Glättung fühlt sich bei 30, 60, 120 und 240 FPS gleich an.
+        const seconds = Math.max(1 / 240, Math.min(Number(dt) || 1 / 60, 1 / 20));
+        const followRate = dist2 > 144 ? 24 : dist2 > 16 ? 19 : 14;
+        const k = 1 - Math.exp(-followRate * seconds);
         g.state.x += dx * k;
         g.state.z += dz * k;
         // Yaw shortest-arc lerp
         let dyaw = (rp.yaw || 0) - (g.state.yaw || 0);
         while (dyaw >  Math.PI) dyaw -= 2 * Math.PI;
         while (dyaw < -Math.PI) dyaw += 2 * Math.PI;
-        g.state.yaw = (g.state.yaw || 0) + dyaw * k;
+        const yawK = 1 - Math.exp(-18 * seconds);
+        g.state.yaw = (g.state.yaw || 0) + dyaw * yawK;
       }
     }
     g.root.position.set(g.state.x, 0.4, g.state.z);
@@ -567,11 +577,11 @@
 
   // Ghost-Refresh (interpolierte Snapshots) – wird pro Frame aufgerufen.
   // Hier passiert das EINZIGE Schreiben der Position auf das Ghost-Mesh.
-  function refreshInterpolatedGhosts() {
+  function refreshInterpolatedGhosts(dt) {
     if (gameMode !== 'multi' || !MultiplayerManager.interpolatedRemote) return;
     const snap = MultiplayerManager.interpolatedRemote(Date.now());
     if (!snap) return;
-    snap.forEach(rp => applyInterpolatedGhost(rp));
+    snap.forEach(rp => applyInterpolatedGhost(rp, dt));
     if (raceManager) raceManager.setGhostPositions(snap);
   }
 
@@ -878,10 +888,42 @@
     ctx.fill();
   }
 
+  function timeTrialPrefix(type) {
+    return type === 'weekly' ? 'ttWeekly' : type === 'three_hour' ? 'ttThreeHour' : 'ttDaily';
+  }
+
+  function formatChallengeRemaining(milliseconds) {
+    const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    const clock = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    return days ? `Noch ${days}T ${clock}` : `Noch ${clock}`;
+  }
+
+  function stopTimeTrialCountdowns() {
+    if (timeTrialCountdownTimer) window.clearInterval(timeTrialCountdownTimer);
+    timeTrialCountdownTimer = 0;
+  }
+
+  function updateTimeTrialCountdowns() {
+    const now = Date.now();
+    if (timeTrialMenuChallenges.some(challenge => challenge.endsAt <= now)) {
+      renderTimeTrialScreen();
+      return;
+    }
+    timeTrialMenuChallenges.forEach(challenge => {
+      const target = document.getElementById(`${timeTrialPrefix(challenge.type)}Remaining`);
+      if (target) target.textContent = formatChallengeRemaining(challenge.endsAt - now);
+    });
+  }
+
   function renderTimeTrialScreen() {
     const daily = TurboTimeTrial.challenge('daily');
     const threeHour = TurboTimeTrial.challenge('three_hour');
     const weekly = TurboTimeTrial.challenge('weekly');
+    timeTrialMenuChallenges = [threeHour, daily, weekly];
     document.getElementById('ttDailyKey').textContent = daily.key;
     const threeHourStart = new Date(threeHour.key);
     const threeHourEnd = new Date(threeHourStart.getTime() + 3 * 60 * 60 * 1000);
@@ -893,12 +935,18 @@
     document.getElementById('ttDailyDifficulty').textContent = daily.difficultyLabel;
     document.getElementById('ttThreeHourDifficulty').textContent = threeHour.difficultyLabel;
     document.getElementById('ttWeeklyDifficulty').textContent = weekly.difficultyLabel;
+    document.getElementById('ttDailyLength').textContent = daily.lengthLabel;
+    document.getElementById('ttThreeHourLength').textContent = threeHour.lengthLabel;
+    document.getElementById('ttWeeklyLength').textContent = weekly.lengthLabel;
     drawTimeTrialMap(daily);
     drawTimeTrialMap(threeHour);
     drawTimeTrialMap(weekly);
     loadTimeTrialLeaderboard(daily);
     loadTimeTrialLeaderboard(threeHour);
     loadTimeTrialLeaderboard(weekly);
+    stopTimeTrialCountdowns();
+    updateTimeTrialCountdowns();
+    timeTrialCountdownTimer = window.setInterval(updateTimeTrialCountdowns, 1000);
   }
 
   async function startTimeTrial(type) {
@@ -1625,33 +1673,44 @@
     };
   }
 
-  // ── Main loop – einfach, flüssig ──
-  // Local prediction uses small substeps. This keeps steering/collisions smooth
-  // after a slow frame without decoupling the visible car from its real state.
+  // ── Main loop mit FPS-Limit und reduzierter GPU-Last ──
   let lastT = 0;
+  let lastRenderedAt = 0;
 
   function updateLocalPlayerSmooth(dt) {
     if (!playerCar) return;
-    const steps = Math.max(1, Math.min(4, Math.ceil(dt / (1 / 120))));
+    const steps = Math.max(1, Math.min(2, Math.ceil(dt / (1 / 60))));
     const step = dt / steps;
     for (let i = 0; i < steps; i++) playerCar.update(step, input);
   }
 
   function loop(now) {
     requestAnimationFrame(loop);
-    if (document.hidden) { lastT = now; return; }
+    if (document.hidden) { lastT = now; lastRenderedAt = now; return; }
+
+    const requestedFps = Number(window.TR_FPS_LIMIT);
+    const fpsLimit = Number.isFinite(requestedFps) && requestedFps >= 15 && requestedFps <= 240
+      ? requestedFps : 60;
+    const frameInterval = 1000 / fpsLimit;
+    const sinceLastRender = now - lastRenderedAt;
+    if (lastRenderedAt && sinceLastRender + 0.5 < frameInterval) return;
+    lastRenderedAt = lastRenderedAt
+      ? now - (sinceLastRender % frameInterval)
+      : now;
 
     const dt = Math.min((now - lastT) / 1000, 1 / 30); // max 33ms, kein Sprung
     lastT = now;
     if (dt <= 0) return;
 
-    if (isRacing) {
-      updateLocalPlayerSmooth(dt);
-      // Ghost-Autos interpoliert nachziehen (vor raceManager.update, damit Minimap stimmt)
-      if (gameMode === 'multi') refreshInterpolatedGhosts();
-      if (raceManager) raceManager.update(dt);
-      if (gameMode === 'timeTrial') recordAndReplayTimeTrial(now);
-    }
+    // Außerhalb eines Rennens ist das Canvas unsichtbar. Dort nicht dauerhaft
+    // die komplette 3D-Szene rendern – das spart besonders auf Tablets Akku.
+    if (!isRacing) return;
+
+    updateLocalPlayerSmooth(dt);
+    // Ghost-Autos interpoliert nachziehen (vor raceManager.update, damit Minimap stimmt)
+    if (gameMode === 'multi') refreshInterpolatedGhosts(dt);
+    if (raceManager) raceManager.update(dt);
+    if (gameMode === 'timeTrial') recordAndReplayTimeTrial(now);
 
     renderer.render(scene, camera);
   }

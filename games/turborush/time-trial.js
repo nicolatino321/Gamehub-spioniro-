@@ -1,8 +1,15 @@
-/** Daily/3-hour/Weekly Time Trial client. Maps are derived from UTC period keys. */
+/** Daily/3-hour/Weekly Time Trial client. All periods follow Europe/Berlin. */
 window.TurboTimeTrial = (function () {
   'use strict';
 
   let client = null;
+  const BERLIN_TIME_ZONE = 'Europe/Berlin';
+  const berlinFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: BERLIN_TIME_ZONE,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23',
+  });
 
   function getClient() {
     if (client) return client;
@@ -15,21 +22,45 @@ window.TurboTimeTrial = (function () {
     return client;
   }
 
-  function isoDate(date) {
-    return date.toISOString().slice(0, 10);
+  function berlinParts(date) {
+    const result = {};
+    berlinFormatter.formatToParts(date).forEach(part => {
+      if (part.type !== 'literal') result[part.type] = Number(part.value);
+    });
+    return result;
+  }
+
+  function localDateKey(parts) {
+    return `${String(parts.year).padStart(4, '0')}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}`;
+  }
+
+  function shiftLocalDate(parts, days) {
+    const shifted = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + days));
+    return { year: shifted.getUTCFullYear(), month: shifted.getUTCMonth() + 1, day: shifted.getUTCDate() };
+  }
+
+  function berlinLocalTimestamp(parts) {
+    const target = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour || 0, parts.minute || 0, parts.second || 0);
+    let candidate = target;
+    for (let i = 0; i < 3; i++) {
+      const rendered = berlinParts(new Date(candidate));
+      const renderedAsUtc = Date.UTC(rendered.year, rendered.month - 1, rendered.day, rendered.hour, rendered.minute, rendered.second);
+      candidate += target - renderedAsUtc;
+    }
+    return candidate;
   }
 
   function periodKey(type, now = new Date()) {
-    const utc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const local = berlinParts(now);
     if (type === 'three_hour') {
-      const slotHour = Math.floor(now.getUTCHours() / 3) * 3;
-      return `${isoDate(utc)}T${String(slotHour).padStart(2, '0')}:00Z`;
+      const slotHour = Math.floor(local.hour / 3) * 3;
+      return `${localDateKey(local)}T${String(slotHour).padStart(2, '0')}:00`;
     }
     if (type === 'weekly') {
-      const day = utc.getUTCDay() || 7;
-      utc.setUTCDate(utc.getUTCDate() - day + 1);
+      const day = new Date(Date.UTC(local.year, local.month - 1, local.day)).getUTCDay() || 7;
+      return localDateKey(shiftLocalDate(local, -day + 1));
     }
-    return isoDate(utc);
+    return localDateKey(local);
   }
 
   function seedFor(type, key) {
@@ -42,18 +73,47 @@ window.TurboTimeTrial = (function () {
     return hash >>> 0;
   }
 
+  function periodEnd(type, key) {
+    const normalized = type === 'weekly' ? 'weekly' : type === 'three_hour' ? 'three_hour' : 'daily';
+    if (normalized === 'three_hour' && key.endsWith('Z')) {
+      const legacyStart = Date.parse(key);
+      return Number.isFinite(legacyStart) ? legacyStart + 3 * 3600000 : 0;
+    }
+    const match = normalized === 'three_hour'
+      ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):00$/.exec(key)
+      : /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    if (!match) return 0;
+    let local = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+    if (normalized === 'three_hour') {
+      local.hour = Number(match[4]) + 3;
+      if (local.hour >= 24) {
+        local = { ...shiftLocalDate(local, 1), hour: local.hour - 24 };
+      }
+    } else {
+      local = { ...shiftLocalDate(local, normalized === 'weekly' ? 7 : 1), hour: 0 };
+    }
+    return berlinLocalTimestamp(local);
+  }
+
   function challenge(type, now = new Date()) {
     const normalized = type === 'weekly' ? 'weekly' : type === 'three_hour' ? 'three_hour' : 'daily';
     const key = periodKey(normalized, now);
     const isWeekly = normalized === 'weekly';
     const isThreeHour = normalized === 'three_hour';
+    // Die aktuell am 19.09.2026 laufenden Strecken bleiben unverändert.
+    // Erst die jeweils nächste Daily-/Weekly-Periode nutzt die neuen Längen.
+    const length = isThreeHour
+      ? 1
+      : isWeekly ? (key >= '2026-09-21' ? 3 : 2) : (key >= '2026-09-20' ? 2 : 1);
     return {
       type: normalized,
       key,
+      endsAt: periodEnd(normalized, key),
       seed: seedFor(normalized, key),
       difficulty: isWeekly ? 3 : 2,
       difficultyLabel: isWeekly ? 'Extrem' : 'Schwer',
-      length: isWeekly ? 2 : 1,
+      length,
+      lengthLabel: length === 3 ? 'Extrem lang' : length === 2 ? 'Lang' : 'Mittellang',
       trackType: 'classic',
       obstacleCount: isWeekly ? 12 : isThreeHour ? 10 : 8,
       trackVersion: 16,
@@ -109,5 +169,5 @@ window.TurboTimeTrial = (function () {
     return minutes ? `${minutes}:${seconds}` : `${seconds}s`;
   }
 
-  return { periodKey, seedFor, challenge, leaderboard, submit, formatTime };
+  return { periodKey, periodEnd, seedFor, challenge, leaderboard, submit, formatTime };
 })();

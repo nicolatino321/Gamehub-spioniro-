@@ -110,6 +110,13 @@
     .mode-toggle{display:flex;width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;gap:4px;margin-bottom:10px}
     .mode-toggle button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;min-height:40px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit}
     .mode-toggle button.on{background:var(--accent);color:#fff;box-shadow:0 2px 10px var(--accent-glow)}
+    .fps-toggle{flex-wrap:wrap;border-radius:18px}
+    .fps-toggle button{flex:1 0 calc(33.333% - 4px)}
+    .fps-toggle button[hidden]{display:none}
+    .fps-custom{display:flex;align-items:center;gap:8px;margin:8px 0 16px}
+    .fps-custom[hidden]{display:none}
+    .fps-custom .input{min-height:42px;padding:9px 12px}
+    .fps-custom .btn{width:auto;min-height:42px;padding:9px 14px}
     .theme-chip{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;min-height:40px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;color:var(--ink);font-family:inherit}
     .theme-chip.active{border-color:var(--accent)}
     .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
@@ -269,6 +276,7 @@
     .tt-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
     .tt-card-head strong{display:block;font-family:'Syne',sans-serif;font-size:18px}
     .tt-card-head small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+    .tt-card-head .tt-remaining{color:var(--green);font-weight:700;font-variant-numeric:tabular-nums}
     .tt-seed{padding:4px 7px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font:600 10px 'Syne',sans-serif}
     .tt-map-wrap{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--surface2);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
     .tt-map{display:block;width:100%;aspect-ratio:16/10}
@@ -375,24 +383,24 @@
     <div class="inner">
       <h1 class="tt-title">TIME TRIAL</h1>
       <div class="tt-grid">
-        <section class="card tt-card" data-tt-period="daily">
-          <div class="tt-card-head"><div><strong>Täglich</strong><small id="ttDailyKey"></small></div><span class="tt-seed" id="ttDailySeed"></span></div>
-          <div class="tt-map-wrap"><canvas class="tt-map" id="ttDailyMap" aria-label="Vorschau der täglichen Strecke"></canvas></div>
-          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttDailyDifficulty">Schwer</strong><span>3 Runden</span></div>
-          <button class="btn btn-primary" id="btnDailyStart">Daily starten</button>
-          <div class="tt-leaderboard" id="ttDailyLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
-        </section>
         <section class="card tt-card" data-tt-period="three_hour">
-          <div class="tt-card-head"><div><strong>3 Stunden</strong><small id="ttThreeHourKey"></small></div><span class="tt-seed" id="ttThreeHourSeed"></span></div>
+          <div class="tt-card-head"><div><strong>3 Stunden</strong><small id="ttThreeHourKey"></small><small class="tt-remaining" id="ttThreeHourRemaining"></small></div><span class="tt-seed" id="ttThreeHourSeed"></span></div>
           <div class="tt-map-wrap"><canvas class="tt-map" id="ttThreeHourMap" aria-label="Vorschau der 3-Stunden-Strecke"></canvas></div>
-          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttThreeHourDifficulty">Schwer</strong><span>3 Runden</span></div>
+          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttThreeHourDifficulty">Schwer</strong><span><span id="ttThreeHourLength">Mittellang</span> · 3 Runden</span></div>
           <button class="btn btn-primary" id="btnThreeHourStart">3 Stunden starten</button>
           <div class="tt-leaderboard" id="ttThreeHourLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
         </section>
+        <section class="card tt-card" data-tt-period="daily">
+          <div class="tt-card-head"><div><strong>Täglich</strong><small id="ttDailyKey"></small><small class="tt-remaining" id="ttDailyRemaining"></small></div><span class="tt-seed" id="ttDailySeed"></span></div>
+          <div class="tt-map-wrap"><canvas class="tt-map" id="ttDailyMap" aria-label="Vorschau der täglichen Strecke"></canvas></div>
+          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttDailyDifficulty">Schwer</strong><span><span id="ttDailyLength">Mittellang</span> · 3 Runden</span></div>
+          <button class="btn btn-primary" id="btnDailyStart">Daily starten</button>
+          <div class="tt-leaderboard" id="ttDailyLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
+        </section>
         <section class="card tt-card" data-tt-period="weekly">
-          <div class="tt-card-head"><div><strong>7 Tage</strong><small id="ttWeeklyKey"></small></div><span class="tt-seed" id="ttWeeklySeed"></span></div>
+          <div class="tt-card-head"><div><strong>7 Tage</strong><small id="ttWeeklyKey"></small><small class="tt-remaining" id="ttWeeklyRemaining"></small></div><span class="tt-seed" id="ttWeeklySeed"></span></div>
           <div class="tt-map-wrap"><canvas class="tt-map" id="ttWeeklyMap" aria-label="Vorschau der wöchentlichen Strecke"></canvas></div>
-          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttWeeklyDifficulty">Extrem</strong><span>3 Runden</span></div>
+          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttWeeklyDifficulty">Extrem</strong><span><span id="ttWeeklyLength">Lang</span> · 3 Runden</span></div>
           <button class="btn btn-primary" id="btnWeeklyStart">7 Tage starten</button>
           <div class="tt-leaderboard" id="ttWeeklyLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
         </section>
@@ -639,6 +647,19 @@
       </div>
     </div>
     <div class="tab-panel" id="trTabMisc">
+      <div class="section-label">Performance</div>
+      <div class="mode-toggle fps-toggle" id="trFpsToggle" style="margin-bottom:8px">
+        <button type="button" data-fps="30">30 FPS</button>
+        <button type="button" data-fps="45">45 FPS</button>
+        <button type="button" data-fps="60">60 FPS</button>
+        <button type="button" data-fps="120" data-fps-min-hz="120" hidden>120 FPS</button>
+        <button type="button" data-fps="240" data-fps-min-hz="240" hidden>240 FPS</button>
+        <button type="button" id="trFpsCustomButton">Custom</button>
+      </div>
+      <div class="fps-custom" id="trFpsCustom" hidden>
+        <input class="input" id="trFpsCustomInput" type="number" inputmode="numeric" min="15" max="60" step="1" value="60" aria-label="Benutzerdefiniertes FPS-Limit">
+        <button class="btn btn-secondary" type="button" id="trFpsCustomApply">Übernehmen</button>
+      </div>
       <div class="section-label">Impressum &amp; Datenschutz</div>
       <div style="font-size:12px;line-height:1.6;color:var(--muted)">
         Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--accent)">support@spioniro.de</a><br>
@@ -690,11 +711,11 @@
 <script src="collision.js"></script>
 <script src="car.js"></script>
 <script src="finish-line.js?v=2"></script>
-<script src="net-smoothing.js?v=2"></script>
+<script src="net-smoothing.js?v=3"></script>
 <script src="race.js?v=6"></script>
-<script src="time-trial.js?v=6"></script>
-<script src="multiplayer.js?v=6"></script>
-<script src="game.js?v=8"></script>
+<script src="time-trial.js?v=8"></script>
+<script src="multiplayer.js?v=7"></script>
+<script src="game.js?v=11"></script>
 <script>
 // ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){
@@ -791,6 +812,58 @@ document.querySelectorAll('.tabs .tab-btn').forEach(b=>{b.onclick=()=>trSetTab(b
 document.getElementById('btnSettings').onclick=()=>trOpenSettings();
 document.getElementById('btnCloseSettings').onclick=()=>{document.getElementById('overlaySettings').classList.add('hidden');document.body.classList.remove('overlay-open')};
 document.getElementById('overlaySettings').addEventListener('click',e=>{if(e.target.id==='overlaySettings'){document.getElementById('overlaySettings').classList.add('hidden');document.body.classList.remove('overlay-open')}});
+
+// FPS-Limit: Hohe Werte werden erst angeboten, wenn das Display sie unterstützt.
+let _trFpsLimit=60;
+let _trDisplayHz=60;
+let _trDisplayHzDetected=false;
+function trApplyFpsLimit(value,persist=true){
+  const requested=Math.round(Number(value));
+  const deviceMax=_trDisplayHzDetected?Math.min(240,_trDisplayHz):240;
+  const fps=Number.isFinite(requested)?Math.max(15,Math.min(deviceMax,requested)):60;
+  _trFpsLimit=fps;window.TR_FPS_LIMIT=fps;
+  const preset=[30,45,60,120,240].includes(fps);
+  document.querySelectorAll('#trFpsToggle [data-fps]').forEach(b=>b.classList.toggle('on',Number(b.dataset.fps)===fps));
+  document.getElementById('trFpsCustomButton').classList.toggle('on',!preset);
+  document.getElementById('trFpsCustomInput').value=String(fps);
+  if(persist){try{localStorage.setItem('trFpsLimit',String(fps))}catch(_){}}
+}
+try{_trFpsLimit=Number(localStorage.getItem('trFpsLimit'))||60}catch(_){}
+trApplyFpsLimit(_trFpsLimit,false);
+document.querySelectorAll('#trFpsToggle [data-fps]').forEach(b=>{b.onclick=()=>trApplyFpsLimit(b.dataset.fps)});
+document.getElementById('trFpsCustomButton').onclick=()=>{
+  const row=document.getElementById('trFpsCustom');
+  row.hidden=!row.hidden;
+  if(!row.hidden)document.getElementById('trFpsCustomInput').focus();
+};
+function trApplyCustomFps(){trApplyFpsLimit(document.getElementById('trFpsCustomInput').value)}
+document.getElementById('trFpsCustomApply').onclick=trApplyCustomFps;
+document.getElementById('trFpsCustomInput').addEventListener('keydown',e=>{if(e.key==='Enter')trApplyCustomFps()});
+
+// Browser liefern keine direkte Display-Hz-API. Der Abstand echter Animation-
+// Frames ist die zuverlässigste verfügbare Messung und verhindert, dass ein
+// 60-Hz-Gerät nutzlose 120-/240-FPS-Optionen sieht.
+(function trDetectDisplayHz(){
+  const samples=[];let previous=0;const started=performance.now();
+  function sample(now){
+    if(previous){const delta=now-previous;if(delta>=3&&delta<=50)samples.push(delta)}
+    previous=now;
+    if(samples.length<45&&now-started<1500){requestAnimationFrame(sample);return}
+    if(samples.length){
+      samples.sort((a,b)=>a-b);
+      _trDisplayHz=Math.max(30,Math.round(1000/samples[Math.floor(samples.length/2)]));
+    }
+    _trDisplayHzDetected=true;
+    window.TR_DISPLAY_HZ=_trDisplayHz;
+    document.querySelectorAll('[data-fps-min-hz]').forEach(button=>{
+      button.hidden=_trDisplayHz<Number(button.dataset.fpsMinHz)-5;
+    });
+    const custom=document.getElementById('trFpsCustomInput');
+    custom.max=String(Math.min(240,_trDisplayHz));
+    if(_trFpsLimit>Number(custom.max))trApplyFpsLimit(custom.max);
+  }
+  requestAnimationFrame(sample);
+})();
 
 // swipe-to-close settings
 (()=>{const sheet=document.getElementById('sheetSettings'),overlay=document.getElementById('overlaySettings');let sy=0,dr=false;sheet.addEventListener('touchstart',e=>{if(sheet.scrollTop>8)return;sy=e.touches[0].clientY;dr=true;sheet.style.transition='none'},{passive:true});sheet.addEventListener('touchmove',e=>{if(!dr)return;const dy=e.touches[0].clientY-sy;if(dy>0)sheet.style.transform=`translateY(${dy}px)`},{passive:true});sheet.addEventListener('touchend',e=>{if(!dr)return;dr=false;const dy=e.changedTouches[0].clientY-sy;sheet.style.transition='';if(dy>90){sheet.style.transform='';overlay.classList.add('hidden');document.body.classList.remove('overlay-open')}else sheet.style.transform=''})})();

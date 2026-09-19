@@ -31,7 +31,7 @@ window.MultiplayerManager = (function () {
   const LOBBY_POLL_MS   = 1000;     // normale Tabellen-Abfrage: schnell, aber kein Postgres-Realtime
   // Etwas größeres Buffer-Delay = stabiler bei Jitter, leicht spürbarer Lag-Trade.
   // 150 ms erlaubt ~3 Sample-Intervalle Puffer bei 20 Hz.
-  const GHOST_BUFFER_MS = 100;
+  const GHOST_BUFFER_MS = 110;
   const GHOST_BUF_MAX   = 24;
   const GHOST_PREDICT_MS = 140;     // kurze Vorhersage verhindert Wegschießen
   const POS_FORCE_MS    = 250;
@@ -435,12 +435,29 @@ window.MultiplayerManager = (function () {
     pl.progress = p.progress || 0;
     if (typeof p.finished === 'boolean') pl.finished = p.finished;
     ensureGhostBuffer(pl);
-    pushGhostSample(pl, p.x, p.z, p.yaw, p.t, p.speed || 0);
+    pushGhostSample(pl, p.x, p.z, p.yaw, normalizeRemoteTime(pl, p.t), p.speed || 0);
     _onPosition(_remoteSnapshot());
   }
 
   function ensureGhostBuffer(pl) {
     if (!pl._buf) pl._buf = [];   // {t, x, z, yaw}
+  }
+  function normalizeRemoteTime(pl, senderTime) {
+    const receivedAt = now();
+    const sentAt = Number(senderTime);
+    if (!Number.isFinite(sentAt) || sentAt <= 0) return receivedAt;
+    const observedOffset = receivedAt - sentAt;
+    if (!Number.isFinite(pl._clockOffset)) {
+      pl._clockOffset = observedOffset;
+    } else if (observedOffset < pl._clockOffset) {
+      // Der niedrigste beobachtete Wert enthält am wenigsten Netzlatenz und
+      // ist deshalb die beste Schätzung für den Unterschied der Geräteuhren.
+      pl._clockOffset = observedOffset;
+    } else {
+      // Langsame Uhrdrift mitnehmen, einzelne Lag-Spikes aber ignorieren.
+      pl._clockOffset += Math.min(0.25, (observedOffset - pl._clockOffset) * 0.002);
+    }
+    return Math.min(receivedAt, sentAt + pl._clockOffset);
   }
   function pushGhostSample(pl, x, z, yaw, t, speed) {
     const ts = t || now();
@@ -549,6 +566,7 @@ window.MultiplayerManager = (function () {
       p._buf = [];
       p._lastRenderT = 0;
       p._lastOut = null;
+      p._clockOffset = null;
     });
   }
 

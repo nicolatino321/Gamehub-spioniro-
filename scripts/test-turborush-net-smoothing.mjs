@@ -20,4 +20,19 @@ assert.ok(interpolated.z < -0.4 && interpolated.z > -0.6, 'Rückwärtsbewegung m
 const forward = sample([{ t: 1000, x: 0, z: 0, yaw: 0, speed: 10 }], 1100, 140);
 assert.ok(forward.z > 0.9, 'Vorwärts-Prediction darf nicht regressieren');
 
+const steady = [
+  { t: 1000, x: 0, z: 0, yaw: 0, speed: 10 },
+  { t: 1100, x: 1, z: 0, yaw: 0.1, speed: 10 },
+  { t: 1200, x: 2, z: 0, yaw: 0.2, speed: 10 },
+  { t: 1300, x: 3, z: 0, yaw: 0.3, speed: 10 },
+];
+const beforeBoundary = sample(steady, 1190, 140);
+const atBoundary = sample(steady, 1200, 140);
+const afterBoundary = sample(steady, 1210, 140);
+assert.ok(atBoundary.x - beforeBoundary.x > 0.07, 'Interpolation darf vor einem Netzwerksample nicht künstlich abbremsen');
+assert.ok(afterBoundary.x - atBoundary.x > 0.07, 'Interpolation darf nach einem Netzwerksample nicht künstlich neu anfahren');
+
+const turningPrediction = sample(steady.slice(0, 3), 1300, 140);
+assert.ok(turningPrediction.yaw > 0.27, 'Prediction muss die aktuelle Drehbewegung weich fortsetzen');
+
 console.log('Turbo Rush net-smoothing tests: OK');

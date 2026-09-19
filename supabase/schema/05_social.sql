@@ -552,6 +552,8 @@ begin
       select s.period_type, count(*)::integer as wins
       from public.turborush_time_trial_scores s
       where s.account_id = $1
+        and public.turborush_time_trial_period_end(s.period_type, s.period_key)
+              <= pg_catalog.now()
         and not exists (
           select 1
           from public.turborush_time_trial_scores better
