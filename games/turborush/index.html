@@ -238,7 +238,9 @@
     #ttRacePanel{position:fixed;left:16px;top:calc(var(--sa-top) + 180px);z-index:14;width:min(292px,calc(100vw - 32px));
                  max-height:calc(100dvh - 260px);overflow:hidden;border:1px solid var(--border2);border-radius:16px;
                  background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 12px 34px rgba(0,0,0,.24);
-                 pointer-events:auto;transition:opacity .14s ease,transform .14s ease}
+                 opacity:1;transform:translate3d(0,0,0) scale(1);transform-origin:top left;pointer-events:auto;
+                 transition:opacity .24s ease,transform .24s cubic-bezier(.4,0,.2,1)}
+    #ttRacePanel.is-leaving{opacity:0;transform:translate3d(-14px,-6px,0) scale(.96);pointer-events:none}
     #ttRacePanel[hidden]{display:none}
     .tt-race-head{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
     .tt-race-head strong{font-family:'Syne',sans-serif;font-size:12px;letter-spacing:.04em}
@@ -247,7 +249,8 @@
       #ttRacePanel{top:calc(var(--sa-top) + 174px);width:min(250px,calc(100vw - 32px));max-height:42vh}
       .tt-race-body{max-height:calc(42vh - 50px)}
     }
-    #raceResetFlash{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 68%,color-mix(in srgb,var(--accent3) 34%,transparent),transparent 48%)}
+    #raceResetFlash{position:fixed;inset:0;z-index:18;pointer-events:none;opacity:0;
+                    background:radial-gradient(circle at 50% 68%,color-mix(in srgb,var(--accent3) 20%,var(--bg)),var(--bg) 62%)}
     #exitConfirm{display:none;position:fixed;inset:0;z-index:200;background:color-mix(in srgb, var(--bg) 60%, rgba(0,0,0,.55));backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px}
 
 
@@ -682,7 +685,7 @@
 <script src="race.js?v=5"></script>
 <script src="time-trial.js?v=5"></script>
 <script src="multiplayer.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="game.js?v=7"></script>
 <script>
 // ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){

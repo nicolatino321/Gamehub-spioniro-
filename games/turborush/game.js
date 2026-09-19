@@ -1,5 +1,5 @@
 /**
- * game.js v6 – Turbo Rush Main Orchestrator
+ * game.js v7 – Turbo Rush Main Orchestrator
  * - Neue Spioniro-konforme UI-Navigation
  * - Ruckel-Fix: dt-Cap auf 1/60, Physics entkoppelt von Sync
  * - Zurück-Button vollständig funktional
@@ -99,6 +99,7 @@
   let timeTrialRunGhost = createEmptyTimeTrialGhost();
   let timeTrialLastSampleAt = -Infinity;
   let timeTrialLastInputMask = -1;
+  let timeTrialLeaderboardHideTimer = 0;
   let resetAnimationActive = false;
   const timeTrialLeaderboardCache = new Map();
   let remoteFinishSeen = new Set();
@@ -268,7 +269,12 @@
     const controls = document.getElementById('controls');
     if (controls) controls.classList.remove('active');
     const ttPanel = document.getElementById('ttRacePanel');
-    if (ttPanel) ttPanel.hidden = true;
+    clearTimeout(timeTrialLeaderboardHideTimer);
+    timeTrialLeaderboardHideTimer = 0;
+    if (ttPanel) {
+      ttPanel.classList.remove('is-leaving');
+      ttPanel.hidden = true;
+    }
   }
 
   function startRace(seed, remotePlayers, raceContract = null) {
@@ -394,10 +400,17 @@
 
     if (gameMode === 'multi') MultiplayerManager.startSync(playerCar);
 
-    RaceManager.runCountdown(() => {
+    const unlockRace = () => {
       inputLocked = false;
-      showToast('LOS!');
-    }, { startTimer: gameMode !== 'timeTrial' });
+      if (gameMode !== 'timeTrial') showToast('LOS!');
+    };
+    if (gameMode === 'timeTrial') {
+      // Im Time Trial beginnt die Zeit ohnehin erst mit der ersten Bewegung.
+      // Deshalb direkt freigeben und den 3-2-1-Countdown komplett überspringen.
+      unlockRace();
+    } else {
+      RaceManager.runCountdown(unlockRace, { startTimer: true });
+    }
   }
 
   function resetCurrentCar() {
@@ -410,8 +423,13 @@
     const flash = document.getElementById('raceResetFlash');
     const animation = flash?.animate
       ? flash.animate(
-          [{ opacity: 0 }, { opacity: 0.46, offset: 0.38 }, { opacity: 0 }],
-          { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          [
+            { opacity: 0 },
+            { opacity: 0.92, offset: 0.42 },
+            { opacity: 0.92, offset: 0.56 },
+            { opacity: 0 },
+          ],
+          { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)' },
         )
       : null;
 
@@ -426,14 +444,14 @@
         positionTimeTrialGhost(0, true);
         showTimeTrialRaceLeaderboard();
       }
-    }, 82);
+    }, 165);
 
     const finishReset = () => {
       resetAnimationActive = false;
       inputLocked = !isRacing;
     };
     if (animation) animation.finished.then(finishReset).catch(finishReset);
-    setTimeout(finishReset, 260);
+    setTimeout(finishReset, 370);
   }
 
   function onRaceFinished(results) {
@@ -702,7 +720,14 @@
 
   function hideTimeTrialLeaderboard() {
     const panel = document.getElementById('ttRacePanel');
-    if (panel) panel.hidden = true;
+    if (!panel || panel.hidden || panel.classList.contains('is-leaving')) return;
+    clearTimeout(timeTrialLeaderboardHideTimer);
+    panel.classList.add('is-leaving');
+    timeTrialLeaderboardHideTimer = setTimeout(() => {
+      panel.hidden = true;
+      panel.classList.remove('is-leaving');
+      timeTrialLeaderboardHideTimer = 0;
+    }, 250);
   }
 
   function showTimeTrialRaceLeaderboard() {
@@ -710,6 +735,9 @@
     const title = document.getElementById('ttRacePanelTitle');
     const body = document.getElementById('ttRaceLeaderboard');
     if (!panel || !body || !timeTrialChallenge) return;
+    clearTimeout(timeTrialLeaderboardHideTimer);
+    timeTrialLeaderboardHideTimer = 0;
+    panel.classList.remove('is-leaving');
     panel.hidden = false;
     if (title) title.textContent = timeTrialChallenge.type === 'weekly' ? 'WEEKLY · TOP 10' : 'DAILY · TOP 10';
     body.innerHTML = timeTrialLeaderboardHtml(timeTrialLeaderboardRows, true);

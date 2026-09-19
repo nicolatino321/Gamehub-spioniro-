@@ -55,6 +55,8 @@ assert.match(gameSource, /version: 2, inputs: \[\], keyframes: \[\]/);
 assert.match(gameSource, /catmullRom/);
 assert.match(gameSource, /data-tt-ghost-index/);
 assert.match(gameSource, /hideTimeTrialLeaderboard/);
+assert.match(gameSource, /if \(gameMode === 'timeTrial'\)[\s\S]*?unlockRace\(\)/);
+assert.match(htmlSource, /#ttRacePanel\.is-leaving/);
 assert.match(raceSource, /CAM_PREDICT_SECONDS/);
 assert.match(multiplayerSource, /const POS_HZ\s*=\s*15/);
 assert.match(multiplayerSource, /GHOST_PREDICT_MS/);
@@ -135,7 +137,7 @@ if (baseUrl) {
 
     await page.locator('#btnDailyStart').click();
     await page.locator('#hud.active').waitFor({ state: 'visible', timeout: 15000 });
-    await page.locator('#countdown').waitFor({ state: 'hidden', timeout: 8000 });
+    assert.equal(await page.locator('#countdown').isVisible(), false, 'Time Trial darf keinen Countdown zeigen');
     assert.equal(await page.locator('.hud-time-pill').isVisible(), true, 'Timer muss im Time Trial sichtbar sein');
     assert.equal(await page.locator('.hud-position-pill').isVisible(), false, 'Platzierung darf im Time Trial nicht sichtbar sein');
     assert.equal(await page.locator('#hudBottomCenter').isVisible(), true, 'Speed/Boost müssen im Time Trial sichtbar sein');
@@ -146,15 +148,20 @@ if (baseUrl) {
     assert.ok(await page.locator('[data-tt-ghost-index="0"]').evaluate(node => node.classList.contains('selected')), 'Angeklickter Geist muss ausgewählt sein');
 
     await page.keyboard.down('ArrowUp');
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#ttRacePanel').evaluate(node => node.classList.contains('is-leaving')), true,
+      'Bestenliste muss weich ausblenden');
+    await page.waitForTimeout(500);
     await page.keyboard.up('ArrowUp');
-    await page.waitForTimeout(250);
     assert.equal(await page.locator('.hud-time-pill').isVisible(), true, 'Timer muss während der Time-Trial-Fahrt sichtbar bleiben');
     await page.locator('#ttRacePanel').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('#ttRacePanelToggle').count(), 0, 'Kein Schloss/Aufklappknopf darf zurückbleiben');
 
     await page.keyboard.press('KeyR');
-    await page.waitForTimeout(280);
+    await page.waitForTimeout(80);
+    assert.ok(await page.locator('#raceResetFlash').evaluate(node => node.getAnimations().length > 0),
+      'Reset-Übergang muss während des Teleports animieren');
+    await page.waitForTimeout(300);
     await page.locator('#ttRacePanel').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#hudResetKey').textContent(), 'R');
     assert.equal(await page.locator('#raceResetFlash').count(), 1, 'Reset-Animation fehlt');
