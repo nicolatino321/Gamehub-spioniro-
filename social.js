@@ -29,7 +29,7 @@ window.SpioniroSocial = (function () {
   let refreshPromise = null;
   let startedFor = null;
   let gameContext = null;
-  let state = { friends: [], invites: [], notifications: [], profile: null };
+  let state = { friends: [], invites: [], notifications: [], rewards: [], profile: null };
   let ui = null;
 
   const sessionId = getSessionId();
@@ -448,6 +448,17 @@ window.SpioniroSocial = (function () {
     markRead(id) { return rpc('social_notifications_mark_read', { p_notification_id: id || null }); },
   };
 
+  const RewardService = {
+    async getPending() {
+      try { return await rpc('account_pending_rewards'); }
+      catch (error) {
+        if (/could not find the function|schema cache/i.test(error.message || '')) return [];
+        throw error;
+      }
+    },
+    confirm(id) { return rpc('account_confirm_reward', { p_reward_id: id }); },
+  };
+
   const LobbyJoinService = {
     canJoin(friend) {
       const p = friend && friend.presence || {};
@@ -567,12 +578,14 @@ window.SpioniroSocial = (function () {
       FriendService.getFriends(),
       InviteService.getInvites(),
       NotificationService.getNotifications(50),
+      RewardService.getPending(),
       ProfileService.getProfile(),
-    ]).then(([friends, invites, notifications, profile]) => {
+    ]).then(([friends, invites, notifications, rewards, profile]) => {
       const previousUnread = unreadCount(state);
       state = {
         friends: friends || [], invites: invites || [],
-        notifications: (notifications || []).filter(note => note.type !== 'game_invite'), profile: profile || null,
+        notifications: (notifications || []).filter(note => note.type !== 'game_invite'),
+        rewards: rewards || [], profile: profile || null,
       };
       const snap = account() && account().getSnapshot ? account().getSnapshot() : null;
       if (snap && profile) {
@@ -591,6 +604,7 @@ window.SpioniroSocial = (function () {
   function unreadCount(source) {
     const s = source || state;
     return (s.invites || []).length + (s.notifications || []).filter(n => !n.read_at).length
+      + (s.rewards || []).length
       + (s.friends || []).filter(f => f.relationship === 'pending' && f.direction === 'incoming').length;
   }
 
@@ -659,7 +673,7 @@ window.SpioniroSocial = (function () {
     startedFor = null;
     e2eeIdentityPromise = null;
     e2eeIdentityAccount = null;
-    state = { friends: [], invites: [], notifications: [], profile: null };
+    state = { friends: [], invites: [], notifications: [], rewards: [], profile: null };
     renderUI();
   }
 
@@ -716,6 +730,7 @@ window.SpioniroSocial = (function () {
           <button class="soc-icon soc-mute" type="button" title="Benachrichtigungen stummschalten" aria-label="Benachrichtigungen stummschalten" aria-pressed="false">🔔</button>
           <button class="soc-icon soc-refresh" type="button" title="Aktualisieren" aria-label="Aktualisieren">↻</button>
         </header>
+        <button class="soc-reward-alert" type="button" data-soc-action="open-rewards" hidden>🎁 Du hast eine Belohnung</button>
         <nav class="soc-tabs" aria-label="Social-Bereiche">
           <button type="button" data-soc-tab="friends" class="on">Freunde</button>
           <button type="button" data-soc-tab="news">Neu</button>
@@ -836,6 +851,16 @@ window.SpioniroSocial = (function () {
     myAvatar.textContent = socialAvatar(state.profile || snap || {});
     ui.root.querySelector('.soc-subtitle').textContent = loggedIn()
       ? acceptedFriends().length + ' Freunde' : 'Nicht angemeldet';
+    const rewardAlert = ui.root.querySelector('.soc-reward-alert');
+    const hasRewards = loggedIn() && (state.rewards || []).length > 0;
+    rewardAlert.hidden = !hasRewards;
+    rewardAlert.textContent = hasRewards
+      ? `🎁 Du hast ${state.rewards.length > 1 ? `${state.rewards.length} Belohnungen` : 'eine Belohnung'}`
+      : '';
+    if (!hasRewards && ui.tab === 'rewards') {
+      ui.tab = 'friends';
+      ui.root.querySelectorAll('[data-soc-tab]').forEach(b => b.classList.toggle('on', b.dataset.socTab === 'friends'));
+    }
 
     if (!loggedIn()) {
       ui.body.innerHTML = `<div class="soc-empty"><strong>Mit Account verfügbar</strong><p>Melde dich an, um Freunde hinzuzufügen, Einladungen zu senden und zu chatten.</p><button class="soc-primary" data-soc-action="login" type="button">Anmelden</button></div>`;
@@ -844,7 +869,8 @@ window.SpioniroSocial = (function () {
     // Periodische Presence-/Freunde-Updates dürfen ein geöffnetes Profil nicht
     // alle 12 Sekunden durch Loading-State + neues Markup ersetzen.
     if (ui.profileId) return;
-    if (ui.tab === 'news') renderNews();
+    if (ui.tab === 'rewards') renderRewards();
+    else if (ui.tab === 'news') renderNews();
     else renderFriends();
   }
 
@@ -920,6 +946,22 @@ window.SpioniroSocial = (function () {
   function searchResultsHtml(results) {
     if (!results.length) return '<div class="soc-empty"><p>Niemand gefunden.</p></div>';
     return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${esc(socialAvatar(user))}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
+  }
+
+  function renderRewards() {
+    const rewards = state.rewards || [];
+    ui.body.innerHTML = rewards.length ? `<section class="soc-group soc-rewards"><h3>Deine Belohnungen <span>${rewards.length}</span></h3>${rewards.map(reward => {
+      const firstConfirmed = Number(reward.confirmation_count || 0) >= 1;
+      return `<article class="soc-reward-card">
+        <div class="soc-reward-icon">🎁</div>
+        <div class="soc-reward-copy"><strong>${esc(reward.title)}</strong>${reward.description ? `<p>${esc(reward.description)}</p>` : ''}
+          ${reward.reward_code ? `<div class="soc-reward-code"><code>${esc(reward.reward_code)}</code><button type="button" data-soc-action="copy-reward" data-code="${attr(reward.reward_code)}">Kopieren</button></div>` : ''}
+          ${reward.reward_url ? `<a class="soc-reward-link" href="${attr(reward.reward_url)}" target="_blank" rel="noopener noreferrer">Belohnung öffnen</a>` : ''}
+          <button class="soc-primary soc-reward-confirm" type="button" data-soc-action="confirm-reward" data-id="${attr(reward.id)}" data-step="${firstConfirmed ? '2' : '1'}">${firstConfirmed ? 'Ja, wirklich eingelöst (2/2)' : 'Ich habe sie eingelöst (1/2)'}</button>
+          ${firstConfirmed ? '<small>Noch einmal bestätigen, dann verschwindet der Hinweis.</small>' : '<small>Zur Sicherheit ist danach eine zweite Bestätigung nötig.</small>'}
+        </div>
+      </article>`;
+    }).join('')}</section>` : '<div class="soc-empty"><strong>Keine offene Belohnung</strong></div>';
   }
 
   function renderNews() {
@@ -1096,6 +1138,14 @@ window.SpioniroSocial = (function () {
     try {
       button.disabled = true;
       if (action === 'login') { closePanel(); window.SpioniroAccountUI && window.SpioniroAccountUI.open(); }
+      else if (action === 'open-rewards') { switchTab('rewards'); }
+      else if (action === 'copy-reward') { await copyText(button.dataset.code); toast('Belohnungscode kopiert.', 'success'); }
+      else if (action === 'confirm-reward') {
+        if (button.dataset.step === '2' && !confirm('Hast du die Belohnung wirklich eingelöst? Danach verschwindet sie.')) return;
+        const result = await RewardService.confirm(button.dataset.id);
+        await refresh({ silent: true });
+        toast(result && result.done ? 'Belohnung als eingelöst bestätigt.' : 'Bitte noch einmal bestätigen.', 'success');
+      }
       else if (action === 'open-profile-settings') { closePanel(); window.SpioniroAccountUI && window.SpioniroAccountUI.openSocial(); }
       else if (action === 'profile') openProfile(userId);
       else if (action === 'profile-back') { ui.profileId = null; renderUI(); }
@@ -1148,9 +1198,11 @@ window.SpioniroSocial = (function () {
 
   function showNewestToast() {
     if (notificationsMuted) return;
+    const reward = state.rewards && state.rewards[0];
     const invite = state.invites && state.invites[0];
     const note = state.notifications && state.notifications.find(n => !n.read_at);
-    if (invite) showInvitePopup(invite);
+    if (reward) toast('Du hast eine Belohnung: ' + reward.title, 'success');
+    else if (invite) showInvitePopup(invite);
     else if (note) toast(`${note.actor_name || 'Spioniro'}: ${notificationText(note.type)}`, 'info');
   }
 
@@ -1241,6 +1293,13 @@ window.SpioniroSocial = (function () {
   function notificationText(type) {
     return ({ friend_request: 'Neue Freundschaftsanfrage', friend_accepted: 'Freundschaft angenommen', game_invite: 'Neue Spieleinladung', message: 'Neue Nachricht', friend_joined: 'Freund ist beigetreten', system: 'Neue Mitteilung' })[type] || 'Neue Mitteilung';
   }
+  async function copyText(value) {
+    const text = String(value || '');
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+    const input = document.createElement('textarea');
+    input.value = text; input.setAttribute('readonly', ''); input.style.position = 'fixed'; input.style.opacity = '0';
+    document.body.appendChild(input); input.select(); document.execCommand('copy'); input.remove();
+  }
   function esc(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]); }
   function attr(value) { return esc(value).replace(/`/g, '&#96;'); }
 
@@ -1263,7 +1322,7 @@ window.SpioniroSocial = (function () {
 
   return {
     ProfileService, FriendService, PresenceService, InviteService, ChatService,
-    NotificationService, LobbyJoinService, RejoinService,
+    NotificationService, RewardService, LobbyJoinService, RejoinService,
     setGameContext, clearGameContext, buildJoinUrl, getGameContext: () => gameContext,
     refresh, open: openPanel, close: closePanel, openProfile, openChat, on,
     getState: () => state, games: GAMES,

@@ -179,7 +179,12 @@ const baseUrl = process.argv[2];
 if (baseUrl) {
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    await context.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.supabase={createClient:function(){return {rpc:async function(){return {data:[],error:null}},channel:function(){var c={on:function(){return c},subscribe:function(fn){if(fn)setTimeout(function(){fn('SUBSCRIBED')},0);return c},track:async function(){},untrack:async function(){},send:async function(){},presenceState:function(){return {}}};return c},removeChannel:async function(){},getChannels:function(){return []}}}};`,
+    }));
+    const page = await context.newPage();
     await page.goto(`${baseUrl.replace(/\/$/, '')}/games/turborush/`, { waitUntil: 'domcontentloaded' });
     await page.locator('#screenHome:not(.hidden)').waitFor({ state: 'visible', timeout: 10000 });
     await page.evaluate(() => {
@@ -223,6 +228,26 @@ if (baseUrl) {
       'Ohne laufendes Turnier darf keine leere Turnierkarte angezeigt werden');
     const cardOrder = await page.locator('.tt-card:visible').allTextContents();
     assert.match(cardOrder[0], /3 Stunden/, '3-Stunden-Karte muss ganz links stehen');
+
+    await page.locator('#backBtn').click();
+    await page.locator('#screenHome:not(.hidden)').waitFor({ state: 'visible' });
+    await page.evaluate(() => {
+      const now = Date.now();
+      window.TurboTimeTrial.activeTournaments = async () => [{
+        id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        title: 'Geplantes Testturnier', prize_label: '5 € Gutschein', status: 'scheduled',
+        starts_at: new Date(now + 60000).toISOString(), ends_at: new Date(now + 960000).toISOString(),
+        seed: 987654, difficulty: 2, track_length: 1, track_type: 'classic', obstacle_count: 10, laps: 3,
+      }];
+    });
+    await page.locator('#btnTimeTrial').click();
+    const plannedCard = page.locator('#ttTournamentCard.tt-tournament-upcoming');
+    await plannedCard.waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#ttTournamentMap').isVisible(), false, 'Geplantes Turnier darf die Strecke noch nicht zeigen');
+    assert.equal(await page.locator('#btnTournamentStart').isDisabled(), true, 'Geplantes Turnier muss bis zum Start gesperrt sein');
+    assert.ok((await page.locator('#ttTournamentRemaining').textContent()).startsWith('Start in '));
+    const plannedOrder = await page.locator('.tt-card:visible').allTextContents();
+    assert.match(plannedOrder.at(-1), /Geplantes Testturnier/, 'Geplantes Turnier muss unter den normalen Karten stehen');
 
     const previews = await page.evaluate(() => ['ttDailyMap', 'ttThreeHourMap', 'ttWeeklyMap'].map(id => {
       const canvas = document.getElementById(id);

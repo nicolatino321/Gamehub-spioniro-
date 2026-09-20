@@ -907,14 +907,14 @@
       : type === 'weekly' ? 'ttWeekly' : type === 'three_hour' ? 'ttThreeHour' : 'ttDaily';
   }
 
-  function formatChallengeRemaining(milliseconds) {
+  function formatChallengeRemaining(milliseconds, prefix = 'Noch') {
     const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
     const days = Math.floor(totalSeconds / 86400);
     const hours = Math.floor((totalSeconds % 86400) / 3600);
     const minutes = Math.floor((totalSeconds % 3600) / 60);
     const seconds = totalSeconds % 60;
     const clock = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    return days ? `Noch ${days}T ${clock}` : `Noch ${clock}`;
+    return days ? `${prefix} ${days}T ${clock}` : `${prefix} ${clock}`;
   }
 
   function stopTimeTrialCountdowns() {
@@ -924,13 +924,19 @@
 
   function updateTimeTrialCountdowns() {
     const now = Date.now();
-    if (timeTrialMenuChallenges.some(challenge => challenge.endsAt <= now)) {
+    if (timeTrialMenuChallenges.some(challenge => (
+      challenge.isUpcoming ? challenge.startsAt : challenge.endsAt
+    ) <= now)) {
       renderTimeTrialScreen();
       return;
     }
     timeTrialMenuChallenges.forEach(challenge => {
       const target = document.getElementById(`${timeTrialPrefix(challenge.type)}Remaining`);
-      if (target) target.textContent = formatChallengeRemaining(challenge.endsAt - now);
+      const deadline = challenge.isUpcoming ? challenge.startsAt : challenge.endsAt;
+      if (target) target.textContent = formatChallengeRemaining(
+        deadline - now,
+        challenge.isUpcoming ? 'Start in' : 'Noch'
+      );
     });
   }
 
@@ -969,48 +975,62 @@
   async function loadActiveTournament() {
     const card = document.getElementById('ttTournamentCard');
     if (!card || !window.TurboTimeTrial?.activeTournaments) return;
-    // Standardzustand ist immer unsichtbar. Erst eine aktuell gestartete,
-    // nicht abgelaufene Admin-Aktion darf die Turnierkarte einblenden.
+    // Standardzustand ist unsichtbar. Der Server darf entweder das laufende
+    // Turnier oder das naechste geplante Turnier einblenden.
     activeTournamentChallenge = null;
     card.hidden = true;
     card.classList.add('hidden');
+    card.classList.remove('tt-tournament-upcoming');
     try {
       const rows = await TurboTimeTrial.activeTournaments();
       const now = Date.now();
-      const row = rows.find(item => item.status === 'active'
+      const activeRow = rows.find(item => item.status === 'active'
         && Date.parse(item.starts_at) <= now
         && Date.parse(item.ends_at) > now) || null;
+      const upcomingRow = rows.find(item => item.status === 'scheduled'
+        && Date.parse(item.starts_at) > now
+        && Date.parse(item.ends_at) > Date.parse(item.starts_at)) || null;
+      const row = activeRow || upcomingRow;
       if (!row) {
         return;
       }
+      const isUpcoming = !activeRow;
       const difficultyLabels = ['Leicht', 'Mittel', 'Schwer', 'Extrem'];
       const lengthLabels = ['Kurz', 'Mittellang', 'Lang', 'Extrem lang'];
       activeTournamentChallenge = {
         type: 'tournament', tournamentId: row.id, cacheKey: `tournament:${row.id}`,
-        key: row.id, endsAt: Date.parse(row.ends_at), seed: Number(row.seed),
+        key: row.id, startsAt: Date.parse(row.starts_at), endsAt: Date.parse(row.ends_at),
+        isUpcoming, seed: Number(row.seed),
         difficulty: Number(row.difficulty), difficultyLabel: difficultyLabels[row.difficulty] || 'Schwer',
         length: Number(row.track_length), lengthLabel: lengthLabels[row.track_length] || 'Mittellang',
         trackType: row.track_type || 'classic', obstacleCount: Number(row.obstacle_count || 10),
         trackVersion: 16, laps: Number(row.laps || 3), label: row.title || 'Turbo-Rush-Turnier',
       };
       if (!timeTrialMenuChallenges.some(challenge => challenge.type === 'tournament')) {
-        timeTrialMenuChallenges.unshift(activeTournamentChallenge);
+        timeTrialMenuChallenges.push(activeTournamentChallenge);
       }
       document.getElementById('ttTournamentTitle').textContent = row.title;
       document.getElementById('ttTournamentPrize').textContent = `Gewinn: ${row.prize_label}`;
       document.getElementById('ttTournamentSeed').textContent = `#${row.seed}`;
       document.getElementById('ttTournamentDifficulty').textContent = activeTournamentChallenge.difficultyLabel;
       document.getElementById('ttTournamentLength').textContent = `${activeTournamentChallenge.lengthLabel} · ${activeTournamentChallenge.laps} Runden`;
-      document.getElementById('btnTournamentStart').onclick = () => startTimeTrial(activeTournamentChallenge);
+      const startButton = document.getElementById('btnTournamentStart');
+      startButton.disabled = isUpcoming;
+      startButton.textContent = isUpcoming ? 'Noch gesperrt' : 'Turnier starten';
+      startButton.onclick = isUpcoming ? null : () => startTimeTrial(activeTournamentChallenge);
+      card.classList.toggle('tt-tournament-upcoming', isUpcoming);
       card.hidden = false;
       card.classList.remove('hidden');
-      drawTimeTrialMap(activeTournamentChallenge);
-      loadTimeTrialLeaderboard(activeTournamentChallenge);
+      if (!isUpcoming) {
+        drawTimeTrialMap(activeTournamentChallenge);
+        loadTimeTrialLeaderboard(activeTournamentChallenge);
+      }
       updateTimeTrialCountdowns();
     } catch (_) {
       activeTournamentChallenge = null;
       card.hidden = true;
       card.classList.add('hidden');
+      card.classList.remove('tt-tournament-upcoming');
     }
   }
 
