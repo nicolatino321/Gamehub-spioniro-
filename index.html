@@ -178,7 +178,6 @@
     <div class="hero">
       <div class="hero-badge"><span></span> Game Hub</div>
       <h1>spioniro.de</h1>
-      <p>Wähle ein Spiel – starte sofort, offline oder online mit Freunden.</p>
     </div>
     <div class="games-grid">
       <a class="game-card" href="./games/uno/" role="button" aria-label="UNO spielen">
@@ -306,7 +305,7 @@
           });
           inject('/player-identity.js?v=1',function(){
             inject('/account.js?v=3',function(){
-            inject('/account-ui.js?v=2',function(){
+            inject('/account-ui.js?v=3',function(){
               inject('/social.js?v=5',function(){
                 if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
               });

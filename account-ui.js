@@ -338,7 +338,6 @@ window.SpioniroAccountUI = (function () {
         </div>
         <div class="sa-error" id="saSecretError"></div>
         <div class="sa-success" id="saSecretSuccess"></div>
-        <div class="sa-info">Schaltet besondere Extras frei, die es sonst nicht gibt.</div>
         <div id="saSecretRewards"><div class="sa-info">Freigeschaltete Extras werden geladen…</div></div>
       </div>
       <div class="sa-field">
@@ -353,7 +352,6 @@ window.SpioniroAccountUI = (function () {
         <div class="sa-row" style="margin-top:0;">
           <a class="sa-btn sa-btn-ghost" href="/imprint.html" style="text-decoration:none;text-align:center;">Impressum öffnen</a>
         </div>
-        <div class="sa-info">Anbieterkennzeichnung gemäß § 5 TMG.</div>
       </div>
     `;
 
