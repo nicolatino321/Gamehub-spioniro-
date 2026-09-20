@@ -250,7 +250,8 @@
     #ttRacePanel.is-leaving{opacity:0;transform:translate3d(-14px,-6px,0) scale(.96);pointer-events:none}
     #ttRacePanel[hidden]{display:none}
     .tt-race-head{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
-    .tt-race-head strong{font-family:'Syne',sans-serif;font-size:12px;letter-spacing:.04em}
+    .tt-race-head strong{font-family:'Syne',sans-serif;font-size:12px;letter-spacing:.04em;white-space:nowrap}
+    .tt-ghost-hint{margin-left:auto;max-width:126px;color:var(--muted);font-size:9px;line-height:1.2;text-align:right}
     .tt-race-body{padding:4px 12px 10px;overflow:auto;max-height:calc(100dvh - 325px)}
     @media(max-width:700px){
       #ttRacePanel{top:calc(var(--sa-top) + 174px);width:min(250px,calc(100vw - 32px));max-height:42vh}
@@ -273,6 +274,7 @@
     #screenTimeTrial .inner{max-width:1180px}
     .tt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
     .tt-card{display:flex;flex-direction:column;gap:13px}
+    .tt-card.hidden,.tt-card[hidden]{display:none!important}
     .tt-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
     .tt-card-head strong{display:block;font-family:'Syne',sans-serif;font-size:18px}
     .tt-card-head small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
@@ -383,6 +385,13 @@
     <div class="inner">
       <h1 class="tt-title">TIME TRIAL</h1>
       <div class="tt-grid">
+        <section class="card tt-card hidden" id="ttTournamentCard" data-tt-period="tournament" hidden>
+          <div class="tt-card-head"><div><strong id="ttTournamentTitle">Turnier</strong><small id="ttTournamentPrize"></small><small class="tt-remaining" id="ttTournamentRemaining"></small></div><span class="tt-seed" id="ttTournamentSeed"></span></div>
+          <div class="tt-map-wrap"><canvas class="tt-map" id="ttTournamentMap" aria-label="Vorschau der Turnierstrecke"></canvas></div>
+          <div class="tt-meta"><span>Schwierigkeit</span><strong id="ttTournamentDifficulty">Schwer</strong><span id="ttTournamentLength">Mittellang · 3 Runden</span></div>
+          <button class="btn btn-primary" id="btnTournamentStart">Turnier starten</button>
+          <div class="tt-leaderboard" id="ttTournamentLeaderboard"><div class="tt-empty">Bestenliste wird geladen…</div></div>
+        </section>
         <section class="card tt-card" data-tt-period="three_hour">
           <div class="tt-card-head"><div><strong>3 Stunden</strong><small id="ttThreeHourKey"></small><small class="tt-remaining" id="ttThreeHourRemaining"></small></div><span class="tt-seed" id="ttThreeHourSeed"></span></div>
           <div class="tt-map-wrap"><canvas class="tt-map" id="ttThreeHourMap" aria-label="Vorschau der 3-Stunden-Strecke"></canvas></div>
@@ -544,6 +553,7 @@
 <aside id="ttRacePanel" hidden aria-label="Time-Trial-Bestenliste">
   <div class="tt-race-head">
     <strong id="ttRacePanelTitle">TIME TRIAL</strong>
+    <span class="tt-ghost-hint">Für Geist auf den Namen klicken</span>
   </div>
   <div class="tt-race-body" id="ttRaceLeaderboard"><div class="tt-empty">Bestenliste wird geladen&hellip;</div></div>
 </aside>
@@ -713,9 +723,9 @@
 <script src="finish-line.js?v=2"></script>
 <script src="net-smoothing.js?v=3"></script>
 <script src="race.js?v=6"></script>
-<script src="time-trial.js?v=8"></script>
-<script src="multiplayer.js?v=7"></script>
-<script src="game.js?v=11"></script>
+<script src="time-trial.js?v=10"></script>
+<script src="multiplayer.js?v=8"></script>
+<script src="game.js?v=15"></script>
 <script>
 // ── Device Detection (Mobile vs Desktop vs iPad) ──
 (function detectDevice(){

@@ -105,7 +105,11 @@
   let timeTrialLeaderboardHideTimer = 0;
   let resetAnimationActive = false;
   let timeTrialMenuChallenges = [];
+  let activeTournamentChallenge = null;
   let timeTrialCountdownTimer = 0;
+  let timeTrialPendingFlush = null;
+  let readyUpdatePending = false;
+  let onlineStartPending = false;
   const timeTrialLeaderboardCache = new Map();
   let remoteFinishSeen = new Set();
   const lobbyEmoji = (value, seed) => window.SpioniroPlayerIdentity?.avatarFor
@@ -750,7 +754,9 @@
     panel.classList.remove('is-leaving');
     panel.hidden = false;
     if (title) {
-      const label = timeTrialChallenge.type === 'weekly'
+      const label = timeTrialChallenge.type === 'tournament'
+        ? 'TURNIER'
+        : timeTrialChallenge.type === 'weekly'
         ? '7 TAGE'
         : timeTrialChallenge.type === 'three_hour' ? '3 STUNDEN' : 'DAILY';
       title.textContent = `${label} · TOP 10`;
@@ -766,7 +772,9 @@
   }
 
   function timeTrialLeaderboardHtml(rows, interactive = false) {
-    if (!rows || !rows.length) return '<div class="tt-empty">Noch keine Zeiten.</div>';
+    if (!rows || !rows.length) return interactive
+      ? '<div class="tt-empty">Noch keine Geist-Zeit für diese Strecke.</div>'
+      : '<div class="tt-empty">Noch keine Zeiten.</div>';
     return rows.slice(0, 10).map((row, index) => {
       const name = `${timeTrialAvatar(row)} ${row.display_name || row.username || 'Fahrer'}`;
       const selectable = interactive && validTimeTrialGhost(row);
@@ -783,14 +791,18 @@
   }
 
   async function loadTimeTrialLeaderboard(challenge) {
-    const id = challenge.type === 'weekly'
+    const id = challenge.type === 'tournament'
+      ? 'ttTournamentLeaderboard'
+      : challenge.type === 'weekly'
       ? 'ttWeeklyLeaderboard'
       : challenge.type === 'three_hour' ? 'ttThreeHourLeaderboard' : 'ttDailyLeaderboard';
     const target = document.getElementById(id);
     if (!target) return;
     try {
-      const rows = await TurboTimeTrial.leaderboard(challenge.type, 10);
-      timeTrialLeaderboardCache.set(challenge.type, rows);
+      const rows = challenge.type === 'tournament'
+        ? await TurboTimeTrial.tournamentLeaderboard(challenge.tournamentId, 10)
+        : await TurboTimeTrial.leaderboard(challenge.type, 10);
+      timeTrialLeaderboardCache.set(challenge.cacheKey || challenge.type, rows);
       target.innerHTML = timeTrialLeaderboardHtml(rows);
       return rows;
     } catch (_) {
@@ -800,7 +812,9 @@
   }
 
   function drawTimeTrialMap(challenge) {
-    const canvasId = challenge.type === 'weekly'
+    const canvasId = challenge.type === 'tournament'
+      ? 'ttTournamentMap'
+      : challenge.type === 'weekly'
       ? 'ttWeeklyMap'
       : challenge.type === 'three_hour' ? 'ttThreeHourMap' : 'ttDailyMap';
     const canvas = document.getElementById(canvasId);
@@ -889,7 +903,8 @@
   }
 
   function timeTrialPrefix(type) {
-    return type === 'weekly' ? 'ttWeekly' : type === 'three_hour' ? 'ttThreeHour' : 'ttDaily';
+    return type === 'tournament' ? 'ttTournament'
+      : type === 'weekly' ? 'ttWeekly' : type === 'three_hour' ? 'ttThreeHour' : 'ttDaily';
   }
 
   function formatChallengeRemaining(milliseconds) {
@@ -925,9 +940,9 @@
     const weekly = TurboTimeTrial.challenge('weekly');
     timeTrialMenuChallenges = [threeHour, daily, weekly];
     document.getElementById('ttDailyKey').textContent = daily.key;
-    const threeHourStart = new Date(threeHour.key);
-    const threeHourEnd = new Date(threeHourStart.getTime() + 3 * 60 * 60 * 1000);
-    document.getElementById('ttThreeHourKey').textContent = `${String(threeHourStart.getUTCHours()).padStart(2, '0')}:00–${String(threeHourEnd.getUTCHours()).padStart(2, '0')}:00 UTC`;
+    const threeHourStart = Number(threeHour.key.slice(11, 13));
+    const threeHourEnd = (threeHourStart + 3) % 24;
+    document.getElementById('ttThreeHourKey').textContent = `${String(threeHourStart).padStart(2, '0')}:00–${String(threeHourEnd).padStart(2, '0')}:00 Berlin`;
     document.getElementById('ttWeeklyKey').textContent = `Woche ab ${weekly.key}`;
     document.getElementById('ttDailySeed').textContent = `#${daily.seed}`;
     document.getElementById('ttThreeHourSeed').textContent = `#${threeHour.seed}`;
@@ -944,13 +959,81 @@
     loadTimeTrialLeaderboard(daily);
     loadTimeTrialLeaderboard(threeHour);
     loadTimeTrialLeaderboard(weekly);
+    loadActiveTournament();
     stopTimeTrialCountdowns();
     updateTimeTrialCountdowns();
     timeTrialCountdownTimer = window.setInterval(updateTimeTrialCountdowns, 1000);
+    flushPendingTimeTrialRuns();
+  }
+
+  async function loadActiveTournament() {
+    const card = document.getElementById('ttTournamentCard');
+    if (!card || !window.TurboTimeTrial?.activeTournaments) return;
+    // Standardzustand ist immer unsichtbar. Erst eine aktuell gestartete,
+    // nicht abgelaufene Admin-Aktion darf die Turnierkarte einblenden.
+    activeTournamentChallenge = null;
+    card.hidden = true;
+    card.classList.add('hidden');
+    try {
+      const rows = await TurboTimeTrial.activeTournaments();
+      const now = Date.now();
+      const row = rows.find(item => item.status === 'active'
+        && Date.parse(item.starts_at) <= now
+        && Date.parse(item.ends_at) > now) || null;
+      if (!row) {
+        return;
+      }
+      const difficultyLabels = ['Leicht', 'Mittel', 'Schwer', 'Extrem'];
+      const lengthLabels = ['Kurz', 'Mittellang', 'Lang', 'Extrem lang'];
+      activeTournamentChallenge = {
+        type: 'tournament', tournamentId: row.id, cacheKey: `tournament:${row.id}`,
+        key: row.id, endsAt: Date.parse(row.ends_at), seed: Number(row.seed),
+        difficulty: Number(row.difficulty), difficultyLabel: difficultyLabels[row.difficulty] || 'Schwer',
+        length: Number(row.track_length), lengthLabel: lengthLabels[row.track_length] || 'Mittellang',
+        trackType: row.track_type || 'classic', obstacleCount: Number(row.obstacle_count || 10),
+        trackVersion: 16, laps: Number(row.laps || 3), label: row.title || 'Turbo-Rush-Turnier',
+      };
+      if (!timeTrialMenuChallenges.some(challenge => challenge.type === 'tournament')) {
+        timeTrialMenuChallenges.unshift(activeTournamentChallenge);
+      }
+      document.getElementById('ttTournamentTitle').textContent = row.title;
+      document.getElementById('ttTournamentPrize').textContent = `Gewinn: ${row.prize_label}`;
+      document.getElementById('ttTournamentSeed').textContent = `#${row.seed}`;
+      document.getElementById('ttTournamentDifficulty').textContent = activeTournamentChallenge.difficultyLabel;
+      document.getElementById('ttTournamentLength').textContent = `${activeTournamentChallenge.lengthLabel} · ${activeTournamentChallenge.laps} Runden`;
+      document.getElementById('btnTournamentStart').onclick = () => startTimeTrial(activeTournamentChallenge);
+      card.hidden = false;
+      card.classList.remove('hidden');
+      drawTimeTrialMap(activeTournamentChallenge);
+      loadTimeTrialLeaderboard(activeTournamentChallenge);
+      updateTimeTrialCountdowns();
+    } catch (_) {
+      activeTournamentChallenge = null;
+      card.hidden = true;
+      card.classList.add('hidden');
+    }
+  }
+
+  function flushPendingTimeTrialRuns() {
+    if (timeTrialPendingFlush || !window.TurboTimeTrial?.flushPendingRuns) return timeTrialPendingFlush;
+    timeTrialPendingFlush = TurboTimeTrial.flushPendingRuns()
+      .then(uploaded => {
+        const types = [...new Set((uploaded || []).map(run => run.period_type))];
+        types.forEach(type => {
+          timeTrialLeaderboardCache.delete(type);
+          const current = TurboTimeTrial.challenge(type);
+          loadTimeTrialLeaderboard(current);
+        });
+        if (types.length && window.showToast) showToast('Gespeicherte Time-Trial-Geister wurden hochgeladen.');
+        return uploaded;
+      })
+      .catch(() => [])
+      .finally(() => { timeTrialPendingFlush = null; });
+    return timeTrialPendingFlush;
   }
 
   async function startTimeTrial(type) {
-    timeTrialChallenge = TurboTimeTrial.challenge(type);
+    timeTrialChallenge = typeof type === 'object' ? { ...type } : TurboTimeTrial.challenge(type);
     gameMode = 'timeTrial';
     selectedDifficulty = timeTrialChallenge.difficulty;
     selectedLength = timeTrialChallenge.length;
@@ -961,11 +1044,14 @@
       window.TurboConfig.track.obstacleCount = timeTrialChallenge.obstacleCount;
     }
     playerName = loadName() || window.SpioniroAccount?.getDisplayName?.() || 'Fahrer';
-    timeTrialLeaderboardRows = timeTrialLeaderboardCache.get(timeTrialChallenge.type) || [];
+    const leaderboardKey = timeTrialChallenge.cacheKey || timeTrialChallenge.type;
+    timeTrialLeaderboardRows = timeTrialLeaderboardCache.get(leaderboardKey) || [];
     if (!timeTrialLeaderboardRows.length) {
       try {
-        timeTrialLeaderboardRows = await TurboTimeTrial.leaderboard(timeTrialChallenge.type, 10);
-        timeTrialLeaderboardCache.set(timeTrialChallenge.type, timeTrialLeaderboardRows);
+        timeTrialLeaderboardRows = timeTrialChallenge.type === 'tournament'
+          ? await TurboTimeTrial.tournamentLeaderboard(timeTrialChallenge.tournamentId, 10)
+          : await TurboTimeTrial.leaderboard(timeTrialChallenge.type, 10);
+        timeTrialLeaderboardCache.set(leaderboardKey, timeTrialLeaderboardRows);
       } catch (_) {
         timeTrialLeaderboardRows = [];
       }
@@ -975,22 +1061,52 @@
 
   async function submitTimeTrialResult(result) {
     const status = document.getElementById('timeTrialResultStatus');
-    if (!timeTrialChallenge || !result?.finished) return;
+    if (!timeTrialChallenge || !result?.finished) {
+      if (status) status.textContent = 'Der Lauf wurde nicht vollständig beendet.';
+      return;
+    }
     const timeMs = Number.isFinite(result.timeMs)
       ? Math.round(result.timeMs)
       : Math.round(Number(result.time) * 1000);
-    if (!Number.isFinite(timeMs) || timeMs <= 0) return;
+    if (!Number.isFinite(timeMs) || timeMs <= 0) {
+      if (status) status.textContent = 'Die Laufzeit konnte nicht gespeichert werden.';
+      return;
+    }
     timeTrialRunGhost.duration_ms = timeMs;
     const lastFrame = timeTrialRunGhost.keyframes[timeTrialRunGhost.keyframes.length - 1];
     if (!lastFrame || Math.abs(lastFrame[0] - timeMs) > 20) appendTimeTrialKeyframe(timeMs);
+    const finishedChallenge = { ...timeTrialChallenge };
+    if (finishedChallenge.type !== 'tournament') {
+      TurboTimeTrial.rememberRun?.(
+        finishedChallenge.type,
+        finishedChallenge.key,
+        timeMs,
+        timeTrialRunGhost,
+      );
+    }
     try {
-      const saved = await TurboTimeTrial.submit(timeTrialChallenge.type, timeMs, timeTrialRunGhost);
-      if (status) status.textContent = saved?.saved
-        ? `Neue Bestzeit: ${TurboTimeTrial.formatTime(saved.best_time_ms)}`
-        : `Deine Bestzeit bleibt ${TurboTimeTrial.formatTime(saved?.best_time_ms || timeMs)}`;
-      loadTimeTrialLeaderboard(timeTrialChallenge);
+      const saved = finishedChallenge.type === 'tournament'
+        ? await TurboTimeTrial.submitTournament(finishedChallenge.tournamentId, timeMs, timeTrialRunGhost)
+        : await TurboTimeTrial.submit(finishedChallenge.type, timeMs, timeTrialRunGhost);
+      if (finishedChallenge.type !== 'tournament' && saved?.ghost_saved !== false) {
+        TurboTimeTrial.forgetRun?.(finishedChallenge.type, finishedChallenge.key, timeMs);
+      }
+      if (status) status.textContent = saved?.ghost_saved === false
+        ? 'Zeit gespeichert. Der Geist wird automatisch nachgereicht.'
+        : saved?.saved
+          ? `Neue Bestzeit mit Geist: ${TurboTimeTrial.formatTime(saved.best_time_ms)}`
+          : `Deine Bestzeit bleibt ${TurboTimeTrial.formatTime(saved?.best_time_ms || timeMs)}`;
+      timeTrialLeaderboardCache.delete(finishedChallenge.cacheKey || finishedChallenge.type);
+      loadTimeTrialLeaderboard(finishedChallenge);
     } catch (error) {
-      if (status) status.textContent = error?.message || 'Zeit konnte nicht hochgeladen werden.';
+      const needsLogin = /anmeld/i.test(error?.message || '');
+      if (status) status.textContent = finishedChallenge.type === 'tournament'
+        ? (needsLogin
+          ? 'Bitte anmelden und den Turnierlauf vor Ablauf erneut fahren.'
+          : 'Turnierzeit konnte nicht gespeichert werden. Bitte vor Ablauf erneut fahren.')
+        : needsLogin
+          ? 'Geist lokal gesichert – nach der Anmeldung wird er automatisch hochgeladen.'
+          : 'Geist lokal gesichert – Upload wird automatisch erneut versucht.';
     }
   }
 
@@ -1129,11 +1245,26 @@
       const guests = list.filter(p => !p.host);
       // Host kann starten wenn alle (Nicht-Host-)Spieler bereit sind ODER er solo ist.
       const allReady = guests.length === 0 || guests.every(p => p.ready);
-      sb.style.display = (isH && allReady) ? '' : 'none';
+      sb.style.display = isH ? '' : 'none';
+      sb.disabled = !allReady || onlineStartPending;
+      sb.textContent = onlineStartPending
+        ? 'Rennen wird gestartet…'
+        : allReady
+          ? 'Rennen starten'
+          : `Warte auf ${guests.filter(p => !p.ready).length} Spieler`;
     }
     // Host hat NIE einen Bereit-Button (er steuert den Start direkt).
     // Mitspieler bekommen den Ready-Button.
-    if (rb) rb.style.display = isH ? 'none' : '';
+    if (rb) {
+      const me = list.find(p => p.isMe);
+      const ready = !!me?.ready;
+      rb.style.display = isH ? 'none' : '';
+      rb.disabled = isH || readyUpdatePending;
+      rb.style.opacity = readyUpdatePending ? '0.58' : '1';
+      rb.textContent = readyUpdatePending ? 'Wird gespeichert…' : ready ? 'Bereit ✓' : 'Bereit';
+      rb.classList.toggle('btn-primary', ready);
+      rb.classList.toggle('btn-secondary', !ready);
+    }
   }
 
   // ── Color pickers ──
@@ -1504,6 +1635,9 @@
     if (!btn) return;
     btn.textContent = 'Bereit';
     btn.style.opacity = '1';
+    btn.disabled = false;
+    readyUpdatePending = false;
+    onlineStartPending = false;
     // Host hat keinen Bereit-Button – er steuert den Start direkt.
     // Nur Mitspieler bekommen den Button zurück.
     const iAmHost = gameMode === 'multi' && MultiplayerManager.isHost && MultiplayerManager.isHost();
@@ -1577,38 +1711,40 @@
     });
 
     // Lobby
-    document.getElementById('btnReady').onclick = () => {
-      const btn = document.getElementById('btnReady');
-      // UI sofort umschalten, damit der Spieler nicht denkt, der Klick sei
-      // ins Leere gegangen. setReady() macht intern Optimistic-Update +
-      // DB-Sync; der postgres_changes-Hook synchronisiert dann den Host-Client.
-      btn.textContent = 'Bereit';
-      btn.style.opacity = '0.5';
-      btn.disabled = true;
-      MultiplayerManager.setReady(true);
+    document.getElementById('btnReady').onclick = async () => {
+      if (readyUpdatePending) return;
+      const me = MultiplayerManager.playerList?.().find(p => p.isMe);
+      const nextReady = !me?.ready;
+      readyUpdatePending = true;
+      renderOnlinePlayers(MultiplayerManager.playerList?.() || []);
+      try {
+        await MultiplayerManager.setReady(nextReady);
+      } catch (error) {
+        showToast(error?.message || 'Bereit-Status konnte nicht gespeichert werden.');
+      } finally {
+        readyUpdatePending = false;
+        renderOnlinePlayers(MultiplayerManager.playerList?.() || []);
+      }
     };
-    document.getElementById('btnStartRace').onclick = () => {
+    document.getElementById('btnStartRace').onclick = async () => {
+      if (onlineStartPending) return;
       // MultiplayerManager.startRace schreibt seed + startsAt + raceId + difficulty/length/type
       // in die DB und broadcastet das "go"-Event. Der Host bekommt den Broadcast NICHT
       // (config.broadcast.self=false), startet sich also selbst über das eigene Callback —
       // wir rufen launchMulti hier mit den exakt gleichen Werten direkt auf.
       // raceId wird auf Host-Seite frisch generiert; wir holen sie nach dem DB-Write
       // aus dem aktualisierten lobbyState.
-      MultiplayerManager.startRace().then(() => {
-        const state = MultiplayerManager.getLobbyState?.() || {};
-        const seed     = state.seed;
-        const startsAt = state.startsAt || (Date.now() + 4500);
-        if (typeof seed !== 'number') return;
-        launchMulti(seed, startsAt, {
-          difficulty:    state.difficulty,
-          trackLength:   state.trackLength,
-          trackType:     state.trackType,
-          obstacleCount: state.obstacleCount,
-          trackVersion:  state.trackVersion,
-          trackSignature: state.trackSignature,
-          raceId:        state.raceId,
-        });
-      }).catch(e => { showToast('Start fehlgeschlagen: ' + (e?.message || e)); });
+      onlineStartPending = true;
+      renderOnlinePlayers(MultiplayerManager.playerList?.() || []);
+      try {
+        const race = await MultiplayerManager.startRace();
+        if (!race || typeof race.seed !== 'number') throw new Error('Ungültiger Rennstart.');
+        launchMulti(race.seed, race.startsAt, race);
+      } catch (error) {
+        onlineStartPending = false;
+        renderOnlinePlayers(MultiplayerManager.playerList?.() || []);
+        showToast('Start fehlgeschlagen: ' + (error?.message || error));
+      }
     };
     // btnLeaveLobby removed from HTML - back button handles leave
 
@@ -1773,6 +1909,12 @@
     setupColorPickers();
     setupDiffPicker();
     wireUI();
+
+    if (window.SpioniroAccount?.onChange) {
+      window.SpioniroAccount.onChange(snapshot => {
+        if (snapshot) flushPendingTimeTrialRuns();
+      });
+    }
 
     const n = loadName();
     if (n) playerName = n;

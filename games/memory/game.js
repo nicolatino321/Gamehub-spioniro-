@@ -81,6 +81,8 @@
     onlinePlayers: [],
     myId: null,
     myJoinedAt: 0,
+    lockTimer: null,
+    resolvingPair: null,
   };
   const transientLeaveTimers = new Map();
   const PRESENCE_GRACE_MS = 45000;
@@ -331,6 +333,8 @@
     state.foundPairs = 0;
     state.flipped = [];
     state.locked = false;
+    state.resolvingPair = null;
+    clearPairLock();
     state.mode = 'offline';
     buildCards();
     showScreen('screenGame');
@@ -423,8 +427,32 @@
     if (state.mode === 'online') broadcastFlip(idx);
     if (state.flipped.length === 2) {
       state.locked = true;
+      armPairLock(state.flipped[0], state.flipped[1]);
       setTimeout(() => checkMatch(), 900);
     }
+  }
+
+  function clearPairLock() {
+    if (state.lockTimer) clearTimeout(state.lockTimer);
+    state.lockTimer = null;
+  }
+
+  function sameOpenPair(a, b) {
+    return state.flipped.length === 2
+      && state.flipped.includes(a)
+      && state.flipped.includes(b);
+  }
+
+  // Falls ein Broadcast verloren geht oder ein Tab kurz schläft, darf das
+  // Board nicht für immer gesperrt bleiben. Das Paar ist deterministisch und
+  // kann auf jedem Client nach kurzer Frist identisch aufgelöst werden.
+  function armPairLock(a, b) {
+    clearPairLock();
+    state.lockTimer = setTimeout(() => {
+      state.lockTimer = null;
+      if (!state.locked || !sameOpenPair(a, b)) return;
+      checkMatch(false);
+    }, 2600);
   }
 
   function flipCardDOM(idx, up) {
@@ -434,9 +462,19 @@
     else    el.classList.remove('flipped');
   }
 
-  function checkMatch() {
+  function checkMatch(shouldBroadcast = state.mode === 'online') {
+    if (state.flipped.length !== 2) {
+      state.locked = false;
+      state.resolvingPair = null;
+      clearPairLock();
+      return;
+    }
     const [a, b] = state.flipped;
+    const pairKey = [a, b].sort((x, y) => x - y).join(':');
+    if (state.resolvingPair === pairKey) return;
+    state.resolvingPair = pairKey;
     const ca = state.cards[a], cb = state.cards[b];
+    if (!ca || !cb) { state.flipped = []; state.locked = false; state.resolvingPair = null; clearPairLock(); return; }
     if (ca.emoji === cb.emoji) {
       ca.matched = cb.matched = true;
       state.foundPairs++;
@@ -444,9 +482,11 @@
       markMatchedDOM(a); markMatchedDOM(b);
       state.flipped = [];
       state.locked = false;
+      state.resolvingPair = null;
+      clearPairLock();
       renderPlayersBar();
       toast(`${state.players[state.currentPlayer].name} hat ein Paar! 🎉`);
-      if (state.mode === 'online') broadcastMatch(a, b);
+      if (shouldBroadcast) broadcastMatch(a, b);
       if (state.foundPairs === state.totalPairs) setTimeout(showResult, 600);
     } else {
       nopeDOMs(a, b);
@@ -455,8 +495,10 @@
         flipCardDOM(a, false); flipCardDOM(b, false);
         state.flipped = [];
         state.locked = false;
+        state.resolvingPair = null;
+        clearPairLock();
         nextPlayer();
-        if (state.mode === 'online') broadcastNoMatch(a, b);
+        if (shouldBroadcast) broadcastNoMatch(a, b);
       }, 500);
     }
   }
@@ -506,6 +548,9 @@
 
   // ── Verlassen ─────────────────────────────────────────────────────────────
   function leaveGame() {
+    clearPairLock();
+    state.locked = false;
+    state.resolvingPair = null;
     broadcastLeave();
     if (state.channel && supabase) supabase.removeChannel(state.channel);
     state.channel = null;
@@ -638,8 +683,8 @@
       .on('broadcast', { event: 'state-sync' }, ({ payload }) => {
         if (payload && payload.targetId === state.myId) applyGameState(payload);
       })
-      .on('broadcast', { event: 'flip' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteFlip(payload.idx); })
-      .on('broadcast', { event: 'match' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteMatch(payload.a, payload.b, payload.playerIdx); })
+      .on('broadcast', { event: 'flip' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteFlip(payload.idx, payload.playerId); })
+      .on('broadcast', { event: 'match' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteMatch(payload.a, payload.b, payload.playerIdx, payload.playerId); })
       .on('broadcast', { event: 'nomatch' }, ({ payload }) => { if (payload.playerId !== state.myId) remoteNoMatch(payload.a, payload.b); })
       .subscribe(status => {
         if (status !== 'SUBSCRIBED') return;
@@ -902,6 +947,9 @@
     state.totalPairs = state.cards.length / 2;
     state.flipped = Array.isArray(payload.flipped) ? payload.flipped.slice(0, 2) : [];
     state.locked = state.flipped.length === 2;
+    state.resolvingPair = null;
+    if (state.locked) armPairLock(state.flipped[0], state.flipped[1]);
+    else clearPairLock();
     state.mode = 'online';
     const me = state.players.find(player => player.id === state.myId);
     state.isHost = !!(me && me.host);
@@ -929,6 +977,8 @@
     state.foundPairs = 0;
     state.flipped = [];
     state.locked = false;
+    state.resolvingPair = null;
+    clearPairLock();
     state.mode = 'online';
     state.channel.send({ type: 'broadcast', event: 'start', payload: { cards: serialized, players: state.players, gridKey: state.gridKey, gridCols: state.gridCols, gridRows: state.gridRows } });
     showScreen('screenGame');
@@ -947,6 +997,8 @@
     state.foundPairs = 0;
     state.flipped = [];
     state.locked = false;
+    state.resolvingPair = null;
+    clearPairLock();
     state.mode = 'online';
     showScreen('screenGame');
     syncSocialContext('IN_GAME');
@@ -966,29 +1018,53 @@
     state.channel.send({ type: 'broadcast', event: 'nomatch', payload: { a, b, playerId: state.myId } });
   }
 
-  function remoteFlip(idx) {
+  function remoteFlip(idx, playerId) {
+    const current = state.players[state.currentPlayer];
+    if (!current || current.id !== playerId || !Number.isInteger(idx)) return;
+    const card = state.cards[idx];
+    if (!card || card.matched || card.flipped || state.flipped.includes(idx) || state.flipped.length >= 2) return;
     state.cards[idx].flipped = true;
     state.flipped.push(idx);
     flipCardDOM(idx, true);
-    if (state.flipped.length === 2) state.locked = true;
+    if (state.flipped.length === 2) {
+      state.locked = true;
+      armPairLock(state.flipped[0], state.flipped[1]);
+    }
   }
-  function remoteMatch(a, b, playerIdx) {
+  function remoteMatch(a, b, playerIdx, playerId) {
+    if (!state.cards[a] || !state.cards[b]) return;
+    if (state.cards[a].matched && state.cards[b].matched) {
+      state.locked = false;
+      state.resolvingPair = null;
+      clearPairLock();
+      return;
+    }
+    const resolvedPlayerIdx = state.players.findIndex(player => player.id === playerId);
+    const scoreIdx = resolvedPlayerIdx >= 0 ? resolvedPlayerIdx : playerIdx;
     state.cards[a].matched = state.cards[b].matched = true;
     state.foundPairs++;
-    state.players[playerIdx].score++;
+    if (state.players[scoreIdx]) state.players[scoreIdx].score++;
     markMatchedDOM(a); markMatchedDOM(b);
     state.flipped = [];
     state.locked = false;
+    state.resolvingPair = null;
+    clearPairLock();
     renderPlayersBar();
     if (state.foundPairs === state.totalPairs) setTimeout(showResult, 600);
   }
   function remoteNoMatch(a, b) {
+    if (!sameOpenPair(a, b) || !state.cards[a] || !state.cards[b]) return;
+    const pairKey = [a, b].sort((x, y) => x - y).join(':');
+    if (state.resolvingPair === pairKey) return;
+    state.resolvingPair = pairKey;
     nopeDOMs(a, b);
     setTimeout(() => {
       state.cards[a].flipped = state.cards[b].flipped = false;
       flipCardDOM(a, false); flipCardDOM(b, false);
       state.flipped = [];
       state.locked = false;
+      state.resolvingPair = null;
+      clearPairLock();
       nextPlayer();
     }, 500);
   }

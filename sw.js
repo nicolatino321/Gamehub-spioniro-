@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker - v126
-const CACHE = 'spy-platform-v126';
+// Spioniro Platform Service Worker - v128
+const CACHE = 'spy-platform-v128';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -9,6 +9,9 @@ const PRECACHE = [
   '/player-identity.js',
   '/account.js',
   '/account-ui.js',
+  '/admin/',
+  '/admin/index.html',
+  '/admin/app.js',
   '/social.js',
   '/social.css',
   '/games/spioniro/',
@@ -16,6 +19,9 @@ const PRECACHE = [
   '/games/spioniro/words.json',
   '/games/uno/',
   '/games/uno/index.html',
+  '/games/memory/',
+  '/games/memory/index.html',
+  '/games/memory/game.js',
   '/games/turborush/',
   '/games/turborush/index.html',
   '/games/turborush/car.js',

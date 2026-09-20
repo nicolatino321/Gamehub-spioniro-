@@ -166,20 +166,34 @@ window.MultiplayerManager = (function () {
   }
 
   async function dbUpdateLobbyState(mutator) {
-    // Optimistic-Read-Modify-Write: state lesen, mutieren, schreiben.
-    // Bei Konflikt: 1× retry (eine Sekunde später).
-    for (let attempt = 0; attempt < 2; attempt++) {
+    // Optimistic concurrency: updated_at gehört zu dem gelesenen State. Nur
+    // wenn es noch identisch ist, darf geschrieben werden. So überschreiben
+    // ein Ready-Klick und eine gleichzeitige Host-Einstellung einander nicht.
+    for (let attempt = 0; attempt < 3; attempt++) {
       const { data, error: rErr } = await sb
-        .from('race_lobbies').select('state').eq('code', code).maybeSingle();
+        .from('race_lobbies').select('state,updated_at').eq('code', code).maybeSingle();
       if (rErr || !data) { err('lobby read', rErr); return false; }
       const nextState = mutator(structuredClone(data.state || {}));
       if (!nextState) return false;
-      const { error: wErr } = await sb
+      const nextUpdatedAt = new Date().toISOString();
+      const { data: written, error: wErr } = await sb
         .from('race_lobbies')
-        .update({ state: nextState, updated_at: new Date().toISOString() })
-        .eq('code', code);
-      if (!wErr) { lobbyState = nextState; return true; }
-      if (attempt === 0) { await sleep(120); continue; }
+        .update({ state: nextState, updated_at: nextUpdatedAt })
+        .eq('code', code)
+        .eq('updated_at', data.updated_at)
+        .select('state,updated_at')
+        .maybeSingle();
+      if (!wErr && written) {
+        lobbyState = written.state || nextState;
+        syncPlayersFromState();
+        _onLobbyState(lobbyState);
+        _onPlayers(_playerList());
+        return true;
+      }
+      // Kein Datensatz zurück = jemand war schneller. Frisch lesen und erneut
+      // nur die gewünschte Mutation anwenden.
+      if (!wErr && !written && attempt < 2) { await sleep(80 + attempt * 80); continue; }
+      if (wErr && attempt < 2) { await sleep(100 + attempt * 100); continue; }
       err('lobby update', wErr);
       return false;
     }
@@ -690,21 +704,29 @@ window.MultiplayerManager = (function () {
   // postgres_changes-Hook bringt dann ggf. Korrekturen (selten — wir sind
   // Source-of-Truth für den eigenen Ready-Status).
   async function setReady(ready) {
+    const previousReady = !!players[myId]?.ready;
     if (!players[myId]) players[myId] = { name: myName, avatar: myAvatar, colorIdx: myColorIdx, host: amHost };
     players[myId].ready = !!ready;
     // Sofort feuern, damit lokale UI sofort den neuen Status zeigt.
     _onPlayers(_playerList());
     log('[MP] setReady →', !!ready);
+    let saved = false;
     try {
-      await dbUpdateLobbyState(state => {
+      saved = await dbUpdateLobbyState(state => {
         const me = (state.players || []).find(p => p.id === myId);
         if (me) me.ready = !!ready;
         return state;
       });
     } catch (e) { warn('setReady DB-Fehler', e); }
+    if (!saved) {
+      players[myId].ready = previousReady;
+      _onPlayers(_playerList());
+      throw new Error('Bereit-Status konnte nicht gespeichert werden. Bitte erneut versuchen.');
+    }
     // Final-Sync nach DB-Schreib-Ack (postgres_changes liefert es auch, das hier
     // ist Belt+Braces — falls der Channel kurz wackelt sieht die UI trotzdem alles).
     _onPlayers(_playerList());
+    return true;
   }
 
   async function setDifficulty(d) {
@@ -729,7 +751,7 @@ window.MultiplayerManager = (function () {
   //   - startsAt    → synchroner Start-Timestamp (Wall-Clock)
   const START_LEAD_MS = 4500;
   async function startRace(seedOverride) {
-    if (!amHost) return;
+    if (!amHost) throw new Error('Nur der Host kann das Rennen starten.');
     let seed = (typeof seedOverride === 'number')
       ? seedOverride
       : Math.floor(Math.random() * 0x7fffffff);
@@ -762,7 +784,10 @@ window.MultiplayerManager = (function () {
     } catch (e) {
       warn('track signature', e);
     }
-    await dbUpdateLobbyState(state => {
+    let waitingFor = [];
+    const saved = await dbUpdateLobbyState(state => {
+      waitingFor = (state.players || []).filter(p => !p.host && !p.ready).map(p => p.name || 'Spieler');
+      if (waitingFor.length) return null;
       state.seed = seed;
       state.raceId = raceId;
       state.difficulty   = difficulty;
@@ -777,6 +802,8 @@ window.MultiplayerManager = (function () {
       (state.players || []).forEach(p => { p.finished = false; p.finishTime = null; });
       return state;
     });
+    if (waitingFor.length) throw new Error(`Noch nicht bereit: ${waitingFor.join(', ')}`);
+    if (!saved) throw new Error('Lobby konnte nicht gestartet werden. Bitte erneut versuchen.');
     // Host: eigene per-Runde-Felder zurücksetzen (Broadcast-self=false → wir
     // bekommen den go-Event nicht und müssten sonst manuell resetten).
     resetForNewRound();
@@ -787,6 +814,10 @@ window.MultiplayerManager = (function () {
       seed, startsAt, raceId, difficulty, trackLength, trackType, obstacleCount,
       trackVersion, trackSignature, hostNow: now(),
     });
+    return {
+      seed, startsAt, raceId, difficulty, trackLength, trackType,
+      obstacleCount, trackVersion, trackSignature,
+    };
   }
 
   // ── Public: Liste aller Player-IDs in der Lobby ─────────────────────────

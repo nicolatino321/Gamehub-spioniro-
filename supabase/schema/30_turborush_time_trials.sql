@@ -173,7 +173,12 @@ begin
         ghost_data = excluded.ghost_data,
         updated_at = now()
     where excluded.seed <> turborush_time_trial_scores.seed
-       or excluded.time_ms < turborush_time_trial_scores.time_ms;
+       or excluded.time_ms < turborush_time_trial_scores.time_ms
+       or (
+         excluded.time_ms = turborush_time_trial_scores.time_ms
+         and turborush_time_trial_scores.ghost_data is null
+         and excluded.ghost_data is not null
+       );
   v_saved := found;
 
   return query

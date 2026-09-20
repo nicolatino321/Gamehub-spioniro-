@@ -305,7 +305,8 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-meta-row" style="border-top:1px solid var(--border,rgba(255,255,255,.08));margin-top:18px;padding-top:14px;">
         <span class="k">🛠 Dev-Tools</span>
         <span class="v">
-          <button class="sa-btn-link" id="saOpenDev" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Öffnen</button>
+          <button class="sa-btn-link" id="saOpenDev" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Schnellansicht</button>
+          <a href="/admin/" style="color:var(--accent,#7c5cfc);font-size:12px;font-weight:700;margin-left:12px;">Große Admin-Konsole</a>
         </span>
       </div>`;
 

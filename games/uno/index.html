@@ -326,6 +326,12 @@
       .center-zone{flex-wrap:wrap;justify-content:center;gap:14px;top:46%}
       .center-info{min-width:0;width:100%;align-items:center;text-align:center;order:99;margin-top:6px}
     }
+    /* Auf kleineren Geräten sind mehrere Backdrop-Filter und endlose Glow-
+       Animationen unnötig teuer. Der Zug bleibt über die klare Kontur sichtbar. */
+    @media(max-width:700px),(prefers-reduced-motion:reduce){
+      .opp-nameplate,.me-status{backdrop-filter:none}
+      .hand-wrap.glow-turn,.pile-card.glow-draw{animation:none!important}
+    }
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
 </head>
@@ -677,7 +683,7 @@ const state={
   myOnlineEmoji:'',
   playerEmojis:{},
   supabase:null,onlineAvailable:false,roomCode:null,isHost:false,channel:null,
-  hbTimer:null,saveDebounce:null,roomPollTimer:null,
+  hbTimer:null,saveDebounce:null,roomPollTimer:null,lastRemoteAt:0,lastAppliedRoomUpdate:'',
 };
 localStorage.setItem('ccMyId',state.myPlayerId);
 
@@ -943,7 +949,8 @@ function buildOpponentSeat(player,active,pos,opts={}){
   let badge='';
   if(isSpec&&player.rank>0)badge=`<span class="opp-badge win">🏆 ${player.rank}.</span>`;
   else if(isSpec)badge=`<span class="opp-badge spec">Zuschauer</span>`;
-  else if(opts.next&&!active)badge=`<span class="opp-badge next">Nächster</span>`;
+  // Der nächste Spieler steht zentral im Zug-Banner. Ein Badge innerhalb der
+  // gegnerischen Namenspille wurde leicht dem falschen Spieler zugeordnet.
   return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span>${nm}</span><span style="font-size:10px;color:var(--muted)">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
 }
 function handStyle(i,total){const c=(total-1)/2,d=i-c,rot=d*4.2,lift=Math.min(Math.abs(d)*1.6,7);return`transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i+1}`}
@@ -998,6 +1005,7 @@ function render(){
   const seatLayout=SEAT_LAYOUTS[others.length]||SEAT_LAYOUTS[4];
   // Wer ist der nächste aktive Spieler (für Badge)?
   const nextActiveId=g.winnerId?null:g.players[nextActiveAfter(g,g.currentIndex,g.direction)]?.id;
+  const nextActivePlayer=nextActiveId?g.players.find(p=>p.id===nextActiveId):null;
   const oppArea=document.getElementById('opponentsArea');
   if(oppArea){
     oppArea.innerHTML=others.map((p,i)=>buildOpponentSeat(p,active?.id===p.id&&!g.winnerId,seatLayout[i]||'top',{next:p.id===nextActiveId})).join('');
@@ -1029,7 +1037,15 @@ function render(){
   const myTurn=isMyTurn(g)&&!g.winnerId&&!meIsSpec;
   const meEmoji=getEmoji(me.id);
   const turnTxt=myTurn?`${meEmoji} Du bist dran`:(active?`${getEmoji(active.id)} ${active.name}`:'–');
-  const subTxt=meIsSpec?'👀 Du bist Zuschauer – das Spiel läuft weiter.':(g.pendingDraw>0?`⚠️ +${g.pendingDraw} Strafkarten`:(g.lastAction||''));
+  const nextTxt=nextActivePlayer
+    ? `Danach: ${nextActivePlayer.id===me.id?'Du':`${getEmoji(nextActivePlayer.id)} ${nextActivePlayer.name}`}`
+    : '';
+  const actionTxt=meIsSpec
+    ? '👀 Du bist Zuschauer – das Spiel läuft weiter.'
+    : g.pendingDraw>0
+      ? `⚠️ +${g.pendingDraw} Strafkarten`
+      : (g.lastAction||'');
+  const subTxt=[actionTxt,nextTxt].filter(Boolean).join(' · ');
   document.getElementById('turnBanner').innerHTML=`<strong>${turnTxt}</strong><span>${subTxt}</span>`;
   // Eigene Status-Pille unten am Tisch
   const meStatus=document.getElementById('meStatus');
@@ -1037,7 +1053,6 @@ function render(){
   if(meStatus&&meStatusText){
     if(meIsSpec&&me.rank>0){meStatus.style.display='';meStatus.classList.remove('active');meStatusText.textContent=`🏆 Du – Platz ${me.rank}`}
     else if(myTurn){meStatus.style.display='';meStatus.classList.add('active');meStatusText.textContent='Du bist dran'}
-    else if(nextActiveId===me.id){meStatus.style.display='';meStatus.classList.remove('active');meStatusText.textContent='Nächster: Du'}
     else{meStatus.style.display='none'}
   }
   // Floating action-Hint bei neuem Event (sichtbar für alle, gibt Animation für Special-Karten)
@@ -1199,8 +1214,11 @@ function randomCode(){let o='';for(let i=0;i<6;i++)o+=Math.floor(Math.random()*1
 async function openChannel(code){
   if(state.channel){try{await state.supabase.removeChannel(state.channel)}catch(_){}}
   clearInterval(state.roomPollTimer);state.roomPollTimer=null;
-  function applyRemoteState(remote){
+  function applyRemoteState(remote,updatedAt=''){
     if(!remote)return;
+    if(updatedAt&&updatedAt===state.lastAppliedRoomUpdate)return;
+    if(updatedAt)state.lastAppliedRoomUpdate=updatedAt;
+    state.lastRemoteAt=Date.now();
     const local=state.game;
     if(local&&(remote.turn||0)<(local.turn||0))return;
     const kickedMe=Array.isArray(remote.kicked)&&remote.kicked.some(k=>k.id===state.myPlayerId);
@@ -1225,6 +1243,10 @@ async function openChannel(code){
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'uno_rooms',filter:`code=eq.${code}`},payload=>{
       if(!payload.new?.state)return;
+      const updatedAt=payload.new.updated_at||'';
+      if(updatedAt&&updatedAt===state.lastAppliedRoomUpdate)return;
+      if(updatedAt)state.lastAppliedRoomUpdate=updatedAt;
+      state.lastRemoteAt=Date.now();
       const remote=payload.new.state,local=state.game;
       if(local&&(remote.turn||0)<(local.turn||0))return;
       // Wurde ich gekickt? (Sichtbar via state.kicked-Liste + nicht in players)
@@ -1263,11 +1285,14 @@ async function openChannel(code){
     }).subscribe();
   state.roomPollTimer=setInterval(async()=>{
     if(!state.roomCode||!state.onlineAvailable||!state.supabase)return;
+    // Realtime ist der schnelle Weg. Polling ist nur ein Fallback, wenn mehrere
+    // Sekunden kein DB-Event angekommen ist.
+    if(state.lastRemoteAt&&Date.now()-state.lastRemoteAt<4500)return;
     try{
-      const{data}=await state.supabase.from('uno_rooms').select('state').eq('code',state.roomCode).maybeSingle();
-      if(data?.state)applyRemoteState(data.state);
+      const{data}=await state.supabase.from('uno_rooms').select('state,updated_at').eq('code',state.roomCode).maybeSingle();
+      if(data?.state)applyRemoteState(data.state,data.updated_at||'');
     }catch(_){}
-  },1000);
+  },2500);
   clearInterval(state.hbTimer);
   state.hbTimer=setInterval(async()=>{
     if(!state.roomCode||!state.onlineAvailable||!state.supabase)return;

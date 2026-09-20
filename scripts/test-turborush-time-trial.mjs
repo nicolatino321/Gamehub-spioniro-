@@ -66,10 +66,21 @@ assert.doesNotMatch(htmlSource, /Eine Runde · gleiche Strecke/);
 assert.match(htmlSource, /id="ttDailyMap"/);
 assert.match(htmlSource, /id="ttThreeHourMap"/);
 assert.match(htmlSource, /id="ttWeeklyMap"/);
+assert.match(htmlSource, /class="card tt-card hidden" id="ttTournamentCard"/,
+  'Turnierkarte muss ohne aktives Angebot standardmäßig unsichtbar sein');
+assert.match(htmlSource, /\.tt-card\.hidden,\.tt-card\[hidden\]\{display:none!important\}/,
+  'Das Kartenlayout darf die Ausblendung der Turnierkarte nicht überschreiben');
+assert.match(htmlSource, /id="ttTournamentCard"[^>]* hidden>/,
+  'Die Turnierkarte muss bereits vor dem JavaScript-Laden verborgen sein');
+assert.match(gameSource, /activeTournamentChallenge = null;[\s\S]*?card\.hidden = true;[\s\S]*?card\.classList\.add\('hidden'\);[\s\S]*?activeTournaments\(\)/,
+  'Turnierkarte muss vor jeder Serverprüfung ausgeblendet werden');
+assert.match(gameSource, /item\.status === 'active'[\s\S]*?Date\.parse\(item\.starts_at\) <= now[\s\S]*?Date\.parse\(item\.ends_at\) > now/,
+  'Nur aktuell angebotene Turniere dürfen sichtbar werden');
 assert.match(htmlSource, /id="ttDailyDifficulty">Schwer/);
 assert.match(htmlSource, /id="ttWeeklyDifficulty">Extrem/);
 assert.match(htmlSource, /id="btnRaceReset"/);
 assert.match(htmlSource, /id="ttRacePanel"/);
+assert.match(htmlSource, /Für Geist auf den Namen klicken/);
 assert.doesNotMatch(htmlSource, /id="ttRacePanelToggle"/);
 assert.match(htmlSource, /id="hudRank"/);
 assert.match(htmlSource, /reset:'KeyR'/);
@@ -84,6 +95,9 @@ assert.match(gameSource, /e\.code === resetKey && isRacing && gameMode === 'time
 assert.match(gameSource, /if \(gameMode !== 'timeTrial' \|\| !isRacing/);
 assert.match(gameSource, /p_ghost|ghost_data|timeTrialRunGhost/);
 assert.match(gameSource, /version: 2, inputs: \[\], keyframes: \[\]/);
+assert.match(gameSource, /rememberRun/);
+assert.match(gameSource, /flushPendingTimeTrialRuns/);
+assert.match(schemaSource, /excluded\.time_ms = turborush_time_trial_scores\.time_ms[\s\S]*?ghost_data is null/);
 assert.match(gameSource, /catmullRom/);
 assert.match(gameSource, /data-tt-ghost-index/);
 assert.match(gameSource, /hideTimeTrialLeaderboard/);
@@ -114,6 +128,52 @@ assert.match(socialSchemaSource, /'turborush_time_trial_wins'/);
 assert.match(socialSchemaSource, /turborush_time_trial_period_end[\s\S]*?<= pg_catalog\.now\(\)/);
 assert.match(socialSource, /Turbo Rush · 1\. Plätze/);
 assert.match(socialSource, /timeTrialWins\.three_hour/);
+
+// A completed 3-hour ghost is kept locally until the RPC confirms that the
+// replay was persisted. This protects the run from login/network races.
+{
+  const memory = new Map();
+  const rpcCalls = [];
+  const pendingContext = {
+    localStorage: {
+      getItem: key => memory.has(key) ? memory.get(key) : null,
+      setItem: (key, value) => memory.set(key, String(value)),
+    },
+    window: {
+      ENV: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'test-key' },
+      SpioniroAccount: {
+        isLoggedIn: () => true,
+        getUsername: () => 'ghost-test',
+        getCode: () => 'ABCD',
+      },
+      supabase: {
+        createClient: () => ({
+          rpc: async (name, params) => {
+            rpcCalls.push({ name, params });
+            return { data: [{ saved: true, best_time_ms: params.p_time_ms }], error: null };
+          },
+        }),
+      },
+    },
+  };
+  runInNewContext(source, pendingContext);
+  const pendingApi = pendingContext.window.TurboTimeTrial;
+  const current = pendingApi.challenge('three_hour');
+  const ghost = {
+    version: 2,
+    inputs: [[0, 4], [500, 0]],
+    keyframes: [[0, 1, 2, 0], [42000, 5, 6, 0.2]],
+    duration_ms: 42000,
+  };
+  assert.equal(pendingApi.rememberRun('three_hour', current.key, 42000, ghost), true);
+  const uploaded = await pendingApi.flushPendingRuns();
+  assert.equal(uploaded.length, 1);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].params.p_period_type, 'three_hour');
+  assert.equal(JSON.stringify(rpcCalls[0].params.p_ghost), JSON.stringify(ghost));
+  await pendingApi.flushPendingRuns();
+  assert.equal(rpcCalls.length, 1, 'Bestätigte Geister dürfen nicht erneut hochgeladen werden');
+}
 
 const baseUrl = process.argv[2];
 if (baseUrl) {
@@ -159,7 +219,9 @@ if (baseUrl) {
     assert.ok((await page.locator('#ttDailyRemaining').textContent()).startsWith('Noch '));
     assert.ok((await page.locator('#ttWeeklyRemaining').textContent()).startsWith('Noch '));
     assert.equal(await page.evaluate(() => window.TR_FPS_LIMIT), 60, 'FPS-Limit muss standardmäßig bei 60 liegen');
-    const cardOrder = await page.locator('.tt-card').allTextContents();
+    assert.equal(await page.locator('#ttTournamentCard').isVisible(), false,
+      'Ohne laufendes Turnier darf keine leere Turnierkarte angezeigt werden');
+    const cardOrder = await page.locator('.tt-card:visible').allTextContents();
     assert.match(cardOrder[0], /3 Stunden/, '3-Stunden-Karte muss ganz links stehen');
 
     const previews = await page.evaluate(() => ['ttDailyMap', 'ttThreeHourMap', 'ttWeeklyMap'].map(id => {
@@ -209,7 +271,7 @@ if (baseUrl) {
       fullPage: true,
     });
 
-    await page.locator('#btnDailyStart').click();
+    await page.locator('#btnThreeHourStart').click();
     await page.locator('#hud.active').waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await page.locator('#countdown').isVisible(), false, 'Time Trial darf keinen Countdown zeigen');
     assert.equal(await page.locator('.hud-time-pill').isVisible(), true, 'Timer muss im Time Trial sichtbar sein');
@@ -217,6 +279,8 @@ if (baseUrl) {
     assert.equal(await page.locator('#hudBottomCenter').isVisible(), true, 'Speed/Boost müssen im Time Trial sichtbar sein');
     await assert.doesNotReject(() => page.locator('#btnRaceReset').waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.locator('#ttRacePanel').waitFor({ state: 'visible' }));
+    assert.match(await page.locator('#ttRacePanelTitle').textContent(), /3 STUNDEN · TOP 10/);
+    assert.equal(await page.locator('.tt-ghost-hint').isVisible(), true, 'Ghost-Hinweis muss neben Top 10 sichtbar sein');
     assert.equal(await page.locator('[data-tt-ghost-index="0"]').count(), 1, 'Geist-Auswahl am Fahrernamen fehlt');
     await page.locator('[data-tt-ghost-index="0"]').click();
     assert.ok(await page.locator('[data-tt-ghost-index="0"]').evaluate(node => node.classList.contains('selected')), 'Angeklickter Geist muss ausgewählt sein');
