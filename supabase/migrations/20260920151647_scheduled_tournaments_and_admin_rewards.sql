@@ -263,3 +263,5 @@ end;
 $$;
 revoke execute on function public.admin_console_rewards(text) from public;
 grant execute on function public.admin_console_rewards(text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
