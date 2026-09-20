@@ -18,6 +18,7 @@
     "test:requested-fixes": "node scripts/test-requested-game-fixes.mjs",
     "test:turborush-time-trial": "node scripts/test-turborush-time-trial.mjs",
     "test:turborush-time-trial-live": "node scripts/test-turborush-time-trial-live.mjs",
+    "test:uno-ui": "node scripts/test-uno-ui.mjs",
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check"
   },

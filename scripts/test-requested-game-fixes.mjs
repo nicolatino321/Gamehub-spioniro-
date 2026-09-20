@@ -82,8 +82,10 @@ try {
   await memory.screenshot({ path: 'test-artifacts/memory-click-recovery.png', fullPage: true });
 
   const uno = await readFile('games/uno/index.html', 'utf8');
-  assert.match(uno, /Danach:/);
-  assert.doesNotMatch(uno, /class="opp-nameplate"[\s\S]{0,500}Nächster:/);
+  assert.match(uno, /opp-badge next">Als Nächstes/);
+  assert.match(uno, /nextActiveId===me\.id[\s\S]{0,180}meStatusText\.textContent='Als Nächstes'/);
+  assert.doesNotMatch(uno, /Danach:/);
+  assert.doesNotMatch(uno, /Color Clash/i);
   assert.match(uno, /lastAppliedRoomUpdate/);
 
   assert.deepEqual(pageErrors, [], `Browser errors:\n${pageErrors.join('\n')}`);

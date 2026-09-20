@@ -6,9 +6,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-  <meta name="apple-mobile-web-app-title" content="Color Clash"/>
+  <meta name="apple-mobile-web-app-title" content="UNO"/>
   <meta name="theme-color" content="#0a0a0f" id="metaThemeColor"/>
-  <title>Color Clash – Kartenspiel</title>
+  <title>UNO – Kartenspiel</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9"/>
   <link rel="manifest" href="/manifest.webmanifest?v=9"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -170,14 +170,14 @@
     .opp-seat[data-pos="bottomLeft"]{bottom:8px;left:8%}
     .opp-seat[data-pos="bottomRight"]{bottom:8px;right:8%}
     .opp-seat.spectator{filter:grayscale(.7) opacity(.55)}
-    .opp-nameplate{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:999px;backdrop-filter:blur(8px);font-size:11px;font-weight:700;transition:border-color .25s,box-shadow .25s,background .2s;white-space:nowrap;max-width:140px;overflow:hidden;position:relative}
+    .opp-nameplate{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:999px;backdrop-filter:blur(8px);font-size:11px;font-weight:700;transition:border-color .25s,box-shadow .25s,background .2s;white-space:nowrap;max-width:min(190px,48vw);overflow:hidden;position:relative}
+    .opp-player-name{min-width:0;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .opp-nameplate.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow,rgba(124,92,252,.18));background:color-mix(in srgb,var(--surface) 80%,var(--accent) 4%)}
     .opp-nameplate.uno-warn{border-color:rgba(240,80,80,.55)}
     .opp-turn-dot{width:6px;height:6px;border-radius:50%;background:transparent;flex-shrink:0;transition:background .2s,box-shadow .2s}
     .opp-nameplate.active .opp-turn-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
-    /* Badge sitzt INNERHALB der Nameplate (vorher absolut mit -9/-9 →
-       ragte aus dem Spieler-Fenster). Jetzt als inline-flex-Element
-       direkt in der Pill rechts integriert. */
+    /* Status bleibt direkt in der Spieler-Pille und kann nicht aus dem
+       Spielerbereich herausragen. */
     .opp-badge{display:inline-flex;align-items:center;flex-shrink:0;
                font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;
                background:var(--accent);color:#fff;letter-spacing:.04em;text-transform:uppercase;
@@ -191,6 +191,7 @@
     /* Bottom self-seat indicator (active/next/winner) */
     .me-status{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px);font-size:11px;font-weight:700;z-index:4;pointer-events:none;transition:border-color .25s,box-shadow .25s,background .2s}
     .me-status.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-glow,rgba(124,92,252,.18));background:color-mix(in srgb,var(--surface) 80%,var(--accent) 4%)}
+    .me-status.next{border-color:var(--accent);color:var(--accent);background:var(--surface2)}
     .me-status .me-dot{width:6px;height:6px;border-radius:50%;background:transparent;transition:background .2s,box-shadow .2s}
     .me-status.active .me-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
 
@@ -340,7 +341,7 @@
   <div class="topbar">
     <div class="topbar-left">
       <a class="back-btn" id="backBtn" href="/">←</a>
-      <span class="game-title">🃏 Color Clash</span>
+      <span class="game-title">🃏 UNO</span>
     </div>
     <div class="topbar-actions">
       <div id="hubOnlinePill"></div>
@@ -353,8 +354,8 @@
     <div class="inner" style="align-items:center;justify-content:center;min-height:calc(100dvh - 80px)">
       <div class="card" style="text-align:center;padding:32px 24px;width:100%">
         <div style="font-size:52px;margin-bottom:12px">🃏</div>
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">Color Clash</div>
-        <div style="font-size:14px;color:var(--muted);margin-bottom:24px">UNO-ähnliches Kartenspiel · Online-Multiplayer</div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">UNO</div>
+        <div style="font-size:14px;color:var(--muted);margin-bottom:24px">Karten ablegen · Lokal oder online</div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">Lobby erstellen</button>
           <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
@@ -512,7 +513,7 @@
       </div>
     </div>
     <div class="tab-panel" id="tabInfo">
-      <p style="font-size:13px;color:var(--muted);line-height:1.6">Color Clash – UNO-ähnliches Kartenspiel.<br>Lokal mit Freunden oder online über Lobby-Code.<br><br>Online-Modus: anonyme Supabase-Sessions (EU).</p>
+      <p style="font-size:13px;color:var(--muted);line-height:1.6">UNO: Lege passende Karten ab und werde deine Hand zuerst los.<br>Lokal oder online per Lobby-Code.</p>
     </div>
     <button id="btnCloseSettings" class="btn btn-primary" style="margin-top:16px">Fertig</button>
   </div>
@@ -949,9 +950,8 @@ function buildOpponentSeat(player,active,pos,opts={}){
   let badge='';
   if(isSpec&&player.rank>0)badge=`<span class="opp-badge win">🏆 ${player.rank}.</span>`;
   else if(isSpec)badge=`<span class="opp-badge spec">Zuschauer</span>`;
-  // Der nächste Spieler steht zentral im Zug-Banner. Ein Badge innerhalb der
-  // gegnerischen Namenspille wurde leicht dem falschen Spieler zugeordnet.
-  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span>${nm}</span><span style="font-size:10px;color:var(--muted)">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
+  else if(opts.next&&!active)badge='<span class="opp-badge next">Als Nächstes</span>';
+  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span class="opp-player-name">${nm}</span><span style="font-size:10px;color:var(--muted)">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
 }
 function handStyle(i,total){const c=(total-1)/2,d=i-c,rot=d*4.2,lift=Math.min(Math.abs(d)*1.6,7);return`transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i+1}`}
 
@@ -1005,7 +1005,6 @@ function render(){
   const seatLayout=SEAT_LAYOUTS[others.length]||SEAT_LAYOUTS[4];
   // Wer ist der nächste aktive Spieler (für Badge)?
   const nextActiveId=g.winnerId?null:g.players[nextActiveAfter(g,g.currentIndex,g.direction)]?.id;
-  const nextActivePlayer=nextActiveId?g.players.find(p=>p.id===nextActiveId):null;
   const oppArea=document.getElementById('opponentsArea');
   if(oppArea){
     oppArea.innerHTML=others.map((p,i)=>buildOpponentSeat(p,active?.id===p.id&&!g.winnerId,seatLayout[i]||'top',{next:p.id===nextActiveId})).join('');
@@ -1037,22 +1036,20 @@ function render(){
   const myTurn=isMyTurn(g)&&!g.winnerId&&!meIsSpec;
   const meEmoji=getEmoji(me.id);
   const turnTxt=myTurn?`${meEmoji} Du bist dran`:(active?`${getEmoji(active.id)} ${active.name}`:'–');
-  const nextTxt=nextActivePlayer
-    ? `Danach: ${nextActivePlayer.id===me.id?'Du':`${getEmoji(nextActivePlayer.id)} ${nextActivePlayer.name}`}`
-    : '';
   const actionTxt=meIsSpec
     ? '👀 Du bist Zuschauer – das Spiel läuft weiter.'
     : g.pendingDraw>0
       ? `⚠️ +${g.pendingDraw} Strafkarten`
       : (g.lastAction||'');
-  const subTxt=[actionTxt,nextTxt].filter(Boolean).join(' · ');
-  document.getElementById('turnBanner').innerHTML=`<strong>${turnTxt}</strong><span>${subTxt}</span>`;
+  document.getElementById('turnBanner').innerHTML=`<strong>${turnTxt}</strong><span>${actionTxt}</span>`;
   // Eigene Status-Pille unten am Tisch
   const meStatus=document.getElementById('meStatus');
   const meStatusText=document.getElementById('meStatusText');
   if(meStatus&&meStatusText){
-    if(meIsSpec&&me.rank>0){meStatus.style.display='';meStatus.classList.remove('active');meStatusText.textContent=`🏆 Du – Platz ${me.rank}`}
+    meStatus.classList.remove('active','next');
+    if(meIsSpec&&me.rank>0){meStatus.style.display='';meStatusText.textContent=`🏆 Du – Platz ${me.rank}`}
     else if(myTurn){meStatus.style.display='';meStatus.classList.add('active');meStatusText.textContent='Du bist dran'}
+    else if(nextActiveId===me.id){meStatus.style.display='';meStatus.classList.add('next');meStatusText.textContent='Als Nächstes'}
     else{meStatus.style.display='none'}
   }
   // Floating action-Hint bei neuem Event (sichtbar für alle, gibt Animation für Special-Karten)

@@ -13,7 +13,7 @@ window.SpioniroSocial = (function () {
     chess: { name: 'Schach', url: '/games/chess/' },
     spioniro: { name: 'Spioniro', url: '/games/spioniro/' },
     battleships: { name: 'Schiffe versenken', url: '/games/battleships/' },
-    uno: { name: 'Color Clash', url: '/games/uno/' },
+    uno: { name: 'UNO', url: '/games/uno/' },
     turborush: { name: 'Turbo Rush', url: '/games/turborush/' },
   };
   const HEARTBEAT_MS = 15000;
