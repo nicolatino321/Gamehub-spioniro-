@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 const envSource = await readFile(new URL('../env.js', import.meta.url), 'utf8');
 const url = [...envSource.matchAll(/SUPABASE_URL:\s*"([^"]+)"/g)].at(-1)?.[1];
-const key = [...envSource.matchAll(/SUPABASE_ANON_KEY:\s*"([^"]+)"/g)].at(-1)?.[1];
+const key = [...envSource.matchAll(/SUPABASE_PUBLISHABLE_KEY:\s*"([^"]+)"/g)].at(-1)?.[1];
 if (!url || !key) throw new Error('Aktive Supabase-Konfiguration fehlt in env.js.');
 
 for (const type of ['daily', 'three_hour', 'weekly']) {
@@ -10,7 +10,6 @@ for (const type of ['daily', 'three_hour', 'weekly']) {
     method: 'POST',
     headers: {
       apikey: key,
-      Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ p_period_type: type, p_limit: 10 }),

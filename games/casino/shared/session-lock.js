@@ -39,7 +39,7 @@ window.CasinoSessionLock = (function () {
     try {
       if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
       const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
-      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
       if (!url || !key) return null;
       return window.supabase.createClient(url, key, { realtime: { params: { eventsPerSecond: 5 } } });
     } catch (_) { return null; }

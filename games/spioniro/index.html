@@ -976,7 +976,7 @@ LobbySystem.registerGame('spioniro',{
 
 // ── Supabase ──
 const SUPA_URL=(window.ENV?.SUPABASE_URL)||'';
-const SUPA_KEY=(window.ENV?.SUPABASE_ANON_KEY)||'';
+const SUPA_KEY=(window.ENV?.SUPABASE_PUBLISHABLE_KEY)||'';
 let supa=null;
 try{if(SUPA_URL&&SUPA_KEY)supa=window.supabase.createClient(SUPA_URL,SUPA_KEY)}catch(e){console.warn('Supabase init',e)}
 

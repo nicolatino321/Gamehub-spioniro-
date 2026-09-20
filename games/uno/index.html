@@ -1187,7 +1187,7 @@ function renderToggles(){
 async function initSupabase(){
   try{
     const SURL=(window.ENV&&window.ENV.SUPABASE_URL)||window.SUPABASE_URL||'';
-    const SKEY=(window.ENV&&window.ENV.SUPABASE_ANON_KEY)||window.SUPABASE_ANON_KEY||'';
+    const SKEY=(window.ENV&&window.ENV.SUPABASE_PUBLISHABLE_KEY)||window.SUPABASE_PUBLISHABLE_KEY||'';
     if(!window.supabase)throw new Error('supabase-js nicht geladen');
     if(!SURL||!SKEY)throw new Error('env.js fehlt oder unvollständig');
     // Direkt verbinden – kein Ping-Test, kein Auth

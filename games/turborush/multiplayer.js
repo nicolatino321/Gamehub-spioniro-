@@ -119,7 +119,7 @@ window.MultiplayerManager = (function () {
     if (sb) return true;
     try {
       const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
-      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
       if (!url || !key) { warn('Supabase-Keys fehlen (env.js).'); return false; }
       if (!window.supabase || typeof window.supabase.createClient !== 'function') {
         warn('Supabase-JS-Client nicht geladen.');

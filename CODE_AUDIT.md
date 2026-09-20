@@ -80,19 +80,17 @@
   [[Datenbank]] dokumentiert), Rest nach `supabase/archive/` — **erst nach Diff**.
   Vorgehen in [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) B2/B3/C2.
 
-### P1-4 — `env.js` enthält Live-Anon-Key, ist aber gitignored
-- **Befund:** `env.js` setzt `window.ENV` mit `SUPABASE_URL` + `SUPABASE_ANON_KEY`
-  und steht in `.gitignore`. Der Anon-Key ist **öffentlich unkritisch**, solange
+### P1-4 — `env.js` enthält ausschließlich Browser-Konfiguration
+- **Befund:** `env.js` setzt `window.ENV` mit `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`.
+  Der Publishable Key ist **öffentlich unkritisch**, solange
   **RLS** lückenlos greift (Datei wird ohnehin statisch an jeden Browser
   ausgeliefert).
-- **Wirkung/Risiko:** Kein Leak per se. ABER: Weil `env.js` nicht im Repo ist,
-  fehlt neuen Klonen/dem Deploy die Konfiguration → Online-Features still kaputt,
-  bis jemand die Datei manuell anlegt. Das Risiko verlagert sich vollständig auf
-  die **RLS-Qualität** in Supabase.
-- **Empfehlung:** (a) `env.example.js` committen (ohne echte Werte) + Setup-Schritt
-  dokumentieren ([[Setup]] erwähnt das bereits). (b) Supabase **Security Advisors**
-  prüfen, dass jede Tabelle RLS-`enabled` hat und keine Policy `using (true)` für
-  Schreibzugriffe nutzt. Siehe P1-5.
+- **Wirkung/Risiko:** Der Publishable Key ist im Browser absichtlich sichtbar und
+  gewährt allein keine Benutzer- oder Adminrechte. Legacy-JWTs und geheime Keys
+  dürfen dagegen nicht in ausgelieferten Dateien stehen.
+- **Schutz:** `npm run security:check` prüft alle getrackten Textdateien auf JWTs,
+  Supabase Secret Keys und private Schlüssel. Zusätzlich müssen die Supabase
+  **Security Advisors** regelmäßig geprüft werden. Siehe P1-5.
 
 ### P1-5 — RLS/RPC-Sicherheit nicht im Code verifizierbar (nur im Backend)
 - **Befund:** Die gesamte Autorisierung (Login per Username+4-Zeichen-Code,

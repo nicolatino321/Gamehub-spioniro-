@@ -304,7 +304,7 @@ window.SpioniroSocial = (function () {
     if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
     const env = window.ENV || window.__SPIONIRO_ENV__ || {};
     const url = env.SUPABASE_URL || window.SUPABASE_URL;
-    const key = env.SUPABASE_ANON_KEY || window.SUPABASE_ANON_KEY;
+    const key = env.SUPABASE_PUBLISHABLE_KEY || window.SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) return null;
     client = window.supabase.createClient(url, key, { realtime: { params: { eventsPerSecond: 5 } } });
     return client;

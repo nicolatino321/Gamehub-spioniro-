@@ -14,7 +14,7 @@ window.SuikaLeaderboard = (function(){
     if (client) return client;
     if (!window.supabase || !window.ENV || !window.ENV.SUPABASE_URL) return null;
     try {
-      client = window.supabase.createClient(window.ENV.SUPABASE_URL, window.ENV.SUPABASE_ANON_KEY);
+      client = window.supabase.createClient(window.ENV.SUPABASE_URL, window.ENV.SUPABASE_PUBLISHABLE_KEY);
     } catch (e) { client = null; }
     return client;
   }

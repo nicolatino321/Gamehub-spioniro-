@@ -51,7 +51,7 @@ window.SpioniroAccount = (function () {
     if (supa) return supa;
     if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
     const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
-    const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+    const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) return null;
     supa = window.supabase.createClient(url, key);
     return supa;
@@ -378,7 +378,7 @@ window.SpioniroAccount = (function () {
     }
     try {
       const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
-      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
       if (!url || !key) return;
       const body = JSON.stringify({
         p_username: getUsername(), p_code: getCode(), p_patch: patch,
@@ -389,7 +389,6 @@ window.SpioniroAccount = (function () {
         headers: {
           'Content-Type': 'application/json',
           'apikey': key,
-          'Authorization': 'Bearer ' + key,
         },
         body,
       }).catch(() => {});

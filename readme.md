@@ -77,7 +77,7 @@ const PRECACHE = [
 1. Repo verbinden → Netlify erkennt `netlify.toml` automatisch.
 2. Unter **Site → Environment variables** setzen:
    - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_PUBLISHABLE_KEY`
 3. CI läuft automatisch bei jedem Push/PR.
 
 ## Supabase Setup
@@ -90,7 +90,7 @@ const PRECACHE = [
 ## CI-Prüfungen lokal ausführen
 
 ```bash
-SUPABASE_URL=... SUPABASE_ANON_KEY=... node ci/health-check.js
+SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... node ci/health-check.js
 ```
 
 Im CI laufen zusätzlich:
@@ -100,11 +100,11 @@ Im CI laufen zusätzlich:
 
 Pflicht-Secrets in GitHub Actions (`Settings → Secrets and variables → Actions`):
 - `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
+- `SUPABASE_PUBLISHABLE_KEY`
 
 ## Sicherheitshinweise
 
-- `SUPABASE_ANON_KEY` ist öffentlich sicher (JWT mit eingeschränkten Rechten via RLS).
+- `SUPABASE_PUBLISHABLE_KEY` ist ausdrücklich für Browser gedacht; die Sicherheit kommt aus RLS und streng geprüften RPCs.
 - **Niemals** `service_role` Key in Frontend oder `env.js` verwenden.
 - Alle Tabellen haben Row Level Security (RLS) aktiviert.
 

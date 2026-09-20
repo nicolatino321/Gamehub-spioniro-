@@ -38,7 +38,7 @@ window.CasinoBankPot = (function () {
         supa = false; return null;
       }
       const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
-      const key = (window.ENV && window.ENV.SUPABASE_ANON_KEY) || window.SUPABASE_ANON_KEY;
+      const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
       if (!url || !key) { supa = false; return null; }
       supa = window.supabase.createClient(url, key);
       return supa;

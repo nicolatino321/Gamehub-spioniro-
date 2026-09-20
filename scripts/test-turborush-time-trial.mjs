@@ -140,7 +140,7 @@ assert.match(socialSource, /timeTrialWins\.three_hour/);
       setItem: (key, value) => memory.set(key, String(value)),
     },
     window: {
-      ENV: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_ANON_KEY: 'test-key' },
+      ENV: { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-key' },
       SpioniroAccount: {
         isLoggedIn: () => true,
         getUsername: () => 'ghost-test',

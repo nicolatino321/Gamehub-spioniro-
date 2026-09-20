@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 const envSource = await readFile(new URL('../env.js', import.meta.url), 'utf8');
 const urls = [...envSource.matchAll(/SUPABASE_URL:\s*"([^"]+)"/g)].map(match => match[1]);
-const keys = [...envSource.matchAll(/SUPABASE_ANON_KEY:\s*"([^"]+)"/g)].map(match => match[1]);
+const keys = [...envSource.matchAll(/SUPABASE_PUBLISHABLE_KEY:\s*"([^"]+)"/g)].map(match => match[1]);
 const url = urls.at(-1);
 const key = keys.at(-1);
 if (!url || !key) throw new Error('Aktive Supabase-Konfiguration fehlt in env.js.');
@@ -12,7 +12,6 @@ async function expectProtectedRpc(name, params) {
     method: 'POST',
     headers: {
       apikey: key,
-      Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(params),

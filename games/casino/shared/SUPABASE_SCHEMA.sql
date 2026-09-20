@@ -26,7 +26,7 @@
 -- ABHÄNGIGKEITEN
 --   • Nur Standard-Postgres + Supabase RLS. Keine Extensions.
 --   • Frontend braucht @supabase/supabase-js v2 und env.js mit
---     SUPABASE_URL + SUPABASE_ANON_KEY.
+--     SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY.
 --
 -- REALTIME (für den Online-Counter, hub-online.js)
 --   Realtime Presence läuft serverlos über den Broadcast-/Presence-Channel

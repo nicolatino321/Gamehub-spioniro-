@@ -78,7 +78,7 @@ Falls du auf ein **neues Supabase-Projekt** umziehst:
    ```sql
    update accounts set role = 'dev' where username = 'nico';
    ```
-5. In `env.js` lokal die neuen `SUPABASE_URL` und `SUPABASE_ANON_KEY`
+5. In `env.js` lokal die neuen `SUPABASE_URL` und `SUPABASE_PUBLISHABLE_KEY`
    eintragen (zu finden unter **Project Settings → API**).
 
 ## 5. Was NICHT exportiert/migriert werden kann

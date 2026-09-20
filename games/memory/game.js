@@ -565,8 +565,8 @@
   function getSupabase() {
     if (supabase) return supabase;
     const env = window.ENV || window.__SPIONIRO_ENV__;
-    if (!env || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
-    supabase = window.supabase.createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY);
+    if (!env || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+    supabase = window.supabase.createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY);
     return supabase;
   }
   function genCode() {

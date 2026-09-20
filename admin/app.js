@@ -3,7 +3,7 @@
   const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=d=>d?new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'medium'}).format(new Date(d)):'–';
   const fromNow=d=>{const ms=Date.now()-new Date(d).getTime();if(ms<60000)return'gerade eben';if(ms<3600000)return`${Math.floor(ms/60000)} Min.`;if(ms<86400000)return`${Math.floor(ms/3600000)} Std.`;return`${Math.floor(ms/86400000)} Tg.`};
-  const env=window.ENV||window.__SPIONIRO_ENV__||{};const db=window.supabase?.createClient(env.SUPABASE_URL||window.SUPABASE_URL,env.SUPABASE_ANON_KEY||window.SUPABASE_ANON_KEY);
+  const env=window.ENV||window.__SPIONIRO_ENV__||{};const db=window.supabase?.createClient(env.SUPABASE_URL||window.SUPABASE_URL,env.SUPABASE_PUBLISHABLE_KEY||window.SUPABASE_PUBLISHABLE_KEY);
   const TOKEN_KEY='spioniroAdminConsoleToken';let token=sessionStorage.getItem(TOKEN_KEY)||'';let data=null;let currentView='accounts';let refreshTimer=0;let latestSecretCode='';let latestSecretLabel='';
   function toast(message,bad=false){const e=$('toast');e.textContent=message;e.style.color=bad?'var(--red)':'var(--green)';e.classList.remove('hidden');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.add('hidden'),3500)}
   function account(){return window.SpioniroAccount}function ensureDev(){const a=account();return a?.isLoggedIn?.()&&a?.getSnapshot?.()?.role==='dev'}
