@@ -35,6 +35,7 @@
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg);position:sticky;top:0;z-index:50;transition:background .25s,border-color .25s}
     .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
     .memory-topbar-status{display:flex;align-items:center;gap:9px;flex:0 0 auto}
+    .memory-topbar-status.hidden{display:none!important}
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:10px 14px;min-height:var(--tap);border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;flex-shrink:0;cursor:pointer}
     .back-btn:hover,.back-btn:active{color:var(--ink);border-color:var(--border2)}
     .game-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -381,6 +382,6 @@
   <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=1"></script>
 <script src="/social.js?v=6"></script>
-<script src="./game.js?v=2"></script>
+<script src="./game.js?v=3"></script>
 </body>
 </html>

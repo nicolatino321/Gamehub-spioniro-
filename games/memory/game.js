@@ -99,6 +99,8 @@
       if (id === name) el.classList.remove('hidden');
       else el.classList.add('hidden');
     });
+    const topbarStatus = document.querySelector('.memory-topbar-status');
+    if (topbarStatus) topbarStatus.classList.toggle('hidden', name === 'screenGame');
     state.inGame = name === 'screenGame';
   }
 

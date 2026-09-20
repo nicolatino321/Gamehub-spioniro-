@@ -32,6 +32,21 @@ try {
   assert.equal(styles.height, '36px');
   assert.equal(styles.radius, '999px');
   assert.equal(styles.dotWidth, '7px');
+
+  const playerInput = page.locator('#playerNameInput');
+  const addPlayerButton = page.locator('#btnAddPlayer');
+  assert.equal(await playerInput.count(), 1);
+  assert.equal(await addPlayerButton.count(), 1);
+  await playerInput.fill('Spieler 1');
+  await addPlayerButton.click();
+  await playerInput.fill('Spieler 2');
+  await addPlayerButton.click();
+
+  const startButton = page.locator('#btnOfflineStart');
+  assert.equal(await startButton.count(), 1);
+  await startButton.click();
+  await page.locator('#screenGame:not(.hidden)').waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await page.locator('.memory-topbar-status').isVisible(), false);
   console.log('Memory header test: OK');
 } finally {
   await browser.close();
