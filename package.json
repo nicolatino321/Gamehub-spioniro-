@@ -21,6 +21,7 @@
     "test:uno-ui": "node scripts/test-uno-ui.mjs",
     "test:secret-code-ui": "node scripts/test-secret-code-ui.mjs",
     "test:rewards-ui": "node scripts/test-rewards-ui.mjs",
+    "test:memory-header": "node scripts/test-memory-header.mjs",
     "security:check": "node scripts/check-public-config.mjs",
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check"
