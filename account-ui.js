@@ -952,12 +952,12 @@ window.SpioniroAccountUI = (function () {
     if (!document.querySelector('link[href^="/social.css"]')) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/social.css?v=4';
+      link.href = '/social.css?v=5';
       document.head.appendChild(link);
     }
     if (!window.SpioniroSocial && !document.querySelector('script[src^="/social.js"]')) {
       const script = document.createElement('script');
-      script.src = '/social.js?v=6';
+      script.src = '/social.js?v=7';
       document.body.appendChild(script);
     }
   }

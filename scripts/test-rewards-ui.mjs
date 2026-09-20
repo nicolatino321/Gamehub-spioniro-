@@ -12,29 +12,39 @@ try {
     localStorage.setItem('spioniroAccountCode', 'R3W4');
     localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({
       user_id: '11111111-1111-4111-8111-111111111111',
-      username: 'reward_test', display_name: 'Reward Test', highscores: {},
+      username: 'reward_test', display_name: 'Reward Test', role: 'dev', highscores: {},
     }));
+    sessionStorage.setItem('spioniroAdminConsoleToken', 'admin-test-token');
   });
   await context.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
     contentType: 'text/javascript',
     body: `(() => {
       let confirmations = 0;
+      window.__rewardRevealCalls = 0;
       const reward = () => ({
         id: '99999999-9999-4999-8999-999999999999', title: 'Amazon-Gutschein',
-        description: 'Danke fürs Mitmachen!', reward_code: 'AMAZON-TEST-1234',
-        reward_url: 'https://example.com/reward', confirmation_count: confirmations,
+        description: 'Danke fürs Mitmachen!', has_code: true, has_url: true,
+        confirmation_count: confirmations,
         created_at: new Date().toISOString(),
       });
-      const response = async name => {
-        if (name === 'account_login') return [{ user_id: '11111111-1111-4111-8111-111111111111', username: 'reward_test', display_name: 'Reward Test', highscores: {} }];
+      const response = async (name, args) => {
+        if (name === 'account_login') return [{ user_id: '11111111-1111-4111-8111-111111111111', username: 'reward_test', display_name: 'Reward Test', role: 'dev', highscores: {} }];
         if (name === 'account_pending_rewards') return confirmations < 2 ? [reward()] : [];
+        if (name === 'account_reveal_reward') {
+          window.__rewardRevealCalls += 1;
+          if (args.p_code !== 'R3W4') throw new Error('Anmeldung ungültig');
+          return { reward_code: 'AMAZON-TEST-1234', reward_url: 'https://example.com/reward' };
+        }
         if (name === 'account_confirm_reward') { confirmations += 1; return { confirmation_count: confirmations, done: confirmations >= 2 }; }
+        if (name === 'admin_console_dashboard') return { actor: 'reward_test', stats: {}, accounts: [{ username: 'reward_test', display_name: 'Reward Test', role: 'dev' }], race_lobbies: [], uno_lobbies: [], party_lobbies: [], race_history: [], tournaments: [], audit: [] };
+        if (name === 'admin_console_secret_codes') return { codes: [] };
+        if (name === 'admin_console_rewards') return { rewards: [] };
         if (name === 'social_profile_get') return { user_id: '11111111-1111-4111-8111-111111111111', username: 'reward_test', display_name: 'Reward Test', settings: {}, presence: { status: 'ONLINE' }, is_self: true };
         if (name === 'social_friends_get' || name === 'social_invites_get' || name === 'social_notifications_get') return [];
         return null;
       };
       window.supabase = { createClient: () => ({
-        rpc: async name => { try { return { data: await response(name), error: null }; } catch (error) { return { data: null, error: { message: error.message } }; } },
+        rpc: async (name, args) => { try { return { data: await response(name, args || {}), error: null }; } catch (error) { return { data: null, error: { message: error.message } }; } },
         channel: () => { const channel = { on: () => channel, subscribe: callback => { setTimeout(() => callback && callback('SUBSCRIBED'), 0); return channel; }, track: async () => {}, untrack: async () => {}, send: async () => {}, presenceState: () => ({}) }; return channel; },
         removeChannel: async () => {}, getChannels: () => [],
       }) };
@@ -49,7 +59,21 @@ try {
   await page.locator('.soc-launch').click();
   await page.locator('.soc-panel.open').waitFor({ state: 'visible' });
   await alert.click();
+  assert.equal(await page.getByText('AMAZON-TEST-1234', { exact: true }).count(), 0);
+  const loginCode = page.getByLabel('Login-Code');
+  await loginCode.fill('FALSCH');
+  await page.getByRole('button', { name: 'Code ansehen' }).click();
+  await page.getByText('Anmeldung ungültig', { exact: true }).waitFor({ state: 'visible' });
+  await loginCode.fill('R3W4');
+  await page.getByRole('button', { name: 'Code ansehen' }).click();
   await page.getByText('AMAZON-TEST-1234', { exact: true }).waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Code ausblenden' }).click();
+  assert.equal(await page.getByText('AMAZON-TEST-1234', { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel('Login-Code').inputValue(), '');
+  await page.getByLabel('Login-Code').fill('R3W4');
+  await page.getByRole('button', { name: 'Code ansehen' }).click();
+  await page.getByText('AMAZON-TEST-1234', { exact: true }).waitFor({ state: 'visible' });
+  assert.equal(await page.evaluate(() => window.__rewardRevealCalls), 3);
   await page.getByRole('button', { name: 'Ich habe sie eingelöst (1/2)' }).click();
   const finalConfirm = page.getByRole('button', { name: 'Ja, wirklich eingelöst (2/2)' });
   await finalConfirm.waitFor({ state: 'visible' });
@@ -61,6 +85,12 @@ try {
   const admin = await context.newPage();
   await admin.goto(baseUrl.replace(/\/$/, '') + '/admin/', { waitUntil: 'domcontentloaded' });
   assert.equal(await admin.locator('button[data-view="rewards"]').count(), 1);
+  await admin.locator('button[data-view="rewards"]').click();
+  await admin.locator('#rewardTarget').fill('reward_test');
+  await admin.locator('#rewardCode').fill('BLEIBT-ERHALTEN');
+  await admin.waitForTimeout(16000);
+  assert.equal(await admin.locator('#rewardTarget').inputValue(), 'reward_test');
+  assert.equal(await admin.locator('#rewardCode').inputValue(), 'BLEIBT-ERHALTEN');
 
   const fallbackContext = await browser.newContext({ viewport: { width: 1000, height: 820 }, serviceWorkers: 'block' });
   await fallbackContext.addInitScript(() => {

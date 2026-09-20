@@ -456,6 +456,11 @@ window.SpioniroSocial = (function () {
         throw error;
       }
     },
+    reveal(id, loginCode) {
+      const code = String(loginCode || '').trim();
+      if (!code) throw new Error('Bitte gib deinen Login-Code ein.');
+      return rpc('account_reveal_reward', { p_reward_id: id, p_code: code });
+    },
     confirm(id) { return rpc('account_confirm_reward', { p_reward_id: id }); },
   };
 
@@ -746,7 +751,7 @@ window.SpioniroSocial = (function () {
       count: root.querySelector('.soc-count'),
       panel: root.querySelector('.soc-panel'),
       body: root.querySelector('.soc-body'),
-      tab: 'friends', profileId: null, chatUser: null, searchQuery: '', searchResults: null,
+      tab: 'friends', profileId: null, chatUser: null, searchQuery: '', searchResults: null, rewardReveal: null,
     };
 
     ui.launch.addEventListener('click', openPanel);
@@ -762,6 +767,7 @@ window.SpioniroSocial = (function () {
     root.querySelector('.soc-my-profile').addEventListener('click', () => openProfile(account() && account().getUserId()));
     root.querySelectorAll('[data-soc-tab]').forEach(button => button.addEventListener('click', () => {
       ui.tab = button.dataset.socTab; ui.profileId = null;
+      ui.rewardReveal = null;
       root.querySelectorAll('[data-soc-tab]').forEach(b => b.classList.toggle('on', b === button));
       renderUI();
     }));
@@ -830,6 +836,7 @@ window.SpioniroSocial = (function () {
   }
   function closePanel(immediate) {
     if (!ui) return;
+    ui.rewardReveal = null;
     closeChat(immediate === true);
     if (immediate === true) ui.panel.style.transition = 'none';
     ui.panel.classList.remove('open');
@@ -869,6 +876,7 @@ window.SpioniroSocial = (function () {
     // Periodische Presence-/Freunde-Updates dürfen ein geöffnetes Profil nicht
     // alle 12 Sekunden durch Loading-State + neues Markup ersetzen.
     if (ui.profileId) return;
+    if (ui.tab === 'rewards' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.soc-reward-login-form')) return;
     if (ui.tab === 'rewards') renderRewards();
     else if (ui.tab === 'news') renderNews();
     else renderFriends();
@@ -952,11 +960,12 @@ window.SpioniroSocial = (function () {
     const rewards = state.rewards || [];
     ui.body.innerHTML = rewards.length ? `<section class="soc-group soc-rewards"><h3>Deine Belohnungen <span>${rewards.length}</span></h3>${rewards.map(reward => {
       const firstConfirmed = Number(reward.confirmation_count || 0) >= 1;
+      const revealed = ui.rewardReveal && String(ui.rewardReveal.id) === String(reward.id) ? ui.rewardReveal : null;
+      const hasSecret = !!(reward.has_code || reward.has_url || reward.reward_code || reward.reward_url);
       return `<article class="soc-reward-card">
         <div class="soc-reward-icon">🎁</div>
         <div class="soc-reward-copy"><strong>${esc(reward.title)}</strong>${reward.description ? `<p>${esc(reward.description)}</p>` : ''}
-          ${reward.reward_code ? `<div class="soc-reward-code"><code>${esc(reward.reward_code)}</code><button type="button" data-soc-action="copy-reward" data-code="${attr(reward.reward_code)}">Kopieren</button></div>` : ''}
-          ${reward.reward_url ? `<a class="soc-reward-link" href="${attr(reward.reward_url)}" target="_blank" rel="noopener noreferrer">Belohnung öffnen</a>` : ''}
+          ${revealed ? `${revealed.reward_code ? `<div class="soc-reward-code"><code>${esc(revealed.reward_code)}</code><button type="button" data-soc-action="copy-reward" data-code="${attr(revealed.reward_code)}">Kopieren</button></div>` : ''}${revealed.reward_url ? `<a class="soc-reward-link" href="${attr(revealed.reward_url)}" target="_blank" rel="noopener noreferrer">Belohnung öffnen</a>` : ''}<button class="soc-reward-hide" type="button" data-soc-action="hide-reward">Code ausblenden</button>` : hasSecret ? `<form class="soc-reward-login-form" data-id="${attr(reward.id)}"><label>Login bestätigen, um den Code anzusehen</label><div><input name="loginCode" type="password" required autocomplete="current-password" aria-label="Login-Code" placeholder="Dein Login-Code"><button class="soc-primary" type="submit">Code ansehen</button></div></form>` : ''}
           <button class="soc-primary soc-reward-confirm" type="button" data-soc-action="confirm-reward" data-id="${attr(reward.id)}" data-step="${firstConfirmed ? '2' : '1'}">${firstConfirmed ? 'Ja, wirklich eingelöst (2/2)' : 'Ich habe sie eingelöst (1/2)'}</button>
           ${firstConfirmed ? '<small>Noch einmal bestätigen, dann verschwindet der Hinweis.</small>' : '<small>Zur Sicherheit ist danach eine zweite Bestätigung nötig.</small>'}
         </div>
@@ -1140,6 +1149,7 @@ window.SpioniroSocial = (function () {
       if (action === 'login') { closePanel(); window.SpioniroAccountUI && window.SpioniroAccountUI.open(); }
       else if (action === 'open-rewards') { switchTab('rewards'); }
       else if (action === 'copy-reward') { await copyText(button.dataset.code); toast('Belohnungscode kopiert.', 'success'); }
+      else if (action === 'hide-reward') { ui.rewardReveal = null; renderRewards(); }
       else if (action === 'confirm-reward') {
         if (button.dataset.step === '2' && !confirm('Hast du die Belohnung wirklich eingelöst? Danach verschwindet sie.')) return;
         const result = await RewardService.confirm(button.dataset.id);
@@ -1175,6 +1185,25 @@ window.SpioniroSocial = (function () {
         ui.searchResults = await ProfileService.search(query);
         renderFriends();
       } catch (error) { toast(error.message, 'error'); }
+    } else if (event.target.classList.contains('soc-reward-login-form')) {
+      const form = event.target;
+      const input = form.elements.loginCode;
+      const submit = form.querySelector('[type="submit"]');
+      const code = String(input.value || '').trim();
+      if (!code) return;
+      submit.disabled = true;
+      try {
+        const result = await RewardService.reveal(form.dataset.id, code);
+        input.value = '';
+        ui.rewardReveal = { id: form.dataset.id, reward_code: result && result.reward_code, reward_url: result && result.reward_url };
+        renderRewards();
+      } catch (error) {
+        input.value = '';
+        input.focus();
+        toast(error.message, 'error');
+      } finally {
+        if (submit.isConnected) submit.disabled = false;
+      }
     } else if (event.target.classList.contains('soc-chat-form')) {
       const input = event.target.elements.message;
       const text = input.value.trim();
@@ -1192,6 +1221,7 @@ window.SpioniroSocial = (function () {
 
   function switchTab(name) {
     ui.tab = name; ui.profileId = null;
+    ui.rewardReveal = null;
     ui.root.querySelectorAll('[data-soc-tab]').forEach(b => b.classList.toggle('on', b.dataset.socTab === name));
     renderUI();
   }
