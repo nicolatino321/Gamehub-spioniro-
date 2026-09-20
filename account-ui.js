@@ -57,6 +57,11 @@ window.SpioniroAccountUI = (function () {
       .sa-info{font-size:12px;color:var(--muted,#7878a0);line-height:1.5;margin-top:6px;}
       .sa-code-display{margin:14px 0;padding:14px;background:var(--surface2,#1c1c28);border-radius:12px;text-align:center;}
       .sa-code-display .v{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;letter-spacing:.4em;color:#f0c860;}
+      .sa-secret-input{text-transform:uppercase;letter-spacing:.08em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+      .sa-reward-list{display:grid;gap:7px;margin-top:10px;}
+      .sa-reward-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--surface2,#1c1c28);font-size:12px;}
+      .sa-reward-item strong{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .sa-reward-item span{color:var(--muted,#7878a0);font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
       .sa-meta-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;
         border-top:1px solid var(--border,rgba(255,255,255,.08));font-size:13px;}
       .sa-meta-row .k{color:var(--muted,#7878a0);}
@@ -326,6 +331,17 @@ window.SpioniroAccountUI = (function () {
 
     const mehrBody = `
       <div class="sa-field">
+        <div class="sa-label">Secret-Code</div>
+        <input class="sa-input sa-secret-input" id="saSecretCode" maxlength="39" autocomplete="off" spellcheck="false" placeholder="CODE EINGEBEN">
+        <div class="sa-row">
+          <button class="sa-btn sa-btn-gold" id="saRedeemSecret">Einlösen</button>
+        </div>
+        <div class="sa-error" id="saSecretError"></div>
+        <div class="sa-success" id="saSecretSuccess"></div>
+        <div class="sa-info">Schaltet besondere Extras frei, die es sonst nicht gibt.</div>
+        <div id="saSecretRewards"><div class="sa-info">Freigeschaltete Extras werden geladen…</div></div>
+      </div>
+      <div class="sa-field">
         <div class="sa-label">App</div>
         <div class="sa-row" style="margin-top:0;">
           <button class="sa-btn sa-btn-ghost" id="saRefresh" title="App komplett neu laden (Cache leeren)">↻ Aktualisieren</button>
@@ -378,6 +394,29 @@ window.SpioniroAccountUI = (function () {
     on('saOpenDev',   'click', openDevPanel);
 
     if (initialTab === 'sozial') renderSocialSettings(box);
+    if (initialTab === 'mehr') renderSecretRewards(box);
+
+    const redeemSecret = async () => {
+      const input = box.querySelector('#saSecretCode');
+      const button = box.querySelector('#saRedeemSecret');
+      const error = box.querySelector('#saSecretError');
+      const success = box.querySelector('#saSecretSuccess');
+      if (!input || !button || !error || !success) return;
+      error.textContent = ''; success.textContent = '';
+      button.disabled = true; button.textContent = 'Prüfe…';
+      try {
+        const result = await A().redeemSecretCode(input.value);
+        input.value = '';
+        success.textContent = `✓ ${result.label || 'Extra freigeschaltet'}`;
+        await renderSecretRewards(box);
+      } catch (e) {
+        error.textContent = e.message || String(e);
+      } finally {
+        button.disabled = false; button.textContent = 'Einlösen';
+      }
+    };
+    on('saRedeemSecret', 'click', redeemSecret);
+    on('saSecretCode', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); redeemSecret(); } });
 
     on('saNameBtn', 'click', async () => {
       const v = box.querySelector('#saNewName').value.trim();
@@ -432,6 +471,26 @@ window.SpioniroAccountUI = (function () {
       url.searchParams.set('_t', String(Date.now()));
       location.replace(url.toString());
     });
+  }
+
+  async function renderSecretRewards(box) {
+    const host = box && box.querySelector('#saSecretRewards');
+    if (!host) return;
+    try {
+      const rewards = await A().getSecretRewards();
+      if (!host.isConnected || renderSettings._tab !== 'mehr') return;
+      if (!rewards.length) {
+        host.innerHTML = '<div class="sa-info">Noch keine Extras freigeschaltet.</div>';
+        return;
+      }
+      host.innerHTML = `<div class="sa-reward-list">${rewards.map(item => {
+        const reward = item.reward || {};
+        const meta = [reward.game && reward.game !== 'global' ? reward.game : '', reward.kind || 'extra'].filter(Boolean).join(' · ');
+        return `<div class="sa-reward-item"><b>✦</b><strong>${escapeHtml(item.label || reward.label || item.entitlement_key)}</strong><span>${escapeHtml(meta)}</span></div>`;
+      }).join('')}</div>`;
+    } catch (e) {
+      host.innerHTML = `<div class="sa-error">${escapeHtml(e.message || String(e))}</div>`;
+    }
   }
 
   async function renderSocialSettings(box) {

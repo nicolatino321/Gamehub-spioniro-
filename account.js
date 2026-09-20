@@ -44,6 +44,7 @@ window.SpioniroAccount = (function () {
 
   let supa = null;
   let snapshot = null;
+  let secretRewardsCache = null;
   const listeners = new Set();
 
   function getSupabase() {
@@ -171,6 +172,7 @@ window.SpioniroAccount = (function () {
     if (!row) throw new Error('Login fehlgeschlagen');
     setCreds(u, k);
     snapshot = row;
+    secretRewardsCache = null;
     writeCachedSnapshot(row);
     emit();
     // Nach erfolgreichem Login offene Rekorde automatisch hochladen
@@ -182,6 +184,7 @@ window.SpioniroAccount = (function () {
   function logout() {
     setCreds(null, null);
     snapshot = null;
+    secretRewardsCache = null;
     writeCachedSnapshot(null);
     emit();
   }
@@ -468,6 +471,44 @@ window.SpioniroAccount = (function () {
     });
     if (error) throw error;
     logout();
+  }
+
+  // ── Secret-Codes und exklusive Extras ───────────────────────────────
+  function normalizeSecretCode(raw) {
+    return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+  async function getSecretRewards(force) {
+    if (!isLoggedIn()) return [];
+    if (!force && Array.isArray(secretRewardsCache)) return secretRewardsCache;
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await c.rpc('account_secret_rewards', {
+      p_username: getUsername(), p_code: getCode(),
+    });
+    if (error) throw error;
+    secretRewardsCache = Array.isArray(data) ? data : [];
+    return secretRewardsCache;
+  }
+  async function redeemSecretCode(rawCode) {
+    if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const secretCode = normalizeSecretCode(rawCode);
+    if (secretCode.length < 8 || secretCode.length > 32) {
+      throw new Error('Secret-Code muss 8 bis 32 Zeichen lang sein');
+    }
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await c.rpc('account_redeem_secret_code', {
+      p_username: getUsername(), p_code: getCode(), p_secret_code: secretCode,
+    });
+    if (error) throw error;
+    await getSecretRewards(true);
+    try {
+      window.dispatchEvent(new CustomEvent('spioniro:secret-reward', { detail: data || {} }));
+    } catch (_) {}
+    return data || {};
+  }
+  function hasEntitlement(key) {
+    const wanted = String(key || '').toLowerCase().trim();
+    return !!wanted && Array.isArray(secretRewardsCache)
+      && secretRewardsCache.some(item => item && item.entitlement_key === wanted);
   }
 
   /**
@@ -820,6 +861,7 @@ window.SpioniroAccount = (function () {
     rememberRecord, registerUploader, getPendingRecord, flushPending,
     onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
+    normalizeSecretCode, getSecretRewards, redeemSecretCode, hasEntitlement,
     adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,
