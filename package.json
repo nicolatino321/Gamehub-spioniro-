@@ -38,6 +38,7 @@
   ],
   "license": "UNLICENSED",
   "devDependencies": {
-    "playwright": "^1.60.0"
+    "playwright": "^1.60.0",
+    "supabase": "^2.117.0"
   }
 }
