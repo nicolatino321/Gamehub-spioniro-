@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>4 Gewinnt · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=6">
+  <style>
+    .connect-play{width:min(100%,530px);margin:24px auto;display:grid;gap:14px}
+    .game-head{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:11px 16px;border:1px solid var(--border);border-radius:15px;background:var(--surface)}
+    .game-head h2{margin:0;font:800 clamp(16px,4vw,21px)/1.2 var(--font-display);text-align:center;overflow-wrap:anywhere}
+    .turn-dot{width:16px;height:16px;flex:none;border-radius:50%;background:var(--connect-red);box-shadow:0 0 0 4px color-mix(in srgb,var(--connect-red) 15%,transparent)}
+    .turn-dot.yellow{background:var(--connect-yellow);box-shadow:0 0 0 4px color-mix(in srgb,var(--connect-yellow) 15%,transparent)}
+    .turn-dot.hidden{display:none}
+    .connect-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1vw,8px);width:100%;padding:clamp(8px,2.5vw,14px);border:1px solid var(--border2);border-radius:20px;background:var(--surface2)}
+    .slot{aspect-ratio:1;min-width:0;border:0;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 5px color-mix(in srgb,var(--bg) 65%,transparent),inset 0 0 0 2px var(--border2);cursor:pointer;transition:filter .12s,transform .12s}
+    .slot:not(:disabled):not(.red):not(.yellow):hover{box-shadow:inset 0 0 0 3px var(--accent);transform:scale(.95)}.slot:disabled{cursor:default}
+    .slot.red{background:var(--connect-red);box-shadow:inset 0 -4px 8px color-mix(in srgb,var(--bg) 28%,transparent)}.slot.yellow{background:var(--connect-yellow);box-shadow:inset 0 -4px 8px color-mix(in srgb,var(--bg) 28%,transparent)}
+    .slot.win{outline:3px solid var(--ink);outline-offset:-3px;filter:brightness(1.12)}
+    .connect-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.connect-seat{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted);font-size:13px}.connect-seat.active{border-color:var(--accent);color:var(--ink)}.connect-seat strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.connect-seat .player-dot{width:17px;height:17px}.connect-seat small{margin-left:auto;color:var(--muted);white-space:nowrap}
+    .connect-end{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(6px)}.connect-end.hidden{display:none}.connect-end-card{width:min(100%,380px);padding:26px;border:1px solid var(--border2);border-radius:20px;background:var(--surface);text-align:center}.connect-end-emoji{font-size:48px;line-height:1}.connect-end-card h2{margin:10px 0 6px;font:800 25px/1.1 var(--font-display)}.connect-end-card p{margin:0 0 20px;color:var(--muted)}.connect-end-actions{display:grid;gap:8px}.connect-end-actions .btn{border-radius:12px}
+    .chess-menu{width:min(100%,520px);margin:auto;display:grid;gap:14px;padding:8px 0}
+    .chess-menu .panel{border-radius:22px;padding:16px}
+    .chess-menu .mode-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .chess-menu .mode-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:128px;padding:20px 12px;border-radius:22px;color:var(--muted);font-family:var(--font-display);transition:background .2s,border-color .2s}
+    .chess-menu .mode-tile strong{margin:0;color:var(--ink);font-size:17px}.chess-menu .mode-tile:not(.active) strong{color:var(--muted)}
+    .chess-menu .mode-tile small{margin:0;font-family:var(--font-body);font-weight:500}
+    .chess-menu .mode-tile.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+    .chess-menu .mode-icon{font-size:32px;line-height:1}
+    .chess-menu .btn{border-radius:999px;font-size:15px;font-weight:600;min-height:48px}
+    .chess-player-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface2)}
+    .chess-player-row .input{min-height:40px;padding:8px 10px;background:transparent;border:0}
+    .player-dot{width:14px;height:14px;flex:none;border-radius:50%}.player-dot.red{background:var(--connect-red)}.player-dot.yellow{background:var(--connect-yellow)}
+    .online-join{display:flex;gap:8px}.online-join .input{min-width:0;flex:1;text-align:center;letter-spacing:.12em;text-transform:uppercase}.online-join .btn{width:auto;padding-inline:14px;border-radius:12px;font-size:13px}
+    .or-label{text-align:center;color:var(--muted);font-size:12px;font-weight:600}
+    .connect-lobby{width:min(100%,520px);margin:20px auto 0;display:grid;gap:14px}.connect-lobby h2{margin:0;text-align:center;font:800 24px var(--font-display)}.connect-lobby .panel{padding:20px;border-radius:22px}.connect-lobby .room-code{width:100%;cursor:pointer}.connect-lobby .lobby-hint,.connect-lobby .lobby-wait{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px}.connect-lobby .lobby-wait{font-size:13px}.connect-lobby .btn{border-radius:999px}.connect-lobby .player{margin-top:8px}.connect-lobby .player:first-child{margin-top:0}
+    .connect-lobby .room-code:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    @media(max-width:390px){.online-join{flex-direction:column}.online-join .btn{width:100%}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="back" id="backLink" href="/games/devarena/">← Dev Tools</a>
+      <div class="brand">🔴 4 Gewinnt <span class="beta">ALPHA</span></div>
+    </header>
+
+    <section id="menu">
+      <div class="chess-menu">
+        <div class="panel">
+          <div class="panel-title">Spielmodus</div>
+          <div class="mode-tiles" id="modeSeg">
+            <button class="mode-tile active" id="localBtn" type="button" aria-label="Lokal">
+              <span class="mode-icon">👥</span><strong>Lokal</strong><small>Ein Gerät</small>
+            </button>
+            <button class="mode-tile" id="onlineBtn" type="button" aria-label="Online">
+              <span class="mode-icon">🌐</span><strong>Online</strong><small>Lobby mit Code</small>
+            </button>
+          </div>
+        </div>
+        <div class="panel" id="localBox">
+          <div class="panel-title">Spieler</div>
+          <div class="stack">
+            <div class="chess-player-row"><span class="player-dot red" aria-hidden="true"></span><input class="input" id="redName" maxlength="14" placeholder="Rot" aria-label="Name Rot"></div>
+            <div class="chess-player-row"><span class="player-dot yellow" aria-hidden="true"></span><input class="input" id="yellowName" maxlength="14" placeholder="Gelb" aria-label="Name Gelb"></div>
+          </div>
+        </div>
+        <div class="panel stack hidden" id="onlineBox">
+          <div class="field"><label for="playerName">Dein Name</label><input class="input" id="playerName" maxlength="18" placeholder="Spielername"></div>
+          <button class="btn" id="createBtn">Lobby erstellen</button>
+          <div class="or-label">— oder —</div>
+          <div class="online-join"><input class="input" id="code" maxlength="6" placeholder="CODE" autocomplete="off"><button class="btn secondary" id="joinBtn">Beitreten</button></div>
+          <div class="status" id="onlineStatus" aria-live="polite"></div>
+        </div>
+        <button class="btn" id="startLocalBtn">Runde starten →</button>
+      </div>
+    </section>
+
+    <section id="lobby" class="hidden"><div class="connect-lobby">
+      <h2>Lobby</h2>
+      <div class="panel"><button class="room-code" id="lobbyCode" type="button" aria-label="Raumcode kopieren"></button><p class="lobby-hint">Tippen zum Kopieren · Code teilen</p></div>
+      <div class="panel"><div class="panel-title">Spieler</div><div id="lobbyPlayers"></div></div>
+      <button class="btn hidden" id="lobbyStart" type="button">Spiel starten →</button><p class="lobby-wait hidden" id="lobbyWait">Warte auf den Host…</p><div class="status" id="lobbyStatus" aria-live="polite"></div>
+      <button class="btn secondary" id="lobbyLeave" type="button">Lobby verlassen</button>
+    </div></section>
+
+    <section id="game" class="hidden">
+      <div class="connect-play">
+        <div class="game-head" aria-live="polite"><span class="turn-dot" id="turnDot" aria-hidden="true"></span><h2 id="turn">Rot ist am Zug</h2></div>
+        <div class="connect-board" id="board" tabindex="-1" aria-label="4 Gewinnt Spielfeld"></div>
+        <div class="connect-seats" id="players" aria-label="Spieler"></div>
+        <div class="status" id="gameStatus" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+  <div class="connect-end hidden" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="connect-end-card">
+      <div class="connect-end-emoji" id="endEmoji" aria-hidden="true">🏆</div>
+      <h2 id="endTitle">Gewonnen!</h2><p id="endText"></p>
+      <div class="connect-end-actions"><button class="btn" id="endReview" type="button">Spielfeld ansehen</button><button class="btn secondary" id="endRematch" type="button">Nochmal spielen</button><button class="btn secondary" id="endMenu" type="button">Zum Menü</button></div>
+    </div>
+  </div>
+  <script src="/player-identity.js"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=3"></script>
+  <script src="/social.js?v=9"></script>
+  <script src="/games/shared/room-net.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

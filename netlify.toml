@@ -40,6 +40,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
+    Content-Language = "de-DE"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
 

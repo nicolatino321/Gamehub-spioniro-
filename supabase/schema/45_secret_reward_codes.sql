@@ -243,7 +243,12 @@ $$;
 revoke execute on function public.admin_console_secret_codes(text) from public;
 grant execute on function public.admin_console_secret_codes(text) to anon, authenticated;
 
-create or replace function public.admin_console_create_secret_code(
+-- PostgreSQL erlaubt das Umbenennen eines Eingabeparameters nicht per
+-- CREATE OR REPLACE. Das nachfolgende private-backgrounds-Modul verwendet
+-- fuer dieselbe Signatur p_asset_path; deshalb die alte RPC bei wiederholtem
+-- Ausfuehren des Komplett-Setups zuerst gezielt entfernen.
+drop function if exists public.admin_console_create_secret_code(text,text,text,text,text,text,integer,timestamptz,text);
+create function public.admin_console_create_secret_code(
   p_token text,
   p_label text,
   p_entitlement_key text,

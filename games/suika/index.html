@@ -37,7 +37,7 @@
        abgeschnitten. Nur das Canvas selbst sperrt Touch (siehe canvas#stage
        → touch-action:none weiter unten). overscroll-behavior:none
        verhindert pull-to-refresh ohne das normale Scrollen zu blocken. */
-    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:contain;touch-action:manipulation}
+    html,body{background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100dvh;overscroll-behavior:contain;touch-action:manipulation;overflow-x:clip}
     body{padding-left:var(--sa-left);padding-right:var(--sa-right);transition:background .25s,color .25s}
 
     .topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:50;transition:background .25s,border-color .25s}
@@ -128,6 +128,10 @@
       .wheel-card{width:130px;height:130px}
       .bowl{height:auto;width:min(92vw, 460px);max-width:none}
     }
+    @media (max-width: 400px){
+      .topbar{padding-inline:10px}
+      .game-title{display:none}
+    }
 
     /* Game-Over Overlay */
     .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
@@ -149,6 +153,13 @@
     .theme-chip{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;min-height:40px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--ink);font-family:inherit}
     .theme-chip.active{border-color:var(--accent)}
     .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+    .secret-cosmetic-setting{display:flex;align-items:center;gap:12px;min-height:52px;margin-bottom:8px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface2);cursor:pointer}
+    .secret-cosmetic-setting[hidden]{display:none}
+    .secret-cosmetic-copy{min-width:0;flex:1}
+    .secret-cosmetic-copy strong{display:block;font-size:14px;color:var(--ink)}
+    .secret-cosmetic-copy span{display:block;margin-top:2px;font-size:11px;line-height:1.35;color:var(--muted)}
+    .secret-cosmetic-setting input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent);cursor:pointer}
+    .secret-cosmetic-setting:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 
     /* Leaderboard */
     .lb-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface2);margin-bottom:6px;font-size:13px}
@@ -295,6 +306,10 @@
       </div>
 
       <div class="section-label">Spiel</div>
+      <label class="secret-cosmetic-setting" id="suika67Setting" hidden>
+        <span class="secret-cosmetic-copy"><strong>67-Früchte</strong><span>Freigeschaltete Secret-Kosmetik</span></span>
+        <input id="suika67Toggle" type="checkbox" aria-label="67 auf allen Früchten anzeigen">
+      </label>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px">
         <button class="btn btn-primary"   id="btnSetRestart">↻ Neu starten</button>
         <button class="btn btn-secondary" id="btnSetHowto">? Wie spielen</button>
@@ -364,6 +379,45 @@
     window._toastTm = setTimeout(()=>t.classList.remove('show'), ms||1800);
   };
 
+  // ── Secret-Kosmetik: 67-Früchte ────────────────────────────────────
+  const SU67_ENTITLEMENT = 'suika.fruits.67';
+  let suika67Unlocked = false;
+
+  function suika67PreferenceKey(account){
+    const username = account && account.getUsername ? account.getUsername() : '';
+    return 'suika67Enabled:' + String(username || '').toLowerCase();
+  }
+
+  function applySuika67(enabled){
+    const toggle = document.getElementById('suika67Toggle');
+    if(toggle) toggle.checked = enabled === true;
+    if(window.SuikaGame && typeof window.SuikaGame.set67Enabled === 'function'){
+      window.SuikaGame.set67Enabled(enabled === true);
+    }
+  }
+
+  async function syncSuika67Entitlement(){
+    const setting = document.getElementById('suika67Setting');
+    const account = window.SpioniroAccount;
+    suika67Unlocked = false;
+    if(!account || !account.isLoggedIn || !account.isLoggedIn()){
+      if(setting) setting.hidden = true;
+      applySuika67(false);
+      return;
+    }
+    try{
+      await account.getSecretRewards();
+      suika67Unlocked = account.hasEntitlement(SU67_ENTITLEMENT);
+      if(setting) setting.hidden = !suika67Unlocked;
+      if(!suika67Unlocked){ applySuika67(false); return; }
+      const stored = localStorage.getItem(suika67PreferenceKey(account));
+      applySuika67(stored === null ? true : stored === '1');
+    }catch(_){
+      if(setting) setting.hidden = true;
+      applySuika67(false);
+    }
+  }
+
   // ── Overlay-Helpers ──
   function showOv(id){const el=document.getElementById(id);if(el){el.classList.add('show');el.setAttribute('aria-hidden','false')}}
   function hideOv(id){const el=document.getElementById(id);if(el){el.classList.remove('show');el.setAttribute('aria-hidden','true')}}
@@ -371,12 +425,24 @@
   document.getElementById('btnHowClose').onclick = ()=>hideOv('overlayHow');
   document.getElementById('btnLbClose').onclick = ()=>hideOv('overlayLb');
   // Settings-Sheet
-  document.getElementById('btnSettings').onclick = ()=>showOv('overlaySettings');
+  document.getElementById('btnSettings').onclick = ()=>{ showOv('overlaySettings'); syncSuika67Entitlement(); };
   document.getElementById('btnAccount').onclick  = ()=>{ if(window.SpioniroAccountUI) window.SpioniroAccountUI.open(); };
   document.getElementById('btnSetClose').onclick = ()=>hideOv('overlaySettings');
   document.getElementById('overlaySettings').addEventListener('click', e=>{ if(e.target.id==='overlaySettings') hideOv('overlaySettings'); });
   document.getElementById('btnSetRestart').onclick = ()=>{ hideOv('overlaySettings'); if(window.SuikaGame) window.SuikaGame.restart(); };
   document.getElementById('btnSetHowto').onclick   = ()=>{ hideOv('overlaySettings'); showOv('overlayHow'); };
+  document.getElementById('suika67Toggle').onchange = e=>{
+    if(!suika67Unlocked){ e.target.checked=false; applySuika67(false); return; }
+    const enabled=e.target.checked===true;
+    try{localStorage.setItem(suika67PreferenceKey(window.SpioniroAccount),enabled?'1':'0')}catch(_){}
+    applySuika67(enabled);
+    showToast(enabled?'67-Früchte aktiviert':'67-Früchte deaktiviert');
+  };
+  whenAccount(account=>{
+    syncSuika67Entitlement();
+    if(account && account.onChange) account.onChange(syncSuika67Entitlement);
+  });
+  window.addEventListener('spioniro:secret-reward',syncSuika67Entitlement);
   let suikaLbTab = 'account';
 
   async function loadSuikaLeaderboard(){

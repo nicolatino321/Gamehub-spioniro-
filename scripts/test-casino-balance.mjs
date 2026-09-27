@@ -31,13 +31,19 @@ try {
     await page.waitForTimeout(100);
 
     const emojiControls = await page.locator('button').evaluateAll(buttons => buttons
-      .map(button => button.textContent.trim())
-      .filter(text => /\p{Extended_Pictographic}/u.test(text)));
-    if (game !== 'horses' && emojiControls.length) {
-      throw new Error(`${game}: Emojis sind noch in Steuerelementen: ${emojiControls.join(', ')}`);
+      .map(button => ({ label: button.getAttribute('aria-label') || '', text: button.textContent.trim() }))
+      .filter(item => /\p{Extended_Pictographic}/u.test(item.text)));
+    const unexpectedEmojiControls = emojiControls.filter(item => !/leaderboard/i.test(item.label + ' ' + item.text));
+    if (game !== 'horses' && unexpectedEmojiControls.length) {
+      throw new Error(`${game}: Emojis sind noch in Steuerelementen: ${unexpectedEmojiControls.map(item => item.text).join(', ')}`);
     }
-    if (game === 'horses' && !emojiControls.length) {
+    if (game === 'horses' && !unexpectedEmojiControls.length) {
       throw new Error('horses: Die gewünschte Emoji-Ausnahme wurde entfernt.');
+    }
+    const leaderboardButton = page.locator('#btnLeaderboard');
+    if (await leaderboardButton.count()) {
+      const leaderboardText = (await leaderboardButton.innerText()).trim();
+      if (leaderboardText !== '🏆') throw new Error(`${game}: Trophäe am Leaderboard fehlt (${leaderboardText}).`);
     }
 
     const bank = await page.evaluate(() => ({
@@ -76,7 +82,7 @@ try {
     }
     await context.close();
   }
-  console.log('Casino: 14 Spiele starten mit 1.000 Chips; Einsatzgrenze entfernt; Steuerelemente emoji-frei außer Pferderennen.');
+  console.log('Casino: 14 Spiele starten mit 1.000 Chips; Einsatzgrenze entfernt; Leaderboard-Trophäe vorhanden.');
 } finally {
   await browser.close();
 }

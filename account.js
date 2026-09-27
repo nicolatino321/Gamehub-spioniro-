@@ -504,6 +504,44 @@ window.SpioniroAccount = (function () {
     } catch (_) {}
     return data || {};
   }
+  async function getSecretAssetUrl(entitlementKey) {
+    if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const wanted = String(entitlementKey || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9._-]{2,79}$/.test(wanted)) throw new Error('Hintergrund ist ungültig');
+    const apiBase = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL || '';
+    const base = (window.ENV && window.ENV.SUPABASE_FUNCTIONS_URL)
+      || (apiBase ? apiBase.replace(/\/$/, '') + '/functions/v1' : '');
+    if (!base) throw new Error('Privater Bilddienst ist nicht konfiguriert');
+    const response = await fetch(base.replace(/\/$/, '') + '/secret-assets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'sign',
+        username: getUsername(),
+        code: getCode(),
+        entitlement_key: wanted,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data?.error || 'Privater Hintergrund nicht verfügbar');
+    if (!data?.signed_url) throw new Error(data?.error || 'Privater Hintergrund nicht verfügbar');
+    let signedUrl = String(data.signed_url);
+    try {
+      const parsed = new URL(signedUrl, apiBase || location.origin);
+      if (/^(kong|supabase-kong|edge-runtime|localhost|127\.0\.0\.1)$/i.test(parsed.hostname)) {
+        const publicApi = new URL(apiBase || location.origin);
+        signedUrl = publicApi.origin + parsed.pathname + parsed.search + parsed.hash;
+      } else if (!/^https?:\/\//i.test(signedUrl)) {
+        const publicApi = (apiBase || location.origin).replace(/\/$/, '');
+        signedUrl = parsed.pathname.startsWith('/storage/v1/')
+          ? publicApi + parsed.pathname + parsed.search
+          : publicApi + '/storage/v1' + parsed.pathname + parsed.search;
+      } else signedUrl = parsed.toString();
+    } catch (_) {
+      throw new Error('Die private Bildadresse ist ungültig');
+    }
+    return { ...data, signed_url: signedUrl };
+  }
   function hasEntitlement(key) {
     const wanted = String(key || '').toLowerCase().trim();
     return !!wanted && Array.isArray(secretRewardsCache)
@@ -860,7 +898,7 @@ window.SpioniroAccount = (function () {
     rememberRecord, registerUploader, getPendingRecord, flushPending,
     onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
-    normalizeSecretCode, getSecretRewards, redeemSecretCode, hasEntitlement,
+    normalizeSecretCode, getSecretRewards, redeemSecretCode, getSecretAssetUrl, hasEntitlement,
     adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,

@@ -15,6 +15,9 @@ window.SpioniroSocial = (function () {
     battleships: { name: 'Schiffe versenken', url: '/games/battleships/' },
     uno: { name: 'UNO', url: '/games/uno/' },
     turborush: { name: 'Turbo Rush', url: '/games/turborush/' },
+    estimation: { name: 'Schätzfragen', url: '/games/estimation/' },
+    connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
+    poker: { name: 'Poker', url: '/games/casino/poker/' },
   };
   const HEARTBEAT_MS = 15000;
   const REFRESH_MS = 12000;
@@ -29,6 +32,9 @@ window.SpioniroSocial = (function () {
   let refreshPromise = null;
   let startedFor = null;
   let gameContext = null;
+  let lobbyInviteDialog = null;
+  let lobbyInviteKeyListener = null;
+  let qrCodeLoader = null;
   let state = { friends: [], invites: [], notifications: [], rewards: [], profile: null };
   let ui = null;
 
@@ -496,6 +502,7 @@ window.SpioniroSocial = (function () {
   }
 
   function setGameContext(context) {
+    const previousJoinUrl = gameContext && gameContext.joinUrl;
     gameContext = context ? {
       gameId: String(context.gameId || detectGameId() || '').slice(0, 40),
       lobbyId: context.lobbyId == null ? null : String(context.lobbyId),
@@ -508,6 +515,7 @@ window.SpioniroSocial = (function () {
       playerSlot: context.playerSlot || null,
       status: context.status || 'IN_LOBBY',
     } : null;
+    if (lobbyInviteDialog && (!gameContext || previousJoinUrl !== gameContext.joinUrl || gameContext.status !== 'IN_LOBBY' && gameContext.lateJoin === false)) closeLobbyInvite();
     if (gameContext && gameContext.joinUrl) clearDismissedSession(gameContext.joinUrl);
     PresenceService.heartbeat().catch(() => {});
     renderUI();
@@ -517,6 +525,7 @@ window.SpioniroSocial = (function () {
   }
 
   function clearGameContext(options) {
+    closeLobbyInvite();
     const leavingContext = gameContext;
     if (leavingContext && leavingContext.joinUrl) rememberDismissedSession(leavingContext.joinUrl);
     gameContext = null;
@@ -543,31 +552,134 @@ window.SpioniroSocial = (function () {
       turborush: 'onlinePlayerList',
       chess: 'waitPlayers',
       battleships: 'waitPlayers',
+      connect4: 'lobbyPlayers',
     };
     const list = document.getElementById(playerLists[gameContext.gameId]);
-    const card = list && list.closest('.card, .lobby-card');
+    const card = list && list.closest('.card, .lobby-card, .panel');
     if (!card) return;
-    const heading = card.querySelector('.card-title, .lobby-label, .settings-label');
+    const heading = card.querySelector('.card-title, .lobby-label, .settings-label, .panel-title');
     if (!heading) return;
 
     heading.classList.add('soc-player-heading');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'soc-lobby-invite';
-    button.title = 'Freunde öffnen';
-    button.setAttribute('aria-label', 'Freunde öffnen');
-    button.innerHTML = '<span aria-hidden="true">👥</span> Freunde';
+    button.title = 'Freunde einladen oder Lobby teilen';
+    button.setAttribute('aria-label', 'Freunde einladen oder Lobby teilen');
+    button.innerHTML = '<span aria-hidden="true">＋</span> Einladen';
     button.addEventListener('click', event => {
       event.stopPropagation();
-      if (ui) {
-        ui.profileId = null;
-        ui.tab = 'friends';
-        ui.root.querySelectorAll('[data-soc-tab]').forEach(tab => tab.classList.toggle('on', tab.dataset.socTab === 'friends'));
-      }
-      renderUI();
-      openPanel();
+      openLobbyInvite(button);
     });
     heading.appendChild(button);
+  }
+
+  function closeLobbyInvite() {
+    if (!lobbyInviteDialog) return;
+    const focusTarget = lobbyInviteDialog._returnFocus;
+    lobbyInviteDialog.remove();
+    lobbyInviteDialog = null;
+    document.removeEventListener('keydown', lobbyInviteKeyListener, true);
+    lobbyInviteKeyListener = null;
+    if (focusTarget?.isConnected) focusTarget.focus();
+  }
+
+  function lobbyShareUrl(context) {
+    const origin = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'https://spioniro.de' : location.origin;
+    return origin + safeJoinUrl(context.joinUrl);
+  }
+
+  function loadQrCode() {
+    if (window.QRCode) return Promise.resolve(window.QRCode);
+    if (!qrCodeLoader) qrCodeLoader = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+      script.onload = () => window.QRCode ? resolve(window.QRCode) : reject(new Error('QR-Code nicht verfügbar'));
+      script.onerror = () => reject(new Error('QR-Code nicht verfügbar'));
+      document.head.appendChild(script);
+    }).catch(error => { qrCodeLoader = null; throw error; });
+    return qrCodeLoader;
+  }
+
+  function lobbyInviteFriendHtml(friend, context) {
+    const presence = friend.presence || {};
+    const alreadyHere = presence.game_id === context.gameId && String(presence.lobby_id || '') === String(context.lobbyId || '');
+    return `<div class="soc-invite-friend"><span class="soc-avatar" aria-hidden="true">${esc(socialAvatar(friend))}<i class="soc-status ${statusClass(presence.status)}"></i></span><span class="soc-invite-friend-name">${identityName(friend)}</span><button type="button" data-invite-user="${attr(friend.user_id)}"${alreadyHere ? ' disabled' : ''}>${alreadyHere ? 'Im Raum' : 'Einladen'}</button></div>`;
+  }
+
+  function openLobbyInvite(returnFocus) {
+    if (!gameContext?.joinUrl) return;
+    closeLobbyInvite();
+    const context = { ...gameContext }, url = lobbyShareUrl(context);
+    const dialog = document.createElement('section');
+    dialog.className = 'soc-lobby-share-backdrop';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', 'Zur Lobby einladen');
+    dialog._returnFocus = returnFocus || document.activeElement;
+    dialog.innerHTML = `<div class="soc-lobby-share-card"><div class="soc-lobby-share-head"><h2>Einladen</h2><div><button type="button" data-share-toggle>Teilen</button><button type="button" data-share-close aria-label="Einladungen schließen">×</button></div></div><div data-friend-view><section class="soc-lobby-share-group"><h3>Online</h3><div data-friends-online><p>Freunde werden geladen…</p></div></section><section class="soc-lobby-share-group"><h3>Offline</h3><div data-friends-offline></div></section></div><div data-share-view hidden><p>QR-Code scannen oder Lobby-Link teilen.</p><div class="soc-lobby-share-qr" data-share-qr aria-label="QR-Code zum Beitreten"></div><div class="soc-lobby-share-link"><input data-share-link readonly aria-label="Einladungslink"/><button type="button" data-native-share aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" data-copy-link>Link kopieren</button></div><p class="soc-lobby-share-status" role="status"></p></div>`;
+    document.body.appendChild(dialog);
+    lobbyInviteDialog = dialog;
+    const status = (message, error = false) => { const node = dialog.querySelector('.soc-lobby-share-status'); node.textContent = message; node.classList.toggle('error', error); };
+    const shareView = dialog.querySelector('[data-share-view]'), friendView = dialog.querySelector('[data-friend-view]');
+    const showShare = async () => {
+      const sharing = shareView.hidden;
+      shareView.hidden = !sharing;
+      friendView.hidden = sharing;
+      dialog.querySelector('[data-share-toggle]').textContent = sharing ? 'Freunde' : 'Teilen';
+      status('');
+      if (!sharing) return;
+      const qrTarget = dialog.querySelector('[data-share-qr]');
+      qrTarget.textContent = 'QR-Code wird geladen…';
+      try {
+        const QRCode = await loadQrCode();
+        if (lobbyInviteDialog !== dialog || shareView.hidden) return;
+        qrTarget.replaceChildren();
+        new QRCode(qrTarget, { text: url, width: 196, height: 196, colorDark: '#0a0a0f', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } catch (_) { if (lobbyInviteDialog === dialog) qrTarget.textContent = 'QR-Code nicht verfügbar. Nutze den Link darunter.'; }
+    };
+    const copyLink = async () => {
+      try { await navigator.clipboard.writeText(url); status('Link kopiert.'); }
+      catch (_) { dialog.querySelector('[data-share-link]').select(); status('Link markieren und kopieren.', true); }
+    };
+    dialog.querySelector('[data-share-link]').value = url;
+    dialog.querySelector('[data-share-link]').addEventListener('click', event => event.target.select());
+    dialog.querySelector('[data-share-toggle]').addEventListener('click', showShare);
+    dialog.querySelector('[data-share-close]').addEventListener('click', closeLobbyInvite);
+    dialog.querySelector('[data-copy-link]').addEventListener('click', copyLink);
+    dialog.querySelector('[data-native-share]').addEventListener('click', async () => {
+      if (!navigator.share) return copyLink();
+      try { await navigator.share({ title: `${GAMES[context.gameId]?.name || 'Spioniro'}-Lobby`, text: 'Spiel mit mir!', url }); }
+      catch (error) { if (error.name !== 'AbortError') status('Teilen nicht möglich. Nutze den Link.', true); }
+    });
+    dialog.addEventListener('click', async event => {
+      if (event.target === dialog) return closeLobbyInvite();
+      const button = event.target.closest('[data-invite-user]');
+      if (!button || !dialog.contains(button)) return;
+      button.disabled = true;
+      try { await InviteService.sendInvite(button.dataset.inviteUser, context); button.textContent = 'Gesendet'; status('Einladung gesendet.'); }
+      catch (error) { button.disabled = false; status(error.message || 'Einladung konnte nicht gesendet werden.', true); }
+    });
+    lobbyInviteKeyListener = event => { if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeLobbyInvite(); } };
+    document.addEventListener('keydown', lobbyInviteKeyListener, true);
+    dialog.querySelector('[data-share-close]').focus();
+    if (!loggedIn()) {
+      dialog.querySelector('[data-friends-online]').innerHTML = '<p>Melde dich an, um Freunde einzuladen.</p>';
+      dialog.querySelector('[data-friends-offline]').innerHTML = '<p>Den Lobby-Link kannst du trotzdem teilen.</p>';
+      return;
+    }
+    FriendService.getFriends().then(data => {
+      if (lobbyInviteDialog !== dialog) return;
+      const friends = (Array.isArray(data) ? data : []).filter(friend => friend.relationship === 'accepted');
+      const onlineFriends = friends.filter(friend => statusOf(friend) !== 'OFFLINE');
+      const offlineFriends = friends.filter(friend => statusOf(friend) === 'OFFLINE');
+      dialog.querySelector('[data-friends-online]').innerHTML = onlineFriends.length ? onlineFriends.map(friend => lobbyInviteFriendHtml(friend, context)).join('') : '<p>Gerade ist niemand online.</p>';
+      dialog.querySelector('[data-friends-offline]').innerHTML = offlineFriends.length ? offlineFriends.map(friend => lobbyInviteFriendHtml(friend, context)).join('') : '<p>Keine weiteren Freunde.</p>';
+    }).catch(error => {
+      if (lobbyInviteDialog !== dialog) return;
+      dialog.querySelector('[data-friends-online]').innerHTML = '<p>Freunde konnten nicht geladen werden.</p>';
+      status(error.message || 'Freunde konnten nicht geladen werden.', true);
+    });
   }
 
   function buildJoinUrl(gameId, lobbyCode) {
@@ -772,6 +884,7 @@ window.SpioniroSocial = (function () {
       renderUI();
     }));
     root.addEventListener('click', handleClick);
+    root.addEventListener('input', handleInput);
     root.addEventListener('submit', handleSubmit);
     dockLauncher();
     renderMuteButton();
@@ -875,6 +988,12 @@ window.SpioniroSocial = (function () {
     }
     // Periodische Presence-/Freunde-Updates dürfen ein geöffnetes Profil nicht
     // alle 12 Sekunden durch Loading-State + neues Markup ersetzen.
+    // Hintergrund-Updates duerfen ein aktives Suchfeld nicht ersetzen. Gerade
+    // iPadOS Safari klappt sonst die Bildschirmtastatur ein und unterbricht
+    // die Eingabe. Launcher und Badges oben wurden bereits aktualisiert.
+    const activeElement = document.activeElement;
+    if (ui.tab === 'friends' && activeElement && activeElement.closest
+      && activeElement.closest('.soc-search-form')) return;
     if (ui.profileId) return;
     if (ui.tab === 'rewards' && document.activeElement && document.activeElement.closest && document.activeElement.closest('.soc-reward-login-form')) return;
     if (ui.tab === 'rewards') renderRewards();
@@ -1175,6 +1294,12 @@ window.SpioniroSocial = (function () {
     finally { button.disabled = false; }
   }
 
+  function handleInput(event) {
+    const input = event.target;
+    if (!input || input.name !== 'query' || !input.closest('.soc-search-form')) return;
+    ui.searchQuery = input.value;
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (event.target.classList.contains('soc-search-form')) {
@@ -1353,7 +1478,7 @@ window.SpioniroSocial = (function () {
   return {
     ProfileService, FriendService, PresenceService, InviteService, ChatService,
     NotificationService, RewardService, LobbyJoinService, RejoinService,
-    setGameContext, clearGameContext, buildJoinUrl, getGameContext: () => gameContext,
+    setGameContext, clearGameContext, buildJoinUrl, openLobbyInvite, getGameContext: () => gameContext,
     refresh, open: openPanel, close: closePanel, openProfile, openChat, on,
     getState: () => state, games: GAMES,
   };

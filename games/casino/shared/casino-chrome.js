@@ -49,7 +49,7 @@
   const CONTROL_EMOJI_RE = /\p{Extended_Pictographic}\uFE0F?/gu;
   const CONTROL_FALLBACKS = {
     btnInfo: 'i',
-    btnLeaderboard: 'Top',
+    btnLeaderboard: '🏆',
     btnCashout: 'Cashout',
     btnAccount: '@',
     btnSettings: '⋯',
@@ -59,6 +59,16 @@
     // Beim Pferderennen bleiben die Emojis auf ausdrücklichen Wunsch erhalten.
     if (/\/games\/casino\/horses\/?$/i.test(location.pathname)) return;
     const cleanButton = button => {
+      const isLeaderboard = button.id === 'btnLeaderboard' || /leaderboard/i.test(button.textContent || '');
+      if (isLeaderboard) {
+        const icon = button.querySelector('.ico');
+        if (icon) {
+          if (icon.textContent.trim() !== '🏆') icon.textContent = '🏆';
+        } else if (!button.textContent.includes('🏆')) {
+          button.textContent = '🏆';
+        }
+        return;
+      }
       const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
       const nodes = [];
       while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -179,6 +189,9 @@
     // 4. Konto
     if (window.SpioniroAccountUI && typeof window.SpioniroAccountUI.open === 'function') {
       addAction('👤', 'Konto', () => window.SpioniroAccountUI.open());
+    }
+    if (window.SpioniroAccountUI && typeof window.SpioniroAccountUI.openSecret === 'function') {
+      addAction('⌾', 'Secret · Neu', () => window.SpioniroAccountUI.openSecret());
     }
     // 5. Einstellungen – öffnet im Handy-Format dasselbe #settingsOverlay wie
     //    Desktop-⚙️ (Modus · Farbe · Format · Run). Ein einziger Ort für alle

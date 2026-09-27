@@ -262,11 +262,12 @@ function memoryRealtimeStub() {
 const browser = await chromium.launch({ headless: true });
 try {
   for (const config of [
-    { name: 'desktop', viewport: { width: 1440, height: 900 } },
-    { name: 'mobile', viewport: { width: 390, height: 844 } },
+    { name: 'desktop', viewport: { width: 1440, height: 900 }, locale: 'de-DE' },
+    { name: 'mobile', viewport: { width: 390, height: 844 }, locale: 'en-US' },
   ]) {
     const context = await browser.newContext({
       viewport: config.viewport,
+      locale: config.locale,
       serviceWorkers: 'block',
     });
     await context.addInitScript(({ ownId }) => {
@@ -289,8 +290,8 @@ try {
     }));
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     const hubGameTitles = await page.locator('.games-grid .card-title').allTextContents();
-    if (hubGameTitles.at(-1)?.trim() !== 'Spioniro') {
-      throw new Error(`${config.name}: Spioniro steht nicht am Ende der Spieleliste: ${hubGameTitles.join(', ')}`);
+    if (hubGameTitles.at(-1)?.trim() !== 'Spion') {
+      throw new Error(`${config.name}: Spion steht nicht am Ende der Spieleliste: ${hubGameTitles.join(', ')}`);
     }
     try {
       await page.locator('.soc-launch').waitFor({ state: 'visible', timeout: 10000 });
@@ -328,6 +329,19 @@ try {
     if ((await page.locator('[data-soc-tab]').count()) !== 2 || !(await page.locator('.soc-search-form').isVisible())) {
       throw new Error(`${config.name}: Freunde, Suche und Anfragen sind nicht in der gemeinsamen Ansicht.`);
     }
+    const peopleSearch = page.locator('.soc-search-form input[name="query"]');
+    await peopleSearch.focus();
+    await peopleSearch.pressSequentially('alex');
+    await page.evaluate(() => window.SpioniroSocial.refresh({ silent: true }));
+    const searchState = await peopleSearch.evaluate(input => ({
+      value: input.value,
+      focused: document.activeElement === input,
+      language: navigator.language,
+    }));
+    if (searchState.value !== 'alex' || !searchState.focused || searchState.language !== config.locale) {
+      throw new Error(`${config.name}: Personensuche verliert bei einem Hintergrund-Refresh Eingabe oder Fokus: ${JSON.stringify(searchState)}`);
+    }
+    await peopleSearch.fill('');
     const groupHeadings = (await page.locator('.soc-body > .soc-group > h3').allTextContents()).map(text => text.trim());
     if (!groupHeadings[0]?.startsWith('Online') || !groupHeadings.at(-2)?.startsWith('Anfragen') || !groupHeadings.at(-1)?.startsWith('Gesendet')) {
       throw new Error(`${config.name}: Anfragen stehen nicht am Ende der Freundeliste: ${groupHeadings.join(', ')}`);
@@ -399,6 +413,7 @@ try {
       window.__socialInviteEnabled = false;
       return window.SpioniroSocial.refresh({ silent: true });
     });
+    await page.evaluate(() => window.SpioniroSocial.open());
     await mute.click();
     if (await mute.getAttribute('aria-pressed') !== 'false') throw new Error(`${config.name}: Stummmodus wurde nicht deaktiviert.`);
 

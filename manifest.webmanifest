@@ -2,8 +2,8 @@
   "name": "Spioniro – Game Hub",
   "short_name": "Spioniro",
   "description": "Party-Spieleplattform – Spioniro und mehr",
-  "id": "/?v=7",
-  "start_url": "/?v=7",
+  "id": "/?v=8",
+  "start_url": "/?v=8",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
@@ -22,6 +22,11 @@
       "name": "Spioniro spielen",
       "url": "/games/spioniro/",
       "description": "Direkt zu Spioniro"
+    },
+    {
+      "name": "Partyspiele",
+      "url": "/games/party/",
+      "description": "Raum für Spion oder Fake Frage erstellen"
     }
   ]
 }

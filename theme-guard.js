@@ -19,6 +19,34 @@
 (function () {
   'use strict';
 
+  // Preserve the monochrome choice before legacy per-page theme scripts can
+  // normalize an unknown family back to "neutral" during startup.
+  try {
+    window.__SPIONIRO_BLACK_REQUESTED__ = localStorage.getItem('spyFamily') === 'black'
+      || localStorage.getItem('spyTheme') === 'black';
+  } catch (_) {
+    window.__SPIONIRO_BLACK_REQUESTED__ = false;
+  }
+
+  // Shared, additive platform features. The monochrome theme is global;
+  // private background images are rendered only on the homepage.
+  try {
+    if (!document.querySelector('link[data-platform-features]')) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = '/platform-features.css?v=4';
+      css.setAttribute('data-platform-features', '');
+      (document.head || document.documentElement).appendChild(css);
+    }
+    if (!document.querySelector('script[data-platform-features]')) {
+      const js = document.createElement('script');
+      js.src = '/platform-features.js?v=3';
+      js.defer = true;
+      js.setAttribute('data-platform-features', '');
+      (document.head || document.documentElement).appendChild(js);
+    }
+  } catch (_) {}
+
   // Update-Hinweis-Skript auf jeder Seite nachladen. theme-guard.js liegt
   // auf allen Seiten, deshalb ist das der zentrale Ort, um den
   // Update-Banner überall (auch bei Direktaufruf von Casino-Links)

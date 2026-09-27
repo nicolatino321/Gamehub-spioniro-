@@ -481,9 +481,9 @@ body.casino::before {
 /* ── Card (Game-Tile auf Casino-Sub-Hub) ─────────────────────────────── */
 .casino-tile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   grid-auto-rows: 1fr;       /* alle Tiles gleich hoch */
-  gap: 14px;
+  gap: 10px;
   margin-top: 16px;
   align-items: stretch;
 }
@@ -499,7 +499,7 @@ body.casino::before {
   cursor: pointer;
   transition: transform .25s cubic-bezier(.2,.8,.2,1), border-color .2s, box-shadow .25s;
   animation: tileIn .45s cubic-bezier(.2,.8,.2,1) backwards;
-  min-height: 240px;
+  min-height: 166px;
   isolation: isolate;        /* Stacking-Context damit Hover-Transform nicht andere überlagert */
 }
 .casino-tile:nth-child(1) { animation-delay: .04s; }
@@ -516,12 +516,12 @@ body.casino::before {
 /* Tile-Header: dunkler Casino-Filz mit Gold-Glow. Unterscheidet sich bewusst
    vom Hub-Stil (Accent-Gradient) – wer hier ist, ist im Casino. */
 .casino-tile-header {
-  height: 140px;
+  height: 94px;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(240,200,96,.08), transparent 60%),
     linear-gradient(160deg, color-mix(in srgb, var(--accent) 60%, #000) 0%, color-mix(in srgb, var(--accent) 40%, #000) 45%, color-mix(in srgb, var(--accent) 25%, #000) 100%);
   display: flex; align-items: center; justify-content: center;
-  font-size: 56px;
+  font-size: 42px;
   position: relative;
   overflow: hidden;
 }
@@ -570,11 +570,12 @@ body.casino::before {
   filter: drop-shadow(0 6px 22px rgba(240,200,96,.5));
   transition: transform .3s cubic-bezier(.2,.8,.2,1);
 }
-.casino-tile:not(.disabled):hover .casino-tile-header .ico { transform: scale(1.1) translateY(-3px); }
-.casino-tile-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
-.casino-tile-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; }
+.casino-tile-header .game-icon { position: relative; z-index: 1; }
+.casino-tile:not(.disabled):hover .casino-tile-header .ico { transform: translateY(-2px); }
+.casino-tile-body { padding: 11px 13px 13px; display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; }
+.casino-tile-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 15px; }
 .casino-tile-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
-.casino-tile-meta { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+.casino-tile-meta { margin-top: 5px; display: flex; gap: 6px; align-items: center; }
 .casino-tag {
   font-size: 10px; font-weight: 700;
   padding: 3px 9px; border-radius: 999px;

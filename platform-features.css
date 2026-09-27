@@ -1,0 +1,147 @@
+:root{
+  --secret-bg-image:none;
+  --secret-bg-opacity:0;
+}
+html,body{overflow-x:clip;}
+[data-theme="black"]{
+  --bg:#080808;
+  --surface:#111111;
+  --surface-strong:#111111;
+  --surface2:#1b1b1b;
+  --border:rgba(250,250,247,.12);
+  --border2:rgba(250,250,247,.22);
+  --ink:#f5f5f1;
+  --muted:#aaa9a4;
+  --accent:#f5f5f1;
+  --accent-ink:#080808;
+  --accent-glow:transparent;
+  --accent2:#bdbdb8;
+  --accent3:#e2e2dd;
+  --casino-gold:#f5f5f1;
+  --casino-gold-dark:#bdbdb8;
+  --panel:#111111;
+  --panel2:#1b1b1b;
+  --panel-2:#1b1b1b;
+  --panel-3:#242424;
+  --line:rgba(250,250,247,.14);
+  --line-strong:rgba(250,250,247,.26);
+  --text:#f5f5f1;
+  --cyan:#f5f5f1;
+  --cyan-dark:#a9a9a4;
+  --mint:#deded8;
+  --gold:#f5f5f1;
+  --purple:#bdbdb8;
+  --field-1:#202020;
+  --field-2:#141414;
+}
+[data-theme="black"] body{
+  --bg:#080808;
+  --panel:#111111;
+  --panel2:#1b1b1b;
+  --panel-2:#1b1b1b;
+  --panel-3:#242424;
+  --line:rgba(250,250,247,.14);
+  --line-strong:rgba(250,250,247,.26);
+  --ink:#f5f5f1;
+  --text:#f5f5f1;
+  --muted:#aaa9a4;
+  --accent:#f5f5f1;
+  --accent-ink:#080808;
+  --accent-glow:transparent;
+  --cyan:#f5f5f1;
+  --cyan-dark:#a9a9a4;
+  --mint:#deded8;
+  --gold:#f5f5f1;
+  --purple:#bdbdb8;
+  --field-1:#202020;
+  --field-2:#141414;
+}
+html[data-theme="black"]:not(.secret-background-active) body{background:#080808!important;color:#f5f5f1;}
+html[data-theme="black"] body *,
+html[data-theme="black"] body *::before,
+html[data-theme="black"] body *::after{
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+html[data-theme="black"] .game-icon{filter:none!important;}
+html::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  background-image:var(--secret-bg-image);
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  opacity:var(--secret-bg-opacity);
+  pointer-events:none;
+}
+html.secret-background-active body{background:rgba(8,8,12,.64)!important;}
+html.secret-background-active::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:0;
+  background:linear-gradient(180deg,rgba(7,7,10,.54),rgba(7,7,10,.78));
+  pointer-events:none;
+}
+.game-icon{
+  display:block;
+  width:1em;
+  height:1em;
+  color:currentColor;
+  overflow:visible;
+}
+.card-header .game-icon{font-size:76px;color:rgba(255,255,255,.94);filter:drop-shadow(0 10px 18px rgba(0,0,0,.28));}
+.casino-tile-header .game-icon{font-size:46px;color:var(--casino-gold,#f0c860);}
+[data-theme="black"] .card-header,[data-theme="black"] .casino-tile-header{
+  background:linear-gradient(145deg,#171717,#090909)!important;
+  color:#f5f5f1;
+}
+[data-theme="black"] .game-card,[data-theme="black"] .casino-tile,[data-theme="black"] .casino-panel{
+  box-shadow:none!important;
+}
+[data-theme="black"] .theme-dot{box-shadow:0 0 0 1px rgba(255,255,255,.35);}
+[data-theme="black"] .theme-chip.active,
+[data-theme="black"] [data-family].active,
+[data-theme="black"] .sa-tab.on,
+[data-theme="black"] .secret-new-badge{color:#080808;}
+[data-theme="black"] :is(.btn.secondary,.btn-secondary,.btn-danger,.tab:not(.active),.tab-btn:not(.active),.mode-toggle button:not(.on)){
+  color:#f5f5f1!important;
+}
+[data-theme="black"] :is(.btn:not(.secondary):not(.danger):not(.btn-secondary):not(.btn-danger),.btn-primary,.tab.active,.tab-btn.active,.mode-toggle button.on){
+  color:#080808!important;
+}
+[data-theme="black"] :is(.btn-primary,.tab.active,.tab-btn.active,.mode-toggle button.on,.game-card,.casino-tile,.casino-panel){
+  box-shadow:none!important;
+  text-shadow:none!important;
+}
+.secret-new-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:20px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:var(--accent,#7c5cfc);
+  color:#080808;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+.secret-settings-btn{display:flex!important;align-items:center;justify-content:space-between;gap:10px;min-height:44px;}
+.secret-settings-btn .secret-lock{font-size:18px;line-height:1;}
+.sa-tab{position:relative;min-height:44px;white-space:nowrap;}
+.sa-tab .secret-new-badge{position:absolute;top:-4px;right:0;min-height:16px;padding:1px 5px;font-size:8px;}
+.sa-reward-action:focus-visible{outline:2px solid var(--accent,#7c5cfc);outline-offset:2px;}
+.sa-reward-action:active{transform:translateY(1px);}
+@media (max-width:600px){
+  .card-header .game-icon{font-size:62px;}
+  .casino-tile-header .game-icon{font-size:38px;}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important;}
+  .game-icon,.sa-reward-action{transition:none!important;transform:none!important;}
+}

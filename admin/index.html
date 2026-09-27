@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <title>Spioniro Admin-Konsole</title>
-  <script src="/env.js"></script>
+  <script src="/env.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/account.js?v=2"></script>
+  <script src="/account.js?v=4"></script>
   <style>
     :root{color-scheme:dark;--bg:#08090f;--panel:#11131d;--panel2:#171a27;--line:#292d3d;--text:#f6f5ff;--muted:#989db5;--accent:#8b5cf6;--green:#37d899;--red:#ff5b75}
     *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#1a1530 0,transparent 32rem),var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -20,11 +20,12 @@
     .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px}.card h3{margin:0 0 6px}.meta{color:var(--muted);font-size:12px}.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:12px 0}.kv span:nth-child(odd){color:var(--muted)}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.form-grid .wide{grid-column:1/-1}pre{margin:8px 0 0;max-height:180px;overflow:auto;background:#090a10;padding:10px;border-radius:9px;color:#afb6d5;font-size:11px}.empty{text-align:center;color:var(--muted);padding:32px}.toast{position:fixed;right:20px;bottom:20px;padding:12px 16px;border-radius:12px;background:#1e2533;border:1px solid var(--line);box-shadow:0 10px 40px #0009;z-index:10}
     @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.shell{padding:12px}.top{align-items:flex-start;flex-wrap:wrap}.form-grid{grid-template-columns:1fr}}
   </style>
+  <script src="/theme-guard.js"></script>
 </head>
 <body>
   <main class="shell"><header class="top"><a class="btn secondary" href="/">← Hub</a><h1>ADMIN-KONSOLE</h1><span class="pill" id="berlinClock">Berlin</span><span class="spacer"></span><span class="pill" id="actorPill">Nicht angemeldet</span><button class="btn secondary hidden" id="logoutBtn">Abmelden</button></header>
     <section class="panel auth" id="accessPanel"><h2>Sicherer Zugang</h2><p class="note">Nur Developer-Accounts. Zusätzlich zum Account-Code wird ein separater Admin-Schlüssel mit mindestens 12 Zeichen verlangt. Die Sitzung endet nach 30 Minuten Inaktivität.</p><label for="adminKey">Admin-Schlüssel</label><input id="adminKey" type="password" minlength="12" maxlength="128" autocomplete="current-password"><div class="row wrap" style="margin-top:14px"><button class="btn" id="loginBtn">Konsole öffnen</button><button class="btn secondary" id="setupBtn">Schlüssel erstmalig einrichten</button></div><p class="error" id="accessError"></p></section>
     <section id="console" class="hidden"><div class="stats" id="stats"></div><nav class="tabs" id="tabs"><button class="tab active" data-view="accounts">Accounts</button><button class="tab" data-view="lobbies">Live-Lobbys</button><button class="tab" data-view="tracks">Gefahrene Strecken</button><button class="tab" data-view="tournaments">Turniere</button><button class="tab" data-view="rewards">Belohnungen</button><button class="tab" data-view="secret-codes">Secret-Codes</button><button class="tab" data-view="audit">Protokoll</button></nav><section id="view-accounts" class="view"></section><section id="view-lobbies" class="view hidden"></section><section id="view-tracks" class="view hidden"></section><section id="view-tournaments" class="view hidden"></section><section id="view-rewards" class="view hidden"></section><section id="view-secret-codes" class="view hidden"></section><section id="view-audit" class="view hidden"></section></section>
-  </main><div class="toast hidden" id="toast"></div><script src="/admin/app.js?v=4"></script>
+  </main><div class="toast hidden" id="toast"></div><script src="/admin/app.js?v=6"></script>
 </body>
 </html>

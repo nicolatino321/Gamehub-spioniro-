@@ -74,6 +74,8 @@
     .theme-dot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
     .hub-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 20px;min-height:48px;border-radius:999px;border:none;font-family:'DM Sans',sans-serif;font-weight:600;font-size:15px;cursor:pointer;transition:opacity .15s,transform .1s;background:var(--accent);color:#fff;margin-top:16px;touch-action:manipulation}
     .hub-btn:active{transform:scale(.97)}
+    .hub-settings-group{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+    .hub-settings-group .hub-btn{margin-top:0}
 
     .hero{text-align:center;padding:20px 0 32px}
     .hero-badge{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;background:var(--surface);border:1px solid var(--border);border-radius:999px;font-size:11px;color:var(--muted);margin-bottom:14px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
@@ -112,6 +114,8 @@
     }
     .card-header .emoji{position:relative;z-index:1;filter:drop-shadow(0 4px 20px rgba(124,92,252,.6));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
     .game-card:not(.coming-soon):hover .card-header .emoji{transform:scale(1.12) translateY(-5px)}
+    .game-svg{width:76px;height:76px;color:#fff;filter:drop-shadow(0 12px 20px rgba(0,0,0,.25));transition:transform .22s ease}
+    .game-card:hover .game-svg{transform:translateY(-4px)}
 
     .card-body{padding:20px;flex:1;display:flex;flex-direction:column;gap:8px}
     .card-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;display:flex;align-items:center;gap:8px}
@@ -133,7 +137,7 @@
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
   <link rel="stylesheet" href="/hub-online.css">
-<link rel="stylesheet" href="/social.css?v=5">
+<link rel="stylesheet" href="/social.css?v=6">
   <script src="/theme-guard.js"></script>
 </head>
 <body>
@@ -160,12 +164,12 @@
       </div>
 
       <div class="theme-section-label">Konto</div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+      <div class="hub-settings-group">
         <button class="hub-btn" id="hubOpenAccount" type="button" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink)">👤 Konto-Einstellungen</button>
       </div>
 
       <div class="theme-section-label">Mehr</div>
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+      <div class="hub-settings-group">
         <a class="hub-btn" href="/imprint.html" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink);text-decoration:none;text-align:center;display:block">Impressum</a>
         <button class="hub-btn" id="hubRefresh" type="button" style="background:var(--surface2);border:1px solid var(--border);color:var(--ink)" title="App komplett neu laden, Cache leeren">↻ Aktualisieren</button>
       </div>
@@ -252,17 +256,13 @@
           </div>
         </div>
       </a>
-      <a class="game-card" href="./games/spioniro/" role="button" aria-label="Spioniro spielen">
-        <div class="card-header card-header-spioniro"><span class="emoji">🕵️</span></div>
-        <div class="card-body">
-          <div class="card-title">Spioniro</div>
-          <div class="card-desc">Findet den Spion, bevor er das geheime Wort errät.</div>
-          <div class="card-meta">
-            <span class="badge badge-live">Live</span>
-            <span class="badge badge-players">3–10 Spieler</span>
-            <span class="card-arrow">→</span>
-          </div>
-        </div>
+      <a class="game-card" href="./games/wordle/" role="button" aria-label="Wordle spielen">
+        <div class="card-header card-header-spioniro" style="background:linear-gradient(135deg,#1e3026 0%,#2b5b43 48%,#273b54 100%)"><svg class="game-svg" viewBox="0 0 80 80" aria-hidden="true"><rect x="9" y="10" width="18" height="18" rx="3" fill="#7c5cfc"/><rect x="31" y="10" width="18" height="18" rx="3" fill="#4ee49a"/><rect x="53" y="10" width="18" height="18" rx="3" fill="#ffd166"/><rect x="9" y="32" width="18" height="18" rx="3" fill="#4ee49a"/><rect x="31" y="32" width="18" height="18" rx="3" fill="#ffd166"/><rect x="53" y="32" width="18" height="18" rx="3" fill="#7c5cfc"/><rect x="9" y="54" width="18" height="18" rx="3" fill="#ffd166"/><rect x="31" y="54" width="18" height="18" rx="3" fill="#7c5cfc"/><rect x="53" y="54" width="18" height="18" rx="3" fill="#4ee49a"/></svg></div>
+        <div class="card-body"><div class="card-title">Wordle</div><div class="card-desc">Finde das tägliche Wort auf Deutsch oder Englisch.</div><div class="card-meta"><span class="badge badge-live">Daily</span><span class="badge badge-players">1 Spieler</span><span class="card-arrow">→</span></div></div>
+      </a>
+      <a class="game-card" href="./games/spioniro/" role="button" aria-label="Spion spielen">
+        <div class="card-header card-header-spioniro"><svg class="game-svg" viewBox="0 0 80 80" aria-hidden="true"><path d="M17 59c3-16 14-25 23-25s20 9 23 25" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="40" cy="22" r="10" fill="none" stroke="currentColor" stroke-width="6"/><path d="M12 17l7 4m49-4-7 4M17 8l5 7m41-7-5 7" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/></svg></div>
+        <div class="card-body"><div class="card-title">Spion</div><div class="card-desc">Ein Wort für alle – nur der Spion kennt es nicht. Lokal oder online spielen.</div><div class="card-meta"><span class="badge badge-live">Live</span><span class="badge badge-players">3–12 Spieler</span><span class="card-arrow">→</span></div></div>
       </a>
     </div>
     <footer class="hub-footer">
@@ -298,15 +298,15 @@
     /* Online-Counter laden (Supabase + ENV + hub-online.js) */
     (function loadOnline(){
       function inject(src,cb){var s=document.createElement('script');s.src=src;s.onload=cb||null;document.head.appendChild(s)}
-      inject('/env.js',function(){
+      inject('/env.js?v=2',function(){
         inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',function(){
           inject('/hub-online.js?v=3',function(){
             if(window.HubOnline) window.HubOnline.mountPill('hubOnlinePill');
           });
           inject('/player-identity.js?v=1',function(){
-            inject('/account.js?v=3',function(){
+            inject('/account.js?v=4',function(){
             inject('/account-ui.js?v=3',function(){
-              inject('/social.js?v=7',function(){
+              inject('/social.js?v=9',function(){
                 if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
               });
               const openAcc=()=>window.SpioniroAccountUI.open();

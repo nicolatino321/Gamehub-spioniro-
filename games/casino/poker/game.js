@@ -66,6 +66,7 @@
     table: $('pkTable'),
     timer: $('pkTimer'),
     infoCode: $('pkInfoCode'),
+    inviteBtn: $('pkInviteBtn'),
     infoPot: $('pkInfoPot'),
     infoPhase: $('pkInfoPhase'),
     community: $('pkCommunity'),
@@ -337,9 +338,29 @@
     if (!getName()) return;
     openBuyIn({ mode: 'join', type: chosenType, code });
   }
+  const sharedJoinCode = new URLSearchParams(location.search).get('join');
+  if (sharedJoinCode && /^[A-Z0-9]{3,6}$/.test(sharedJoinCode.toUpperCase())) {
+    dom.inputCode.value = sharedJoinCode.toUpperCase();
+    if (playerName) promptJoin(dom.inputCode.value);
+    else dom.inputName.focus();
+  }
+
+  let socialRoomSignature = '';
+  function syncSocialPoker() {
+    if (!room || room.local || !window.SpioniroSocial) { dom.inviteBtn.hidden = true; return; }
+    const code = room.code || dom.infoCode.textContent.trim();
+    const size = (room.state?.players || []).length;
+    const signature = room.id + '|' + code + '|' + size;
+    dom.inviteBtn.hidden = false;
+    if (signature === socialRoomSignature) return;
+    socialRoomSignature = signature;
+    window.SpioniroSocial.setGameContext({ gameId: 'poker', lobbyId: room.id, matchId: room.id, joinUrl: window.SpioniroSocial.buildJoinUrl('poker', code), status: 'IN_LOBBY', lateJoin: true, capacity: room.max_seats || 6, size }).catch(() => {});
+  }
+  dom.inviteBtn.addEventListener('click', () => window.SpioniroSocial?.openLobbyInvite(dom.inviteBtn));
 
   // ── Bot-Lobby: lokaler Solo-Raum, kein Net ────────────────────────────
   function enterBotRoom(name, cents, tableType, botCount) {
+    dom.inviteBtn.hidden = true;
     const small = (tableType === 'high') ? 5000 : 1000;
     const big   = (tableType === 'high') ? 10000 : 2000;
     const players = [{
@@ -383,12 +404,14 @@
     const initial = await Net.fetchRoom(roomId);
     if (!initial) throw new Error('Raum nicht gefunden');
     room = initial;
+    room.code = code || room.code;
     // smallBlind/bigBlind in state injezieren (kommen sonst nur aus den Tabellen-Spalten)
     if (room.state && room.state.smallBlind == null) room.state.smallBlind = room.small_blind;
     if (room.state && room.state.bigBlind == null) room.state.bigBlind = room.big_blind;
     dom.lobby.classList.add('casino-hidden');
     dom.table.classList.remove('casino-hidden');
     dom.infoCode.textContent = code || initial.code;
+    syncSocialPoker();
 
     // Realtime-Subscription
     if (unsubRoom) unsubRoom();
@@ -409,6 +432,7 @@
     }
     if (room && newRow.version <= room.version) return;
     room = newRow;
+    syncSocialPoker();
     if (room.state && room.state.smallBlind == null) room.state.smallBlind = room.small_blind;
     if (room.state && room.state.bigBlind == null) room.state.bigBlind = room.big_blind;
     render();
@@ -661,6 +685,9 @@
     if (unsubRoom) { unsubRoom(); unsubRoom = null; }
     stopHostLoop();
     room = null;
+    socialRoomSignature = '';
+    dom.inviteBtn.hidden = true;
+    window.SpioniroSocial?.clearGameContext({ finished: true }).catch(() => {});
     backToLobby();
   }
   function backToLobby() {

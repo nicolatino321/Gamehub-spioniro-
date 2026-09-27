@@ -24,6 +24,7 @@
     html{background:var(--bg);}
   </style>
   <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="/social.css?v=6">
   <link rel="stylesheet" href="/hub-online.css?v=3">
   <style>
     body.casino{background:var(--bg);}
@@ -153,6 +154,8 @@
       align-items:center;justify-content:space-between;gap:10px;
       margin-bottom:10px;
     }
+    .pk-tableinfo .pk-invite-btn{min-height:36px;padding:6px 12px;border:1px solid var(--casino-gold);border-radius:999px;background:rgba(255,200,0,.12);color:var(--casino-gold);font:700 12px 'DM Sans',sans-serif;white-space:nowrap;cursor:pointer}
+    .pk-tableinfo .pk-invite-btn[hidden]{display:none}
     .pk-tableinfo .label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.6);font-weight:700;}
     .pk-tableinfo .val{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:#fff;}
     .pk-pot{
@@ -545,6 +548,7 @@
       <!-- Mini-Header: nur Code + Phase, Pot wandert ins Felt -->
       <div class="pk-tableinfo">
         <div class="pk-code-chip" id="pkInfoCode">####</div>
+        <button type="button" class="pk-invite-btn" id="pkInviteBtn" aria-label="Freunde einladen oder Tisch teilen" hidden>＋ Einladen</button>
         <div style="text-align:right;">
           <div class="label">Phase</div>
           <div class="val" id="pkInfoPhase">—</div>
@@ -682,8 +686,9 @@
   <script src="/theme-guard.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="/player-identity.js?v=1"></script>
-  <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=1"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=3"></script>
+  <script src="/social.js?v=9"></script>
   <script src="../shared/session-lock.js"></script>
   <script src="../shared/bank.js"></script>
   <script src="../shared/bankpot.js?v=2"></script>
@@ -695,6 +700,6 @@
   <script src="./net.js?v=2"></script>
   <script src="./bots.js?v=3"></script>
   <script src="../shared/chips.js"></script>
-  <script src="./game.js?v=14"></script>
+  <script src="./game.js?v=15"></script>
 </body>
 </html>

@@ -1,9 +1,11 @@
-// Spioniro Platform Service Worker - v136
-const CACHE = 'spy-platform-v136';
+// Spioniro Platform Service Worker - v145
+const CACHE = 'spy-platform-v145';
 const PRECACHE = [
   '/',
   '/index.html',
   '/theme-guard.js',
+  '/platform-features.css',
+  '/platform-features.js',
   '/update-notify.js',
   '/hub-online.js',
   '/player-identity.js',
@@ -85,6 +87,21 @@ const PRECACHE = [
   '/games/chess/pieces.js',
   '/games/chess/net.js',
   '/games/chess/game.js',
+  '/games/shared/game-shell.css',
+  '/games/shared/room-net.js',
+  '/games/connect-four/',
+  '/games/connect-four/index.html',
+  '/games/connect-four/game.js',
+  '/games/estimation/',
+  '/games/estimation/index.html',
+  '/games/estimation/game.js',
+  '/games/estimation/style.css',
+  '/games/wordle/',
+  '/games/wordle/index.html',
+  '/games/wordle/game.js',
+  '/games/party/',
+  '/games/party/index.html',
+  '/games/party/party.js',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/favicon-32.png',

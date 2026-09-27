@@ -184,6 +184,10 @@ window.SuikaGame = (function(){
   let score = 0;
   let best = readBest();
   let running = true;
+  // Wird erst nach serverseitig bestätigtem Secret-Entitlement aktiviert.
+  // Die Einstellung selbst lebt in index.html; ohne Berechtigung bleibt
+  // dieses Flag immer false und es werden keine 67-Markierungen gezeichnet.
+  let cosmetic67Enabled = false;
   let dangerSince = 0;
   let lastFrameMs = performance.now();
   let pixelRatio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
@@ -792,6 +796,21 @@ window.SuikaGame = (function(){
     }
   }
 
+  function draw67Mark(target, x, y, radius, alpha = 1) {
+    if (!cosmetic67Enabled) return;
+    target.save();
+    target.globalAlpha = alpha;
+    target.textAlign = 'center';
+    target.textBaseline = 'middle';
+    target.font = `800 ${Math.max(7, radius * 0.62)}px 'Syne', sans-serif`;
+    target.lineWidth = Math.max(1.5, radius * 0.1);
+    target.strokeStyle = 'rgba(20,16,28,.72)';
+    target.fillStyle = '#fffaf0';
+    target.strokeText('67', x, y + radius * 0.08);
+    target.fillText('67', x, y + radius * 0.08);
+    target.restore();
+  }
+
   function drawFruit(cx, cy, angle, idx, alpha) {
     const f  = FRUITS[idx];
     const img = FRUIT_IMG[idx];
@@ -804,6 +823,7 @@ window.SuikaGame = (function(){
       ctx.beginPath();
       ctx.arc(cx, cy, visR, 0, Math.PI * 2);
       ctx.fill();
+      draw67Mark(ctx, cx, cy, visR, alpha);
       ctx.restore();
       return;
     }
@@ -828,6 +848,7 @@ window.SuikaGame = (function(){
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, -drawSize/2, -drawSize/2 - offsetY, drawSize, drawSize);
     ctx.globalAlpha = 1;
+    draw67Mark(ctx, 0, 0, vr, alpha);
     ctx.restore();
   }
 
@@ -869,6 +890,7 @@ window.SuikaGame = (function(){
         const ds = sz * f._renderScale;
         const oy = sz * f._renderOffsetY;
         ctxW.drawImage(im, px - ds/2, py - ds/2 - oy, ds, ds);
+        draw67Mark(ctxW, px, py, sz, 1);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.18)';
         ctxW.beginPath();
@@ -886,6 +908,7 @@ window.SuikaGame = (function(){
         const ds = bigSz * f._renderScale;
         const oy = bigSz * f._renderOffsetY;
         ctxW.drawImage(im, cx - ds/2, cy - ds/2 - oy, ds, ds);
+        draw67Mark(ctxW, cx, cy, bigSz, 1);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.32)';
         ctxW.beginPath();
@@ -978,6 +1001,16 @@ window.SuikaGame = (function(){
     drawWheel();
   }
 
+  function set67Enabled(enabled) {
+    cosmetic67Enabled = enabled === true;
+    draw();
+    drawWheel();
+  }
+
+  function is67Enabled() {
+    return cosmetic67Enabled;
+  }
+
   // ── Init ────────────────────────────────────────────────────────────────
   function init() {
     hudBest.textContent = best.toLocaleString('de-DE');
@@ -1005,5 +1038,5 @@ window.SuikaGame = (function(){
 
   init();
 
-  return { restart, onThemeChange, _bodies: () => bodies, _cfg: CFG, _fruits: FRUITS };
+  return { restart, onThemeChange, set67Enabled, is67Enabled, _bodies: () => bodies, _cfg: CFG, _fruits: FRUITS };
 })();

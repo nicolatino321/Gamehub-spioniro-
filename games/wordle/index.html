@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>Wordle · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/no-zoom.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <style>
+    .wordle-wrap{width:min(100%,430px);margin:auto}.wordle-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.wordle-topbar .brand{white-space:nowrap}.wordle-topbar .back{justify-self:start;min-height:34px;padding:0 10px;font-size:12px}.wordle-topbar .icon-button{justify-self:end}.icon-button{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer}.icon-button:hover{border-color:var(--border2);background:var(--surface2)}.icon-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    .settings-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}.settings-dialog{display:grid;gap:14px;width:min(100%,370px);padding:22px;border:1px solid var(--border2);border-radius:18px;background:var(--surface);box-shadow:0 20px 60px color-mix(in srgb,var(--bg) 60%,transparent)}.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.settings-head h2{margin:0;font:800 19px var(--font-display)}.settings-dialog .btn{min-height:44px}.settings-dialog .field{margin:0}
+    .wordle-board{display:grid;gap:10px;padding:16px 8px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+    .word-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(72vw,270px);margin:auto}.tile{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--border2);border-radius:3px;background:var(--surface2);font:800 clamp(20px,6vw,29px)/1 var(--font-display);text-transform:uppercase}.tile.correct{background:var(--word-correct);border-color:var(--word-correct);color:var(--accent-ink)}.tile.present{background:var(--word-present);border-color:var(--word-present);color:var(--accent-ink)}.tile.absent{background:var(--word-absent);border-color:var(--word-absent);color:var(--accent-ink)}
+    .keyboard,.key{touch-action:manipulation}.keyboard{display:grid;gap:4px;user-select:none;-webkit-user-select:none}.key{height:42px;min-width:clamp(23px,7.5vw,36px);padding:0 3px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer}.key.wide{min-width:52px;font-size:9px}.key.correct{background:var(--word-correct);color:var(--accent-ink)}.key.present{background:var(--word-present);color:var(--accent-ink)}.key.absent{background:var(--word-absent);color:var(--accent-ink)}
+    .friends-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(5px)}.friends-dialog{display:grid;gap:14px;width:min(100%,410px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid var(--border2);border-radius:20px;background:var(--surface);box-shadow:0 24px 70px color-mix(in srgb,var(--bg) 65%,transparent)}.friends-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.friends-head h2{margin:0;font:800 20px var(--font-display)}.friends-list{display:grid;gap:6px}.friend-result{display:grid;grid-template-columns:28px minmax(0,1fr) auto 22px;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);font-size:14px}.friend-result:first-child{border-color:var(--accent)}.friend-rank{color:var(--muted);font-variant-numeric:tabular-nums}.friend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.friend-result b{font-family:var(--font-body);font-variant-numeric:tabular-nums}.friend-crown{justify-self:end;font-size:19px}.result-summary{margin:0;color:var(--ink);font-size:14px;font-weight:700}.friends-dialog .btn{min-height:48px;border-radius:999px}.friends-label{margin:0;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    @media(max-width:390px){.key{min-width:0;flex:1}.key.wide{flex:1.55}.wordle-topbar .brand{font-size:17px}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar wordle-topbar">
+      <a class="back" href="/">← Start</a>
+      <div class="brand">Wordle</div>
+      <button class="icon-button" id="settingsBtn" aria-label="Wordle-Einstellungen" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">⚙</button>
+    </header>
+    <div class="wordle-wrap">
+      <section class="wordle-board">
+        <div class="word-grid" id="grid" aria-label="Wordle-Spielfeld"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="keyboard" id="keyboard" aria-label="Bildschirmtastatur"></div>
+        <button class="btn secondary hidden" id="newBtn">Neues Wort</button>
+        <button class="btn secondary hidden" id="showResultsBtn">Tagesergebnis ansehen</button>
+      </section>
+    </div>
+  </main>
+  <section class="friends-overlay hidden" id="friendsPanel" role="dialog" aria-modal="true" aria-labelledby="dailyResultTitle">
+    <div class="friends-dialog">
+      <div class="friends-head"><h2 id="dailyResultTitle">Daily-Ergebnis</h2><button class="icon-button" id="closeResults" aria-label="Ergebnis schließen">×</button></div>
+      <p class="result-summary" id="dailyResultSummary"></p>
+      <div><p class="friends-label">Freunde · Versuche</p><div class="friends-list" id="friendsList"><div class="notice">Freundesergebnisse werden geladen…</div></div></div>
+      <button class="btn" id="freeplayBtn">Freeplay starten</button>
+    </div>
+  </section>
+  <div class="settings-overlay hidden" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-dialog">
+      <div class="settings-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-button" id="closeSettings" aria-label="Einstellungen schließen">×</button></div>
+      <div class="field"><label for="language">Sprache</label><select id="language"><option value="de">Deutsch</option><option value="en">English</option></select></div>
+      <button class="btn" id="practiceModeBtn">Random Wort</button>
+      <button class="btn hidden" id="dailyModeBtn">Zum Daily</button>
+      <button class="btn secondary" id="settingsCloseBtn">Schließen</button>
+    </div>
+  </div>
+  <script src="/player-identity.js"></script>
+  <script src="/account.js"></script>
+  <script src="/games/shared/room-net.js"></script>
+  <script src="./game.js?v=3"></script>
+</body>
+</html>

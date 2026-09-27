@@ -62,6 +62,9 @@ window.SpioniroAccountUI = (function () {
       .sa-reward-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--surface2,#1c1c28);font-size:12px;}
       .sa-reward-item strong{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
       .sa-reward-item span{color:var(--muted,#7878a0);font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
+      .sa-reward-action{flex:0 0 auto;min-height:36px;padding:7px 10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface-strong,var(--bg,#13131f));color:var(--ink,#ededf5);font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
+      .sa-reward-action[aria-pressed="true"]{background:var(--accent,#7c5cfc);color:var(--bg,#0a0a0f);}
+      .sa-reward-action:disabled{opacity:.5;cursor:not-allowed;}
       .sa-meta-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;
         border-top:1px solid var(--border,rgba(255,255,255,.08));font-size:13px;}
       .sa-meta-row .k{color:var(--muted,#7878a0);}
@@ -329,7 +332,7 @@ window.SpioniroAccountUI = (function () {
       </div>
     `;
 
-    const mehrBody = `
+    const secretSection = `
       <div class="sa-field">
         <div class="sa-label">Secret-Code</div>
         <input class="sa-input sa-secret-input" id="saSecretCode" maxlength="39" autocomplete="off" spellcheck="false" placeholder="CODE EINGEBEN">
@@ -338,8 +341,12 @@ window.SpioniroAccountUI = (function () {
         </div>
         <div class="sa-error" id="saSecretError"></div>
         <div class="sa-success" id="saSecretSuccess"></div>
-        <div id="saSecretRewards"><div class="sa-info">Freigeschaltete Extras werden geladen…</div></div>
+        <div id="saSecretRewards"></div>
       </div>
+    `;
+
+    const mehrBody = `
+      ${secretSection}
       <div class="sa-field">
         <div class="sa-label">App</div>
         <div class="sa-row" style="margin-top:0;">
@@ -478,15 +485,38 @@ window.SpioniroAccountUI = (function () {
       const rewards = await A().getSecretRewards();
       if (!host.isConnected || renderSettings._tab !== 'mehr') return;
       if (!rewards.length) {
-        host.innerHTML = '<div class="sa-info">Noch keine Extras freigeschaltet.</div>';
+        host.replaceChildren();
+        host.hidden = true;
         return;
       }
+      host.hidden = false;
+      const backgroundApi = window.SpioniroSecretBackground;
+      const activeKey = backgroundApi?.getActive?.() || '';
       host.innerHTML = `<div class="sa-reward-list">${rewards.map(item => {
         const reward = item.reward || {};
         const meta = [reward.game && reward.game !== 'global' ? reward.game : '', reward.kind || 'extra'].filter(Boolean).join(' · ');
-        return `<div class="sa-reward-item"><b>✦</b><strong>${escapeHtml(item.label || reward.label || item.entitlement_key)}</strong><span>${escapeHtml(meta)}</span></div>`;
+        const isBackground = reward.has_asset && ['background','image_background','image_skin'].includes(reward.kind);
+        const active = activeKey === item.entitlement_key;
+        const action = isBackground
+          ? `<button class="sa-reward-action" type="button" data-secret-background="${escapeHtml(item.entitlement_key)}" aria-pressed="${active}">${active ? 'Entfernen' : 'Aktivieren'}</button>`
+          : '';
+        return `<div class="sa-reward-item"><b>✦</b><strong>${escapeHtml(item.label || reward.label || item.entitlement_key)}</strong><span>${escapeHtml(meta)}</span>${action}</div>`;
       }).join('')}</div>`;
+      host.querySelectorAll('[data-secret-background]').forEach(button => button.addEventListener('click', async () => {
+        if (!backgroundApi) return;
+        const isActive = button.getAttribute('aria-pressed') === 'true';
+        button.disabled = true;
+        try {
+          if (isActive) backgroundApi.disable();
+          else await backgroundApi.setActive(button.dataset.secretBackground);
+          await renderSecretRewards(box);
+        } catch (e) {
+          host.insertAdjacentHTML('afterbegin', `<div class="sa-error">${escapeHtml(e.message || String(e))}</div>`);
+          button.disabled = false;
+        }
+      }));
     } catch (e) {
+      host.hidden = false;
       host.innerHTML = `<div class="sa-error">${escapeHtml(e.message || String(e))}</div>`;
     }
   }
@@ -967,11 +997,20 @@ window.SpioniroAccountUI = (function () {
     openSettings();
   }
 
+  function openSecret() {
+    renderSettings._tab = 'mehr';
+    mount();
+    closeSocialPanel();
+    if (A() && A().isLoggedIn()) renderSettings();
+    else renderAuth('login');
+    show();
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ensureSocialAssets, { once: true });
   } else {
     setTimeout(ensureSocialAssets, 0);
   }
 
-  return { open, openLogin, openRegister, openSettings, openSocial, openDev: openDevPanel, close };
+  return { open, openLogin, openRegister, openSettings, openSocial, openSecret, openDev: openDevPanel, close };
 })();
