@@ -54,7 +54,7 @@
     if(persist!==false){try{localStorage.setItem(BG_KEY,key)}catch(_){}}
     window.dispatchEvent(new CustomEvent('spioniro:secret-background-change',{detail:{key}}));
     clearTimeout(activeTimer);
-    activeTimer=setTimeout(()=>activate(key,false).catch(()=>scheduleRestore()),70000);
+    activeTimer=setTimeout(()=>activate(key,false).catch(err=>{if(err&&err.status===404)clearBackground(true);else scheduleRestore()}),70000);
     return result;
   }
   function scheduleRestore(){
@@ -73,7 +73,8 @@
     if(!window.SpioniroAccount?.isLoggedIn?.())return;
     if(restorePending)return;
     restorePending=true;
-    activate(key,false).catch(()=>scheduleRestore()).finally(()=>{restorePending=false});
+    // 404 = Belohnung existiert nicht mehr (z. B. Codes gelöscht) → Auswahl vergessen statt endlos neu zu laden.
+    activate(key,false).catch(err=>{if(err&&err.status===404)clearBackground(true);else scheduleRestore()}).finally(()=>{restorePending=false});
   }
   function bindAccount(attempt){
     const api=window.SpioniroAccount;

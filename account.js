@@ -523,7 +523,11 @@ window.SpioniroAccount = (function () {
       }),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data?.error || 'Privater Hintergrund nicht verfügbar');
+    if (!response.ok) {
+      const err = new Error(data?.error || 'Privater Hintergrund nicht verfügbar');
+      err.status = response.status;
+      throw err;
+    }
     if (!data?.signed_url) throw new Error(data?.error || 'Privater Hintergrund nicht verfügbar');
     let signedUrl = String(data.signed_url);
     try {
