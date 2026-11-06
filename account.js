@@ -546,6 +546,37 @@ window.SpioniroAccount = (function () {
     }
     return { ...data, signed_url: signedUrl };
   }
+  // ── Eigenes Profilbild (selbst gemalt) ─────────────────────────────
+  // Speichert ein WebP/PNG (Data-URL oder Base64, max. 64 KB). accounts.avatar
+  // wird serverseitig auf "custom:<account_id>:<version>" gesetzt.
+  async function saveCustomAvatar(imageDataUrl) {
+    if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await c.rpc('social_custom_avatar_set', {
+      p_username: getUsername(), p_code: getCode(), p_image_base64: String(imageDataUrl || ''),
+    });
+    if (error) throw error;
+    await login(getUsername(), getCode());
+    return data || {};
+  }
+  async function deleteCustomAvatar() {
+    if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await c.rpc('social_custom_avatar_delete', { p_username: getUsername(), p_code: getCode() });
+    if (error) throw error;
+    await login(getUsername(), getCode());
+    return data || {};
+  }
+  // Öffentlich lesbar (auch für Gäste): Bilddaten zu Account-IDs.
+  async function fetchCustomAvatars(ids) {
+    const list = Array.from(new Set((ids || []).filter(id => /^[0-9a-f-]{36}$/i.test(String(id))))).slice(0, 50);
+    if (!list.length) return [];
+    const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
+    const { data, error } = await c.rpc('custom_avatars_get', { p_ids: list });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
   function hasEntitlement(key) {
     const wanted = String(key || '').toLowerCase().trim();
     return !!wanted && Array.isArray(secretRewardsCache)
@@ -903,6 +934,7 @@ window.SpioniroAccount = (function () {
     onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
     normalizeSecretCode, getSecretRewards, redeemSecretCode, getSecretAssetUrl, hasEntitlement,
+    saveCustomAvatar, deleteCustomAvatar, fetchCustomAvatars,
     adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,

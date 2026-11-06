@@ -20,6 +20,7 @@ const PRECACHE = [
   '/account.js',
   '/account-ui.js',
   '/settings.css',
+  '/avatar-draw.js',
   '/admin/',
   '/admin/index.html',
   '/admin/app.js',

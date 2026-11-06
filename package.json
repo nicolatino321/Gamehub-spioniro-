@@ -29,7 +29,8 @@
     "test:memory-header": "node scripts/test-memory-header.mjs",
     "security:check": "node scripts/check-public-config.mjs",
     "db:build": "node scripts/build_setup.mjs",
-    "db:check": "node scripts/build_setup.mjs --check"
+    "db:check": "node scripts/build_setup.mjs --check",
+    "test:custom-avatar": "node scripts/test-custom-avatar.mjs"
   },
   "engines": {
     "node": ">=18"

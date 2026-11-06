@@ -354,9 +354,8 @@ window.SpioniroAccountUI = (function () {
   // ── Einstellungen: Profil / Konto / Extras ──────────────────────────
   const icon = (n, c) => (window.SpioniroIcons ? window.SpioniroIcons.svg(n, c) : '');
   const avatarSvg = v => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v) : escapeHtml(v || ''));
-  // Avatar inkl. selbst gemaltem Profilbild (player-identity.js), sonst SVG-Avatar.
-  const avatarHtml = (v, cls) => (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.avatarHtml)
-    ? window.SpioniroPlayerIdentity.avatarHtml(v, cls) : avatarSvg(v);
+  // Avatar inkl. selbst gemaltem Profilbild (icons.js erkennt custom:-Verweise).
+  const avatarHtml = v => avatarSvg(v);
   const fmtDateDe = d => d ? d.toLocaleDateString('de-DE') : '—';
   const WEEK = 7 * 24 * 3600 * 1000;
   const PANES = ['profil', 'konto', 'extras'];
@@ -588,14 +587,13 @@ window.SpioniroAccountUI = (function () {
     const seg = (name, value, opts) => `<div class="sa-seg" role="radiogroup">${opts.map(([v, l]) =>
       `<label><input type="radio" name="${name}" value="${v}" ${v === value ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const vis = [['EVERYONE', 'Alle'], ['FRIENDS', 'Freunde'], ['NOBODY', 'Niemand']];
-    const drawApi = window.SpioniroAvatarDraw;
 
     inner.innerHTML = `
       <form class="sa-pro sa-social-form" id="saSocialForm" novalidate>
         <details class="sa-avatar-picker">
           <summary><span class="sa-avatar-picker-current">${avatarHtml(profile.avatar)}</span><span>Avatar ändern</span><span class="sa-chev">${icon('chev')}</span></summary>
           <div class="sa-avatar-picker-body">
-            ${drawApi ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="saDrawAvatar">${icon('pencil')}Profilbild selbst malen</button></div>` : ''}
+            <div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="saDrawAvatar">${icon('pencil')}Profilbild selbst malen</button></div>
             <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
               ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
             </div>
@@ -678,11 +676,16 @@ window.SpioniroAccountUI = (function () {
     });
 
     const drawBtn = inner.querySelector('#saDrawAvatar');
-    if (drawBtn) drawBtn.addEventListener('click', () => {
+    if (drawBtn) drawBtn.addEventListener('click', async () => {
       if (!canLeave()) return;
-      window.SpioniroAvatarDraw.open({
-        onSaved: () => { S.previewAvatar = false; renderPane('profil', root); },
-      });
+      drawBtn.disabled = true;
+      try {
+        await loadDrawTool();
+        window.SpioniroAvatarDraw.open({
+          onSaved: () => { S.previewAvatar = false; renderPane('profil', root); try { social.refresh({ silent: true }); } catch (_) {} },
+        });
+      } catch (e) { showMsg('err', friendlyError(e)); }
+      finally { drawBtn.disabled = false; }
     });
 
     form.addEventListener('submit', async event => {
@@ -795,6 +798,19 @@ window.SpioniroAccountUI = (function () {
       try { await A().deleteAccount(); again(); }
       catch (e) { alert('Fehler: ' + friendlyError(e)); }
     });
+  }
+
+  let drawToolLoading = null;
+  function loadDrawTool() {
+    if (window.SpioniroAvatarDraw) return Promise.resolve();
+    if (!drawToolLoading) drawToolLoading = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = '/avatar-draw.js?v=1';
+      sc.onload = () => window.SpioniroAvatarDraw ? resolve() : reject(new Error('Zeichenwerkzeug nicht verfügbar.'));
+      sc.onerror = () => { drawToolLoading = null; reject(new Error('Zeichenwerkzeug konnte nicht geladen werden.')); };
+      document.head.appendChild(sc);
+    });
+    return drawToolLoading;
   }
 
   async function hardRefresh(ev) {

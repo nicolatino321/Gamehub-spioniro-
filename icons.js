@@ -348,7 +348,77 @@
     let h = 0; for (const ch of raw) h = (h * 31 + ch.codePointAt(0)) >>> 0;
     return AV[h % AV.length];
   }
+  /* ---------- Eigene (selbst gemalte) Profilbilder ----------
+     Avatar-Wert "custom:<account_id>:<version>" → Bild aus custom_avatars_get().
+     Darstellung als <svg class="c-av"> mit <image>, damit alle Größenregeln für
+     SVG-Avatare greifen. Daten: Speicher + localStorage (LRU, 16 Einträge). */
+  const CUSTOM_RE = /custom:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):(\d{1,7})/i;
+  const CUSTOM_RE_G = new RegExp(CUSTOM_RE.source, 'gi');
+  const CAV_LS = 'spioniroCustomAvatars';
+  const cavMem = new Map();      // "id:ver" → data-URL | '' (= nicht verfügbar)
+  const cavPending = new Set();
+  let cavTimer = 0, cavTries = 0;
+  function cavLoadLs() { try { return JSON.parse(localStorage.getItem(CAV_LS) || '[]') || []; } catch (_) { return []; } }
+  function cavGet(k) {
+    if (cavMem.has(k)) return cavMem.get(k);
+    const hit = cavLoadLs().find(e => e && e[0] === k);
+    if (hit) { cavMem.set(k, hit[1]); return hit[1]; }
+    return undefined;
+  }
+  function cavPut(k, url) {
+    cavMem.set(k, url);
+    if (!url) return;
+    try {
+      const id = k.split(':')[0];
+      const list = cavLoadLs().filter(e => e && e[0] !== k && String(e[0]).split(':')[0] !== id);
+      list.unshift([k, url]);
+      while (list.length) { try { localStorage.setItem(CAV_LS, JSON.stringify(list.slice(0, 16))); break; } catch (_) { list.pop(); if (list.length < 2) break; } }
+    } catch (_) {}
+  }
+  function cavApply(k) {
+    const url = cavMem.get(k);
+    document.querySelectorAll('svg[data-cav="' + k + '"]').forEach(svg => {
+      if (url) { const im = svg.querySelector('image'); if (im) im.setAttribute('href', url); svg.classList.remove('c-av-loading'); }
+      else if (url === '') svg.outerHTML = avatarSvg('', (svg.getAttribute('class') || '').split(/\s+/).filter(c => c && !/^c-av(-custom|-loading)?$/.test(c)).join(' '));
+    });
+  }
+  function cavFlush() {
+    cavTimer = 0;
+    const acc = window.SpioniroAccount;
+    if (!acc || typeof acc.fetchCustomAvatars !== 'function') {
+      if (cavTries++ < 60) cavTimer = setTimeout(cavFlush, 250); // account.js lädt evtl. später
+      return;
+    }
+    const keys = Array.from(cavPending); cavPending.clear();
+    const ids = keys.map(k => k.split(':')[0]);
+    acc.fetchCustomAvatars(ids).then(rows => {
+      const byId = new Map((rows || []).map(r => [String(r.account_id), r]));
+      keys.forEach(k => {
+        const r = byId.get(k.split(':')[0]);
+        cavPut(k, r ? 'data:' + r.mime + ';base64,' + r.data : ''); // neuere Version vom Server ist ok
+        cavApply(k);
+      });
+    }).catch(() => { keys.forEach(k => cavPending.add(k)); if (cavTries++ < 60) cavTimer = setTimeout(cavFlush, 2000); });
+  }
+  function cavRequest(k) {
+    if (cavGet(k) !== undefined || cavPending.has(k)) return;
+    cavPending.add(k);
+    if (!cavTimer) cavTimer = setTimeout(cavFlush, 30);
+  }
+  function customKey(value) { const m = CUSTOM_RE.exec(String(value || '')); return m ? m[1].toLowerCase() + ':' + m[2] : ''; }
+  function customSvg(k, cls) {
+    const url = cavGet(k);
+    if (url === '') return avatarSvg('', cls);
+    if (url === undefined) cavRequest(k);
+    const cid = 'cav' + Math.random().toString(36).slice(2, 9);
+    return '<svg class="c-av c-av-custom' + (url ? '' : ' c-av-loading') + (cls ? ' ' + cls : '') + '" data-cav="' + k + '" viewBox="0 0 64 64" role="img" aria-label="Profilbild" focusable="false">'
+      + '<defs><clipPath id="' + cid + '"><circle cx="32" cy="32" r="31"/></clipPath></defs>' + bg('#fff7ea')
+      + '<image href="' + (url || '') + '" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid slice" clip-path="url(#' + cid + ')"/></svg>';
+  }
+
   function avatarSvg(value, cls) {
+    const ck = customKey(value);
+    if (ck) return customSvg(ck, cls);
     const a = avatarDef(value);
     return '<svg class="c-av c-av-' + a.key + (cls ? ' ' + cls : '') + '" viewBox="0 0 64 64" role="img" aria-label="' + a.name + '" focusable="false">' + bg(a.bg) + a.draw() + '</svg>';
   }
@@ -405,12 +475,29 @@
     }
     return '';
   }
+  function hasCustom(s) { return !!s && s.indexOf('custom:') >= 0 && CUSTOM_RE.test(s); }
+  function replaceCustom(node, parent) {
+    const text = node.nodeValue, frag = document.createDocumentFragment();
+    let last = 0; CUSTOM_RE_G.lastIndex = 0; let m;
+    while ((m = CUSTOM_RE_G.exec(text))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const span = document.createElement('span');
+      span.className = 'c-emo c-emo--ava c-emo--custom' + (text.trim() === m[0] ? ' c-emo--solo' : '');
+      span.innerHTML = customSvg(m[1].toLowerCase() + ':' + m[2]);
+      frag.appendChild(span);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+    parent.replaceChild(frag, node);
+  }
   function replaceText(node) {
     const text = node.nodeValue;
-    if (!hasEmoji(text)) return;
+    const custom = hasCustom(text);
+    if (!custom && !hasEmoji(text)) return;
     const parent = node.parentNode; if (!parent) return;
     const mode = inSvgOrSkip(parent);
-    if (mode === 'skip') return;
+    if (mode === 'skip' && !(custom && !SKIP_TAGS.test(parent.tagName || ''))) return;
+    if (custom) { if (mode === 'strip') { node.nodeValue = text.replace(CUSTOM_RE_G, ''); return; } replaceCustom(node, parent); return; }
     if (mode === 'strip') { node.nodeValue = stripEmoji(text); return; }
     const avatarCtx = inAvatarCtx(parent);
     const solo = text.trim().length <= 12 && stripEmoji(text).trim() === '';
@@ -458,7 +545,7 @@
     }
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     const list = []; let t;
-    while ((t = w.nextNode())) if (t.nodeValue && t.nodeValue.length && hasEmoji(t.nodeValue)) list.push(t);
+    while ((t = w.nextNode())) if (t.nodeValue && t.nodeValue.length && (hasEmoji(t.nodeValue) || hasCustom(t.nodeValue))) list.push(t);
     list.forEach(replaceText);
   }
   if (document.title && hasEmoji(document.title)) document.title = stripEmoji(document.title);
@@ -482,10 +569,15 @@
   /* Avatar-Auswahl (für Profil + Spiele) */
   const SpioniroAvatars = {
     list: AV.map(a => ({ key: a.key, emoji: a.emoji, id: a.id, name: a.name })),
-    keyFor: v => avatarDef(v).key,
+    keyFor: v => (customKey(v) ? 'custom' : avatarDef(v).key),
+    isCustom: v => !!customKey(v),
+    customKey,
+    preload: v => { const k = customKey(v); if (k) cavRequest(k); },
+    refreshCustom: k => { cavMem.delete(k); cavRequest(k); },
+    primeCustom: (v, url) => { const k = customKey(v); if (k && url) { cavPut(k, url); cavApply(k); } },
     emojiFor: k => (BY_KEY[k] || GUEST).emoji,
     idFor: k => (BY_KEY[k] || GUEST).id,
-    name: v => avatarDef(v).name,
+    name: v => (customKey(v) ? 'Profilbild' : avatarDef(v).name),
     svg: avatarSvg,
   };
   window.SpioniroAvatars = SpioniroAvatars;
