@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-c-native>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="stylesheet" href="/cartoon.css?v=2">
+  <script src="/cartoon.js?v=2"></script>
+  <script src="/icons.js?v=1"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,16 +28,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=8">
   <link rel="mask-icon" href="/favicon.svg?v=8" color="#ff5fa2">
   <link rel="manifest" href="/manifest.webmanifest?v=8">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/cartoon.css?v=1">
-  <script>
+<script>
     /* Theme so früh wie möglich setzen (kein Aufblitzen) */
-    (function(){try{var f=localStorage.getItem('spyFamily')||'neutral',m={neutral:'dark',pastel:'pastel-dark',mint:'mint-dark',peach:'peach-dark',sky:'sky-dark',black:'black'};document.documentElement.setAttribute('data-theme',m[f]||'dark')}catch(_){document.documentElement.setAttribute('data-theme','dark')}})();
+    (function(){try{var f=localStorage.getItem('spyFamily')||'neutral',m={neutral:'dark',pastel:'pastel-dark',mint:'mint-dark',peach:'peach-dark',sky:'sky-dark'};document.documentElement.setAttribute('data-theme',m[f]||'dark')}catch(_){document.documentElement.setAttribute('data-theme','dark')}})();
   </script>
-  <script src="/cartoon.js?v=1"></script>
-  <style>
+<style>
     :root{
       /* Alt-Variablen für Module, die sie noch lesen (social.css, account-ui, hub-online.css) */
       --bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);
@@ -58,26 +56,23 @@
     .online-pill .dot{width:11px!important;height:11px!important;border:2px solid var(--c-ink);background:var(--c-green)!important;box-shadow:none!important}
     .online-pill .lbl{color:#6c5f8c!important}
     .hub-settings-btn{position:fixed;top:calc(var(--sa-top) + 14px);right:calc(var(--sa-right) + 14px);z-index:50;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;font-size:21px}
-    .hub-settings-btn .gear{display:inline-block;transition:transform .6s var(--c-ease-bounce)}
-    .hub-settings-btn:hover .gear{transform:rotate(120deg)}
+    .hub-settings-btn .gear{display:inline-flex}
+    .hub-settings-btn .ic{width:22px;height:22px}
 
     /* ---------- Titel ---------- */
-    .hero{text-align:center;padding:6px 0 26px}
-    .hero-sticker{display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 13px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r-pill);background:var(--c-yellow);color:#3a2600;font:700 13px var(--c-font-display);box-shadow:var(--c-shadow-sm);transform:rotate(-3deg);animation:c-pop-in .6s var(--c-ease-bounce) backwards}
-    .hub-title{margin:0;font:700 clamp(50px,11vw,104px)/.95 var(--c-font-display);letter-spacing:-.01em;filter:drop-shadow(0 6px 0 var(--c-ink))}
-    .hub-title span{display:inline-block;background:var(--c-title-grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px var(--c-ink);padding:0 .015em .16em;margin-bottom:-.16em;
+    .hero{text-align:center;padding:2px 0 28px}
+    .hub-title{margin:0;font:700 clamp(50px,11vw,104px)/.95 var(--c-font-display);letter-spacing:-.01em;filter:drop-shadow(3px 0 0 var(--c-ink)) drop-shadow(-3px 0 0 var(--c-ink)) drop-shadow(0 3px 0 var(--c-ink)) drop-shadow(0 -3px 0 var(--c-ink)) drop-shadow(0 5px 0 var(--c-ink))}
+    .hub-title span{display:inline-block;background:var(--c-title-grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 .015em .16em;margin-bottom:-.16em;
       animation:c-pop-in .7s var(--c-ease-bounce) backwards;animation-delay:calc(var(--i)*45ms + 80ms);transition:transform .3s var(--c-ease-bounce)}
-    .hub-title span:hover{transform:translateY(-10px) rotate(-6deg) scale(1.08)}
     .hub-title .sp{width:.25em}
-    .hero p{margin:14px auto 0;max-width:440px;color:var(--c-muted);font-size:16px;font-weight:700;line-height:1.45}
+    .hub-title .dot-de{background:linear-gradient(180deg,#fff3b0,#ffd23f 50%,#ffb000);-webkit-background-clip:text;background-clip:text}
 
     /* ---------- Daily-Banner ---------- */
     .daily{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin-bottom:26px;padding:16px 20px;
       border:var(--c-line-lg) solid var(--c-ink);border-radius:var(--c-r-lg);text-decoration:none;color:#fff;overflow:hidden;isolation:isolate;
       background:linear-gradient(110deg,#1f9a55 0%,#2fbf6a 40%,#8fbf2a 75%,#e6b72a 100%);box-shadow:0 7px 0 var(--c-ink),var(--c-shadow-soft);
-      transition:transform .35s var(--c-ease-bounce),box-shadow .35s var(--c-ease-bounce);animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:.25s}
+      transition:transform .35s var(--c-ease-out),box-shadow .35s var(--c-ease-out);animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:.25s}
     .daily::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.14) 2px,transparent 2.4px);background-size:22px 22px;animation:c-pan 18s linear infinite}
-    .daily:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 11px 0 var(--c-ink),var(--c-shadow-soft)}
     .daily:active{transform:translateY(4px) scale(.99);box-shadow:0 2px 0 var(--c-ink);transition-duration:.07s}
     .daily-mini{display:grid;grid-template-columns:repeat(2,34px);gap:5px;transform:rotate(-4deg)}
     .daily-mini.is-result{grid-template-columns:repeat(5,13px);gap:3px}
@@ -86,15 +81,11 @@
     .daily-mini.is-result .mini-tile{width:13px;height:13px;border-width:2px;border-radius:3px;box-shadow:none;animation:none}
     .mt-g{background:#2fbf6a}.mt-y{background:#f2b52a}.mt-x{background:#4b4566}.mt-e{background:rgba(255,255,255,.25)}
     @keyframes mini-flip{0%,70%,100%{transform:scaleY(1)}76%{transform:scaleY(0)}82%{transform:scaleY(1)}}
-    .daily-eyebrow{display:block;font:800 11px var(--c-font);letter-spacing:.08em;text-transform:uppercase;opacity:.9}
     .daily-title{display:block;margin:2px 0 3px;font:700 clamp(22px,4.4vw,32px)/1.05 var(--c-font-display);
       text-shadow:2px 0 0 var(--c-ink),-2px 0 0 var(--c-ink),0 2px 0 var(--c-ink),0 -2px 0 var(--c-ink),2px 2px 0 var(--c-ink),-2px 2px 0 var(--c-ink),2px -2px 0 var(--c-ink),-2px -2px 0 var(--c-ink),0 4px 0 var(--c-ink)}
-    .daily-sub{display:block;font-size:13px;font-weight:800;opacity:.92}
     .daily-side{display:grid;justify-items:end;gap:4px;text-align:right}
-    .daily-cd-label{font:800 10px var(--c-font);letter-spacing:.08em;text-transform:uppercase;opacity:.9}
-    .daily-cd{font:700 24px/1 var(--c-font-display);font-variant-numeric:tabular-nums;padding:5px 10px;border:2.5px solid var(--c-ink);border-radius:12px;background:rgba(21,15,43,.55);box-shadow:0 3px 0 var(--c-ink)}
+    .daily-cd{display:inline-flex;align-items:center;gap:7px;font:700 24px/1 var(--c-font-display);font-variant-numeric:tabular-nums;padding:5px 10px;border:2.5px solid var(--c-ink);border-radius:12px;background:rgba(21,15,43,.55);box-shadow:0 3px 0 var(--c-ink)}
     .daily .c-btn{margin-top:4px;pointer-events:none}
-    .daily:hover .c-btn{transform:translateY(-2px) rotate(-2deg)}
 
     /* ---------- Kategorien ---------- */
     .cat-bar{display:flex;gap:10px;margin:0 -20px 8px;padding:6px 20px 14px;overflow-x:auto;scroll-snap-type:x proximity;animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:.32s}
@@ -103,37 +94,36 @@
     .cat-bar .c-chip.is-on .n{background:var(--c-accent);color:var(--c-accent-ink)}
     .cat-section{margin-top:18px}
     .cat-head{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:700 24px var(--c-font-display);animation:c-pop-in .5s var(--c-ease-bounce) backwards;animation-delay:calc(var(--i,0)*60ms + 60ms)}
-    .cat-head .em{display:grid;place-items:center;width:40px;height:40px;border:var(--c-line) solid var(--c-ink);border-radius:12px;background:var(--c-paper);box-shadow:var(--c-shadow-sm);font-size:21px;transform:rotate(-6deg)}
-    .cat-head small{margin-left:auto;color:var(--c-muted);font:800 12px var(--c-font);text-transform:uppercase;letter-spacing:.08em}
+    .cat-head .em{display:grid;place-items:center;width:40px;height:40px;border:var(--c-line) solid var(--c-ink);border-radius:12px;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:var(--c-shadow-sm);font-size:22px}
 
     /* ---------- Kachel-Raster ---------- */
     .cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:178px;gap:18px;grid-auto-flow:dense}
-    .tile{--spd:1;position:relative;display:block;min-width:0;border:var(--c-line-lg) solid var(--c-ink);border-radius:24px;overflow:hidden;isolation:isolate;
+    .tile{--spd:1;position:relative;-webkit-touch-callout:none;display:block;min-width:0;border:var(--c-line-lg) solid var(--c-ink);border-radius:24px;overflow:hidden;isolation:isolate;
       background:linear-gradient(150deg,var(--t1) 0%,var(--t2) 100%);color:#fff;text-decoration:none;cursor:pointer;
       box-shadow:0 7px 0 var(--c-ink),var(--c-shadow-soft);
-      transition:transform .4s var(--c-ease-bounce),box-shadow .4s var(--c-ease-bounce),opacity .45s var(--c-ease-in);
+      transition:transform .35s var(--c-ease-out),box-shadow .35s var(--c-ease-out),opacity .45s var(--c-ease-in);
       animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:calc(var(--i,0)*65ms + 120ms)}
     .tile--wide{grid-column:span 2}
     .tile--tall{grid-row:span 2}
     .tile--big{grid-column:span 2;grid-row:span 2}
     .tile::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.13) 2px,transparent 2.4px);background-size:20px 20px}
     .tile::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;box-shadow:inset 0 -10px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.18)}
-    .tile:not(.is-off):hover{--spd:.5;transform:translateY(-7px) rotate(-1deg);box-shadow:0 13px 0 var(--c-ink),var(--c-shadow-soft)}
-    .tile:not(.is-off):nth-child(even):hover{transform:translateY(-7px) rotate(1deg)}
+    @media (hover:hover) and (pointer:fine){
+      .tile:not(.is-off):hover{--spd:.6;transform:translateY(-4px);box-shadow:0 11px 0 var(--c-ink),var(--c-shadow-soft)}
+      .tile:not(.is-off):hover .tile-scene{transform:translateY(-2px) scale(1.02)}
+      .daily:hover{transform:translateY(-3px);box-shadow:0 10px 0 var(--c-ink),var(--c-shadow-soft)}
+    }
     .tile:not(.is-off):active{transform:translateY(5px) scale(.98);box-shadow:0 2px 0 var(--c-ink);transition-duration:.07s}
     .tile:focus-visible{outline:none;box-shadow:0 7px 0 var(--c-ink),0 0 0 5px var(--c-yellow)}
-    .tile-scene{position:absolute;right:0;bottom:0;height:100%;aspect-ratio:200/170;max-width:100%;z-index:0;transform-origin:85% 100%;transition:transform .45s var(--c-ease-bounce)}
+    .tile-scene{position:absolute;right:0;bottom:0;height:100%;aspect-ratio:200/170;max-width:100%;z-index:0;transform-origin:85% 100%;transition:transform .45s var(--c-ease-out)}
     .tile-scene svg{display:block;width:100%;height:100%;overflow:visible}
     .tile--big .tile-scene{height:90%;bottom:auto;top:4%}
     .tile--wide .tile-scene,.tile--big .tile-scene{right:2%}
-    .tile:not(.is-off):hover .tile-scene{transform:scale(1.08) translateY(-4px) rotate(-1.5deg)}
-    .tile-ico{position:absolute;top:12px;left:12px;z-index:2;display:grid;place-items:center;width:42px;height:42px;border:var(--c-line) solid var(--c-ink);border-radius:13px;background:var(--c-paper);font-size:22px;line-height:1;box-shadow:var(--c-shadow-sm);transform:rotate(-7deg);transition:transform .4s var(--c-ease-bounce)}
-    .tile:not(.is-off):hover .tile-ico{transform:rotate(8deg) scale(1.12)}
+    .tile-ico{position:absolute;top:12px;left:12px;z-index:2;display:grid;place-items:center;width:42px;height:42px;border:var(--c-line) solid var(--c-ink);border-radius:13px;background:var(--c-paper);font-size:22px;line-height:1;color:var(--c-paper-ink);box-shadow:var(--c-shadow-sm)}
+    .tile-ico .ic{width:24px;height:24px}
     .tile-badge{position:absolute;top:13px;right:12px;z-index:2}
     .tile-name{position:absolute;left:14px;right:14px;bottom:12px;z-index:2;font:700 clamp(19px,2.3vw,25px)/1.05 var(--c-font-display);color:#fff;overflow-wrap:anywhere;
       text-shadow:2px 0 0 var(--c-ink),-2px 0 0 var(--c-ink),0 2px 0 var(--c-ink),0 -2px 0 var(--c-ink),2px 2px 0 var(--c-ink),-2px 2px 0 var(--c-ink),2px -2px 0 var(--c-ink),-2px -2px 0 var(--c-ink),0 4px 0 var(--c-ink)}
-    .tile-name small{display:block;margin-top:4px;font:800 11px var(--c-font);letter-spacing:.04em;text-shadow:none;opacity:.95}
-    .tile-name small b{display:inline-block;padding:2px 7px;border:2px solid var(--c-ink);border-radius:999px;background:rgba(21,15,43,.55);font-weight:800}
     .tile--big .tile-name{font-size:clamp(26px,3.6vw,38px)}
     .tile.is-off{cursor:not-allowed;filter:grayscale(.92) brightness(.62) contrast(.9);box-shadow:0 5px 0 var(--c-ink)}
     .tile.is-off .tile-name{opacity:.8}
@@ -191,12 +181,10 @@
     .set-pane{display:none;animation:c-pop-in .45s var(--c-ease-bounce) backwards}
     .set-pane.is-on{display:grid;gap:14px}
     .set-pane h3{margin:0 0 2px;font:700 24px var(--c-font-display)}
-    .set-pane>p{margin:-6px 0 4px;color:var(--c-muted);font-size:14px;font-weight:700}
     .set-label{margin:6px 2px -4px;color:var(--c-muted);font:800 11px var(--c-font);letter-spacing:.09em;text-transform:uppercase}
     .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-surface-2);box-shadow:var(--c-shadow-sm)}
     .set-row>div{min-width:0}
     .set-row strong{display:block;font:700 17px var(--c-font-display)}
-    .set-row small{display:block;margin-top:2px;color:var(--c-muted);font-size:13px;font-weight:700;line-height:1.35}
     .set-row.col{flex-direction:column;align-items:stretch}
     .set-vol{display:flex;align-items:center;gap:12px}
     .set-vol output{min-width:44px;text-align:right;font:700 16px var(--c-font-display)}
@@ -247,27 +235,22 @@
   </div>
 
   <div class="online-pill-host" id="hubOnlinePill"></div>
-  <a class="hub-settings-btn c-btn c-iconbtn" id="hubDevBtn" aria-label="Alpha" href="/games/devarena/" style="right:calc(var(--sa-right) + 66px);display:none">🛠</a>
-  <button class="hub-settings-btn c-btn c-iconbtn" id="hubSettingsBtn" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><span class="gear">⚙</span></button>
+  <a class="hub-settings-btn c-btn c-iconbtn" id="hubDevBtn" aria-label="Alpha" href="/games/devarena/" style="right:calc(var(--sa-right) + 66px);display:none"><i data-ic="wrench"></i></a>
+  <button class="hub-settings-btn c-btn c-iconbtn" id="hubSettingsBtn" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><span class="gear"><i data-ic="gear"></i></span></button>
 
   <main class="page">
     <header class="hero">
-      <span class="hero-sticker">🎲 spioniro.de</span>
-      <h1 class="hub-title" id="hubTitle" aria-label="Spieleabend?">Spieleabend?</h1>
-      <p>Schnapp dir deine Leute – lokal am Handy oder online mit Freunden.</p>
+      <h1 class="hub-title" id="hubTitle" aria-label="spioniro.de">spioniro.de</h1>
     </header>
 
     <a class="daily" id="dailyBanner" href="/games/wordle/" data-launch data-name="Wort des Tages" data-color="#2fbf6a" aria-label="Wordle – Wort des Tages spielen">
       <div class="daily-mini" id="dailyMini" aria-hidden="true"></div>
       <div class="daily-copy">
-        <span class="daily-eyebrow">📅 Daily Wordle · für alle gleich</span>
         <strong class="daily-title">Wort des Tages</strong>
-        <span class="daily-sub" id="dailySub">5 Buchstaben · 6 Versuche · Bestenliste mit Freunden</span>
       </div>
       <div class="daily-side">
-        <span class="daily-cd-label">Neues Wort in</span>
-        <span class="daily-cd" id="dailyCountdown">--:--:--</span>
-        <span class="c-btn c-btn--yellow c-btn--sm" id="dailyBtn">Spielen →</span>
+        <span class="daily-cd" aria-label="Neues Wort in"><i data-ic="clock"></i><span id="dailyCountdown">--:--:--</span></span>
+        <span class="c-btn c-btn--yellow c-btn--sm" id="dailyBtn">Spielen</span>
       </div>
     </a>
 
@@ -275,7 +258,7 @@
     <div id="gameSections"></div>
 
     <footer class="hub-footer">
-      <p>spioniro.de · <a href="/imprint.html">Impressum</a> · support@spioniro.de</p>
+      <p><a href="/imprint.html">Impressum</a></p>
     </footer>
   </main>
 
@@ -284,28 +267,27 @@
     <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
       <nav class="set-side" aria-label="Einstellungs-Bereiche">
         <h2>Einstellungen</h2>
-        <button class="c-tab is-on" type="button" data-pane="profil"><span class="c-tab-ico">👤</span>Profil</button>
-        <button class="c-tab" type="button" data-pane="aussehen"><span class="c-tab-ico">🎨</span>Aussehen</button>
-        <button class="c-tab" type="button" data-pane="sound"><span class="c-tab-ico">🔊</span>Sound</button>
-        <button class="c-tab" type="button" data-pane="konto"><span class="c-tab-ico">🔐</span>Konto</button>
-        <button class="c-btn c-btn--primary c-btn--sm set-close" id="hubCloseSettings" type="button" aria-label="Einstellungen schließen"><span class="set-close-x" aria-hidden="true">✕</span><span class="set-close-txt">Fertig</span></button>
+        <button class="c-tab is-on" type="button" data-pane="profil"><i class="c-tab-ico" data-ic="user"></i>Profil</button>
+        <button class="c-tab" type="button" data-pane="aussehen"><i class="c-tab-ico" data-ic="palette"></i>Aussehen</button>
+        <button class="c-tab" type="button" data-pane="sound"><i class="c-tab-ico" data-ic="sound"></i>Sound</button>
+        <button class="c-tab" type="button" data-pane="konto"><i class="c-tab-ico" data-ic="lock"></i>Konto</button>
+        <button class="c-btn c-btn--primary c-btn--sm set-close" id="hubCloseSettings" type="button" aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true" data-ic="close"></i><span class="set-close-txt">Fertig</span></button>
       </nav>
       <div class="set-main">
         <section class="set-pane is-on" data-pane="profil">
           <h3>Profil</h3>
           <div class="profile-card">
-            <span class="profile-ava" id="setAvatar">🙂</span>
+            <span class="profile-ava" id="setAvatar" data-avatar></span>
             <div><strong id="setName">Gast</strong><span id="setUser">Nicht angemeldet</span></div>
           </div>
           <div class="set-actions">
-            <button class="c-btn c-btn--yellow" id="setEditProfile" type="button">✏️ Profil bearbeiten</button>
-            <button class="c-btn c-btn--ghost" id="setOpenFriends" type="button">👥 Freunde öffnen</button>
+            <button class="c-btn c-btn--yellow" id="setEditProfile" type="button"><i data-ic="pencil"></i> Profil bearbeiten</button>
+            <button class="c-btn c-btn--ghost" id="setOpenFriends" type="button"><i data-ic="users"></i> Freunde öffnen</button>
           </div>
         </section>
 
         <section class="set-pane" data-pane="aussehen">
           <h3>Aussehen</h3>
-          <p>Farbwelt, Hintergrund und Animationen.</p>
           <div class="set-label">Farbwelt</div>
           <div class="set-row col">
             <div class="theme-chips" id="themeChips">
@@ -318,7 +300,7 @@
           </div>
           <div class="set-label">Bewegung</div>
           <div class="set-row col">
-            <div><strong>Animationen</strong><small>„System“ folgt der Einstellung deines Geräts (weniger Bewegung).</small></div>
+            <div><strong>Animationen</strong></div>
             <div class="c-seg" id="motionSeg">
               <button type="button" data-motion="system">System</button>
               <button type="button" data-motion="full">Voll</button>
@@ -326,16 +308,15 @@
             </div>
           </div>
           <label class="set-row">
-            <div><strong>Hintergrund-Muster</strong><small>Bewegte Punkte &amp; Deko im Hintergrund</small></div>
+            <div><strong>Hintergrund-Muster</strong></div>
             <span class="c-switch"><input type="checkbox" id="patternToggle"><span class="c-switch-track"></span></span>
           </label>
         </section>
 
         <section class="set-pane" data-pane="sound">
           <h3>Sound</h3>
-          <p>Klicks, Karten, Siege – alles kurz und knackig.</p>
           <label class="set-row">
-            <div><strong>Soundeffekte</strong><small>Gilt für Startseite und Spiele</small></div>
+            <div><strong>Soundeffekte</strong></div>
             <span class="c-switch"><input type="checkbox" id="soundToggle"><span class="c-switch-track"></span></span>
           </label>
           <div class="set-row col">
@@ -343,21 +324,19 @@
             <div class="set-vol"><input class="c-slider" type="range" min="0" max="100" step="5" id="volSlider" aria-label="Lautstärke"><output id="volOut">60%</output></div>
           </div>
           <label class="set-row">
-            <div><strong>Vibration</strong><small>Kurzes Feedback auf dem Handy</small></div>
+            <div><strong>Vibration</strong></div>
             <span class="c-switch"><input type="checkbox" id="hapticToggle"><span class="c-switch-track"></span></span>
           </label>
-          <button class="c-btn c-btn--blue" id="soundTest" type="button" data-c-sfx="win">🎵 Sound testen</button>
+          <button class="c-btn c-btn--blue" id="soundTest" type="button" data-c-sfx="win"><i data-ic="music"></i> Sound testen</button>
         </section>
 
         <section class="set-pane" data-pane="konto">
           <h3>Konto</h3>
-          <p>Login, Code &amp; App-Daten.</p>
           <div class="set-actions">
-            <button class="c-btn c-btn--primary" id="hubOpenAccount" type="button">👤 Konto-Einstellungen</button>
-            <button class="c-btn c-btn--ghost" id="hubRefresh" type="button" title="App komplett neu laden, Cache leeren">↻ App aktualisieren</button>
-            <a class="c-btn c-btn--ghost" href="/imprint.html">📄 Impressum</a>
+            <button class="c-btn c-btn--primary" id="hubOpenAccount" type="button"><i data-ic="user"></i> Konto-Einstellungen</button>
+            <button class="c-btn c-btn--ghost" id="hubRefresh" type="button" title="App komplett neu laden, Cache leeren"><i data-ic="refresh"></i> App aktualisieren</button>
+            <a class="c-btn c-btn--ghost" href="/imprint.html"><i data-ic="doc"></i> Impressum</a>
           </div>
-          <div class="set-row"><div><strong>Support</strong><small>support@spioniro.de</small></div></div>
         </section>
       </div>
     </div>
@@ -369,37 +348,36 @@
     /* =====================================================================
        SPIELE-KONFIGURATION
        Neues Spiel = neuer Eintrag. Felder:
-         id, name, category (→ CATEGORIES.id), url, emoji,
+         id, name, category (→ CATEGORIES.id), url, icon (Name aus icons.js),
          color: [hell, dunkel]  (Kachel-Verlauf)
          status: 'live' | 'new' | 'beta' | 'soon' | 'wip'
                  ('soon'/'wip' = ausgegraut & nicht klickbar)
          size:   'normal' | 'wide' | 'tall' | 'big'
          scene:  Schlüssel aus SCENES (illustrierte Mini-Szene)
-         players: optionaler Text unter dem Namen
        ===================================================================== */
     const CATEGORIES=[
-      {id:'party', label:'Partyspiele',     emoji:'🎉'},
-      {id:'cards', label:'Karten & Brett',  emoji:'🃏'},
-      {id:'action',label:'Action & Arcade', emoji:'⚡'},
-      {id:'brain', label:'Rätsel',          emoji:'🧩'},
-      {id:'casino',label:'Casino',          emoji:'🎰'},
+      {id:'party', label:'Partyspiele',     icon:'party'},
+      {id:'cards', label:'Karten & Brett',  icon:'cards'},
+      {id:'action',label:'Action & Arcade', icon:'bolt'},
+      {id:'brain', label:'Rätsel',          icon:'puzzle'},
+      {id:'casino',label:'Casino',          icon:'coins'},
     ];
     const GAMES=[
-      {id:'spioniro',  name:'Spion',            category:'party', url:'/games/spioniro/',  emoji:'🕵️', color:['#8a63ff','#3a1f8f'], status:'new',  size:'big',    scene:'spy',     players:'3–12 Spieler'},
-      {id:'estimation',name:'Schätzfragen',     category:'party', url:'/games/estimation/',emoji:'🤔', color:['#ff7bb5','#b8306f'], status:'soon', size:'normal', scene:'quiz'},
-      {id:'wwe',       name:'Wer würde eher …?',category:'party', url:'',                  emoji:'👉', color:['#ffb03f','#d8602a'], status:'soon', size:'normal', scene:'bubbles', sceneText:'eher?', sceneEmoji:'👉'},
-      {id:'nie',       name:'Ich hab noch nie …',category:'party', url:'',                  emoji:'🙊', color:['#2ee6c9','#16807a'], status:'soon', size:'normal', scene:'bubbles', sceneText:'nie!', sceneEmoji:'🖐️'},
-      {id:'wop',       name:'Wahrheit oder Pflicht',category:'party',url:'',                emoji:'🍾', color:['#ff8f3d','#b8451f'], status:'soon', size:'normal', scene:'bottle'},
-      {id:'uno',       name:'UNO',              category:'cards', url:'/games/uno/',       emoji:'🃏', color:['#ff5a6e','#a8164a'], status:'new',  size:'wide',   scene:'cards',   players:'2–4 Spieler'},
-      {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    emoji:'🧠', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
-      {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     emoji:'♟️', color:['#c6a0ff','#5a3fa8'], status:'beta', size:'normal', scene:'chess',   players:'2 Spieler'},
-      {id:'connect4',  name:'4 Gewinnt',        category:'cards', url:'/games/connect-four/',emoji:'🔴',color:['#4f8cff','#1f3f9f'], status:'soon', size:'normal', scene:'connect'},
-      {id:'battleships',name:'Schiffe versenken',category:'cards',url:'/games/battleships/',emoji:'🚢', color:['#2ee6c9','#137a8f'], status:'wip',  size:'normal', scene:'ships'},
-      {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', emoji:'🏎️', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
-      {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     emoji:'🍉', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
-      {id:'wordle',    name:'Wordle',           category:'brain', url:'/games/wordle/',    emoji:'🔤', color:['#3ddc84','#16804a'], status:'new',  size:'wide',   scene:'letters', players:'Täglich neu'},
-      {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    emoji:'🔢', color:['#ffd23f','#c98a12'], status:'soon', size:'normal', scene:'sudoku'},
-      {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    emoji:'🎰', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'13 Spiele'},
+      {id:'spioniro',  name:'Spion',            category:'party', url:'/games/spioniro/',  icon:'spy', color:['#8a63ff','#3a1f8f'], status:'new',  size:'big',    scene:'spy',     players:'3–12 Spieler'},
+      {id:'estimation',name:'Schätzfragen',     category:'party', url:'/games/estimation/',icon:'bulb', color:['#ff7bb5','#b8306f'], status:'soon', size:'normal', scene:'quiz'},
+      {id:'wwe',       name:'Wer würde eher …?',category:'party', url:'',                  icon:'next', color:['#ffb03f','#d8602a'], status:'soon', size:'normal', scene:'bubbles', sceneText:'eher?', sceneIcon:'point'},
+      {id:'nie',       name:'Ich hab noch nie …',category:'party', url:'',                  icon:'hand', color:['#2ee6c9','#16807a'], status:'soon', size:'normal', scene:'bubbles', sceneText:'nie!', sceneIcon:'hand'},
+      {id:'wop',       name:'Wahrheit oder Pflicht',category:'party',url:'',                icon:'bottle', color:['#ff8f3d','#b8451f'], status:'soon', size:'normal', scene:'bottle'},
+      {id:'uno',       name:'UNO',              category:'cards', url:'/games/uno/',       icon:'cards', color:['#ff5a6e','#a8164a'], status:'new',  size:'wide',   scene:'cards',   players:'2–4 Spieler'},
+      {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    icon:'brain', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
+      {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], status:'beta', size:'normal', scene:'chess',   players:'2 Spieler'},
+      {id:'connect4',  name:'4 Gewinnt',        category:'cards', url:'/games/connect-four/',icon:'connect',color:['#4f8cff','#1f3f9f'], status:'soon', size:'normal', scene:'connect'},
+      {id:'battleships',name:'Schiffe versenken',category:'cards',url:'/games/battleships/',icon:'ship', color:['#2ee6c9','#137a8f'], status:'wip',  size:'normal', scene:'ships'},
+      {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', icon:'car', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
+      {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     icon:'cherry', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
+      {id:'wordle',    name:'Wordle',           category:'brain', url:'/games/wordle/',    icon:'letters', color:['#3ddc84','#16804a'], status:'new',  size:'wide',   scene:'letters'},
+      {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    icon:'sudoku', color:['#ffd23f','#c98a12'], status:'soon', size:'normal', scene:'sudoku'},
+      {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'13 Spiele'},
     ];
     const STATUS_BADGE={new:['NEU','new'],beta:['BETA','beta'],soon:['SOON','soon'],wip:['IN ÜBERARBEITUNG','wip']};
 
@@ -409,6 +387,8 @@
     const T=(x,y,s,fill,txt,extra)=>`<text ${extra||''} x="${x}" y="${y}" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="${s}" fill="${fill}" stroke="${K}" stroke-width="3" paint-order="stroke" text-anchor="middle">${txt}</text>`;
     const card=(color,label,lc)=>`<rect x="-24" y="-34" width="48" height="68" rx="8" fill="#fff"/><rect x="-18" y="-28" width="36" height="56" rx="5" fill="${color}" stroke="none"/><ellipse rx="13" ry="21" transform="rotate(28)" fill="#fff" stroke="none"/>${T(0,9,22,lc||color,label,'stroke-width="2.5"')}`;
     const wrap=inner=>`<svg viewBox="0 0 200 170" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false"><g stroke="${K}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`;
+    const HAND=`<g transform="translate(50 100) scale(.8)"><path d="M14 46V20a6 6 0 0 1 12 0v14V12a6 6 0 0 1 12 0v22V16a6 6 0 0 1 12 0v26l4-7a6 6 0 0 1 10 6l-10 20a20 20 0 0 1-18 11h-6a16 16 0 0 1-16-16z" fill="#ffd9b8"/></g>`;
+    const POINT=`<g transform="translate(36 124)"><path d="M6 10h44a6 6 0 0 1 0 12H34a6 6 0 0 1 0 12h-4a6 6 0 0 1 0 12H12A12 12 0 0 1 0 34V16a6 6 0 0 1 6-6z" fill="#ffd9b8"/></g>`;
     const SCENES={
       spy:()=>wrap(`
         ${T(30,48,30,'#ffd23f','?','class="an a-bob" style="--d:-.4s"')}${T(178,40,22,'#fff','?','class="an a-bob" style="--d:-1.4s"')}
@@ -468,7 +448,7 @@
         ${T(150,150,30,'#ffd23f','≈42','class="an a-bob" style="--d:-.8s"')}`),
       bubbles:g=>wrap(`
         <g class="an a-float"><path d="M80 34h86a12 12 0 0 1 12 12v34a12 12 0 0 1-12 12h-48l-18 16V92H80a12 12 0 0 1-12-12V46a12 12 0 0 1 12-12z" fill="#fff"/>${T(122,74,28,'#ff8f3d',g.sceneText||'?')}</g>
-        <g class="an a-wobble" style="--d:-.4s">${T(80,150,46,'#fff',g.sceneEmoji||'💬','stroke-width="0"')}</g>`),
+        <g class="an a-wobble" style="--d:-.4s">${g.sceneIcon==='hand'?HAND:POINT}</g>`),
       bottle:()=>wrap(`
         <ellipse cx="124" cy="92" rx="62" ry="24" fill="rgba(255,255,255,.2)"/>
         <g class="an a-spin" style="--dur:2.6s"><g transform="translate(124 92)"><path d="M-46-9h46l10-5h20a6 6 0 0 1 0 28h-20l-10-5h-46a9 9 0 0 1 0-18z" fill="#3ddc84" transform="translate(0 -5)"/><path d="M30-14v18" stroke="#fff" stroke-width="3"/></g></g>
@@ -482,6 +462,7 @@
     const ui=window.SpioniroUI;
     const sfx=n=>{try{ui&&ui.sfx(n)}catch(_){}};
     const reduced=()=>!!(ui&&ui.reducedMotion());
+    const ic=n=>window.SpioniroIcons?window.SpioniroIcons.svg(n):'<i data-ic="'+n+'"></i>';
     const sectionsEl=$('#gameSections'),catBar=$('#catBar');
     let activeCat='all';
     try{const c=localStorage.getItem('spHubCat');if(c&&(c==='all'||CATEGORIES.some(x=>x.id===c)))activeCat=c}catch(_){}
@@ -493,15 +474,15 @@
       const attrs=off?`aria-disabled="true" title="${g.name} – bald verfügbar"`:`href="${g.url}" data-launch data-name="${g.name}" data-color="${g.color[0]}"`;
       return `<${tag} class="tile tile--${g.size||'normal'}${off?' is-off':''}" ${attrs} style="--t1:${g.color[0]};--t2:${g.color[1]};--i:${i}" data-game="${g.id}">
         <span class="tile-scene">${(SCENES[g.scene]||SCENES.quiz)(g)}</span>
-        <span class="tile-ico" aria-hidden="true">${g.emoji}</span>
+        <span class="tile-ico" aria-hidden="true">${ic(g.icon)}</span>
         ${badge?`<span class="c-badge c-badge--${badge[1]} tile-badge">${badge[0]}</span>`:''}
-        <span class="tile-name">${g.name}${g.players&&!off?`<small><b>${g.players}</b></small>`:''}</span>
+        <span class="tile-name">${g.name}</span>
       </${tag}>`;
     }
     function renderCats(){
       const counts={};GAMES.forEach(g=>counts[g.category]=(counts[g.category]||0)+1);
-      catBar.innerHTML=[{id:'all',label:'Alle',emoji:'✨'}].concat(CATEGORIES).filter(c=>c.id==='all'||counts[c.id])
-        .map(c=>`<button class="c-chip${c.id===activeCat?' is-on':''}" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${c.emoji} ${c.label} <span class="n">${c.id==='all'?GAMES.length:counts[c.id]}</span></button>`).join('');
+      catBar.innerHTML=[{id:'all',label:'Alle',icon:'grid'}].concat(CATEGORIES).filter(c=>c.id==='all'||counts[c.id])
+        .map(c=>`<button class="c-chip${c.id===activeCat?' is-on':''}" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${ic(c.icon)} ${c.label} <span class="n">${c.id==='all'?GAMES.length:counts[c.id]}</span></button>`).join('');
     }
     function renderGames(){
       let i=0;
@@ -510,7 +491,7 @@
         const list=GAMES.filter(g=>g.category===c.id);
         if(!list.length)return '';
         return `<section class="cat-section" aria-labelledby="cat-${c.id}">
-          <h2 class="cat-head" id="cat-${c.id}" style="--i:${i}"><span class="em">${c.emoji}</span>${c.label}<small>${list.filter(g=>g.status!=='soon'&&g.status!=='wip').length} spielbar</small></h2>
+          <h2 class="cat-head" id="cat-${c.id}" style="--i:${i}"><span class="em">${ic(c.icon)}</span>${c.label}</h2>
           <div class="cat-grid">${list.map(g=>tileHtml(g,i++)).join('')}</div>
         </section>`;
       }).join('');
@@ -532,7 +513,7 @@
     }
 
     /* Titel in einzelne Buchstaben (wippen beim Hovern) */
-    (function(){const h=$('#hubTitle');const txt=h.textContent;h.innerHTML=[...txt].map((ch,i)=>ch===' '?'<span class="sp"> </span>':`<span aria-hidden="true" style="--i:${i}">${ch}</span>`).join('')})();
+    (function(){const h=$('#hubTitle');const txt=h.textContent;const cut=txt.indexOf('.');h.innerHTML=[...txt].map((ch,i)=>ch===' '?'<span class="sp"> </span>':`<span aria-hidden="true"${cut>=0&&i>=cut?' class="dot-de"':''} style="--i:${i}">${ch}</span>`).join('')})();
 
     /* ---------- Start-Übergang: Kachel zoomt, Rest fliegt weg ---------- */
     let launching=false;
@@ -578,7 +559,7 @@
     document.addEventListener('click',e=>{
       const off=e.target.closest('.tile.is-off');if(!off)return;
       sfx('error');off.animate&&!reduced()&&off.animate([{transform:'translateX(0)'},{transform:'translateX(-8px) rotate(-1deg)'},{transform:'translateX(7px) rotate(1deg)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],{duration:380});
-      ui&&ui.toast&&ui.toast('🚧 Kommt bald!');
+      ui&&ui.toast&&ui.toast('Kommt bald!');
     });
     // Vorladen, sobald der Finger/Maus auf einer Kachel ist
     const prefetched=new Set();
@@ -611,8 +592,7 @@
         const rows=s.guesses.slice(0,6).map(g=>fb(g,s.answer));while(rows.length<6)rows.push(Array(5).fill('e'));
         mini.innerHTML=rows.flat().map(c=>`<span class="mini-tile mt-${c}"></span>`).join('');
         const solved=s.guesses[s.guesses.length-1]===s.answer;
-        $('#dailySub').textContent=solved?`✅ Heute geschafft in ${s.guesses.length}/6 – vergleiche dich mit Freunden`:'Heute nicht gelöst – morgen klappt’s!';
-        $('#dailyBtn').textContent='Ergebnis →';
+        $('#dailyBtn').textContent=solved?`Gelöst ${s.guesses.length}/6`:'Ergebnis';
       }else{
         mini.classList.remove('is-result');
         mini.innerHTML=[['W','g'],['O','y'],['R','x'],['T','g']].map((t,i)=>`<span class="mini-tile mt-${t[1]}" style="--i:${i}">${t[0]}</span>`).join('');
@@ -637,23 +617,17 @@
     function loadFamily(){let f='neutral';try{f=localStorage.getItem('spyFamily')||'neutral'}catch(_){}return FAMILIES.includes(f)?f:'neutral'}
     function applyTheme(family){
       const e=MATRIX[family]||MATRIX.neutral;
-      if(!window.__SPIONIRO_BLACK_REQUESTED__)document.documentElement.setAttribute('data-theme',e.key);
+      document.documentElement.setAttribute('data-theme',e.key);
       try{localStorage.setItem('spyMode','dark');localStorage.setItem('spyFamily',family);localStorage.setItem('spyTheme',e.key)}catch(_){}
       const m=$('#metaThemeColor');if(m)m.setAttribute('content',e.bg);
       document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('is-on',b.dataset.family===family));
       _family=family;
     }
-    function markFamily(){const cur=window.__SPIONIRO_BLACK_REQUESTED__?'black':_family;document.querySelectorAll('[data-family]').forEach(b=>{b.classList.remove('active');b.classList.toggle('is-on',b.dataset.family===cur)})}
-    if('MutationObserver' in window)new MutationObserver(markFamily).observe($('#themeChips'),{childList:true});
-    if(!window.__SPIONIRO_BLACK_REQUESTED__)applyTheme(loadFamily());
-    else document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('is-on',b.dataset.family==='black'));
-    // Capture-Listener, damit er VOR platform-features.js läuft (das stoppt die Propagation beim Black-Chip)
-    document.addEventListener('click',e=>{
-      const b=e.target.closest&&e.target.closest('#themeChips [data-family]');if(!b)return;
-      document.querySelectorAll('[data-family]').forEach(x=>x.classList.toggle('is-on',x===b));
-      if(b.dataset.family==='black')return; // platform-features.js übernimmt
-      window.__SPIONIRO_BLACK_REQUESTED__=false;applyTheme(b.dataset.family);
-    },true);
+    applyTheme(loadFamily());
+    $('#themeChips').addEventListener('click',e=>{
+      const b=e.target.closest('[data-family]');if(!b||!FAMILIES.includes(b.dataset.family))return;
+      applyTheme(b.dataset.family);
+    });
 
     /* ---------- Einstellungen-Modal ---------- */
     const ov=$('#hubOverlay');
@@ -669,10 +643,10 @@
       const logged=!!(acc&&acc.isLoggedIn&&acc.isLoggedIn());
       const name=logged?(acc.getDisplayName&&acc.getDisplayName())||acc.getUsername():'Gast';
       const avatarVal=logged&&acc.getAvatar?acc.getAvatar():null;
-      $('#setAvatar').textContent=pid&&pid.avatarFor?pid.avatarFor(avatarVal,logged?acc.getUserId():'guest'):(avatarVal||'🙂');
+      $('#setAvatar').innerHTML=window.SpioniroAvatars?window.SpioniroAvatars.svg(logged?avatarVal:''):'';
       $('#setName').textContent=name||'Gast';
-      $('#setUser').textContent=logged?'@'+acc.getUsername():'Nicht angemeldet – Freunde & Bestenlisten brauchen ein Konto';
-      $('#setEditProfile').textContent=logged?'✏️ Profil bearbeiten':'🔑 Anmelden / Registrieren';
+      $('#setUser').textContent=logged?'@'+acc.getUsername():'Nicht angemeldet';
+      $('#setEditProfile').innerHTML=logged?ic('pencil')+' Profil bearbeiten':ic('key')+' Anmelden / Registrieren';
     }
     function showPane(id){
       document.querySelectorAll('.set-side [data-pane]').forEach(b=>b.classList.toggle('is-on',b.dataset.pane===id));

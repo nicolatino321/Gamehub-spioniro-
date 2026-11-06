@@ -55,9 +55,17 @@
     l.rel = 'stylesheet'; l.href = href; l.setAttribute(attr, '');
     (document.head || document.documentElement).appendChild(l);
   }
-  if (!document.querySelector('link[href*="cartoon.css"]')) ensureLink('/cartoon.css?v=1', 'data-cartoon-css');
-  if (!document.querySelector('link[href*="family=Fredoka"]')) {
-    ensureLink('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap', 'data-cartoon-fonts');
+  // Schriften sind selbst gehostet (@font-face in cartoon.css) – keine Google-Fonts mehr.
+  if (!document.querySelector('link[href*="cartoon.css"]')) ensureLink('/cartoon.css?v=2', 'data-cartoon-css');
+  // Seiten mit eigenem Cartoon-Layout markieren <html data-c-native>. Alle anderen
+  // bekommen die Design-Brücke (cartoon-legacy.css), die alte Komponenten umstylt.
+  if (!root.hasAttribute('data-c-native')) {
+    root.classList.add('c-legacy');
+    if (!document.querySelector('link[href*="cartoon-legacy.css"]')) ensureLink('/cartoon-legacy.css?v=1', 'data-cartoon-legacy');
+  }
+  // Eigene SVG-Icons/Avatare + Emoji-Ersetzer
+  if (!window.SpioniroIcons && !document.querySelector('script[src*="icons.js"]')) {
+    const s = document.createElement('script'); s.src = '/icons.js?v=1'; (document.head || root).appendChild(s);
   }
 
   /* ---------- Sound (synthetisch, keine Dateien nötig) ---------- */
@@ -160,6 +168,8 @@
   window.SpioniroUI = {
     get prefs() { return Object.assign({}, prefs); },
     setPref, reducedMotion, sfx, buzz, confetti, toast,
+    icon: (n, c) => (window.SpioniroIcons ? window.SpioniroIcons.svg(n, c) : ''),
+    avatar: (v, c) => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v, c) : ''),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
 })();

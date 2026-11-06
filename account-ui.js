@@ -21,75 +21,131 @@ window.SpioniroAccountUI = (function () {
     if (document.getElementById('sa-ui-css')) return;
     const s = document.createElement('style');
     s.id = 'sa-ui-css';
+    // Cartoon-Design (Tokens aus /cartoon.css, mit Fallbacks)
     s.textContent = `
-      .sa-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-        z-index:9000;display:none;align-items:center;justify-content:center;
-        padding:calc(env(safe-area-inset-top,0px) + 20px) 20px calc(env(safe-area-inset-bottom,0px) + 20px);
-        opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1);font-family:'DM Sans',system-ui,sans-serif;}
-      .sa-overlay.show{display:flex;}
-      .sa-overlay.visible{opacity:1;}
-      .sa-box{width:100%;max-width:380px;background:var(--surface-strong,var(--bg,#13131f));color:var(--ink,#ededf5);
-        border:1px solid var(--border,rgba(255,255,255,.14));border-radius:20px;padding:22px;
-        max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 40px);
-        overflow-y:auto;}
-      .sa-box.sa-box-social{max-width:620px;}
-      .sa-h{font-family:'Syne',sans-serif;font-weight:800;font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
-      .sa-tabs{display:flex;gap:4px;background:var(--surface2,#1c1c28);padding:3px;border-radius:999px;margin-bottom:14px;}
-      .sa-tab{flex:1;padding:8px 10px;border:none;background:transparent;border-radius:999px;cursor:pointer;
-        font-family:inherit;font-weight:700;font-size:13px;color:var(--muted,#7878a0);}
-      .sa-tab.on{background:var(--accent,#7c5cfc);color:#fff;}
-      .sa-field{margin-bottom:10px;}
-      .sa-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#7878a0);font-weight:700;margin-bottom:4px;}
-      .sa-input{width:100%;padding:11px 14px;background:var(--surface2,#1c1c28);border:1px solid var(--border,rgba(255,255,255,.14));
-        border-radius:10px;color:var(--ink,#ededf5);font-family:inherit;font-size:15px;font-weight:600;outline:none;}
-      .sa-input:focus{border-color:var(--accent,#7c5cfc);}
-      .sa-input.code{text-transform:uppercase;letter-spacing:.3em;font-family:'Syne',sans-serif;font-weight:800;text-align:center;font-size:22px;}
-      .sa-row{display:flex;gap:8px;margin-top:14px;}
-      .sa-btn{flex:1;padding:12px 16px;border:none;border-radius:10px;cursor:pointer;
-        font-family:inherit;font-weight:700;font-size:14px;transition:filter .15s,transform .1s;}
-      .sa-btn:hover{filter:brightness(1.08);} .sa-btn:active{transform:scale(.97);}
-      .sa-btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none;}
-      .sa-btn-gold{background:linear-gradient(135deg,#f0c860,#b58a2a);color:#1a1408;}
-      .sa-btn-ghost{background:var(--surface2,#1c1c28);color:var(--ink,#ededf5);border:1px solid var(--border,rgba(255,255,255,.14));}
-      .sa-btn-danger{background:rgba(255,92,125,.15);color:#ff5c7d;border:1px solid rgba(255,92,125,.35);}
-      .sa-error{color:#ff5c7d;font-size:12px;margin-top:6px;min-height:16px;font-weight:600;}
-      .sa-success{color:#5cf490;font-size:12px;margin-top:6px;min-height:16px;font-weight:600;}
-      .sa-info{font-size:12px;color:var(--muted,#7878a0);line-height:1.5;margin-top:6px;}
-      .sa-code-display{margin:14px 0;padding:14px;background:var(--surface2,#1c1c28);border-radius:12px;text-align:center;}
-      .sa-code-display .v{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;letter-spacing:.4em;color:#f0c860;}
-      .sa-secret-input{text-transform:uppercase;letter-spacing:.08em;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
-      .sa-reward-list{display:grid;gap:7px;margin-top:10px;}
-      .sa-reward-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:10px;background:var(--surface2,#1c1c28);font-size:12px;}
-      .sa-reward-item strong{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-      .sa-reward-item span{color:var(--muted,#7878a0);font-size:10px;text-transform:uppercase;letter-spacing:.06em;}
-      .sa-reward-action{flex:0 0 auto;min-height:36px;padding:7px 10px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface-strong,var(--bg,#13131f));color:var(--ink,#ededf5);font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
-      .sa-reward-action[aria-pressed="true"]{background:var(--accent,#7c5cfc);color:var(--bg,#0a0a0f);}
-      .sa-reward-action:disabled{opacity:.5;cursor:not-allowed;}
-      .sa-meta-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;
-        border-top:1px solid var(--border,rgba(255,255,255,.08));font-size:13px;}
-      .sa-meta-row .k{color:var(--muted,#7878a0);}
-      .sa-meta-row .v{font-weight:700;}
-      .sa-social-form{display:grid;gap:12px;}
-      .sa-social-form label{display:grid;gap:5px;color:var(--muted,#7878a0);font-size:11px;font-weight:700;}
-      .sa-social-form textarea,.sa-social-form select{width:100%;padding:10px 12px;background:var(--surface2,#1c1c28);border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;color:var(--ink,#ededf5);font:inherit;outline:none;}
-      .sa-social-form textarea:focus,.sa-social-form select:focus{border-color:var(--accent,#7c5cfc);}
-      .sa-profile-summary{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface2,#1c1c28);}
-      .sa-profile-summary-avatar{width:54px;height:54px;display:grid;place-items:center;flex:0 0 auto;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface-strong,var(--bg,#13131f));font-size:30px;}
-      .sa-profile-summary-copy{min-width:0;flex:1;}.sa-profile-summary-copy strong{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.sa-profile-summary-copy span{display:block;margin-top:2px;color:var(--muted,#7878a0);font-size:13px;}
-      .sa-profile-name-btn{border:0;background:transparent;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:8px;}
-      .sa-avatar-picker{border:1px solid var(--border,rgba(255,255,255,.14));border-radius:10px;background:var(--surface2,#1c1c28);overflow:hidden;}
-      .sa-avatar-picker summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none;color:var(--ink,#ededf5);font-size:13px;font-weight:800;}
-      .sa-avatar-picker summary::-webkit-details-marker{display:none}.sa-avatar-picker summary::after{content:'⌄';margin-left:auto;color:var(--muted,#7878a0);font-size:18px;transition:transform .15s}.sa-avatar-picker[open] summary::after{transform:rotate(180deg)}
-      .sa-avatar-picker-current{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:var(--surface-strong,var(--bg,#13131f));font-size:20px;}
-      .sa-avatar-picker-body{display:grid;gap:10px;padding:0 12px 12px;border-top:1px solid var(--border,rgba(255,255,255,.1));}
-      .sa-avatar-categories{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 4px;}
-      .sa-avatar-category{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:6px 9px;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);color:var(--ink,#ededf5);font:inherit;font-size:12px;font-weight:700;cursor:pointer;}
-      .sa-avatar-category span{font-size:16px}
-      .sa-avatar-category.on{border-color:var(--accent,#7c5cfc);background:color-mix(in srgb,var(--accent,#7c5cfc) 13%,var(--surface2,#1c1c28));}
-      .sa-avatar-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px;max-height:290px;overflow-y:auto;padding:2px;}
-      .sa-avatar-choice{aspect-ratio:1;min-width:0;border:1px solid var(--border,rgba(255,255,255,.14));border-radius:8px;background:var(--surface2,#1c1c28);font-size:24px;cursor:pointer;}
-      .sa-avatar-choice.on{border-color:var(--accent,#7c5cfc);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#7c5cfc) 30%,transparent);}
-      @media(max-width:620px){.sa-box.sa-box-social{max-width:420px}.sa-avatar-grid{grid-template-columns:repeat(6,minmax(0,1fr));max-height:260px;}}
+      .sa-overlay{--k:var(--c-ink,#150f2b);position:fixed;inset:0;z-index:9000;display:none;overflow-y:auto;overscroll-behavior:contain;
+        background:rgba(12,6,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+        padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+        opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1);font-family:var(--c-font,'Nunito',system-ui,sans-serif);-webkit-user-select:none;user-select:none}
+      .sa-overlay.show{display:flex}
+      .sa-overlay.visible{opacity:1}
+      .sa-box{position:relative;margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;
+        max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);
+        background:var(--c-surface,#3d2f73);color:var(--c-text,#fff7ea);border:4px solid var(--k);border-radius:26px;
+        box-shadow:0 8px 0 var(--k),0 24px 48px -16px rgba(8,4,24,.6);padding:20px;overflow-y:auto;
+        transform:translateY(16px) scale(.96);transition:transform .45s var(--c-ease-bounce,cubic-bezier(.34,1.56,.64,1))}
+      .sa-overlay.visible .sa-box{transform:none}
+      .sa-box.sa-box-pro{max-width:580px;padding:0;overflow:hidden}
+      .sa-h{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;font-size:24px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+      .sa-h .ic{width:26px;height:26px}
+      .sa-tabs{display:flex;gap:6px;padding:5px;border:3px solid var(--k);border-radius:999px;background:var(--c-bg-2,#211a42);margin-bottom:16px}
+      .sa-tab{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 10px;border:0;border-radius:999px;background:transparent;cursor:pointer;
+        color:var(--c-muted,#c8bdec);font:700 15px var(--c-font-display,'Fredoka',sans-serif);transition:background .15s,color .15s;touch-action:manipulation}
+      .sa-tab .ic{width:19px;height:19px}
+      .sa-tab.on{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);box-shadow:0 0 0 2.5px var(--k)}
+      .sa-field{margin-bottom:12px}
+      .sa-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 12px var(--c-font-display,'Fredoka',sans-serif);text-transform:uppercase;letter-spacing:.08em;color:var(--c-muted,#c8bdec);margin:0 2px 6px}
+      .sa-label .sa-count{font:800 11px var(--c-font,'Nunito',sans-serif);letter-spacing:0;text-transform:none;opacity:.85}
+      .sa-input,.sa-pro textarea{width:100%;min-height:50px;padding:12px 15px;border:3px solid var(--k);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+        font:700 16px var(--c-font,'Nunito',sans-serif);box-shadow:inset 0 3px 0 rgba(0,0,0,.08);outline:none;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
+      .sa-pro textarea{resize:vertical;min-height:84px;line-height:1.4}
+      .sa-input:focus,.sa-pro textarea:focus{box-shadow:inset 0 3px 0 rgba(0,0,0,.08),0 0 0 4px color-mix(in srgb,var(--c-accent,#ff5fa2) 35%,transparent)}
+      .sa-input:disabled{opacity:.6}
+      .sa-input::placeholder,.sa-pro textarea::placeholder{color:#8a7fa8;opacity:1}
+      .sa-input.code{text-transform:uppercase;letter-spacing:.3em;font:700 24px var(--c-font-display,'Fredoka',sans-serif);text-align:center}
+      .sa-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+      .sa-btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border:3px solid var(--k);border-radius:999px;cursor:pointer;text-decoration:none;
+        font:700 16px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 4px 0 var(--k);transition:transform .25s var(--c-ease-bounce,ease),box-shadow .25s,opacity .15s;touch-action:manipulation}
+      .sa-btn .ic{width:20px;height:20px}
+      .sa-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--k);transition-duration:.06s}
+      .sa-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:0 2px 0 var(--k)}
+      .sa-btn-gold{background:var(--c-yellow,#ffd23f);color:#3a2600}
+      .sa-btn-primary{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f)}
+      .sa-btn-ghost{background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
+      .sa-btn-danger{background:var(--c-red,#ff4d5e);color:#fff}
+      .sa-btn-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer;text-decoration:none;box-shadow:0 2px 0 var(--k)}
+      @media (hover:hover) and (pointer:fine){.sa-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}}
+      .sa-msg{display:none;align-items:center;gap:10px;margin-top:10px;padding:11px 14px;border:3px solid var(--k);border-radius:16px;font:700 15px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k)}
+      .sa-msg .ic{width:22px;height:22px;flex:0 0 auto}
+      .sa-msg.is-on{display:flex;animation:saPop .4s var(--c-ease-bounce,ease)}
+      .sa-msg.ok{background:var(--c-green,#3ddc84);color:#06331c}
+      .sa-msg.err{background:var(--c-red,#ff4d5e);color:#fff}
+      @keyframes saPop{from{transform:scale(.9);opacity:0}}
+      .sa-error{color:#ffb3bd;font-size:13px;margin-top:6px;min-height:0;font-weight:800}
+      .sa-error:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--c-red,#ff4d5e);box-shadow:0 0 0 2px var(--k)}
+      .sa-success{color:var(--c-green,#3ddc84);font-size:13px;margin-top:6px;font-weight:800}
+      .sa-info{font-size:13px;color:var(--c-muted,#c8bdec);line-height:1.45;margin-top:6px;font-weight:700}
+      .sa-code-display{margin:14px 0;padding:16px;border:3px dashed var(--k);border-radius:18px;background:var(--c-yellow,#ffd23f);text-align:center;box-shadow:0 4px 0 var(--k)}
+      .sa-code-display .v{font:700 36px var(--c-font-display,'Fredoka',sans-serif);letter-spacing:.35em;color:#3a2600;-webkit-user-select:text;user-select:text}
+      .sa-secret-input{text-transform:uppercase;letter-spacing:.08em}
+      .sa-reward-list{display:grid;gap:8px;margin-top:10px}
+      .sa-reward-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2.5px solid var(--k);border-radius:14px;background:var(--c-surface-2,#4c3c8a);font-size:13px;font-weight:700;box-shadow:0 2px 0 var(--k)}
+      .sa-reward-item .ic{width:20px;height:20px;color:var(--c-yellow,#ffd23f)}
+      .sa-reward-item strong{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .sa-reward-item span{color:var(--c-muted,#c8bdec);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+      .sa-reward-action{flex:0 0 auto;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 13px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer}
+      .sa-reward-action[aria-pressed="true"]{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f)}
+      .sa-reward-action:disabled{opacity:.5;cursor:not-allowed}
+      .sa-meta-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 14px;margin-bottom:8px;border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);font-size:15px;box-shadow:0 2px 0 var(--k)}
+      .sa-meta-row .k{color:var(--c-muted,#c8bdec);font-weight:800}
+      .sa-meta-row .v{font:700 16px var(--c-font-display,'Fredoka',sans-serif);display:inline-flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;text-align:right}
+      /* Kopf der Profilansicht */
+      .sa-pro-head{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 16px;text-align:center;
+        background:linear-gradient(160deg,color-mix(in srgb,var(--c-accent,#ff5fa2) 55%,var(--c-surface,#3d2f73)),var(--c-surface,#3d2f73) 85%);border-bottom:3px solid var(--k)}
+      .sa-pro-ava{width:92px;height:92px;border:4px solid var(--k);border-radius:50%;background:var(--c-paper,#fff7ea);box-shadow:0 5px 0 var(--k);overflow:hidden}
+      .sa-pro-ava .c-av{width:100%;height:100%;display:block;vertical-align:0}
+      .sa-pro-name{font:700 26px/1.1 var(--c-font-display,'Fredoka',sans-serif);overflow-wrap:anywhere;margin-top:6px}
+      .sa-pro-user{display:inline-flex;align-items:center;gap:6px;color:var(--c-muted,#c8bdec);font-weight:800;font-size:14px}
+      .sa-x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;border:3px solid var(--k);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);cursor:pointer;box-shadow:0 3px 0 var(--k)}
+      .sa-x .ic{width:22px;height:22px}
+      .sa-x:active{transform:translateY(2px);box-shadow:0 1px 0 var(--k)}
+      .sa-pro-tabs{padding:14px 18px 0}
+      .sa-pro-tabs .sa-tabs{margin:0}
+      .sa-pro-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 18px;-webkit-overflow-scrolling:touch}
+      .sa-pro{display:grid;gap:14px}
+      .sa-section{display:grid;gap:10px;padding:14px;border:3px solid var(--k);border-radius:20px;background:var(--c-bg-2,#211a42)}
+      .sa-section>h4{margin:0;font:700 16px var(--c-font-display,'Fredoka',sans-serif);display:flex;align-items:center;gap:8px}
+      .sa-section>h4 .ic{width:20px;height:20px;color:var(--c-yellow,#ffd23f)}
+      /* Avatar-Auswahl */
+      .sa-avatar-picker{border:3px solid var(--k);border-radius:20px;background:var(--c-bg-2,#211a42);overflow:hidden}
+      .sa-avatar-picker summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;list-style:none;font:700 16px var(--c-font-display,'Fredoka',sans-serif);touch-action:manipulation}
+      .sa-avatar-picker summary::-webkit-details-marker{display:none}
+      .sa-avatar-picker summary .sa-chev{margin-left:auto;transition:transform .2s}
+      .sa-avatar-picker[open] summary .sa-chev{transform:rotate(180deg)}
+      .sa-avatar-picker-current{display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto}
+      .sa-avatar-picker-current .c-av{width:44px;height:44px;vertical-align:0}
+      .sa-avatar-picker-body{padding:4px 14px 14px}
+      .sa-avatar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+      .sa-avatar-choice{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:56px;padding:5px;border:3px solid var(--k);border-radius:18px;background:var(--c-surface-2,#4c3c8a);cursor:pointer;box-shadow:0 3px 0 var(--k);transition:transform .2s;touch-action:manipulation}
+      .sa-avatar-choice .c-av{width:100%;height:100%;max-width:60px;max-height:60px;vertical-align:0}
+      .sa-avatar-choice:active{transform:scale(.94)}
+      .sa-avatar-choice.on{background:var(--c-yellow,#ffd23f);box-shadow:0 0 0 3px var(--k),0 3px 0 var(--k)}
+      .sa-avatar-choice.on::after{content:"";position:absolute;right:-7px;top:-7px;width:24px;height:24px;border:2.5px solid var(--k);border-radius:50%;background:var(--c-green,#3ddc84) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-8' fill='none' stroke='%23150f2b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+      /* Privatsphäre: große Segment-Schalter statt Dropdowns */
+      .sa-priv{display:grid;gap:6px}
+      .sa-priv>span{font-weight:800;font-size:14px}
+      .sa-seg{display:flex;gap:5px;padding:4px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-surface,#3d2f73)}
+      .sa-seg label{flex:1;position:relative;display:block}
+      .sa-seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+      .sa-seg span{display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 6px;border-radius:999px;color:var(--c-muted,#c8bdec);font:700 14px var(--c-font-display,'Fredoka',sans-serif);text-align:center;transition:background .15s,color .15s}
+      .sa-seg input:checked+span{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);box-shadow:0 0 0 2px var(--k)}
+      .sa-seg input:focus-visible+span{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:1px}
+      /* Speichern-Leiste */
+      .sa-savebar{position:sticky;bottom:-18px;margin:4px -18px -18px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--c-surface,#3d2f73) 92%,transparent);border-top:3px solid var(--k);display:grid;gap:0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+      .sa-dirty{display:none;align-items:center;gap:7px;margin-bottom:8px;color:var(--c-yellow,#ffd23f);font-weight:800;font-size:13px}
+      .sa-dirty.is-on{display:flex}
+      .sa-dirty::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c-yellow,#ffd23f);box-shadow:0 0 0 2px var(--k)}
+      .sa-savebar .sa-msg{margin:0 0 10px}
+      @media(max-width:520px){
+        .sa-overlay{padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+        .sa-box{padding:16px}
+        .sa-box.sa-box-pro{padding:0}
+        .sa-pro-body{padding:14px 14px 16px}.sa-savebar{margin:4px -14px -16px;padding-inline:14px;bottom:-16px}
+        .sa-pro-tabs{padding:12px 14px 0}
+        .sa-tab{font-size:14px;gap:5px;padding:0 6px}
+        .sa-avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+        .sa-seg span{font-size:13px}
+      }
     `;
     document.head.appendChild(s);
   }
@@ -101,7 +157,12 @@ window.SpioniroAccountUI = (function () {
     overlay.className = 'sa-overlay';
     overlay.innerHTML = `<div class="sa-box" role="dialog" id="saBox"></div>`;
     document.body.appendChild(overlay);
-    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+    const tryClose = () => {
+      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
+      renderSettings._dirty = false; close();
+    };
+    overlay.addEventListener('click', e => { if (e.target === overlay) tryClose(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('visible')) tryClose(); });
     mounted = true;
   }
 
@@ -134,9 +195,9 @@ window.SpioniroAccountUI = (function () {
   // ── Auth-Screen: Login + Register als Tabs ──────────────────────────
   function renderAuth(initialTab) {
     const box = overlay.querySelector('#saBox');
-    box.classList.remove('sa-box-social');
+    box.classList.remove('sa-box-social', 'sa-box-pro');
     box.innerHTML = `
-      <div class="sa-h">👤 <span>Account</span></div>
+      <div class="sa-h">${icon('user')}<span>Konto</span></div>
       <div class="sa-tabs">
         <button class="sa-tab ${initialTab==='login'?'on':''}" data-tab="login">Anmelden</button>
         <button class="sa-tab ${initialTab==='register'?'on':''}" data-tab="register">Registrieren</button>
@@ -236,8 +297,9 @@ window.SpioniroAccountUI = (function () {
 
   function renderNewCode(code, headline) {
     const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-pro', 'sa-box-social');
     box.innerHTML = `
-      <div class="sa-h">🎉 <span>${headline}</span></div>
+      <div class="sa-h">${icon('party')}<span>${headline}</span></div>
       <p class="sa-info" style="margin-bottom:8px;">Dein Code — notiere ihn, du brauchst ihn zum Anmelden.</p>
       <div class="sa-code-display"><div class="v">${escapeHtml(code)}</div></div>
       <div class="sa-row">
@@ -247,172 +309,324 @@ window.SpioniroAccountUI = (function () {
     box.querySelector('#saCloseOk').addEventListener('click', close);
   }
 
-  // ── Settings-Screen (eingeloggt) ─────────────────────────────────────
+  // ── Profil & Einstellungen (eingeloggt) ─────────────────────────────
+  // Tabs: "sozial" = Profil (Avatar, Name, Status, Bio, Privatsphäre),
+  //       "konto"  = Zugangsdaten/Konto, "mehr" = Extras (Secret-Codes, App).
+  const icon = (n, c) => (window.SpioniroIcons ? window.SpioniroIcons.svg(n, c) : '');
+  const avatarSvg = v => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v) : escapeHtml(v || ''));
+  const fmtDateDe = d => d ? d.toLocaleDateString('de-DE') : '—';
+  const WEEK = 7 * 24 * 3600 * 1000;
+
+  function friendlyError(e) {
+    const msg = String((e && e.message) || e || '');
+    if (/avatar not found/i.test(msg)) return 'Dieser Avatar ist auf dem Server nicht verfügbar. Bitte wähle einen anderen.';
+    if (/custom avatars disabled/i.test(msg)) return 'Eigene Profilbilder sind nicht erlaubt – bitte wähle einen Avatar aus der Liste.';
+    if (/failed to fetch|network|load failed|timeout/i.test(msg)) return 'Keine Verbindung zum Server. Bitte prüfe dein Internet und versuche es erneut.';
+    return msg || 'Unbekannter Fehler.';
+  }
+
   function renderSettings() {
     const snap = A() && A().getSnapshot();
     const user = (A() && A().getUsername()) || '?';
     const display = (snap && snap.display_name) || user;
-    const lastName = snap && snap.last_name_change_at ? new Date(snap.last_name_change_at) : null;
-    const lastCode = snap && snap.last_code_change_at ? new Date(snap.last_code_change_at) : null;
-    const now = new Date();
-    const canChangeName = !lastName || (now - lastName) >= 7*24*3600*1000;
-    const canChangeCode = !lastCode || (now - lastCode) >= 7*24*3600*1000;
-    const nextNameDate = lastName ? new Date(lastName.getTime() + 7*24*3600*1000) : null;
-    const nextCodeDate = lastCode ? new Date(lastCode.getTime() + 7*24*3600*1000) : null;
-    const fmtDate = d => d ? d.toLocaleDateString('de-DE') : '—';
-
-    const identity = (A() && A().identityHtml) ? A().identityHtml(snap, { avatar: true }) : escapeHtml(display);
+    const avatar = (A() && A().getAvatar && A().getAvatar()) || (snap && snap.avatar) || '';
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
-    const isDev = !!(snap && snap.role === 'dev');
+    const tab = ['konto', 'sozial', 'mehr'].includes(renderSettings._tab) ? renderSettings._tab : 'sozial';
 
-    const initialTab = ['konto', 'sozial', 'mehr'].includes(renderSettings._tab) ? renderSettings._tab : 'konto';
-
-    const editName = !!renderSettings._editName;
-    const editCode = !!renderSettings._editCode;
-
-    const nameRow = editName ? `
-      <div class="sa-field" style="margin-top:14px;">
-        <div class="sa-label">Anzeigename ändern</div>
-        <input class="sa-input" id="saNewName" value="${escapeHtml(display)}" maxlength="20">
-        <div class="sa-info">${canChangeName ? '✅ Änderung jetzt möglich.' : '⏳ Nächste Änderung ab ' + fmtDate(nextNameDate)}</div>
-        <div class="sa-error" id="saNameErr"></div>
-        <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saNameBtn" ${canChangeName ? '' : 'disabled'}>Speichern</button>
-          <button class="sa-btn sa-btn-ghost" id="saNameCancel">Abbrechen</button>
-        </div>
-      </div>` : `
-      <div class="sa-meta-row">
-        <span class="k">Anzeigename</span>
-        <span class="v" style="display:inline-flex;align-items:center;gap:10px;">
-          ${escapeHtml(display)}
-          <button class="sa-btn-link" id="saEditName" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Ändern</button>
-        </span>
-      </div>`;
-
-    const codeRow = editCode ? `
-      <div class="sa-field" style="margin-top:14px;">
-        <div class="sa-label">Code ändern (4 Zeichen, A-Z/0-9)</div>
-        <input class="sa-input code" id="saNewCode" maxlength="4" placeholder="••••" ${canChangeCode ? '' : 'disabled'}>
-        <div class="sa-info">${canChangeCode ? '✅ Wähle einen Code, den du dir gut merkst.' : '⏳ Nächste Änderung ab ' + fmtDate(nextCodeDate)}</div>
-        <div class="sa-error" id="saCodeErr"></div>
-        <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saCodeBtn" ${canChangeCode ? '' : 'disabled'}>Speichern</button>
-          <button class="sa-btn sa-btn-ghost" id="saCodeRandBtn" ${canChangeCode ? '' : 'disabled'} title="Zufälligen Code generieren">🎲</button>
-          <button class="sa-btn sa-btn-ghost" id="saCodeCancel">Abbrechen</button>
-        </div>
-      </div>` : `
-      <div class="sa-meta-row">
-        <span class="k">Code</span>
-        <span class="v" style="display:inline-flex;align-items:center;gap:10px;">
-          ••••
-          <button class="sa-btn-link" id="saEditCode" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Ändern</button>
-        </span>
-      </div>`;
-
-    const adminRow = !isDev ? '' : `
-      <div class="sa-meta-row" style="border-top:1px solid var(--border,rgba(255,255,255,.08));margin-top:18px;padding-top:14px;">
-        <span class="k">🛠 Dev-Tools</span>
-        <span class="v">
-          <button class="sa-btn-link" id="saOpenDev" type="button" style="background:none;border:none;color:var(--accent,#7c5cfc);font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:underline;padding:0;">Schnellansicht</button>
-          <a href="/admin/" style="color:var(--accent,#7c5cfc);font-size:12px;font-weight:700;margin-left:12px;">Große Admin-Konsole</a>
-        </span>
-      </div>`;
-
-    const kontoBody = `
-      <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">${escapeHtml(user)}</span></div>
-      <div class="sa-meta-row"><span class="k">Balance</span><span class="v">${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
-      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
-      ${nameRow}
-      ${codeRow}
-      ${adminRow}
-
-      <div class="sa-row" style="margin-top:24px;">
-        <button class="sa-btn sa-btn-ghost" id="saLogout">Abmelden</button>
-        <button class="sa-btn sa-btn-danger" id="saDelete">Account löschen</button>
+    const box = overlay.querySelector('#saBox');
+    box.classList.add('sa-box-pro');
+    box.classList.remove('sa-box-social');
+    box.innerHTML = `
+      <div class="sa-pro-head">
+        <button class="sa-x" id="saClose" type="button" aria-label="Schließen">${icon('close')}</button>
+        <div class="sa-pro-ava" id="saHeadAva">${avatarSvg(avatar)}</div>
+        <div class="sa-pro-name" id="saHeadName">${escapeHtml(display)}</div>
+        <div class="sa-pro-user">@${escapeHtml(user)} ${badge}</div>
       </div>
-    `;
-
-    const secretSection = `
-      <div class="sa-field">
-        <div class="sa-label">Secret-Code</div>
-        <input class="sa-input sa-secret-input" id="saSecretCode" maxlength="39" autocomplete="off" spellcheck="false" placeholder="CODE EINGEBEN">
-        <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saRedeemSecret">Einlösen</button>
+      <div class="sa-pro-tabs">
+        <div class="sa-tabs" role="tablist">
+          <button class="sa-tab ${tab === 'sozial' ? 'on' : ''}" data-tab="sozial" role="tab" aria-selected="${tab === 'sozial'}">${icon('user')}Profil</button>
+          <button class="sa-tab ${tab === 'konto' ? 'on' : ''}" data-tab="konto" role="tab" aria-selected="${tab === 'konto'}">${icon('lock')}Konto</button>
+          <button class="sa-tab ${tab === 'mehr' ? 'on' : ''}" data-tab="mehr" role="tab" aria-selected="${tab === 'mehr'}">${icon('gift')}Extras</button>
         </div>
+      </div>
+      <div class="sa-pro-body" id="saSettingsBody"></div>`;
+
+    box.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
+      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
+      renderSettings._dirty = false;
+      renderSettings._tab = t.dataset.tab;
+      renderSettings();
+    }));
+    box.querySelector('#saClose').addEventListener('click', () => {
+      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
+      renderSettings._dirty = false;
+      close();
+    });
+
+    const body = box.querySelector('#saSettingsBody');
+    if (tab === 'sozial') renderProfileTab(body, box);
+    else if (tab === 'konto') renderAccountTab(body, snap, user);
+    else renderExtrasTab(body, box);
+  }
+
+  // ── Tab "Profil" ─────────────────────────────────────────────────────
+  async function renderProfileTab(body, box) {
+    renderSettings._dirty = false;
+    body.innerHTML = `<div id="saSocialBody"><div class="sa-info" style="padding:24px 0;text-align:center">Profil wird geladen …</div></div>`;
+    const host = body.querySelector('#saSocialBody');
+    let social = window.SpioniroSocial;
+    for (let i = 0; !social && i < 30; i++) { await new Promise(r => setTimeout(r, 100)); social = window.SpioniroSocial; }
+    let profile = null, serverAvatars = [];
+    try {
+      if (!social || !social.ProfileService) throw new Error('Profil-Dienst ist gerade nicht erreichbar.');
+      [profile, serverAvatars] = await Promise.all([social.ProfileService.getProfile(), social.ProfileService.getAvatars().catch(() => [])]);
+    } catch (e) {
+      if (host.isConnected) host.innerHTML = `<div class="sa-msg err is-on">${icon('warning')}<span>${escapeHtml(friendlyError(e))}</span></div>
+        <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="saRetry" type="button">${icon('refresh')}Erneut versuchen</button></div>`;
+      const r = host.querySelector('#saRetry'); if (r) r.onclick = () => renderProfileTab(body, box);
+      return;
+    }
+    if (!host.isConnected || renderSettings._tab && renderSettings._tab !== 'sozial') return;
+
+    const snap = A().getSnapshot() || {};
+    const settings = profile.settings || {};
+    const display = profile.display_name || snap.display_name || profile.username;
+    const lastName = snap.last_name_change_at ? new Date(snap.last_name_change_at) : null;
+    const canChangeName = !lastName || (Date.now() - lastName.getTime()) >= WEEK;
+    const nextNameDate = lastName ? new Date(lastName.getTime() + WEEK) : null;
+
+    // SVG-Avatare ↔ DB-Avatar-IDs (Tabelle "avatars"). Nur Avatare anbieten, die der Server kennt.
+    const known = new Set((serverAvatars || []).map(a => a.id));
+    const choices = (window.SpioniroAvatars ? window.SpioniroAvatars.list : []).filter(a => !known.size || known.has(a.id));
+    const currentKey = window.SpioniroAvatars ? window.SpioniroAvatars.keyFor(profile.avatar) : '';
+
+    const seg = (name, value, opts) => `<div class="sa-seg" role="radiogroup">${opts.map(([v, l]) =>
+      `<label><input type="radio" name="${name}" value="${v}" ${v === value ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+    const vis = [['EVERYONE', 'Alle'], ['FRIENDS', 'Freunde'], ['NOBODY', 'Niemand']];
+
+    host.innerHTML = `
+      <form class="sa-pro sa-social-form" id="saSocialForm" novalidate>
+        <details class="sa-avatar-picker">
+          <summary><span class="sa-avatar-picker-current">${avatarSvg(profile.avatar)}</span><span>Avatar ändern</span><span class="sa-chev">${icon('chev')}</span></summary>
+          <div class="sa-avatar-picker-body">
+            <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
+              ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
+            </div>
+          </div>
+        </details>
+        <div class="sa-section">
+          <h4>${icon('pencil')}Über dich</h4>
+          <div>
+            <div class="sa-label"><span>Anzeigename</span><span class="sa-count" data-count-for="display_name"></span></div>
+            <input class="sa-input" name="display_name" maxlength="20" autocomplete="nickname" value="${escapeHtml(display)}" ${canChangeName ? '' : 'disabled'}>
+            ${canChangeName ? '' : `<div class="sa-info">Du kannst deinen Namen ab ${fmtDateDe(nextNameDate)} wieder ändern.</div>`}
+          </div>
+          <div>
+            <div class="sa-label"><span>Status</span><span class="sa-count" data-count-for="status_text"></span></div>
+            <input class="sa-input" name="status_text" maxlength="60" value="${escapeHtml(profile.status_text || '')}" placeholder="Was machst du gerade?">
+          </div>
+          <div>
+            <div class="sa-label"><span>Bio</span><span class="sa-count" data-count-for="bio"></span></div>
+            <textarea name="bio" maxlength="160" rows="3" placeholder="Erzähl kurz etwas über dich">${escapeHtml(profile.bio || '')}</textarea>
+          </div>
+        </div>
+        <div class="sa-section">
+          <h4>${icon('eye')}Privatsphäre</h4>
+          <div class="sa-priv"><span>Profil sichtbar für</span>${seg('show_profile', settings.show_profile || 'EVERYONE', vis)}</div>
+          <div class="sa-priv"><span>Online-Status sichtbar für</span>${seg('show_online_status', settings.show_online_status || 'EVERYONE', vis)}</div>
+          <div class="sa-priv"><span>Aktuelles Spiel sichtbar für</span>${seg('show_current_game', settings.show_current_game || 'EVERYONE', vis)}</div>
+          <div class="sa-priv"><span>Freunde dürfen beitreten</span>${seg('default_join_permission', settings.default_join_permission || 'FRIENDS', [['FRIENDS', 'Ja'], ['INVITE_ONLY', 'Mit Einladung'], ['NOBODY', 'Nein']])}</div>
+        </div>
+        <div class="sa-savebar">
+          <div class="sa-dirty" id="saDirty">Ungespeicherte Änderungen</div>
+          <div class="sa-msg" id="saSocialMsg" role="status" aria-live="polite"></div>
+          <button class="sa-btn sa-btn-primary" type="submit" id="saSaveProfile" disabled>${icon('check')}Speichern</button>
+        </div>
+      </form>`;
+
+    const form = host.querySelector('#saSocialForm');
+    const grid = host.querySelector('.sa-avatar-grid');
+    const saveBtn = form.querySelector('#saSaveProfile');
+    const msg = form.querySelector('#saSocialMsg');
+    let pickedId = '';
+    let pickedKey = currentKey;
+    const snapshotForm = () => {
+      const d = new FormData(form);
+      return JSON.stringify({
+        display_name: String(d.get('display_name') ?? display).trim(), status_text: String(d.get('status_text') || '').trim(), bio: String(d.get('bio') || '').trim(),
+        show_profile: d.get('show_profile'), show_online_status: d.get('show_online_status'), show_current_game: d.get('show_current_game'),
+        default_join_permission: d.get('default_join_permission'), avatar: pickedId,
+      });
+    };
+    let baseline = snapshotForm();
+    const showMsg = (kind, text) => {
+      msg.className = 'sa-msg is-on ' + kind;
+      msg.innerHTML = icon(kind === 'ok' ? 'check' : 'warning') + '<span></span>';
+      msg.querySelector('span').textContent = text;
+    };
+    const hideMsg = () => { msg.className = 'sa-msg'; msg.textContent = ''; };
+    const updateCounts = () => form.querySelectorAll('[data-count-for]').forEach(el => {
+      const f = form.elements[el.dataset.countFor]; if (f) el.textContent = `${f.value.length}/${f.maxLength}`;
+    });
+    const updateDirty = () => {
+      const dirty = snapshotForm() !== baseline;
+      renderSettings._dirty = dirty;
+      saveBtn.disabled = !dirty;
+      form.querySelector('#saDirty').classList.toggle('is-on', dirty);
+      if (dirty) hideMsg();
+    };
+    updateCounts();
+    form.addEventListener('input', () => { updateCounts(); updateDirty(); });
+    form.addEventListener('change', updateDirty);
+
+    grid.addEventListener('click', e => {
+      const b = e.target.closest('[data-avatar-id]'); if (!b) return;
+      pickedId = b.dataset.avatarId; pickedKey = b.dataset.avatarKey;
+      grid.querySelectorAll('.sa-avatar-choice').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      host.querySelector('.sa-avatar-picker-current').innerHTML = avatarSvg(pickedKey);
+      box.querySelector('#saHeadAva').innerHTML = avatarSvg(pickedKey);
+      if (window.SpioniroUI) { window.SpioniroUI.sfx('pop'); }
+      updateDirty();
+    });
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (saveBtn.disabled) return;
+      const d = new FormData(form);
+      const newName = String(d.get('display_name') ?? '').trim();
+      const nameChanged = canChangeName && newName && newName !== display;
+      if (canChangeName && !newName) { showMsg('err', 'Der Anzeigename darf nicht leer sein.'); return; }
+      const before = JSON.parse(baseline);
+      const patch = {};
+      ['status_text', 'bio', 'show_profile', 'show_online_status', 'show_current_game', 'default_join_permission'].forEach(k => {
+        const v = k === 'status_text' || k === 'bio' ? String(d.get(k) || '').trim() : d.get(k);
+        if (v !== before[k]) patch[k] = v;
+      });
+      if (pickedId) patch.avatar_id = pickedId;
+      saveBtn.disabled = true; saveBtn.innerHTML = icon('hourglass') + 'Speichere …'; hideMsg();
+      try {
+        if (nameChanged) await A().changeName(newName);
+        if (Object.keys(patch).length) await social.ProfileService.updateProfile(patch);
+        await A().login(A().getUsername(), A().getCode());
+        try { await social.refresh({ silent: true }); } catch (_) {}
+        pickedId = '';
+        baseline = snapshotForm();
+        renderSettings._dirty = false;
+        form.querySelector('#saDirty').classList.remove('is-on');
+        showMsg('ok', 'Profil gespeichert.');
+        if (nameChanged) box.querySelector('#saHeadName').textContent = newName;
+        if (window.SpioniroUI) window.SpioniroUI.sfx('win');
+        saveBtn.innerHTML = icon('check') + 'Speichern';
+        saveBtn.disabled = true;
+      } catch (err) {
+        showMsg('err', friendlyError(err));
+        if (window.SpioniroUI) window.SpioniroUI.sfx('error');
+        saveBtn.innerHTML = icon('check') + 'Speichern';
+        saveBtn.disabled = false;
+      }
+    });
+  }
+
+  // ── Tab "Konto" ──────────────────────────────────────────────────────
+  function renderAccountTab(body, snap, user) {
+    const lastCode = snap && snap.last_code_change_at ? new Date(snap.last_code_change_at) : null;
+    const canChangeCode = !lastCode || (Date.now() - lastCode.getTime()) >= WEEK;
+    const nextCodeDate = lastCode ? new Date(lastCode.getTime() + WEEK) : null;
+    const isDev = !!(snap && snap.role === 'dev');
+    const editCode = !!renderSettings._editCode;
+    const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
+
+    body.innerHTML = `
+      <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">@${escapeHtml(user)}</span></div>
+      <div class="sa-meta-row"><span class="k">Guthaben</span><span class="v">${icon('coins')}${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
+      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
+      ${editCode ? `
+      <div class="sa-section">
+        <h4>${icon('key')}Code ändern</h4>
+        <input class="sa-input code" id="saNewCode" maxlength="4" placeholder="••••" autocomplete="off" ${canChangeCode ? '' : 'disabled'}>
+        <div class="sa-info">${canChangeCode ? '4 Zeichen, A–Z oder 0–9. Merke ihn dir gut!' : 'Nächste Änderung ab ' + fmtDateDe(nextCodeDate) + '.'}</div>
+        <div class="sa-msg" id="saCodeMsg" role="status"></div>
+        <div class="sa-error" id="saCodeErr" hidden></div>
+        <div class="sa-row" style="margin-top:4px">
+          <button class="sa-btn sa-btn-gold" id="saCodeBtn" type="button" ${canChangeCode ? '' : 'disabled'}>${icon('check')}Speichern</button>
+          <button class="sa-btn sa-btn-ghost" id="saCodeRandBtn" type="button" ${canChangeCode ? '' : 'disabled'} title="Zufälligen Code erzeugen" aria-label="Zufälligen Code erzeugen" style="flex:0 0 56px;padding:0">${icon('dice')}</button>
+          <button class="sa-btn sa-btn-ghost" id="saCodeCancel" type="button">Abbrechen</button>
+        </div>
+      </div>` : `
+      <div class="sa-meta-row"><span class="k">Code</span><span class="v">••••<button class="sa-btn-link" id="saEditCode" type="button">${icon('pencil')}Ändern</button></span></div>`}
+      ${isDev ? `
+      <div class="sa-meta-row"><span class="k">${icon('wrench')} Dev-Tools</span><span class="v">
+        <button class="sa-btn-link" id="saOpenDev" type="button">Schnellansicht</button>
+        <a class="sa-btn-link" href="/admin/">Admin</a></span></div>` : ''}
+      <div class="sa-row" style="margin-top:18px">
+        <button class="sa-btn sa-btn-ghost" id="saLogout" type="button">${icon('logout')}Abmelden</button>
+        <button class="sa-btn sa-btn-danger" id="saDelete" type="button">${icon('trash')}Account löschen</button>
+      </div>`;
+
+    const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
+    on('saLogout', 'click', () => { A().logout(); close(); });
+    on('saEditCode', 'click', () => { renderSettings._editCode = true; renderSettings(); });
+    on('saCodeCancel', 'click', () => { renderSettings._editCode = false; renderSettings(); });
+    on('saOpenDev', 'click', openDevPanel);
+    on('saCodeRandBtn', 'click', () => {
+      const chars = 'ABCDEFGHIJKLMNPQRSTUVWXYZ23456789';
+      let r = ''; for (let i = 0; i < 4; i++) r += chars[Math.floor(Math.random() * chars.length)];
+      body.querySelector('#saNewCode').value = r;
+    });
+    on('saCodeBtn', 'click', async () => {
+      const v = body.querySelector('#saNewCode').value.trim();
+      const m = body.querySelector('#saCodeMsg'), err = body.querySelector('#saCodeErr');
+      const fail = t => { m.className = 'sa-msg err is-on'; m.innerHTML = icon('warning') + '<span></span>'; m.querySelector('span').textContent = t; err.textContent = t; };
+      if (!A().isValidCode(A().normalizeCode(v))) { fail('Der Code muss aus 4 Zeichen bestehen (A–Z oder 0–9).'); return; }
+      if (!confirm('Neuen Code "' + A().normalizeCode(v) + '" speichern? Der alte Code wird ungültig.')) return;
+      try {
+        const newCode = await A().changeCode(v);
+        renderSettings._editCode = false;
+        box_newCode(newCode);
+      } catch (e) { fail(friendlyError(e)); }
+    });
+    on('saDelete', 'click', async () => {
+      if (!confirm('Account WIRKLICH löschen? Alle Daten (Guthaben, Highscores, Verlauf) gehen verloren.')) return;
+      try { await A().deleteAccount(); close(); }
+      catch (e) { alert('Fehler: ' + friendlyError(e)); }
+    });
+  }
+  function box_newCode(code) {
+    const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-pro');
+    renderNewCode(code, 'Code geändert');
+  }
+
+  // ── Tab "Extras" ─────────────────────────────────────────────────────
+  function renderExtrasTab(body, box) {
+    body.innerHTML = `
+      <div class="sa-section">
+        <h4>${icon('key')}Secret-Code</h4>
+        <input class="sa-input sa-secret-input" id="saSecretCode" maxlength="39" autocomplete="off" spellcheck="false" placeholder="CODE EINGEBEN">
+        <button class="sa-btn sa-btn-gold" id="saRedeemSecret" type="button">Einlösen</button>
         <div class="sa-error" id="saSecretError"></div>
         <div class="sa-success" id="saSecretSuccess"></div>
         <div id="saSecretRewards"></div>
       </div>
-    `;
-
-    const mehrBody = `
-      ${secretSection}
-      <div class="sa-field">
-        <div class="sa-label">App</div>
-        <div class="sa-row" style="margin-top:0;">
-          <button class="sa-btn sa-btn-ghost" id="saRefresh" title="App komplett neu laden (Cache leeren)">↻ Aktualisieren</button>
-        </div>
-        <div class="sa-info">Lädt die App komplett neu und leert den Cache.</div>
-      </div>
-      <div class="sa-field" style="margin-top:18px;">
-        <div class="sa-label">Rechtliches</div>
-        <div class="sa-row" style="margin-top:0;">
-          <a class="sa-btn sa-btn-ghost" href="/imprint.html" style="text-decoration:none;text-align:center;">Impressum öffnen</a>
-        </div>
-      </div>
-    `;
-
-    const sozialBody = `
-      <div id="saSocialBody">
-        <div class="sa-info" style="padding:18px 0;text-align:center;">Sozialprofil wird geladen...</div>
-      </div>
-    `;
-
-    const box = overlay.querySelector('#saBox');
-    box.classList.toggle('sa-box-social', initialTab === 'sozial');
-    box.innerHTML = `
-      <div class="sa-h"><span>${identity}</span></div>
-      <div class="sa-tabs">
-        <button class="sa-tab ${initialTab==='konto'?'on':''}" data-tab="konto">Konto</button>
-        <button class="sa-tab ${initialTab==='sozial'?'on':''}" data-tab="sozial">Sozial</button>
-        <button class="sa-tab ${initialTab==='mehr'?'on':''}" data-tab="mehr">Mehr</button>
-      </div>
-      <div id="saSettingsBody">${initialTab === 'mehr' ? mehrBody : initialTab === 'sozial' ? sozialBody : kontoBody}</div>
-      <div class="sa-row" style="margin-top:14px;">
-        <button class="sa-btn sa-btn-ghost" id="saClose">Schließen</button>
-      </div>
-    `;
-
-    // Tab-Wechsel
-    box.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
-      renderSettings._tab = t.dataset.tab;
-      renderSettings();
-    }));
-    const on = (id, ev, fn) => { const el = box.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
-    on('saClose', 'click', close);
-    on('saLogout', 'click', () => { A().logout(); close(); });
-    // Toggle-Knöpfe: zeigen/verbergen die Eingabeformulare
-    on('saEditName',  'click', () => { renderSettings._editName  = true;  renderSettings(); });
-    on('saNameCancel','click', () => { renderSettings._editName  = false; renderSettings(); });
-    on('saEditCode',  'click', () => { renderSettings._editCode  = true;  renderSettings(); });
-    on('saCodeCancel','click', () => { renderSettings._editCode  = false; renderSettings(); });
-    on('saOpenDev',   'click', openDevPanel);
-
-    if (initialTab === 'sozial') renderSocialSettings(box);
-    if (initialTab === 'mehr') renderSecretRewards(box);
-
+      <div class="sa-row">
+        <button class="sa-btn sa-btn-ghost" id="saRefresh" type="button" title="App komplett neu laden (Cache leeren)">${icon('refresh')}App aktualisieren</button>
+        <a class="sa-btn sa-btn-ghost" href="/imprint.html">${icon('doc')}Impressum</a>
+      </div>`;
+    renderSecretRewards(box);
+    const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
     const redeemSecret = async () => {
-      const input = box.querySelector('#saSecretCode');
-      const button = box.querySelector('#saRedeemSecret');
-      const error = box.querySelector('#saSecretError');
-      const success = box.querySelector('#saSecretSuccess');
-      if (!input || !button || !error || !success) return;
+      const input = body.querySelector('#saSecretCode');
+      const button = body.querySelector('#saRedeemSecret');
+      const error = body.querySelector('#saSecretError');
+      const success = body.querySelector('#saSecretSuccess');
       error.textContent = ''; success.textContent = '';
       button.disabled = true; button.textContent = 'Prüfe…';
       try {
         const result = await A().redeemSecretCode(input.value);
         input.value = '';
         success.textContent = `✓ ${result.label || 'Extra freigeschaltet'}`;
+        if (window.SpioniroUI) window.SpioniroUI.sfx('win');
         await renderSecretRewards(box);
       } catch (e) {
         error.textContent = e.message || String(e);
@@ -422,56 +636,11 @@ window.SpioniroAccountUI = (function () {
     };
     on('saRedeemSecret', 'click', redeemSecret);
     on('saSecretCode', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); redeemSecret(); } });
-
-    on('saNameBtn', 'click', async () => {
-      const v = box.querySelector('#saNewName').value.trim();
-      const err = box.querySelector('#saNameErr'); err.textContent = '';
-      try { await A().changeName(v); renderSettings._editName = false; renderSettings(); }
-      catch (e) { err.textContent = (e.message || String(e)); }
-    });
-    on('saCodeBtn', 'click', async () => {
-      const v = box.querySelector('#saNewCode').value.trim();
-      const err = box.querySelector('#saCodeErr'); err.textContent = '';
-      if (!A().isValidCode(A().normalizeCode(v))) {
-        err.textContent = 'Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)';
-        return;
-      }
-      if (!confirm('Neuen Code "' + A().normalizeCode(v) + '" speichern? Der alte Code wird ungültig.')) return;
-      try {
-        const newCode = await A().changeCode(v);
-        renderSettings._editCode = false;
-        renderNewCode(newCode, 'Code geändert');
-      } catch (e) { err.textContent = (e.message || String(e)); }
-    });
-    on('saCodeRandBtn', 'click', () => {
-      const chars = 'ABCDEFGHIJKLMNPQRSTUVWXYZ23456789';
-      let r = '';
-      for (let i = 0; i < 4; i++) r += chars[Math.floor(Math.random() * chars.length)];
-      box.querySelector('#saNewCode').value = r;
-    });
-    on('saDelete', 'click', async () => {
-      if (!confirm('Account WIRKLICH löschen? Alle Daten (Balance, Highscores, Verlauf) gehen verloren.')) return;
-      try { await A().deleteAccount(); close(); }
-      catch (e) { alert('Fehler: ' + (e.message || e)); }
-    });
     on('saRefresh', 'click', async () => {
-      const btn = box.querySelector('#saRefresh');
+      const btn = body.querySelector('#saRefresh');
       btn.disabled = true; btn.textContent = 'Lade neu…';
-      // Service-Worker abmelden (falls einer aktiv ist)
-      try {
-        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.unregister()));
-        }
-      } catch (_) {}
-      // Alle Caches leeren (Cache API)
-      try {
-        if (window.caches && caches.keys) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map(k => caches.delete(k)));
-        }
-      } catch (_) {}
-      // Mit Cache-Bust neu laden, damit auch HTTP-Cache umgangen wird
+      try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (_) {}
+      try { if (window.caches && caches.keys) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } } catch (_) {}
       const url = new URL(location.href);
       url.searchParams.set('_t', String(Date.now()));
       location.replace(url.toString());
@@ -484,23 +653,19 @@ window.SpioniroAccountUI = (function () {
     try {
       const rewards = await A().getSecretRewards();
       if (!host.isConnected || renderSettings._tab !== 'mehr') return;
-      if (!rewards.length) {
-        host.replaceChildren();
-        host.hidden = true;
-        return;
-      }
+      if (!rewards.length) { host.replaceChildren(); host.hidden = true; return; }
       host.hidden = false;
       const backgroundApi = window.SpioniroSecretBackground;
       const activeKey = backgroundApi?.getActive?.() || '';
       host.innerHTML = `<div class="sa-reward-list">${rewards.map(item => {
         const reward = item.reward || {};
         const meta = [reward.game && reward.game !== 'global' ? reward.game : '', reward.kind || 'extra'].filter(Boolean).join(' · ');
-        const isBackground = reward.has_asset && ['background','image_background','image_skin'].includes(reward.kind);
+        const isBackground = reward.has_asset && ['background', 'image_background', 'image_skin'].includes(reward.kind);
         const active = activeKey === item.entitlement_key;
         const action = isBackground
           ? `<button class="sa-reward-action" type="button" data-secret-background="${escapeHtml(item.entitlement_key)}" aria-pressed="${active}">${active ? 'Entfernen' : 'Aktivieren'}</button>`
           : '';
-        return `<div class="sa-reward-item"><b>✦</b><strong>${escapeHtml(item.label || reward.label || item.entitlement_key)}</strong><span>${escapeHtml(meta)}</span>${action}</div>`;
+        return `<div class="sa-reward-item">${icon('sparkle')}<strong>${escapeHtml(item.label || reward.label || item.entitlement_key)}</strong><span>${escapeHtml(meta)}</span>${action}</div>`;
       }).join('')}</div>`;
       host.querySelectorAll('[data-secret-background]').forEach(button => button.addEventListener('click', async () => {
         if (!backgroundApi) return;
@@ -521,142 +686,6 @@ window.SpioniroAccountUI = (function () {
     }
   }
 
-  async function renderSocialSettings(box) {
-    const host = box && box.querySelector('#saSocialBody');
-    if (!host) return;
-    try {
-      let social = window.SpioniroSocial;
-      for (let i = 0; !social && i < 30; i++) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        social = window.SpioniroSocial;
-      }
-      if (!social || !social.ProfileService) throw new Error('Sozial-Dienste sind gerade nicht erreichbar.');
-      const [profile, avatars] = await Promise.all([
-        social.ProfileService.getProfile(),
-        social.ProfileService.getAvatars(),
-      ]);
-      if (!host.isConnected || renderSettings._tab !== 'sozial') return;
-      const settings = profile.settings || {};
-      const avatarRows = avatars || [];
-      const profileAvatar = window.SpioniroPlayerIdentity?.avatarFor
-        ? window.SpioniroPlayerIdentity.avatarFor(profile.avatar, profile.user_id || profile.username)
-        : (profile.avatar || '👤');
-      const legacyAnimals = new Set(['frog','fox','panda','monkey','tiger','octopus','lion','penguin','wolf','unicorn','dragon','bee']);
-      const avatarCategory = avatar => {
-        const prefix = String(avatar.id || '').split('-')[0];
-        if (legacyAnimals.has(avatar.id)) return 'animal';
-        if (['ghost','robot','alien'].includes(avatar.id)) return 'object';
-        return ['smile','animal','food','sport','travel','people','nature','symbol','object'].includes(prefix) ? prefix : 'object';
-      };
-      const avatarCategories = [
-        ['all', 'Alle', '✦'], ['smile', 'Smileys', '😀'], ['animal', 'Tiere', '🐶'],
-        ['food', 'Essen', '🍕'], ['sport', 'Spiele und Sport', '🎮'],
-        ['travel', 'Reisen', '🚀'], ['people', 'Menschen', '👋'],
-        ['nature', 'Natur', '🌿'], ['symbol', 'Symbole', '❤️'], ['object', 'Objekte', '💎'],
-      ];
-      const option = (value, label, current) => `<option value="${value}" ${value === current ? 'selected' : ''}>${label}</option>`;
-      host.innerHTML = `
-        <form class="sa-social-form" id="saSocialForm">
-          <div class="sa-profile-summary">
-            <span class="sa-profile-summary-avatar">${escapeHtml(profileAvatar)}</span>
-            <div class="sa-profile-summary-copy"><strong>${escapeHtml(profile.display_name || profile.username)}</strong><span>@${escapeHtml(profile.username)}</span></div>
-            <button class="sa-profile-name-btn" id="saSocialEditName" type="button">Name ändern</button>
-          </div>
-          <details class="sa-avatar-picker">
-            <summary><span>Emoji auswählen</span><span class="sa-avatar-picker-current">${escapeHtml(profileAvatar)}</span></summary>
-            <div class="sa-avatar-picker-body">
-              <input class="sa-input" id="saAvatarSearch" type="search" maxlength="30" placeholder="Emoji suchen" autocomplete="off">
-              <div class="sa-avatar-categories">
-                ${avatarCategories.map(([id, label, icon]) => `<button class="sa-avatar-category ${id === 'all' ? 'on' : ''}" type="button" data-avatar-category="${id}"><span aria-hidden="true">${icon}</span>${label}</button>`).join('')}
-              </div>
-              <div class="sa-avatar-grid" data-current="${escapeHtml(profile.avatar_id || '')}"></div>
-            </div>
-          </details>
-          <label>Status<input class="sa-input" name="status_text" maxlength="60" value="${escapeHtml(profile.status_text || '')}" placeholder="Kurzer Status"></label>
-          <label>Bio<textarea name="bio" maxlength="160" rows="3" placeholder="Erzähl kurz etwas über dich">${escapeHtml(profile.bio || '')}</textarea></label>
-          <label>Freunde dürfen beitreten<select name="default_join_permission">
-            ${option('FRIENDS', 'Ja', settings.default_join_permission)}
-            ${option('INVITE_ONLY', 'Nur mit Einladung', settings.default_join_permission)}
-            ${option('NOBODY', 'Nein', settings.default_join_permission)}
-          </select></label>
-          <label>Online-Status sichtbar<select name="show_online_status">
-            ${option('EVERYONE', 'Alle', settings.show_online_status)}${option('FRIENDS', 'Freunde', settings.show_online_status)}${option('NOBODY', 'Niemand', settings.show_online_status)}
-          </select></label>
-          <label>Aktuelles Spiel sichtbar<select name="show_current_game">
-            ${option('EVERYONE', 'Alle', settings.show_current_game)}${option('FRIENDS', 'Freunde', settings.show_current_game)}${option('NOBODY', 'Niemand', settings.show_current_game)}
-          </select></label>
-          <label>Profil sichtbar<select name="show_profile">
-            ${option('EVERYONE', 'Alle', settings.show_profile)}${option('FRIENDS', 'Freunde', settings.show_profile)}${option('NOBODY', 'Niemand', settings.show_profile)}
-          </select></label>
-          <div class="sa-error" id="saSocialErr"></div>
-          <div class="sa-success" id="saSocialOk"></div>
-          <button class="sa-btn sa-btn-gold" type="submit">Speichern</button>
-        </form>`;
-
-      const grid = host.querySelector('.sa-avatar-grid');
-      const preview = host.querySelector('.sa-profile-summary-avatar');
-      const pickerPreview = host.querySelector('.sa-avatar-picker-current');
-      const search = host.querySelector('#saAvatarSearch');
-      let activeCategory = 'all';
-      const renderAvatars = () => {
-        const query = (search.value || '').trim().toLocaleLowerCase('de-DE');
-        const filtered = avatarRows.filter(avatar =>
-          (activeCategory === 'all' || avatarCategory(avatar) === activeCategory) &&
-          (!query || `${avatar.name} ${avatar.value}`.toLocaleLowerCase('de-DE').includes(query)));
-        grid.innerHTML = filtered.map(avatar => `<button class="sa-avatar-choice ${avatar.id === grid.dataset.current ? 'on' : ''}" type="button" data-avatar-id="${escapeHtml(avatar.id)}" title="${escapeHtml(avatar.name)}" aria-label="${escapeHtml(avatar.name)}">${escapeHtml(avatar.value)}</button>`).join('');
-      };
-      renderAvatars();
-      search.addEventListener('input', renderAvatars);
-      host.querySelectorAll('[data-avatar-category]').forEach(button => button.addEventListener('click', () => {
-        activeCategory = button.dataset.avatarCategory;
-        host.querySelectorAll('[data-avatar-category]').forEach(item => item.classList.toggle('on', item === button));
-        renderAvatars();
-      }));
-      grid.addEventListener('click', event => {
-        const button = event.target.closest('[data-avatar-id]');
-        if (!button) return;
-        grid.dataset.current = button.dataset.avatarId;
-        grid.querySelectorAll('button').forEach(item => item.classList.toggle('on', item === button));
-        preview.textContent = button.textContent;
-        pickerPreview.textContent = button.textContent;
-      });
-      host.querySelector('#saSocialEditName').addEventListener('click', () => {
-        renderSettings._tab = 'konto';
-        renderSettings._editName = true;
-        renderSettings();
-      });
-      host.querySelector('#saSocialForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const submit = form.querySelector('[type="submit"]');
-        const error = form.querySelector('#saSocialErr');
-        const success = form.querySelector('#saSocialOk');
-        const data = new FormData(form);
-        const patch = {
-          status_text: data.get('status_text'), bio: data.get('bio'),
-          default_join_permission: data.get('default_join_permission'),
-          show_online_status: data.get('show_online_status'),
-          show_current_game: data.get('show_current_game'),
-          show_profile: data.get('show_profile'),
-        };
-        if (grid.dataset.current) patch.avatar_id = grid.dataset.current;
-        submit.disabled = true; error.textContent = ''; success.textContent = '';
-        try {
-          await social.ProfileService.updateProfile(patch);
-          await A().login(A().getUsername(), A().getCode());
-          await social.refresh({ silent: true });
-          success.textContent = 'Sozialprofil gespeichert.';
-        } catch (err) {
-          error.textContent = err.message || String(err);
-        } finally {
-          submit.disabled = false;
-        }
-      });
-    } catch (error) {
-      if (host.isConnected) host.innerHTML = `<div class="sa-error" style="padding:18px 0;">${escapeHtml(error.message || String(error))}</div>`;
-    }
-  }
-
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
   let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
   function openDevPanel() {
@@ -666,10 +695,11 @@ window.SpioniroAccountUI = (function () {
   }
   function renderDevPanel(unlocked) {
     const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-pro', 'sa-box-social');
     if (!unlocked || !_devAuthCode) {
       // Re-Auth-Gate
       box.innerHTML = `
-        <div class="sa-h">🛠 <span>Dev-Tools</span></div>
+        <div class="sa-h">${icon('wrench')}<span>Dev-Tools</span></div>
         <p class="sa-info" style="margin-bottom:14px;">Bitte gib zur Sicherheit deinen Account-Code nochmal ein, um die Dev-Tools freizuschalten.</p>
         <div class="sa-field">
           <div class="sa-label">Dein Code</div>
@@ -706,7 +736,7 @@ window.SpioniroAccountUI = (function () {
 
     // Freigeschaltetes Dev-Panel
     box.innerHTML = `
-      <div class="sa-h">🛠 <span>Dev-Tools</span></div>
+      <div class="sa-h">${icon('wrench')}<span>Dev-Tools</span></div>
 
       <div class="sa-field">
         <div class="sa-label">Realtime-Status</div>
@@ -804,20 +834,20 @@ window.SpioniroAccountUI = (function () {
   async function renderDevProfile(username) {
     const box = overlay.querySelector('#saBox');
     box.innerHTML = `
-      <div class="sa-h">🛠 <span>Profil</span></div>
+      <div class="sa-h">${icon('wrench')}<span>Profil</span></div>
       <div class="sa-info" style="padding:8px 0;">Lade @${escapeHtml(username)} …</div>`;
     let p;
     try {
       p = await A().adminGet(username, _devAuthCode);
     } catch (e) {
-      box.innerHTML = `<div class="sa-h">🛠 <span>Profil</span></div>
+      box.innerHTML = `<div class="sa-h">${icon('wrench')}<span>Profil</span></div>
         <div class="sa-error">${escapeHtml(e.message || String(e))}</div>
         <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button></div>`;
       box.querySelector('#devBack').addEventListener('click', () => renderDevPanel(true));
       return;
     }
     if (!p) {
-      box.innerHTML = `<div class="sa-h">🛠 <span>Profil</span></div>
+      box.innerHTML = `<div class="sa-h">${icon('wrench')}<span>Profil</span></div>
         <div class="sa-error">Account nicht gefunden.</div>
         <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button></div>`;
       box.querySelector('#devBack').addEventListener('click', () => renderDevPanel(true));
@@ -845,7 +875,7 @@ window.SpioniroAccountUI = (function () {
       </div>`).join('') : '<div class="sa-info" style="padding:6px 0;">Keine Highscores.</div>';
 
     box.innerHTML = `
-      <div class="sa-h">🛠 <span>${identity}</span></div>
+      <div class="sa-h">${icon('wrench')}<span>${identity}</span></div>
       <div class="sa-info" style="margin-top:-8px;margin-bottom:10px;">@${escapeHtml(p.username)} · erstellt ${fmtD(p.created_at)} · zuletzt ${fmtD(p.last_seen_at)}</div>
       <div class="sa-error" id="devPErr"></div>
       <div class="sa-success" id="devPOk"></div>

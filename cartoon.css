@@ -9,6 +9,15 @@
    (Einstellung "Animationen: Reduziert").
    ===================================================================== */
 
+/* ---------- Schriften (selbst gehostet, offline verfügbar, SIL OFL) ----------
+   Die alten Schriftnamen "Syne" (Titel) und "DM Sans" (Text) zeigen auf die
+   neuen Cartoon-Schriften – so wechseln auch Spiele, die die Namen fest im CSS
+   haben, automatisch auf das neue Design. */
+@font-face{font-family:'Fredoka';font-style:normal;font-weight:300 700;font-display:swap;src:url('/fonts/fredoka-latin.woff2') format('woff2')}
+@font-face{font-family:'Nunito';font-style:normal;font-weight:200 1000;font-display:swap;src:url('/fonts/nunito-latin.woff2') format('woff2')}
+@font-face{font-family:'Syne';font-style:normal;font-weight:300 900;font-display:swap;src:url('/fonts/fredoka-latin.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:200 1000;font-display:swap;src:url('/fonts/nunito-latin.woff2') format('woff2')}
+
 :root{
   /* Grundfarben (Nacht-Cartoon) */
   --c-ink:#150f2b;            /* dicke Outlines + Sticker-Schatten */
@@ -76,6 +85,12 @@
 [data-theme="sky-dark"],[data-theme="sky"]{--c-accent:#3fa7ff;--c-accent-2:#2ee6c9;--c-accent-ink:#04213d;--c-bg:#1b2c5c;--c-bg-2:#15234b;--c-surface:#253d7a;--c-surface-2:#2f4b8f;--c-surface-3:#3b5aa3;--c-muted:#bcd2f5;--c-title-grad:linear-gradient(180deg,#e2f1ff,#9fd0ff 45%,#3f9bff)}
 
 /* ---------- Basis ---------- */
+/* Touch: kein Doppeltipp-Zoom, keine 300-ms-Verzögerung, kein Markieren beim Spielen */
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"],.c-selectable,.c-selectable *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a,[role="button"],label,summary{touch-action:manipulation}
+img,svg{-webkit-user-drag:none}
 .c-body{
   background:var(--c-bg);
   color:var(--c-text);
@@ -109,7 +124,6 @@ html.c-no-pattern .c-backdrop::before,html.c-no-pattern .c-backdrop .c-deco{disp
   transform:translateY(0);
   transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),filter var(--c-fast);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.c-btn:hover{transform:translateY(-2px) rotate(-1.2deg);box-shadow:0 7px 0 var(--c-ink)}
 .c-btn:active{transform:translateY(4px) scale(.97);box-shadow:0 1px 0 var(--c-ink);transition-duration:.06s}
 .c-btn:focus-visible{outline:none;box-shadow:var(--c-shadow),var(--c-glow)}
 .c-btn:disabled,.c-btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none;filter:grayscale(.5)}
@@ -165,21 +179,18 @@ html.c-no-pattern .c-backdrop::before,html.c-no-pattern .c-backdrop .c-deco{disp
 /* Segment-Auswahl */
 .c-seg{display:flex;gap:6px;padding:5px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r-pill);background:var(--c-bg-2)}
 .c-seg button{flex:1;min-height:38px;padding:0 10px;border:0;border-radius:var(--c-r-pill);background:transparent;color:var(--c-muted);font:700 14px var(--c-font-display);cursor:pointer;transition:background var(--c-fast),color var(--c-fast),transform var(--c-med) var(--c-ease-bounce)}
-.c-seg button:hover{color:var(--c-text)}
 .c-seg button.is-on{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 0 0 2.5px var(--c-ink);transform:scale(1.03)}
 
 /* Tabs */
 .c-tabs{display:flex;gap:8px}
 .c-tab{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border:var(--c-line) solid transparent;border-radius:var(--c-r);background:transparent;color:var(--c-muted);
   font:700 16px var(--c-font-display);cursor:pointer;text-align:left;transition:transform var(--c-med) var(--c-ease-bounce),background var(--c-fast),color var(--c-fast)}
-.c-tab:hover{color:var(--c-text);transform:translateX(2px)}
 .c-tab.is-on{background:var(--c-paper);color:var(--c-paper-ink);border-color:var(--c-ink);box-shadow:var(--c-shadow-sm)}
 .c-tab .c-tab-ico{font-size:20px;line-height:1}
 
 /* Chip */
 .c-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r-pill);background:var(--c-surface-2);color:var(--c-text);
   font:700 14px var(--c-font-display);cursor:pointer;box-shadow:var(--c-shadow-sm);transition:transform var(--c-med) var(--c-ease-bounce),background var(--c-fast)}
-.c-chip:hover{transform:translateY(-2px) rotate(-1deg)}
 .c-chip:active{transform:translateY(2px) scale(.96)}
 .c-chip.is-on,.c-chip.active{background:var(--c-paper);color:var(--c-paper-ink)}
 .c-dot{width:14px;height:14px;border:2px solid var(--c-ink);border-radius:50%;flex:0 0 auto}
@@ -206,8 +217,36 @@ html.c-no-pattern .c-backdrop::before,html.c-no-pattern .c-backdrop .c-deco{disp
 
 /* Squish-Hilfsklasse für beliebige Elemente */
 .c-squish{transition:transform var(--c-med) var(--c-ease-bounce)}
-.c-squish:hover{transform:translateY(-3px) rotate(-1deg)}
 .c-squish:active{transform:translateY(3px) scale(.96);transition-duration:.06s}
+
+/* ---------- Hover (dezent; nur bei Maus/Trackpad, bleibt auf Touch nicht hängen) ---------- */
+@media (hover:hover) and (pointer:fine){
+  .c-btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--c-ink)}
+  .c-seg button:hover{color:var(--c-text)}
+  .c-tab:hover{color:var(--c-text)}
+  .c-chip:hover{transform:translateY(-2px)}
+  .c-squish:hover{transform:translateY(-2px)}
+}
+
+/* ---------- Icons + Avatare (icons.js) ---------- */
+.ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;overflow:visible;pointer-events:none}
+.ic .f{fill:currentColor;fill-opacity:.22}
+.ic .d{fill:currentColor;stroke:none}
+.c-av{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.28em;flex:0 0 auto;border-radius:50%;overflow:visible;pointer-events:none}
+.c-emo{position:relative;display:inline-flex;align-items:center;justify-content:center;vertical-align:-.16em;line-height:1}
+.c-emo>.ic,.c-emo>.c-av{vertical-align:0}
+.c-emo--ava.c-emo--solo>.c-av{width:1.35em;height:1.35em}
+.c-emo-src{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;opacity:0!important;pointer-events:none}
+[data-ic]{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-style:normal}
+
+/* Avatar-Auswahl (Profil + Spiele) */
+.c-av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+.c-av-pick{position:relative;display:grid;place-items:center;aspect-ratio:1;min-height:56px;padding:4px;border:var(--c-line) solid var(--c-ink);border-radius:18px;background:var(--c-surface-2);cursor:pointer;box-shadow:var(--c-shadow-sm);transition:transform var(--c-med) var(--c-ease-bounce),background var(--c-fast);touch-action:manipulation}
+.c-av-pick .c-av{width:100%;height:100%;max-width:62px;max-height:62px}
+.c-av-pick:active{transform:scale(.94)}
+.c-av-pick.is-on{background:var(--c-yellow);box-shadow:0 0 0 3px var(--c-ink),var(--c-shadow-sm)}
+.c-av-pick.is-on::after{content:"";position:absolute;right:-6px;top:-6px;width:22px;height:22px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-8' fill='none' stroke='%23150f2b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+@media (hover:hover) and (pointer:fine){.c-av-pick:hover{transform:translateY(-2px)}}
 
 /* ---------- Keyframes ---------- */
 @keyframes c-pan{to{transform:translate3d(44px,44px,0)}}

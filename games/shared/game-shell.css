@@ -1,4 +1,4 @@
-@import url('/cartoon.css?v=1');
+@import url('/cartoon.css?v=2');
 :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#8585a5;--accent:#7c5cfc;--accent-ink:#fdfcff;--accent2:#fc5c7d;--good:#4ee49a;--warn:#ffd166;--connect-red:#ff5d72;--connect-yellow:#ffd74f;--word-correct:#2f9e62;--word-present:#c7932d;--word-absent:#444653;--font-display:'Syne',system-ui,sans-serif;--font-body:'DM Sans',system-ui,sans-serif;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}
 [data-theme="light"]{--bg:#f4f4f8;--surface:#fff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#666681;--accent:#6d3ff5;--accent2:#d93267;--good:#198754;--warn:#946300}
 [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--ink:#2e1a3a;--muted:#806c92;--accent:#a953ef}

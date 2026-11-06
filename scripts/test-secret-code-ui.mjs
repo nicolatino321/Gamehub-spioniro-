@@ -92,7 +92,7 @@ try {
     window.dispatchEvent(new Event('spioniro:account'));
   });
   await page.waitForFunction(() => document.documentElement.classList.contains('secret-background-active'));
-  assert.equal(await page.locator('[data-family="black"]').count() > 0, true);
+  assert.equal(await page.locator('[data-family="black"]').count(), 0); // Black-Theme wurde entfernt
 
   const admin = await context.newPage();
   await admin.goto(baseUrl.replace(/\/$/, '') + '/admin/', { waitUntil: 'domcontentloaded' });

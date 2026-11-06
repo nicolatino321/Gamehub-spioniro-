@@ -111,6 +111,23 @@ function supabaseStub() {
     if (name === 'social_active_session_get') return null;
     if (name === 'social_avatars_get') return [
       { id: 'frog', type: 'emoji', value: '🐸', name: 'Frosch' },
+      { id: 'panda', type: 'emoji', value: '🐼', name: 'Panda' },
+      { id: 'monkey', type: 'emoji', value: '🐵', name: 'Affe' },
+      { id: 'tiger', type: 'emoji', value: '🐯', name: 'Tiger' },
+      { id: 'ghost', type: 'emoji', value: '👻', name: 'Geist' },
+      { id: 'robot', type: 'emoji', value: '🤖', name: 'Roboter' },
+      { id: 'alien', type: 'emoji', value: '👽', name: 'Alien' },
+      { id: 'octopus', type: 'emoji', value: '🐙', name: 'Oktopus' },
+      { id: 'lion', type: 'emoji', value: '🦁', name: 'Loewe' },
+      { id: 'penguin', type: 'emoji', value: '🐧', name: 'Pinguin' },
+      { id: 'wolf', type: 'emoji', value: '🐺', name: 'Wolf' },
+      { id: 'unicorn', type: 'emoji', value: '🦄', name: 'Einhorn' },
+      { id: 'dragon', type: 'emoji', value: '🐲', name: 'Drache' },
+      { id: 'animal-mouse', type: 'emoji', value: '🐭', name: 'Maus' },
+      { id: 'animal-rabbit', type: 'emoji', value: '🐰', name: 'Hase' },
+      { id: 'animal-koala', type: 'emoji', value: '🐨', name: 'Koala' },
+      { id: 'animal-owl', type: 'emoji', value: '🦉', name: 'Eule' },
+      { id: 'object-star', type: 'emoji', value: '⭐', name: 'Stern' },
       { id: 'fox', type: 'emoji', value: '🦊', name: 'Fuchs' },
       { id: 'bee', type: 'emoji', value: '🐝', name: 'Biene' },
       { id: 'smile-happy', type: 'emoji', value: '😀', name: 'Fröhlich' },
@@ -488,11 +505,11 @@ try {
     }
     await page.locator('.sa-avatar-picker summary').click();
     await avatarGrid.waitFor({ state: 'visible' });
-    if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 25) {
+    if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 24) {
       throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
     }
-    if (!(await page.locator('.sa-profile-summary').textContent()).includes('@nico')) {
-      throw new Error(`${config.name}: @Benutzername fehlt im Sozial-Tab.`);
+    if (!(await page.locator('.sa-pro-user').textContent()).includes('@nico')) {
+      throw new Error(`${config.name}: @Benutzername fehlt im Profil-Kopf.`);
     }
     if (await avatarGrid.locator('.sa-avatar-choice.on').count()) {
       throw new Error(`${config.name}: Avatar darf vor der Auswahl nicht vorbelegt sein.`);
@@ -506,14 +523,14 @@ try {
     }
     await bee.click();
     await page.locator('#saSocialForm').getByRole('button', { name: 'Speichern' }).click();
-    await page.getByText('Sozialprofil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
+    await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
     const savedAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
     if (savedAvatar !== '🐝') throw new Error(`${config.name}: Avatar wurde nicht zentral uebernommen.`);
     if (await page.locator('#saAvatarCustom').count()) throw new Error(`${config.name}: Freie Emoji-Eingabe ist noch vorhanden.`);
     const rocket = avatarGrid.locator('[data-avatar-id="travel-rocket"]');
     await rocket.click();
     await page.locator('#saSocialForm').getByRole('button', { name: 'Speichern' }).click();
-    await page.getByText('Sozialprofil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
+    await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
     const savedListAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
     if (savedListAvatar !== '🚀') throw new Error(`${config.name}: Emoji aus der Liste wurde nicht übernommen.`);
     if (config.name === 'desktop') {

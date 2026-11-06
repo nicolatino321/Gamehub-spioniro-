@@ -1,0 +1,134 @@
+/* =====================================================================
+   cartoon-legacy.css – Design-Brücke für Seiten ohne eigenes Cartoon-Layout
+   ---------------------------------------------------------------------
+   Wird von cartoon.js auf allen Seiten geladen, die NICHT <html data-c-native>
+   tragen (Casino, Memory, Suika, Schach, Turbo Rush, Schiffe, Quoridor, …).
+   Alle Regeln hängen an html.c-legacy → höhere Spezifität als die alten
+   Seiten-Styles (.btn, [data-theme] .btn …), ohne !important-Kaskaden.
+   Spielfelder (Bretter, Karten, Tische) bleiben unangetastet – nur die
+   gemeinsame "Chrome" (Kopfzeile, Buttons, Panels, Eingaben …) wird umgestellt.
+   ===================================================================== */
+
+/* ---------- Theme-Variablen der alten Seiten → Cartoon-Tokens ---------- */
+html.c-legacy:root{
+  --bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);--surface3:var(--c-surface-3);
+  --surface-strong:var(--c-surface);
+  --border:color-mix(in srgb,var(--c-ink) 85%,transparent);--border2:var(--c-ink);
+  --ink:var(--c-text);--text:var(--c-text);--muted:var(--c-muted);
+  --accent:var(--c-accent);--accent-ink:var(--c-accent-ink);--accent-glow:color-mix(in srgb,var(--c-accent) 38%,transparent);
+  --accent2:var(--c-pink);--accent3:var(--c-teal);
+  --red:var(--c-red);--green:var(--c-green);--orange:var(--c-orange);--gold:var(--c-yellow);--purple:var(--c-purple);--cyan:var(--c-teal);--mint:var(--c-green);
+  --panel:var(--c-surface);--panel2:var(--c-surface-2);--panel-2:var(--c-surface-2);--panel-3:var(--c-surface-3);
+  --line:color-mix(in srgb,var(--c-ink) 80%,transparent);--line-strong:var(--c-ink);
+  --font-display:var(--c-font-display);--font-body:var(--c-font);
+  --radius:16px;--radius-lg:22px;--k:var(--c-ink);
+  --casino-gold:var(--c-yellow);--casino-gold-dark:#c98a12;
+  --casino-glow-a:color-mix(in srgb,var(--c-accent) 14%,transparent);--casino-glow-b:rgba(255,210,63,.07);
+  --casino-success:var(--c-green);--casino-warn:var(--c-orange);--casino-danger:var(--c-red);
+  --casino-bg-accent:rgba(255,210,63,.14);
+  --casino-radius:20px;--casino-radius-sm:14px;--casino-radius-lg:26px;
+  color-scheme:dark;
+}
+
+/* ---------- Grundfläche + Schrift ---------- */
+html.c-legacy,html.c-legacy body{background-color:var(--c-bg)}
+html.c-legacy body{
+  color:var(--c-text);font-family:var(--c-font);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),
+    radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px);
+  background-size:100% 100%,44px 44px;background-attachment:fixed,fixed}
+html.c-legacy.c-no-pattern body{background-image:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%)}
+html.c-legacy :is(h1,h2,h3,h4){font-family:var(--c-font-display);font-weight:700;letter-spacing:.005em}
+html.c-legacy :is(button,input,select,textarea){font-family:inherit}
+
+/* ---------- Kopfzeile ---------- */
+html.c-legacy :is(.topbar,.casino-topbar,.sudoku-topbar,header.top){
+  background:color-mix(in srgb,var(--c-bg) 88%,transparent);border:0;border-bottom:3px solid var(--c-ink);
+  box-shadow:0 3px 0 rgba(21,15,43,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html.c-legacy :is(.title,.game-title,.casino-title,.brand,.topbar h1){font-family:var(--c-font-display);font-weight:700;color:var(--c-text);letter-spacing:.01em;text-shadow:none}
+html.c-legacy :is(.back-btn,.casino-back-btn,a.back,.back){
+  min-height:44px;min-width:44px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);
+  font:700 15px var(--c-font-display);text-decoration:none;box-shadow:0 3px 0 var(--c-ink);
+  transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+html.c-legacy :is(.icon-btn,.casino-icon-btn,.hud-btn,.casino-menu-btn){
+  min-width:44px;min-height:44px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);
+  box-shadow:0 3px 0 var(--c-ink);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+html.c-legacy :is(.icon-btn,.casino-icon-btn,.hud-btn,.casino-menu-btn) .ic{width:22px;height:22px}
+
+/* ---------- Buttons ---------- */
+html.c-legacy :is(.btn,.casino-btn,.primary-btn,.ghost-btn,.sell-btn,.bj-action,.pk-action-btn,.fp-btn,button.primary,button.secondary,.tool-btn){
+  min-height:46px;border:3px solid var(--c-ink);border-radius:16px;font-family:var(--c-font-display);font-weight:700;letter-spacing:.01em;
+  box-shadow:0 4px 0 var(--c-ink);text-shadow:none;cursor:pointer;
+  transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),background var(--c-fast),filter var(--c-fast)}
+html.c-legacy :is(.btn-sm,.casino-btn-sm){min-height:38px;border-radius:999px;box-shadow:0 3px 0 var(--c-ink)}
+html.c-legacy :is(.btn-primary,.casino-btn-primary,.primary-btn,button.primary,.btn.primary){background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-ink)}
+html.c-legacy :is(.btn-secondary,.btn.secondary,button.secondary,.casino-btn){background:var(--c-paper);color:var(--c-paper-ink);border-color:var(--c-ink)}
+html.c-legacy :is(.btn-ghost,.casino-btn-ghost,.ghost-btn,.btn.ghost,button.ghost){background:var(--c-surface-2);color:var(--c-text);border-color:var(--c-ink)}
+html.c-legacy :is(.btn-danger,.btn.danger,.casino-btn-danger,.sell-btn){background:var(--c-red);color:#fff;border-color:var(--c-ink)}
+html.c-legacy :is(.btn-success,.btn.success){background:var(--c-green);color:#06331c;border-color:var(--c-ink)}
+html.c-legacy :is(.casino-btn-gold,.btn-gold,.gold.casino-btn){background:var(--c-yellow);color:#3a2600;border-color:var(--c-ink)}
+html.c-legacy :is(.btn,.casino-btn,.primary-btn,.ghost-btn,.tool-btn,.icon-btn,.casino-icon-btn,.back-btn,.casino-back-btn,.hud-btn):disabled{opacity:.5;filter:grayscale(.4);transform:none;box-shadow:0 2px 0 var(--c-ink)}
+html.c-legacy :is(.btn,.casino-btn,.primary-btn,.ghost-btn,.sell-btn,.bj-action,.pk-action-btn,.tool-btn,.icon-btn,.casino-icon-btn,.back-btn,.casino-back-btn,.hud-btn,.fp-btn):active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--c-ink);transition-duration:.06s}
+
+/* ---------- Panels / Karten / Dialoge ---------- */
+html.c-legacy :is(.card,.lobby-card,.overlay-box,.casino-overlay-box,.notice-box,.board-card,.setup-card,.modal-card,.dialog,.casino-panel,.casino-bank-panel,.casino-menu-panel,.tt-card,.wheel-card,.casino-lb,.casino-history,.panel){
+  background:var(--c-surface);border:3px solid var(--c-ink);border-radius:22px;box-shadow:0 5px 0 var(--c-ink),var(--c-shadow-soft);color:var(--c-text)}
+html.c-legacy :is(.card-title,.section-label,.settings-label,.casino-settings-label,.casino-section-label,.menu-label,.lobby-label,.board-title,.hud-label,.lbl,.mn-field-label,.pk-step-label){
+  color:var(--c-muted);font-family:var(--c-font-display);font-weight:700;letter-spacing:.07em}
+html.c-legacy :is(.overlay,.casino-overlay,.notice-overlay,.modal,.casino-menu-backdrop){background:rgba(12,6,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html.c-legacy :is(.overlay-box,.casino-overlay-box,.notice-box,.modal-card,.dialog) :is(h2,h3,.title){font-family:var(--c-font-display)}
+html.c-legacy .sheet{background:var(--c-surface);border:4px solid var(--c-ink);border-bottom:0}
+
+/* ---------- Chips / Tabs / Segmente ---------- */
+html.c-legacy :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-btn,.casino-lb-tab,.seg>button,.segments>button,button.tab,.difficulty-option,.mode-toggle button,.casino-mode-toggle button){
+  min-height:40px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-surface-2);color:var(--c-text);
+  font-family:var(--c-font-display);font-weight:700;box-shadow:0 2px 0 var(--c-ink);
+  transition:transform var(--c-med) var(--c-ease-bounce),background var(--c-fast),color var(--c-fast)}
+html.c-legacy :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-btn,.casino-lb-tab,.seg>button,.segments>button,button.tab,.difficulty-option,.mode-toggle button):is(.active,.on,.is-on,.selected,[aria-pressed="true"],[aria-selected="true"]){
+  background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-ink);box-shadow:0 3px 0 var(--c-ink)}
+html.c-legacy :is(.theme-dot,.casino-theme-dot){border:2px solid var(--c-ink);box-shadow:none}
+/* Hell/Dunkel-Umschalter gibt es nicht mehr (nur noch das Cartoon-Theme) */
+html.c-legacy :is(.mode-toggle,.casino-mode-toggle){display:none!important}
+html.c-legacy :is(.settings-label,.casino-settings-label,.section-label):has(+ :is(.mode-toggle,.casino-mode-toggle)){display:none!important}
+
+/* ---------- Eingaben ---------- */
+html.c-legacy :is(.input,.casino-input,.pk-input,.mn-bet-input,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type]),select,textarea){
+  border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font-weight:700;
+  box-shadow:inset 0 3px 0 rgba(0,0,0,.08);outline:none}
+html.c-legacy :is(.input,.casino-input,input,select,textarea):focus{box-shadow:inset 0 3px 0 rgba(0,0,0,.08),var(--c-glow)}
+html.c-legacy :is(.input,.casino-input,input,textarea)::placeholder{color:#8a7fa8;opacity:1}
+html.c-legacy :is(input,select,textarea){font-size:max(16px,1em)} /* iOS zoomt sonst beim Fokussieren */
+
+/* ---------- Listen, Spieler, Codes ---------- */
+html.c-legacy :is(.player-row,.online-player-row,.casino-lb-row,.lb-row,.rank-row,.fp-row,.casino-history-item){
+  border:2.5px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+html.c-legacy :is(.avatar,.player-dot):not(canvas){border:3px solid var(--c-ink);background:var(--c-paper);color:var(--c-paper-ink)}
+html.c-legacy :is(.code-badge,input.code,.room-code){border:3px dashed var(--c-ink);border-radius:18px;background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display);box-shadow:0 4px 0 var(--c-ink)}
+html.c-legacy :is(.pill,.hud-pill,.casino-balance,.casino-tag,.casino-beta-badge){border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font-family:var(--c-font-display);font-weight:700;box-shadow:0 2px 0 var(--c-ink)}
+html.c-legacy :is(.hud-pill) :is(.hud-label){color:#6c5f8c}
+html.c-legacy :is(.toast,.casino-toast){border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font-display);box-shadow:0 4px 0 var(--c-ink)}
+html.c-legacy .mode-tile{border:3px solid var(--c-ink);border-radius:20px;background:var(--c-surface-2);color:var(--c-text);box-shadow:0 4px 0 var(--c-ink)}
+html.c-legacy .mode-tile:is(.active,.on){background:var(--c-accent);color:var(--c-accent-ink)}
+html.c-legacy .toggle-row{border:2.5px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+
+/* ---------- Casino-Lobby-Kacheln ---------- */
+html.c-legacy .casino-tile{border:4px solid var(--c-ink);border-radius:22px;background:var(--c-surface);box-shadow:0 6px 0 var(--c-ink),var(--c-shadow-soft);overflow:hidden;
+  transition:transform .3s var(--c-ease-out),box-shadow .3s var(--c-ease-out)}
+html.c-legacy .casino-tile-header{border-bottom:3px solid var(--c-ink)}
+html.c-legacy .casino-tile-title{font-family:var(--c-font-display);font-weight:700}
+
+/* ---------- Hover: dezent und nur mit Maus ---------- */
+@media (hover:hover) and (pointer:fine){
+  html.c-legacy :is(.btn,.casino-btn,.primary-btn,.ghost-btn,.tool-btn,.bj-action,.pk-action-btn):hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 var(--c-ink);filter:none}
+  html.c-legacy :is(.icon-btn,.casino-icon-btn,.back-btn,.casino-back-btn,.hud-btn):hover{transform:translateY(-2px);background:var(--c-paper);color:var(--c-paper-ink)}
+  html.c-legacy :is(.casino-tile,.mode-tile,a.card):hover{transform:translateY(-3px)}
+}
+/* Touch: Hover-Zustände nicht "kleben" lassen */
+@media (hover:none){
+  html.c-legacy :is(.btn,.casino-btn,.chip,.card,.mode-tile,.casino-tile,a.card,.icon-btn,.casino-icon-btn,.back-btn,.casino-back-btn,.theme-chip,.casino-theme-chip,.diff-chip,.preset,.primary-btn,.ghost-btn):hover:not(:active){transform:none}
+}
+
+/* ---------- Touch-Ziele mindestens 44×44 px ---------- */
+html.c-legacy :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-btn,.casino-lb-tab,.tool-btn,.difficulty-option){min-height:44px}
+html.c-legacy :is(.overlay-actions,.casino-overlay-actions) :is(.btn,.casino-btn){min-height:48px}
