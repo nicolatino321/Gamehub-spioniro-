@@ -30,7 +30,8 @@
     "security:check": "node scripts/check-public-config.mjs",
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check",
-    "test:custom-avatar": "node scripts/test-custom-avatar.mjs"
+    "test:custom-avatar": "node scripts/test-custom-avatar.mjs",
+    "test:online-gate": "node scripts/test-online-gate.mjs"
   },
   "engines": {
     "node": ">=18"
