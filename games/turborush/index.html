@@ -338,7 +338,7 @@
     .loading-spinner{width:40px;height:40px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--accent);animation:spin .8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
 
-    @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}}
+    @media(min-width:900px){.topbar{padding:calc(var(--sa-top) + 18px) 32px 18px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}}
 
     /* ── Phone-Kompakt (≤ 600px Breite, gilt NICHT für iPad ≥ 768px) ─────
        Pre-Lobby, Setup-Screens und Settings-Sheet werden enger gepackt
@@ -789,7 +789,7 @@
       </div>
       <div class="section-label">Impressum &amp; Datenschutz</div>
       <div style="font-size:12px;line-height:1.6;color:var(--muted)">
-        Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--accent)">support@spioniro.de</a><br>
+        Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--c-yellow,#ffd23f)">support@spioniro.de</a><br>
         Online-Modus: anonyme Supabase-Sessions (EU, Frankfurt).<br>
         Turbo Rush Beta – lokale Steuerung, Supabase-Realtime Multiplayer.
       </div>

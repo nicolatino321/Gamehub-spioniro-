@@ -216,7 +216,7 @@
     .pub-lobby-name{font-weight:600;font-size:14px}
     .pub-lobby-info{font-size:12px;color:var(--muted)}
 
-    @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
+    @media(min-width:900px){.topbar{padding:calc(var(--sa-top) + 18px) 32px 18px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
     @media(min-width:1200px){.inner{max-width:800px}}
 
     /* ══════════════════════════════════════════════════════════════════
@@ -240,7 +240,7 @@
     .btn:active:not(:disabled){transform:translateY(4px) scale(.98);box-shadow:0 0 0 var(--k);transition-duration:.06s}
     .btn-primary{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 4px 0 var(--k)}
     .btn-secondary{background:var(--c-paper);color:var(--c-paper-ink);border:3px solid var(--k)}
-    .btn-danger{background:var(--c-red);color:#fff;border:3px solid var(--k)}
+    .btn-danger{background:var(--c-red);color:var(--c-ink);border:3px solid var(--k)}
     .btn-success{background:var(--c-green);color:#06331c;border:3px solid var(--k)}
     .btn-sm{border-radius:999px}
     .chip{border:2.5px solid var(--k);background:var(--c-surface-2);color:var(--c-text);font:700 14px var(--c-font-display);box-shadow:0 2px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),background .15s}
@@ -687,7 +687,7 @@
       <button id="btnOpenCatManager" class="btn btn-secondary btn-sm">Kategorien verwalten</button>
       <div class="section-label" style="margin-top:14px">Impressum &amp; Datenschutz</div>
       <div style="font-size:12px;line-height:1.6;color:var(--muted)">
-        Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--accent)">support@spioniro.de</a><br>
+        Privat betrieben. <a href="mailto:support@spioniro.de" style="color:var(--c-yellow,#ffd23f)">support@spioniro.de</a><br>
         Online-Modus: anonyme Supabase-Sessions (EU, Frankfurt).
       </div>
       <button id="btnResetAllData" class="btn btn-danger" style="font-size:13px;margin-top:14px">Alles zurücksetzen</button>

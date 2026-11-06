@@ -46,6 +46,20 @@
     .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
     .beta-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid rgba(245,196,72,.35);background:rgba(245,196,72,.14);color:#f5c448;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:800;letter-spacing:.08em;}
     .topbar-right{display:flex;gap:8px;align-items:center;}
+    /* Schmale Geräte: Kopfzeile darf nicht über den Rand ragen (Handy hoch). */
+    .topbar{min-width:0}
+    .topbar .back-btn{white-space:nowrap;flex:0 0 auto}
+    .topbar .title{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar-right{flex:0 0 auto;min-width:0}
+    @media(max-width:560px){
+      .topbar{gap:6px}
+      .topbar .back-btn{padding:0 10px;font-size:14px}
+      .topbar .title{font-size:16px;gap:5px}
+      .topbar .title .beta-badge{display:none}
+      .topbar-right{gap:6px}
+      .topbar-right #hubOnlinePill{display:none}
+    }
+    @media(max-width:360px){.topbar .title{display:none}.topbar{justify-content:space-between}}
     .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
     .icon-btn:hover{color:var(--ink);background:var(--surface2);}
 

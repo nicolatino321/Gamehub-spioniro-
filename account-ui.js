@@ -67,7 +67,7 @@ window.SpioniroAccountUI = (function () {
       .sa-btn-gold{background:var(--c-yellow,#ffd23f);color:#3a2600}
       .sa-btn-primary{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f)}
       .sa-btn-ghost{background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
-      .sa-btn-danger{background:var(--c-red,#ff4d5e);color:#fff}
+      .sa-btn-danger{background:var(--c-red,#ff4d5e);color:var(--k)}
       .sa-btn-link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer;text-decoration:none;box-shadow:0 2px 0 var(--k)}
       @media (hover:hover) and (pointer:fine){.sa-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}}
       .sa-msg{display:none;align-items:center;gap:10px;margin-top:10px;padding:11px 14px;border:3px solid var(--k);border-radius:16px;font:700 15px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k)}

@@ -195,7 +195,7 @@
     .mode-tile .tile-sub{font-size:11px;color:var(--muted);font-weight:500;font-family:'DM Sans',sans-serif}
     .mode-tile.active .tile-sub{color:color-mix(in srgb,var(--accent) 70%,var(--muted))}
 
-    @media(min-width:900px){.topbar{padding:18px 32px}.screen{padding:40px 32px 60px}.card{padding:22px 24px;border-radius:24px}.inner{max-width:720px;gap:18px}}
+    @media(min-width:900px){.topbar{padding:calc(var(--sa-top) + 18px) 32px 18px}.screen{padding:40px 32px 60px}.card{padding:22px 24px;border-radius:24px}.inner{max-width:720px;gap:18px}}
     #emojiPickerGrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))!important;gap:10px!important}
   #emojiPickerGrid .emoji-btn{min-height:60px;padding:4px;font-size:0}
   #emojiPickerGrid .emoji-btn .c-av{width:100%;height:100%;max-width:58px;max-height:58px}

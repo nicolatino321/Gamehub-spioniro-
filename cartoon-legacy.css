@@ -65,7 +65,7 @@ html.c-legacy :is(.btn-sm,.casino-btn-sm){min-height:38px;border-radius:999px;bo
 html.c-legacy :is(.btn-primary,.casino-btn-primary,.primary-btn,button.primary,.btn.primary){background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-ink)}
 html.c-legacy :is(.btn-secondary,.btn.secondary,button.secondary,.casino-btn){background:var(--c-paper);color:var(--c-paper-ink);border-color:var(--c-ink)}
 html.c-legacy :is(.btn-ghost,.casino-btn-ghost,.ghost-btn,.btn.ghost,button.ghost){background:var(--c-surface-2);color:var(--c-text);border-color:var(--c-ink)}
-html.c-legacy :is(.btn-danger,.btn.danger,.casino-btn-danger,.sell-btn){background:var(--c-red);color:#fff;border-color:var(--c-ink)}
+html.c-legacy :is(.btn-danger,.btn.danger,.casino-btn-danger,.sell-btn){background:var(--c-red);color:var(--c-ink);border-color:var(--c-ink)} /* Ink statt Weiß: WCAG AA */
 html.c-legacy :is(.btn-success,.btn.success){background:var(--c-green);color:#06331c;border-color:var(--c-ink)}
 html.c-legacy :is(.casino-btn-gold,.btn-gold,.gold.casino-btn){background:var(--c-yellow);color:#3a2600;border-color:var(--c-ink)}
 html.c-legacy :is(.btn,.casino-btn,.primary-btn,.ghost-btn,.tool-btn,.icon-btn,.casino-icon-btn,.back-btn,.casino-back-btn,.hud-btn):disabled{opacity:.5;filter:grayscale(.4);transform:none;box-shadow:0 2px 0 var(--c-ink)}
@@ -111,6 +111,30 @@ html.c-legacy :is(.toast,.casino-toast){border:3px solid var(--c-ink);border-rad
 html.c-legacy .mode-tile{border:3px solid var(--c-ink);border-radius:20px;background:var(--c-surface-2);color:var(--c-text);box-shadow:0 4px 0 var(--c-ink)}
 html.c-legacy .mode-tile:is(.active,.on){background:var(--c-accent);color:var(--c-accent-ink)}
 html.c-legacy .toggle-row{border:2.5px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+
+/* ---------- Lesbarkeit (WCAG AA): Farb-Variablen auf hellen Flächen ----------
+   Die alten Seiten färben Kinder-Elemente mit var(--ink)/var(--muted)/var(--accent).
+   Auf Flächen, die die Brücke hell macht (Papier, Gelb, Akzent), wären das helle
+   Dark-Theme-Farben → unlesbar (z. B. Suika „Best“, Kachel-Untertitel). Darum werden
+   die Variablen dort lokal auf dunkle, kontraststarke Töne umgestellt. */
+html.c-legacy :is(.pill,.hud-pill,.casino-balance,.casino-tag,.toast,.casino-toast,.btn-secondary,.btn.secondary,button.secondary,.casino-btn,.back-btn,.casino-back-btn,.icon-btn,.casino-icon-btn,.hud-btn,.casino-menu-btn,.avatar){
+  --ink:var(--c-paper-ink);--text:var(--c-paper-ink);--muted:#5b4f80;
+  --accent:color-mix(in srgb,var(--c-accent) 58%,var(--c-ink));--accent2:color-mix(in srgb,var(--c-pink) 58%,var(--c-ink));
+  --accent3:color-mix(in srgb,var(--c-teal) 45%,var(--c-ink));--green:color-mix(in srgb,var(--c-green) 45%,var(--c-ink));
+  --red:color-mix(in srgb,var(--c-red) 65%,var(--c-ink));--orange:color-mix(in srgb,var(--c-orange) 55%,var(--c-ink));
+  --gold:color-mix(in srgb,var(--c-yellow) 40%,var(--c-ink));--casino-gold:color-mix(in srgb,var(--c-yellow) 40%,var(--c-ink));
+  --casino-danger:color-mix(in srgb,var(--c-red) 65%,var(--c-ink));--casino-success:color-mix(in srgb,var(--c-green) 45%,var(--c-ink))}
+html.c-legacy :is(.casino-btn-gold,.btn-gold,.gold.casino-btn,.code-badge,input.code,.room-code){--ink:#3a2600;--text:#3a2600;--muted:#5a3d00;--accent:#3a2600;--casino-gold:#3a2600}
+html.c-legacy :is(.btn-primary,.casino-btn-primary,.primary-btn,button.primary,.btn.primary,.mode-tile:is(.active,.on),
+  :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-btn,.casino-lb-tab,.seg>button,.segments>button,button.tab,.difficulty-option,.mode-toggle button):is(.active,.on,.is-on,.selected,[aria-pressed="true"],[aria-selected="true"])){
+  --ink:var(--c-accent-ink);--text:var(--c-accent-ink);--muted:color-mix(in srgb,var(--c-accent-ink) 80%,transparent);
+  --accent:var(--c-accent-ink);--accent2:var(--c-accent-ink);--accent3:var(--c-accent-ink)}
+/* Weitere Umschalter (Schach-Einstellungen, Casino-Format) wie Chips: aktiv = Akzent + dunkle Schrift */
+html.c-legacy :is(.set-tab,.casino-layout-toggle button):is(.active,.on){background:var(--c-accent);color:var(--c-accent-ink)}
+/* Casino-Rot wird überwiegend als Textfarbe auf dunklen Flächen genutzt → hellerer Ton (≥ 4,5:1). */
+html.c-legacy:root{--casino-danger:#ffa6b0}
+/* Beschriftungen in Buttons übernehmen die Buttonfarbe (z. B. „Cashout“). */
+html.c-legacy :is(.btn,.casino-btn,.icon-btn,.casino-icon-btn,.hud-btn) .lbl{color:inherit}
 
 /* ---------- Casino-Lobby-Kacheln ---------- */
 html.c-legacy .casino-tile{border:4px solid var(--c-ink);border-radius:22px;background:var(--c-surface);box-shadow:0 6px 0 var(--c-ink),var(--c-shadow-soft);overflow:hidden;

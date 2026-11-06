@@ -31,7 +31,8 @@
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check",
     "test:custom-avatar": "node scripts/test-custom-avatar.mjs",
-    "test:online-gate": "node scripts/test-online-gate.mjs"
+    "test:online-gate": "node scripts/test-online-gate.mjs",
+    "test:readability": "node scripts/test-readability.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -45,6 +46,7 @@
   ],
   "license": "UNLICENSED",
   "devDependencies": {
+    "axe-core": "^4.10.2",
     "playwright": "^1.60.0",
     "supabase": "^2.117.0"
   }
