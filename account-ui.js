@@ -1,14 +1,20 @@
 /**
- * account-ui.js – Globales Account-Overlay (Login/Register/Settings).
+ * account-ui.js – Globale Konto-Oberfläche.
  *
- * Aufruf: SpioniroAccountUI.open()           – öffnet den State je nach Login
- *         SpioniroAccountUI.openLogin()      – direkt Login-Form
- *         SpioniroAccountUI.openSettings()   – direkt Settings-Form
+ * Profil, Konto und Extras sind Tabs der normalen Einstellungen:
+ *   – Hub: #hubOverlay in index.html (über window.SpioniroHubSettings),
+ *   – Spiele: gleich aufgebautes Fenster #saSettings (settings.css).
  *
- * Erstellt das Overlay einmalig per Lazy-Init beim ersten open().
- * Benutzt die Themes-Variablen aus dem Hub, kein eigenes Layout-CSS.
+ * Aufruf: SpioniroAccountUI.open()            – angemeldet: Einstellungen/Profil, sonst Login
+ *         SpioniroAccountUI.openSettings(tab) – Einstellungen, Tab 'profil' | 'konto' | 'extras'
+ *         SpioniroAccountUI.openSocial()      – Tab Profil
+ *         SpioniroAccountUI.openSecret()      – Tab Extras (Secret-Codes)
+ *         SpioniroAccountUI.openLogin(opts) / openRegister(opts)
+ *         SpioniroAccountUI.requireAccount(opts) – Hinweis „Du brauchst einen Account"
+ *           opts: { onSuccess, onCancel, title, text } – onSuccess nach erfolgreicher Anmeldung
  *
- * Hängt vom globalen SpioniroAccount + den Theme-Variablen ab.
+ * Das kleine .sa-overlay dient nur noch für Login/Registrierung, neuen Code und Dev-Tools.
+ * Hängt vom globalen SpioniroAccount + den Cartoon-Tokens (cartoon.css) ab.
  */
 window.SpioniroAccountUI = (function () {
   'use strict';
@@ -23,7 +29,7 @@ window.SpioniroAccountUI = (function () {
     s.id = 'sa-ui-css';
     // Cartoon-Design (Tokens aus /cartoon.css, mit Fallbacks)
     s.textContent = `
-      .sa-overlay{--k:var(--c-ink,#150f2b);position:fixed;inset:0;z-index:9000;display:none;overflow-y:auto;overscroll-behavior:contain;
+      .sa-overlay{--k:var(--c-ink,#150f2b);position:fixed;inset:0;z-index:9100;display:none;overflow-y:auto;overscroll-behavior:contain;
         background:rgba(12,6,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
         padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
         opacity:0;transition:opacity .25s cubic-bezier(.2,.8,.2,1);font-family:var(--c-font,'Nunito',system-ui,sans-serif);-webkit-user-select:none;user-select:none}
@@ -35,7 +41,6 @@ window.SpioniroAccountUI = (function () {
         box-shadow:0 8px 0 var(--k),0 24px 48px -16px rgba(8,4,24,.6);padding:20px;overflow-y:auto;
         transform:translateY(16px) scale(.96);transition:transform .45s var(--c-ease-bounce,cubic-bezier(.34,1.56,.64,1))}
       .sa-overlay.visible .sa-box{transform:none}
-      .sa-box.sa-box-pro{max-width:580px;padding:0;overflow:hidden}
       .sa-h{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;font-size:24px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
       .sa-h .ic{width:26px;height:26px}
       .sa-tabs{display:flex;gap:6px;padding:5px;border:3px solid var(--k);border-radius:999px;background:var(--c-bg-2,#211a42);margin-bottom:16px}
@@ -63,7 +68,7 @@ window.SpioniroAccountUI = (function () {
       .sa-btn-primary{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f)}
       .sa-btn-ghost{background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
       .sa-btn-danger{background:var(--c-red,#ff4d5e);color:#fff}
-      .sa-btn-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer;text-decoration:none;box-shadow:0 2px 0 var(--k)}
+      .sa-btn-link{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer;text-decoration:none;box-shadow:0 2px 0 var(--k)}
       @media (hover:hover) and (pointer:fine){.sa-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}}
       .sa-msg{display:none;align-items:center;gap:10px;margin-top:10px;padding:11px 14px;border:3px solid var(--k);border-radius:16px;font:700 15px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k)}
       .sa-msg .ic{width:22px;height:22px;flex:0 0 auto}
@@ -86,22 +91,9 @@ window.SpioniroAccountUI = (function () {
       .sa-reward-action{flex:0 0 auto;min-height:40px;padding:0 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 13px var(--c-font-display,'Fredoka',sans-serif);cursor:pointer}
       .sa-reward-action[aria-pressed="true"]{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f)}
       .sa-reward-action:disabled{opacity:.5;cursor:not-allowed}
-      .sa-meta-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:8px 14px;margin-bottom:8px;border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);font-size:15px;box-shadow:0 2px 0 var(--k)}
+      .sa-meta-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;min-height:52px;padding:8px 14px;margin-bottom:8px;border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);font-size:15px;box-shadow:0 2px 0 var(--k)}
       .sa-meta-row .k{color:var(--c-muted,#c8bdec);font-weight:800}
-      .sa-meta-row .v{font:700 16px var(--c-font-display,'Fredoka',sans-serif);display:inline-flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;text-align:right}
-      /* Kopf der Profilansicht */
-      .sa-pro-head{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 20px 16px;text-align:center;
-        background:linear-gradient(160deg,color-mix(in srgb,var(--c-accent,#ff5fa2) 55%,var(--c-surface,#3d2f73)),var(--c-surface,#3d2f73) 85%);border-bottom:3px solid var(--k)}
-      .sa-pro-ava{width:92px;height:92px;border:4px solid var(--k);border-radius:50%;background:var(--c-paper,#fff7ea);box-shadow:0 5px 0 var(--k);overflow:hidden}
-      .sa-pro-ava .c-av{width:100%;height:100%;display:block;vertical-align:0}
-      .sa-pro-name{font:700 26px/1.1 var(--c-font-display,'Fredoka',sans-serif);overflow-wrap:anywhere;margin-top:6px}
-      .sa-pro-user{display:inline-flex;align-items:center;gap:6px;color:var(--c-muted,#c8bdec);font-weight:800;font-size:14px}
-      .sa-x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:44px;height:44px;border:3px solid var(--k);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);cursor:pointer;box-shadow:0 3px 0 var(--k)}
-      .sa-x .ic{width:22px;height:22px}
-      .sa-x:active{transform:translateY(2px);box-shadow:0 1px 0 var(--k)}
-      .sa-pro-tabs{padding:14px 18px 0}
-      .sa-pro-tabs .sa-tabs{margin:0}
-      .sa-pro-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 18px;-webkit-overflow-scrolling:touch}
+      .sa-meta-row .v{font:700 16px var(--c-font-display,'Fredoka',sans-serif);display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-left:auto;min-width:0;overflow-wrap:anywhere;text-align:right}
       .sa-pro{display:grid;gap:14px}
       .sa-section{display:grid;gap:10px;padding:14px;border:3px solid var(--k);border-radius:20px;background:var(--c-bg-2,#211a42)}
       .sa-section>h4{margin:0;font:700 16px var(--c-font-display,'Fredoka',sans-serif);display:flex;align-items:center;gap:8px}
@@ -139,9 +131,6 @@ window.SpioniroAccountUI = (function () {
       @media(max-width:520px){
         .sa-overlay{padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
         .sa-box{padding:16px}
-        .sa-box.sa-box-pro{padding:0}
-        .sa-pro-body{padding:14px 14px 16px}.sa-savebar{margin:4px -14px -16px;padding-inline:14px;bottom:-16px}
-        .sa-pro-tabs{padding:12px 14px 0}
         .sa-tab{font-size:14px;gap:5px;padding:0 6px}
         .sa-avatar-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
         .sa-seg span{font-size:13px}
@@ -157,25 +146,72 @@ window.SpioniroAccountUI = (function () {
     overlay.className = 'sa-overlay';
     overlay.innerHTML = `<div class="sa-box" role="dialog" id="saBox"></div>`;
     document.body.appendChild(overlay);
-    const tryClose = () => {
-      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
-      renderSettings._dirty = false; close();
-    };
-    overlay.addEventListener('click', e => { if (e.target === overlay) tryClose(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('visible')) tryClose(); });
+    overlay.addEventListener('click', e => { if (e.target === overlay) cancelAuth(); });
+    // Capture: Escape schließt zuerst nur den Dialog, nicht das Einstellungsfenster darunter.
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (overlay.classList.contains('visible')) { e.stopPropagation(); e.preventDefault(); cancelAuth(); }
+    }, true);
     mounted = true;
   }
 
+  // ── Öffnen-API ───────────────────────────────────────────────────────
+  // Profil/Konto/Extras sind Tabs der normalen Einstellungen (Hub: #hubOverlay,
+  // in Spielen ein gleich aufgebautes Fenster). Das kleine .sa-overlay bleibt
+  // nur für Anmelden/Registrieren, den neuen Code und die Dev-Tools.
   function open() {
-    mount();
-    closeSocialPanel();
-    if (A() && A().isLoggedIn()) renderSettings();
-    else renderAuth('login');
+    if (A() && A().isLoggedIn()) openTab('profil');
+    else openLogin();
+  }
+  function openSettings(pane) { openTab(typeof pane === 'string' ? pane : 'profil'); }
+  function openSocial() { openTab('profil'); }
+  function openSecret() { openTab('extras'); }
+
+  // opts: { onSuccess, onCancel, title, text } – onSuccess läuft nach erfolgreicher
+  // Anmeldung bzw. nach Bestätigen des neuen Codes bei der Registrierung.
+  let authFlow = null;
+  function openLogin(opts)    { startAuth('login', opts); }
+  function openRegister(opts) { startAuth('register', opts); }
+  function startAuth(tab, opts) {
+    mount(); closeSocialPanel();
+    authFlow = (opts && typeof opts === 'object') ? opts : null;
+    renderAuth(tab);
     show();
   }
-  function openLogin()    { mount(); closeSocialPanel(); renderAuth('login');    show(); }
-  function openRegister() { mount(); closeSocialPanel(); renderAuth('register'); show(); }
-  function openSettings() { mount(); closeSocialPanel(); renderSettings();       show(); }
+  function finishAuth() {
+    const flow = authFlow; authFlow = null;
+    closeAuth();
+    rerenderSettings(true);
+    if (flow && typeof flow.onSuccess === 'function') { try { flow.onSuccess(); } catch (e) { console.warn('[AccountUI] onSuccess', e); } }
+  }
+  function cancelAuth() {
+    const flow = authFlow; authFlow = null;
+    closeAuth();
+    if (flow && typeof flow.onCancel === 'function') { try { flow.onCancel(); } catch (_) {} }
+  }
+
+  // Hinweis „Du brauchst einen Account" mit Anmelden/Registrieren (Online-Modi).
+  // opts: { title, text, onSuccess, onCancel }
+  function requireAccount(opts) {
+    opts = opts || {};
+    if (A() && A().isLoggedIn()) { if (typeof opts.onSuccess === 'function') opts.onSuccess(); return true; }
+    mount(); closeSocialPanel();
+    authFlow = opts;
+    const box = overlay.querySelector('#saBox');
+    box.innerHTML = `
+      <div class="sa-h">${icon('lock')}<span>${escapeHtml(opts.title || 'Du brauchst einen Account')}</span></div>
+      <p class="sa-info" style="font-size:15px;margin:0 0 6px">${escapeHtml(opts.text || 'Online spielen geht nur mit Konto. Offline kannst du weiterhin ohne Anmeldung spielen.')}</p>
+      <div class="sa-row">
+        <button class="sa-btn sa-btn-gold" id="saNeedLogin" type="button">${icon('key')}Anmelden</button>
+        <button class="sa-btn sa-btn-primary" id="saNeedRegister" type="button">${icon('user')}Registrieren</button>
+      </div>
+      <div class="sa-row" style="margin-top:10px"><button class="sa-btn sa-btn-ghost" id="saClose" type="button">Später</button></div>`;
+    box.querySelector('#saNeedLogin').addEventListener('click', () => renderAuth('login'));
+    box.querySelector('#saNeedRegister').addEventListener('click', () => renderAuth('register'));
+    box.querySelector('#saClose').addEventListener('click', cancelAuth);
+    show();
+    return false;
+  }
 
   function closeSocialPanel() {
     if (window.SpioniroSocial && typeof window.SpioniroSocial.close === 'function') {
@@ -186,25 +222,27 @@ window.SpioniroAccountUI = (function () {
   function show() {
     overlay.classList.add('show');
     requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('visible')));
+    setTimeout(() => { const f = overlay.querySelector('#saBox input:not([disabled]), #saBox .sa-btn'); f && f.focus({ preventScroll: true }); }, 80);
   }
-  function close() {
+  function closeAuth() {
+    if (!overlay) return;
     overlay.classList.remove('visible');
     setTimeout(() => { if (!overlay.classList.contains('visible')) overlay.classList.remove('show'); }, 280);
   }
+  function close() { closeAuth(); closeSettings(true); }
 
   // ── Auth-Screen: Login + Register als Tabs ──────────────────────────
   function renderAuth(initialTab) {
     const box = overlay.querySelector('#saBox');
-    box.classList.remove('sa-box-social', 'sa-box-pro');
     box.innerHTML = `
       <div class="sa-h">${icon('user')}<span>Konto</span></div>
       <div class="sa-tabs">
-        <button class="sa-tab ${initialTab==='login'?'on':''}" data-tab="login">Anmelden</button>
-        <button class="sa-tab ${initialTab==='register'?'on':''}" data-tab="register">Registrieren</button>
+        <button class="sa-tab ${initialTab==='login'?'on':''}" data-tab="login" type="button">Anmelden</button>
+        <button class="sa-tab ${initialTab==='register'?'on':''}" data-tab="register" type="button">Registrieren</button>
       </div>
       <div id="saAuthBody"></div>
       <div class="sa-row" style="margin-top:18px;">
-        <button class="sa-btn sa-btn-ghost" id="saClose">Später</button>
+        <button class="sa-btn sa-btn-ghost" id="saClose" type="button">Später</button>
       </div>
     `;
     const tabs = box.querySelectorAll('[data-tab]');
@@ -212,7 +250,7 @@ window.SpioniroAccountUI = (function () {
       tabs.forEach(x => x.classList.toggle('on', x === t));
       renderAuthBody(t.dataset.tab);
     }));
-    box.querySelector('#saClose').addEventListener('click', close);
+    box.querySelector('#saClose').addEventListener('click', cancelAuth);
     renderAuthBody(initialTab);
   }
 
@@ -230,13 +268,13 @@ window.SpioniroAccountUI = (function () {
         </div>
         <div class="sa-error" id="saLogErr"></div>
         <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saLogBtn">Anmelden</button>
+          <button class="sa-btn sa-btn-gold" id="saLogBtn" type="button">Anmelden</button>
         </div>
         <div class="sa-info">Probleme beim Login? Melde dich beim Admin.</div>
       `;
       const lastUser = (A() && A().getUsername()) || '';
       body.querySelector('#saLogUser').value = lastUser;
-      body.querySelector('#saLogBtn').addEventListener('click', async () => {
+      const submit = async () => {
         const u = body.querySelector('#saLogUser').value;
         const c = body.querySelector('#saLogCode').value;
         const err = body.querySelector('#saLogErr');
@@ -245,13 +283,15 @@ window.SpioniroAccountUI = (function () {
         btn.disabled = true; btn.textContent = 'Anmelden…';
         try {
           await A().login(u, c);
-          close();
+          finishAuth();
         } catch (e) {
           err.textContent = (e.message || String(e));
         } finally {
           btn.disabled = false; btn.textContent = 'Anmelden';
         }
-      });
+      };
+      body.querySelector('#saLogBtn').addEventListener('click', submit);
+      body.querySelector('#saLogCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     } else {
       body.innerHTML = `
         <div class="sa-field">
@@ -269,7 +309,7 @@ window.SpioniroAccountUI = (function () {
         </div>
         <div class="sa-error" id="saRegErr"></div>
         <div class="sa-row">
-          <button class="sa-btn sa-btn-gold" id="saRegBtn">Registrieren</button>
+          <button class="sa-btn sa-btn-gold" id="saRegBtn" type="button">Registrieren</button>
         </div>
       `;
       body.querySelector('#saRegBtn').addEventListener('click', async () => {
@@ -286,36 +326,42 @@ window.SpioniroAccountUI = (function () {
         btn.disabled = true; btn.textContent = 'Erstelle…';
         try {
           const code = await A().register(u, d, k);
-          renderNewCode(code, 'Account erstellt!');
+          renderNewCode(code, 'Account erstellt!', true);
         } catch (e) {
           err.textContent = (e.message || String(e));
-          btn.disabled = false; btn.textContent = 'Account erstellen';
+          btn.disabled = false; btn.textContent = 'Registrieren';
         }
       });
     }
   }
 
-  function renderNewCode(code, headline) {
+  function renderNewCode(code, headline, continueFlow) {
     const box = overlay.querySelector('#saBox');
-    box.classList.remove('sa-box-pro', 'sa-box-social');
     box.innerHTML = `
       <div class="sa-h">${icon('party')}<span>${headline}</span></div>
       <p class="sa-info" style="margin-bottom:8px;">Dein Code — notiere ihn, du brauchst ihn zum Anmelden.</p>
       <div class="sa-code-display"><div class="v">${escapeHtml(code)}</div></div>
       <div class="sa-row">
-        <button class="sa-btn sa-btn-gold" id="saCloseOk">Los geht's</button>
+        <button class="sa-btn sa-btn-gold" id="saCloseOk" type="button">Los geht's</button>
       </div>
     `;
-    box.querySelector('#saCloseOk').addEventListener('click', close);
+    box.querySelector('#saCloseOk').addEventListener('click', () => {
+      if (continueFlow) finishAuth();
+      else { closeAuth(); rerenderSettings(true); }
+    });
   }
 
-  // ── Profil & Einstellungen (eingeloggt) ─────────────────────────────
-  // Tabs: "sozial" = Profil (Avatar, Name, Status, Bio, Privatsphäre),
-  //       "konto"  = Zugangsdaten/Konto, "mehr" = Extras (Secret-Codes, App).
+  // ── Einstellungen: Profil / Konto / Extras ──────────────────────────
   const icon = (n, c) => (window.SpioniroIcons ? window.SpioniroIcons.svg(n, c) : '');
   const avatarSvg = v => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v) : escapeHtml(v || ''));
+  // Avatar inkl. selbst gemaltem Profilbild (player-identity.js), sonst SVG-Avatar.
+  const avatarHtml = (v, cls) => (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.avatarHtml)
+    ? window.SpioniroPlayerIdentity.avatarHtml(v, cls) : avatarSvg(v);
   const fmtDateDe = d => d ? d.toLocaleDateString('de-DE') : '—';
   const WEEK = 7 * 24 * 3600 * 1000;
+  const PANES = ['profil', 'konto', 'extras'];
+  const S = { dirty: false, pane: 'profil', editCode: false, saving: false, gen: 0, logged: null, user: null };
+  let gameModal = null;
 
   function friendlyError(e) {
     const msg = String((e && e.message) || e || '');
@@ -325,56 +371,194 @@ window.SpioniroAccountUI = (function () {
     return msg || 'Unbekannter Fehler.';
   }
 
-  function renderSettings() {
-    const snap = A() && A().getSnapshot();
-    const user = (A() && A().getUsername()) || '?';
-    const display = (snap && snap.display_name) || user;
-    const avatar = (A() && A().getAvatar && A().getAvatar()) || (snap && snap.avatar) || '';
-    const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
-    const tab = ['konto', 'sozial', 'mehr'].includes(renderSettings._tab) ? renderSettings._tab : 'sozial';
+  const hub = () => window.SpioniroHubSettings || null;
+  function settingsRoot() { const h = hub(); return h ? h.root : gameModal; }
+  function settingsOpen() {
+    const h = hub(); if (h) return h.isOpen();
+    return !!(gameModal && gameModal.classList.contains('is-open'));
+  }
+  function canLeave() {
+    if (!S.dirty) return true;
+    if (!confirm('Ungespeicherte Änderungen verwerfen?')) return false;
+    S.dirty = false;
+    return true;
+  }
 
-    const box = overlay.querySelector('#saBox');
-    box.classList.add('sa-box-pro');
-    box.classList.remove('sa-box-social');
-    box.innerHTML = `
-      <div class="sa-pro-head">
-        <button class="sa-x" id="saClose" type="button" aria-label="Schließen">${icon('close')}</button>
-        <div class="sa-pro-ava" id="saHeadAva">${avatarSvg(avatar)}</div>
-        <div class="sa-pro-name" id="saHeadName">${escapeHtml(display)}</div>
-        <div class="sa-pro-user">@${escapeHtml(user)} ${badge}</div>
-      </div>
-      <div class="sa-pro-tabs">
-        <div class="sa-tabs" role="tablist">
-          <button class="sa-tab ${tab === 'sozial' ? 'on' : ''}" data-tab="sozial" role="tab" aria-selected="${tab === 'sozial'}">${icon('user')}Profil</button>
-          <button class="sa-tab ${tab === 'konto' ? 'on' : ''}" data-tab="konto" role="tab" aria-selected="${tab === 'konto'}">${icon('lock')}Konto</button>
-          <button class="sa-tab ${tab === 'mehr' ? 'on' : ''}" data-tab="mehr" role="tab" aria-selected="${tab === 'mehr'}">${icon('gift')}Extras</button>
+  function ensureSettingsCss() {
+    if (document.querySelector('link[href^="/settings.css"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet'; link.href = '/settings.css?v=1';
+    document.head.appendChild(link);
+  }
+
+  function headHtml() {
+    return `<div class="profile-card">
+      <span class="profile-ava" data-avatar data-sa-head-ava></span>
+      <div><strong data-sa-head-name>Gast</strong><span class="profile-user" data-sa-head-user>Nicht angemeldet</span></div>
+    </div>`;
+  }
+
+  // Einstellungsfenster für Seiten ohne #hubOverlay (alle Spiele).
+  function ensureGameModal() {
+    if (gameModal) return gameModal;
+    injectCss(); ensureSettingsCss();
+    const tab = (id, ic, label) => `<button class="c-tab" type="button" role="tab" data-pane="${id}"><i class="c-tab-ico" aria-hidden="true">${icon(ic)}</i>${label}</button>`;
+    const el = document.createElement('div');
+    el.className = 'c-modal sa-settings';
+    el.id = 'saSettings';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `
+      <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
+        <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:3">
+          <h2>Einstellungen</h2>
+          ${tab('profil', 'user', 'Profil')}${tab('konto', 'lock', 'Konto')}${tab('extras', 'gift', 'Extras')}
+          <button class="c-btn c-btn--primary c-btn--sm set-close" type="button" data-sa-close aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true">${icon('close')}</i><span class="set-close-txt">Fertig</span></button>
+        </nav>
+        <div class="set-main">
+          <section class="set-pane" data-pane="profil">
+            <h3>Profil</h3>
+            ${headHtml()}
+            <div data-sa-host="profil"></div>
+            <div class="set-actions"><button class="c-btn c-btn--ghost" type="button" data-sa-friends>${icon('users')} Freunde öffnen</button></div>
+          </section>
+          <section class="set-pane" data-pane="konto">
+            <h3>Konto</h3>
+            <div data-sa-host="konto"></div>
+            <div class="set-actions">
+              <button class="c-btn c-btn--ghost" type="button" data-sa-refresh title="App komplett neu laden, Cache leeren">${icon('refresh')} App aktualisieren</button>
+              <a class="c-btn c-btn--ghost" href="/imprint.html">${icon('doc')} Impressum</a>
+            </div>
+          </section>
+          <section class="set-pane" data-pane="extras">
+            <h3>Extras</h3>
+            <div data-sa-host="extras"></div>
+          </section>
         </div>
-      </div>
-      <div class="sa-pro-body" id="saSettingsBody"></div>`;
-
-    box.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
-      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
-      renderSettings._dirty = false;
-      renderSettings._tab = t.dataset.tab;
-      renderSettings();
-    }));
-    box.querySelector('#saClose').addEventListener('click', () => {
-      if (renderSettings._dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
-      renderSettings._dirty = false;
-      close();
+      </div>`;
+    document.body.appendChild(el);
+    el.querySelectorAll('.set-side [data-pane]').forEach(b => b.addEventListener('click', () => showGamePane(b.dataset.pane)));
+    el.querySelector('[data-sa-close]').addEventListener('click', () => closeSettings());
+    el.addEventListener('click', e => { if (e.target === el) closeSettings(); });
+    el.querySelector('[data-sa-refresh]').addEventListener('click', hardRefresh);
+    el.querySelector('[data-sa-friends]').addEventListener('click', () => {
+      if (!canLeave()) return;
+      closeSettings(true);
+      const soc = window.SpioniroSocial;
+      if (soc && typeof soc.open === 'function') soc.open();
+      else { const l = document.querySelector('.soc-launch'); if (l) l.click(); }
     });
+    gameModal = el;
+    return el;
+  }
+  function showGamePane(id, force) {
+    if (!PANES.includes(id)) id = 'profil';
+    if (!force && id !== S.pane && !canLeave()) return;
+    const el = ensureGameModal();
+    el.querySelectorAll('.set-side [data-pane]').forEach(b => { const on = b.dataset.pane === id; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+    el.querySelectorAll('.set-pane').forEach(p => p.classList.toggle('is-on', p.dataset.pane === id));
+    renderPane(id, el);
+  }
 
-    const body = box.querySelector('#saSettingsBody');
-    if (tab === 'sozial') renderProfileTab(body, box);
-    else if (tab === 'konto') renderAccountTab(body, snap, user);
-    else renderExtrasTab(body, box);
+  function openTab(pane) {
+    if (!PANES.includes(pane)) pane = 'profil';
+    closeSocialPanel();
+    if (overlay && overlay.classList.contains('visible')) closeAuth();
+    S.editCode = false;
+    const h = hub();
+    if (h) { h.open(pane); return; }
+    const el = ensureGameModal();
+    showGamePane(pane, true);
+    el.classList.add('is-open');
+    el.setAttribute('aria-hidden', 'false');
+    if (window.SpioniroUI && window.SpioniroUI.sfx) window.SpioniroUI.sfx('pop');
+    setTimeout(() => { const t = el.querySelector('.set-side .c-tab.is-on'); t && t.focus({ preventScroll: true }); }, 60);
+  }
+  function closeSettings(force) {
+    const h = hub();
+    if (h) { if (h.isOpen()) { if (force) S.dirty = false; h.close(); } return; }
+    if (!gameModal || !gameModal.classList.contains('is-open')) return;
+    if (!force && !canLeave()) return;
+    S.dirty = false;
+    gameModal.classList.remove('is-open');
+    gameModal.setAttribute('aria-hidden', 'true');
+  }
+
+  // Hub (index.html) meldet Tab-Wechsel per Event; Spiele rufen renderPane direkt.
+  document.addEventListener('spioniro:settings-pane', e => {
+    const d = e.detail || {};
+    if (d.root && PANES.includes(d.pane)) renderPane(d.pane, d.root);
+    else if (d.root) { S.pane = d.pane; syncHead(d.root); }
+  });
+  document.addEventListener('spioniro:settings-close', () => { S.dirty = false; });
+
+  function syncHead(root) {
+    root = root || settingsRoot();
+    if (!root) return;
+    const acc = A();
+    const logged = !!(acc && acc.isLoggedIn && acc.isLoggedIn());
+    const snap = logged ? (acc.getSnapshot && acc.getSnapshot()) || {} : {};
+    const user = logged ? acc.getUsername() : '';
+    const name = logged ? ((acc.getDisplayName && acc.getDisplayName()) || user) : 'Gast';
+    const ava = root.querySelector('[data-sa-head-ava]');
+    const nm = root.querySelector('[data-sa-head-name]');
+    const us = root.querySelector('[data-sa-head-user]');
+    if (ava && !S.previewAvatar) ava.innerHTML = logged ? avatarHtml(acc.getAvatar ? acc.getAvatar() : snap.avatar) : avatarSvg('');
+    if (nm) nm.textContent = name || 'Gast';
+    if (us) us.innerHTML = logged ? '@' + escapeHtml(user) + ' ' + ((acc.badgeHtml && acc.badgeHtml(snap)) || '') : 'Nicht angemeldet';
+  }
+  function setHeadAvatar(html) {
+    const root = settingsRoot(); const ava = root && root.querySelector('[data-sa-head-ava]');
+    if (ava) ava.innerHTML = html;
+  }
+
+  function renderPane(pane, root) {
+    S.pane = pane;
+    S.gen++;
+    S.previewAvatar = false;
+    root = root || settingsRoot();
+    if (!root) return;
+    injectCss();
+    syncHead(root);
+    const host = root.querySelector(`[data-sa-host="${pane}"]`);
+    if (!host) return;
+    const logged = !!(A() && A().isLoggedIn && A().isLoggedIn());
+    S.logged = logged; S.user = logged ? A().getUsername() : null;
+    S.dirty = false;
+    if (!logged) { renderGuest(host, pane); return; }
+    if (pane === 'profil') renderProfileTab(host, root);
+    else if (pane === 'konto') renderAccountTab(host, root);
+    else renderExtrasTab(host, root);
+  }
+  // Nach Login/Logout/Code-Änderung den sichtbaren Tab neu aufbauen.
+  function rerenderSettings(force) {
+    if (!settingsOpen() || !PANES.includes(S.pane)) return;
+    if (!force && S.dirty) return;
+    renderPane(S.pane, settingsRoot());
+  }
+
+  function renderGuest(host, pane) {
+    const text = {
+      profil: 'Melde dich an, um dein Profil, deinen Avatar und deine Privatsphäre einzustellen.',
+      konto: 'Mit einem Konto spielst du online, sammelst Highscores und behältst dein Casino-Guthaben.',
+      extras: 'Melde dich an, um Secret-Codes einzulösen und freigeschaltete Extras zu nutzen.',
+    }[pane] || '';
+    host.innerHTML = `
+      <div class="sa-section">
+        <p class="sa-info" style="margin:0;font-size:15px">${text}</p>
+        <div class="sa-row" style="margin-top:4px">
+          <button class="sa-btn sa-btn-gold" type="button" data-sa-login>${icon('key')}Anmelden</button>
+          <button class="sa-btn sa-btn-primary" type="button" data-sa-register>${icon('user')}Registrieren</button>
+        </div>
+      </div>`;
+    host.querySelector('[data-sa-login]').addEventListener('click', () => openLogin());
+    host.querySelector('[data-sa-register]').addEventListener('click', () => openRegister());
   }
 
   // ── Tab "Profil" ─────────────────────────────────────────────────────
-  async function renderProfileTab(body, box) {
-    renderSettings._dirty = false;
-    body.innerHTML = `<div id="saSocialBody"><div class="sa-info" style="padding:24px 0;text-align:center">Profil wird geladen …</div></div>`;
-    const host = body.querySelector('#saSocialBody');
+  async function renderProfileTab(host, root) {
+    const gen = S.gen;
+    host.innerHTML = `<div id="saSocialBody"><div class="sa-info sa-loading">Profil wird geladen …</div></div>`;
+    const inner = host.querySelector('#saSocialBody');
     let social = window.SpioniroSocial;
     for (let i = 0; !social && i < 30; i++) { await new Promise(r => setTimeout(r, 100)); social = window.SpioniroSocial; }
     let profile = null, serverAvatars = [];
@@ -382,12 +566,12 @@ window.SpioniroAccountUI = (function () {
       if (!social || !social.ProfileService) throw new Error('Profil-Dienst ist gerade nicht erreichbar.');
       [profile, serverAvatars] = await Promise.all([social.ProfileService.getProfile(), social.ProfileService.getAvatars().catch(() => [])]);
     } catch (e) {
-      if (host.isConnected) host.innerHTML = `<div class="sa-msg err is-on">${icon('warning')}<span>${escapeHtml(friendlyError(e))}</span></div>
+      if (inner.isConnected && gen === S.gen) inner.innerHTML = `<div class="sa-msg err is-on">${icon('warning')}<span>${escapeHtml(friendlyError(e))}</span></div>
         <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="saRetry" type="button">${icon('refresh')}Erneut versuchen</button></div>`;
-      const r = host.querySelector('#saRetry'); if (r) r.onclick = () => renderProfileTab(body, box);
+      const r = inner.querySelector('#saRetry'); if (r) r.onclick = () => renderPane('profil', root);
       return;
     }
-    if (!host.isConnected || renderSettings._tab && renderSettings._tab !== 'sozial') return;
+    if (!inner.isConnected || gen !== S.gen || S.pane !== 'profil') return;
 
     const snap = A().getSnapshot() || {};
     const settings = profile.settings || {};
@@ -404,12 +588,14 @@ window.SpioniroAccountUI = (function () {
     const seg = (name, value, opts) => `<div class="sa-seg" role="radiogroup">${opts.map(([v, l]) =>
       `<label><input type="radio" name="${name}" value="${v}" ${v === value ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const vis = [['EVERYONE', 'Alle'], ['FRIENDS', 'Freunde'], ['NOBODY', 'Niemand']];
+    const drawApi = window.SpioniroAvatarDraw;
 
-    host.innerHTML = `
+    inner.innerHTML = `
       <form class="sa-pro sa-social-form" id="saSocialForm" novalidate>
         <details class="sa-avatar-picker">
-          <summary><span class="sa-avatar-picker-current">${avatarSvg(profile.avatar)}</span><span>Avatar ändern</span><span class="sa-chev">${icon('chev')}</span></summary>
+          <summary><span class="sa-avatar-picker-current">${avatarHtml(profile.avatar)}</span><span>Avatar ändern</span><span class="sa-chev">${icon('chev')}</span></summary>
           <div class="sa-avatar-picker-body">
+            ${drawApi ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="saDrawAvatar">${icon('pencil')}Profilbild selbst malen</button></div>` : ''}
             <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
               ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
             </div>
@@ -445,8 +631,8 @@ window.SpioniroAccountUI = (function () {
         </div>
       </form>`;
 
-    const form = host.querySelector('#saSocialForm');
-    const grid = host.querySelector('.sa-avatar-grid');
+    const form = inner.querySelector('#saSocialForm');
+    const grid = inner.querySelector('.sa-avatar-grid');
     const saveBtn = form.querySelector('#saSaveProfile');
     const msg = form.querySelector('#saSocialMsg');
     let pickedId = '';
@@ -471,7 +657,7 @@ window.SpioniroAccountUI = (function () {
     });
     const updateDirty = () => {
       const dirty = snapshotForm() !== baseline;
-      renderSettings._dirty = dirty;
+      S.dirty = dirty;
       saveBtn.disabled = !dirty;
       form.querySelector('#saDirty').classList.toggle('is-on', dirty);
       if (dirty) hideMsg();
@@ -484,10 +670,19 @@ window.SpioniroAccountUI = (function () {
       const b = e.target.closest('[data-avatar-id]'); if (!b) return;
       pickedId = b.dataset.avatarId; pickedKey = b.dataset.avatarKey;
       grid.querySelectorAll('.sa-avatar-choice').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
-      host.querySelector('.sa-avatar-picker-current').innerHTML = avatarSvg(pickedKey);
-      box.querySelector('#saHeadAva').innerHTML = avatarSvg(pickedKey);
+      inner.querySelector('.sa-avatar-picker-current').innerHTML = avatarSvg(pickedKey);
+      S.previewAvatar = true;
+      setHeadAvatar(avatarSvg(pickedKey));
       if (window.SpioniroUI) { window.SpioniroUI.sfx('pop'); }
       updateDirty();
+    });
+
+    const drawBtn = inner.querySelector('#saDrawAvatar');
+    if (drawBtn) drawBtn.addEventListener('click', () => {
+      if (!canLeave()) return;
+      window.SpioniroAvatarDraw.open({
+        onSaved: () => { S.previewAvatar = false; renderPane('profil', root); },
+      });
     });
 
     form.addEventListener('submit', async event => {
@@ -505,6 +700,7 @@ window.SpioniroAccountUI = (function () {
       });
       if (pickedId) patch.avatar_id = pickedId;
       saveBtn.disabled = true; saveBtn.innerHTML = icon('hourglass') + 'Speichere …'; hideMsg();
+      S.saving = true;
       try {
         if (nameChanged) await A().changeName(newName);
         if (Object.keys(patch).length) await social.ProfileService.updateProfile(patch);
@@ -512,10 +708,11 @@ window.SpioniroAccountUI = (function () {
         try { await social.refresh({ silent: true }); } catch (_) {}
         pickedId = '';
         baseline = snapshotForm();
-        renderSettings._dirty = false;
+        S.dirty = false;
+        S.previewAvatar = false;
         form.querySelector('#saDirty').classList.remove('is-on');
         showMsg('ok', 'Profil gespeichert.');
-        if (nameChanged) box.querySelector('#saHeadName').textContent = newName;
+        syncHead(root);
         if (window.SpioniroUI) window.SpioniroUI.sfx('win');
         saveBtn.innerHTML = icon('check') + 'Speichern';
         saveBtn.disabled = true;
@@ -524,17 +721,21 @@ window.SpioniroAccountUI = (function () {
         if (window.SpioniroUI) window.SpioniroUI.sfx('error');
         saveBtn.innerHTML = icon('check') + 'Speichern';
         saveBtn.disabled = false;
+      } finally {
+        S.saving = false;
       }
     });
   }
 
   // ── Tab "Konto" ──────────────────────────────────────────────────────
-  function renderAccountTab(body, snap, user) {
+  function renderAccountTab(body, root) {
+    const snap = A() && A().getSnapshot();
+    const user = (A() && A().getUsername()) || '?';
     const lastCode = snap && snap.last_code_change_at ? new Date(snap.last_code_change_at) : null;
     const canChangeCode = !lastCode || (Date.now() - lastCode.getTime()) >= WEEK;
     const nextCodeDate = lastCode ? new Date(lastCode.getTime() + WEEK) : null;
     const isDev = !!(snap && snap.role === 'dev');
-    const editCode = !!renderSettings._editCode;
+    const editCode = !!S.editCode;
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(snap) : '';
 
     body.innerHTML = `
@@ -559,15 +760,16 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-meta-row"><span class="k">${icon('wrench')} Dev-Tools</span><span class="v">
         <button class="sa-btn-link" id="saOpenDev" type="button">Schnellansicht</button>
         <a class="sa-btn-link" href="/admin/">Admin</a></span></div>` : ''}
-      <div class="sa-row" style="margin-top:18px">
+      <div class="sa-row" style="margin-top:8px">
         <button class="sa-btn sa-btn-ghost" id="saLogout" type="button">${icon('logout')}Abmelden</button>
         <button class="sa-btn sa-btn-danger" id="saDelete" type="button">${icon('trash')}Account löschen</button>
       </div>`;
 
+    const again = () => renderPane('konto', root);
     const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
-    on('saLogout', 'click', () => { A().logout(); close(); });
-    on('saEditCode', 'click', () => { renderSettings._editCode = true; renderSettings(); });
-    on('saCodeCancel', 'click', () => { renderSettings._editCode = false; renderSettings(); });
+    on('saLogout', 'click', () => { A().logout(); S.editCode = false; again(); });
+    on('saEditCode', 'click', () => { S.editCode = true; again(); });
+    on('saCodeCancel', 'click', () => { S.editCode = false; again(); });
     on('saOpenDev', 'click', openDevPanel);
     on('saCodeRandBtn', 'click', () => {
       const chars = 'ABCDEFGHIJKLMNPQRSTUVWXYZ23456789';
@@ -582,24 +784,31 @@ window.SpioniroAccountUI = (function () {
       if (!confirm('Neuen Code "' + A().normalizeCode(v) + '" speichern? Der alte Code wird ungültig.')) return;
       try {
         const newCode = await A().changeCode(v);
-        renderSettings._editCode = false;
-        box_newCode(newCode);
+        S.editCode = false;
+        mount();
+        renderNewCode(newCode, 'Code geändert', false);
+        show();
       } catch (e) { fail(friendlyError(e)); }
     });
     on('saDelete', 'click', async () => {
       if (!confirm('Account WIRKLICH löschen? Alle Daten (Guthaben, Highscores, Verlauf) gehen verloren.')) return;
-      try { await A().deleteAccount(); close(); }
+      try { await A().deleteAccount(); again(); }
       catch (e) { alert('Fehler: ' + friendlyError(e)); }
     });
   }
-  function box_newCode(code) {
-    const box = overlay.querySelector('#saBox');
-    box.classList.remove('sa-box-pro');
-    renderNewCode(code, 'Code geändert');
+
+  async function hardRefresh(ev) {
+    const btn = ev && ev.currentTarget;
+    if (btn) { btn.disabled = true; btn.textContent = 'Lade neu…'; }
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (_) {}
+    try { if (window.caches && caches.keys) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } } catch (_) {}
+    const url = new URL(location.href);
+    url.searchParams.set('_t', String(Date.now()));
+    location.replace(url.toString());
   }
 
   // ── Tab "Extras" ─────────────────────────────────────────────────────
-  function renderExtrasTab(body, box) {
+  function renderExtrasTab(body) {
     body.innerHTML = `
       <div class="sa-section">
         <h4>${icon('key')}Secret-Code</h4>
@@ -608,12 +817,8 @@ window.SpioniroAccountUI = (function () {
         <div class="sa-error" id="saSecretError"></div>
         <div class="sa-success" id="saSecretSuccess"></div>
         <div id="saSecretRewards"></div>
-      </div>
-      <div class="sa-row">
-        <button class="sa-btn sa-btn-ghost" id="saRefresh" type="button" title="App komplett neu laden (Cache leeren)">${icon('refresh')}App aktualisieren</button>
-        <a class="sa-btn sa-btn-ghost" href="/imprint.html">${icon('doc')}Impressum</a>
       </div>`;
-    renderSecretRewards(box);
+    renderSecretRewards(body);
     const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, fn); };
     const redeemSecret = async () => {
       const input = body.querySelector('#saSecretCode');
@@ -627,7 +832,7 @@ window.SpioniroAccountUI = (function () {
         input.value = '';
         success.textContent = `✓ ${result.label || 'Extra freigeschaltet'}`;
         if (window.SpioniroUI) window.SpioniroUI.sfx('win');
-        await renderSecretRewards(box);
+        await renderSecretRewards(body);
       } catch (e) {
         error.textContent = e.message || String(e);
       } finally {
@@ -636,23 +841,14 @@ window.SpioniroAccountUI = (function () {
     };
     on('saRedeemSecret', 'click', redeemSecret);
     on('saSecretCode', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); redeemSecret(); } });
-    on('saRefresh', 'click', async () => {
-      const btn = body.querySelector('#saRefresh');
-      btn.disabled = true; btn.textContent = 'Lade neu…';
-      try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); } } catch (_) {}
-      try { if (window.caches && caches.keys) { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } } catch (_) {}
-      const url = new URL(location.href);
-      url.searchParams.set('_t', String(Date.now()));
-      location.replace(url.toString());
-    });
   }
 
-  async function renderSecretRewards(box) {
-    const host = box && box.querySelector('#saSecretRewards');
+  async function renderSecretRewards(scope) {
+    const host = scope && scope.querySelector('#saSecretRewards');
     if (!host) return;
     try {
       const rewards = await A().getSecretRewards();
-      if (!host.isConnected || renderSettings._tab !== 'mehr') return;
+      if (!host.isConnected || S.pane !== 'extras') return;
       if (!rewards.length) { host.replaceChildren(); host.hidden = true; return; }
       host.hidden = false;
       const backgroundApi = window.SpioniroSecretBackground;
@@ -674,7 +870,7 @@ window.SpioniroAccountUI = (function () {
         try {
           if (isActive) backgroundApi.disable();
           else await backgroundApi.setActive(button.dataset.secretBackground);
-          await renderSecretRewards(box);
+          await renderSecretRewards(scope);
         } catch (e) {
           host.insertAdjacentHTML('afterbegin', `<div class="sa-error">${escapeHtml(e.message || String(e))}</div>`);
           button.disabled = false;
@@ -686,6 +882,26 @@ window.SpioniroAccountUI = (function () {
     }
   }
 
+  // Login-Wechsel (anderes Gerät, Ablauf, Abmelden) → sichtbaren Tab aktualisieren.
+  function bindAccountChanges(attempt) {
+    const acc = A();
+    if (!acc || typeof acc.onChange !== 'function') {
+      if ((attempt || 0) < 100) setTimeout(() => bindAccountChanges((attempt || 0) + 1), 100);
+      return;
+    }
+    acc.onChange(() => {
+      if (S.saving) return;
+      const logged = !!acc.isLoggedIn();
+      const user = logged ? acc.getUsername() : null;
+      const root = settingsRoot();
+      if (root) syncHead(root);
+      if (logged !== S.logged || user !== S.user) rerenderSettings(false);
+    });
+  }
+  bindAccountChanges(0);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && gameModal && gameModal.classList.contains('is-open') && !(overlay && overlay.classList.contains('visible'))) closeSettings();
+  });
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
   let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
   function openDevPanel() {
@@ -730,7 +946,7 @@ window.SpioniroAccountUI = (function () {
       };
       box.querySelector('#devReauthBtn').addEventListener('click', submit);
       input.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-      box.querySelector('#devReauthCancel').addEventListener('click', () => { _devAuthCode = null; close(); });
+      box.querySelector('#devReauthCancel').addEventListener('click', () => { _devAuthCode = null; closeAuth(); });
       return;
     }
 
@@ -825,7 +1041,7 @@ window.SpioniroAccountUI = (function () {
     box.querySelector('#devAccSearch')?.addEventListener('input', () => { renderAccounts(); });
     renderAccounts();
 
-    box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; close(); });
+    box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; closeAuth(); });
   }
 
   // ── Dev-Profil-Detail: ein einzelnes Konto inspizieren & bearbeiten ─────────
@@ -1022,25 +1238,11 @@ window.SpioniroAccountUI = (function () {
     }
   }
 
-  function openSocial() {
-    renderSettings._tab = 'sozial';
-    openSettings();
-  }
-
-  function openSecret() {
-    renderSettings._tab = 'mehr';
-    mount();
-    closeSocialPanel();
-    if (A() && A().isLoggedIn()) renderSettings();
-    else renderAuth('login');
-    show();
-  }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ensureSocialAssets, { once: true });
   } else {
     setTimeout(ensureSocialAssets, 0);
   }
 
-  return { open, openLogin, openRegister, openSettings, openSocial, openSecret, openDev: openDevPanel, close };
+  return { open, openLogin, openRegister, openSettings, openSocial, openSecret, openTab, requireAccount, openDev: openDevPanel, close, closeSettings, canLeave, syncHead };
 })();

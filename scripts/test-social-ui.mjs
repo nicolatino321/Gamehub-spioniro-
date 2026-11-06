@@ -498,7 +498,8 @@ try {
       throw new Error(`${config.name}: Profil ist noch ausserhalb der Settings bearbeitbar.`);
     }
     await ownProfile.getByRole('button', { name: 'Profileinstellungen öffnen' }).click();
-    await page.locator('.sa-overlay.visible').waitFor({ state: 'visible' });
+    // Profil liegt jetzt als Tab in den normalen Einstellungen (#hubOverlay).
+    await page.locator('#hubOverlay.is-open [data-pane="profil"].set-pane.is-on').waitFor({ state: 'visible' });
     const avatarGrid = page.locator('.sa-avatar-grid');
     if (await avatarGrid.isVisible()) {
       throw new Error(`${config.name}: Emoji-Auswahl ist vor dem Aufklappen sichtbar.`);
@@ -508,7 +509,7 @@ try {
     if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 24) {
       throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
     }
-    if (!(await page.locator('.sa-pro-user').textContent()).includes('@nico')) {
+    if (!(await page.locator('#hubOverlay [data-sa-head-user]').textContent()).includes('@nico')) {
       throw new Error(`${config.name}: @Benutzername fehlt im Profil-Kopf.`);
     }
     if (await avatarGrid.locator('.sa-avatar-choice.on').count()) {
@@ -619,9 +620,11 @@ try {
         });
         await page.screenshot({ path: fileURLToPath(new URL('lobby-invite-pill-memory.png', artifacts)), fullPage: false });
         await invitePill.click();
-        await page.locator('.soc-panel.open').waitFor({ state: 'visible' });
-        await page.locator('.soc-panel [data-soc-action="invite"]').waitFor({ state: 'visible' });
-        await page.evaluate(() => window.SpioniroSocial.close());
+        // Die Pille öffnet den Einladen-Dialog (Freunde + Teilen), nicht das Freunde-Panel.
+        const shareDialog = page.locator('.soc-lobby-share-backdrop');
+        await shareDialog.waitFor({ state: 'visible' });
+        await shareDialog.locator('[data-share-close]').click();
+        await shareDialog.waitFor({ state: 'detached' });
       }
     }
     const emojiTitle = page.getByText('Emoji wählen', { exact: true });
@@ -843,16 +846,16 @@ try {
       };
     })();`,
   }));
-  await turboInvite.route('**/games/turborush/track.js', route => route.fulfill({
+  await turboInvite.route('**/games/turborush/track.js*', route => route.fulfill({
     status: 200, contentType: 'application/javascript', body: 'window.TrackGen = {};',
   }));
-  await turboInvite.route('**/games/turborush/car.js', route => route.fulfill({
+  await turboInvite.route('**/games/turborush/car.js*', route => route.fulfill({
     status: 200, contentType: 'application/javascript', body: 'window.CarFactory = {};',
   }));
-  await turboInvite.route('**/games/turborush/race.js', route => route.fulfill({
+  await turboInvite.route('**/games/turborush/race.js*', route => route.fulfill({
     status: 200, contentType: 'application/javascript', body: 'window.RaceManager = {};',
   }));
-  await turboInvite.route('**/games/turborush/multiplayer.js', route => route.fulfill({
+  await turboInvite.route('**/games/turborush/multiplayer.js*', route => route.fulfill({
     status: 200,
     contentType: 'application/javascript',
     body: `(() => {

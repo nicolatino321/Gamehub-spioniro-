@@ -1,0 +1,68 @@
+/* =============================================================================
+   settings.css – Gemeinsames Einstellungsfenster (Hub #hubOverlay + Spiele)
+   -----------------------------------------------------------------------------
+   Vorher inline in index.html. Wird vom Hub synchron eingebunden und von
+   account-ui.js in Spielen nachgeladen. Alle Regeln hängen an .set-box, damit
+   gleichnamige Klassen in Spielen (z. B. .set-row im Schach) unberührt bleiben.
+   Tokens (--c-*) kommen aus /cartoon.css.
+   ============================================================================= */
+
+/* In Spielen über den Spiel-Overlays, unter dem Login-Dialog (.sa-overlay 9100). */
+.c-modal.sa-settings{z-index:9000}
+
+.set-box{display:grid;grid-template-columns:220px minmax(0,1fr);width:min(100%,800px);height:min(680px,100%);padding:0;overflow:hidden;
+  font-family:var(--c-font,'Nunito',system-ui,sans-serif);color:var(--c-text,#fff7ea);text-align:left;-webkit-user-select:none;user-select:none}
+.set-box *,.set-box *::before,.set-box *::after{box-sizing:border-box}
+.set-box .set-side{display:flex;flex-direction:column;gap:6px;min-height:0;padding:20px 14px;background:var(--c-bg-2);border-right:var(--c-line) solid var(--c-ink)}
+.set-box .set-side h2{margin:2px 6px 14px;font:700 26px var(--c-font-display);color:var(--c-text)}
+.set-box .set-side .c-tab{width:100%;min-height:46px}
+.set-box .set-side .set-close{margin-top:auto}
+.set-box .set-close-x{display:none}
+.set-box .set-main{position:relative;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 24px 28px}
+.set-box .set-pane{display:none;animation:c-pop-in .45s var(--c-ease-bounce) backwards}
+.set-box .set-pane.is-on{display:grid;gap:14px;align-content:start}
+.set-box .set-pane h3{margin:0 0 2px;font:700 24px var(--c-font-display);color:var(--c-text)}
+.set-box .set-label{margin:6px 2px -4px;color:var(--c-muted);font:800 11px var(--c-font);letter-spacing:.09em;text-transform:uppercase}
+.set-box .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-surface-2);box-shadow:var(--c-shadow-sm)}
+.set-box .set-row>div{min-width:0}
+.set-box .set-row strong{display:block;font:700 17px var(--c-font-display)}
+.set-box .set-row.col{flex-direction:column;align-items:stretch}
+.set-box .set-vol{display:flex;align-items:center;gap:12px}
+.set-box .set-vol output{min-width:44px;text-align:right;font:700 16px var(--c-font-display)}
+.set-box .theme-chips{display:flex;flex-wrap:wrap;gap:10px}
+.set-box .theme-chips .theme-dot{width:14px;height:14px;border:2px solid var(--c-ink);border-radius:50%;flex:0 0 auto}
+.set-box .set-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.set-box .set-actions .c-btn{min-height:48px}
+.set-box .set-hint{margin:0;color:var(--c-muted);font-weight:700;line-height:1.45}
+
+/* Profilkopf: Bild, Name und @Benutzername mittig untereinander */
+.set-box .profile-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px 18px 20px;text-align:center;
+  border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r-lg);background:linear-gradient(135deg,var(--c-accent),var(--c-purple));color:#fff;box-shadow:var(--c-shadow)}
+.set-box .profile-card>div{display:flex;flex-direction:column;align-items:center;min-width:0;max-width:100%}
+.set-box .profile-ava{display:grid;place-items:center;flex:0 0 auto;width:92px;height:92px;margin:0 auto;border:var(--c-line-lg) solid var(--c-ink);border-radius:50%;
+  background:var(--c-paper);font-size:44px;line-height:1;overflow:hidden;box-shadow:var(--c-shadow-sm);animation:c-bob 3s ease-in-out infinite}
+.set-box .profile-ava>svg,.set-box .profile-ava>img,.set-box .profile-ava .c-av{display:block;width:100%;height:100%;margin:0;vertical-align:0;object-fit:cover}
+.set-box .profile-card strong{display:block;max-width:100%;font:700 26px/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink);overflow-wrap:anywhere}
+.set-box .profile-card span.profile-user{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;font-weight:800;opacity:.92;overflow-wrap:anywhere}
+
+/* Profil-Formular aus account-ui.js: Speichern-Leiste an den Innenabstand anpassen */
+.set-box .set-main .sa-savebar{bottom:-28px;margin:4px -24px -28px;padding:12px 24px calc(14px + env(safe-area-inset-bottom,0px))}
+.set-box .sa-loading{padding:24px 0;text-align:center}
+
+@media (max-width:680px){
+  .set-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
+  .set-box .set-side{display:grid;grid-template-columns:repeat(var(--set-tabs,5),minmax(0,1fr)) 46px;align-items:center;gap:4px;padding:10px;border-right:0;border-bottom:var(--c-line) solid var(--c-ink)}
+  .set-box .set-side h2{display:none}
+  .set-box .set-side .c-tab{flex-direction:column;justify-content:center;gap:3px;width:auto;min-width:0;min-height:56px;padding:4px 2px;font-size:12px;text-align:center;border-radius:14px}
+  .set-box .set-side .c-tab:hover{transform:none}
+  .set-box .set-side .set-close{margin:0;width:46px;min-height:46px;padding:0}
+  .set-box .set-close-txt{display:none}
+  .set-box .set-close-x{display:inline!important}
+  .set-box .set-main{padding:18px 16px 24px}
+  .set-box .set-main .sa-savebar{bottom:-24px;margin:4px -16px -24px;padding-inline:16px}
+  .set-box .profile-ava{width:80px;height:80px}
+  .set-box .profile-card strong{font-size:23px}
+}
+@media (max-width:370px){
+  .set-box .set-side .c-tab{font-size:11px}
+}

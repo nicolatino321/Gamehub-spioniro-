@@ -42,13 +42,13 @@ try {
     window.SpioniroAccountUI.openSettings();
   });
 
-  await page.locator('.sa-overlay.visible').waitFor({ state: 'visible' });
-  const secretTab = page.locator('.sa-tab[data-tab="secret"]');
-  assert.equal(await secretTab.count(), 0);
-  const moreTab = page.locator('.sa-tab[data-tab="mehr"]');
+  // Profil/Konto/Extras sind Tabs der normalen Einstellungen (#hubOverlay), kein eigenes Profilfenster mehr.
+  await page.locator('#hubOverlay.is-open').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.sa-box-pro, .sa-tab[data-tab="mehr"], .sa-tab[data-tab="secret"]').count(), 0);
+  const moreTab = page.locator('#hubOverlay .set-side [data-pane="extras"]');
   assert.equal(await moreTab.count(), 1);
   assert.equal(await moreTab.isVisible(), true);
-  await page.evaluate(() => document.querySelector('.sa-tab[data-tab="mehr"]')?.click());
+  await moreTab.click();
   const input = page.locator('#saSecretCode');
   const redeem = page.getByRole('button', { name: 'Einlösen', exact: true });
   assert.equal(await input.isVisible(), true);

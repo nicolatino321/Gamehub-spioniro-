@@ -170,31 +170,7 @@
     .hub-footer{margin-top:54px;text-align:center;color:var(--c-muted);font-size:13px;font-weight:700}
     .hub-footer a{color:var(--c-text);text-decoration:none;border-bottom:2px dashed currentColor}
 
-    /* ---------- Einstellungen ---------- */
-    .set-box{display:grid;grid-template-columns:220px minmax(0,1fr);width:min(100%,800px);height:min(640px,100%);padding:0;overflow:hidden}
-    .set-side{display:flex;flex-direction:column;gap:6px;padding:20px 14px;background:var(--c-bg-2);border-right:var(--c-line) solid var(--c-ink)}
-    .set-side h2{margin:2px 6px 14px;font:700 26px var(--c-font-display)}
-    .set-side .c-tab{width:100%}
-    .set-side .set-close{margin-top:auto}
-    .set-close-x{display:none}
-    .set-main{position:relative;overflow-y:auto;padding:24px 24px 28px}
-    .set-pane{display:none;animation:c-pop-in .45s var(--c-ease-bounce) backwards}
-    .set-pane.is-on{display:grid;gap:14px}
-    .set-pane h3{margin:0 0 2px;font:700 24px var(--c-font-display)}
-    .set-label{margin:6px 2px -4px;color:var(--c-muted);font:800 11px var(--c-font);letter-spacing:.09em;text-transform:uppercase}
-    .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-surface-2);box-shadow:var(--c-shadow-sm)}
-    .set-row>div{min-width:0}
-    .set-row strong{display:block;font:700 17px var(--c-font-display)}
-    .set-row.col{flex-direction:column;align-items:stretch}
-    .set-vol{display:flex;align-items:center;gap:12px}
-    .set-vol output{min-width:44px;text-align:right;font:700 16px var(--c-font-display)}
-    .theme-chips{display:flex;flex-wrap:wrap;gap:10px}
-    .theme-chips .theme-dot{width:14px;height:14px;border:2px solid var(--c-ink);border-radius:50%;flex:0 0 auto}
-    .profile-card{display:flex;align-items:center;gap:16px;padding:18px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r-lg);background:linear-gradient(135deg,var(--c-accent),var(--c-purple));color:#fff;box-shadow:var(--c-shadow)}
-    .profile-ava{display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;border:var(--c-line-lg) solid var(--c-ink);border-radius:50%;background:var(--c-paper);font-size:40px;box-shadow:var(--c-shadow-sm);animation:c-bob 3s ease-in-out infinite}
-    .profile-card strong{display:block;font:700 26px/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink);overflow-wrap:anywhere}
-    .profile-card span{display:block;margin-top:4px;font-weight:800;opacity:.92}
-    .set-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+    /* Einstellungen: siehe /settings.css (gemeinsam mit den Spielen) */
 
     /* ---------- Responsive ---------- */
     @media(max-width:920px){.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -209,18 +185,10 @@
       .daily-side{grid-column:1/-1;grid-template-columns:auto auto 1fr;align-items:center;justify-items:start;text-align:left;gap:8px}
       .daily-side .c-btn{justify-self:end;margin:0}
       .daily-cd{font-size:19px}
-      .set-box{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%}
-      .set-side{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 46px;align-items:center;gap:4px;padding:10px;border-right:0;border-bottom:var(--c-line) solid var(--c-ink)}
-      .set-side h2{display:none}
-      .set-side .c-tab{flex-direction:column;justify-content:center;gap:3px;width:auto;min-height:56px;padding:4px 2px;font-size:12px;text-align:center;border-radius:14px}
-      .set-side .c-tab:hover{transform:none}
-      .set-side .set-close{margin:0;width:46px;min-height:46px;padding:0}
-      .set-close-txt{display:none}
-      .set-close-x{display:inline!important}
-      .set-main{padding:18px 16px 24px}
     }
     @media(max-width:370px){.cat-grid{grid-auto-rows:136px;gap:12px}.tile-name{font-size:18px}.daily-mini{display:none}.daily{grid-template-columns:minmax(0,1fr)}}
   </style>
+  <link rel="stylesheet" href="/settings.css?v=1">
   <link rel="stylesheet" href="/hub-online.css">
   <link rel="stylesheet" href="/social.css?v=7">
   <script src="/theme-guard.js"></script>
@@ -265,23 +233,24 @@
   <!-- ================= Einstellungen ================= -->
   <div class="c-modal" id="hubOverlay" aria-hidden="true">
     <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
-      <nav class="set-side" aria-label="Einstellungs-Bereiche">
+      <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:5">
         <h2>Einstellungen</h2>
         <button class="c-tab is-on" type="button" data-pane="profil"><i class="c-tab-ico" data-ic="user"></i>Profil</button>
         <button class="c-tab" type="button" data-pane="aussehen"><i class="c-tab-ico" data-ic="palette"></i>Aussehen</button>
         <button class="c-tab" type="button" data-pane="sound"><i class="c-tab-ico" data-ic="sound"></i>Sound</button>
         <button class="c-tab" type="button" data-pane="konto"><i class="c-tab-ico" data-ic="lock"></i>Konto</button>
+        <button class="c-tab" type="button" data-pane="extras"><i class="c-tab-ico" data-ic="gift"></i>Extras</button>
         <button class="c-btn c-btn--primary c-btn--sm set-close" id="hubCloseSettings" type="button" aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true" data-ic="close"></i><span class="set-close-txt">Fertig</span></button>
       </nav>
       <div class="set-main">
         <section class="set-pane is-on" data-pane="profil">
           <h3>Profil</h3>
           <div class="profile-card">
-            <span class="profile-ava" id="setAvatar" data-avatar></span>
-            <div><strong id="setName">Gast</strong><span id="setUser">Nicht angemeldet</span></div>
+            <span class="profile-ava" id="setAvatar" data-avatar data-sa-head-ava></span>
+            <div><strong id="setName" data-sa-head-name>Gast</strong><span class="profile-user" id="setUser" data-sa-head-user>Nicht angemeldet</span></div>
           </div>
+          <div data-sa-host="profil"><p class="set-hint sa-loading">Profil wird geladen …</p></div>
           <div class="set-actions">
-            <button class="c-btn c-btn--yellow" id="setEditProfile" type="button"><i data-ic="pencil"></i> Profil bearbeiten</button>
             <button class="c-btn c-btn--ghost" id="setOpenFriends" type="button"><i data-ic="users"></i> Freunde öffnen</button>
           </div>
         </section>
@@ -332,11 +301,16 @@
 
         <section class="set-pane" data-pane="konto">
           <h3>Konto</h3>
+          <div data-sa-host="konto"><p class="set-hint sa-loading">Konto wird geladen …</p></div>
           <div class="set-actions">
-            <button class="c-btn c-btn--primary" id="hubOpenAccount" type="button"><i data-ic="user"></i> Konto-Einstellungen</button>
             <button class="c-btn c-btn--ghost" id="hubRefresh" type="button" title="App komplett neu laden, Cache leeren"><i data-ic="refresh"></i> App aktualisieren</button>
             <a class="c-btn c-btn--ghost" href="/imprint.html"><i data-ic="doc"></i> Impressum</a>
           </div>
+        </section>
+
+        <section class="set-pane" data-pane="extras">
+          <h3>Extras</h3>
+          <div data-sa-host="extras"><p class="set-hint sa-loading">Extras werden geladen …</p></div>
         </section>
       </div>
     </div>
@@ -639,21 +613,31 @@
       syncProfile();
     }
     function syncProfile(){
-      const acc=window.SpioniroAccount,pid=window.SpioniroPlayerIdentity;
+      // Kopf (Bild, Name, @Benutzername) – account-ui.js übernimmt, sobald geladen (inkl. eigener Profilbilder).
+      if(window.SpioniroAccountUI&&window.SpioniroAccountUI.syncHead){window.SpioniroAccountUI.syncHead(ov);return}
+      const acc=window.SpioniroAccount;
       const logged=!!(acc&&acc.isLoggedIn&&acc.isLoggedIn());
       const name=logged?(acc.getDisplayName&&acc.getDisplayName())||acc.getUsername():'Gast';
       const avatarVal=logged&&acc.getAvatar?acc.getAvatar():null;
       $('#setAvatar').innerHTML=window.SpioniroAvatars?window.SpioniroAvatars.svg(logged?avatarVal:''):'';
       $('#setName').textContent=name||'Gast';
       $('#setUser').textContent=logged?'@'+acc.getUsername():'Nicht angemeldet';
-      $('#setEditProfile').innerHTML=logged?ic('pencil')+' Profil bearbeiten':ic('key')+' Anmelden / Registrieren';
     }
-    function showPane(id){
-      document.querySelectorAll('.set-side [data-pane]').forEach(b=>b.classList.toggle('is-on',b.dataset.pane===id));
+    const PANES=['profil','aussehen','sound','konto','extras'];
+    let curPane='profil';
+    const canLeave=()=>!(window.SpioniroAccountUI&&window.SpioniroAccountUI.canLeave)||window.SpioniroAccountUI.canLeave();
+    function showPane(id,force){
+      if(!PANES.includes(id))id='profil';
+      if(!force&&id!==curPane&&!canLeave())return;
+      curPane=id;
+      document.querySelectorAll('.set-side [data-pane]').forEach(b=>{const on=b.dataset.pane===id;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',String(on))});
       document.querySelectorAll('.set-pane').forEach(p=>p.classList.toggle('is-on',p.dataset.pane===id));
+      document.dispatchEvent(new CustomEvent('spioniro:settings-pane',{detail:{pane:id,root:ov}}));
     }
-    function openOv(pane){syncSettings();if(pane)showPane(pane);ov.classList.add('is-open');ov.setAttribute('aria-hidden','false');sfx('pop');setTimeout(()=>{const t=ov.querySelector('.set-side .c-tab.is-on');t&&t.focus({preventScroll:true})},60)}
-    function closeOv(){ov.classList.remove('is-open');ov.setAttribute('aria-hidden','true');$('#hubSettingsBtn').focus({preventScroll:true})}
+    function openOv(pane){syncSettings();showPane(pane||curPane,true);ov.classList.add('is-open');ov.setAttribute('aria-hidden','false');sfx('pop');setTimeout(()=>{const t=ov.querySelector('.set-side .c-tab.is-on');t&&t.focus({preventScroll:true})},60)}
+    function closeOv(){if(!canLeave())return;ov.classList.remove('is-open');ov.setAttribute('aria-hidden','true');document.dispatchEvent(new CustomEvent('spioniro:settings-close',{detail:{root:ov}}));$('#hubSettingsBtn').focus({preventScroll:true})}
+    // Gemeinsame Schnittstelle: account-ui.js (open/openSocial/openSecret …) öffnet hierüber den passenden Tab.
+    window.SpioniroHubSettings={open:openOv,close:closeOv,isOpen:()=>ov.classList.contains('is-open'),root:ov};
     $('#hubSettingsBtn').onclick=()=>openOv();
     $('#hubCloseSettings').onclick=closeOv;
     ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
@@ -665,7 +649,7 @@
     $('#hapticToggle').onchange=e=>{ui&&ui.setPref('haptics',e.target.checked);ui&&ui.buzz&&ui.buzz(20)};
     $('#volSlider').oninput=e=>{const v=Number(e.target.value);e.target.style.setProperty('--val',v+'%');$('#volOut').textContent=v+'%';ui&&ui.setPref('volume',v/100)};
     $('#volSlider').onchange=()=>sfx('pop');
-    $('#setOpenFriends').onclick=()=>{closeOv();const l=document.querySelector('.soc-launch');if(l)l.click();else ui&&ui.toast('Freunde werden noch geladen …')};
+    $('#setOpenFriends').onclick=()=>{if(!canLeave())return;closeOv();const l=document.querySelector('.soc-launch');if(l)l.click();else ui&&ui.toast('Freunde werden noch geladen …')};
     $('#hubRefresh').onclick=async function(){
       const b=this;b.disabled=true;b.textContent='Lade neu…';
       try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){const r=await navigator.serviceWorker.getRegistrations();await Promise.all(r.map(x=>x.unregister()))}}catch(_){}
@@ -685,13 +669,12 @@
           });
           inject('/player-identity.js?v=1',function(){
             inject('/account.js?v=4',function(){
-              inject('/account-ui.js?v=3',function(){
+              inject('/account-ui.js?v=4',function(){
                 inject('/social.js?v=10',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
                 });
-                const openAcc=()=>window.SpioniroAccountUI.open();
-                $('#hubOpenAccount').addEventListener('click',()=>{closeOv();openAcc()});
-                $('#setEditProfile').addEventListener('click',()=>{closeOv();openAcc()});
+                // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.
+                if(ov.classList.contains('is-open'))showPane(curPane,true);
                 const devBtn=$('#hubDevBtn');
                 function syncDev(snap){
                   if(devBtn){const role=snap&&snap.role;devBtn.style.display=(role==='dev'||role==='support')?'inline-flex':'none'}
