@@ -289,9 +289,10 @@ try {
       status: 200, contentType: 'application/javascript', body: `window.supabase = (${supabaseStub.toString()})();`,
     }));
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    const hubGameTitles = await page.locator('.games-grid .card-title').allTextContents();
-    if (hubGameTitles.at(-1)?.trim() !== 'Spion') {
-      throw new Error(`${config.name}: Spion steht nicht am Ende der Spieleliste: ${hubGameTitles.join(', ')}`);
+    // Neuer Cartoon-Hub: Spion steht in der Kategorie "Partyspiele" und ist klickbar.
+    const spyTile = page.locator('#cat-party + .cat-grid a.tile[data-game="spioniro"]');
+    if (await spyTile.count() !== 1 || (await spyTile.getAttribute('href')) !== '/games/spioniro/') {
+      throw new Error(`${config.name}: Spion fehlt als klickbare Kachel in den Partyspielen.`);
     }
     try {
       await page.locator('.soc-launch').waitFor({ state: 'visible', timeout: 10000 });

@@ -3,63 +3,146 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#2b2152">
   <title>Wordle · Spioniro</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/favicon.svg">
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/env.js"></script>
   <script src="/no-zoom.js"></script>
+  <script src="/cartoon.js?v=1"></script>
   <script src="/theme-guard.js"></script>
-  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=2">
   <style>
-    .wordle-wrap{width:min(100%,430px);margin:auto}.wordle-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.wordle-topbar .brand{white-space:nowrap}.wordle-topbar .back{justify-self:start;min-height:34px;padding:0 10px;font-size:12px}.wordle-topbar .icon-button{justify-self:end}.icon-button{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--border);border-radius:11px;background:var(--surface);color:var(--ink);font-size:20px;cursor:pointer}.icon-button:hover{border-color:var(--border2);background:var(--surface2)}.icon-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-    .settings-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}.settings-dialog{display:grid;gap:14px;width:min(100%,370px);padding:22px;border:1px solid var(--border2);border-radius:18px;background:var(--surface);box-shadow:0 20px 60px color-mix(in srgb,var(--bg) 60%,transparent)}.settings-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.settings-head h2{margin:0;font:800 19px var(--font-display)}.settings-dialog .btn{min-height:44px}.settings-dialog .field{margin:0}
-    .wordle-board{display:grid;gap:10px;padding:16px 8px 10px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
-    .word-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(72vw,270px);margin:auto}.tile{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--border2);border-radius:3px;background:var(--surface2);font:800 clamp(20px,6vw,29px)/1 var(--font-display);text-transform:uppercase}.tile.correct{background:var(--word-correct);border-color:var(--word-correct);color:var(--accent-ink)}.tile.present{background:var(--word-present);border-color:var(--word-present);color:var(--accent-ink)}.tile.absent{background:var(--word-absent);border-color:var(--word-absent);color:var(--accent-ink)}
-    .keyboard,.key{touch-action:manipulation}.keyboard{display:grid;gap:4px;user-select:none;-webkit-user-select:none}.key{height:42px;min-width:clamp(23px,7.5vw,36px);padding:0 3px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer}.key.wide{min-width:52px;font-size:9px}.key.correct{background:var(--word-correct);color:var(--accent-ink)}.key.present{background:var(--word-present);color:var(--accent-ink)}.key.absent{background:var(--word-absent);color:var(--accent-ink)}
-    .friends-overlay{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(5px)}.friends-dialog{display:grid;gap:14px;width:min(100%,410px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:1px solid var(--border2);border-radius:20px;background:var(--surface);box-shadow:0 24px 70px color-mix(in srgb,var(--bg) 65%,transparent)}.friends-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.friends-head h2{margin:0;font:800 20px var(--font-display)}.friends-list{display:grid;gap:6px}.friend-result{display:grid;grid-template-columns:28px minmax(0,1fr) auto 22px;align-items:center;gap:8px;min-height:48px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);font-size:14px}.friend-result:first-child{border-color:var(--accent)}.friend-rank{color:var(--muted);font-variant-numeric:tabular-nums}.friend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.friend-result b{font-family:var(--font-body);font-variant-numeric:tabular-nums}.friend-crown{justify-self:end;font-size:19px}.result-summary{margin:0;color:var(--ink);font-size:14px;font-weight:700}.friends-dialog .btn{min-height:48px;border-radius:999px}.friends-label{margin:0;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
-    @media(max-width:390px){.key{min-width:0;flex:1}.key.wide{flex:1.55}.wordle-topbar .brand{font-size:17px}}
+    :root{--w-correct:#2fbf6a;--w-present:#f2b52a;--w-absent:#5a5470;--w-empty:rgba(255,255,255,.07)}
+    html,body{height:100%}
+    body{overflow:hidden;overscroll-behavior:none}
+    .wordle-shell{display:flex;flex-direction:column;width:min(100% - 20px,560px);height:100dvh;margin:auto;padding:calc(var(--sa-top) + 10px) 0 calc(var(--sa-bottom) + 10px)}
+    .wordle-topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-bottom:6px}
+    .wordle-topbar .back{justify-self:start;min-height:34px;height:34px;padding:0 13px;font-size:13px}
+    .w-title{display:flex;align-items:center;gap:8px;white-space:nowrap}
+    .w-mode{padding:4px 9px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-green);color:#06331c;font:700 11px var(--c-font-display);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 0 var(--c-ink);transform:rotate(-4deg)}
+    .w-mode.practice{background:var(--c-blue);color:#04213d}
+    .topbar-right{justify-self:end;display:flex;gap:8px}
+    .icon-button{display:grid;place-items:center;width:44px;height:44px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font-size:20px;cursor:pointer;box-shadow:var(--c-shadow-sm);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+    .icon-button:hover{transform:translateY(-2px) rotate(-6deg)}
+    .icon-button:active{transform:translateY(3px);box-shadow:0 0 0 var(--c-ink)}
+    .icon-button:focus-visible{outline:none;box-shadow:var(--c-shadow-sm),var(--c-glow)}
+
+    /* Spielfeld wächst mit der verfügbaren Höhe */
+    .w-stage{position:relative;flex:1 1 auto;min-height:0;display:grid;place-items:center;padding:8px 0}
+    .word-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));gap:7px;height:min(100%,430px);aspect-ratio:5/6;max-width:100%;perspective:600px}
+    .tile{position:relative;display:grid;place-items:center;border:3px solid var(--c-ink);border-radius:12px;background:var(--w-empty);box-shadow:0 4px 0 var(--c-ink);
+      font:700 clamp(22px,7.6vw,38px)/1 var(--c-font-display);text-transform:uppercase;color:#fff;
+      text-shadow:2px 0 0 var(--c-ink),-2px 0 0 var(--c-ink),0 2px 0 var(--c-ink),0 -2px 0 var(--c-ink),0 3px 0 var(--c-ink);user-select:none;-webkit-user-select:none}
+    .tile.filled{background:var(--c-surface-3)}
+    .tile.correct{background:var(--w-correct)}
+    .tile.present{background:var(--w-present)}
+    .tile.absent{background:var(--w-absent)}
+    .tile.pop{animation:w-pop .14s ease-out}
+    .tile.flip-out{animation:w-flip-out .22s ease-in forwards}
+    .tile.flip-in{animation:w-flip-in .26s var(--c-ease-out)}
+    .tile.jump{animation:w-jump .7s var(--c-ease-bounce) both}
+    .w-row-shake{animation:c-shake .45s ease-in-out}
+    @keyframes w-pop{50%{transform:scale(1.13)}}
+    @keyframes w-flip-out{to{transform:rotateX(90deg)}}
+    @keyframes w-flip-in{from{transform:rotateX(-90deg)}to{transform:rotateX(0)}}
+    @keyframes w-jump{0%,100%{transform:translateY(0)}35%{transform:translateY(-34%) scale(1.06,.94)}55%{transform:translateY(0) scale(.94,1.06)}75%{transform:translateY(-8%)}}
+
+    /* Hinweis-Blase */
+    .w-msg{position:absolute;left:50%;top:6px;z-index:5;max-width:calc(100% - 20px);padding:9px 16px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);
+      font:700 15px var(--c-font-display);text-align:center;box-shadow:var(--c-shadow-sm);transform:translate(-50%,-6px) scale(.9);opacity:0;pointer-events:none;
+      transition:transform var(--c-med) var(--c-ease-bounce),opacity var(--c-fast)}
+    .w-msg.is-on{transform:translate(-50%,0) scale(1);opacity:1}
+    .w-msg.is-error{background:var(--c-red);color:#fff}
+    .w-msg.is-win{background:var(--c-green);color:#06331c}
+
+    .w-actions{display:flex;gap:10px;justify-content:center;margin:2px 0 10px}
+    .w-actions .btn{width:auto;padding:0 20px}
+
+    /* Cartoon-Tastatur */
+    .keyboard,.key{touch-action:manipulation}
+    .keyboard{display:grid;gap:7px;padding:10px 6px calc(4px);user-select:none;-webkit-user-select:none}
+    .key-row{display:flex;justify-content:center;gap:6px}
+    .key{flex:1 1 0;min-width:0;max-width:52px;height:56px;padding:0;border:2.5px solid var(--c-ink);border-radius:12px;background:var(--c-paper);color:var(--c-paper-ink);
+      font:700 clamp(15px,4.4vw,19px) var(--c-font-display);cursor:pointer;box-shadow:0 4px 0 var(--c-ink);
+      transition:transform .18s var(--c-ease-bounce),box-shadow .18s var(--c-ease-bounce),background .3s}
+    .key:hover{transform:translateY(-2px)}
+    .key:active,.key.pressed{transform:translateY(4px);box-shadow:0 0 0 var(--c-ink);transition-duration:.05s}
+    .key.wide{flex:1.6 1 0;max-width:84px;font-size:13px;letter-spacing:.03em}
+    .key.wide.enter{background:var(--c-accent);color:var(--c-accent-ink)}
+    .key.correct{background:var(--w-correct);color:#fff;text-shadow:0 2px 0 var(--c-ink)}
+    .key.present{background:var(--w-present);color:#3a2600}
+    .key.absent{background:var(--w-absent);color:rgba(255,255,255,.75)}
+    .key.just{animation:w-pop .3s var(--c-ease-bounce)}
+    .key:focus-visible{outline:none;box-shadow:0 4px 0 var(--c-ink),var(--c-glow)}
+
+    /* Dialoge */
+    .w-overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,6,30,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:w-fade .25s ease}
+    .w-dialog{display:grid;gap:14px;width:min(100%,410px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px;border:4px solid var(--c-ink);border-radius:26px;background:var(--c-surface);box-shadow:0 8px 0 var(--c-ink),var(--c-shadow-soft);animation:w-dialog-in .5s var(--c-ease-bounce)}
+    @keyframes w-fade{from{opacity:0}}
+    @keyframes w-dialog-in{from{transform:translateY(30px) scale(.88) rotate(-2deg);opacity:0}}
+    .w-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .w-dialog-head h2{margin:0;font:700 24px var(--c-font-display);text-shadow:0 3px 0 var(--c-ink)}
+    .w-dialog .btn{min-height:48px}
+    .w-dialog .field{margin:0}
+    .result-summary{margin:0;padding:12px 14px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-paper);color:var(--c-paper-ink);font:700 16px var(--c-font-display);box-shadow:var(--c-shadow-sm)}
+    .friends-label{margin:0 0 8px;color:var(--c-muted);font:700 12px var(--c-font-display);letter-spacing:.08em;text-transform:uppercase}
+    .friends-list{display:grid;gap:8px}
+    .friend-result{display:grid;grid-template-columns:30px minmax(0,1fr) auto 24px;align-items:center;gap:8px;min-height:50px;padding:8px 12px;border:2.5px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink);font-weight:800;animation:w-dialog-in .45s var(--c-ease-bounce) backwards}
+    .friend-result:nth-child(2){animation-delay:.05s}.friend-result:nth-child(3){animation-delay:.1s}.friend-result:nth-child(n+4){animation-delay:.15s}
+    .friend-result:first-child{background:color-mix(in srgb,var(--c-yellow) 35%,var(--c-surface-2))}
+    .friend-rank{font-family:var(--c-font-display);color:var(--c-muted);font-variant-numeric:tabular-nums}
+    .friend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .friend-result b{font-family:var(--c-font-display);font-variant-numeric:tabular-nums}
+    .friend-crown{justify-self:end;font-size:20px;animation:c-wobble 1.6s ease-in-out infinite}
+
+    @media(max-width:420px){.word-grid{gap:5px}.tile{border-radius:10px;border-width:2.5px;box-shadow:0 3px 0 var(--c-ink)}.key{height:52px;border-radius:10px}.key-row{gap:5px}.keyboard{gap:6px;padding-inline:0}.w-mode{display:none}}
+    @media(max-height:640px){.key{height:46px}.word-grid{gap:5px}}
   </style>
 </head>
 <body>
-  <main class="shell">
+  <main class="wordle-shell">
     <header class="topbar wordle-topbar">
       <a class="back" href="/">← Start</a>
-      <div class="brand">Wordle</div>
-      <button class="icon-button" id="settingsBtn" aria-label="Wordle-Einstellungen" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">⚙</button>
+      <div class="brand w-title">Wordle</div>
+      <div class="topbar-right">
+        <button class="icon-button" id="settingsBtn" aria-label="Wordle-Einstellungen" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">⚙</button>
+      </div>
     </header>
-    <div class="wordle-wrap">
-      <section class="wordle-board">
-        <div class="word-grid" id="grid" aria-label="Wordle-Spielfeld"></div>
-        <div class="status" id="status" aria-live="polite"></div>
-        <div class="keyboard" id="keyboard" aria-label="Bildschirmtastatur"></div>
-        <button class="btn secondary hidden" id="newBtn">Neues Wort</button>
-        <button class="btn secondary hidden" id="showResultsBtn">Tagesergebnis ansehen</button>
-      </section>
+    <section class="w-stage">
+      <div class="w-msg" id="status" aria-live="polite"></div>
+      <div class="word-grid" id="grid" aria-label="Wordle-Spielfeld"></div>
+    </section>
+    <div class="w-actions">
+      <button class="btn secondary hidden" id="newBtn">Neues Wort</button>
+      <button class="btn hidden" id="showResultsBtn">🏆 Tagesergebnis</button>
     </div>
+    <div class="keyboard" id="keyboard" aria-label="Bildschirmtastatur"></div>
   </main>
-  <section class="friends-overlay hidden" id="friendsPanel" role="dialog" aria-modal="true" aria-labelledby="dailyResultTitle">
-    <div class="friends-dialog">
-      <div class="friends-head"><h2 id="dailyResultTitle">Daily-Ergebnis</h2><button class="icon-button" id="closeResults" aria-label="Ergebnis schließen">×</button></div>
+  <section class="w-overlay hidden" id="friendsPanel" role="dialog" aria-modal="true" aria-labelledby="dailyResultTitle">
+    <div class="w-dialog">
+      <div class="w-dialog-head"><h2 id="dailyResultTitle">Daily-Ergebnis</h2><button class="icon-button" id="closeResults" aria-label="Ergebnis schließen">×</button></div>
       <p class="result-summary" id="dailyResultSummary"></p>
       <div><p class="friends-label">Freunde · Versuche</p><div class="friends-list" id="friendsList"><div class="notice">Freundesergebnisse werden geladen…</div></div></div>
-      <button class="btn" id="freeplayBtn">Freeplay starten</button>
+      <button class="btn" id="freeplayBtn">🎲 Freeplay starten</button>
     </div>
   </section>
-  <div class="settings-overlay hidden" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="settings-dialog">
-      <div class="settings-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-button" id="closeSettings" aria-label="Einstellungen schließen">×</button></div>
+  <div class="w-overlay hidden" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="w-dialog">
+      <div class="w-dialog-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-button" id="closeSettings" aria-label="Einstellungen schließen">×</button></div>
       <div class="field"><label for="language">Sprache</label><select id="language"><option value="de">Deutsch</option><option value="en">English</option></select></div>
-      <button class="btn" id="practiceModeBtn">Random Wort</button>
-      <button class="btn hidden" id="dailyModeBtn">Zum Daily</button>
+      <button class="btn" id="practiceModeBtn">🎲 Random Wort</button>
+      <button class="btn hidden" id="dailyModeBtn">📅 Zum Daily</button>
       <button class="btn secondary" id="settingsCloseBtn">Schließen</button>
     </div>
   </div>
   <script src="/player-identity.js"></script>
   <script src="/account.js"></script>
   <script src="/games/shared/room-net.js"></script>
-  <script src="./game.js?v=3"></script>
+  <script src="./game.js?v=4"></script>
 </body>
 </html>

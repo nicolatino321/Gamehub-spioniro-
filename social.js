@@ -881,6 +881,7 @@ window.SpioniroSocial = (function () {
       ui.tab = button.dataset.socTab; ui.profileId = null;
       ui.rewardReveal = null;
       root.querySelectorAll('[data-soc-tab]').forEach(b => b.classList.toggle('on', b === button));
+      playPanelIntro();
       renderUI();
     }));
     root.addEventListener('click', handleClick);
@@ -939,8 +940,16 @@ window.SpioniroSocial = (function () {
     launch.hidden = true;
   }
 
+  function playPanelIntro() {
+    if (!ui) return;
+    ui.panel.classList.add('soc-anim');
+    clearTimeout(ui.animTimer);
+    ui.animTimer = setTimeout(() => ui && ui.panel.classList.remove('soc-anim'), 750);
+  }
+
   function openPanel() {
     if (!ui) return;
+    playPanelIntro();
     ui.panel.classList.add('open');
     ui.panel.setAttribute('aria-hidden', 'false');
     ui.root.querySelector('.soc-scrim').hidden = false;
@@ -1028,11 +1037,14 @@ window.SpioniroSocial = (function () {
     if (ui.searchResults !== null) {
       html += `<section class="soc-group soc-search-results"><h3>Suchergebnisse</h3>${searchResultsHtml(ui.searchResults)}</section>`;
     }
+    if (incoming.length) {
+      html += `<button class="soc-request-alert" type="button" data-soc-action="jump-requests"><span class="soc-request-alert-ico">📬</span><span><strong>${incoming.length === 1 ? 'Neue Freundschaftsanfrage' : incoming.length + ' neue Freundschaftsanfragen'}</strong><small>${incoming.slice(0, 3).map(r => esc(r.display_name || r.username || 'Spieler')).join(', ')}</small></span><span class="soc-request-alert-go">Ansehen ↓</span></button>`;
+    }
     html += groupHtml('Online', online) + groupHtml('Offline', offline);
     if (!friends.length && !incoming.length && !outgoing.length) {
       html += '<div class="soc-empty"><strong>Noch keine Freunde</strong><p>Suche oben nach einem Username und sende eine Anfrage.</p></div>';
     }
-    if (incoming.length) html += `<section class="soc-group"><h3>Anfragen <span>${incoming.length}</span></h3>${incoming.map(r => requestHtml(r, true)).join('')}</section>`;
+    if (incoming.length) html += `<section class="soc-group soc-requests"><h3>Anfragen <span>${incoming.length}</span></h3>${incoming.map(r => requestHtml(r, true)).join('')}</section>`;
     if (outgoing.length) html += `<section class="soc-group"><h3>Gesendet <span>${outgoing.length}</span></h3>${outgoing.map(r => requestHtml(r, false)).join('')}</section>`;
     ui.body.innerHTML = html;
   }
@@ -1048,21 +1060,25 @@ window.SpioniroSocial = (function () {
     const canInvite = !!(gameContext && gameContext.joinUrl
       && (gameContext.status === 'IN_LOBBY' || gameContext.lateJoin !== false)
       && (p.game_id !== gameContext.gameId || String(p.lobby_id || '') !== String(gameContext.lobbyId || '')));
-    return `<article class="soc-person" data-user-id="${attr(friend.user_id)}">
+    const isOnline = statusOf(friend) !== 'OFFLINE';
+    // Schnell-Einladen: ohne eigene Lobby erklärt der Button, wie Einladen funktioniert.
+    const inviteHint = !canInvite && !canJoin && isOnline;
+    return `<article class="soc-person soc-friend ${isOnline ? 'is-online' : 'is-offline'}" data-user-id="${attr(friend.user_id)}" data-status="${attr(statusClass(p.status))}">
       <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}">
         <span class="soc-avatar">${esc(socialAvatar(friend))}<i class="soc-status ${statusClass(p.status)}"></i></span>
         <span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>${esc(statusLabel(p, friend.last_seen_at))}</small></span>
       </button>
       <div class="soc-actions">
-        ${canJoin ? `<button type="button" data-soc-action="join" data-user-id="${attr(friend.user_id)}">Beitreten</button>` : ''}
-        ${canInvite ? `<button type="button" data-soc-action="invite" data-user-id="${attr(friend.user_id)}">Einladen</button>` : ''}
+        ${canJoin ? `<button class="soc-join" type="button" data-soc-action="join" data-user-id="${attr(friend.user_id)}">Beitreten</button>` : ''}
+        ${canInvite ? `<button class="soc-quick-invite" type="button" data-soc-action="invite" data-user-id="${attr(friend.user_id)}">Einladen</button>` : ''}
+        ${inviteHint ? `<button class="soc-quick-invite is-hint" type="button" data-soc-action="invite-hint" data-name="${attr(friend.display_name || friend.username || 'deinen Freund')}">Einladen</button>` : ''}
         <button class="soc-icon" type="button" title="Chat" aria-label="Chat" data-soc-action="chat" data-user-id="${attr(friend.user_id)}">✉</button>
       </div>
     </article>`;
   }
 
   function requestHtml(friend, incoming) {
-    return `<article class="soc-person">
+    return `<article class="soc-person soc-request ${incoming ? 'is-incoming' : 'is-outgoing'}">
       <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
       <div class="soc-actions">${incoming
         ? `<button type="button" data-soc-action="decline-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Annehmen</button>`
@@ -1284,6 +1300,8 @@ window.SpioniroSocial = (function () {
       else if (action === 'cancel-friend') { await FriendService.cancelRequest(button.dataset.id, userId); toast('Anfrage zurückgezogen.', 'success'); await refresh({ silent: true }); }
       else if (action === 'remove-friend') { if (confirm('Freund wirklich entfernen?')) { await FriendService.removeFriend(userId); ui.profileId = null; await refresh({ silent: true }); } }
       else if (action === 'invite') { await InviteService.sendInvite(userId); toast('Einladung gesendet.', 'success'); }
+      else if (action === 'invite-hint') { toast('Öffne ein Spiel und erstelle eine Lobby – dann kannst du ' + (button.dataset.name || 'Freunde') + ' direkt einladen.', 'info'); }
+      else if (action === 'jump-requests') { const target = ui.body.querySelector('.soc-requests'); if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
       else if (action === 'join') { const result = await LobbyJoinService.joinFriend(userId); location.href = safeJoinUrl(result.join_url); }
       else if (action === 'accept-invite') { const result = await InviteService.acceptInvite(button.dataset.id, userId); location.href = safeJoinUrl(result.join_url); }
       else if (action === 'decline-invite') { await InviteService.declineInvite(button.dataset.id, userId); await refresh({ silent: true }); }

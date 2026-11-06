@@ -1,3 +1,4 @@
+@import url('/cartoon.css?v=1');
 :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#8585a5;--accent:#7c5cfc;--accent-ink:#fdfcff;--accent2:#fc5c7d;--good:#4ee49a;--warn:#ffd166;--connect-red:#ff5d72;--connect-yellow:#ffd74f;--word-correct:#2f9e62;--word-present:#c7932d;--word-absent:#444653;--font-display:'Syne',system-ui,sans-serif;--font-body:'DM Sans',system-ui,sans-serif;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px)}
 [data-theme="light"]{--bg:#f4f4f8;--surface:#fff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#666681;--accent:#6d3ff5;--accent2:#d93267;--good:#198754;--warn:#946300}
 [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--ink:#2e1a3a;--muted:#806c92;--accent:#a953ef}
@@ -15,3 +16,49 @@
 .mode-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .main-panel>*{max-width:100%}.main-panel h2{margin:0;font:800 clamp(17px,4vw,22px)/1.15 var(--font-display)}.main-panel p{margin:5px 0;color:var(--muted);font-size:13px;line-height:1.45}
 @media(max-width:390px){.mode-tiles.three{grid-template-columns:minmax(0,1fr)}}
+
+/* =====================================================================
+   Cartoon-Stil (Design-System /cartoon.css) – überschreibt die Basis oben.
+   ===================================================================== */
+body{background:var(--c-bg);color:var(--c-text);font-family:var(--c-font)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 0 0/44px 44px,var(--c-bg)}
+html.c-no-pattern body::before{background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),var(--c-bg)}
+:root{--font-display:var(--c-font-display);--font-body:var(--c-font)}
+.back{min-height:42px;padding:0 15px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font:700 14px var(--c-font-display);box-shadow:var(--c-shadow-sm);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+.back:hover{transform:translateY(-2px) rotate(-2deg)}
+.back:active{transform:translateY(3px);box-shadow:0 0 0 var(--c-ink)}
+.brand{font:700 24px/1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink)}
+.beta{border:2.5px solid var(--c-ink);background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display)}
+.panel,.board-panel,.main-panel,.side-card,.intro>.panel,.intro>aside>.panel{background:var(--c-surface);border:3px solid var(--c-ink);border-radius:22px;box-shadow:0 5px 0 var(--c-ink)}
+.menu-copy h1{font-family:var(--c-font-display);font-weight:700;text-shadow:0 4px 0 var(--c-ink)}
+.menu-copy p,.panel p,.intro p,.main-panel p{color:var(--c-muted);font-weight:700}
+.panel-title,.eyebrow,.label,.field label{color:var(--c-muted);font-family:var(--c-font-display);font-weight:700;letter-spacing:.07em}
+.btn{min-height:48px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-accent);color:var(--c-accent-ink);font:700 16px var(--c-font-display);box-shadow:0 4px 0 var(--c-ink);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),filter var(--c-fast)}
+.btn:hover{filter:none;transform:translateY(-2px) rotate(-1deg);box-shadow:0 6px 0 var(--c-ink)}
+.btn:active{transform:translateY(4px) scale(.98);box-shadow:0 0 0 var(--c-ink);transition-duration:.06s}
+.btn:disabled{transform:none;box-shadow:0 3px 0 var(--c-ink)}
+.btn.secondary{border:3px solid var(--c-ink);background:var(--c-paper);color:var(--c-paper-ink)}
+.btn.danger{border:3px solid var(--c-ink);background:var(--c-red);color:#fff}
+.input,select{min-height:48px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font);box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
+.input:focus,select:focus{border-color:var(--c-ink);box-shadow:inset 0 3px 0 rgba(0,0,0,.08),var(--c-glow)}
+.mode-tile{border:3px solid var(--c-ink);border-radius:20px;background:var(--c-surface-2);box-shadow:0 4px 0 var(--c-ink);transition:transform var(--c-med) var(--c-ease-bounce),background var(--c-fast)}
+.mode-tile:hover{transform:translateY(-3px) rotate(-1deg);border-color:var(--c-ink);background:var(--c-surface-3)}
+.mode-tile.active{border-color:var(--c-ink);background:var(--c-accent);color:var(--c-accent-ink)}
+.mode-tile.active small{color:inherit}
+.mode-tile strong{font-family:var(--c-font-display)}
+.mode-icon{color:var(--c-yellow);text-shadow:0 3px 0 var(--c-ink)}
+.player{min-height:46px;border:2.5px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);box-shadow:0 2px 0 var(--c-ink);font-weight:800}
+.host{color:var(--c-yellow);font-family:var(--c-font-display)}
+.score{font-family:var(--c-font-display);color:var(--c-yellow)}
+.room-code{border:3px dashed var(--c-ink);border-radius:18px;background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display);box-shadow:0 4px 0 var(--c-ink)}
+.tabs{border:3px solid var(--c-ink);border-radius:999px;background:var(--c-bg-2)}
+.tabs button{border-radius:999px;font-family:var(--c-font-display);font-weight:700;color:var(--c-muted)}
+.tabs button.on{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 0 0 2.5px var(--c-ink)}
+.notice{border:2.5px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);color:var(--c-text);font-weight:700}
+.metric{border:2.5px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2)}
+.status{font-weight:800;color:var(--c-muted)}
+.status.error{color:var(--c-red)}
+.status.success{color:var(--c-green)}
+.result-number{font-family:var(--c-font-display);color:var(--c-yellow);text-shadow:0 4px 0 var(--c-ink)}
+.leaderboard th{color:var(--c-muted);font-family:var(--c-font-display)}
+.leaderboard th,.leaderboard td{border-bottom:2px dashed color-mix(in srgb,var(--c-ink) 55%,transparent)}

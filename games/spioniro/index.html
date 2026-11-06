@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Spioniro" />
   <meta name="application-name" content="Spioniro" />
-  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor"/>
+  <meta name="theme-color" content="#2b2152" id="metaThemeColor"/>
   <title>Spioniro – Wer ist der Spion?</title>
   <meta name="description" content="Spioniro: Kostenloses Partyspiel. Einer ist der Spion – findet ihn! Offline & Online spielen." />
   <link rel="canonical" href="https://spioniro.de/games/spioniro/" />
@@ -23,13 +23,15 @@
   <link rel="manifest" href="/manifest.webmanifest?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/cartoon.css?v=1" />
+  <script src="/cartoon.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
-  <link rel="stylesheet" href="/social.css?v=6">
+  <link rel="stylesheet" href="/social.css?v=7">
   <style>
     /* ═══ THEME ═══ */
     :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent-glow:rgba(124,92,252,.3);--accent2:#fc5c8a;--accent3:#5cfcbc;--red:#f05050;--green:#40c878;--radius:16px;--radius-lg:22px;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);--tap:44px}
@@ -216,6 +218,187 @@
 
     @media(min-width:900px){.topbar{padding:18px 32px;position:static}.screen{padding:40px 32px 60px}.inner{max-width:720px;gap:18px}.card{padding:22px 24px;border-radius:24px}.overlay{align-items:center;padding:20px}.sheet{border-radius:24px;max-width:560px;max-height:85dvh;padding:28px}.sheet-handle{display:none}.emoji-grid{grid-template-columns:repeat(8,1fr);gap:8px}}
     @media(min-width:1200px){.inner{max-width:800px}}
+
+    /* ══════════════════════════════════════════════════════════════════
+       CARTOON-SPION – Design-System /cartoon.css (überschreibt oben)
+       ══════════════════════════════════════════════════════════════════ */
+    html:root{--bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);--border:var(--c-ink);--border2:var(--c-ink);--ink:var(--c-text);--muted:var(--c-muted);--accent:var(--c-accent);--accent-glow:color-mix(in srgb,var(--c-accent) 45%,transparent);--accent2:var(--c-red);--accent3:var(--c-green);--red:var(--c-red);--green:var(--c-green);--k:var(--c-ink)}
+    .hidden{display:none!important}
+    body{font-family:var(--c-font);background:var(--c-bg)}
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 0 0/44px 44px,var(--c-bg)}
+    .topbar{background:color-mix(in srgb,var(--c-bg) 90%,transparent);border-bottom:3px solid var(--k)}
+    .back-btn,.icon-btn{border:3px solid var(--k);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:0 3px 0 var(--k);font-weight:800;transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+    .back-btn:hover,.icon-btn:hover,.back-btn:active,.icon-btn:active{color:var(--c-paper-ink);border-color:var(--k);background:var(--c-paper)}
+    .back-btn:hover,.icon-btn:hover{transform:translateY(-2px) rotate(-4deg)}
+    .back-btn:active,.icon-btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--k)}
+    .game-title{font:700 24px var(--c-font-display);text-shadow:0 3px 0 var(--k)}
+    .card{background:var(--c-surface);border:3px solid var(--k);border-radius:24px;box-shadow:0 5px 0 var(--k)}
+    .card-title,.section-label,.setup-compact-label{font:700 13px var(--c-font-display);letter-spacing:.07em;color:var(--c-muted)}
+    h2{font-family:var(--c-font-display);font-weight:700;text-shadow:0 3px 0 var(--k)}
+    .btn{border:3px solid var(--k);font:700 16px var(--c-font-display);box-shadow:0 4px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),opacity .15s}
+    .btn:hover:not(:disabled){opacity:1;transform:translateY(-2px) rotate(-1deg);box-shadow:0 6px 0 var(--k)}
+    .btn:active:not(:disabled){transform:translateY(4px) scale(.98);box-shadow:0 0 0 var(--k);transition-duration:.06s}
+    .btn-primary{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 4px 0 var(--k)}
+    .btn-secondary{background:var(--c-paper);color:var(--c-paper-ink);border:3px solid var(--k)}
+    .btn-danger{background:var(--c-red);color:#fff;border:3px solid var(--k)}
+    .btn-success{background:var(--c-green);color:#06331c;border:3px solid var(--k)}
+    .btn-sm{border-radius:999px}
+    .chip{border:2.5px solid var(--k);background:var(--c-surface-2);color:var(--c-text);font:700 14px var(--c-font-display);box-shadow:0 2px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),background .15s}
+    .chip:hover{transform:translateY(-2px) rotate(-2deg)}
+    .chip:active{transform:translateY(2px) scale(.96)}
+    .chip.active,[data-theme] .chip.active{border-color:var(--k);background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 3px 0 var(--k)}
+    .input,.preset-add-form input{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font-weight:800;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
+    .input:focus,.preset-add-form input:focus{border-color:var(--k);box-shadow:inset 0 3px 0 rgba(0,0,0,.08),var(--c-glow)}
+    .input::placeholder{color:#8a7fa8}
+    .player-row,.online-player-row,.preset-row,.pub-lobby-row{border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--k)}
+    .preset-row.active{border-color:var(--k);background:color-mix(in srgb,var(--c-accent) 30%,var(--c-surface-2))}
+    .player-name,.inline-input,.pub-lobby-name{font-family:var(--c-font-display);font-weight:600;font-size:16px}
+    .avatar,.vote-avatar{border:3px solid var(--k);background:var(--c-paper);box-shadow:0 2px 0 var(--k)}
+    .avatar:hover{border-color:var(--k);transform:rotate(-8deg) scale(1.06)}
+    .avatar.big{border-width:4px;box-shadow:0 4px 0 var(--k)}
+    .del-btn{border:2.5px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);border-radius:12px}
+    .you-chip{border:2px solid var(--k);background:var(--c-accent);color:var(--c-accent-ink);font-family:var(--c-font-display)}
+    .code-badge{border:3px dashed var(--k);border-radius:18px;background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display);box-shadow:0 4px 0 var(--k)}
+    .code-badge:hover,.code-badge:active{background:var(--c-yellow);transform:rotate(-1deg)}
+    .overlay{background:rgba(12,6,30,.62)}
+    .sheet{background:var(--c-surface);border:4px solid var(--k);border-bottom:0;box-shadow:0 -6px 0 rgba(21,15,43,.45)}
+    .overlay:not(.hidden) .sheet{animation:spySheetIn .5s var(--c-ease-bounce)}
+    @keyframes spySheetIn{from{transform:translateY(60px) scale(.94)}}
+    .sheet-handle{height:6px;background:var(--c-surface-3)}
+    .sheet-title{font:700 24px var(--c-font-display);text-shadow:0 3px 0 var(--k)}
+    .tabs,.mode-toggle{border:3px solid var(--k);background:var(--c-bg-2)}
+    .tab-btn,.mode-toggle button{font-family:var(--c-font-display);font-weight:700}
+    .tab-btn.active,.mode-toggle button.on{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 0 0 2.5px var(--k)}
+    .theme-chip{border:2.5px solid var(--k);font-family:var(--c-font-display)}
+    .theme-chip.active{border-color:var(--k);background:var(--c-paper);color:var(--c-paper-ink)}
+    .theme-dot{border:2px solid var(--k);width:14px;height:14px}
+    .emoji-btn{border:2.5px solid var(--k);background:var(--c-surface-2)}
+    .emoji-btn.chosen{border-color:var(--k);background:var(--c-yellow)}
+    .toast{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font-display);box-shadow:0 4px 0 var(--k)}
+    .notice-box{border:4px solid var(--k);border-radius:24px;background:var(--c-surface);box-shadow:0 8px 0 var(--k)}
+    .notice-box h3{font-family:var(--c-font-display)}
+    .preset-val{font-family:var(--c-font-display);color:var(--c-yellow)}
+    .ready-count{font-family:var(--c-font-display);color:var(--c-text)}
+    .summary-badge{border:2.5px solid var(--k);font-family:var(--c-font-display);box-shadow:0 2px 0 var(--k)}
+    .badge-spy{background:var(--c-red);color:#fff;border-color:var(--k)}
+    .badge-player{background:var(--c-green);color:#06331c;border-color:var(--k)}
+
+    /* ── Start-Hero ── */
+    .spy-hero{position:relative;display:flex;align-items:center;gap:6px;padding:12px 18px 12px 8px;border:4px solid var(--k);border-radius:28px;overflow:hidden;
+      background:linear-gradient(150deg,#8a63ff,#3a1f8f);box-shadow:0 7px 0 var(--k);animation:c-pop-in .6s var(--c-ease-bounce) backwards}
+    .spy-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 2px,transparent 2.4px);background-size:20px 20px}
+    .spy-hero-art{position:relative;flex:0 0 auto;width:min(42%,170px);height:auto;overflow:visible}
+    .spy-hero-art .sh-hat{animation:c-float 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    .spy-hero-art .sh-glass{animation:c-wobble 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    .spy-hero-art .sh-eyes{animation:c-blink 4s linear infinite;transform-box:fill-box;transform-origin:center}
+    .spy-hero-art .sh-q{animation:c-bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+    .spy-hero-art .sh-q2{animation-delay:-1.2s}
+    .spy-hero>div{position:relative;min-width:0}
+    .spy-hero-title{margin:0;font:700 clamp(38px,9vw,54px)/1 var(--c-font-display);color:#fff;
+      text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
+    .spy-hero p{margin-top:8px;color:#fff;font-weight:800;font-size:14px;line-height:1.4;opacity:.95}
+
+    /* ── Rollenkarte zum Umdrehen ── */
+    .role-stage{perspective:1300px;display:grid;place-items:center;padding:4px 0}
+    .role-stage.deal{animation:spyDeal .6s var(--c-ease-bounce)}
+    @keyframes spyDeal{from{transform:translateY(80px) rotate(-10deg) scale(.8);opacity:0}}
+    .role-card{position:relative;width:min(100%,320px);aspect-ratio:3/4;cursor:pointer;transform-style:preserve-3d;transition:transform .85s var(--c-ease-bounce);-webkit-tap-highlight-color:transparent}
+    .role-card.no-anim{transition:none!important}
+    .role-card.flipped{transform:rotateY(180deg)}
+    .role-card:not(.flipped):hover{transform:rotateY(-8deg) rotate(-1deg)}
+    .rc-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px;text-align:center;overflow:hidden;
+      border:4px solid var(--k);border-radius:30px;box-shadow:0 8px 0 var(--k);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+    .rc-front{background:repeating-linear-gradient(45deg,#4c3c8a 0 14px,#3d2f73 14px 28px)}
+    .rc-front::before{content:"?";position:absolute;right:-6px;bottom:-34px;font:700 190px/1 var(--c-font-display);color:rgba(255,255,255,.08);transform:rotate(14deg)}
+    .rc-front .role-name{position:relative;font:700 30px/1.1 var(--c-font-display);color:#fff;letter-spacing:0;
+      text-shadow:2px 0 0 var(--k),-2px 0 0 var(--k),0 2px 0 var(--k),0 -2px 0 var(--k),0 4px 0 var(--k)}
+    .rc-hint{position:relative;padding:8px 14px;border:3px solid var(--k);border-radius:999px;background:var(--c-yellow);color:#3a2600;font:700 14px var(--c-font-display);box-shadow:0 3px 0 var(--k);animation:c-bob 1.8s ease-in-out infinite}
+    .rc-secret{position:relative;color:var(--c-muted);font-weight:800;font-size:13px}
+    .rc-q{position:relative;font:700 92px/1 var(--c-font-display);color:#fff;text-shadow:4px 0 0 var(--k),-4px 0 0 var(--k),0 4px 0 var(--k),0 -4px 0 var(--k),0 8px 0 var(--k);animation:c-wobble 2.4s ease-in-out infinite}
+    .rc-back{transform:rotateY(180deg);background:radial-gradient(circle at 50% 35%,#5be89a,#22a35a 70%)}
+    .role-card.is-spy .rc-back{background:repeating-linear-gradient(-45deg,#ff4d5e 0 18px,#e83a4c 18px 36px)}
+    .rc-label{padding:6px 12px;border:3px solid var(--k);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font:700 13px var(--c-font-display);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 3px 0 var(--k)}
+    .rc-art{display:none;width:120px;height:auto}
+    .role-card.is-spy .rc-art-spy{display:block}
+    .role-card.is-word .rc-label-spy,.role-card.is-spy .rc-label-word{display:none}
+    .role-info,.my-card-reveal{font:700 clamp(30px,9vw,46px)/1.1 var(--c-font-display);color:#fff!important;overflow-wrap:anywhere;
+      text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
+    .role-card.flipped .role-info,.role-card.flipped .my-card-reveal{animation:c-stamp .6s var(--c-ease-bounce) .35s both}
+    .role-card.flipped .rc-art-spy{animation:c-pop-in .5s var(--c-ease-bounce) .5s both}
+    .role-stage.small .role-card{width:100%;aspect-ratio:16/10}
+    .role-stage.small .rc-q{font-size:64px}
+    .role-stage.small .rc-face{gap:8px;padding:14px}
+    .my-card-reveal{padding:0}
+
+    /* ── Timer ── */
+    .timer-card{position:relative;text-align:center;overflow:hidden}
+    .timer-display{font-family:var(--c-font-display);font-weight:700;color:#fff;font-size:clamp(56px,16vw,88px);text-shadow:4px 0 0 var(--k),-4px 0 0 var(--k),0 4px 0 var(--k),0 -4px 0 var(--k),0 8px 0 var(--k);padding:14px 10px}
+    .timer-ico{font-size:40px;line-height:1;margin-top:6px;animation:c-wiggle 2s ease-in-out infinite}
+    .timer-display.urgent{color:var(--c-red);animation:spyUrgent .5s ease-in-out infinite alternate}
+    .timer-display.timeup{color:var(--c-yellow);animation:c-shake .5s ease 2}
+    @keyframes spyUrgent{from{transform:scale(1)}to{transform:scale(1.08)}}
+
+    /* ── Abstimmung ── */
+    .vote-grid{gap:10px}
+    .vote-row{border:3px solid var(--k);border-radius:18px;background:var(--c-surface-2);box-shadow:0 4px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),background .2s}
+    .vote-row:hover{border-color:var(--k);transform:translateY(-2px) rotate(-.5deg)}
+    .vote-row:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k)}
+    .vote-row.selected{border-color:var(--k);background:color-mix(in srgb,var(--c-accent) 35%,var(--c-surface-2))}
+    .vote-row.leading{border-color:var(--k);box-shadow:0 4px 0 var(--k),0 0 0 4px rgba(255,77,94,.55)}
+    .vote-row.selected .vote-avatar{animation:c-wobble .6s ease-in-out}
+    .vote-name{font-family:var(--c-font-display);font-size:16px}
+    .vote-bar-wrap{height:14px;border:2.5px solid var(--k);background:var(--c-bg-2)}
+    .vote-bar{background:var(--c-yellow);transition:width .5s var(--c-ease-bounce)}
+    .vote-row.leading .vote-bar{background:var(--c-red)}
+    .vote-count{font-family:var(--c-font-display);color:#fff;font-size:18px}
+    .vote-my-mark{border:2px solid var(--k);background:var(--c-accent);color:var(--c-accent-ink);font-family:var(--c-font-display)}
+    .outcome-emoji{font-size:72px;filter:drop-shadow(0 5px 0 var(--k));animation:c-bounce 1.4s ease infinite}
+    .outcome-title{font:700 30px/1.1 var(--c-font-display);text-shadow:0 4px 0 var(--k)}
+    .outcome-sub{font-weight:800}
+
+    /* ── Dramatische Auflösung ── */
+    .drama{position:fixed;inset:0;z-index:700;display:grid;place-items:center;padding:calc(var(--sa-top) + 20px) 18px calc(var(--sa-bottom) + 20px);background:rgba(8,4,20,.9);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s linear .3s;overflow:auto}
+    .drama.is-on{opacity:1;visibility:visible;transition:opacity .3s}
+    .dr-spot{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,rgba(255,240,180,.3) 0,rgba(255,240,180,.08) 24%,transparent 46%);animation:drSpot 1.4s ease-in-out infinite alternate}
+    @keyframes drSpot{from{transform:translateX(-16%)}to{transform:translateX(16%)}}
+    .drama.m-outcome .dr-spot,.drama.revealed .dr-spot{animation:none;transform:none}
+    .dr-stage{position:relative;display:grid;justify-items:center;gap:16px;width:100%;max-width:600px;text-align:center}
+    .dr-intro{font:700 clamp(26px,6.4vw,40px)/1.1 var(--c-font-display);color:#fff;text-shadow:0 4px 0 var(--k);animation:drIntro 1.5s ease both}
+    @keyframes drIntro{0%{opacity:0;transform:scale(.7)}25%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(.92)}}
+    .dr-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+    .dr-card{position:relative;width:150px;height:200px;perspective:900px;animation:c-pop-in .55s var(--c-ease-bounce) .25s backwards}
+    .dr-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:drFlip .75s var(--c-ease-bounce) 1.5s forwards}
+    @keyframes drFlip{to{transform:rotateY(180deg)}}
+    .dr-face{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:8px;border:4px solid var(--k);border-radius:24px;box-shadow:0 7px 0 var(--k);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+    .dr-front{background:repeating-linear-gradient(45deg,#4c3c8a 0 12px,#3d2f73 12px 24px);font:700 86px/1 var(--c-font-display);color:#fff;text-shadow:4px 0 0 var(--k),-4px 0 0 var(--k),0 4px 0 var(--k),0 -4px 0 var(--k),0 8px 0 var(--k)}
+    .dr-front span{display:block;animation:drRattle .14s linear infinite}
+    @keyframes drRattle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-2px)}}
+    .dr-back{transform:rotateY(180deg);background:repeating-linear-gradient(-45deg,#ff4d5e 0 16px,#e83a4c 16px 32px);padding:10px}
+    .dr-ava{display:grid;place-items:center;width:86px;height:86px;border:4px solid var(--k);border-radius:50%;background:var(--c-paper);font-size:48px;box-shadow:0 4px 0 var(--k)}
+    .dr-back b{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 20px var(--c-font-display);color:#fff;text-shadow:2px 0 0 var(--k),-2px 0 0 var(--k),0 2px 0 var(--k),0 -2px 0 var(--k),0 3px 0 var(--k)}
+    .dr-stamp{position:absolute;left:50%;top:97%;z-index:3;padding:6px 12px;border:4px solid #fff;border-radius:12px;background:#d91f3c;color:#fff;font:700 26px var(--c-font-display);letter-spacing:.05em;white-space:nowrap;
+      box-shadow:0 0 0 3px var(--k),0 6px 0 var(--k);opacity:0;transform:translate(-50%,-50%) rotate(-12deg);animation:drStamp .5s var(--c-ease-bounce) 2.15s forwards}
+    @keyframes drStamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.8) rotate(-24deg)}60%{opacity:1;transform:translate(-50%,-50%) scale(.9) rotate(-12deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-12deg)}}
+    .dr-word{padding:10px 16px;border:3px solid var(--k);border-radius:18px;background:var(--c-paper);color:var(--c-paper-ink);font:700 17px var(--c-font-display);box-shadow:0 4px 0 var(--k);animation:c-pop-in .5s var(--c-ease-bounce) 2.6s backwards}
+    .dr-word b{color:#16804a;font-size:22px}
+    .dr-outcome{animation:c-pop-in .6s var(--c-ease-bounce) 2.9s backwards}
+    .dr-outcome .t{display:block;font:700 clamp(36px,9vw,60px)/1.05 var(--c-font-display);color:var(--c-yellow);
+      text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
+    .dr-outcome.spy .t{color:#ff6b7a}
+    .dr-outcome .s{display:block;margin-top:6px;color:#fff;font-weight:800;font-size:15px}
+    .dr-go{max-width:280px;animation:c-pop-in .5s var(--c-ease-bounce) 3.2s backwards}
+    .drama.m-caught .dr-word,.drama.m-caught .dr-outcome{display:none}
+    .drama.m-caught .dr-go{animation-delay:2.6s}
+    .drama.m-outcome .dr-intro{display:none}
+    .drama.m-outcome .dr-card{animation-delay:0s}
+    .drama.m-outcome .dr-flip{transform:rotateY(180deg);animation:none}
+    .drama.m-outcome .dr-stamp{animation-delay:.2s}
+    .drama.m-outcome .dr-word{animation-delay:.45s}
+    .drama.m-outcome .dr-outcome{animation-delay:.65s}
+    .drama.m-outcome .dr-go{animation-delay:.9s}
+    .drama.dr-instant *,.drama.dr-instant{animation-delay:0s!important}
+    .dr-cards{margin-bottom:14px}
+    @media(max-width:420px){#hubOnlinePill{display:none}.dr-card{width:130px;height:176px}.dr-ava{width:72px;height:72px;font-size:40px}.dr-front{font-size:70px}}
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
 </head>
@@ -236,6 +419,7 @@
   <!-- SETUP -->
   <div id="screen-setup" class="screen">
     <div class="inner">
+      <div class="spy-hero"><svg class="spy-hero-art" viewBox="0 0 200 170" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><text x="30" y="48" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="32" fill="#ffd23f" stroke-width="3" paint-order="stroke" text-anchor="middle" class="sh-q">?</text><text x="180" y="40" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="24" fill="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" class="sh-q sh-q2">?</text><path d="M84 172C88 124 104 104 128 104s40 20 44 68z" fill="#c9a27a"/><path d="M128 104l-14 32 14 36 14-36z" fill="#a9845e"/><ellipse cx="128" cy="88" rx="30" ry="26" fill="#ffd9b8"/><g class="sh-eyes"><ellipse cx="116" cy="86" rx="6" ry="8" fill="#fff"/><ellipse cx="140" cy="86" rx="6" ry="8" fill="#fff"/><circle cx="118" cy="88" r="3" fill="#150f2b" stroke="none"/><circle cx="142" cy="88" r="3" fill="#150f2b" stroke="none"/></g><path d="M110 104q18 8 36 0" fill="none"/><g class="sh-hat"><ellipse cx="128" cy="66" rx="52" ry="11" fill="#3b2a1e"/><path d="M93 64c0-30 12-42 35-42s35 12 35 42z" fill="#5a3d28"/><path d="M93 54q35 9 70 0l0 10q-35 9-70 0z" fill="#ff5fa2"/></g><g class="sh-glass"><path d="M72 128l24 30" stroke-width="13"/><path d="M72 128l24 30" stroke-width="6" stroke="#ffd23f"/><circle cx="54" cy="106" r="28" fill="#bfe8ff" stroke-width="7"/><path d="M40 96q6-10 16-12" fill="none" stroke="#fff" stroke-width="4"/></g></g></svg><div><h1 class="spy-hero-title">Spion</h1><p>Alle kennen das geheime Wort – nur der Spion nicht. Findet ihn, bevor er es errät!</p></div></div>
       <div class="card">
         <div class="card-title">Kategorien</div>
         <div id="categoryChips" class="chips" style="flex-wrap:wrap"></div>
@@ -276,11 +460,20 @@
   <!-- REVEAL -->
   <div id="screen-reveal" class="screen hidden">
     <div class="inner">
-      <div class="card">
-        <div class="reveal-center">
-          <div id="revealAvatar" class="avatar big">🙂</div>
-          <div id="roleTitle" class="role-name"></div>
-          <div id="roleInfo" class="role-info hidden"></div>
+      <div class="role-stage" id="roleStage">
+        <div class="role-card" id="roleCard" role="button" tabindex="0" aria-label="Karte aufdecken">
+          <div class="rc-face rc-front">
+            <div id="revealAvatar" class="avatar big">🙂</div>
+            <div id="roleTitle" class="role-name"></div>
+            <div class="rc-hint">👆 Tippen zum Aufdecken</div>
+            <div class="rc-secret">Nur du darfst hinschauen!</div>
+          </div>
+          <div class="rc-face rc-back">
+            <svg class="rc-art rc-art-spy" viewBox="0 0 120 70" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><ellipse cx="60" cy="40" rx="54" ry="11" fill="#3b2a1e"/><path d="M22 38c0-26 14-34 38-34s38 8 38 34z" fill="#2a1d15"/><path d="M22 28q38 9 76 0v10q-38 9-76 0z" fill="#ffd23f"/><circle cx="42" cy="58" r="10" fill="#150f2b"/><circle cx="78" cy="58" r="10" fill="#150f2b"/><path d="M52 58h16" /></g></svg>
+            <div class="rc-label rc-label-word">🔑 Geheimes Wort</div>
+            <div class="rc-label rc-label-spy">🕵️ Deine Rolle</div>
+            <div id="roleInfo" class="role-info hidden"></div>
+          </div>
         </div>
       </div>
       <button id="btnShowRole" class="btn btn-primary">Karte aufdecken</button>
@@ -295,7 +488,7 @@
         <h2>Diskussion</h2>
         <p style="font-size:13px;color:var(--muted);margin-top:4px">Wer ist der Spion?</p>
       </div>
-      <div class="card"><div id="timerBox" class="timer-display">00:00</div></div>
+      <div class="card timer-card"><div class="timer-ico">⏱️</div><div id="timerBox" class="timer-display">00:00</div></div>
       <button id="btnGoToVoting" class="btn btn-primary" style="display:none">Zur Abstimmung →</button>
     </div>
   </div>
@@ -391,14 +584,19 @@
   <!-- ONLINE GAME -->
   <div id="screen-online-game" class="screen hidden">
     <div class="inner">
-      <div class="card"><div id="onlineTimer" class="timer-display">00:00</div></div>
+      <div class="card timer-card"><div id="onlineTimer" class="timer-display">00:00</div></div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
           <div id="meAvatar" class="avatar big" style="cursor:default;flex-shrink:0">🙂</div>
           <div id="meNameInline" style="font-weight:600;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
         </div>
-        <div id="myCard" class="my-card-reveal">•••••</div>
-        <button id="btnToggleCard" class="btn btn-secondary btn-sm" style="margin-top:10px">Aufdecken</button>
+        <div class="role-stage small">
+          <div class="role-card" id="myCardFlip" role="button" tabindex="0" aria-label="Karte aufdecken oder verbergen">
+            <div class="rc-face rc-front"><div class="rc-q">?</div><div class="rc-hint">👆 Tippen zum Aufdecken</div></div>
+            <div class="rc-face rc-back"><svg class="rc-art rc-art-spy" viewBox="0 0 120 70" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><ellipse cx="60" cy="40" rx="54" ry="11" fill="#3b2a1e"/><path d="M22 38c0-26 14-34 38-34s38 8 38 34z" fill="#2a1d15"/><path d="M22 28q38 9 76 0v10q-38 9-76 0z" fill="#ffd23f"/><circle cx="42" cy="58" r="10" fill="#150f2b"/><circle cx="78" cy="58" r="10" fill="#150f2b"/><path d="M52 58h16" /></g></svg><div id="myCard" class="my-card-reveal">•••••</div></div>
+          </div>
+        </div>
+        <button id="btnToggleCard" class="btn btn-secondary btn-sm" style="margin-top:14px">Aufdecken</button>
       </div>
       <div class="card" style="text-align:center;gap:10px;display:flex;flex-direction:column;align-items:center">
         <div id="revealStatus" class="ready-count">0/0 bereit</div>
@@ -409,6 +607,7 @@
   </div>
 </div>
 
+<div class="drama" id="dramaOverlay" role="dialog" aria-modal="true" aria-label="Auflösung" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 
 <div id="notice" style="display:none;align-items:center;justify-content:center">
@@ -1475,13 +1674,155 @@ initData();rebuildOfflineEmojis();renderCategoryChips();renderPresets();renderPl
 loadWordsJson();
 const requestedSocialJoin=new URLSearchParams(location.search).get('join');if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){setTimeout(()=>{$('#joinCode').value=requestedSocialJoin;$('#btnJoin').click()},500)}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+
+/* ══════════════════════════════════════════════════════════════════════
+   CARTOON-FX Spion (nur Darstellung – Spiellogik & Online-Sync unverändert)
+   ══════════════════════════════════════════════════════════════════════ */
+(function(){
+  const UI=()=>window.SpioniroUI;
+  const sfx=n=>{try{UI()&&UI().sfx(n)}catch(_){}};
+  const reduced=()=>{try{return !!(UI()&&UI().reducedMotion())}catch(_){return false}};
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let caughtShown=false,lastOutcome=null;
+
+  /* 1) Offline: Rollenkarte umdrehen */
+  const roleCard=document.getElementById('roleCard'),roleStage=document.getElementById('roleStage');
+  const _showRevealFor=showRevealFor;
+  showRevealFor=function(idx){
+    if(idx===0){caughtShown=false;lastOutcome=null}
+    // Ohne Animation zurückdrehen, damit niemand die vorige Rolle sieht
+    roleCard.classList.add('no-anim');roleCard.classList.remove('flipped','is-spy','is-word');void roleCard.offsetWidth;
+    _showRevealFor(idx);
+    roleCard.classList.add(roundSpies.includes(idx)?'is-spy':'is-word');
+    void roleCard.offsetWidth;roleCard.classList.remove('no-anim');
+    if(!reduced()){roleStage.classList.remove('deal');void roleStage.offsetWidth;roleStage.classList.add('deal')}
+    sfx('card');
+  };
+  const btnShow=document.getElementById('btnShowRole'),_showClick=btnShow.onclick;
+  btnShow.onclick=function(e){
+    _showClick.call(this,e);
+    roleCard.classList.add('flipped');
+    const spy=roleCard.classList.contains('is-spy');
+    sfx(spy?'reveal':'flip');setTimeout(()=>sfx(spy?'special':'pop'),380);
+    try{UI()&&UI().buzz&&UI().buzz(spy?[30,50,30]:15)}catch(_){}
+  };
+  function tapRole(){if(!btnShow.classList.contains('hidden'))btnShow.click()}
+  roleCard.addEventListener('click',tapRole);
+  roleCard.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapRole()}});
+
+  /* 2) Online: eigene Karte umdrehen */
+  const myFlip=document.getElementById('myCardFlip');
+  const _updateMyCard=updateMyCard;
+  updateMyCard=function(){
+    _updateMyCard();
+    if(!myFlip)return;
+    const me=online.members.find(m=>m.id===online.meId)||{};
+    myFlip.classList.toggle('is-spy',!!me.isSpy);myFlip.classList.toggle('is-word',!me.isSpy);
+    const was=myFlip.classList.contains('flipped');
+    myFlip.classList.toggle('flipped',!online.myCardHidden);
+    if(!online.myCardHidden&&!was)sfx(me.isSpy?'reveal':'flip');
+  };
+  if(myFlip){
+    const toggle=()=>document.getElementById('btnToggleCard').click();
+    myFlip.addEventListener('click',toggle);
+    myFlip.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}});
+  }
+  const _enterOnlineGame=enterOnlineGame;
+  enterOnlineGame=function(){caughtShown=false;lastOutcome=null;return _enterOnlineGame.apply(this,arguments)};
+
+  /* 3) Dramatische Auflösung */
+  const _setOutcome=setOutcome;
+  setOutcome=function(key){lastOutcome=key;return _setOutcome.apply(this,arguments)};
+  const _startGuessPhase=startGuessPhase;
+  startGuessPhase=function(spyIdx,spyName){
+    _startGuessPhase.apply(this,arguments);
+    let spy;
+    if(spyIdx!=null)spy={name:players[spyIdx],emoji:offlineEmojis[spyIdx]||'🕵️'};
+    else{const r=(online.roundRoster&&online.roundRoster.length?online.roundRoster:online.members)||[];const m=r.find(x=>x.name===spyName);spy={name:spyName||'Spion',emoji:(m&&m.emoji)||'🕵️'}}
+    caughtShown=true;
+    drama({mode:'caught',spies:[spy]});
+  };
+  const _showSummary=showSummary;
+  showSummary=function(isOnline=false){
+    _showSummary.apply(this,arguments);
+    let spies,word,meIsSpy=false;
+    if(isOnline){
+      const roster=(online.roundRoster&&online.roundRoster.length?online.roundRoster:online.members)||[];
+      const set=new Set(online.spies||[]);
+      spies=roster.filter(m=>set.has(m.id)||m.isSpy).map(m=>({name:m.name,emoji:m.emoji||'🕵️'}));
+      word=online.word;meIsSpy=set.has(online.meId)||!!(roster.find(m=>m.id===online.meId)||{}).isSpy;
+    }else{
+      spies=roundSpies.map(i=>({name:players[i],emoji:offlineEmojis[i]||'🕵️'}));word=roundWord;
+    }
+    drama({mode:caughtShown?'outcome':'full',spies,word,outcome:lastOutcome,online:isOnline,meIsSpy});
+    caughtShown=false;lastOutcome=null;
+  };
+
+  const OUT={'spy-wins-wrong':{t:'Spion gewinnt!',s:'Ihr habt die falsche Person verdächtigt.',win:'spy',intro:'Falsch geraten … der Spion war'},
+             'spy-wins-guess':{t:'Spion gewinnt!',s:'Der Spion hat das geheime Wort erraten.',win:'spy'},
+             'players-win':{t:'Ihr gewinnt!',s:'Der Spion ist aufgeflogen.',win:'players'}};
+  const timers=[];
+  function later(fn,ms){timers.push(setTimeout(fn,ms))}
+  function drama(o){
+    const ov=document.getElementById('dramaOverlay');if(!ov)return;
+    timers.splice(0).forEach(clearTimeout);
+    const spies=(o.spies&&o.spies.length?o.spies:[{name:'?',emoji:'🕵️'}]).slice(0,4);
+    const oc=OUT[o.outcome];
+    const intro=o.mode==='caught'?'Ihr habt abgestimmt …':(oc&&oc.intro)||(spies.length>1?'Und die Spione sind …':'Und der Spion ist …');
+    const stamp=o.mode==='caught'?'ERWISCHT!':'SPION!';
+    ov.className='drama m-'+o.mode+(reduced()?' dr-instant':'');
+    ov.innerHTML=`<div class="dr-spot"></div><div class="dr-stage">
+      <div class="dr-intro">${esc(intro)}</div>
+      <div class="dr-cards">${spies.map(sp=>`<div class="dr-card"><div class="dr-flip"><div class="dr-face dr-front"><span>?</span></div><div class="dr-face dr-back"><span class="dr-ava">${esc(sp.emoji)}</span><b>${esc(sp.name)}</b></div></div><span class="dr-stamp">${stamp}</span></div>`).join('')}</div>
+      ${o.word?`<div class="dr-word">Das Wort war: <b>${esc(o.word)}</b></div>`:''}
+      ${oc?`<div class="dr-outcome ${oc.win}"><span class="t">${esc(oc.t)}</span><span class="s">${esc(oc.s)}</span></div>`:''}
+      <button class="btn btn-primary dr-go" type="button">${o.mode==='caught'?'Weiter zur letzten Chance →':'Weiter →'}</button>
+    </div>`;
+    ov.setAttribute('aria-hidden','false');
+    requestAnimationFrame(()=>ov.classList.add('is-on'));
+    const close=()=>{timers.splice(0).forEach(clearTimeout);ov.classList.remove('is-on');ov.setAttribute('aria-hidden','true');document.removeEventListener('keydown',onKey)};
+    const onKey=e=>{if(e.key==='Escape'||e.key==='Enter')close()};
+    ov.querySelector('.dr-go').onclick=close;
+    ov.onclick=e=>{if(e.target===ov&&ov.classList.contains('revealed'))close()};
+    document.addEventListener('keydown',onKey);
+    const instant=reduced(),T=o.mode==='outcome'?{rev:0,stamp:200,end:650}:{rev:1500,stamp:2150,end:2900};
+    if(instant){T.rev=0;T.stamp=0;T.end=0}
+    if(o.mode!=='outcome'&&!instant)sfx('drum');
+    later(()=>{sfx('reveal');ov.classList.add('revealed')},T.rev);
+    later(()=>sfx('pop'),T.stamp);
+    if(oc)later(()=>{
+      const myWin=o.online?((oc.win==='spy')===!!o.meIsSpy):oc.win==='players';
+      sfx(myWin?'win':'lose');
+      if(myWin&&!instant){try{UI()&&UI().confetti(110)}catch(_){}}
+    },T.end);
+  }
+
+  /* 4) Timer: letzte 10 Sekunden pulsieren */
+  ['timerBox','onlineTimer'].forEach(id=>{
+    const el=document.getElementById(id);if(!el||!('MutationObserver' in window))return;
+    let last='';
+    new MutationObserver(()=>{
+      const t=el.textContent||'';if(t===last)return;last=t;
+      const m=/^(\d+):(\d{2})$/.exec(t.trim());
+      const left=m?Number(m[1])*60+Number(m[2]):null;
+      const counting=el.closest('.screen')&&!el.closest('.screen').classList.contains('hidden');
+      el.classList.toggle('urgent',left!=null&&left<=10&&left>0&&String(id==='timerBox'?selectedMinutes:online.selectedMinutes)!=='∞');
+      if(/Zeit/.test(t)){if(!el.classList.contains('timeup')){el.classList.add('timeup');if(counting)sfx('error')}}else el.classList.remove('timeup');
+      if(counting&&el.classList.contains('urgent'))sfx('tick');
+    }).observe(el,{childList:true,characterData:true,subtree:true});
+  });
+
+  /* 5) Kleine Sounds */
+  const vg=document.getElementById('voteGrid');if(vg)vg.addEventListener('pointerdown',e=>{if(e.target.closest('.vote-row'))sfx('pop')},{passive:true});
+})();
+
 </script>
 <script src="/hub-online.js?v=3"></script>
 <script>if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');</script>
 <script src="/player-identity.js?v=1"></script>
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=1"></script>
-<script src="/social.js?v=9"></script>
+<script src="/social.js?v=10"></script>
 <script>
 if(window.SpioniroAccount&&window.SpioniroAccount.onChange){
   window.SpioniroAccount.onChange(async snap=>{

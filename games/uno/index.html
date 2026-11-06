@@ -7,19 +7,21 @@
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
   <meta name="apple-mobile-web-app-title" content="UNO"/>
-  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor"/>
+  <meta name="theme-color" content="#2b2152" id="metaThemeColor"/>
   <title>UNO – Kartenspiel</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9"/>
   <link rel="manifest" href="/manifest.webmanifest?v=9"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/cartoon.css?v=1"/>
+  <script src="/cartoon.js?v=1"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/no-zoom.js"></script>
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
-  <link rel="stylesheet" href="/social.css?v=6">
+  <link rel="stylesheet" href="/social.css?v=7">
   <style>
     /* ══ DESIGN TOKENS – 1:1 SPIONIRO ══ */
     :root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent-glow:rgba(124,92,252,.3);--accent2:#fc5c8a;--accent3:#5cfcbc;--red:#f05050;--green:#40c878;--radius:16px;--radius-lg:22px;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);--tap:44px}
@@ -333,6 +335,215 @@
       .opp-nameplate,.me-status{backdrop-filter:none}
       .hand-wrap.glow-turn,.pile-card.glow-draw{animation:none!important}
     }
+
+    /* ══════════════════════════════════════════════════════════════════
+       CARTOON-TISCH – Design-System /cartoon.css (überschreibt oben)
+       ══════════════════════════════════════════════════════════════════ */
+    html:root{--bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);--border:var(--c-ink);--border2:var(--c-ink);--ink:var(--c-text);--muted:var(--c-muted);--accent:var(--c-accent);--accent-glow:color-mix(in srgb,var(--c-accent) 45%,transparent);--accent2:var(--c-pink);--red:var(--c-red);--green:var(--c-green);--k:var(--c-ink);
+      --u-red:#ff4d5e;--u-yellow:#ffc93c;--u-green:#2fbf6a;--u-blue:#3f8cff}
+    body{font-family:var(--c-font);background:var(--c-bg)}
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 0 0/44px 44px,var(--c-bg)}
+    .topbar{background:color-mix(in srgb,var(--c-bg) 90%,transparent);border-bottom:3px solid var(--k)}
+    .back-btn,.icon-btn{border:3px solid var(--k);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:0 3px 0 var(--k);font-weight:800;transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+    .back-btn:hover,.icon-btn:hover{color:var(--c-paper-ink);border-color:var(--k);background:var(--c-paper);transform:translateY(-2px) rotate(-4deg)}
+    .back-btn:active,.icon-btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--k)}
+    .game-title{font:700 24px var(--c-font-display);text-shadow:0 3px 0 var(--k)}
+    .card{background:var(--c-surface);border:3px solid var(--k);border-radius:24px;box-shadow:0 5px 0 var(--k)}
+    .card-title{font:700 13px var(--c-font-display);letter-spacing:.07em;color:var(--c-muted)}
+    h2{font-family:var(--c-font-display)}
+    .btn{border:3px solid var(--k);font:700 16px var(--c-font-display);box-shadow:0 4px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce),opacity .15s}
+    .btn:hover:not(:disabled){opacity:1;transform:translateY(-2px) rotate(-1deg);box-shadow:0 6px 0 var(--k)}
+    .btn:active:not(:disabled){transform:translateY(4px) scale(.98);box-shadow:0 0 0 var(--k);transition-duration:.06s}
+    .btn-primary{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 4px 0 var(--k)}
+    .btn-secondary{background:var(--c-paper);color:var(--c-paper-ink);border:3px solid var(--k)}
+    .btn-danger{background:var(--c-red);color:#fff;border:3px solid var(--k)}
+    .btn-success{background:var(--c-green);color:#06331c;border:3px solid var(--k)}
+    .btn-sm{border-radius:999px}
+    .btn:disabled{opacity:.5}
+    .chip{border:2.5px solid var(--k);background:var(--c-surface-2);color:var(--c-text);font:700 14px var(--c-font-display);box-shadow:0 2px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce)}
+    .chip:hover{transform:translateY(-2px) rotate(-2deg)}
+    .chip.active{border-color:var(--k);background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 3px 0 var(--k)}
+    .input{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font-weight:800;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
+    .input:focus{border-color:var(--k);box-shadow:inset 0 3px 0 rgba(0,0,0,.08),var(--c-glow)}
+    .input::placeholder{color:#8a7fa8}
+    .player-row,.online-player-row{border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--k)}
+    .avatar{border:3px solid var(--k);background:var(--c-paper);box-shadow:0 2px 0 var(--k)}
+    .player-name-el,.inline-input{font-family:var(--c-font-display);font-weight:600;font-size:16px}
+    .you-chip{border:2px solid var(--k);background:var(--c-accent);color:var(--c-accent-ink);font-family:var(--c-font-display)}
+    .host-chip{border:2px solid var(--k);background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display)}
+    .code-badge{border:3px dashed var(--k);border-radius:18px;background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display);box-shadow:0 4px 0 var(--k)}
+    .code-badge:hover{background:var(--c-yellow);transform:rotate(-1deg)}
+    .overlay{background:rgba(12,6,30,.62)}
+    .sheet{background:var(--c-surface);border:4px solid var(--k);border-bottom:0;box-shadow:0 -6px 0 rgba(21,15,43,.45)}
+    .overlay:not(.hidden) .sheet{animation:unoSheetIn .5s var(--c-ease-bounce)}
+    @keyframes unoSheetIn{from{transform:translateY(60px) scale(.94)}}
+    .sheet-handle{height:6px;background:var(--c-surface-3)}
+    .sheet-title{font:700 24px var(--c-font-display);text-shadow:0 3px 0 var(--k)}
+    .tabs,.mode-toggle{border:3px solid var(--k);background:var(--c-bg-2)}
+    .tab-btn,.mode-toggle button{font-family:var(--c-font-display);font-weight:700}
+    .tab-btn.active,.mode-toggle button.on{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 0 0 2.5px var(--k)}
+    .theme-chip{border:2.5px solid var(--k);font-family:var(--c-font-display)}
+    .theme-chip.active{border-color:var(--k);background:var(--c-paper);color:var(--c-paper-ink)}
+    .theme-dot{border:2px solid var(--k);width:14px;height:14px}
+    .toggle-row{border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--k)}
+    .toggle-row-label{font-family:var(--c-font-display);font-weight:600}
+    .toggle-ind{width:28px;height:28px;border:2.5px solid var(--k);border-radius:9px;background:var(--c-paper);color:#06331c}
+    .toggle-ind.on{background:var(--c-green);border-color:var(--k)}
+    .emoji-btn{border:2.5px solid var(--k);background:var(--c-surface-2)}
+    .emoji-btn.chosen{border-color:var(--k);background:var(--c-yellow)}
+    .toast{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font-display);box-shadow:0 4px 0 var(--k)}
+    .notice-box{border:4px solid var(--k);border-radius:24px;background:var(--c-surface);box-shadow:0 8px 0 var(--k)}
+    .notice-box h3{font-family:var(--c-font-display)}
+    .settings-row{border:2.5px solid var(--k);border-radius:14px;background:var(--c-surface-2)}
+    .setup-hero{display:flex;justify-content:center;height:120px;margin:4px 0 14px}
+    .setup-hero .play-card{position:absolute;transform-origin:50% 120%}
+    .setup-hero .sh-card{position:relative;width:70px;height:100px;margin:0 -14px;animation:c-bob 2.6s ease-in-out infinite}
+    .setup-hero .sh-card:nth-child(1){transform:rotate(-16deg) translateY(10px);animation-delay:-.3s}
+    .setup-hero .sh-card:nth-child(2){transform:translateY(-4px);animation-delay:-1.1s;z-index:2}
+    .setup-hero .sh-card:nth-child(3){transform:rotate(16deg) translateY(10px);animation-delay:-1.8s}
+    .setup-hero .sh-card>.play-card{position:static}
+    .setup-title{font:700 46px/1 var(--c-font-display);letter-spacing:.02em;color:#fff;margin-bottom:6px;
+      text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
+
+    /* ── Spieltisch: Holzrand + grüner Filz ── */
+    #screen-game{height:calc(100dvh - var(--sa-top) - 68px)}
+    .game-layout{padding:10px 12px calc(var(--sa-bottom) + 8px)}
+    .table{border:4px solid var(--k);border-radius:44px;background:repeating-linear-gradient(100deg,#a0612f 0 16px,#93572a 16px 34px);box-shadow:0 7px 0 var(--k),inset 0 4px 0 rgba(255,255,255,.18),inset 0 -6px 0 rgba(0,0,0,.18);isolation:isolate}
+    .table .felt{position:absolute;inset:14px;z-index:0;border:3px solid var(--k);border-radius:32px;overflow:hidden;
+      background:radial-gradient(ellipse at 50% 42%,#45c879 0%,#2aa65a 52%,#1c8445 100%);box-shadow:inset 0 8px 0 rgba(0,0,0,.16),inset 0 0 40px rgba(0,0,0,.18)}
+    .table .felt::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1.5px,transparent 1.8px);background-size:14px 14px;opacity:.8}
+    .table .felt::after{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 50% 46%,var(--tint,transparent) 0%,transparent 45%);opacity:.55;transition:background .6s ease}
+    .table[data-color="red"]{--tint:rgba(255,77,94,.75)}.table[data-color="yellow"]{--tint:rgba(255,201,60,.75)}.table[data-color="green"]{--tint:rgba(150,255,190,.55)}.table[data-color="blue"]{--tint:rgba(63,140,255,.75)}
+    .dir-ring{position:absolute;left:50%;top:50%;z-index:1;width:min(78%,430px);aspect-ratio:1;transform:translate(-50%,-50%) scaleY(.6);pointer-events:none;opacity:.32}
+    .dir-ring svg{display:block;width:100%;height:100%;animation:c-spin 18s linear infinite}
+    .table[data-dir="-1"] .dir-ring svg{animation-direction:reverse}
+    .dir-ring.boost svg{animation-duration:1.2s}
+    .center-zone{z-index:2}
+    .stack-label{font:700 12px var(--c-font-display);color:#fff;letter-spacing:.06em;text-shadow:0 2px 0 var(--k)}
+    #discardMount{position:relative}
+    #discardMount .dc{position:absolute;inset:0;transition:transform .3s var(--c-ease-bounce)}
+    #discardMount .dc:not(.is-top){filter:brightness(.88)}
+    #discardMount::after{content:"";position:absolute;inset:-9px;border-radius:24px;border:4px solid var(--ring,transparent);box-shadow:0 0 0 3px var(--ring-k,transparent);pointer-events:none;transition:border-color .4s}
+    #discardMount[data-color="red"]{--ring:var(--u-red);--ring-k:var(--k)}#discardMount[data-color="yellow"]{--ring:var(--u-yellow);--ring-k:var(--k)}#discardMount[data-color="green"]{--ring:var(--u-green);--ring-k:var(--k)}#discardMount[data-color="blue"]{--ring:var(--u-blue);--ring-k:var(--k)}
+    .fx-hidden{visibility:hidden!important}
+    .turn-banner{border:3px solid var(--k);border-radius:16px;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:0 3px 0 var(--k)}
+    .turn-banner strong{font:700 15px var(--c-font-display)}
+    .turn-banner span{color:#5d5280;font-weight:700}
+    .info-pill{border:2px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font-weight:800;font-size:11px}
+    .info-pill.cred{background:var(--u-red);color:#fff;border-color:var(--k)}.info-pill.cyellow{background:var(--u-yellow);color:#3a2600;border-color:var(--k)}.info-pill.cgreen{background:var(--u-green);color:#fff;border-color:var(--k)}.info-pill.cblue{background:var(--u-blue);color:#fff;border-color:var(--k)}
+
+    /* ── Karten im Cartoon-Stil ── */
+    .play-card{--cc:#999;border:3px solid var(--k);background:var(--cc);box-shadow:inset 0 0 0 var(--bw,5px) #fff,0 4px 0 var(--k);overflow:hidden}
+    .play-card.red{--cc:var(--u-red);background:var(--cc)}.play-card.yellow{--cc:var(--u-yellow);background:var(--cc)}.play-card.green{--cc:var(--u-green);background:var(--cc)}.play-card.blue{--cc:var(--u-blue);background:var(--cc)}
+    .play-card.wild{--cc:#2b2152;background:conic-gradient(from 225deg,var(--u-red) 0 25%,var(--u-yellow) 0 50%,var(--u-green) 0 75%,var(--u-blue) 0)}
+    .play-card .oval{background:#fff;border:2.5px solid var(--k);width:64%;height:64%}
+    .play-card.wild .oval{background:#fff}
+    .play-card .sym{font-family:var(--c-font-display);font-weight:700;color:var(--cc);letter-spacing:-.02em;line-height:1;
+      text-shadow:2px 0 0 var(--k),-2px 0 0 var(--k),0 2px 0 var(--k),0 -2px 0 var(--k),2px 2px 0 var(--k),-2px 2px 0 var(--k),0 3px 0 var(--k)}
+    .play-card.wild .sym{color:#fff}
+    .play-card .corner{font-family:var(--c-font-display);font-weight:700;color:#fff;text-shadow:1.5px 0 0 var(--k),-1.5px 0 0 var(--k),0 1.5px 0 var(--k),0 -1.5px 0 var(--k);left:calc(var(--bw,5px) + 3px);top:calc(var(--bw,5px) + 1px)}
+    .play-card .corner.br{right:calc(var(--bw,5px) + 3px);bottom:calc(var(--bw,5px) + 1px)}
+    .play-card.played-anim{animation:unoLand .45s var(--c-ease-bounce)}
+    @keyframes unoLand{0%{transform:scale(1.25)}60%{transform:scale(.94)}100%{transform:scale(1)}}
+    .back-card,.pile-card{background:radial-gradient(ellipse 34% 40% at 50% 50%,#ff4d5e 0 96%,transparent 100%),repeating-linear-gradient(45deg,#3d2f73 0 5px,#2b2152 5px 10px);border:2.5px solid var(--k);box-shadow:inset 0 0 0 3px #fff}
+    .back-card::before,.pile-card::before{inset:auto;left:50%;top:50%;width:46%;height:22%;transform:translate(-50%,-50%) rotate(-24deg);border:0;border-radius:4px;background:#ffd23f;box-shadow:0 0 0 2px var(--k)}
+    .pile-card{border:3px solid var(--k);box-shadow:inset 0 0 0 5px #fff,4px 4px 0 -1px #3d2f73,4px 4px 0 1px var(--k),8px 8px 0 -1px #3d2f73,8px 8px 0 1px var(--k)}
+    .pile-card::after{display:none}
+    .pile-card.empty::after{display:flex}
+    .pile-card.glow-draw{animation:unoDeckCall 1.4s ease-in-out infinite}
+    @keyframes unoDeckCall{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-2deg)}}
+    .stack-btn:hover:not(:disabled){transform:translateY(-3px) rotate(-2deg)}
+    .stack-btn:disabled{cursor:default}
+    .pile-card.draw-anim{animation:c-shake .4s ease}
+
+    /* ── Gegner am Tisch ── */
+    .opp-seat{gap:2px}
+    .opp-seat[data-pos="top"]{top:20px}.opp-seat[data-pos="topLeft"],.opp-seat[data-pos="topRight"]{top:20px}
+    .opp-seat[data-pos="left"]{left:20px}.opp-seat[data-pos="right"]{right:20px}
+    .opp-nameplate{gap:6px;padding:4px 10px 4px 4px;border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);backdrop-filter:none;box-shadow:0 3px 0 var(--k);font:700 13px var(--c-font-display);max-width:min(240px,62vw);overflow:visible}
+    .opp-ava{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border:2.5px solid var(--k);border-radius:50%;background:#fff;font-size:17px;line-height:1}
+    .opp-count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border:2px solid var(--k);border-radius:999px;background:var(--c-surface);color:#fff;font-size:11px}
+    .opp-turn-dot{display:none}
+    .opp-nameplate.active{background:var(--c-yellow);border-color:var(--k);animation:unoTurnBob 1.1s ease-in-out infinite;box-shadow:0 3px 0 var(--k),0 0 0 4px rgba(255,210,63,.45)}
+    @keyframes unoTurnBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .opp-nameplate.uno-warn{border-color:var(--k);background:#ffd6da}
+    .opp-badge{border:2px solid var(--k);background:var(--c-accent);color:var(--c-accent-ink);font-family:var(--c-font-display);box-shadow:none}
+    .opp-badge.next{background:#fff;color:var(--c-paper-ink);border:2px solid var(--k)}
+    .opp-badge.win{background:var(--c-yellow);color:#3a2600;box-shadow:none}
+    .opp-seat.fx-hit .opp-nameplate{animation:c-shake .5s ease}
+    .me-status{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);backdrop-filter:none;box-shadow:0 3px 0 var(--k);font:700 13px var(--c-font-display);bottom:22px}
+    .me-status.active{background:var(--c-yellow);border-color:var(--k);animation:unoTurnBob 1.1s ease-in-out infinite;box-shadow:0 3px 0 var(--k)}
+    .me-status.next{border-color:var(--k);color:var(--c-paper-ink);background:#fff}
+    .me-status .me-dot{display:none}
+
+    /* ── Eigene Hand: aufgefächert ── */
+    .hand-wrap{border:3px solid var(--k);border-radius:24px;background:var(--c-surface);box-shadow:0 5px 0 var(--k);padding:8px 10px 4px}
+    .hand-wrap.glow-turn{border-color:var(--k);animation:none;box-shadow:0 5px 0 var(--k),0 0 0 4px var(--c-yellow)}
+    .hand-title{font:700 15px var(--c-font-display)}
+    .hand-sub{font-weight:800}
+    .hand{padding:26px 6px 16px;min-height:150px}
+    .hand-card{transition:transform .32s var(--c-ease-bounce),filter .2s ease}
+    .hand-card:not(.disabled):hover,.hand-card.selected{transform:translateY(-26px) rotate(0deg) scale(1.07)!important;z-index:30!important}
+    .hand-card:not(.disabled):active{transform:translateY(-14px) scale(.97)!important;transition-duration:.06s}
+    .hand-card.disabled{filter:saturate(.35) brightness(.7)}
+    .glow-turn .hand-card:not(.disabled) .play-card{box-shadow:inset 0 0 0 var(--bw,5px) #fff,0 4px 0 var(--k),0 0 0 3px var(--c-yellow)}
+    .hand-card.fx-pop .play-card{animation:unoLand .4s var(--c-ease-bounce)}
+
+    /* ── Farbwahl ── */
+    .color-btn{height:82px;border:3px solid var(--k);border-radius:20px;box-shadow:0 5px 0 var(--k);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+    .color-btn.red{background:var(--u-red)}.color-btn.yellow{background:var(--u-yellow)}.color-btn.green{background:var(--u-green)}.color-btn.blue{background:var(--u-blue)}
+    .color-btn:hover{transform:translateY(-3px) rotate(-2deg) scale(1.03)}
+    .color-btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--k)}
+
+    /* ── Sieg ── */
+    .outcome-emoji{font-size:84px;filter:drop-shadow(0 5px 0 var(--k))}
+    .outcome-title{font:700 32px/1.1 var(--c-font-display);text-shadow:0 4px 0 var(--k)}
+    .outcome-sub{font-weight:800}
+    #overlayWinner .outcome-emoji{animation:c-bounce 1.2s ease infinite}
+
+    .action-float{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font:700 14px var(--c-font-display);box-shadow:0 3px 0 var(--k);top:auto;bottom:64px}
+
+    /* ── FX: fliegende Karten, Effekte ── */
+    .uno-fly{position:fixed;left:0;top:0;z-index:160;pointer-events:none;will-change:transform;transform-origin:50% 50%}
+    .uno-fly>.play-card,.uno-fly>.uno-flip{width:100%;height:100%}
+    .uno-flip{position:relative;transform-style:preserve-3d}
+    .uno-flip>.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+    .uno-flip>.face>*{width:100%!important;height:100%!important}
+    .uno-flip>.face.back{transform:rotateY(180deg)}
+    .uno-flip>.face.back>div{border-radius:14px}
+    .uno-burst{position:absolute;left:50%;top:47%;z-index:9;display:grid;place-items:center;pointer-events:none;transform:translate(-50%,-50%)}
+    .uno-burst .rays{position:absolute;width:340px;height:340px;border-radius:50%;background:repeating-conic-gradient(from 0deg,var(--bc,#ffd23f) 0 9deg,transparent 9deg 20deg);opacity:.55;
+      -webkit-mask:radial-gradient(circle,#000 18%,transparent 66%);mask:radial-gradient(circle,#000 18%,transparent 66%);animation:unoRays 1.3s ease-out forwards}
+    .uno-burst .txt{position:relative;font:700 clamp(38px,9vw,74px)/1 var(--c-font-display);color:#fff;white-space:nowrap;animation:c-stamp .55s var(--c-ease-bounce) both;
+      text-shadow:4px 0 0 var(--k),-4px 0 0 var(--k),0 4px 0 var(--k),0 -4px 0 var(--k),4px 4px 0 var(--k),-4px 4px 0 var(--k),4px -4px 0 var(--k),-4px -4px 0 var(--k),0 8px 0 var(--k)}
+    .uno-burst .sub{position:relative;margin-top:8px;padding:5px 12px;border:3px solid var(--k);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font-display);box-shadow:0 3px 0 var(--k);animation:c-pop-in .5s var(--c-ease-bounce) .15s both;white-space:nowrap}
+    .uno-burst.out{animation:unoBurstOut .35s ease-in forwards}
+    .uno-burst.is-uno .txt{color:var(--c-yellow);font-size:clamp(56px,14vw,120px);animation:c-stamp .55s var(--c-ease-bounce) both,unoWobble .5s ease-in-out .55s 3}
+    @keyframes unoRays{from{transform:scale(.3) rotate(0);opacity:.8}to{transform:scale(1.15) rotate(60deg);opacity:0}}
+    @keyframes unoBurstOut{to{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+    @keyframes unoWobble{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(-2deg) scale(1.08)}}
+    .uno-splash{position:absolute;z-index:8;width:110px;height:110px;border-radius:50%;border:12px solid var(--sc,#fff);box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px var(--k);pointer-events:none;transform:translate(-50%,-50%) scale(.2);animation:unoSplash .8s ease-out forwards}
+    @keyframes unoSplash{to{transform:translate(-50%,-50%) scale(4.2);opacity:0}}
+    .table.fx-shake{animation:c-shake .45s ease}
+    /* Hand: zentriert, aber bei Überlänge vom ersten Karte an scrollbar (kein Abschneiden links) */
+    .hand{justify-content:flex-start}
+    .hand>.hand-card:first-child{margin-left:auto!important}
+    .hand>.hand-card:last-child{margin-right:auto}
+    .uno-fly>.play-card{width:100%!important;height:100%!important}
+    @media(max-width:480px){
+      .table{border-radius:32px}.table .felt{inset:10px;border-radius:24px}
+      .opp-seat[data-pos="left"],.opp-seat[data-pos="right"]{top:30%}
+      .opp-seat[data-pos="left"],.opp-seat[data-pos="topLeft"],.opp-seat[data-pos="bottomLeft"]{left:12px}
+      .opp-seat[data-pos="right"],.opp-seat[data-pos="topRight"],.opp-seat[data-pos="bottomRight"]{right:12px}
+      .opp-seat[data-pos="topLeft"],.opp-seat[data-pos="topRight"]{top:18px}
+      .opp-player-name{max-width:52px}
+      .opp-badge{font-size:8px;padding:2px 4px;margin-left:2px}
+      .opp-seat .back-fan{transform:scale(.78);transform-origin:50% 0}
+      .center-zone{top:64%;transform:translate(-50%,-50%) scale(.8)}
+      .action-float{bottom:56px;font-size:12px}
+      .opp-nameplate{font-size:12px;padding-right:8px}.opp-ava{width:26px;height:26px;flex-basis:26px;font-size:15px}
+      .uno-burst .rays{width:260px;height:260px}
+    }
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
   </style>
 </head>
@@ -353,8 +564,8 @@
   <div id="screen-setup" class="screen">
     <div class="inner" style="align-items:center;justify-content:center;min-height:calc(100dvh - 80px)">
       <div class="card" style="text-align:center;padding:32px 24px;width:100%">
-        <div style="font-size:52px;margin-bottom:12px">🃏</div>
-        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em;margin-bottom:6px">UNO</div>
+        <div class="setup-hero" aria-hidden="true"><div class="sh-card"><div class="play-card red" style="width:70px;height:100px;border-radius:14px;--bw:4px"><div class="corner" style="font-size:15px">7</div><div class="oval"><div class="sym" style="font-size:27px">7</div></div><div class="corner br" style="font-size:15px">7</div></div></div><div class="sh-card"><div class="play-card wild" style="width:70px;height:100px;border-radius:14px;--bw:4px"><div class="corner" style="font-size:15px">+4</div><div class="oval"><div class="sym" style="font-size:27px">+4</div></div><div class="corner br" style="font-size:15px">+4</div></div></div><div class="sh-card"><div class="play-card blue" style="width:70px;height:100px;border-radius:14px;--bw:4px"><div class="corner" style="font-size:15px">+2</div><div class="oval"><div class="sym" style="font-size:27px">+2</div></div><div class="corner br" style="font-size:15px">+2</div></div></div></div>
+        <div class="setup-title">UNO</div>
         <div style="font-size:14px;color:var(--muted);margin-bottom:24px">Karten ablegen · Lokal oder online</div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <button id="btnHost" class="btn btn-primary" style="font-size:16px;padding:16px 20px">Lobby erstellen</button>
@@ -372,6 +583,8 @@
   <div id="screen-game" class="screen hidden">
     <div class="game-layout">
       <div class="table" id="gameTable">
+        <div class="felt" aria-hidden="true"></div>
+        <div class="dir-ring" id="dirRing" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="26 18" stroke-linecap="round"/><path d="M188 92l-10 16-10-16z" fill="#fff"/><path d="M12 108l10-16 10 16z" fill="#fff"/></svg></div>
         <!-- Opponents positioned around the table (circular layout) -->
         <div class="opponents-area" id="opponentsArea"></div>
         <!-- Eigene Status-Pille unten am Tisch -->
@@ -705,8 +918,8 @@ function cardText(c){return c.type==='number'?String(c.value):(SYM[c.type]||'?')
 function cardLabel(c){if(c.type==='number')return`${CL[c.color]} ${c.value}`;if(c.type==='wild')return'Farbwahl';if(c.type==='wild4')return'+4 Farbwahl';return`${CL[c.color]||''} ${SYM[c.type]||c.type}`}
 function renderCard(card,w=56,h=80){
   const cls=card.color==='wild'?'wild':card.color;
-  const r=Math.round(w*0.2),fs=Math.round(w*0.22);
-  return`<div class="play-card ${cls}" style="width:${w}px;height:${h}px;border-radius:${r}px"><div class="corner" style="font-size:${fs}px">${cardText(card)}</div><div class="oval"><div class="sym" style="font-size:${Math.round(w*.38)}px">${cardText(card)}</div></div><div class="corner br" style="font-size:${fs}px">${cardText(card)}</div></div>`;
+  const r=Math.round(w*0.2),fs=Math.round(w*0.22),bw=Math.max(3,Math.round(w*0.06));
+  return`<div class="play-card ${cls}" style="width:${w}px;height:${h}px;border-radius:${r}px;--bw:${bw}px"><div class="corner" style="font-size:${fs}px">${cardText(card)}</div><div class="oval"><div class="sym" style="font-size:${Math.round(w*.38)}px">${cardText(card)}</div></div><div class="corner br" style="font-size:${fs}px">${cardText(card)}</div></div>`;
 }
 
 function assignEmojis(players){
@@ -951,7 +1164,7 @@ function buildOpponentSeat(player,active,pos,opts={}){
   if(isSpec&&player.rank>0)badge=`<span class="opp-badge win">🏆 ${player.rank}.</span>`;
   else if(isSpec)badge=`<span class="opp-badge spec">Zuschauer</span>`;
   else if(opts.next&&!active)badge='<span class="opp-badge next">Als Nächstes</span>';
-  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span style="font-size:16px">${em}</span><span class="opp-player-name">${nm}</span><span style="font-size:10px;color:var(--muted)">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
+  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}" data-pid="${escAttr(player.id)}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span class="opp-ava">${em}</span><span class="opp-player-name">${escHtml(nm)}</span><span class="opp-count" title="Karten">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
 }
 function handStyle(i,total){const c=(total-1)/2,d=i-c,rot=d*4.2,lift=Math.min(Math.abs(d)*1.6,7);return`transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i+1}`}
 
@@ -992,6 +1205,164 @@ function opponentSeatOrder(g,me){
   return order;
 }
 
+
+/* ══════════════════════════════════════════════════════════════════════
+   CARTOON-FX (nur Darstellung – Spiellogik & Online-Sync bleiben unberührt)
+   Vergleicht den vorherigen mit dem aktuellen Spielstand und lässt Karten
+   fliegen: Hand → Ablage, Gegner → Ablage, Stapel → Hand/Gegner.
+   ══════════════════════════════════════════════════════════════════════ */
+const FX={prev:null,from:{},hiddenTop:null,hiddenHand:new Set(),pendingEvent:null};
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escAttr(v){return escHtml(v)}
+function fxReduced(){try{return !!(window.SpioniroUI&&window.SpioniroUI.reducedMotion())}catch(_){return false}}
+function fxSfx(n){try{window.SpioniroUI&&window.SpioniroUI.sfx(n)}catch(_){}}
+function fxBuzz(p){try{window.SpioniroUI&&window.SpioniroUI.buzz&&window.SpioniroUI.buzz(p)}catch(_){}}
+function fxRot(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))|0;return (Math.abs(h)%31)-15}
+function fxDiscardStack(g,w,h){
+  const list=g.discard.slice(-4);
+  return list.map((c,i)=>{
+    const isTop=i===list.length-1,rot=fxRot(c.id),off=(fxRot(c.id+'x')/5).toFixed(1);
+    return`<div class="dc ${isTop?'is-top':''} ${isTop&&FX.hiddenTop===c.id?'fx-hidden':''}" style="transform:translate(${off}px,${(-off/2).toFixed(1)}px) rotate(${rot}deg);z-index:${i+1}">${renderCard(c,w,h)}</div>`;
+  }).join('');
+}
+function fxRect(el){if(!el)return null;const r=el.getBoundingClientRect();if(!r.width&&!r.height)return null;return{cx:r.left+r.width/2,cy:r.top+r.height/2,w:r.width,h:r.height}}
+function fxCaptureFrom(btn,card){
+  if(!btn||!card)return;
+  const r=fxRect(btn.querySelector('.play-card')||btn);if(!r)return;
+  const m=/rotate\((-?[\d.]+)deg\)/.exec(btn.getAttribute('style')||'');
+  FX.from[card.id]={...r,rot:m?Number(m[1]):0};
+}
+function fxFlipHtml(front){return`<div class="uno-flip"><div class="face front">${front}</div><div class="face back"><div class="pile-card" style="width:100%;height:100%"></div></div></div>`}
+/* Fliegt ein Element von from → to (Mittelpunkt-Koordinaten). Nur transform/opacity. */
+function fxFly(html,from,to,o={}){
+  return new Promise(res=>{
+    const el=document.createElement('div');el.className='uno-fly';el.innerHTML=html;
+    el.style.width=to.w+'px';el.style.height=to.h+'px';
+    document.body.appendChild(el);
+    const W=to.w,H=to.h,s0=Math.max(.2,from.w/W),s1=o.endScale||1;
+    const midX=(from.cx+to.cx)/2+(o.arcX||0),midY=Math.min(from.cy,to.cy)-(o.arc==null?60:o.arc);
+    const frames=[
+      {transform:`translate(${from.cx-W/2}px,${from.cy-H/2}px) rotate(${from.rot||0}deg) scale(${s0})`,opacity:o.fadeIn?0:1},
+      {transform:`translate(${midX-W/2}px,${midY-H/2}px) rotate(${((from.rot||0)+(to.rot||0))/2+(o.spin||0)}deg) scale(${(s0+s1)/2*1.12})`,opacity:1,offset:.5},
+      {transform:`translate(${to.cx-W/2}px,${to.cy-H/2}px) rotate(${to.rot||0}deg) scale(${s1})`,opacity:o.fadeOut?0:1}
+    ];
+    const dur=o.dur||420,delay=o.delay||0;
+    const a=el.animate(frames,{duration:dur,delay,easing:'cubic-bezier(.3,.7,.35,1)',fill:'both'});
+    const flip=el.querySelector('.uno-flip');
+    if(flip)flip.animate([{transform:`rotateY(${o.flipFrom||180}deg)`},{transform:`rotateY(${o.flipTo||0}deg)`}],{duration:dur,delay,easing:'ease-in-out',fill:'both'});
+    const done=()=>{el.remove();res()};a.onfinish=done;a.oncancel=done;
+    setTimeout(done,dur+delay+600);
+  });
+}
+function fxSetTopHidden(hidden){const t=document.querySelector('#discardMount .is-top');if(t)t.classList.toggle('fx-hidden',hidden)}
+function fxSeatRect(pid){const seat=document.querySelector(`.opp-seat[data-pid="${CSS.escape(String(pid))}"]`);return fxRect(seat&&(seat.querySelector('.back-fan')||seat.querySelector('.opp-nameplate')||seat))}
+function fxPlayFlight(g,top,pid){
+  const to=fxRect(document.getElementById('discardMount'));if(!to)return false;
+  let from=null,flip=false;
+  if(pid===state.myPlayerId){from=FX.from[top.id]||fxRect(document.getElementById('hand'));if(from&&!FX.from[top.id]){from={...from,w:80,h:114}}}
+  else{const r=fxSeatRect(pid);if(r){from={cx:r.cx,cy:r.cy,w:34,h:48,rot:0};flip=true}}
+  delete FX.from[top.id];
+  if(!from)return false;
+  FX.hiddenTop=top.id;fxSetTopHidden(true);
+  const ev=FX.pendingEvent;FX.pendingEvent=null;
+  fxSfx('card');
+  fxFly(flip?fxFlipHtml(renderCard(top,92,130)):renderCard(top,92,130),from,{...to,rot:fxRot(top.id)},{dur:flip?560:420,arc:flip?30:80,spin:flip?0:(Math.random()<.5?-14:14)})
+    .then(()=>{
+      if(FX.hiddenTop===top.id){FX.hiddenTop=null;fxSetTopHidden(false)}
+      const pc=document.querySelector('#discardMount .is-top .play-card');
+      if(pc){pc.classList.remove('played-anim');void pc.offsetWidth;pc.classList.add('played-anim')}
+      if(ev)fxSpecial(ev);
+    });
+  return true;
+}
+function fxDrawToMe(ids){
+  const deck=fxRect(document.getElementById('drawDeckCard'));if(!deck||!ids.length)return;
+  ids.slice(0,10).forEach((id,i)=>{
+    const btn=document.querySelector(`#hand .hand-card[data-id="${CSS.escape(String(id))}"]`);
+    const card=(myPlayer(state.game).hand||[]).find(c=>c.id===id);
+    const to=fxRect(btn&&(btn.querySelector('.play-card')||btn));if(!to||!card)return;
+    const m=/rotate\((-?[\d.]+)deg\)/.exec(btn.getAttribute('style')||'');
+    FX.hiddenHand.add(id);btn.classList.add('fx-hidden');
+    setTimeout(()=>fxSfx('draw'),i*90);
+    fxFly(fxFlipHtml(renderCard(card,to.w,to.h)),{...deck,rot:0},{...to,rot:m?Number(m[1]):0},{dur:520,delay:i*90,arc:40})
+      .then(()=>{FX.hiddenHand.delete(id);const b=document.querySelector(`#hand .hand-card[data-id="${CSS.escape(String(id))}"]`);if(b){b.classList.remove('fx-hidden');b.classList.add('fx-pop');setTimeout(()=>b.classList.remove('fx-pop'),420)}});
+  });
+}
+function fxDrawToOpp(pid,n){
+  const deck=fxRect(document.getElementById('drawDeckCard')),to=fxSeatRect(pid);if(!deck||!to)return;
+  for(let i=0;i<n;i++){
+    fxFly('<div class="pile-card" style="width:100%;height:100%"></div>',{...deck,rot:0},{cx:to.cx,cy:to.cy,w:92,h:130,rot:fxRot(pid+i)},{dur:460,delay:i*80,arc:30,endScale:.34,fadeOut:true});
+  }
+  setTimeout(()=>fxSfx('draw'),40);
+}
+function fxBurst(text,sub,color,cls){
+  const table=document.getElementById('gameTable');if(!table)return;
+  table.querySelectorAll('.uno-burst').forEach(b=>b.remove());
+  const b=document.createElement('div');b.className='uno-burst '+(cls||'');b.style.setProperty('--bc',color||'#ffd23f');
+  b.innerHTML=`<div class="rays"></div><div class="txt">${escHtml(text)}</div>${sub?`<div class="sub">${escHtml(sub)}</div>`:''}`;
+  table.appendChild(b);
+  const life=cls==='is-uno'?2100:1250;
+  setTimeout(()=>b.classList.add('out'),life);setTimeout(()=>b.remove(),life+400);
+}
+function fxSplash(color){
+  const table=document.getElementById('gameTable'),mount=document.getElementById('discardMount');if(!table||!mount)return;
+  const tr=table.getBoundingClientRect(),mr=mount.getBoundingClientRect();
+  const sp=document.createElement('div');sp.className='uno-splash';
+  sp.style.left=(mr.left+mr.width/2-tr.left)+'px';sp.style.top=(mr.top+mr.height/2-tr.top)+'px';
+  sp.style.setProperty('--sc',{red:'#ff4d5e',yellow:'#ffc93c',green:'#2fbf6a',blue:'#3f8cff'}[color]||'#fff');
+  table.appendChild(sp);setTimeout(()=>sp.remove(),900);
+}
+function fxHitSeat(pid){if(!pid)return;const seat=document.querySelector(`.opp-seat[data-pid="${CSS.escape(String(pid))}"]`);if(!seat)return;seat.classList.remove('fx-hit');void seat.offsetWidth;seat.classList.add('fx-hit');setTimeout(()=>seat.classList.remove('fx-hit'),600)}
+function fxShakeTable(){const t=document.getElementById('gameTable');if(!t)return;t.classList.remove('fx-shake');void t.offsetWidth;t.classList.add('fx-shake');setTimeout(()=>t.classList.remove('fx-shake'),500)}
+const FX_COL={red:'#ff4d5e',yellow:'#ffc93c',green:'#2fbf6a',blue:'#3f8cff'};
+function fxSpecial(ev){
+  if(!ev||fxReduced())return;
+  const g=state.game;if(!g)return;
+  const pName=id=>(g.players.find(p=>p.id===id)||{}).name||'';
+  const topC=topCard(g),col=FX_COL[g.currentColor]||'#ffd23f';
+  if(ev.type==='skip'){fxBurst('⊘ Aussetzen!',pName(ev.skippedId)?pName(ev.skippedId)+' muss warten':'',col);fxHitSeat(ev.skippedId);fxSfx('special')}
+  else if(ev.type==='reverse'){fxBurst('⇄ Richtung!','',col);const r=document.getElementById('dirRing');if(r){r.classList.add('boost');setTimeout(()=>r.classList.remove('boost'),1300)}fxSfx('special')}
+  else if(ev.type==='draw2'){const v=curPlayer(g);fxBurst('+2!',v?(v.id===state.myPlayerId?'Für dich!':v.name+' ist dran'):'',col);if(v)fxHitSeat(v.id);fxShakeTable();fxSfx('special');if(v&&v.id===state.myPlayerId)fxBuzz([30,40,30])}
+  else if(ev.type==='wild4'){const v=curPlayer(g);fxSplash(ev.color);fxBurst('+4!',`Farbe: ${CL[ev.color]||''}`,FX_COL[ev.color]);if(v)fxHitSeat(v.id);fxShakeTable();fxSfx('special');if(v&&v.id===state.myPlayerId)fxBuzz([40,40,40])}
+  else if(ev.type==='wild'){fxSplash(ev.color);fxBurst(CL[ev.color]||'Farbe!','Farbwechsel',FX_COL[ev.color]);fxSfx('pop')}
+  else if(ev.type==='win'){fxBurst('🏆 Platz '+(ev.rank||1),pName(ev.playerId),'#ffd23f');fxSfx('win');try{window.SpioniroUI&&window.SpioniroUI.confetti(60)}catch(_){}}
+  void topC;
+}
+function fxUno(p){
+  if(fxReduced()){return}
+  fxBurst('UNO!',p.id===state.myPlayerId?'Nur noch eine Karte!':p.name+' hat nur noch eine Karte','#ff4d5e','is-uno');
+  fxSfx('uno');fxBuzz([20,30,60]);
+}
+function fxWinner(g){
+  const meW=(g.winners||[])[0]?.id===state.myPlayerId;
+  fxSfx(meW?'win':'lose');
+  if(!fxReduced()&&window.SpioniroUI){try{window.SpioniroUI.confetti(meW?140:70)}catch(_){}}
+}
+function fxAfterRender(g){
+  const me=myPlayer(g),top=topCard(g);
+  const snap={top:top?top.id:null,discardLen:g.discard.length,counts:{},myIds:new Set((isActive(me)?(me.hand||[]):[]).map(c=>c.id)),winner:g.winnerId||null,roomTurn:g.turn||0};
+  g.players.forEach(p=>{snap.counts[p.id]=(p.hand||[]).length});
+  let prev=FX.prev;FX.prev=snap;
+  const gameVisible=!isHidden('screen-game');
+  // Rundenstart: Karten werden ausgeteilt (vorher leer)
+  if(!prev&&gameVisible&&!g.discard.length&&(g.turn||1)<=1){prev={top:null,discardLen:0,counts:{},myIds:new Set(),winner:null}}
+  if(!prev||!gameVisible||document.hidden||fxReduced()){FX.pendingEvent=null;return}
+  if(prev.winner&&!g.winnerId){FX.pendingEvent=null;return}
+  let flew=false;
+  if(top&&top.id!==prev.top){
+    let pid=FX.pendingEvent&&FX.pendingEvent.playerId;
+    if(!pid){for(const p of g.players){if((prev.counts[p.id]||0)-(snap.counts[p.id]||0)===1){pid=p.id;break}}}
+    if(pid)flew=fxPlayFlight(g,top,pid);
+  }
+  g.players.forEach(p=>{
+    const d=(snap.counts[p.id]||0)-(prev.counts[p.id]||0);if(d<=0)return;
+    if(p.id===me.id)fxDrawToMe([...snap.myIds].filter(id=>!prev.myIds.has(id)));
+    else fxDrawToOpp(p.id,Math.min(d,6));
+  });
+  g.players.forEach(p=>{if(snap.counts[p.id]===1&&(prev.counts[p.id]||0)>1&&isActive(p))setTimeout(()=>fxUno(p),flew?480:80)});
+  if(!flew&&FX.pendingEvent){const ev=FX.pendingEvent;FX.pendingEvent=null;fxSpecial(ev)}
+}
+
 /* ── RENDER ── */
 let _lastEventAtRendered=0,_lastTopCardId=null,_lastMyHandLen=null;
 function render(){
@@ -1017,13 +1388,16 @@ function render(){
       // Null-State: leerer Platzhalter-Rahmen (keine echte Karte).
       discardMount.innerHTML='<div class="pile-card empty" style="width:92px;height:130px;opacity:.35"></div>';
     } else {
-      discardMount.innerHTML=renderCard(top,92,130);
+      discardMount.innerHTML=fxDiscardStack(g,92,130);
       if(_lastTopCardId!==null&&_lastTopCardId!==top.id){
-        const pc=discardMount.querySelector('.play-card');if(pc)pc.classList.add('played-anim');
+        const pc=discardMount.querySelector('.is-top .play-card');if(pc)pc.classList.add('played-anim');
       }
     }
   }
   _lastTopCardId = top ? top.id : null;
+  if(discardMount)discardMount.dataset.color=g.currentColor||'';
+  const tableEl=document.getElementById('gameTable');
+  if(tableEl){tableEl.dataset.dir=String(g.direction);tableEl.dataset.color=g.currentColor||''}
   const deckEl=document.getElementById('drawDeckCard');
   const deckCountEl=document.getElementById('drawDeckCount');
   const drawLen=(g.drawPile?.length||0);
@@ -1055,6 +1429,7 @@ function render(){
   // Floating action-Hint bei neuem Event (sichtbar für alle, gibt Animation für Special-Karten)
   if(g.lastEvent&&g.lastEventAt&&g.lastEventAt!==_lastEventAtRendered){
     showActionFloat(g.lastEvent,g.players);
+    FX.pendingEvent=g.lastEvent;
     _lastEventAtRendered=g.lastEventAt;
     // Beim Draw: Stapel wackeln, beim Gegner-Draw: Badge poppt
     if(g.lastEvent.type==='draw'){
@@ -1099,17 +1474,18 @@ function render(){
   const drawBtn=document.getElementById('drawBtn');drawBtn.style.display=meIsSpec?'none':drawBtn.style.display;
   const playable=myTurn?meHand.map(c=>isPlayable(c,topCard(g),g.currentColor,g.pendingDraw)):meHand.map(()=>false);
   const handN=meHand.length;
-  const cW=handN<=7?80:(handN<=10?72:64);
+  const smallHand=window.innerWidth<480;
+  const cW=smallHand?(handN<=7?64:(handN<=10?58:52)):(handN<=7?80:(handN<=10?72:64));
   const cH=Math.round(cW*1.43);
-  const mL=handN<=7?-12:(handN<=10?-22:-30);
+  const mL=smallHand?(handN<=5?-8:(handN<=8?-20:-28)):(handN<=7?-12:(handN<=10?-22:-30));
   const handEl=document.getElementById('hand');
   if(meIsSpec){
     handEl.innerHTML=`<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px">👀 Du bist Zuschauer (Platz ${me.rank||'–'})</div>`;
     document.getElementById('handTitle').textContent='Zuschauer';
   }else{
     document.getElementById('handTitle').textContent='Deine Karten';
-    handEl.innerHTML=meHand.map((card,i)=>`<button class="hand-card ${playable[i]?'':'disabled'} ${state.selectedCard===card.id?'selected':''}" style="width:${cW}px;height:${cH}px;margin-left:${i===0?0:mL}px;${handStyle(i,meHand.length)}" data-id="${card.id}" aria-label="${cardLabel(card)}">${renderCard(card,cW,cH)}</button>`).join('');
-    document.querySelectorAll('#hand .hand-card').forEach((btn,idx)=>btn.onclick=()=>onHandCard(meHand[idx]));
+    handEl.innerHTML=meHand.map((card,i)=>`<button class="hand-card ${playable[i]?'':'disabled'} ${state.selectedCard===card.id?'selected':''} ${FX.hiddenHand.has(card.id)?'fx-hidden':''}" style="width:${cW}px;height:${cH}px;margin-left:${i===0?0:mL}px;${handStyle(i,meHand.length)}" data-id="${card.id}" aria-label="${cardLabel(card)}">${renderCard(card,cW,cH)}</button>`).join('');
+    document.querySelectorAll('#hand .hand-card').forEach((btn,idx)=>btn.onclick=()=>{fxCaptureFrom(btn,meHand[idx]);onHandCard(meHand[idx])});
   }
   // Hand-Längen-Toast bei eigenem Draw (visuelles Feedback)
   if(_lastMyHandLen!==null&&meHand.length>_lastMyHandLen){
@@ -1122,11 +1498,12 @@ function render(){
     document.getElementById('winnerName').textContent=`${getEmoji(w?.id)} ${w?.name||'–'} gewinnt!`;
     const ranks=(g.winners||[]).map(x=>`${x.rank}. ${x.name}`).join(' · ');
     document.getElementById('winnerSub').textContent=ranks||`${w?.name||'–'} hat alle Karten abgelegt! 🎉`;
-    if(isHidden('overlayWinner'))show('overlayWinner');
+    if(isHidden('overlayWinner')){show('overlayWinner');fxWinner(g)}
   }
   const needPass=g.requiresPass&&g.mode==='local'&&active&&!active.isBot&&active.id!==state.myPlayerId&&!g.winnerId;
   if(needPass){document.getElementById('passTitle').textContent=`${getEmoji(active.id)} ${active.name} ist dran`;document.getElementById('passText').textContent='Gib das Gerät weiter und tippe Bereit.';if(isHidden('overlayPass'))show('overlayPass')}
   else if(!isHidden('overlayPass')&&!g.winnerId)hide('overlayPass');
+  try{fxAfterRender(g)}catch(e){console.warn('[UNO FX]',e)}
   botMoveIfNeeded();
 }
 
@@ -1696,7 +2073,7 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
 <script src="/player-identity.js?v=1"></script>
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=1"></script>
-<script src="/social.js?v=9"></script>
+<script src="/social.js?v=10"></script>
 <script>
   if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');
   if(window.SpioniroAccount&&window.SpioniroAccount.onChange){

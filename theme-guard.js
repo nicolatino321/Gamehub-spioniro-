@@ -47,6 +47,17 @@
     }
   } catch (_) {}
 
+  // Cartoon-Design-System (Tokens, Komponenten, Sounds, weniger Animationen)
+  // global bereitstellen. cartoon.js lädt cartoon.css + Fonts selbst nach.
+  try {
+    if (!window.SpioniroUI && !document.querySelector('script[data-cartoon]')) {
+      const cj = document.createElement('script');
+      cj.src = '/cartoon.js?v=1';
+      cj.setAttribute('data-cartoon', '');
+      (document.head || document.documentElement).appendChild(cj);
+    }
+  } catch (_) {}
+
   // Update-Hinweis-Skript auf jeder Seite nachladen. theme-guard.js liegt
   // auf allen Seiten, deshalb ist das der zentrale Ort, um den
   // Update-Banner überall (auch bei Direktaufruf von Casino-Links)
@@ -54,7 +65,7 @@
   try {
     if (!document.querySelector('script[data-update-notify]')) {
       var un = document.createElement('script');
-      un.src = '/update-notify.js?v=1';
+      un.src = '/update-notify.js?v=2';
       un.defer = true;
       un.setAttribute('data-update-notify', '');
       (document.head || document.documentElement).appendChild(un);

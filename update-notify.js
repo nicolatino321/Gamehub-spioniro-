@@ -173,5 +173,11 @@
   }).catch((e) => console.warn('[update-notify] SW register fehlgeschlagen:', e));
 
   // Wenn der neue SW die Kontrolle übernimmt → einmalig neu laden.
-  navigator.serviceWorker.addEventListener('controllerchange', reloadOnce);
+  // Nur bei einem echten Update (es gab schon einen Controller). Bei der
+  // allerersten Installation übernimmt der SW per clients.claim() – ein
+  // Reload würde neue Besucher mitten in der Benutzung unterbrechen.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) reloadOnce();
+  });
 })();

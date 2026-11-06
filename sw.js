@@ -1,9 +1,13 @@
-// Spioniro Platform Service Worker - v145
-const CACHE = 'spy-platform-v145';
+// Spioniro Platform Service Worker - v146
+const CACHE = 'spy-platform-v146';
 const PRECACHE = [
   '/',
   '/index.html',
   '/theme-guard.js',
+  '/cartoon.css',
+  '/cartoon.js',
+  '/hub-online.css',
+  '/no-zoom.js',
   '/platform-features.css',
   '/platform-features.js',
   '/update-notify.js',
@@ -211,8 +215,17 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Default: network-first, fall back to cache
+  // Default: network-first, Antwort für Offline mitcachen. Fallback ignoriert
+  // die Query (?v=…), damit versionierte Assets offline auf den Precache treffen.
   e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
+    fetch(e.request)
+      .then(r => {
+        if (e.request.method === 'GET' && r.status === 200) {
+          const c = r.clone();
+          caches.open(CACHE).then(cache => cache.put(e.request, c)).catch(() => {});
+        }
+        return r;
+      })
+      .catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })))
   );
 });

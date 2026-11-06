@@ -80,9 +80,11 @@ try{
   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage();
   await mockExternal(page);
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
-  assert.equal(await page.locator('a.game-card[href="./games/party/"]').count(),0);
-  assert.equal(await page.locator('a.game-card[href="./games/spioniro/"]').count(),1);
-  assert.equal(await page.locator('a.game-card[href="./games/wordle/"]').count(),1);
+  // Neuer Cartoon-Hub: Kacheln kommen aus dem GAMES-Konfigurations-Array.
+  assert.equal(await page.locator('a.tile[href="/games/party/"]').count(),0);
+  assert.equal(await page.locator('a.tile[href="/games/spioniro/"]').count(),1);
+  assert.equal(await page.locator('a.tile[href="/games/wordle/"]').count(),1);
+  assert.equal(await page.locator('#dailyBanner[href="/games/wordle/"]').count(),1);
   await page.goto(base+'/games/devarena/',{waitUntil:'domcontentloaded'});
   for(const href of ['/games/connect-four/','/games/estimation/','/games/wordle/','/games/spioniro/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),1);
 
@@ -266,8 +268,9 @@ try{
   const dailyAnswer=fakeWordList[Math.abs(hash(new Date().toISOString().slice(0,10)+'de'))%fakeWordList.length];
   for(const letter of dailyAnswer)await page.locator('#keyboard button[aria-label="'+letter+'"]').click();
   await page.locator('#keyboard button[aria-label="ENTER"]').click();
-  assert.match(await page.locator('#status').innerText(),/Geschafft/);
-  assert.equal(await page.locator('#friendsPanel').isVisible(),true);
+  // Das Aufdecken ist animiert (Flip je Buchstabe) – auf das Ergebnis warten.
+  await page.locator('#status').filter({hasText:/Geschafft/}).waitFor({state:'visible'});
+  await page.locator('#friendsPanel').waitFor({state:'visible'});
   assert.equal(await page.locator('#freeplayBtn').isVisible(),true);
   const blockWordSource=route=>route.abort();
   await page.route('https://raw.githubusercontent.com/**',blockWordSource);
@@ -326,7 +329,7 @@ try{
     for(const letter of guess)await lossPage.locator('#keyboard button[aria-label="'+letter+'"]').click();
     await lossPage.locator('#keyboard button[aria-label="ENTER"]').click();
   }
-  assert.match(await lossPage.locator('#dailyResultSummary').innerText(),/Nicht gelöst/);
+  await lossPage.locator('#dailyResultSummary').filter({hasText:/Nicht gelöst/}).waitFor({state:'visible',timeout:20000});
   await lossPage.reload({waitUntil:'domcontentloaded'});
   await lossPage.locator('#friendsPanel').waitFor({state:'visible'});
   assert.equal(await lossPage.locator('#grid .tile').count(),30);
