@@ -192,18 +192,18 @@
   <div class="bs-wrap">
     <div class="topbar">
       <a class="back-btn" href="/" id="backBtn">← Hub</a>
-      <div class="title">⚓ Schiffe versenken</div>
+      <div class="title"><i data-ic="anchor"></i> Schiffe versenken</div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
         <!-- Bot/Lokal-Schnellstart (klein, oben) – Spiel ist sonst Online-only
              wie UNO. Hier bleibt der Bot griffbereit, um ihn später leicht wieder
              prominent zu machen. -->
-        <button class="icon-btn" id="btnBot" title="Gegen Computer (Bot)">🤖</button>
-        <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
+        <button class="icon-btn" id="btnBot" title="Gegen Computer (Bot)"><i data-ic="robot"></i></button>
+        <button class="icon-btn" id="btnSettings" title="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </div>
 
-    <!-- MENÜ – Online-only (wie UNO). Bot/Lokal über den 🤖-Button oben. -->
+    <!-- MENÜ – Online-only (wie UNO). Bot/Lokal über den -Button oben. -->
     <div class="lobby" id="lobby">
 
       <!-- ONLINE-Box -->
@@ -251,7 +251,7 @@
         <div class="ship-pool" id="shipPool"></div>
         <div class="placement-actions">
           <button class="btn btn-ghost" id="btnRotate">↻ Drehen</button>
-          <button class="btn btn-ghost" id="btnRandom">🎲 Zufällig</button>
+          <button class="btn btn-ghost" id="btnRandom"><i data-ic="dice"></i> Zufällig</button>
           <button class="btn btn-ghost" id="btnClearShips">Reset</button>
           <button class="btn btn-primary" id="btnReady" disabled>Bereit ✓</button>
         </div>
@@ -308,8 +308,8 @@
       <div class="overlay-box">
         <h3>Einstellungen</h3>
         <div style="display:flex;gap:6px;background:var(--surface2);padding:3px;border-radius:999px;margin-bottom:10px;">
-          <button type="button" data-mode="light" style="flex:1;padding:8px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-weight:600;cursor:pointer;">☀️ Hell</button>
-          <button type="button" data-mode="dark" style="flex:1;padding:8px;border:none;background:var(--accent);border-radius:999px;color:#fff;font-weight:700;cursor:pointer;">🌙 Dunkel</button>
+          <button type="button" data-mode="light" style="flex:1;padding:8px;border:none;background:transparent;border-radius:999px;color:var(--muted);font-weight:600;cursor:pointer;"><i data-ic="sun"></i> Hell</button>
+          <button type="button" data-mode="dark" style="flex:1;padding:8px;border:none;background:var(--accent);border-radius:999px;color:#fff;font-weight:700;cursor:pointer;"><i data-ic="moon"></i> Dunkel</button>
         </div>
         <div class="overlay-actions">
           <button class="btn btn-primary" id="settingsClose">Schließen</button>
@@ -334,7 +334,7 @@
   <script src="/account-ui.js?v=1"></script>
   <script src="/social.js?v=10"></script>
   <!-- Beta: nur Dev/Support-Accounts, auch per Direkt-Link gesperrt -->
-  <script src="/beta-guard.js?v=1"></script>
+  <script src="/beta-guard.js?v=2"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
   <script src="./game.js?v=1"></script>

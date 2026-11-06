@@ -149,7 +149,7 @@
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"></button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><span class="lbl">Cashout</span></button>
-        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <div class="casino-balance" id="hudBalance"><span class="ico"><i data-ic="bag"></i></span><span id="hudBalanceValue">— €</span></div>
         <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account"></button>
         <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"></button>
       </div>
@@ -230,7 +230,7 @@
   <!-- Leaderboard -->
   <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
+      <div class="casino-lb-modal-title"><span class="cup"><i data-ic="trophy"></i></span><span>Cashouts</span></div>
       <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
         <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
         <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Alte Rekorde</button>
@@ -337,7 +337,7 @@
   <!-- Bust -->
   <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <div class="casino-bust-emoji">💸</div>
+      <div class="casino-bust-emoji"><i data-ic="coins"></i></div>
       <div class="casino-bust-title">PLEITE</div>
       <div class="casino-bust-sub">Dein Run ist beendet.</div>
       <div class="casino-overlay-actions">
@@ -362,7 +362,7 @@
   <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=1"></script>
-  <script src="/beta-guard.js?v=1"></script>
+  <script src="/beta-guard.js?v=2"></script>
   <script src="../shared/session-lock.js"></script>
   <script src="../shared/bank.js"></script>
   <script src="../shared/bankpot.js?v=2"></script>

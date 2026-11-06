@@ -29,11 +29,11 @@
 
   // ── Pferde-Definition ──────────────────────────────────────────────────
   const HORSES = [
-    { id: 0, emoji: '🐒', name: 'Henry',     odds: 2.4,  p: 0.3958 },
+    { id: 0, emoji: '🐵', name: 'Henry',     odds: 2.4,  p: 0.3958 },
     { id: 1, emoji: '🦄', name: 'Stella',    odds: 3.8,  p: 0.2500 },
-    { id: 2, emoji: '🐴', name: 'Donner',    odds: 5.2,  p: 0.1827 },
-    { id: 3, emoji: '🏇', name: 'Komet',     odds: 8.0,  p: 0.1188 },
-    { id: 4, emoji: '🦓', name: 'Schatten',  odds: 18.0, p: 0.0527 },
+    { id: 2, emoji: '🐯', name: 'Donner',    odds: 5.2,  p: 0.1827 },
+    { id: 3, emoji: '🦊', name: 'Komet',     odds: 8.0,  p: 0.1188 },
+    { id: 4, emoji: '🐺', name: 'Schatten',  odds: 18.0, p: 0.0527 },
   ];
 
   const $ = id => document.getElementById(id);
@@ -100,7 +100,7 @@
   function renderHorsePicks() {
     dom.horseList.innerHTML = HORSES.map(h => `
       <div class="hr-horse-pick${h.id === pickedId ? ' active' : ''}" data-id="${h.id}">
-        <span class="ico">${h.emoji}</span>
+        <span class="ico" data-avatar>${h.emoji}</span>
         <span class="name">${h.name}</span>
         <span class="odds">${h.odds.toFixed(1)}×</span>
       </div>
@@ -121,7 +121,7 @@
     dom.track.innerHTML = HORSES.map(h => `
       <div class="hr-lane${h.id === pickedId ? ' picked' : ''}" data-id="${h.id}">
         <span class="hr-lane-label"><span>${h.name}</span><span class="odd">${h.odds.toFixed(1)}×</span></span>
-        <span class="hr-horse"><span class="hr-horse-inner">${h.emoji}</span></span>
+        <span class="hr-horse"><span class="hr-horse-inner" data-avatar>${h.emoji}</span></span>
       </div>
     `).join('');
     lanes = HORSES.map(h => ({
@@ -156,7 +156,7 @@
   function renderInfoTable() {
     dom.infoTable.innerHTML = HORSES.map(h => `
       <tr>
-        <td style="padding:6px 4px">${h.emoji} ${h.name}</td>
+        <td style="padding:6px 4px"><span data-avatar>${h.emoji}</span> ${h.name}</td>
         <td style="text-align:right;padding:6px 4px;font-weight:700;color:var(--casino-gold)">${h.odds.toFixed(2)}×</td>
         <td style="text-align:right;padding:6px 4px">${(h.p * 100).toFixed(1)} %</td>
       </tr>

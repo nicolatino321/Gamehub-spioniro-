@@ -160,6 +160,7 @@
     letters: '<rect class="f" x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M7 8.5l2 7 3-5 3 5 2-7"/>',
     connect: '<rect class="f" x="3" y="4.5" width="18" height="15.5" rx="3"/><circle cx="8" cy="9.5" r="1.8"/><circle cx="12" cy="9.5" r="1.8"/><circle class="d" cx="16" cy="9.5" r="1.8"/><circle class="d" cx="8" cy="15" r="1.8"/><circle class="d" cx="12" cy="15" r="1.8"/><circle cx="16" cy="15" r="1.8"/>',
     sudoku: '<rect class="f" x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17"/>',
+    wall: '<rect class="f" x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
     joker: '<path class="f" d="M4 8l4 2 4-6 4 6 4-2-2 10H6z"/><circle class="d" cx="4" cy="7.5" r="1.4"/><circle class="d" cx="12" cy="3.5" r="1.4"/><circle class="d" cx="20" cy="7.5" r="1.4"/>',
   };
 
@@ -197,7 +198,7 @@
     cup: '☕ 🍵 🧋 🥤 🍺 🍻 🍷 🍸 🍹 🥂 🍾 🫖 🧃', leaf: '🌿 🌱 ☘ 🍃 🍂 🍁 🌾 🪴 🎍', ball: '⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🏓 🏸 🏒 🏑 🥍 🏏 ⛳ 🥅',
     swap: '🔀 ↔ ⇄', mic: '🎤 🎙', headset: '🎧', film: '🎬 🎞 🍿', circle: '⭕ 🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🔘',
     square: '🟥 🟧 🟨 🟩 🟦 🟪 🟫 ⬛ ⬜', clover: '🍀', hundred: '💯', sword: '⚔ 🗡 🏹 🔪',
-    alien: '👽', bottle: '🍾 🧴 🍶', letters: '🔤 🔠 🔡 🅰 🆎', connect: '🔵🔴', sudoku: '🔢 #⃣', tree: '🌳 🌲 🌴 🌵 🎄', flower: '🌸 🌺 🌻 🌼 🌷 🌹 🥀 💐 🪻 🏵', paw: '🐾',
+    alien: '👽', wall: '🧱 🏗', bottle: '🍾 🧴 🍶', letters: '🔤 🔠 🔡 🅰 🆎', connect: '🔵🔴', sudoku: '🔢 #⃣', tree: '🌳 🌲 🌴 🌵 🎄', flower: '🌸 🌺 🌻 🌼 🌷 🌹 🥀 💐 🪻 🏵', paw: '🐾',
     fish: '🐟 🐠 🐡 🐬 🐳 🐋 🦈 🐙 🦑 🦐 🦀', bee: '🐝 🐞 🦋 🐛 🐜 🪲 🦗 🕷', joker: '🎭 🤡 🎪',
     medal2: '', sword2: '',
   };

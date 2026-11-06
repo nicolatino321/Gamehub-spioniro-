@@ -275,3 +275,12 @@ html.c-no-pattern .c-backdrop::before,html.c-no-pattern .c-backdrop .c-deco{disp
 }
 html.c-reduce-motion *,html.c-reduce-motion *::before,html.c-reduce-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+
+/* Hell/Dunkel-Umschalter gibt es nicht mehr – es gibt nur das Cartoon-Theme */
+#modeToggle,.mode-toggle,.casino-mode-toggle{display:none!important}
+:is(.section-label,.settings-label,.casino-settings-label,.sa-label):has(+ :is(#modeToggle,.mode-toggle,.casino-mode-toggle)){display:none!important}
+
+/* Online-Anzeige (hub-online.css) im Cartoon-Stil */
+.online-pill{border:2.5px solid var(--c-ink)!important;background:var(--c-paper)!important;color:var(--c-paper-ink)!important;box-shadow:0 2px 0 var(--c-ink)!important;font-family:var(--c-font-display)!important;font-weight:700!important}
+.online-pill .lbl{color:#6c5f8c!important}
+.online-pill .dot{border:2px solid var(--c-ink);background:var(--c-green)!important;box-shadow:none!important}

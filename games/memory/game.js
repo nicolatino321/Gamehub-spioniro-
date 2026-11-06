@@ -1,24 +1,104 @@
 (function () {
   'use strict';
 
+  // ── Kartenmotive: eigene SVGs statt Emojis ─────────────────────────────
+  // Schlüssel (werden auch online synchronisiert):
+  //   fc:<ausdruck>  Smiley · av:<avatar>  Tier · sh:<form>:<farbe>  Form
+  //   fl:<land>      Flagge · ic:<icon>    Symbol
+  const MEM_K = '#150f2b';
+  const MEM_COL = ['#ff5fa2', '#ffd23f', '#3ddc84', '#3fa7ff', '#9b6bff', '#ff8f3d', '#2ee6c9', '#ff4d5e'];
+  const MEM_FACES = {
+    smile:  { c: '#ffd23f', e: 'dot', m: 'smile' }, grin: { c: '#ffc23f', e: 'dot', m: 'grin' }, wink: { c: '#ffd23f', e: 'wink', m: 'smile' },
+    laugh:  { c: '#ffd23f', e: 'happy', m: 'laugh' }, love: { c: '#ffb3cf', e: 'heart', m: 'smile' }, cool: { c: '#ffd23f', e: 'shades', m: 'smirk' },
+    tongue: { c: '#ffd23f', e: 'dot', m: 'tongue' }, wow: { c: '#ffe27a', e: 'big', m: 'o' }, sad: { c: '#9fd8ff', e: 'dot', m: 'frown', x: 'sadbrow' },
+    cry:    { c: '#9fd8ff', e: 'closed', m: 'frown', x: 'tear' }, angry: { c: '#ff8a8a', e: 'dot', m: 'flat', x: 'angrybrow' },
+    sleepy: { c: '#c9b8ff', e: 'closed', m: 'small', x: 'zzz' }, dizzy: { c: '#b8f0c8', e: 'x', m: 'zig' }, stars: { c: '#ffd23f', e: 'star', m: 'grin' },
+    nerd:   { c: '#ffd23f', e: 'glasses', m: 'teeth' }, devil: { c: '#b18cff', e: 'dot', m: 'smirk', x: 'horns' }, kiss: { c: '#ffc2d8', e: 'wink', m: 'kiss' },
+    shy:    { c: '#ffd9b8', e: 'happy', m: 'small', x: 'blush' }, sick: { c: '#a8e6a1', e: 'dot', m: 'flat', x: 'mask' }, party: { c: '#ffd23f', e: 'happy', m: 'smile', x: 'hat' },
+  };
+  function memFaceSvg(k) {
+    const f = MEM_FACES[k] || MEM_FACES.smile, K = MEM_K, st = `stroke="${K}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
+    const eye = { dot: x => `<circle cx="${x}" cy="27" r="3.6" fill="${K}"/>`, big: x => `<circle cx="${x}" cy="27" r="6" fill="#fff" ${st}/><circle cx="${x}" cy="28" r="2.6" fill="${K}"/>`,
+      happy: x => `<path d="M${x - 5} 29q5-7 10 0" fill="none" ${st}/>`, closed: x => `<path d="M${x - 5} 28h10" ${st}/>`,
+      heart: x => `<path d="M${x} 32l-6-6a3.4 3.4 0 0 1 6-3.5 3.4 3.4 0 0 1 6 3.5z" fill="#ff4d5e" stroke="${K}" stroke-width="2"/>`,
+      x: x => `<path d="M${x - 4} 23l8 8M${x + 4} 23l-8 8" ${st}/>`, star: x => `<path d="M${x} 20.5l2 4.6 5 .5-3.7 3.4 1 4.9-4.3-2.5-4.3 2.5 1-4.9-3.7-3.4 5-.5z" fill="#ff8f3d" stroke="${K}" stroke-width="1.8"/>` };
+    let eyes;
+    if (f.e === 'wink') eyes = eye.dot(23) + `<path d="M36 28q5-6 10 0" fill="none" ${st}/>`;
+    else if (f.e === 'shades') eyes = `<path d="M13 23h38" ${st}/><path d="M15 23h14v4q0 6-7 6t-7-6zM35 23h14v4q0 6-7 6t-7-6z" fill="${K}"/>`;
+    else if (f.e === 'glasses') eyes = `<circle cx="23" cy="27" r="7" fill="#fff" ${st}/><circle cx="41" cy="27" r="7" fill="#fff" ${st}/><path d="M30 27h4" ${st}/><circle cx="23" cy="28" r="2.5" fill="${K}"/><circle cx="41" cy="28" r="2.5" fill="${K}"/>`;
+    else eyes = eye[f.e](23) + eye[f.e](41);
+    const mouth = { smile: `<path d="M23 39q9 9 18 0" fill="none" ${st}/>`, grin: `<path d="M21 37h22q-2 12-11 12t-11-12z" fill="#fff" ${st}/>`,
+      laugh: `<path d="M20 36h24q-2 14-12 14t-12-14z" fill="#ff7a8a" ${st}/>`, smirk: `<path d="M24 42q8 3 16-4" fill="none" ${st}/>`,
+      tongue: `<path d="M23 39q9 8 18 0" fill="none" ${st}/><path d="M29 43v4a3 3 0 0 0 6 0v-4" fill="#ff7a8a" ${st} stroke-width="2.4"/>`,
+      o: `<ellipse cx="32" cy="43" rx="5" ry="6" fill="${K}"/>`, frown: `<path d="M23 46q9-8 18 0" fill="none" ${st}/>`, flat: `<path d="M24 43h16" ${st}/>`,
+      small: `<path d="M28 42q4 3 8 0" fill="none" ${st}/>`, zig: `<path d="M22 43l4-3 4 3 4-3 4 3 4-3" fill="none" ${st}/>`,
+      teeth: `<path d="M22 38h20q-1 9-10 9t-10-9z" fill="#fff" ${st}/><path d="M29 38v4M35 38v4" ${st} stroke-width="2"/>`,
+      kiss: `<path d="M30 38q5 1 2 4 4 1 0 5" fill="none" ${st}/><path d="M44 36l3-3 3 3-3 3z" fill="#ff4d5e" stroke="${K}" stroke-width="1.6"/>` }[f.m];
+    const extra = { sadbrow: `<path d="M17 19l9 3M47 19l-9 3" ${st}/>`, angrybrow: `<path d="M16 19l10 5M48 19l-10 5" ${st}/>`,
+      tear: `<path d="M44 33q-3 5 0 7 3-2 0-7z" fill="#3fa7ff" stroke="${K}" stroke-width="1.8"/>`, zzz: `<path d="M46 8h7l-7 7h7" fill="none" ${st} stroke-width="2.4"/>`,
+      horns: `<path d="M16 14l-2-9 8 5M48 14l2-9-8 5" fill="#ff4d5e" ${st}/>`, blush: `<ellipse cx="17" cy="36" rx="4" ry="2.5" fill="#ff7aa8" opacity=".7"/><ellipse cx="47" cy="36" rx="4" ry="2.5" fill="#ff7aa8" opacity=".7"/>`,
+      mask: `<path d="M16 37h32v7q-16 7-32 0z" fill="#fff" ${st}/><path d="M16 39l-5-3M48 39l5-3" ${st} stroke-width="2"/>`,
+      hat: `<path d="M24 12L32-4l8 16z" fill="#3fa7ff" ${st}/><circle cx="32" cy="-4" r="3" fill="#ffd23f" stroke="${K}" stroke-width="2"/>` }[f.x] || '';
+    return `<svg viewBox="0 -6 64 70" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="${f.c}" ${st}/>${eyes}${mouth}${extra}</svg>`;
+  }
+  const MEM_FLAGS = {
+    de: ['h', ['#111', '#dd0000', '#ffce00']], fr: ['v', ['#0055a4', '#fff', '#ef4135']], it: ['v', ['#009246', '#fff', '#ce2b37']],
+    nl: ['h', ['#ae1c28', '#fff', '#21468b']], at: ['h', ['#ed2939', '#fff', '#ed2939']], be: ['v', ['#111', '#fae042', '#ed2939']],
+    ie: ['v', ['#169b62', '#fff', '#ff883e']], pl: ['h', ['#fff', '#dc143c']], ua: ['h', ['#0057b7', '#ffd700']], ru: ['h', ['#fff', '#0039a6', '#d52b1e']],
+    es: ['h', ['#c60b1e', '#ffc400', '#ffc400', '#c60b1e']], hu: ['h', ['#ce2939', '#fff', '#477050']], ro: ['v', ['#002b7f', '#fcd116', '#ce1126']],
+    bg: ['h', ['#fff', '#00966e', '#d62612']], ee: ['h', ['#0072ce', '#111', '#fff']], lt: ['h', ['#fdb913', '#006a44', '#c1272d']],
+    lu: ['h', ['#ed2939', '#fff', '#00a1de']], co: ['h', ['#fcd116', '#fcd116', '#003893', '#ce1126']], se: ['x', ['#006aa7', '#fecc00']],
+    dk: ['x', ['#c8102e', '#fff']], fi: ['x', ['#fff', '#002f6c']], no: ['x', ['#ba0c2f', '#fff', '#00205b']], ch: ['p', ['#da291c', '#fff']], jp: ['o', ['#fff', '#bc002d']],
+  };
+  function memFlagSvg(k) {
+    const def = MEM_FLAGS[k] || MEM_FLAGS.de, [type, c] = def;
+    const W = 60, H = 42, x0 = 2, y0 = 11;
+    let body = '';
+    if (type === 'h') { const h = H / c.length; c.forEach((col, i) => { body += `<rect x="${x0}" y="${y0 + i * h}" width="${W}" height="${h + .3}" fill="${col}"/>`; }); }
+    else if (type === 'v') { const w = W / c.length; c.forEach((col, i) => { body += `<rect x="${x0 + i * w}" y="${y0}" width="${w + .3}" height="${H}" fill="${col}"/>`; }); }
+    else if (type === 'x') { body = `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${c[0]}"/><rect x="${x0 + 17}" y="${y0}" width="9" height="${H}" fill="${c[1]}"/><rect x="${x0}" y="${y0 + 16.5}" width="${W}" height="9" fill="${c[1]}"/>` +
+      (c[2] ? `<rect x="${x0 + 19.5}" y="${y0}" width="4" height="${H}" fill="${c[2]}"/><rect x="${x0}" y="${y0 + 19}" width="${W}" height="4" fill="${c[2]}"/>` : ''); }
+    else if (type === 'p') { body = `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${c[0]}"/><path d="M28 21h8v7h7v8h-7v7h-8v-7h-7v-8h7z" fill="${c[1]}"/>`; }
+    else { body = `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="${c[0]}"/><circle cx="32" cy="32" r="11" fill="${c[1]}"/>`; }
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="mf-${k}"><rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="6"/></clipPath></defs><g clip-path="url(#mf-${k})">${body}</g><rect x="${x0}" y="${y0}" width="${W}" height="${H}" rx="6" fill="none" stroke="${MEM_K}" stroke-width="3"/></svg>`;
+  }
+  const MEM_SHAPES = {
+    circle: '<circle cx="32" cy="32" r="20"/>', square: '<rect x="13" y="13" width="38" height="38" rx="7"/>', triangle: '<path d="M32 10l23 40H9z"/>',
+    star: '<path d="M32 8l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 25l16-2z"/>', heart: '<path d="M32 53S10 40 10 24a11 11 0 0 1 22-4 11 11 0 0 1 22 4c0 16-22 29-22 29z"/>',
+    diamond: '<path d="M32 8l22 24-22 24-22-24z"/>', hexagon: '<path d="M32 8l21 12v24L32 56 11 44V20z"/>', moon: '<path d="M44 48A20 20 0 1 1 38 12a16 16 0 1 0 6 36z"/>',
+    drop: '<path d="M32 8s18 20 18 31a18 18 0 0 1-36 0C14 28 32 8 32 8z"/>', plus: '<path d="M25 10h14v15h15v14H39v15H25V39H10V25h15z"/>',
+  };
+  function memShapeSvg(k) {
+    const [, name, ci] = k.split(':');
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="${MEM_COL[Number(ci) % MEM_COL.length]}" stroke="${MEM_K}" stroke-width="3.5" stroke-linejoin="round">${MEM_SHAPES[name] || MEM_SHAPES.circle}</g></svg>`;
+  }
+  const MEM_ICONS = ['ball', 'trophy', 'medal', 'gamepad', 'target', 'dice', 'puzzle', 'pawn', 'music', 'palette', 'rocket', 'plane', 'car', 'ship', 'rainbow',
+    'fire', 'gem', 'crown', 'crystal', 'wand', 'camera', 'bell', 'gift', 'key', 'anchor', 'bulb', 'cup', 'pizza', 'cake', 'balloon'];
+  function memFace(key) {
+    const k = String(key || '');
+    if (k.startsWith('fc:')) return memFaceSvg(k.slice(3));
+    if (k.startsWith('av:')) return window.SpioniroAvatars ? window.SpioniroAvatars.svg(k.slice(3), 'mem-av') : '';
+    if (k.startsWith('fl:')) return memFlagSvg(k.slice(3));
+    if (k.startsWith('sh:')) return memShapeSvg(k);
+    if (k.startsWith('ic:')) {
+      const n = k.slice(3), i = Math.max(0, MEM_ICONS.indexOf(n));
+      return `<span class="mem-ic" style="color:${MEM_COL[i % MEM_COL.length]}">${window.SpioniroIcons ? window.SpioniroIcons.svg(n) : ''}</span>`;
+    }
+    return escHtml(k); // alte Emoji-Werte (z. B. von einem noch nicht aktualisierten Host)
+  }
+  const MEM_SHAPE_KEYS = [];
+  ['circle', 'square', 'triangle', 'star', 'heart', 'diamond', 'hexagon', 'moon', 'drop', 'plus'].forEach((s, i) => [0, 3, 6].forEach(o => MEM_SHAPE_KEYS.push(`sh:${s}:${(i + o) % MEM_COL.length}`)));
   const FACE_EMOJI_CATS = {
-    smileys: ['😀','😂','😍','😎','🤩','😜','🥳','😱','🤯','😈','👻','🤖','👽','🎃','😇','🥺','🤠','😋','🙃','😬'],
-    animals: ['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐯','🦁','🐸','🐵','🐔','🦆','🦉','🐺','🦄','🐝','🦋','🐢','🐙','🦈','🐬','🐘','🦒','🦓','🦚','🦜','🦩','🐿','🦔'],
-    food:    ['🍕','🍔','🌮','🍣','🍜','🍩','🎂','🍫','🍭','🍓','🍌','🍉','🍇','🥑','🌽','🧁','🥐','🍦','🥪','🍿','🍎','🍋','🥝','🥞','🍗','🌯','☕','🧋','🍺','🥩'],
-    flags:   ['🇩🇪','🇺🇸','🇫🇷','🇯🇵','🇧🇷','🇮🇹','🇪🇸','🇬🇧','🇨🇳','🇷🇺','🇰🇷','🇮🇳','🇦🇺','🇨🇦','🇲🇽','🇵🇹','🇳🇱','🇸🇪','🇨🇭','🇵🇱'],
-    objects: ['⚽','🏀','🎾','🏆','🥇','🎮','🎯','🎲','🧩','♟','🎸','🎹','🎺','🥁','🎨','🎭','🚀','✈️','🚗','🏎','⛵','🌈','⭐','🔥','💎','👑','🎩','🔮','🧲','🪄'],
+    smileys: Object.keys(MEM_FACES).map(k => 'fc:' + k),
+    animals: ['fox', 'panda', 'frog', 'cat', 'dog', 'bear', 'rabbit', 'tiger', 'lion', 'penguin', 'owl', 'octopus', 'unicorn', 'dragon', 'ghost', 'robot', 'alien', 'monkey', 'koala', 'bee', 'mouse', 'wolf'].map(k => 'av:' + k),
+    food: MEM_SHAPE_KEYS,
+    flags: Object.keys(MEM_FLAGS).map(k => 'fl:' + k),
+    objects: MEM_ICONS.map(k => 'ic:' + k),
   };
   let activeCats = new Set(['smileys','animals','food','flags','objects']);
 
-  const EMOJI_CATS=[
-    {id:'smileys',icon:'😀',label:'Smileys',emojis:['😀','😃','😄','😁','😅','😂','🤣','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😋','😛','😜','🤪','🤑','🤗','🤔','😐','😑','😶','😏','😒','🙄','😬','😪','😴','🥵','🥶','🤯','🤠','🥳','😎','🤓','😕','😮','😲','😳','🥺','😨','😰','😢','😭','😱','😡','😈','💀','👻','👽','🤖','🎃']},
-    {id:'people',icon:'👋',label:'Menschen',emojis:['👋','✋','👌','✌️','🤞','👍','👎','✊','👏','🙌','🤝','🙏','💪','🧠','👀','🧑','👶','👦','👧','👨','👩','👴','👵','👮','🕵️','👷','🤴','👸','🧙','🧚','🧛','🧜','🧝','🧟','💃','🕺','🧘','👪']},
-    {id:'animals',icon:'🐶',label:'Tiere',emojis:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐴','🦄','🐝','🦋','🐌','🐞','🐢','🐍','🐙','🐬','🐳','🦈','🐊','🐘','🦒','🦓','🦚','🦜','🦢','🦩']},
-    {id:'food',icon:'🍕',label:'Essen',emojis:['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🌽','🥕','🍞','🧇','🥚','🥞','🥓','🍗','🌭','🍔','🍟','🍕','🌮','🌯','🍣','🍜','🍦','🍩','🍪','🎂','🍫','🍭','☕','🍵','🍺','🍷','🧋']},
-    {id:'sports',icon:'⚽',label:'Sport',emojis:['⚽','🏀','🏈','⚾','🎾','🏐','🎱','🏓','🏸','⛳','🎣','🥊','🥋','🛹','⛸','🎿','🏋️','🤸','🏄','🏊','🚴','🏆','🥇','🥈','🥉','🎭','🎨','🎬','🎤','🎧','🎹','🥁','🎸','🎻','🎲','🎯','🎳','🎮','🕹','🧩','♟']},
-    {id:'travel',icon:'🚀',label:'Reise',emojis:['🚗','🚕','🏎','🚑','🚒','🚲','✈️','🚀','🛸','🚁','⛵','🚢','🗺','🗽','🗼','🏰','🏟','🎡','🎢','⛲','🏖','🏝','🏜','🏕','⛰','🏔','🌋','🌃','🌈','🌊']},
-    {id:'objects',icon:'💡',label:'Objekte',emojis:['💡','🔦','🔑','🎁','🎈','🎉','🎊','💎','💍','👑','🎩','🎓','🎒','💼','📱','💻','🖥','📷','🔍','📚','📖','💰','💳','✉️','📦','⚙','🔬','🔭','🚀','⚡','🌈','☀️','🌙','⭐','✨','🔥','❤️','🌊']},
-  ];
+  // Avatar-Auswahl: eigene SVG-Avatare (icons.js); Wert = Stellvertreter-Emoji (kompatibel mit Online-Räumen)
+  const EMOJI_CATS=[{id:'avatars',icon:'',label:'Avatare',emojis:((window.SpioniroAvatars&&window.SpioniroAvatars.list)||[]).map(a=>a.emoji)}];
   const EMOJI_FLAT = EMOJI_CATS.flatMap(c => c.emojis);
 
   let _emojiCb = null, _emojiCat = 'smileys';
@@ -46,10 +126,10 @@
     const grid = $('emojiPickerGrid');
     if (!grid) return;
     grid.innerHTML = '';
-    const list = q ? [...new Set(EMOJI_FLAT.filter(e => e.includes(q)))].slice(0, 80) : (EMOJI_CATS.find(c => c.id === _emojiCat) || EMOJI_CATS[0]).emojis;
+    const list = q ? [...new Set(EMOJI_FLAT.filter(e => e.includes(q) || ((window.SpioniroAvatars && window.SpioniroAvatars.name(e)) || '').toLowerCase().includes(q)))].slice(0, 80) : (EMOJI_CATS.find(c => c.id === _emojiCat) || EMOJI_CATS[0]).emojis;
     list.forEach(em => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'emoji-btn'; b.textContent = em;
+      b.type = 'button'; b.className = 'emoji-btn c-av-pick'; b.innerHTML = window.SpioniroAvatars ? window.SpioniroAvatars.svg(em) : em; b.title = window.SpioniroAvatars ? window.SpioniroAvatars.name(em) : '';
       b.onclick = () => { if (_emojiCb) _emojiCb(em); $('overlayEmoji').classList.add('hidden'); };
       grid.appendChild(b);
     });
@@ -406,7 +486,7 @@
       <div class="mem-card-wrap${card.flipped || card.matched ? ' flipped' : ''}${card.matched ? ' matched' : ''}" data-idx="${idx}">
         <div class="mem-card-inner">
           <div class="mem-card-back"></div>
-          <div class="mem-card-front">${card.emoji}</div>
+          <div class="mem-card-front">${memFace(card.emoji)}</div>
         </div>
       </div>
     `).join('');

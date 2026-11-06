@@ -238,10 +238,10 @@
       <div class="casino-topbar-actions">
         <div id="hubOnlinePill"></div>
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
-        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard">🏆</button>
-        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout">💸<span class="lbl">Cashout</span></button>
-        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
-        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen">⚙️</button>
+        <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"><i data-ic="trophy"></i></button>
+        <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><i data-ic="coins"></i><span class="lbl">Cashout</span></button>
+        <div class="casino-balance" id="hudBalance"><span class="ico"><i data-ic="bag"></i></span><span id="hudBalanceValue">— €</span></div>
+        <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </div>
 
@@ -282,7 +282,7 @@
             <!-- Lanes per JS gefüllt -->
           </div>
           <div class="hr-finish"></div>
-          <div class="hr-finish-flag">🏁</div>
+          <div class="hr-finish-flag"><i data-ic="flag"></i></div>
         </div>
         <div class="hr-banner" id="hrBanner">Wähle ein Pferd und starte das Rennen.</div>
       </div>
@@ -291,7 +291,7 @@
     <!-- Info-Modal -->
     <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
-        <h3>🐎 Pferdewette – Regeln</h3>
+        <h3><i data-ic="horse"></i> Pferdewette – Regeln</h3>
         <p>Wähle eines von fünf Pferden und setze deinen Einsatz. Das Rennen startet sofort, das erste Pferd am Ziel gewinnt.</p>
         <p style="margin-top:10px;">Gewinnt dein Pferd, bekommst du <strong>Einsatz × Quote</strong> ausgezahlt. Verliert es, ist der Einsatz weg.</p>
         <table style="width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px">
@@ -312,7 +312,7 @@
     <!-- Standard-Overlays (Bust, Leaderboard, Cashout, Settings, Reset) -->
     <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog">
-        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-emoji"><i data-ic="coins"></i></div>
         <div class="casino-bust-title">PLEITE</div>
         <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
@@ -323,7 +323,7 @@
     </div>
     <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
-        <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+        <div class="casino-lb-modal-title"><span class="cup"><i data-ic="trophy"></i></span><span>Top 50 Cashouts</span></div>
         <div class="casino-lb-scroll"><div class="casino-lb" id="leaderboardBox"></div></div>
         <div class="casino-overlay-actions"><button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button></div>
       </div>
@@ -345,8 +345,8 @@
         <h3>Einstellungen</h3>
         <div class="casino-settings-label">Modus</div>
         <div class="casino-mode-toggle" id="settingsModeToggle">
-          <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-          <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+          <button type="button" data-mode="light"><span><i data-ic="sun"></i></span><span>Hell</span></button>
+          <button type="button" data-mode="dark"><span><i data-ic="moon"></i></span><span>Dunkel</span></button>
         </div>
         <div class="casino-settings-label">Farbe</div>
         <div class="casino-theme-chips">

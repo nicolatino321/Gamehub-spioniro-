@@ -109,7 +109,7 @@
       <a class="back" href="/">← Start</a>
       <div class="brand w-title">Wordle</div>
       <div class="topbar-right">
-        <button class="icon-button" id="settingsBtn" aria-label="Wordle-Einstellungen" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false">⚙</button>
+        <button class="icon-button" id="settingsBtn" aria-label="Wordle-Einstellungen" aria-haspopup="dialog" aria-controls="settingsPanel" aria-expanded="false"><i data-ic="gear"></i></button>
       </div>
     </header>
     <section class="w-stage">
@@ -118,7 +118,7 @@
     </section>
     <div class="w-actions">
       <button class="btn secondary hidden" id="newBtn">Neues Wort</button>
-      <button class="btn hidden" id="showResultsBtn">🏆 Tagesergebnis</button>
+      <button class="btn hidden" id="showResultsBtn"><i data-ic="trophy"></i> Tagesergebnis</button>
     </div>
     <div class="keyboard" id="keyboard" aria-label="Bildschirmtastatur"></div>
   </main>
@@ -127,15 +127,15 @@
       <div class="w-dialog-head"><h2 id="dailyResultTitle">Daily-Ergebnis</h2><button class="icon-button" id="closeResults" aria-label="Ergebnis schließen">×</button></div>
       <p class="result-summary" id="dailyResultSummary"></p>
       <div><p class="friends-label">Freunde · Versuche</p><div class="friends-list" id="friendsList"><div class="notice">Freundesergebnisse werden geladen…</div></div></div>
-      <button class="btn" id="freeplayBtn">🎲 Freeplay starten</button>
+      <button class="btn" id="freeplayBtn"><i data-ic="dice"></i> Freeplay starten</button>
     </div>
   </section>
   <div class="w-overlay hidden" id="settingsPanel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="w-dialog">
       <div class="w-dialog-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-button" id="closeSettings" aria-label="Einstellungen schließen">×</button></div>
       <div class="field"><label for="language">Sprache</label><select id="language"><option value="de">Deutsch</option><option value="en">English</option></select></div>
-      <button class="btn" id="practiceModeBtn">🎲 Random Wort</button>
-      <button class="btn hidden" id="dailyModeBtn">📅 Zum Daily</button>
+      <button class="btn" id="practiceModeBtn"><i data-ic="dice"></i> Random Wort</button>
+      <button class="btn hidden" id="dailyModeBtn"><i data-ic="calendar"></i> Zum Daily</button>
       <button class="btn secondary" id="settingsCloseBtn">Schließen</button>
     </div>
   </div>

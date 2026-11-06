@@ -153,7 +153,7 @@
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"></button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><span class="lbl">Cashout</span></button>
-        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <div class="casino-balance" id="hudBalance"><span class="ico"><i data-ic="bag"></i></span><span id="hudBalanceValue">— €</span></div>
         <button class="casino-icon-btn" id="btnAccount" aria-label="Account" title="Account"></button>
         <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"></button>
       </div>
@@ -195,7 +195,7 @@
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;">
             <button class="kn-btn-secondary" id="knBtnAutoPick" type="button"> Auto Pick</button>
-            <button class="kn-btn-secondary" id="knBtnClear" type="button">✕ Leeren</button>
+            <button class="kn-btn-secondary" id="knBtnClear" type="button"><i data-ic="close"></i> Leeren</button>
           </div>
 
           <button class="kn-btn-primary" id="knBtnStart" type="button"> Wetten</button>
@@ -227,7 +227,7 @@
   <!-- Leaderboard -->
   <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Cashouts</span></div>
+      <div class="casino-lb-modal-title"><span class="cup"><i data-ic="trophy"></i></span><span>Cashouts</span></div>
       <div class="casino-lb-tabs" id="lbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:10px 0 12px;">
         <button class="casino-lb-tab on" data-lb-tab="new" style="flex:1;padding:8px 10px;border:none;background:var(--casino-gold,#c8a050);color:#1a1408;border-radius:999px;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;">Mit Account</button>
         <button class="casino-lb-tab" data-lb-tab="old" style="flex:1;padding:8px 10px;border:none;background:transparent;color:var(--muted);border-radius:999px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;">Alte Rekorde</button>
@@ -302,7 +302,7 @@
   <!-- Info -->
   <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <h3>🎲 Keno – Wahrscheinlichkeiten</h3>
+      <h3><i data-ic="dice"></i> Keno – Wahrscheinlichkeiten</h3>
       <p class="casino-prob-copy">Du wählst 1–10 Zahlen aus 40. Es werden 10 Zahlen gezogen. Für p Picks und h Treffer gilt exakt: <strong>C(p,h) × C(40-p,10-h) / C(40,10)</strong>.</p>
       <div class="casino-prob-scroll">
         <table class="casino-prob-table">
@@ -320,7 +320,7 @@
   <!-- Bust -->
   <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
     <div class="casino-overlay-box" role="dialog">
-      <div class="casino-bust-emoji">💸</div>
+      <div class="casino-bust-emoji"><i data-ic="coins"></i></div>
       <div class="casino-bust-title">PLEITE</div>
       <div class="casino-bust-sub">Dein Run ist beendet.</div>
       <div class="casino-overlay-actions">

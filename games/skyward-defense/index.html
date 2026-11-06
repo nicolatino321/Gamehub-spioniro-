@@ -35,20 +35,20 @@
            das Spielfeld wird größer. -->
       <div class="top-game" id="topGameControls">
         <div class="top-stats">
-          <div class="stat lives-stat"><span class="stat-icon">❤️</span><span id="livesValue">50</span></div>
-          <div class="stat credits-stat"><span class="stat-icon">💎</span><span id="creditsValue">650</span></div>
+          <div class="stat lives-stat"><span class="stat-icon"><i data-ic="heart"></i></span><span id="livesValue">50</span></div>
+          <div class="stat credits-stat"><span class="stat-icon"><i data-ic="gem"></i></span><span id="creditsValue">650</span></div>
         </div>
         <div class="top-wave" id="topWaveStat"><span>Welle</span><strong id="waveValue">0 / 30</strong></div>
         <button class="hud-next-btn" id="startWaveBtn" type="button">
           <span id="startWaveLabel">Welle starten</span><span class="play-glyph">▶</span>
         </button>
-        <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen">⏩ Auto</button>
+        <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen"><i data-ic="next"></i> Auto</button>
         <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
         <button class="hud-btn speed-btn" id="speedBtn" type="button" aria-label="Spielgeschwindigkeit">1×</button>
       </div>
 
       <div class="top-actions">
-        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen">⚙</button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </header>
 
@@ -60,7 +60,7 @@
           <h1>Wähle deine Route</h1>
           <div class="menu-head-actions">
             <button class="ghost-btn" id="openTableBtn" type="button">
-              <span class="ghost-icon">📖</span> Upgrade-Tabelle
+              <span class="ghost-icon"><i data-ic="book"></i></span> Upgrade-Tabelle
             </button>
             <button class="ghost-btn" id="openShopBtn" type="button">
               <span class="ghost-icon">✦</span> Hangar-Shop
@@ -74,16 +74,16 @@
           <span class="eyebrow">Schwierigkeit</span>
           <div class="difficulty-grid" id="difficultyGrid">
             <button class="difficulty-option" data-difficulty="easy" type="button">
-              <span class="diff-emoji">🟢</span><strong>Entspannt</strong><span>×1.0 ✦</span>
+              <span class="diff-emoji" style="color:#3ddc84"><i data-ic="circle"></i></span><strong>Entspannt</strong><span>×1.0 ✦</span>
             </button>
             <button class="difficulty-option active" data-difficulty="normal" type="button">
-              <span class="diff-emoji">🟡</span><strong>Normal</strong><span>×1.5 ✦</span>
+              <span class="diff-emoji" style="color:#ffd23f"><i data-ic="circle"></i></span><strong>Normal</strong><span>×1.5 ✦</span>
             </button>
             <button class="difficulty-option" data-difficulty="hard" type="button">
-              <span class="diff-emoji">🔴</span><strong>Veteran</strong><span>×2.2 ✦</span>
+              <span class="diff-emoji" style="color:#ff4d5e"><i data-ic="circle"></i></span><strong>Veteran</strong><span>×2.2 ✦</span>
             </button>
             <button class="difficulty-option" data-difficulty="insane" type="button">
-              <span class="diff-emoji">💀</span><strong>Albtraum</strong><span>×3.2 ✦</span>
+              <span class="diff-emoji"><i data-ic="skull"></i></span><strong>Albtraum</strong><span>×3.2 ✦</span>
             </button>
           </div>
         </div>
@@ -253,7 +253,7 @@
   <div class="modal" id="tableModal" role="dialog" aria-modal="true" aria-labelledby="tableTitle">
     <div class="modal-card table-card">
       <button class="modal-close" id="closeTableBtn" type="button" aria-label="Tabelle schließen">×</button>
-      <span class="eyebrow">Alle Türme · 3 Pfade × 5 Stufen · nur 💎, kein XP</span>
+      <span class="eyebrow">Alle Türme · 3 Pfade × 5 Stufen · nur <i data-ic="gem"></i>, kein XP</span>
       <h2 id="tableTitle">Upgrade-Tabelle</h2>
       <div class="table-filter" id="tableFilter"></div>
       <div class="table-scroll">
@@ -286,7 +286,7 @@
   <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=1"></script>
-  <script src="/beta-guard.js?v=1"></script>
+  <script src="/beta-guard.js?v=2"></script>
   <script src="./config.js?v=2"></script>
   <script src="./towers.js?v=2"></script>
   <script src="./game.js?v=12"></script>

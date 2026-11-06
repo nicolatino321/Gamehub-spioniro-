@@ -38,30 +38,18 @@
     o.id = 'betaGuardOverlay';
     o.setAttribute('role', 'dialog');
     o.setAttribute('aria-modal', 'true');
-    o.style.cssText = [
-      'position:fixed', 'inset:0', 'z-index:2147483646',
-      'display:flex', 'align-items:center', 'justify-content:center',
-      'padding:24px', 'background:rgba(8,10,16,.92)',
-      'backdrop-filter:blur(8px)', '-webkit-backdrop-filter:blur(8px)',
-      'font-family:"DM Sans",system-ui,sans-serif', 'color:#ededf5'
-    ].join(';');
+    o.className = 'c-modal is-open';
+    o.style.cssText = 'z-index:2147483646';
     o.innerHTML =
-      '<div style="max-width:420px;width:100%;text-align:center;background:#12121a;' +
-      'border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:30px 26px;' +
-      'box-shadow:0 30px 90px rgba(0,0,0,.5);">' +
-        '<div style="font-size:40px;line-height:1;margin-bottom:14px;">🔒</div>' +
-        '<h2 style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:22px;margin:0 0 10px;">Alpha-Bereich</h2>' +
-        '<p style="color:#9090b8;font-size:14px;line-height:1.6;margin:0 0 20px;">' +
-          'Dieses Spiel ist noch in der Alpha und nur für <strong>Dev-</strong> oder ' +
-          '<strong>Support</strong>-Accounts. Bitte melde dich mit einem passenden ' +
-          'Account an.</p>' +
-        '<div style="display:flex;flex-direction:column;gap:10px;">' +
-          '<button id="betaGuardLogin" style="padding:13px 18px;border:none;border-radius:11px;' +
-            'background:linear-gradient(135deg,#7c5cfc,#fc5c8a);color:#fff;font-family:inherit;' +
-            'font-weight:700;font-size:14px;cursor:pointer;">Anmelden</button>' +
-          '<a href="/" style="padding:12px 18px;border-radius:11px;border:1px solid rgba(255,255,255,.14);' +
-            'background:#1c1c28;color:#ededf5;text-decoration:none;font-weight:600;font-size:14px;">' +
-            '← Zur Startseite</a>' +
+      '<div class="c-modal-box c-panel" style="max-width:420px;padding:28px 24px;text-align:center">' +
+        '<div style="display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;border:3px solid var(--c-ink);border-radius:20px;' +
+          'background:var(--c-yellow);color:var(--c-ink);box-shadow:var(--c-shadow-sm);font-size:32px"><i data-ic="lock"></i></div>' +
+        '<h2 style="font:700 24px var(--c-font-display);margin:0 0 8px">Alpha-Bereich</h2>' +
+        '<p style="color:var(--c-muted);font-size:15px;font-weight:700;line-height:1.5;margin:0 0 20px">' +
+          'Dieses Spiel ist noch in der Alpha und nur für Dev- oder Support-Accounts.</p>' +
+        '<div style="display:grid;gap:12px">' +
+          '<button id="betaGuardLogin" class="c-btn c-btn--primary c-btn--block" type="button">Anmelden</button>' +
+          '<a href="/" class="c-btn c-btn--ghost c-btn--block"><i data-ic="back"></i> Zur Startseite</a>' +
         '</div>' +
       '</div>';
     document.body.appendChild(o);

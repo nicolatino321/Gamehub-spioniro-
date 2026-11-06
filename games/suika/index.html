@@ -185,12 +185,12 @@
 <body>
   <div class="topbar">
     <a class="back-btn" href="/" id="backBtn" aria-label="Zurück zum Hub">← Hub</a>
-    <span class="game-title">🫐 Suika</span>
+    <span class="game-title"><i data-ic="cherry"></i> Suika</span>
     <div style="display:flex;gap:8px;align-items:center">
       <div id="hubOnlinePill"></div>
-      <button class="icon-btn" id="btnAccount" title="Account" aria-label="Account">👤</button>
-      <button class="icon-btn" id="btnLb" title="Leaderboard" aria-label="Leaderboard">🏆</button>
-      <button class="icon-btn" id="btnSettings" title="Einstellungen" aria-label="Einstellungen">⚙️</button>
+      <button class="icon-btn" id="btnAccount" title="Account" aria-label="Account"><i data-ic="user"></i></button>
+      <button class="icon-btn" id="btnLb" title="Leaderboard" aria-label="Leaderboard"><i data-ic="trophy"></i></button>
+      <button class="icon-btn" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><i data-ic="gear"></i></button>
     </div>
   </div>
 
@@ -261,14 +261,14 @@
   <!-- LEADERBOARD OVERLAY -->
   <div class="overlay" id="overlayLb" aria-hidden="true">
     <div class="overlay-box" style="text-align:left">
-      <h2 style="text-align:center;margin-bottom:14px">🏆 Top 50</h2>
+      <h2 style="text-align:center;margin-bottom:14px"><i data-ic="trophy"></i> Top 50</h2>
       <div id="suikaLbTabs" style="display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px;margin:0 0 12px;">
         <button data-tab="account" class="btn btn-primary" style="flex:1;padding:8px 10px;font-size:13px">Account</button>
         <button data-tab="guest" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Gäste</button>
         <button data-tab="legacy" class="btn btn-secondary" style="flex:1;padding:8px 10px;font-size:13px">Legacy</button>
       </div>
       <div id="lbUploadHint" style="display:none;margin:0 0 12px;padding:10px 12px;background:rgba(240,200,96,.12);border:1px solid rgba(240,200,96,.4);border-radius:12px;font-size:13px;line-height:1.5;">
-        <div style="margin-bottom:8px;">🏆 Du hast einen neuen Highscore, der noch nicht eingetragen ist. Möchtest du ihn jetzt hochladen?</div>
+        <div style="margin-bottom:8px;"><i data-ic="trophy"></i> Du hast einen neuen Highscore, der noch nicht eingetragen ist. Möchtest du ihn jetzt hochladen?</div>
         <button class="btn btn-primary" id="btnLbUpload" style="width:100%;padding:9px 10px;font-size:13px;">Highscore hochladen</button>
       </div>
       <div id="lbList" style="max-height:50dvh;overflow-y:auto;margin-bottom:14px"></div>
@@ -281,10 +281,10 @@
     <div class="overlay-box" style="text-align:left">
       <h2 style="text-align:center">So geht's</h2>
       <div style="font-size:14px;line-height:1.7;color:var(--ink);margin:14px 0">
-        <p style="margin-bottom:10px">🫐 Du lässt Früchte oben fallen. Bewege den Finger / die Maus nach links und rechts, tippe oder klicke zum Loslassen.</p>
-        <p style="margin-bottom:10px">🍎 Treffen zwei gleiche Früchte aufeinander, verschmelzen sie zur nächstgrößeren – und du bekommst Punkte.</p>
-        <p style="margin-bottom:10px">🍉 Größte Frucht ist die Wassermelone. Wer es zur Wassermelone schafft, bekommt Bonuspunkte.</p>
-        <p>⛔ Game Over, wenn der Stapel über die rote Linie wächst.</p>
+        <p style="margin-bottom:10px"><i data-ic="cherry"></i> Du lässt Früchte oben fallen. Bewege den Finger / die Maus nach links und rechts, tippe oder klicke zum Loslassen.</p>
+        <p style="margin-bottom:10px"><i data-ic="cherry"></i> Treffen zwei gleiche Früchte aufeinander, verschmelzen sie zur nächstgrößeren – und du bekommst Punkte.</p>
+        <p style="margin-bottom:10px"><i data-ic="cherry"></i> Größte Frucht ist die Wassermelone. Wer es zur Wassermelone schafft, bekommt Bonuspunkte.</p>
+        <p><i data-ic="ban"></i> Game Over, wenn der Stapel über die rote Linie wächst.</p>
       </div>
       <button class="btn btn-primary" id="btnHowClose">Verstanden</button>
     </div>
@@ -297,8 +297,8 @@
 
       <div class="section-label">Design</div>
       <div class="mode-toggle" id="suModeToggle">
-        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        <button type="button" data-mode="light"><span><i data-ic="sun"></i></span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span><i data-ic="moon"></i></span><span>Dunkel</span></button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">
         <button class="theme-chip" type="button" data-family="neutral"><span class="theme-dot" style="background:#7c5cfc"></span>Neutral</button>

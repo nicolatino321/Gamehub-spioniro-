@@ -139,7 +139,7 @@
     .emoji-btn{aspect-ratio:1;min-height:44px;border-radius:12px;border:2px solid transparent;background:var(--surface2);font-size:22px;cursor:pointer;display:grid;place-items:center;transition:all .15s;position:relative;touch-action:manipulation}
     .emoji-btn:hover,.emoji-btn:active{border-color:var(--border2);transform:scale(1.05)}
     .emoji-btn.chosen{border-color:var(--accent);background:rgba(124,92,252,.08)}
-    .emoji-btn.chosen::after{content:'✓';position:absolute;bottom:2px;right:4px;font-size:9px;color:var(--accent);font-weight:900}
+    .emoji-btn.chosen::after{content:'';position:absolute;bottom:2px;right:4px;font-size:9px;color:var(--accent);font-weight:900}
 
     .toast{position:fixed;bottom:calc(var(--sa-bottom) + 24px);left:50%;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .2s ease;z-index:9999;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
     .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -271,6 +271,9 @@
     .theme-chip.active{border-color:var(--k);background:var(--c-paper);color:var(--c-paper-ink)}
     .theme-dot{border:2px solid var(--k);width:14px;height:14px}
     .emoji-btn{border:2.5px solid var(--k);background:var(--c-surface-2)}
+    #emojiPickerGrid{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))!important;gap:10px!important}
+    #emojiPickerGrid .emoji-btn{min-height:60px;padding:4px}
+    #emojiPickerGrid .emoji-btn .c-av{width:100%;height:100%;max-width:58px;max-height:58px}
     .emoji-btn.chosen{border-color:var(--k);background:var(--c-yellow)}
     .toast{border:3px solid var(--k);background:var(--c-paper);color:var(--c-paper-ink);font:700 15px var(--c-font-display);box-shadow:0 4px 0 var(--k)}
     .notice-box{border:4px solid var(--k);border-radius:24px;background:var(--c-surface);box-shadow:0 8px 0 var(--k)}
@@ -281,20 +284,6 @@
     .badge-spy{background:var(--c-red);color:#fff;border-color:var(--k)}
     .badge-player{background:var(--c-green);color:#06331c;border-color:var(--k)}
 
-    /* ── Start-Hero ── */
-    .spy-hero{position:relative;display:flex;align-items:center;gap:6px;padding:12px 18px 12px 8px;border:4px solid var(--k);border-radius:28px;overflow:hidden;
-      background:linear-gradient(150deg,#8a63ff,#3a1f8f);box-shadow:0 7px 0 var(--k);animation:c-pop-in .6s var(--c-ease-bounce) backwards}
-    .spy-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) 2px,transparent 2.4px);background-size:20px 20px}
-    .spy-hero-art{position:relative;flex:0 0 auto;width:min(42%,170px);height:auto;overflow:visible}
-    .spy-hero-art .sh-hat{animation:c-float 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-    .spy-hero-art .sh-glass{animation:c-wobble 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-    .spy-hero-art .sh-eyes{animation:c-blink 4s linear infinite;transform-box:fill-box;transform-origin:center}
-    .spy-hero-art .sh-q{animation:c-bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-    .spy-hero-art .sh-q2{animation-delay:-1.2s}
-    .spy-hero>div{position:relative;min-width:0}
-    .spy-hero-title{margin:0;font:700 clamp(38px,9vw,54px)/1 var(--c-font-display);color:#fff;
-      text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
-    .spy-hero p{margin-top:8px;color:#fff;font-weight:800;font-size:14px;line-height:1.4;opacity:.95}
 
     /* ── Rollenkarte zum Umdrehen ── */
     .role-stage{perspective:1300px;display:grid;place-items:center;padding:4px 0}
@@ -405,19 +394,18 @@
   <div class="topbar">
     <div class="topbar-left">
       <a class="back-btn" id="backBtn" href="/">←</a>
-      <span class="game-title">🕵️ Spioniro</span>
+      <span class="game-title"><i data-ic="spy"></i> Spion</span>
     </div>
     <div class="topbar-actions">
       <div id="hubOnlinePill"></div>
-      <button class="icon-btn" id="btnOnline" title="Online">🌐</button>
-      <button class="icon-btn" id="btnSettings" title="Einstellungen">⚙️</button>
+      <button class="icon-btn" id="btnOnline" title="Online" aria-label="Online spielen"><i data-ic="globe"></i></button>
+      <button class="icon-btn" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><i data-ic="gear"></i></button>
     </div>
   </div>
 
   <!-- SETUP -->
   <div id="screen-setup" class="screen">
     <div class="inner">
-      <div class="spy-hero"><svg class="spy-hero-art" viewBox="0 0 200 170" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><text x="30" y="48" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="32" fill="#ffd23f" stroke-width="3" paint-order="stroke" text-anchor="middle" class="sh-q">?</text><text x="180" y="40" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="24" fill="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle" class="sh-q sh-q2">?</text><path d="M84 172C88 124 104 104 128 104s40 20 44 68z" fill="#c9a27a"/><path d="M128 104l-14 32 14 36 14-36z" fill="#a9845e"/><ellipse cx="128" cy="88" rx="30" ry="26" fill="#ffd9b8"/><g class="sh-eyes"><ellipse cx="116" cy="86" rx="6" ry="8" fill="#fff"/><ellipse cx="140" cy="86" rx="6" ry="8" fill="#fff"/><circle cx="118" cy="88" r="3" fill="#150f2b" stroke="none"/><circle cx="142" cy="88" r="3" fill="#150f2b" stroke="none"/></g><path d="M110 104q18 8 36 0" fill="none"/><g class="sh-hat"><ellipse cx="128" cy="66" rx="52" ry="11" fill="#3b2a1e"/><path d="M93 64c0-30 12-42 35-42s35 12 35 42z" fill="#5a3d28"/><path d="M93 54q35 9 70 0l0 10q-35 9-70 0z" fill="#ff5fa2"/></g><g class="sh-glass"><path d="M72 128l24 30" stroke-width="13"/><path d="M72 128l24 30" stroke-width="6" stroke="#ffd23f"/><circle cx="54" cy="106" r="28" fill="#bfe8ff" stroke-width="7"/><path d="M40 96q6-10 16-12" fill="none" stroke="#fff" stroke-width="4"/></g></g></svg><div><h1 class="spy-hero-title">Spion</h1><p>Alle kennen das geheime Wort – nur der Spion nicht. Findet ihn, bevor er es errät!</p></div></div>
       <div class="card">
         <div class="card-title">Kategorien</div>
         <div id="categoryChips" class="chips" style="flex-wrap:wrap"></div>
@@ -426,8 +414,8 @@
       <div class="card">
         <div class="card-title">Spielmodus</div>
         <div class="chips" style="flex-wrap:wrap">
-          <span id="hintToggle" class="chip">💡 Kategorie-Hinweis</span>
-          <span id="votingToggle" class="chip">🗳 Voting-System</span>
+          <span id="hintToggle" class="chip"><i data-ic="bulb"></i> Kategorie-Hinweis</span>
+          <span id="votingToggle" class="chip"><i data-ic="ballot"></i> Voting-System</span>
         </div>
       </div>
       <div class="card">
@@ -461,15 +449,15 @@
       <div class="role-stage" id="roleStage">
         <div class="role-card" id="roleCard" role="button" tabindex="0" aria-label="Karte aufdecken">
           <div class="rc-face rc-front">
-            <div id="revealAvatar" class="avatar big">🙂</div>
+            <div id="revealAvatar" class="avatar big"><i data-ic="smile"></i></div>
             <div id="roleTitle" class="role-name"></div>
-            <div class="rc-hint">👆 Tippen zum Aufdecken</div>
+            <div class="rc-hint"><i data-ic="tap"></i> Tippen zum Aufdecken</div>
             <div class="rc-secret">Nur du darfst hinschauen!</div>
           </div>
           <div class="rc-face rc-back">
             <svg class="rc-art rc-art-spy" viewBox="0 0 120 70" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><ellipse cx="60" cy="40" rx="54" ry="11" fill="#3b2a1e"/><path d="M22 38c0-26 14-34 38-34s38 8 38 34z" fill="#2a1d15"/><path d="M22 28q38 9 76 0v10q-38 9-76 0z" fill="#ffd23f"/><circle cx="42" cy="58" r="10" fill="#150f2b"/><circle cx="78" cy="58" r="10" fill="#150f2b"/><path d="M52 58h16" /></g></svg>
-            <div class="rc-label rc-label-word">🔑 Geheimes Wort</div>
-            <div class="rc-label rc-label-spy">🕵️ Deine Rolle</div>
+            <div class="rc-label rc-label-word"><i data-ic="key"></i> Geheimes Wort</div>
+            <div class="rc-label rc-label-spy"><i data-ic="spy"></i> Deine Rolle</div>
             <div id="roleInfo" class="role-info hidden"></div>
           </div>
         </div>
@@ -486,7 +474,7 @@
         <h2>Diskussion</h2>
         <p style="font-size:13px;color:var(--muted);margin-top:4px">Wer ist der Spion?</p>
       </div>
-      <div class="card timer-card"><div class="timer-ico">⏱️</div><div id="timerBox" class="timer-display">00:00</div></div>
+      <div class="card timer-card"><div class="timer-ico"><i data-ic="timer"></i></div><div id="timerBox" class="timer-display">00:00</div></div>
       <button id="btnGoToVoting" class="btn btn-primary" style="display:none">Zur Abstimmung →</button>
     </div>
   </div>
@@ -512,7 +500,7 @@
   <div id="screen-guess" class="screen hidden">
     <div class="inner">
       <div class="card outcome-card">
-        <div class="outcome-emoji">🎯</div>
+        <div class="outcome-emoji"><i data-ic="target"></i></div>
         <div class="outcome-title" id="spyCaughtTitle">Spion erwischt!</div>
         <div class="outcome-sub" id="guessSubtext">Letzte Chance: das geheime Wort laut aussprechen.</div>
       </div>
@@ -585,12 +573,12 @@
       <div class="card timer-card"><div id="onlineTimer" class="timer-display">00:00</div></div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <div id="meAvatar" class="avatar big" style="cursor:default;flex-shrink:0">🙂</div>
+          <div id="meAvatar" class="avatar big" style="cursor:default;flex-shrink:0"><i data-ic="smile"></i></div>
           <div id="meNameInline" style="font-weight:600;font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
         </div>
         <div class="role-stage small">
           <div class="role-card" id="myCardFlip" role="button" tabindex="0" aria-label="Karte aufdecken oder verbergen">
-            <div class="rc-face rc-front"><div class="rc-q">?</div><div class="rc-hint">👆 Tippen zum Aufdecken</div></div>
+            <div class="rc-face rc-front"><div class="rc-q">?</div><div class="rc-hint"><i data-ic="tap"></i> Tippen zum Aufdecken</div></div>
             <div class="rc-face rc-back"><svg class="rc-art rc-art-spy" viewBox="0 0 120 70" aria-hidden="true"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><ellipse cx="60" cy="40" rx="54" ry="11" fill="#3b2a1e"/><path d="M22 38c0-26 14-34 38-34s38 8 38 34z" fill="#2a1d15"/><path d="M22 28q38 9 76 0v10q-38 9-76 0z" fill="#ffd23f"/><circle cx="42" cy="58" r="10" fill="#150f2b"/><circle cx="78" cy="58" r="10" fill="#150f2b"/><path d="M52 58h16" /></g></svg><div id="myCard" class="my-card-reveal">•••••</div></div>
           </div>
         </div>
@@ -652,17 +640,17 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">Einstellungen</div>
     <div class="tabs" id="settingsTabs">
-      <button class="tab-btn active" type="button" data-tab="design">🎨 Design</button>
-      <button class="tab-btn" type="button" data-tab="gameplay">🎮 Spiel</button>
-      <button class="tab-btn" type="button" data-tab="misc">⚙️ Mehr</button>
+      <button class="tab-btn active" type="button" data-tab="design"><i data-ic="palette"></i> Design</button>
+      <button class="tab-btn" type="button" data-tab="gameplay"><i data-ic="gamepad"></i> Spiel</button>
+      <button class="tab-btn" type="button" data-tab="misc"><i data-ic="gear"></i> Mehr</button>
     </div>
 
     <!-- Design Tab -->
     <div class="tab-panel active" id="tabDesign">
       <div class="section-label">Modus</div>
       <div class="mode-toggle" id="modeToggle">
-        <button type="button" data-mode="light"><span>☀️</span><span>Hell</span></button>
-        <button type="button" data-mode="dark"><span>🌙</span><span>Dunkel</span></button>
+        <button type="button" data-mode="light"><span><i data-ic="sun"></i></span><span>Hell</span></button>
+        <button type="button" data-mode="dark"><span><i data-ic="moon"></i></span><span>Dunkel</span></button>
       </div>
       <div class="section-label">Farbe</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
@@ -739,9 +727,9 @@
 <div id="overlayEmoji" class="overlay hidden">
   <div class="sheet" id="sheetEmoji">
     <div class="sheet-handle"></div>
-    <div class="sheet-title">Emoji wählen</div>
-    <input id="emojiPickerSearch" class="input" placeholder="🔍 Emoji suchen…" style="font-size:14px;padding:10px 14px;min-height:42px;margin-bottom:8px"/>
-    <div id="emojiPickerTabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px"></div>
+    <div class="sheet-title">Avatar wählen</div>
+    <input id="emojiPickerSearch" class="input" placeholder="Avatar suchen …" style="font-size:16px;padding:10px 14px;min-height:46px;margin-bottom:10px"/>
+    <div id="emojiPickerTabs" hidden></div>
 
     <div id="emojiPickerGrid" class="emoji-grid"></div>
     <button id="btnCloseEmoji" class="btn btn-secondary" style="margin-top:12px">Schließen</button>
@@ -808,19 +796,13 @@ function switchTo(name,immediate=false){
 
 // ── Constants ──
 const CATS_V='v12';
-const EMOJI_CATEGORIES=[
-  {id:'smileys',label:'Smileys',icon:'😀',emojis:[['😀','grinsen'],['😃','lachen'],['😄','freude'],['😁','grinsen'],['😆','lachen'],['😅','schwitzen'],['😂','tränen'],['🤣','lachen'],['🙂','lächeln'],['🙃','umgekehrt'],['😉','zwinkern'],['😊','lächeln'],['😇','engel'],['🥰','verliebt'],['😍','herzen'],['🤩','star'],['😘','kuss'],['😋','lecker'],['😛','zunge'],['😜','zwinkern'],['🤪','verrückt'],['😝','zunge'],['🤑','geld'],['🤗','umarmen'],['🤭','kichern'],['🤫','leise'],['🤔','denken'],['😐','neutral'],['😑','ausdruckslos'],['😶','stumm'],['😏','schmunzeln'],['😒','genervt'],['🙄','augenrollen'],['😬','grimasse'],['😔','traurig'],['😪','müde'],['😴','schlafen'],['😷','maske'],['🤒','krank'],['🤕','verletzt'],['🤢','übel'],['🤮','kotzen'],['🥵','heiß'],['🥶','kalt'],['😵','schwindel'],['🤯','wow'],['🤠','cowboy'],['🥳','party'],['😎','cool'],['🤓','nerd'],['🧐','monokel'],['😕','verwirrt'],['😟','besorgt'],['😮','überrascht'],['😲','schock'],['😳','verlegen'],['🥺','bitte'],['😨','erschrocken'],['😰','angst'],['😢','weinen'],['😭','heulen'],['😱','schrei'],['😡','wütend'],['😠','sauer'],['🤬','fluchen'],['😈','teufel'],['💀','totenkopf'],['👻','geist'],['👽','alien'],['🤖','roboter'],['🎃','kürbis']]},
-  {id:'people',label:'Menschen',icon:'🧑',emojis:[['👋','winken'],['✋','hand'],['👌','ok'],['✌️','peace'],['🤞','daumen'],['👍','daumen hoch'],['👎','daumen runter'],['✊','faust'],['👏','applaus'],['🙌','feiern'],['🤝','handschlag'],['🙏','bitte'],['💪','muskel'],['🧠','gehirn'],['👀','augen'],['👅','zunge'],['👄','lippen'],['🧑','person'],['👶','baby'],['👦','junge'],['👧','mädchen'],['👨','mann'],['👩','frau'],['👴','opa'],['👵','oma'],['👮','polizei'],['🕵️','detektiv spion'],['👷','arbeiter'],['🤴','prinz'],['👸','prinzessin'],['🧙','zauberer'],['🧚','fee'],['🧛','vampir'],['🧜','meerjungfrau'],['🧝','elf'],['🧟','zombie'],['💃','tanzen'],['🕺','tanzen'],['🧘','yoga'],['👪','familie']]},
-  {id:'animals',label:'Tiere',icon:'🐶',emojis:[['🐶','hund'],['🐱','katze'],['🐭','maus'],['🐹','hamster'],['🐰','hase'],['🦊','fuchs'],['🐻','bär'],['🐼','panda'],['🐨','koala'],['🐯','tiger'],['🦁','löwe'],['🐮','kuh'],['🐷','schwein'],['🐸','frosch'],['🐵','affe'],['🙈','affe blind'],['🙉','affe taub'],['🙊','affe stumm'],['🐔','huhn'],['🐧','pinguin'],['🐦','vogel'],['🦆','ente'],['🦅','adler'],['🦉','eule'],['🦇','fledermaus'],['🐺','wolf'],['🐴','pferd'],['🦄','einhorn'],['🐝','biene'],['🦋','schmetterling'],['🐌','schnecke'],['🐞','käfer'],['🐢','schildkröte'],['🐍','schlange'],['🐙','krake'],['🐬','delfin'],['🐳','wal'],['🦈','hai'],['🐊','krokodil'],['🐘','elefant'],['🦒','giraffe'],['🦓','zebra'],['🐕','hund'],['🐈','katze'],['🦚','pfau'],['🦜','papagei'],['🦢','schwan'],['🦩','flamingo']]},
-  {id:'food',label:'Essen',icon:'🍔',emojis:[['🍎','apfel'],['🍊','orange'],['🍋','zitrone'],['🍌','banane'],['🍉','wassermelone'],['🍇','trauben'],['🍓','erdbeere'],['🫐','blaubeere'],['🍒','kirsche'],['🍑','pfirsich'],['🥭','mango'],['🍍','ananas'],['🥥','kokosnuss'],['🥝','kiwi'],['🍅','tomate'],['🥑','avocado'],['🥦','brokkoli'],['🌽','mais'],['🥕','karotte'],['🧄','knoblauch'],['🥔','kartoffel'],['🍞','brot'],['🧀','käse'],['🥚','ei'],['🥞','pancake'],['🥓','speck'],['🥩','steak'],['🍗','hähnchen'],['🌭','hotdog'],['🍔','burger'],['🍟','pommes'],['🍕','pizza'],['🌮','taco'],['🌯','burrito'],['🍣','sushi'],['🍜','ramen'],['🍝','spaghetti'],['🍦','softeis'],['🍩','donut'],['🍪','keks'],['🎂','torte'],['🍰','kuchen'],['🧁','cupcake'],['🍫','schokolade'],['🍭','lolli'],['☕','kaffee'],['🍵','tee'],['🍺','bier'],['🍻','prost'],['🍷','wein'],['🍸','cocktail'],['🍾','sekt']]},
-  {id:'activities',label:'Aktivitäten',icon:'⚽',emojis:[['⚽','fußball'],['🏀','basketball'],['🏈','football'],['⚾','baseball'],['🎾','tennis'],['🏐','volleyball'],['🎱','billard'],['🏓','tischtennis'],['🏸','badminton'],['⛳','golf'],['🎣','angeln'],['🤿','tauchen'],['🥊','boxen'],['🥋','karate'],['🛹','skateboard'],['⛸','schlittschuh'],['🎿','ski'],['🏋️','gewichtheben'],['🤸','turnen'],['🏄','surfen'],['🏊','schwimmen'],['🚴','radfahren'],['🏆','pokal'],['🥇','gold'],['🥈','silber'],['🥉','bronze'],['🏅','medaille'],['🎭','theater'],['🎨','kunst'],['🎬','film'],['🎤','mikrofon'],['🎧','kopfhörer'],['🎹','klavier'],['🥁','trommel'],['🎸','gitarre'],['🎻','geige'],['🎲','würfel'],['🎯','dart'],['🎳','bowling'],['🎮','gaming'],['🕹','joystick'],['🧩','puzzle'],['♟','schach']]},
-  {id:'travel',label:'Reisen',icon:'🚗',emojis:[['🚗','auto'],['🚕','taxi'],['🏎','rennwagen'],['🚑','krankenwagen'],['🚒','feuerwehr'],['🚲','fahrrad'],['🛵','roller'],['✈️','flugzeug'],['🚀','rakete'],['🛸','ufo'],['🚁','helikopter'],['⛵','segelboot'],['🚢','schiff'],['🗺','karte'],['🗽','freiheitsstatue'],['🗼','turm'],['🏰','schloss'],['🏟','stadion'],['🎡','riesenrad'],['🎢','achterbahn'],['⛲','brunnen'],['🏖','strand'],['🏝','insel'],['🏜','wüste'],['🏕','camping'],['⛰','berg'],['🏔','berg schnee'],['🗻','fuji'],['🌋','vulkan'],['🌃','nacht'],['🌈','regenbogen'],['🌊','welle']]},
-  {id:'objects',label:'Objekte',icon:'💡',emojis:[['💡','idee'],['🔦','taschenlampe'],['🕯','kerze'],['🔑','schlüssel'],['🚪','tür'],['🛏','bett'],['🧸','teddy'],['🎁','geschenk'],['🎈','ballon'],['🎉','party'],['🎊','konfetti'],['💎','diamant'],['💍','ring'],['👑','krone'],['🎩','hut'],['🎓','absolvent'],['🎒','rucksack'],['💼','aktenkoffer'],['👓','brille'],['🕶','sonnenbrille'],['📱','handy'],['💻','laptop'],['🖥','desktop'],['📺','tv'],['📷','kamera'],['🔍','lupe'],['📚','bücher'],['📰','zeitung'],['💰','geld'],['💳','kreditkarte'],['✉️','brief'],['📦','paket'],['📅','kalender'],['📊','diagramm'],['🔒','schloss'],['🔔','glocke'],['🧪','reagenzglas'],['🔬','mikroskop'],['🔭','teleskop'],['💊','pille'],['💉','spritze'],['🧼','seife']]},
-  {id:'symbols',label:'Symbole',icon:'❤️',emojis:[['❤️','herz'],['🧡','herz orange'],['💛','herz gelb'],['💚','herz grün'],['💙','herz blau'],['💜','herz lila'],['🖤','herz schwarz'],['🤍','herz weiß'],['💔','gebrochen'],['💕','herzen'],['💖','glitzer'],['💘','pfeil'],['⭐','stern'],['🌟','glitzer'],['✨','funkeln'],['🔥','feuer'],['💥','explosion'],['⚡','blitz'],['🌈','regenbogen'],['☀️','sonne'],['🌙','mond'],['⛅','wolke'],['❄️','schnee'],['🌊','welle'],['✅','check'],['❌','kreuz'],['❗','ausruf'],['❓','frage'],['💯','hundert'],['🔴','rot'],['🟢','grün'],['🔵','blau'],['⚫','schwarz'],['⚪','weiß']]}
-];
+// Avatar-Auswahl: eigene SVG-Avatare (icons.js). Interner Wert = Stellvertreter-Emoji,
+// damit Online-Räume/alte Clients kompatibel bleiben; angezeigt wird immer das SVG.
+const AVATAR_LIST=(window.SpioniroAvatars&&window.SpioniroAvatars.list)||[];
+const EMOJI_CATEGORIES=[{id:'avatars',label:'Avatare',icon:'',emojis:AVATAR_LIST.map(a=>[a.emoji,a.name.toLowerCase()])}];
 const EMOJI_SEARCH=EMOJI_CATEGORIES.flatMap(c=>c.emojis.map(([em,kw])=>({em,kw:kw.toLowerCase(),cat:c.id})));
-const EMOJI30=['😀','😎','🤩','🥳','🐶','🐱','🦁','🎯','🔥','🌟','🎮','🎭','🍕','🎸','🚀','🏆','💎','⚡','🎲','🍦'];
-const EMOJI_DEFAULT=['🙂','😎','🤩','🥳','🐶','🐱','🦁','🎯'];
+const EMOJI30=AVATAR_LIST.length?AVATAR_LIST.map(a=>a.emoji):['😊'];
+const EMOJI_DEFAULT=EMOJI30.slice(0,8);
 
 // ── State ──
 let categories={},selectedCats=[],players=[],selectedSpyCount=1,selectedMinutes='4',spyHintEnabled=true,votingEnabled=true;
@@ -1132,8 +1114,8 @@ let emojiPickCb=null,pickerFilter={cat:'smileys',q:''};
 function renderPickerContent(){
   const q=pickerFilter.q.trim().toLowerCase();const grid=$('#emojiPickerGrid');grid.innerHTML='';
   let list;if(q){list=[...new Set(EMOJI_SEARCH.filter(x=>x.kw.includes(q)).map(x=>x.em))].slice(0,120)}else{const cat=EMOJI_CATEGORIES.find(c=>c.id===pickerFilter.cat)||EMOJI_CATEGORIES[0];list=cat.emojis.map(e=>e[0])}
-  if(!list.length){const m=document.createElement('div');m.style.cssText='grid-column:1/-1;text-align:center;padding:20px;color:var(--muted);font-size:13px';m.textContent='Keine Emojis gefunden.';grid.appendChild(m);return}
-  list.forEach(em=>{const btn=document.createElement('button');btn.type='button';btn.className='emoji-btn';btn.textContent=em;btn.onclick=()=>{if(emojiPickCb)emojiPickCb(em);hide('overlayEmoji')};grid.appendChild(btn)});
+  if(!list.length){const m=document.createElement('div');m.style.cssText='grid-column:1/-1;text-align:center;padding:20px;color:var(--muted);font-size:13px';m.textContent='Kein Avatar gefunden.';grid.appendChild(m);return}
+  list.forEach(em=>{const btn=document.createElement('button');btn.type='button';btn.className='emoji-btn c-av-pick';btn.innerHTML=window.SpioniroAvatars?window.SpioniroAvatars.svg(em):em;btn.title=btn.ariaLabel=window.SpioniroAvatars?window.SpioniroAvatars.name(em):'';btn.onclick=()=>{if(emojiPickCb)emojiPickCb(em);hide('overlayEmoji')};grid.appendChild(btn)});
 }
 function openEmojiPicker(cb){
   emojiPickCb=cb;pickerFilter.q='';const search=$('#emojiPickerSearch');if(search)search.value='';
@@ -1700,9 +1682,9 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
   btnShow.onclick=function(e){
     _showClick.call(this,e);
     roleCard.classList.add('flipped');
-    const spy=roleCard.classList.contains('is-spy');
-    sfx(spy?'reveal':'flip');setTimeout(()=>sfx(spy?'special':'pop'),380);
-    try{UI()&&UI().buzz&&UI().buzz(spy?[30,50,30]:15)}catch(_){}
+    // Kein rollenabhängiger Sound/Vibration – sonst hören Umstehende, wer der Spion ist.
+    sfx('flip');
+    try{UI()&&UI().buzz&&UI().buzz(15)}catch(_){}
   };
   function tapRole(){if(!btnShow.classList.contains('hidden'))btnShow.click()}
   roleCard.addEventListener('click',tapRole);
@@ -1718,7 +1700,7 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     myFlip.classList.toggle('is-spy',!!me.isSpy);myFlip.classList.toggle('is-word',!me.isSpy);
     const was=myFlip.classList.contains('flipped');
     myFlip.classList.toggle('flipped',!online.myCardHidden);
-    if(!online.myCardHidden&&!was)sfx(me.isSpy?'reveal':'flip');
+    if(!online.myCardHidden&&!was)sfx('flip'); // gleicher Sound für alle Rollen
   };
   if(myFlip){
     const toggle=()=>document.getElementById('btnToggleCard').click();

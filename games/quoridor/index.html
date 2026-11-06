@@ -129,10 +129,10 @@
   <div class="wrap">
     <div class="topbar">
       <a class="back-btn" href="/" id="backBtn">← Hub</a>
-      <div class="title">🧱 Mauerlauf</div>
+      <div class="title"><i data-ic="wall"></i> Mauerlauf</div>
       <div style="display:flex;gap:8px;">
         <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
-        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen">⚙️</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </div>
 
@@ -144,8 +144,8 @@
 
         <div class="menu-label">Gegner</div>
         <div class="seg" id="modeSeg">
-          <button data-mode="local" class="on">👥 2 Spieler</button>
-          <button data-mode="bot">🤖 Computer</button>
+          <button data-mode="local" class="on"><i data-ic="users"></i> 2 Spieler</button>
+          <button data-mode="bot"><i data-ic="robot"></i> Computer</button>
         </div>
 
         <div id="botRow">
@@ -183,8 +183,8 @@
       <div class="hint" id="hint">Tippe ein hervorgehobenes Feld zum Ziehen.</div>
 
       <div class="toolbar">
-        <button class="tool on" id="toolMove"><span class="ico">🏃</span><span>Bewegen</span></button>
-        <button class="tool" id="toolWall"><span class="ico">🧱</span><span>Wand setzen</span></button>
+        <button class="tool on" id="toolMove"><span class="ico"><i data-ic="pawn"></i></span><span>Bewegen</span></button>
+        <button class="tool" id="toolWall"><span class="ico"><i data-ic="wall"></i></span><span>Wand setzen</span></button>
       </div>
 
       <!-- Wand-Steuerung: erscheint im Wand-Modus. Drehen schaltet h/v,
@@ -200,7 +200,7 @@
   <!-- WIN OVERLAY -->
   <div class="overlay" id="winOverlay">
     <div class="overlay-box">
-      <div class="win-emoji" id="winEmoji">🏆</div>
+      <div class="win-emoji" id="winEmoji"><i data-ic="trophy"></i></div>
       <h3 id="winTitle">Sieg!</h3>
       <p id="winText">Türkis hat die andere Seite erreicht.</p>
       <div class="overlay-actions">
@@ -216,8 +216,8 @@
       <h3 style="text-align:center;">Einstellungen</h3>
       <div class="settings-label">Modus</div>
       <div class="mode-toggle" id="modeToggle">
-        <button data-mode="light">☀️ Hell</button>
-        <button data-mode="dark">🌙 Dunkel</button>
+        <button data-mode="light"><i data-ic="sun"></i> Hell</button>
+        <button data-mode="dark"><i data-ic="moon"></i> Dunkel</button>
       </div>
       <div class="settings-label">Farbe</div>
       <div class="chips" id="themeChips">
@@ -236,7 +236,7 @@
   <!-- RULES -->
   <div class="overlay" id="rulesOverlay">
     <div class="overlay-box" style="text-align:left;max-width:400px;">
-      <h3 style="text-align:center;">🧱 So geht Mauerlauf</h3>
+      <h3 style="text-align:center;"><i data-ic="wall"></i> So geht Mauerlauf</h3>
       <ul class="rules">
         <li>Zwei Figuren stehen sich gegenüber. <b>Türkis</b> startet unten und will nach oben, <b>Rot</b> startet oben und will nach unten.</li>
         <li>Wer zuerst die <b>gegenüberliegende Seite</b> erreicht, gewinnt.</li>
@@ -255,7 +255,7 @@
   <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=1"></script>
-  <script src="/beta-guard.js?v=1"></script>
+  <script src="/beta-guard.js?v=2"></script>
   <script src="./engine.js"></script>
   <script src="./bot.js"></script>
   <script src="./game.js"></script>

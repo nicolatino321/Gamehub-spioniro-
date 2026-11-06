@@ -295,7 +295,7 @@
         <button class="casino-icon-btn" id="btnInfo" aria-label="Spielregeln" title="Spielregeln">ⓘ</button>
         <button class="casino-icon-btn" id="btnLeaderboard" aria-label="Leaderboard" title="Leaderboard"></button>
         <button class="casino-icon-btn gold with-label" id="btnCashout" aria-label="Cashout" title="Cashout"><span class="lbl">Cashout</span></button>
-        <div class="casino-balance" id="hudBalance"><span class="ico">💰</span><span id="hudBalanceValue">— €</span></div>
+        <div class="casino-balance" id="hudBalance"><span class="ico"><i data-ic="bag"></i></span><span id="hudBalanceValue">— €</span></div>
         <button class="casino-icon-btn" id="btnSettings" aria-label="Einstellungen" title="Einstellungen"></button>
       </div>
     </div>
@@ -383,7 +383,7 @@
     <!-- Info-Modal -->
     <div class="casino-overlay" id="infoOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog" aria-label="Spielregeln">
-        <h3>🎯 Over-Under – Spielregeln</h3>
+        <h3><i data-ic="target"></i> Over-Under – Spielregeln</h3>
         <p style="font-size:13px;line-height:1.6;">Wähle einen Einsatz und stelle mit dem Slider deine Gewinnchance ein. Je niedriger die Chance, desto höher der Multiplikator.</p>
         <ul style="font-size:13px;line-height:1.7;padding-left:18px;margin:8px 0 12px;color:var(--ink);">
           <li><strong>Under:</strong> Du gewinnst, wenn die Zufallszahl <em>unter</em> dem Slider-Wert landet.</li>
@@ -421,7 +421,7 @@
     <!-- Standard-Overlays -->
     <div class="casino-overlay bust" id="bustOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog">
-        <div class="casino-bust-emoji">💸</div>
+        <div class="casino-bust-emoji"><i data-ic="coins"></i></div>
         <div class="casino-bust-title">PLEITE</div>
         <div class="casino-bust-sub">Dein Run ist beendet.</div>
         <div class="casino-overlay-actions">
@@ -432,7 +432,7 @@
     </div>
     <div class="casino-overlay" id="leaderboardOverlay" aria-hidden="true">
       <div class="casino-overlay-box" role="dialog" aria-label="Leaderboard">
-        <div class="casino-lb-modal-title"><span class="cup">🏆</span><span>Top 50 Cashouts</span></div>
+        <div class="casino-lb-modal-title"><span class="cup"><i data-ic="trophy"></i></span><span>Top 50 Cashouts</span></div>
         <div class="casino-lb-scroll"><div class="casino-lb" id="leaderboardBox"></div></div>
         <div class="casino-overlay-actions"><button class="casino-btn casino-btn-ghost" id="leaderboardClose">Schließen</button></div>
       </div>

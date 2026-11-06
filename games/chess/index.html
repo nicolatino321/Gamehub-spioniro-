@@ -341,11 +341,11 @@
   <div class="wrap">
     <div class="topbar">
       <a class="back-btn" href="/" id="backBtn">← Hub</a>
-      <div class="title">♟️ Schach <span class="beta-badge">BETA</span></div>
+      <div class="title"><i data-ic="pawn"></i> Schach <span class="beta-badge">BETA</span></div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
         <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
-        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen">⚙️</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </div>
 
@@ -358,12 +358,12 @@
           <div class="card-title">Spielmodus</div>
           <div class="mode-tiles" id="modeSeg">
             <button class="mode-tile active" data-mode="local" type="button">
-              <span class="tile-ico">👥</span>
+              <span class="tile-ico"><i data-ic="users"></i></span>
               <span>Lokal</span>
               <span class="tile-sub">Ein Gerät</span>
             </button>
             <button class="mode-tile" data-mode="online" type="button">
-              <span class="tile-ico">🌐</span>
+              <span class="tile-ico"><i data-ic="globe"></i></span>
               <span>Online</span>
               <span class="tile-sub">Lobby mit Code</span>
             </button>
@@ -487,7 +487,7 @@
 
           <!-- Steuerung -->
           <div class="controls" id="controls">
-            <button class="btn btn-ghost" id="undoBtn">↩ Zurück</button>
+            <button class="btn btn-ghost" id="undoBtn"><i data-ic="back"></i> Zurück</button>
             <button class="btn btn-ghost" id="flipBtn">⟳ Drehen</button>
             <button class="btn btn-danger" id="restartBtn">⟲ Neu</button>
           </div>
@@ -512,7 +512,7 @@
   <!-- WIN / ENDE -->
   <div class="overlay" id="endOverlay">
     <div class="overlay-box">
-      <div class="win-emoji" id="endEmoji">🏆</div>
+      <div class="win-emoji" id="endEmoji"><i data-ic="trophy"></i></div>
       <h3 id="endTitle">Schachmatt!</h3>
       <p id="endText">Weiß gewinnt.</p>
       <div class="overlay-actions">
@@ -572,7 +572,7 @@
   <!-- VERBINDUNG VERLOREN (online) -->
   <div class="overlay" id="discOverlay">
     <div class="overlay-box">
-      <div class="win-emoji">📡</div>
+      <div class="win-emoji"><i data-ic="globe"></i></div>
       <h3 id="discTitle">Verbindung verloren</h3>
       <p id="discText">Dein Gegner ist nicht mehr erreichbar.</p>
       <div class="overlay-actions">
@@ -597,8 +597,8 @@
       <div class="set-pane active" data-pane="general">
         <div class="settings-label">Modus</div>
         <div class="mode-toggle" id="modeToggle">
-          <button data-mode="light">☀️ Hell</button>
-          <button data-mode="dark">🌙 Dunkel</button>
+          <button data-mode="light"><i data-ic="sun"></i> Hell</button>
+          <button data-mode="dark"><i data-ic="moon"></i> Dunkel</button>
         </div>
         <div class="settings-label">App-Farbe</div>
         <div class="chips" id="themeChips">
@@ -639,7 +639,7 @@
         <div id="freeplaySettings">
           <div class="settings-label">Freeplay</div>
           <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 10px;">Brett frei aufbauen: Figuren beliebig setzen, entfernen, schieben. Mit Schalter „Regeln" spielst du normal weiter oder schiebst völlig frei.</p>
-          <button class="btn btn-primary" id="freeplayBtn" type="button">🧩 Freeplay starten</button>
+          <button class="btn btn-primary" id="freeplayBtn" type="button"><i data-ic="puzzle"></i> Freeplay starten</button>
         </div>
       </div>
 
@@ -652,7 +652,7 @@
   <!-- RULES -->
   <div class="overlay" id="rulesOverlay">
     <div class="overlay-box" style="text-align:left;max-width:420px;">
-      <h3 style="text-align:center;">♟️ Schach-Regeln</h3>
+      <h3 style="text-align:center;"><i data-ic="pawn"></i> Schach-Regeln</h3>
       <ul class="rules">
         <li><b>Ziel:</b> Setze den gegnerischen König <b>schachmatt</b> – er wird angegriffen und kann nicht entkommen.</li>
         <li>Weiß beginnt. Es wird abwechselnd gezogen.</li>
