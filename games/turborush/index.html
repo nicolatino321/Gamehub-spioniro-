@@ -15,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
   <link rel="manifest" href="/manifest.webmanifest?v=8">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/no-zoom.js"></script>
+  <script src="/no-zoom.js?v=2"></script>
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
@@ -140,6 +140,30 @@
     .brand{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(38px,11vw,70px);line-height:1;letter-spacing:-.03em;text-align:center;background:linear-gradient(135deg,#fff 20%,var(--accent3) 60%,var(--accent) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
     .brand-sub{font-size:14px;color:var(--muted);text-align:center;margin-bottom:0}
     .beta-badge{display:inline-flex;align-items:center;justify-content:center;margin:0 auto 8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(252,157,60,.3);background:rgba(252,157,60,.1);color:var(--orange);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+
+
+    /* ── HOME: Cartoon-Startkarte (leicht, GPU-freundlich) ── */
+    .tr-home{width:100%;max-width:520px;padding:0!important;overflow:hidden;text-align:center}
+    .tr-hero{position:relative;height:clamp(130px,30vw,180px);border-bottom:3px solid var(--c-ink,#150f2b);overflow:hidden;background:#9fd8ff}
+    .tr-hero svg{display:block;width:100%;height:100%}
+    .tr-beta{position:absolute;top:10px;left:10px;margin:0;border:2.5px solid var(--c-ink,#150f2b);background:var(--c-yellow,#ffd23f);color:#3a2600;box-shadow:0 2px 0 var(--c-ink,#150f2b)}
+    .tr-title{margin:18px 0 2px;font:700 clamp(30px,6vw,40px)/1.05 var(--c-font-display,'Fredoka',sans-serif);color:var(--c-text,#fff)}
+    .tr-home .brand-sub{margin:0 0 18px;font-weight:700}
+    .tr-actions{display:grid;gap:10px;padding:0 20px 22px}
+    .tr-actions .btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;font-size:17px}
+    .tr-actions .btn .ic{width:22px;height:22px}
+    .tr-dashes{animation:trRoad .7s linear infinite;will-change:transform}
+    .tr-speed{animation:trSpeed 1.1s linear infinite;will-change:transform,opacity}
+    .tr-car{animation:trBob .5s ease-in-out infinite alternate;will-change:transform}
+    .tr-wheel{animation:trSpin .45s linear infinite}
+    .tr-clouds{animation:trClouds 24s linear infinite;will-change:transform}
+    @keyframes trRoad{to{transform:translateX(-48px)}}
+    @keyframes trSpeed{0%{transform:translateX(26px);opacity:0}25%{opacity:1}100%{transform:translateX(-40px);opacity:0}}
+    @keyframes trBob{to{transform:translateY(-2.5px)}}
+    @keyframes trSpin{to{transform:rotate(360deg)}}
+    @keyframes trClouds{to{transform:translateX(-380px)}}
+    #screenHome.hidden .tr-hero *{animation-play-state:paused}
+    @media (prefers-reduced-motion:reduce){.tr-dashes,.tr-speed,.tr-car,.tr-wheel,.tr-clouds{animation:none}}
 
     /* ── COLOR PICKER ── */
     .color-picker{display:flex;gap:10px;flex-wrap:wrap}
@@ -371,17 +395,37 @@
     </div>
   </div>
 
-  <!-- HOME – mittig, wie UNO-Setup -->
+  <!-- HOME – ruhige Startkarte mit leichter Cartoon-Rennszene (nur transform-Animationen) -->
   <div class="screen hidden" id="screenHome">
     <div class="inner" style="align-items:center;justify-content:center;min-height:calc(100dvh - 100px)">
-      <div class="card" style="text-align:center;padding:32px 24px;width:100%">
-        <div class="beta-badge">Beta</div>
-        <div class="brand">TURBO<br>RUSH</div>
-        <div class="brand-sub" style="margin-bottom:24px">3D Arcade-Rennen · Online-Multiplayer</div>
-        <div style="display:flex;flex-direction:column;gap:10px">
-          <button class="btn btn-primary" id="btnTimeTrial" style="font-size:16px;padding:16px 20px">Time Trial</button>
-          <button class="btn btn-secondary" id="btnSolo" style="font-size:16px;padding:16px 20px">Solo fahren</button>
-          <button class="btn btn-secondary" id="btnOnline" style="font-size:16px;padding:16px 20px">Online spielen</button>
+      <div class="card tr-home">
+        <div class="tr-hero" aria-hidden="true">
+          <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" focusable="false">
+            <defs><linearGradient id="trSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb8ff"/><stop offset="1" stop-color="#9fd8ff"/></linearGradient></defs>
+            <rect width="360" height="150" fill="url(#trSky)"/>
+            <circle cx="300" cy="38" r="18" fill="#ffd23f" stroke="#150f2b" stroke-width="3.5"/>
+            <g class="tr-clouds"><path d="M120 40a10 10 0 0 1 18-6 12 12 0 0 1 22 4 8 8 0 0 1-2 16H124a8 8 0 0 1-4-14z" fill="#fff" stroke="#150f2b" stroke-width="3"/><path d="M400 56a8 8 0 0 1 14-5 10 10 0 0 1 18 3 7 7 0 0 1-2 13h-27a7 7 0 0 1-3-11z" fill="#fff" stroke="#150f2b" stroke-width="3"/></g>
+            <path d="M-10 104q60-34 120-6t120-10 140 8v60H-10z" fill="#3ddc84" stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="-10" y="110" width="380" height="50" fill="#4a4560" stroke="#150f2b" stroke-width="3.5"/>
+            <g class="tr-dashes"><path d="M-40 132h28M8 132h28M56 132h28M104 132h28M152 132h28M200 132h28M248 132h28M296 132h28M344 132h28M392 132h28" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/></g>
+            <g class="tr-speed"><path d="M70 92h34M56 104h26M78 116h22" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+            <g class="tr-car"><g stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M128 118c0-11 7-17 18-19l13-15c5-5 11-7 20-7h21c9 0 15 3 20 11l8 11c10 2 16 8 16 19z" fill="#ff4d5e"/>
+              <path d="M167 88h28l9 13h-46z" fill="#bfe8ff"/><path d="M140 110h18" stroke="#fff" stroke-width="4"/>
+              <text x="216" y="114" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="14" fill="#fff" stroke="none" text-anchor="middle">7</text>
+              <g class="tr-wheel" style="transform-origin:153px 121px"><circle cx="153" cy="121" r="12" fill="#2b2540"/><path d="M153 112v18M144 121h18" stroke="#fff" stroke-width="3"/></g>
+              <g class="tr-wheel" style="transform-origin:219px 121px"><circle cx="219" cy="121" r="12" fill="#2b2540"/><path d="M219 112v18M210 121h18" stroke="#fff" stroke-width="3"/></g>
+            </g></g>
+            <path d="M330 110l9-30 9 30z" fill="#ff8f3d" stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round"/><path d="M333 99h12" stroke="#fff" stroke-width="3.5"/>
+          </svg>
+          <span class="beta-badge tr-beta">Beta</span>
+        </div>
+        <h1 class="tr-title">Turbo Rush</h1>
+        <div class="brand-sub">3D-Arcade-Rennen · Solo &amp; Online</div>
+        <div class="tr-actions">
+          <button class="btn btn-primary" id="btnTimeTrial"><i data-ic="timer"></i> Time Trial</button>
+          <button class="btn btn-secondary" id="btnSolo"><i data-ic="car"></i> Solo fahren</button>
+          <button class="btn btn-secondary" id="btnOnline"><i data-ic="globe"></i> Online spielen</button>
         </div>
       </div>
     </div>

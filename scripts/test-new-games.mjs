@@ -89,8 +89,8 @@ try{
   for(const href of ['/games/connect-four/','/games/estimation/','/games/wordle/','/games/spioniro/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),1);
 
   await page.goto(base+'/games/connect-four/',{waitUntil:'domcontentloaded'});
-  assert.equal(await page.locator('#localBtn .mode-icon').innerText(),'👥');
-  assert.equal(await page.locator('#onlineBtn .mode-icon').innerText(),'🌐');
+  await page.locator('#localBtn .mode-icon svg.ic-users').waitFor({timeout:5000}); // SVG-Icon statt Emoji
+  await page.locator('#onlineBtn .mode-icon svg.ic-globe').waitFor({timeout:5000});
   await page.locator('#onlineBtn').click();
   assert.equal(await page.locator('#onlineBox').isVisible(),true);
   await page.locator('#localBtn').click();
@@ -254,7 +254,7 @@ try{
   assert.equal(await page.locator('.wordle-topbar .back').getAttribute('href'),'/');
   assert.equal((await page.locator('.wordle-topbar .back').innerText()).trim(),'← Start');
   assert.ok((await page.locator('.wordle-topbar .back').boundingBox()).height<=36);
-  assert.equal(await page.locator('script[src="/no-zoom.js"]').count(),1);
+  assert.equal(await page.locator('script[src^="/no-zoom.js"]').count(),1);
   assert.equal(await page.locator('#backToDailyBtn').count(),0);
   await page.getByRole('button',{name:'Wordle-Einstellungen'}).click();
   assert.equal(await page.locator('#language').inputValue(),'de');

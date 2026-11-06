@@ -25,7 +25,7 @@
   <link rel="mask-icon" href="/favicon.svg?v=8" color="#7c5cfc" />
   <link rel="manifest" href="/manifest.webmanifest?v=8" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/no-zoom.js"></script>
+  <script src="/no-zoom.js?v=2"></script>
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=2">
@@ -308,7 +308,7 @@
     .rc-art{display:none;width:120px;height:auto}
     .role-card.is-spy .rc-art-spy{display:block}
     .role-card.is-word .rc-label-spy,.role-card.is-spy .rc-label-word{display:none}
-    .role-info,.my-card-reveal{font:700 clamp(30px,9vw,46px)/1.1 var(--c-font-display);color:#fff!important;overflow-wrap:anywhere;
+    .role-info,.my-card-reveal{font:700 clamp(30px,9vw,46px)/1.1 var(--c-font-display);color:#fff!important;overflow-wrap:normal;word-break:normal;hyphens:manual;max-width:100%;
       text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
     .role-card.flipped .role-info,.role-card.flipped .my-card-reveal{animation:c-stamp .6s var(--c-ease-bounce) .35s both}
     .role-card.flipped .rc-art-spy{animation:c-pop-in .5s var(--c-ease-bounce) .5s both}
@@ -1792,7 +1792,23 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
     }).observe(el,{childList:true,characterData:true,subtree:true});
   });
 
-  /* 5) Kleine Sounds */
+  /* 5) Lange Wörter einpassen statt mitten im Wort umbrechen */
+  function fitWord(el){
+    if(!el||el.offsetParent===null)return;
+    el.style.fontSize='';
+    let size=parseFloat(getComputedStyle(el).fontSize)||40,n=0;
+    while(el.scrollWidth>el.clientWidth+1&&size>16&&n++<30){size-=2;el.style.fontSize=size+'px'}
+  }
+  const fitEls=[document.getElementById('roleInfo'),...document.querySelectorAll('.my-card-reveal')].filter(Boolean);
+  fitEls.forEach(el=>{
+    const run=()=>requestAnimationFrame(()=>fitWord(el));
+    new MutationObserver(run).observe(el,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
+    // Eltern werden beim Bildschirmwechsel sichtbar → nach dem Umdrehen nochmal prüfen
+    (el.closest('.role-card')||el.parentElement).addEventListener('transitionend',run);
+  });
+  addEventListener('resize',()=>fitEls.forEach(fitWord));
+
+  /* 6) Kleine Sounds */
   const vg=document.getElementById('voteGrid');if(vg)vg.addEventListener('pointerdown',e=>{if(e.target.closest('.vote-row'))sfx('pop')},{passive:true});
 })();
 

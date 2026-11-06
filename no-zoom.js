@@ -33,7 +33,9 @@
     }
     e.preventDefault();
     // Klick nachreichen, damit der Tap nicht verloren geht.
-    const el = target.nodeType === 1 ? target : target.parentElement;
+    // Nächstes HTML-Element suchen (SVG-Icons in Buttons haben kein .click()).
+    let el = target;
+    while (el && !(el instanceof HTMLElement)) el = el.parentNode;
     if (el && typeof el.click === 'function') el.click();
   }, { passive: false });
 

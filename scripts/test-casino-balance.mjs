@@ -30,20 +30,18 @@ try {
     await page.waitForFunction(() => window.CasinoBank && window.CasinoBank.snapshot);
     await page.waitForTimeout(100);
 
+    // Keine sichtbaren Emojis mehr (eigene SVG-Icons); versteckte Original-Zeichen (.c-emo-src) zählen nicht.
     const emojiControls = await page.locator('button').evaluateAll(buttons => buttons
-      .map(button => ({ label: button.getAttribute('aria-label') || '', text: button.textContent.trim() }))
-      .filter(item => /\p{Extended_Pictographic}/u.test(item.text)));
-    const unexpectedEmojiControls = emojiControls.filter(item => !/leaderboard/i.test(item.label + ' ' + item.text));
-    if (game !== 'horses' && unexpectedEmojiControls.length) {
-      throw new Error(`${game}: Emojis sind noch in Steuerelementen: ${unexpectedEmojiControls.map(item => item.text).join(', ')}`);
-    }
-    if (game === 'horses' && !unexpectedEmojiControls.length) {
-      throw new Error('horses: Die gewünschte Emoji-Ausnahme wurde entfernt.');
+      .map(button => { const c = button.cloneNode(true); c.querySelectorAll('.c-emo-src').forEach(n => n.remove()); return { label: button.getAttribute('aria-label') || '', text: c.textContent.trim() }; })
+      .filter(item => /\p{Extended_Pictographic}/u.test(item.text) && !/^[♠♣♥♦]/u.test(item.text)));
+    if (emojiControls.length) {
+      throw new Error(`${game}: Emojis sind noch in Steuerelementen: ${emojiControls.map(item => item.text).join(', ')}`);
     }
     const leaderboardButton = page.locator('#btnLeaderboard');
     if (await leaderboardButton.count()) {
-      const leaderboardText = (await leaderboardButton.innerText()).trim();
-      if (leaderboardText !== '🏆') throw new Error(`${game}: Trophäe am Leaderboard fehlt (${leaderboardText}).`);
+      await leaderboardButton.locator('svg.ic-trophy').first().waitFor({ timeout: 5000 }).catch(() => {
+        throw new Error(`${game}: Pokal-Icon am Leaderboard fehlt.`);
+      });
     }
 
     const bank = await page.evaluate(() => ({

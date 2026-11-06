@@ -86,7 +86,8 @@
 
 /* ---------- Basis ---------- */
 /* Touch: kein Doppeltipp-Zoom, keine 300-ms-Verzögerung, kein Markieren beim Spielen */
-html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
+body{overscroll-behavior:none}
 body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable="true"],.c-selectable,.c-selectable *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button,a,[role="button"],label,summary{touch-action:manipulation}
@@ -277,8 +278,8 @@ html.c-reduce-motion *,html.c-reduce-motion *::before,html.c-reduce-motion *::af
   animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 
 /* Hell/Dunkel-Umschalter gibt es nicht mehr – es gibt nur das Cartoon-Theme */
-#modeToggle,.mode-toggle,.casino-mode-toggle{display:none!important}
-:is(.section-label,.settings-label,.casino-settings-label,.sa-label):has(+ :is(#modeToggle,.mode-toggle,.casino-mode-toggle)){display:none!important}
+:is(.mode-toggle,.casino-mode-toggle):has(> [data-mode]){display:none!important}
+:is(.section-label,.settings-label,.casino-settings-label,.sa-label):has(+ :is(.mode-toggle,.casino-mode-toggle):has(> [data-mode])){display:none!important}
 
 /* Online-Anzeige (hub-online.css) im Cartoon-Stil */
 .online-pill{border:2.5px solid var(--c-ink)!important;background:var(--c-paper)!important;color:var(--c-paper-ink)!important;box-shadow:0 2px 0 var(--c-ink)!important;font-family:var(--c-font-display)!important;font-weight:700!important}

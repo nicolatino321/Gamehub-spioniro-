@@ -12,7 +12,7 @@
   <link rel="icon" href="/favicon.svg">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/env.js"></script>
-  <script src="/no-zoom.js"></script>
+  <script src="/no-zoom.js?v=2"></script>
 <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=2">
   <style>
@@ -101,6 +101,8 @@
 
     @media(max-width:420px){.word-grid{gap:5px}.tile{border-radius:10px;border-width:2.5px;box-shadow:0 3px 0 var(--c-ink)}.key{height:52px;border-radius:10px}.key-row{gap:5px}.keyboard{gap:6px;padding-inline:0}.w-mode{display:none}}
     @media(max-height:640px){.key{height:46px}.word-grid{gap:5px}}
+    /* iPad & große Tablets: Platz nutzen, größere Tasten */
+    @media(min-width:700px) and (min-height:860px){.wordle-shell{width:min(100% - 40px,660px)}.word-grid{height:min(100%,560px);gap:9px}.key{max-width:64px;height:66px;font-size:21px;border-radius:14px}.key.wide{max-width:96px}.key-row{gap:8px}.keyboard{gap:10px;padding-bottom:12px}}
   </style>
 </head>
 <body>

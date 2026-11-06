@@ -1,11 +1,15 @@
-// Spioniro Platform Service Worker - v146
-const CACHE = 'spy-platform-v146';
+// Spioniro Platform Service Worker - v147
+const CACHE = 'spy-platform-v147';
 const PRECACHE = [
   '/',
   '/index.html',
   '/theme-guard.js',
   '/cartoon.css',
   '/cartoon.js',
+  '/cartoon-legacy.css',
+  '/icons.js',
+  '/fonts/fredoka-latin.woff2',
+  '/fonts/nunito-latin.woff2',
   '/hub-online.css',
   '/no-zoom.js',
   '/platform-features.css',

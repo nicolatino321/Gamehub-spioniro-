@@ -117,7 +117,9 @@
     // Buchstaben/Löschen werden IMMER sofort angenommen – auch während eine
     // Reihe aufgedeckt wird. Nur ENTER wartet, bis die Animation fertig ist.
     pressKey(key);
-    if(key==='ENTER'){if(revealing){if(!inputQueue.includes('ENTER'))inputQueue.push('ENTER');return}return submit()}
+    // Ist bereits ein ENTER vorgemerkt, alles danach geordnet einreihen (Reihenfolge bleibt erhalten).
+    if(revealing&&inputQueue.length){if(inputQueue.length<60)inputQueue.push(key);return}
+    if(key==='ENTER'){if(revealing){inputQueue.push('ENTER');return}return submit()}
     if(key==='BACK'){if(current.length){current=current.slice(0,-1);renderGrid()}return}
     if(!ended&&/^[A-Z]$/.test(key)&&current.length<5){
       current+=key;renderGrid();

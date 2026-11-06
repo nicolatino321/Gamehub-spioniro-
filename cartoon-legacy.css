@@ -89,8 +89,8 @@ html.c-legacy :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-b
   background:var(--c-accent);color:var(--c-accent-ink);border-color:var(--c-ink);box-shadow:0 3px 0 var(--c-ink)}
 html.c-legacy :is(.theme-dot,.casino-theme-dot){border:2px solid var(--c-ink);box-shadow:none}
 /* Hell/Dunkel-Umschalter gibt es nicht mehr (nur noch das Cartoon-Theme) */
-html.c-legacy :is(.mode-toggle,.casino-mode-toggle){display:none!important}
-html.c-legacy :is(.settings-label,.casino-settings-label,.section-label):has(+ :is(.mode-toggle,.casino-mode-toggle)){display:none!important}
+html.c-legacy :is(.mode-toggle,.casino-mode-toggle):has(> [data-mode]){display:none!important}
+html.c-legacy :is(.settings-label,.casino-settings-label,.section-label):has(+ :is(.mode-toggle,.casino-mode-toggle):has(> [data-mode])){display:none!important}
 
 /* ---------- Eingaben ---------- */
 html.c-legacy :is(.input,.casino-input,.pk-input,.mn-bet-input,input[type="text"],input[type="number"],input[type="search"],input[type="password"],input[type="email"],input:not([type]),select,textarea){

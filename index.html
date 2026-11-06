@@ -706,7 +706,7 @@
     })();
 
     /* Globaler No-Zoom-Schutz (iOS Doppeltipp + Pinch) */
-    const noZoom=document.createElement('script');noZoom.src='/no-zoom.js';document.head.appendChild(noZoom);
+    const noZoom=document.createElement('script');noZoom.src='/no-zoom.js?v=2';document.head.appendChild(noZoom);
     /* Refresh-Block: F5/Ctrl+R abfangen */
     document.addEventListener('keydown',e=>{
       if(e.key==='F5'||((e.ctrlKey||e.metaKey)&&(e.key==='r'||e.key==='R'))){e.preventDefault();e.stopPropagation();return false}

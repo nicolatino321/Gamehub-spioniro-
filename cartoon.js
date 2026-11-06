@@ -63,6 +63,14 @@
     root.classList.add('c-legacy');
     if (!document.querySelector('link[href*="cartoon-legacy.css"]')) ensureLink('/cartoon-legacy.css?v=1', 'data-cartoon-legacy');
   }
+  // Doppeltipp-/Pinch-Zoom-Schutz (iOS) auf JEDER Seite – ohne schnelle Taps zu verschlucken
+  // Erst nach dem Parsen prüfen, ob die Seite no-zoom.js schon selbst einbindet.
+  const ensureNoZoom = () => {
+    if (window.__noZoomInit || document.querySelector('script[src*="no-zoom.js"]')) return;
+    const z = document.createElement('script'); z.src = '/no-zoom.js?v=2'; (document.head || root).appendChild(z);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureNoZoom, { once: true });
+  else ensureNoZoom();
   // Eigene SVG-Icons/Avatare + Emoji-Ersetzer
   if (!window.SpioniroIcons && !document.querySelector('script[src*="icons.js"]')) {
     const s = document.createElement('script'); s.src = '/icons.js?v=1'; (document.head || root).appendChild(s);
