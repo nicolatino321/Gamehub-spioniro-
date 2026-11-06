@@ -1947,11 +1947,16 @@
       document.getElementById('loadingScreen').style.display = 'none';
       const requestedJoin = new URLSearchParams(location.search).get('join');
       if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
-        document.getElementById('joinCodeInput').value = requestedJoin;
-        playerName = loadName() || 'Fahrer';
-        _navStack = ['home', 'onlineMenu'];
-        showScreen('screenOnlineMenu');
-        doJoin(requestedJoin);
+        const goJoin = () => {
+          document.getElementById('joinCodeInput').value = requestedJoin;
+          playerName = loadName() || 'Fahrer';
+          _navStack = ['home', 'onlineMenu'];
+          showScreen('screenOnlineMenu');
+          doJoin(requestedJoin);
+        };
+        // Online nur mit Account: ohne Konto erst Startseite + Hinweis, nach Anmeldung direkt in die Lobby.
+        if (window.SpioniroOnlineGate && !window.SpioniroOnlineGate.isLoggedIn()) { _navStack = ['home']; showScreen('screenHome'); }
+        if (window.SpioniroOnlineGate) window.SpioniroOnlineGate.run(goJoin); else goJoin();
       } else {
         _navStack = ['home'];
         showScreen('screenHome');

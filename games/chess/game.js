@@ -1421,7 +1421,8 @@
     const requestedJoin = new URLSearchParams(location.search).get('join');
     if (requestedJoin) {
       dom.inputCode.value = requestedJoin.toUpperCase();
-      setTimeout(() => joinOnline(requestedJoin), 350);
+      // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Partie.
+      setTimeout(() => window.SpioniroOnlineGate ? window.SpioniroOnlineGate.run(() => joinOnline(requestedJoin)) : joinOnline(requestedJoin), 350);
     }
 
     // Board-Eingabe

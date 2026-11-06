@@ -341,8 +341,9 @@
   const sharedJoinCode = new URLSearchParams(location.search).get('join');
   if (sharedJoinCode && /^[A-Z0-9]{3,6}$/.test(sharedJoinCode.toUpperCase())) {
     dom.inputCode.value = sharedJoinCode.toUpperCase();
-    if (playerName) promptJoin(dom.inputCode.value);
-    else dom.inputName.focus();
+    // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung weiter zum Beitritt.
+    const goJoin = () => { if (playerName) promptJoin(dom.inputCode.value); else dom.inputName.focus(); };
+    if (window.SpioniroOnlineGate) window.SpioniroOnlineGate.run(goJoin); else goJoin();
   }
 
   let socialRoomSignature = '';

@@ -1221,9 +1221,10 @@
 
   const requestedJoin = new URLSearchParams(location.search).get('join');
   if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
-    setMode('online');
     $('joinCodeInput').value = requestedJoin;
-    setTimeout(() => joinLobby(requestedJoin), 350);
+    // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Lobby.
+    const goJoin = () => { setMode('online'); $('joinCodeInput').value = requestedJoin; joinLobby(requestedJoin); };
+    setTimeout(() => window.SpioniroOnlineGate ? window.SpioniroOnlineGate.run(goJoin) : goJoin(), 350);
   }
 
   $('btnPlayAgain').addEventListener('click', () => {

@@ -6,6 +6,8 @@
   <link rel="stylesheet" href="/cartoon.css?v=2">
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#btnHost, #btnJoin', { inputs: '#joinCode' });</script>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
@@ -2066,7 +2068,8 @@ initSupabase();
 const requestedSocialJoin=new URLSearchParams(location.search).get('join');
 if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){
   document.getElementById('joinCode').value=requestedSocialJoin;
-  setTimeout(()=>joinRoom(requestedSocialJoin),500);
+  // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Lobby.
+  setTimeout(()=>window.SpioniroOnlineGate?SpioniroOnlineGate.run(()=>joinRoom(requestedSocialJoin)):joinRoom(requestedSocialJoin),500);
 }
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>

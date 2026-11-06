@@ -6,6 +6,8 @@
   <link rel="stylesheet" href="/cartoon.css?v=2">
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#btnOnline, #btnHost, #btnJoin', { inputs: '#joinCode' });</script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1652,7 +1654,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // ── Boot ──
 initData();rebuildOfflineEmojis();renderCategoryChips();renderPresets();renderPlayers();renderHintVotingToggles();switchTo('setup',true);
 loadWordsJson();
-const requestedSocialJoin=new URLSearchParams(location.search).get('join');if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){setTimeout(()=>{$('#joinCode').value=requestedSocialJoin;$('#btnJoin').click()},500)}
+const requestedSocialJoin=new URLSearchParams(location.search).get('join');if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){const goJoin=()=>{$('#joinCode').value=requestedSocialJoin;$('#btnJoin').click()};setTimeout(()=>window.SpioniroOnlineGate?SpioniroOnlineGate.run(goJoin):goJoin(),500)}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
 
 /* ══════════════════════════════════════════════════════════════════════
