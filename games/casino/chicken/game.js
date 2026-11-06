@@ -225,7 +225,7 @@
 
     // Huhn als absolutes Element (wir verschieben es via left:%)
     const chicken = document.createElement('div');
-    chicken.className = 'ch-chicken';
+    chicken.className = 'ch-chicken c-no-emoji';
     chicken.id = 'chChicken';
     chicken.textContent = '🐔';
     dom.road.appendChild(chicken);

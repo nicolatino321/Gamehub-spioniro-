@@ -86,15 +86,18 @@
     }
     return escHtml(k); // alte Emoji-Werte (z. B. von einem noch nicht aktualisierten Host)
   }
-  const MEM_SHAPE_KEYS = [];
-  ['circle', 'square', 'triangle', 'star', 'heart', 'diamond', 'hexagon', 'moon', 'drop', 'plus'].forEach((s, i) => [0, 3, 6].forEach(o => MEM_SHAPE_KEYS.push(`sh:${s}:${(i + o) % MEM_COL.length}`)));
+  // Kartenmotive: wieder Emojis (Stand vor dem Redesign). Die Karten-Fronten
+  // tragen .c-no-emoji, damit icons.js sie nicht durch SVGs ersetzt. Die Werte
+  // werden unverändert online synchronisiert; ältere Präfix-Schlüssel (fc:/av:/…)
+  // von Spielern mit altem Cache rendert memFace() weiterhin als SVG.
   const FACE_EMOJI_CATS = {
-    smileys: Object.keys(MEM_FACES).map(k => 'fc:' + k),
-    animals: ['fox', 'panda', 'frog', 'cat', 'dog', 'bear', 'rabbit', 'tiger', 'lion', 'penguin', 'owl', 'octopus', 'unicorn', 'dragon', 'ghost', 'robot', 'alien', 'monkey', 'koala', 'bee', 'mouse', 'wolf'].map(k => 'av:' + k),
-    food: MEM_SHAPE_KEYS,
-    flags: Object.keys(MEM_FLAGS).map(k => 'fl:' + k),
-    objects: MEM_ICONS.map(k => 'ic:' + k),
+    smileys: ['😀','😂','😍','😎','🤩','😜','🥳','😱','🤯','😈','👻','🤖','👽','🎃','😇','🥺','🤠','😋','🙃','😬'],
+    animals: ['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐯','🦁','🐸','🐵','🐔','🦆','🦉','🐺','🦄','🐝','🦋','🐢','🐙','🦈','🐬','🐘','🦒','🦓','🦚','🦜','🦩','🐿','🦔'],
+    food:    ['🍕','🍔','🌮','🍣','🍜','🍩','🎂','🍫','🍭','🍓','🍌','🍉','🍇','🥑','🌽','🧁','🥐','🍦','🥪','🍿','🍎','🍋','🥝','🥞','🍗','🌯','☕','🧋','🍺','🥩'],
+    flags:   ['🇩🇪','🇺🇸','🇫🇷','🇯🇵','🇧🇷','🇮🇹','🇪🇸','🇬🇧','🇨🇳','🇷🇺','🇰🇷','🇮🇳','🇦🇺','🇨🇦','🇲🇽','🇵🇹','🇳🇱','🇸🇪','🇨🇭','🇵🇱'],
+    objects: ['⚽','🏀','🎾','🏆','🥇','🎮','🎯','🎲','🧩','♟','🎸','🎹','🎺','🥁','🎨','🎭','🚀','✈️','🚗','🏎','⛵','🌈','⭐','🔥','💎','👑','🎩','🔮','🧲','🪄'],
   };
+
   let activeCats = new Set(['smileys','animals','food','flags','objects']);
 
   // Avatar-Auswahl: eigene SVG-Avatare (icons.js); Wert = Stellvertreter-Emoji (kompatibel mit Online-Räumen)
@@ -486,7 +489,7 @@
       <div class="mem-card-wrap${card.flipped || card.matched ? ' flipped' : ''}${card.matched ? ' matched' : ''}" data-idx="${idx}">
         <div class="mem-card-inner">
           <div class="mem-card-back"></div>
-          <div class="mem-card-front">${memFace(card.emoji)}</div>
+          <div class="mem-card-front c-no-emoji">${memFace(card.emoji)}</div>
         </div>
       </div>
     `).join('');
