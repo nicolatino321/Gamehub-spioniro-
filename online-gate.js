@@ -26,8 +26,21 @@ window.SpioniroOnlineGate = (function () {
   const TEXT = 'Online spielen geht nur mit Konto. Offline kannst du weiterhin ohne Anmeldung spielen.';
   const INVITE_TEXT = 'Du wurdest in eine Online-Lobby eingeladen. Melde dich an oder registriere dich – danach geht es direkt in die Lobby.';
 
+  const t0 = Date.now();
   function acc() { return window.SpioniroAccount; }
-  function ready() { return !!(acc() && typeof acc().isLoggedIn === 'function'); }
+  // Gespeicherte Zugangsdaten vorhanden, Login aber (noch) nicht wiederhergestellt?
+  function credsPending() {
+    const a = acc();
+    try { return !!(a && a.getUsername && a.getCode && a.getUsername() && a.getCode() && !a.isLoggedIn()); } catch (_) { return false; }
+  }
+  // Entscheidung erst, wenn account.js den Login wiederhergestellt hat: Das passiert
+  // bei DOMContentLoaded (Cache) bzw. nach dem Server-Login (max. 5 s abwarten).
+  function ready() {
+    if (!(acc() && typeof acc().isLoggedIn === 'function')) return false;
+    if (document.readyState === 'loading') return false;
+    if (credsPending() && Date.now() - t0 < 5000) return false;
+    return true;
+  }
   function loggedIn() { return ready() && !!acc().isLoggedIn(); }
   function sel() { return selectors.join(','); }
   function inSel() { return inputSelectors.join(','); }

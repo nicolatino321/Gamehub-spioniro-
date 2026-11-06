@@ -881,6 +881,12 @@ try {
     viewport: { width: 1280, height: 800 },
     serviceWorkers: 'block',
   });
+  await unoInviteContext.addInitScript(() => {
+    // Online-Modi nur mit Account (online-gate.js): Test-Account im Cache.
+    localStorage.setItem('spioniroAccountUsername', 'unoinvite');
+    localStorage.setItem('spioniroAccountCode', 'AB12');
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: '00000000-0000-4000-8000-0000000000a1', username: 'unoinvite', display_name: 'UNO Gast', avatar: null, highscores: {} }));
+  });
   const unoInvite = await unoInviteContext.newPage();
   const unoErrors = [];
   unoInvite.on('pageerror', error => unoErrors.push(error.message));
@@ -934,6 +940,19 @@ try {
     viewport: { width: 1280, height: 800 },
     serviceWorkers: 'block',
   });
+  // Online-Modi nur mit Account (online-gate.js). Alle Seiten teilen sich den
+  // localStorage dieses Kontexts → vor jedem Seitenaufruf den passenden
+  // Test-Account setzen (A = ursprünglicher Host, B = Nachfolger).
+  const MEM_A = { user_id: '00000000-0000-4000-8000-0000000000d1', username: 'memhost', display_name: 'Mem Host' };
+  const MEM_B = { user_id: '00000000-0000-4000-8000-0000000000d2', username: 'memnext', display_name: 'Mem Next' };
+  const useMemAccount = acc => {
+    localStorage.setItem('spioniroAccountUsername', acc.username);
+    localStorage.setItem('spioniroAccountCode', 'AB12');
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ ...acc, avatar: null, highscores: {} }));
+  };
+  await memoryContext.addInitScript(([fn, acc]) => {
+    if (!localStorage.getItem('spioniroAccountUsername')) (new Function('return ' + fn)())(acc);
+  }, [useMemAccount.toString(), MEM_A]);
   const host = await memoryContext.newPage();
   await host.route('**/*supabase-js@2*', route => route.fulfill({
     status: 200, contentType: 'application/javascript', body: `window.supabase = (${memoryRealtimeStub.toString()})();`,
@@ -946,8 +965,7 @@ try {
     throw new Error('/games/memory/: Eigenes Lobby-Emoji fehlt.');
   }
   const memoryCode = (await host.locator('#waitingCode').textContent()).trim();
-  const originalHostId = await host.evaluate(code => localStorage.getItem(`mem_player_${code}`), memoryCode);
-  await host.evaluate(code => localStorage.setItem(`mem_player_${code}`, 'guest:second-player'), memoryCode);
+  await host.evaluate(([fn, acc]) => (new Function('return ' + fn)())(acc), [useMemAccount.toString(), MEM_B]);
 
   const successor = await memoryContext.newPage();
   await successor.route('**/*supabase-js@2*', route => route.fulfill({
@@ -958,7 +976,7 @@ try {
 
   await host.locator('#btnBackTop').click();
   await successor.locator('#btnStartOnline').waitFor({ state: 'visible', timeout: 5000 });
-  await successor.evaluate(({ code, id }) => localStorage.setItem(`mem_player_${code}`, id), { code: memoryCode, id: originalHostId });
+  await successor.evaluate(([fn, acc]) => (new Function('return ' + fn)())(acc), [useMemAccount.toString(), MEM_A]);
 
   const returningHost = await memoryContext.newPage();
   await returningHost.route('**/*supabase-js@2*', route => route.fulfill({

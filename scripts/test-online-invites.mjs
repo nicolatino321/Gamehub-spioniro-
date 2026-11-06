@@ -16,6 +16,12 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const width of [390, 1024]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
+    await context.addInitScript(() => {
+    // Online-Modi nur mit Account (online-gate.js): Test-Account im Cache.
+    localStorage.setItem('spioniroAccountUsername', 'invite');
+    localStorage.setItem('spioniroAccountCode', 'AB12');
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: '00000000-0000-4000-8000-0000000000c1', username: 'invite', display_name: 'Invite', avatar: null, highscores: {} }));
+    });
     const page = await context.newPage();
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.route('https://fonts.gstatic.com/**', route => route.abort());
