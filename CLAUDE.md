@@ -29,7 +29,9 @@ Ein Hub (`index.html`) verlinkt eigenständige Spiele unter `games/<name>/`.
 - **Core-Module (Repo-Root):** `account.js`, `account-ui.js`, `hub-online.js`,
   `theme-guard.js`, `beta-guard.js`, `update-notify.js`, `no-zoom.js`, `sw.js`,
   `cartoon.css` + `cartoon.js` (Cartoon-Design-System, `--c-*`-Tokens, `window.SpioniroUI`;
-  global via `theme-guard.js` geladen — siehe ADR-009).
+  synchron im `<head>` jeder Seite — siehe ADR-009), `icons.js` (eigene SVG-Icons/-Avatare +
+  Emoji-Ersetzer; keine Emojis im UI, statisch `<i data-ic="name">`), `cartoon-legacy.css`
+  (Design-Brücke für Seiten ohne `<html data-c-native>`), Schriften in `/fonts` — siehe ADR-010.
 - **Hub-Spieleliste:** Konfig-Arrays `CATEGORIES`/`GAMES` im Inline-Script von `index.html`.
 - **Backend:** Supabase-RPCs (`SECURITY DEFINER`) + RLS. Schema-Quelle:
   `supabase/SETUP_COMPLETE.sql` (siehe Vault [[Datenbank]]).
