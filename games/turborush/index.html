@@ -376,6 +376,58 @@
     }
 
     *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+
+    /* ── Cartoon-HUD (Rennen) ────────────────────────────────────────────
+       Einheitlich mit dem Cartoon-Design: Papier-Flächen, dicke Ink-Kontur,
+       Fredoka-Zahlen in Ink (gut lesbar über hellem Tageslicht-Himmel).
+       Touch-Flächen ≥ 52 px (Slider-Minimum), Reset/Menü ≥ 44 px. */
+    #hud .hud-pill,#hudBottomCenter .hud-big-pill{background:var(--c-paper,#fff7ea);color:var(--c-ink,#150f2b);
+      border:3px solid var(--c-ink,#150f2b);box-shadow:0 4px 0 var(--c-ink,#150f2b);font-family:var(--c-font,'Nunito',sans-serif)}
+    #hud .hud-pill{border-radius:16px;height:48px;font-weight:800;width:132px;min-width:132px;justify-content:space-between}
+    #hud .hud-pill.hud-time-pill{width:152px;min-width:152px}
+    #hud .hud-pill > span:first-child,#hud .hud-pill > span[style]{color:#5b4f80!important;font:800 11px var(--c-font,'Nunito',sans-serif)!important;letter-spacing:.06em;text-transform:uppercase}
+    #hud .hud-speed-val,#hud .hud-rank-val,#hud .hud-time-val{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;color:var(--c-ink,#150f2b)}
+    #hud .hud-rank-val{color:#c2410c}
+    #hud .hud-reset-key{background:var(--c-yellow,#ffd23f);color:#3a2600;border:2px solid var(--c-ink,#150f2b);font-family:var(--c-font-display,'Fredoka',sans-serif)}
+    #hud #btnRaceReset{min-height:48px}
+    #hud #btnRaceReset:hover{background:#fff}
+    #hud #btnRaceReset:active{transform:translateY(3px);box-shadow:0 1px 0 var(--c-ink,#150f2b)}
+    #hudBottomCenter .hud-big-pill{border-width:4px;border-radius:24px;box-shadow:0 5px 0 var(--c-ink,#150f2b)}
+    #hudBottomCenter .hud-big-val{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;color:var(--c-ink,#150f2b)!important}
+    #hudBottomCenter .hud-big-label,#hudTurboPill > span:first-child{color:#5b4f80!important;font:800 12px var(--c-font,'Nunito',sans-serif)!important;letter-spacing:.06em;text-transform:uppercase}
+    #hudTurboPill{background:var(--c-yellow,#ffd23f)!important;opacity:1!important}
+    #hudTurboPill > span:first-child{color:#5a3d00!important}
+    #hudTurboPill.is-empty{background:var(--c-paper,#fff7ea)!important}
+    #hudTurboPill.is-empty > span:first-child{color:#5b4f80!important}
+    #hudTurboPill.is-empty .hud-big-val{color:#6b6390!important}
+    /* Touch-Geräte: km/h + Boost kompakt zwischen den Daumen-Tasten; auf
+       schmalen Handys über den Tasten (sonst Überlappung). */
+    body.mobile #hudBottomCenter .hud-big-pill{height:60px;padding:8px 16px;gap:8px}
+    body.mobile #hudBottomCenter .hud-big-pill:not(#hudTurboPill){width:168px;min-width:168px}
+    body.mobile #hudBottomCenter #hudTurboPill{width:150px;min-width:150px}
+    body.mobile #hudBottomCenter .hud-big-val{font-size:28px;min-width:64px}
+    @media (max-width:700px){
+      body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 28px + var(--tr-ctrl-h,80px))}
+      body.mobile #hudBottomCenter .hud-big-pill{height:52px}
+      body.mobile #hudBottomCenter .hud-big-pill:not(#hudTurboPill){width:150px;min-width:150px}
+      body.mobile #hudBottomCenter #hudTurboPill{width:132px;min-width:132px}
+    }
+    #minimap{background:var(--c-surface,#3d2f73);border:3px solid var(--c-ink,#150f2b);border-radius:16px;box-shadow:0 4px 0 var(--c-ink,#150f2b);backdrop-filter:none;-webkit-backdrop-filter:none}
+    #raceStatus .status-pill{background:var(--c-paper,#fff7ea);color:var(--c-ink,#150f2b);border:3px solid var(--c-ink,#150f2b);box-shadow:0 3px 0 var(--c-ink,#150f2b);font:800 13px var(--c-font,'Nunito',sans-serif)}
+    #btnRaceSettings{width:46px;height:46px;border:3px solid var(--c-ink,#150f2b);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-ink,#150f2b);
+      box-shadow:0 4px 0 var(--c-ink,#150f2b);backdrop-filter:none;-webkit-backdrop-filter:none;font:800 22px var(--c-font-display,'Fredoka',sans-serif)}
+    #btnRaceSettings:hover{background:#fff}
+    #btnRaceSettings:active{transform:translateY(3px);box-shadow:0 1px 0 var(--c-ink,#150f2b)}
+    #controls .ctrl-btn{min-width:52px;min-height:52px;border:4px solid var(--c-ink,#150f2b);background:var(--c-paper,#fff7ea);color:var(--c-ink,#150f2b);
+      box-shadow:0 5px 0 var(--c-ink,#150f2b);backdrop-filter:none;-webkit-backdrop-filter:none;font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;
+      transition:transform .08s,box-shadow .08s,background .08s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+    #controls .ctrl-btn-accel{background:var(--c-green,#3ddc84);color:#06331c}
+    #controls .ctrl-btn-brake{background:var(--c-red,#ff4d5e);color:#fff}
+    #controls .ctrl-btn.pressed{transform:translateY(4px);box-shadow:0 1px 0 var(--c-ink,#150f2b);background:var(--c-yellow,#ffd23f);color:#3a2600}
+    #controls .ctrl-btn-accel.pressed{background:#2fbf6a;color:#fff}
+    #controls .ctrl-btn-brake.pressed{background:#d83246;color:#fff}
+    #countdown-num{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;color:#fff;-webkit-text-stroke:6px var(--c-ink,#150f2b);paint-order:stroke fill;
+      text-shadow:0 8px 0 var(--c-ink,#150f2b)}
   </style>
 </head>
 <body>
@@ -412,11 +464,23 @@
             <g class="tr-dashes"><path d="M-40 132h28M8 132h28M56 132h28M104 132h28M152 132h28M200 132h28M248 132h28M296 132h28M344 132h28M392 132h28" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/></g>
             <g class="tr-speed"><path d="M70 92h34M56 104h26M78 116h22" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
             <g class="tr-car"><g stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-              <path d="M128 118c0-11 7-17 18-19l13-15c5-5 11-7 20-7h21c9 0 15 3 20 11l8 11c10 2 16 8 16 19z" fill="#ff4d5e"/>
-              <path d="M167 88h28l9 13h-46z" fill="#bfe8ff"/><path d="M140 110h18" stroke="#fff" stroke-width="4"/>
-              <text x="216" y="114" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="14" fill="#fff" stroke="none" text-anchor="middle">7</text>
-              <g class="tr-wheel" style="transform-origin:153px 121px"><circle cx="153" cy="121" r="12" fill="#2b2540"/><path d="M153 112v18M144 121h18" stroke="#fff" stroke-width="3"/></g>
-              <g class="tr-wheel" style="transform-origin:219px 121px"><circle cx="219" cy="121" r="12" fill="#2b2540"/><path d="M219 112v18M210 121h18" stroke="#fff" stroke-width="3"/></g>
+              <!-- Heckflügel -->
+              <path d="M118 104l-4-22" stroke-width="5"/><path d="M100 76h34l-2 10h-34z" fill="#ff4d5e"/><path d="M98 74v16" stroke-width="5"/>
+              <!-- Chassis (Keilform, Nase rechts) -->
+              <path d="M112 120v-17c0-5 3-8 8-8h30l12-9c4-3 8-4 13-3l18 9 52 13c6 2 9 6 9 11v4z" fill="#ff4d5e"/>
+              <path d="M124 108h86l38 6" fill="none" stroke="#fff" stroke-width="4"/>
+              <!-- Seitenkasten -->
+              <path d="M146 120v-8c0-3 2-5 5-5h40c4 0 6 3 6 6v7z" fill="#c9303f"/>
+              <!-- Fahrerhelm im Cockpit -->
+              <path d="M160 92a11 11 0 0 1 22 0z" fill="#ffd23f"/><path d="M170 87h12v5h-12z" fill="#2b2540" stroke-width="2.5"/>
+              <!-- Frontflügel -->
+              <path d="M236 122h30l-3 7h-30z" fill="#ff4d5e"/>
+              <!-- Startnummer -->
+              <circle cx="214" cy="110" r="8" fill="#fff" stroke-width="3"/>
+              <text x="214" y="114.5" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="12" fill="#150f2b" stroke="none" text-anchor="middle">7</text>
+              <!-- Räder -->
+              <g class="tr-wheel" style="transform-origin:138px 122px"><circle cx="138" cy="122" r="15" fill="#2b2540"/><circle cx="138" cy="122" r="7" fill="#c8c3d8" stroke-width="3"/><path d="M138 115v14M131 122h14" stroke="#2b2540" stroke-width="2.5"/></g>
+              <g class="tr-wheel" style="transform-origin:228px 124px"><circle cx="228" cy="124" r="13" fill="#2b2540"/><circle cx="228" cy="124" r="6" fill="#c8c3d8" stroke-width="3"/><path d="M228 118v12M222 124h12" stroke="#2b2540" stroke-width="2.5"/></g>
             </g></g>
             <path d="M330 110l9-30 9 30z" fill="#ff8f3d" stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round"/><path d="M333 99h12" stroke="#fff" stroke-width="3.5"/>
           </svg>
@@ -775,7 +839,7 @@
 <script src="car.js"></script>
 <script src="finish-line.js?v=2"></script>
 <script src="net-smoothing.js?v=3"></script>
-<script src="race.js?v=6"></script>
+<script src="race.js?v=7"></script>
 <script src="time-trial.js?v=10"></script>
 <script src="multiplayer.js?v=8"></script>
 <script src="game.js?v=17"></script>
@@ -986,6 +1050,8 @@ function trApplyCtrlSize(){
   });
   const accel=document.querySelector('.ctrl-btn-accel');
   if(accel){const s=Math.round(_trCtrlSize*1.11);accel.style.width=s+'px';accel.style.height=s+'px';}
+  // Höhe der Touch-Tasten für das HUD-Layout (km/h/Boost darüber auf schmalen Handys)
+  document.documentElement.style.setProperty('--tr-ctrl-h',Math.round(_trCtrlSize*1.11)+'px');
 }
 trApplyCtrlSize();
 

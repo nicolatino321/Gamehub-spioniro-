@@ -40,25 +40,23 @@ const THEME_PALETTES = {
     archAcc:   0xeeeeee,
   },
   light: {
-    road:      0x3a3f48,
-    curbRed:   0xc83838,
-    curbWhite: 0xf2f2f2,
-    edgeLine:  0xc8ccd4,
-    wall:      0x8e95a3,
-    grass:     0x4f9648,  // Rasen-Grün, tageshell – natürlich, kein Pastell
+    road:      0x4a4f5a,  // Asphalt bei Tageslicht
+    curbRed:   0xe0423f,
+    curbWhite: 0xf6f6f6,
+    edgeLine:  0xf0f0f2,
+    wall:      0x9ea6b6,
+    grass:     0x4e9a45,  // Rasen-Grün, tageshell – natürlich, kein Pastell
     startW:    0xffffff,
     startB:    0x1a1a22,
-    arch:      0x2b3340,
-    archAcc:   0xf2f2f2,
+    arch:      0x3a4762,
+    archAcc:   0xf6f6f6,
   },
 };
 
 function pickPaletteForTheme(themeAttr) {
-  // Nur 'light' (und farbige Light-Themes ohne -dark Suffix) gelten als hell.
-  const t = themeAttr || 'dark';
-  const isLight = t !== 'dark' && t.indexOf('-dark') === -1
-               && ['light','pastel','mint','peach','sky'].indexOf(t) !== -1;
-  return isLight ? THEME_PALETTES.light : THEME_PALETTES.dark;
+  // Die Strecke fährt immer bei Tageslicht – unabhängig vom UI-Theme
+  // (die Cartoon-Oberfläche nutzt durchgehend "-dark"-Varianten).
+  return THEME_PALETTES.light;
 }
 
 export function getMaterials() {
@@ -77,7 +75,9 @@ export function getMaterials() {
     curbWhite: new T.MeshLambertMaterial({ color: p.curbWhite, side: T.DoubleSide }),
     edgeLine:  new T.MeshLambertMaterial({ color: p.edgeLine,  side: T.DoubleSide }),
     wall:      new T.MeshLambertMaterial({ color: p.wall,      side: T.DoubleSide, flatShading: true }),
-    grass:     new T.MeshLambertMaterial({ color: p.grass }),
+    // Boden liegt nur 1 cm unter der Straße → Tiefen-Offset, sonst Z-Fighting
+    // (Wiese überdeckt je nach Zeichenreihenfolge die Fahrbahn, flimmert auf iPad).
+    grass:     new T.MeshLambertMaterial({ color: p.grass, polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 4 }),
     startW:    new T.MeshLambertMaterial({ color: p.startW }),
     startB:    new T.MeshLambertMaterial({ color: p.startB }),
     arch:      new T.MeshLambertMaterial({ color: p.arch }),

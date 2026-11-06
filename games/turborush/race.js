@@ -412,7 +412,7 @@ window.RaceManager = (function () {
       if (eTurbo && playerCar.state.boostLevel != null) {
         const pct = Math.round(playerCar.state.boostLevel * 100);
         eTurbo.textContent = pct + '%';
-        eTurbo.parentElement.style.opacity = pct > 5 ? '1' : '0.45';
+        eTurbo.parentElement.classList.toggle('is-empty', pct <= 5); // leer = Papier, voll = Gelb (Cartoon-HUD)
       }
 
       // Status-Pill: nur zeigen wenn jemand im Ziel ist und der Spieler noch fährt

@@ -14,13 +14,14 @@
   const pixelRatioCap = lowPowerDevice ? 1.25 : 1.5;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap));
   renderer.shadowMap.enabled = false;
-  renderer.setClearColor(0x0e0e20);
+  renderer.setClearColor(0xd6eeff);
   // Sicherstellen: DoubleSide-Materialien werden nicht durch globales Culling weggekippt.
   // (Three.js setzt sortObjects=true default; das ist OK. WebGL-Culling steuern Materials selbst.)
   renderer.sortObjects = true;
 
   const scene  = new THREE.Scene();
-  scene.fog    = new THREE.Fog(0x0e0e20, 140, 520);
+  // Heller Tagesdunst statt Nachtnebel (Farbe = Horizont, damit Boden und Himmel weich ineinander laufen).
+  scene.fog    = new THREE.Fog(0xd6eeff, 170, 640);
 
   const camera = new THREE.PerspectiveCamera(60, 1, 0.3, 900);
   camera.position.set(0, 8, -15);
@@ -35,40 +36,53 @@
   window.addEventListener('resize', resize);
   resize();
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-  const sun = new THREE.DirectionalLight(0xfffbe0, 1.0);
+  // ── Tageslicht ──
+  // Himmel/Wiese-Halbkugellicht + warme Sonne + leichtes Aufhelllicht. Keine
+  // Schatten (Performance iPad); Lambert-Materialien reagieren direkt darauf.
+  if (THREE.HemisphereLight) scene.add(new THREE.HemisphereLight(0xe4f3ff, 0x5c8f4f, 0.5));
+  scene.add(new THREE.AmbientLight(0xffffff, THREE.HemisphereLight ? 0.16 : 0.72));
+  const sun = new THREE.DirectionalLight(0xfff1d2, 0.72);
   sun.position.set(140, 180, 100);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x5577cc, 0.24);
-  fill.position.set(-80, 20, -70);
+  const fill = new THREE.DirectionalLight(0xbfd9ff, 0.14);
+  fill.position.set(-80, 40, -70);
   scene.add(fill);
 
-  const skyMat = new THREE.MeshBasicMaterial({ color: 0x101426, side: THREE.BackSide });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(700, 18, 10), skyMat));
+  // Himmelskuppel mit Farbverlauf (Vertex-Farben, einmalig berechnet). fog:false,
+  // sonst färbt der Nebel die Kuppel (Radius 700 > Nebel-Ende) komplett ein.
+  const skyGeo = new THREE.SphereGeometry(700, 24, 12);
+  const skyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, fog: false, depthWrite: false, vertexColors: true });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+  function paintSky(top, horizon) {
+    const pos = skyGeo.attributes && skyGeo.attributes.position;
+    if (!pos || !THREE.Color || !THREE.BufferAttribute) { skyMat.vertexColors = false; skyMat.color.setHex(top); return; }
+    const ct = new THREE.Color(top), ch = new THREE.Color(horizon), c = new THREE.Color();
+    const arr = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.pow(Math.min(1, Math.max(0, pos.getY(i) / 700)), 0.55);
+      c.copy(ch).lerp(ct, t);
+      arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b;
+    }
+    skyGeo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+    skyMat.needsUpdate = true;
+  }
 
-  // Light/Dark-Theme für 3D-Szene: ClearColor, Fog, Himmelskuppel UND
-  // die Track-Materials (Asphalt, Curbs, Wiese …) reagieren auf das
-  // data-theme-Attribut. Damit ist die ganze 3D-Welt mit der UI im
-  // Einklang. Light-Werte sind bewusst gedämpft (Pastell-Sky statt grell)
-  // damit Strecke und Hintergrund visuell zusammenpassen.
+  // Die Farbwelt der Oberfläche tönt nur den Himmel; die Szene bleibt immer
+  // im Tageslicht (die Cartoon-UI nutzt durchgehend die "-dark"-Varianten).
   const SKY_PRESETS = {
-    dark:         { sky: 0x101426, fog: 0x14182a },
-    light:        { sky: 0xc8d6e6, fog: 0xd9e0e8 },
-    'pastel':     { sky: 0xe5cfee, fog: 0xeadcef },
-    'pastel-dark':{ sky: 0x1f152e, fog: 0x1a1126 },
-    'mint':       { sky: 0xc2e0cb, fog: 0xd2e6d8 },
-    'mint-dark':  { sky: 0x12241a, fog: 0x0f2018 },
-    'peach':      { sky: 0xf5d2bf, fog: 0xeed8c8 },
-    'peach-dark': { sky: 0x21160f, fog: 0x1e1410 },
-    'sky':        { sky: 0xbcd0e6, fog: 0xc8d6e6 },
-    'sky-dark':   { sky: 0x101e2c, fog: 0x0d1722 },
+    neutral: { top: 0x5fb3ff, horizon: 0xd6eeff },
+    pastel:  { top: 0x8ea6ff, horizon: 0xe4e4ff },
+    mint:    { top: 0x58c3e0, horizon: 0xd6f3ec },
+    peach:   { top: 0x6fb6ff, horizon: 0xffe6d3 },
+    sky:     { top: 0x4aa8ff, horizon: 0xd2ecff },
   };
   function applySceneTheme() {
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
-    const p = SKY_PRESETS[theme] || SKY_PRESETS.dark;
-    renderer.setClearColor(p.fog);
-    if (scene.fog) scene.fog.color.setHex(p.fog);
-    skyMat.color.setHex(p.sky);
+    const family = theme.replace(/-dark$/, '').replace(/^(dark|light)$/, 'neutral');
+    const p = SKY_PRESETS[family] || SKY_PRESETS.neutral;
+    renderer.setClearColor(p.horizon);
+    if (scene.fog) scene.fog.color.setHex(p.horizon);
+    paintSky(p.top, p.horizon);
     // Track-Materials (Asphalt/Curbs/Wiese …) ebenfalls neu setzen.
     // window.TrackGen wird in track.js (Modul) gesetzt – beim ersten
     // Aufruf ggf. noch nicht vorhanden, dann silently skippen.

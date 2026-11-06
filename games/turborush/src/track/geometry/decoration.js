@@ -18,14 +18,14 @@ function tireMats() {
     TIRE_MAT_CACHE.tire     = new T.MeshLambertMaterial({ color: 0x141414 });
     TIRE_MAT_CACHE.tireBand = new T.MeshLambertMaterial({ color: 0xdc8a10 });
     TIRE_MAT_CACHE.trunk    = new T.MeshLambertMaterial({ color: 0x5a3418 });
-    TIRE_MAT_CACHE.tree     = new T.MeshLambertMaterial({ color: 0x2a8040 });
-    TIRE_MAT_CACHE.treeDark = new T.MeshLambertMaterial({ color: 0x1e6030 });
-    TIRE_MAT_CACHE.standBase= new T.MeshLambertMaterial({ color: 0x525e6a });
-    TIRE_MAT_CACHE.standSeat= new T.MeshLambertMaterial({ color: 0x2a3650 });
-    TIRE_MAT_CACHE.standRoof= new T.MeshLambertMaterial({ color: 0x8a96a8 });
-    TIRE_MAT_CACHE.mountA   = new T.MeshLambertMaterial({ color: 0x4a5468, flatShading: true });
-    TIRE_MAT_CACHE.mountB   = new T.MeshLambertMaterial({ color: 0x38405c, flatShading: true });
-    TIRE_MAT_CACHE.mountC   = new T.MeshLambertMaterial({ color: 0x5e6882, flatShading: true });
+    TIRE_MAT_CACHE.tree     = new T.MeshLambertMaterial({ color: 0x3f9d4a });
+    TIRE_MAT_CACHE.treeDark = new T.MeshLambertMaterial({ color: 0x2f8240 });
+    TIRE_MAT_CACHE.standBase= new T.MeshLambertMaterial({ color: 0x8a95a5 });
+    TIRE_MAT_CACHE.standSeat= new T.MeshLambertMaterial({ color: 0x3f6fb5 });
+    TIRE_MAT_CACHE.standRoof= new T.MeshLambertMaterial({ color: 0xe9edf3 });
+    TIRE_MAT_CACHE.mountA   = new T.MeshLambertMaterial({ color: 0x7f9fb0, flatShading: true });
+    TIRE_MAT_CACHE.mountB   = new T.MeshLambertMaterial({ color: 0x6c8aa3, flatShading: true });
+    TIRE_MAT_CACHE.mountC   = new T.MeshLambertMaterial({ color: 0x9db6c2, flatShading: true });
   }
   return TIRE_MAT_CACHE;
 }

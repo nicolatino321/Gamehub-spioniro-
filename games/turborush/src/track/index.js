@@ -254,6 +254,7 @@ export function generateTrack({ scene, seed, difficulty, length, type }) {
   // Boden (großzügig, damit man nicht über die Kante schaut)
   const ground = new T.Mesh(new T.PlaneGeometry(5000, 5000), getMaterials().grass);
   ground.rotation.x = -Math.PI / 2;
+  ground.renderOrder = -1; // zuerst zeichnen; Straße/Curbs liegen darüber
   group.add(ground);
 
   const decoRng = namespaced(usedSeed, 'decoration');
