@@ -1,4 +1,4 @@
-/** Shared optional features: monochrome theme and entitlement-gated backgrounds. */
+/** Shared optional features: entitlement-gated backgrounds. (Black-Theme entfernt) */
 (function(){
   'use strict';
   const root=document.documentElement;
@@ -8,43 +8,6 @@
   let activeBackgroundKey='';
   let restoreTimer=0;
   let restorePending=false;
-
-  function setBlackTheme(){
-    root.setAttribute('data-theme','black');
-    window.__SPIONIRO_BLACK_REQUESTED__=true;
-    try{
-      localStorage.setItem('spyMode','dark');
-      localStorage.setItem('spyFamily','black');
-      localStorage.setItem('spyTheme','black');
-    }catch(_){}
-    const meta=document.querySelector('meta[name="theme-color"]');
-    if(meta)meta.setAttribute('content','#080808');
-    document.querySelectorAll('[data-family]').forEach(b=>b.classList.toggle('active',b.dataset.family==='black'));
-    document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode==='dark'));
-  }
-  function addBlackChoices(){
-    const existing=document.querySelectorAll('[data-family="black"]');
-    if(!existing.length){
-      const groups=new Set();
-      document.querySelectorAll('[data-family]').forEach(chip=>groups.add(chip.parentElement));
-      groups.forEach(group=>{
-        const b=document.createElement('button');
-        b.type='button';
-        b.className=(group.querySelector('[data-family]')?.className)||'theme-chip';
-        b.dataset.family='black';
-        b.innerHTML='<span class="theme-dot" style="background:linear-gradient(135deg,#080808 0 50%,#f5f5f1 50%)"></span>Black';
-        group.appendChild(b);
-      });
-    }
-    if(window.__SPIONIRO_BLACK_REQUESTED__)setBlackTheme();
-  }
-  document.addEventListener('click',e=>{
-    const chip=e.target.closest&&e.target.closest('[data-family]');
-    if(!chip)return;
-    if(chip.dataset.family==='black'){
-      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setBlackTheme();
-    }else window.__SPIONIRO_BLACK_REQUESTED__=false;
-  },true);
 
   function safeCssUrl(url){return 'url("'+String(url).replace(/["\\\n\r]/g,'')+'")';}
   function clearBackgroundVisual(){
@@ -124,6 +87,6 @@
   window.addEventListener('spioniro:account',restore);
   window.addEventListener('spioniro:secret-reward',restore);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&root.classList.contains('secret-background-active'))restore()});
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{addBlackChoices();restore();bindAccount(0)});
-  else{addBlackChoices();restore();bindAccount(0)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{restore();bindAccount(0)});
+  else{restore();bindAccount(0)}
 })();

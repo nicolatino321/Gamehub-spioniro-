@@ -19,14 +19,19 @@
 (function () {
   'use strict';
 
-  // Preserve the monochrome choice before legacy per-page theme scripts can
-  // normalize an unknown family back to "neutral" during startup.
+  // Black-Theme wurde entfernt: wer es aktiviert hatte, fällt automatisch auf
+  // das Standard-Theme zurück (vor allen Seiten-Skripten, die spyTheme lesen).
   try {
-    window.__SPIONIRO_BLACK_REQUESTED__ = localStorage.getItem('spyFamily') === 'black'
-      || localStorage.getItem('spyTheme') === 'black';
-  } catch (_) {
-    window.__SPIONIRO_BLACK_REQUESTED__ = false;
-  }
+    if (localStorage.getItem('spyFamily') === 'black' || localStorage.getItem('spyTheme') === 'black') {
+      localStorage.setItem('spyFamily', 'neutral');
+      localStorage.setItem('spyTheme', 'dark');
+      localStorage.setItem('spyMode', 'dark');
+    }
+    if (document.documentElement.getAttribute('data-theme') === 'black') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (_) {}
+  window.__SPIONIRO_BLACK_REQUESTED__ = false;
 
   // Shared, additive platform features. The monochrome theme is global;
   // private background images are rendered only on the homepage.

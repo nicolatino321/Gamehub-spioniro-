@@ -58,7 +58,7 @@
     }catch(_){return null}
   }
   async function load(){
-    ended=false;resultSent=false;guesses=[];current='';answer='';revealing=false;revealed=0;inputQueue=[];
+    ended=false;resultSent=false;guesses=[];current='';answer='';revealing=false;revealed=0;inputQueue=[];revealingRow=-1;
     const badge=$('#modeBadge');if(badge){badge.textContent=mode==='daily'?'Daily':'Freeplay';badge.classList.toggle('practice',mode!=='daily')}
     $('#newBtn').classList.add('hidden');
     $('#showResultsBtn').classList.add('hidden');
@@ -112,12 +112,12 @@
       }
     });
   }
-  let inputQueue=[];
+  let inputQueue=[],revealingRow=-1;
   function input(key){
-    // Während des Aufdeckens getippte Tasten nicht verwerfen, sondern danach abarbeiten.
-    if(revealing){if(inputQueue.length<40)inputQueue.push(key);return}
+    // Buchstaben/Löschen werden IMMER sofort angenommen – auch während eine
+    // Reihe aufgedeckt wird. Nur ENTER wartet, bis die Animation fertig ist.
     pressKey(key);
-    if(key==='ENTER')return submit();
+    if(key==='ENTER'){if(revealing){if(!inputQueue.includes('ENTER'))inputQueue.push('ENTER');return}return submit()}
     if(key==='BACK'){if(current.length){current=current.slice(0,-1);renderGrid()}return}
     if(!ended&&/^[A-Z]$/.test(key)&&current.length<5){
       current+=key;renderGrid();
@@ -138,6 +138,7 @@
   function renderGrid(){
     ensureGrid();
     for(let row=0;row<6;row++){
+      if(row===revealingRow)continue;
       const isGuess=row<guesses.length,word=isGuess?guesses[row]:(row===guesses.length?current:'');
       const result=isGuess&&row<revealed?feedback(guesses[row]):[];
       for(let col=0;col<5;col++){
@@ -165,7 +166,9 @@
         button.dataset.key=key;button.dataset.state=st;
         button.textContent=key==='BACK'?'⌫':key==='ENTER'?(lang==='de'?'OK':'ENTER'):key;
         button.setAttribute('aria-label',key);button.title=key==='BACK'?(lang==='de'?'Löschen':'Delete'):key==='ENTER'?(lang==='de'?'Eingabe':'Enter'):'';
-        button.onclick=()=>input(key);
+        button.type='button';button.tabIndex=-1;
+        button.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();button._pd=true;input(key)});
+        button.addEventListener('click',()=>{if(button._pd){button._pd=false;return}input(key)});
         line.append(button);
       });
       keyboard.append(line);
@@ -182,7 +185,7 @@
     renderGrid();
     if(reduced()){revealed=row+1;renderGrid();done();return}
     const result=feedback(guesses[row]);
-    revealing=true;
+    revealing=true;revealingRow=row;
     const step=260;
     for(let c=0;c<5;c++){
       const t=tileAt(row,c);
@@ -191,7 +194,7 @@
         setTimeout(()=>{t.classList.remove('flip-out');t.classList.add(result[c],'flip-in');setTimeout(()=>t.classList.remove('flip-in'),280)},220);
       },c*step);
     }
-    setTimeout(()=>{revealing=false;revealed=row+1;renderGrid();done();const q=inputQueue.splice(0);q.forEach(k=>input(k))},4*step+520);
+    setTimeout(()=>{revealing=false;revealingRow=-1;revealed=row+1;renderGrid();done();const q=inputQueue.splice(0);q.forEach(k=>input(k))},4*step+520);
   }
   function bounceRow(row){
     if(reduced())return;
@@ -233,7 +236,7 @@
   }
   function closeResults(){$('#friendsPanel').classList.add('hidden');$('#showResultsBtn').focus()}
   function closeSettings(){$('#settingsPanel').classList.add('hidden');$('#settingsBtn').setAttribute('aria-expanded','false');$('#settingsBtn').focus()}
-  document.addEventListener('keydown',event=>{if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))return;if(!$('#friendsPanel').classList.contains('hidden')){if(event.key==='Escape')closeResults();return}if(!$('#settingsPanel').classList.contains('hidden')){if(event.key==='Escape')closeSettings();return}if(event.key==='Enter')input('ENTER');else if(event.key==='Backspace')input('BACK');else input(normalize(event.key))});
+  document.addEventListener('keydown',event=>{if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))return;if(!$('#friendsPanel').classList.contains('hidden')){if(event.key==='Escape')closeResults();return}if(!$('#settingsPanel').classList.contains('hidden')){if(event.key==='Escape')closeSettings();return}if(event.key==='Enter'){event.preventDefault();input('ENTER')}else if(event.key==='Backspace'){event.preventDefault();input('BACK')}else{const k=normalize(event.key);if(/^[A-Z]$/.test(k)&&event.key.length===1){event.preventDefault();input(k)}}});
   $('#settingsBtn').onclick=()=>{$('#settingsPanel').classList.remove('hidden');$('#settingsBtn').setAttribute('aria-expanded','true');$('#closeSettings').focus()};
   $('#closeSettings').onclick=closeSettings;
   $('#settingsCloseBtn').onclick=closeSettings;
