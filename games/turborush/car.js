@@ -59,86 +59,104 @@ window.CarFactory = (function () {
 
   const WHEEL_MAT = new THREE.MeshLambertMaterial({ color: 0x14141c });
   const HUB_MAT   = new THREE.MeshLambertMaterial({ color: 0xd8d8e0 });
-  const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0x88bbff, transparent: true, opacity: 0.45 });
   const TRIM_MAT  = new THREE.MeshLambertMaterial({ color: 0x202028 });
 
+  const HELMET_MAT = new THREE.MeshLambertMaterial({ color: 0xffd23f });
+  const VISOR_MAT  = new THREE.MeshLambertMaterial({ color: 0x1b1630 });
+  const NUM_MAT    = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const RAIN_MAT   = new THREE.MeshLambertMaterial({ color: 0xff2a2a, emissive: 0xff1010, emissiveIntensity: 0.7 });
+
+  // Geometrien einmalig (geteilt von allen Autos – spart Speicher/Frame-Time auf dem iPad).
+  let GEO = null;
+  function geo() {
+    if (GEO) return GEO;
+    const nose = new THREE.ConeGeometry(0.46, 1.5, 4);   // spitze, flache Nase (+z = vorne)
+    nose.rotateY(Math.PI / 4); nose.rotateX(Math.PI / 2); nose.scale(1, 0.55, 1);
+    GEO = {
+      floor:   new THREE.BoxGeometry(1.15, 0.14, 3.7),
+      tub:     new THREE.BoxGeometry(0.98, 0.44, 2.5),
+      nose,
+      pod:     new THREE.BoxGeometry(0.5, 0.36, 1.55),
+      engine:  new THREE.BoxGeometry(0.56, 0.42, 1.15),
+      intake:  new THREE.BoxGeometry(0.34, 0.26, 0.34),
+      helmet:  new THREE.SphereGeometry(0.27, 14, 10),
+      visor:   new THREE.BoxGeometry(0.4, 0.11, 0.2),
+      halo:    new THREE.BoxGeometry(0.62, 0.06, 0.06),
+      haloPost:new THREE.BoxGeometry(0.06, 0.3, 0.06),
+      fWing:   new THREE.BoxGeometry(2.1, 0.07, 0.52),
+      fPlate:  new THREE.BoxGeometry(0.06, 0.24, 0.56),
+      rWing:   new THREE.BoxGeometry(1.86, 0.09, 0.5),
+      rWing2:  new THREE.BoxGeometry(1.86, 0.07, 0.3),
+      rPlate:  new THREE.BoxGeometry(0.07, 0.58, 0.62),
+      pylon:   new THREE.BoxGeometry(0.12, 0.5, 0.14),
+      num:     new THREE.CircleGeometry(0.2, 16),
+      rain:    new THREE.BoxGeometry(0.26, 0.12, 0.06),
+      wheel:   new THREE.CylinderGeometry(0.46, 0.46, 0.46, 16),
+      hub:     new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12),
+      spoke:   new THREE.BoxGeometry(0.4, 0.52, 0.07),
+    };
+    return GEO;
+  }
+
+  // Formel-Rennwagen im Cartoon-Stil. Außenmaße wie zuvor (Breite 2,2 m,
+  // Länge 4,2 m), Radpositionen unverändert → Hitbox/Physik/Netzwerk gleich.
   function buildMesh(colorIdx) {
     const col     = COLORS[colorIdx % COLORS.length];
     const bodyMat = new THREE.MeshLambertMaterial({ color: col });
     const root    = new THREE.Group();
+    const G = geo();
+    const add = (g, m, x, y, z, ry) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; root.add(o); return o; };
 
-    // ── Karosserie: aufgeräumte Low-Poly-Form ──
-    // Unterer Body breiter, Hood-Bereich und Heck deutlich getrennt.
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 4.2), bodyMat);
-    body.position.y = 0.42; root.add(body);
-
-    // Front-Hood (etwas niedriger als Cabin)
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.30, 1.5), bodyMat);
-    hood.position.set(0, 0.80, 1.15); root.add(hood);
-
-    // Heck-Deck (symmetrisch zur Hood)
-    const trunk = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.30, 1.3), bodyMat);
-    trunk.position.set(0, 0.80, -1.30); root.add(trunk);
-
-    // Cabin (Greenhouse), leicht trapezoid via Skalierung
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 2.0), GLASS_MAT);
-    cabin.position.set(0, 1.18, -0.05); root.add(cabin);
-
-    // Dach (matt, klar von Glas getrennt)
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.10, 1.9), bodyMat);
-    roof.position.set(0, 1.50, -0.05); root.add(roof);
-
-    // Untere Seiten-Trim (lässt das Auto am Boden cleaner wirken)
-    [-1.10, 1.10].forEach(x => {
-      const sill = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.15, 3.6), TRIM_MAT);
-      sill.position.set(x, 0.18, 0); root.add(sill);
+    // Unterboden + Monocoque + Nase
+    add(G.floor, TRIM_MAT, 0, 0.26, -0.05);
+    add(G.tub, bodyMat, 0, 0.52, -0.15);
+    add(G.nose, bodyMat, 0, 0.5, 1.4);
+    // Seitenkästen mit Startnummer-Feld
+    [-1, 1].forEach(sx => {
+      add(G.pod, bodyMat, sx * 0.72, 0.47, -0.3);
+      const n = add(G.num, NUM_MAT, sx * 0.975, 0.5, -0.3, sx * Math.PI / 2);
+      n.position.x += sx * 0.002;
     });
+    // Motorabdeckung + Airbox über dem Fahrer
+    add(G.engine, bodyMat, 0, 0.88, -0.95);
+    add(G.intake, TRIM_MAT, 0, 1.2, -0.42);
+    // Fahrerhelm im Cockpit + Visier + Halo
+    add(G.helmet, HELMET_MAT, 0, 0.98, 0.12);
+    add(G.visor, VISOR_MAT, 0, 1.0, 0.33);
+    add(G.halo, TRIM_MAT, 0, 1.24, 0.12);
+    add(G.haloPost, TRIM_MAT, 0, 1.08, 0.5);
+    // Frontflügel mit Endplatten
+    add(G.fWing, bodyMat, 0, 0.2, 1.88);
+    [-1.03, 1.03].forEach(x => add(G.fPlate, TRIM_MAT, x, 0.28, 1.88));
+    // Heckflügel (zwei Elemente) mit Endplatten und Mittelstütze
+    add(G.rWing, bodyMat, 0, 1.3, -1.9);
+    add(G.rWing2, TRIM_MAT, 0, 1.1, -1.98);
+    [-0.95, 0.95].forEach(x => add(G.rPlate, TRIM_MAT, x, 1.12, -1.9));
+    add(G.pylon, TRIM_MAT, 0, 0.98, -1.75);
+    // Regenlicht hinten
+    add(G.rain, RAIN_MAT, 0, 0.42, -2.08);
 
-    // Heckflügel (kleiner, sauberer Doppelpost)
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.45), bodyMat);
-    sp.position.set(0, 1.25, -1.90); root.add(sp);
-    [-0.80, 0.80].forEach(x => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.30, 0.10), TRIM_MAT);
-      post.position.set(x, 1.05, -1.90); root.add(post);
-    });
-
-    // ── Räder: einheitliche Vorder-/Hinterachse, mit sichtbarer Hub ──
-    const wheelGeo  = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 14);
-    const hubGeo    = new THREE.CylinderGeometry(0.16, 0.16, 0.40, 8);
+    // ── Räder: breite Rennreifen, gleiche Achspositionen wie zuvor ──
     const wheelDefs = [
-      { x: -1.05, y: 0.42, z:  1.40, steer: true  },
-      { x:  1.05, y: 0.42, z:  1.40, steer: true  },
-      { x: -1.05, y: 0.42, z: -1.40, steer: false },
-      { x:  1.05, y: 0.42, z: -1.40, steer: false },
+      { x: -1.05, y: 0.46, z:  1.40, steer: true  },
+      { x:  1.05, y: 0.46, z:  1.40, steer: true  },
+      { x: -1.05, y: 0.46, z: -1.40, steer: false },
+      { x:  1.05, y: 0.46, z: -1.40, steer: false },
     ];
     const wheelMeshes = [], steerPivots = [];
     wheelDefs.forEach(def => {
       const pivot = new THREE.Group();
       pivot.position.set(def.x, def.y, def.z);
-      // Reifen
-      const wheel = new THREE.Mesh(wheelGeo, WHEEL_MAT);
+      const wheel = new THREE.Mesh(G.wheel, WHEEL_MAT);
       wheel.rotation.z = Math.PI / 2;
       pivot.add(wheel);
-      // Felgen-Hub (kontrastfarben, macht Rotation gut sichtbar)
-      const hub = new THREE.Mesh(hubGeo, HUB_MAT);
-      hub.rotation.z = Math.PI / 2;
+      // Felge (kontrastfarben, macht Rotation gut sichtbar)
+      const hub = new THREE.Mesh(G.hub, HUB_MAT);
       wheel.add(hub);                  // Hub teilt Rotation mit Reifen
+      wheel.add(new THREE.Mesh(G.spoke, TRIM_MAT)); // Speiche: Drehung sichtbar
       root.add(pivot);
       wheelMeshes.push(wheel);
       if (def.steer) steerPivots.push(pivot);
-    });
-
-    // Headlights (vorne)
-    [[-0.65, 0.42, 2.12], [0.65, 0.42, 2.12]].forEach(([x, y, z]) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.08),
-        new THREE.MeshLambertMaterial({ color: 0xfffce0, emissive: 0xfffce0, emissiveIntensity: 0.7 }));
-      hl.position.set(x, y, z); root.add(hl);
-    });
-    // Tail lights (hinten)
-    [[-0.65, 0.42, -2.12], [0.65, 0.42, -2.12]].forEach(([x, y, z]) => {
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.22, 0.08),
-        new THREE.MeshLambertMaterial({ color: 0xff1010, emissive: 0xff1010, emissiveIntensity: 0.6 }));
-      tl.position.set(x, y, z); root.add(tl);
     });
 
     return { root, wheelMeshes, steerPivots,
