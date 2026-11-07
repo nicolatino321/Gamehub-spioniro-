@@ -80,16 +80,16 @@ window.SuikaGame = (function(){
 
     // SVG-Asset-Pfade pro Stufe. Geladen via loadSvgImages().
     assets: [
-      './assets/01-grape.svg',
-      './assets/02-cherry.svg',
-      './assets/03-strawberry.svg',
-      './assets/04-mandarine.svg',
-      './assets/05-apple.svg',
-      './assets/06-plum.svg',
-      './assets/07-peach.svg',
-      './assets/08-pineapple.svg',
-      './assets/09-coconut.svg',
-      './assets/10-watermelon.svg',
+      './assets/01-grape.svg?v=2',
+      './assets/02-cherry.svg?v=2',
+      './assets/03-strawberry.svg?v=2',
+      './assets/04-mandarine.svg?v=2',
+      './assets/05-apple.svg?v=2',
+      './assets/06-plum.svg?v=2',
+      './assets/07-peach.svg?v=2',
+      './assets/08-pineapple.svg?v=2',
+      './assets/09-coconut.svg?v=2',
+      './assets/10-watermelon.svg?v=2',
     ],
   };
 
