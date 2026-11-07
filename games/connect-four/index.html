@@ -46,6 +46,42 @@
     .connect-lobby{width:min(100%,520px);margin:20px auto 0;display:grid;gap:14px}.connect-lobby h2{margin:0;text-align:center;font:800 24px var(--font-display)}.connect-lobby .panel{padding:20px;border-radius:22px}.connect-lobby .room-code{width:100%;cursor:pointer}.connect-lobby .lobby-hint,.connect-lobby .lobby-wait{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px}.connect-lobby .lobby-wait{font-size:13px}.connect-lobby .btn{border-radius:999px}.connect-lobby .player{margin-top:8px}.connect-lobby .player:first-child{margin-top:0}
     .connect-lobby .room-code:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     @media(max-width:390px){.online-join{flex-direction:column}.online-join .btn{width:100%}}
+
+    /* ══ Cartoon-Look (alte dunkle Variablen → Cartoon-Tokens) ══════════════ */
+    html:root{--bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);--border:var(--c-ink);--border2:var(--c-ink);
+      --ink:var(--c-text);--muted:var(--c-muted);--accent:var(--c-accent);--connect-red:#ff4d5e;--connect-yellow:#ffd23f}
+    .game-head{border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:0 4px 0 var(--c-ink);min-height:54px}
+    .game-head h2{color:var(--c-paper-ink);text-shadow:none}
+    .turn-dot{width:22px;height:22px;border:3px solid var(--c-ink);box-shadow:none;animation:c-bob 1.6s ease-in-out infinite}
+    .turn-dot.yellow{box-shadow:none}
+    .connect-board{position:relative;gap:clamp(5px,1.4vw,10px);padding:clamp(10px,2.6vw,16px);background:#3f74e8;border:4px solid var(--c-ink);border-radius:28px;
+      box-shadow:0 7px 0 var(--c-ink),inset 0 -6px 0 rgba(0,0,0,.18)}
+    .slot{position:relative;background:var(--c-bg-2,#211a42);box-shadow:inset 0 5px 0 rgba(0,0,0,.4),0 0 0 3px var(--c-ink);overflow:visible}
+    .slot.red,.slot.yellow{background:var(--c-bg-2,#211a42);box-shadow:inset 0 5px 0 rgba(0,0,0,.4),0 0 0 3px var(--c-ink)}
+    .slot::after{content:"";position:absolute;inset:5%;border-radius:50%;opacity:0;pointer-events:none}
+    .slot.red::after,.slot.yellow::after{opacity:1;border:3px solid var(--c-ink);box-shadow:inset 0 -5px 0 rgba(0,0,0,.2),inset 0 0 0 5px rgba(255,255,255,.22)}
+    .slot.red::after{background:radial-gradient(circle at 34% 30%,#ffa0aa 0 16%,var(--connect-red) 17%)}
+    .slot.yellow::after{background:radial-gradient(circle at 34% 30%,#fff2a8 0 16%,var(--connect-yellow) 17%)}
+    .slot.drop{z-index:3}
+    .slot.drop::after{animation:c4Drop calc(.2s + var(--fall,1) * .07s) cubic-bezier(.55,0,.85,.35) both,c4Land .32s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--fall,1) * .07s) both}
+    @keyframes c4Drop{from{transform:translateY(calc(var(--fall,1) * -118%))}to{transform:translateY(0)}}
+    @keyframes c4Land{0%{transform:scale(1.12,.86)}100%{transform:none}}
+    .slot.win::after{animation:c4Win 1s ease-in-out infinite;box-shadow:0 0 0 4px #fff,inset 0 -5px 0 rgba(0,0,0,.2)}
+    .slot.win{outline:none;filter:none}
+    @keyframes c4Win{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+    @media (hover:hover){.slot:not(:disabled):not(.red):not(.yellow):hover{box-shadow:inset 0 5px 0 rgba(0,0,0,.4),0 0 0 3px var(--c-ink),0 0 0 6px var(--c-yellow,#ffd23f);transform:none}}
+    .connect-seat{border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface);box-shadow:0 3px 0 var(--c-ink);color:var(--c-text)}
+    .connect-seat.active{background:var(--c-yellow,#ffd23f);color:#3a2600}
+    .connect-seat.active small{color:#5a3d00}
+    .player-dot{width:16px;height:16px;border:2.5px solid var(--c-ink)}
+    .chess-player-row{border:3px solid var(--c-ink);background:var(--c-surface-2)}
+    .chess-player-row .input{color:var(--c-text)}
+    .chess-player-row .input::placeholder{color:var(--c-muted)}
+    .chess-menu .mode-tile{border:3px solid var(--c-ink);background:var(--c-surface-2);box-shadow:0 4px 0 var(--c-ink)}
+    .chess-menu .mode-tile.active{background:var(--c-accent);border-color:var(--c-ink)}
+    .chess-menu .mode-tile.active strong,.chess-menu .mode-tile.active small,.chess-menu .mode-tile.active .mode-icon{color:var(--c-accent-ink)}
+    .connect-end-card{border:4px solid var(--c-ink);border-radius:26px;background:var(--c-surface);box-shadow:0 7px 0 var(--c-ink)}
+    @media (prefers-reduced-motion:reduce){.slot.drop::after,.slot.win::after,.turn-dot{animation:none}}
   </style>
 </head>
 <body>
@@ -115,6 +151,6 @@
   <script src="/account-ui.js?v=3"></script>
   <script src="/social.js?v=10"></script>
   <script src="/games/shared/room-net.js"></script>
-  <script src="./game.js"></script>
+  <script src="./game.js?v=2"></script>
 </body>
 </html>

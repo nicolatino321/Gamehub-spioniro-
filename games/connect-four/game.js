@@ -13,7 +13,11 @@
   function renderLobby(){if(!online)return;$('#lobbyPlayers').innerHTML=(online.people||[]).map((player,index)=>`<div class="player"><span>${index?'🟡':'🔴'} ${esc(player.player_name)}</span><span>${player.is_host?'<small class="host">Host</small>':''} ${player.player_id===pid?'<small class="host">Du</small>':''}</span></div>`).join('')||'<div class="notice">Spieler werden geladen…</div>';$('#lobbyStart').classList.toggle('hidden',!online.isHost);$('#lobbyStart').disabled=(online.people||[]).length<2;$('#lobbyWait').classList.toggle('hidden',online.isHost)}
   function render(){
     boardEl.innerHTML='';const win=winner(board),names=playerNames();over=!!win;
-    board.forEach((value,index)=>{const button=document.createElement('button');button.className='slot '+(value===1?'red':value===2?'yellow':'')+(win?.cells.includes(index)?' win':'');button.dataset.col=index%7;button.setAttribute('aria-label',value?`Feld ${value===1?'Rot':'Gelb'}`:`Spalte ${index%7+1}`);button.disabled=over||!!online&&(online.phase!=='playing'||online.color!==turn);button.onclick=()=>drop(index%7);boardEl.append(button)});
+    // Neu gefallener Stein (genau einer mehr als vorher) → Fall-Animation + Ton
+    const fresh=prevBoard&&board.filter(Boolean).length===prevBoard.filter(Boolean).length+1?board.findIndex((v,i)=>v&&!prevBoard[i]):-1;
+    if(fresh>=0)ui('sfx',win?'win':'card');else if(win&&!prevWin)ui('sfx','win');
+    prevBoard=board.slice();prevWin=!!win;
+    board.forEach((value,index)=>{const button=document.createElement('button');button.className='slot '+(value===1?'red':value===2?'yellow':'')+(win?.cells.includes(index)?' win':'')+(index===fresh?' drop':'');if(index===fresh)button.style.setProperty('--fall',Math.floor(index/7)+1);button.dataset.col=index%7;button.setAttribute('aria-label',value?`Feld ${value===1?'Rot':'Gelb'}`:`Spalte ${index%7+1}`);button.disabled=over||!!online&&(online.phase!=='playing'||online.color!==turn);button.onclick=()=>drop(index%7);boardEl.append(button)});
     $('#turn').textContent=win?(win.player?`${names[win.player-1]} gewinnt!`:'Unentschieden'):`${names[turn-1]} ist am Zug`;
     $('#turnDot').classList.toggle('yellow',turn===2);$('#turnDot').classList.toggle('hidden',!!win);renderPlayers(names,win);
     if(!win){resultKey='';closeEnd();return}
@@ -23,6 +27,8 @@
     $('#endRematch').classList.toggle('hidden',!!online&&!online.isHost);
     $('#endOverlay').classList.remove('hidden');document.querySelector('main').inert=true;$('#endReview').focus();
   }
+  let prevBoard=null,prevWin=false;
+  function ui(fn,arg){try{window.SpioniroUI&&window.SpioniroUI[fn]&&window.SpioniroUI[fn](arg)}catch(_){}}
   function drop(col){if(over||online&&(online.phase!=='playing'||online.color!==turn))return;let index=-1;for(let row=5;row>=0;row--)if(!board[row*7+col]){index=row*7+col;break}if(index<0)return;board[index]=turn;turn=turn===1?2:1;render();if(online)push()}
   function startLocal(){online=null;board=empty();turn=1;over=false;$('#gameStatus').textContent='';show('game');render()}
   function initState(){return{phase:'lobby',board:empty(),turn:1,round:1}}
