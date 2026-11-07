@@ -38,12 +38,14 @@
     btnLeaveWait: $('btnLeaveWait'), btnGoPlace: $('btnGoPlace'),
 
     screenPlace: $('screenPlace'), roomCode: $('roomCode'), placeStatus: $('placeStatus'),
-    shipPool: $('shipPool'), placeBoard: $('placeBoard'),
+    shipPool: $('shipPool'), placeBoard: $('placeBoard'), orientLabel: $('orientLabel'),
     btnRotate: $('btnRotate'), btnRandom: $('btnRandom'), btnClear: $('btnClearShips'), btnReady: $('btnReady'),
 
     screenGame: $('screenGame'), gameCode: $('gameCode'), opponentInfo: $('opponentInfo'),
-    enemyBoard: $('enemyBoard'), myBoard: $('myBoard'), enemyBadge: $('enemyBadge'),
-    myBoardInfo: $('myBoardInfo'), gameStatus: $('gameStatus'), lastAction: $('lastAction'),
+    bigBoard: $('bigBoard'), miniBoard: $('miniBoard'), bigTitle: $('bigTitle'), miniTitle: $('miniTitle'),
+    bigWrap: $('bigWrap'), miniWrap: document.querySelector('.bs-mini'), burst: $('burst'),
+    myLeft: $('myLeft'), enemyLeft: $('enemyLeft'), enemyBadge: $('enemyBadge'),
+    gameStatus: $('gameStatus'), lastAction: $('lastAction'),
 
     endOverlay: $('endOverlay'), endTitle: $('endTitle'), endText: $('endText'),
     endLeave: $('endLeave'), endRematch: $('endRematch'),
@@ -128,6 +130,7 @@
     if (!row) { toast('Raum nicht gefunden', 'danger'); return; }
     room = row;
     syncSocialRoom(code);
+    resetBattleView();
     placement = { ships: [], activeIdx: 0, orient: 'h' };
     // Eigene Flotte aus vorherigem Besuch wiederherstellen (Reload während Spiel).
     try {
@@ -260,15 +263,86 @@
     renderPlacement();
   });
 
+  // ════════════════════════════════════════════════════════════════════
+  //  GEMEINSAME BRETT-DARSTELLUNG (Platzieren, Online, Bot)
+  // ════════════════════════════════════════════════════════════════════
+  const FLEET_N = E.FLEET.length;
+  const sfx = n => { try { window.SpioniroUI && window.SpioniroUI.sfx(n); } catch (_) {} };
+  const buzz = p => { try { window.SpioniroUI && window.SpioniroUI.buzz && window.SpioniroUI.buzz(p); } catch (_) {} };
+  const key = (r, c) => r + ',' + c;
+  function orientOf(ship) {
+    if (ship.orient) return ship.orient;
+    const cs = ship.cells || [];
+    return cs.length > 1 && cs[0][0] === cs[1][0] ? 'h' : 'v';
+  }
+  function segClass(ship, r, c) {
+    const o = orientOf(ship);
+    const cs = (ship.cells || []).slice().sort((a, b) => (o === 'h' ? a[1] - b[1] : a[0] - b[0]));
+    const i = cs.findIndex(([sr, sc]) => sr === r && sc === c);
+    if (i === 0) return o === 'h' ? 'seg-l' : 'seg-t';
+    if (i === cs.length - 1) return o === 'h' ? 'seg-r' : 'seg-b';
+    return 'seg-mid';
+  }
+  function isSunk(ship, shots) {
+    const hits = new Set((shots || []).filter(s => s.hit).map(s => key(s.r, s.c)));
+    return (ship.cells || []).every(([r, c]) => hits.has(key(r, c)));
+  }
+
+  /**
+   * Zeichnet ein Brett. o: { size:'big'|'mini', ships, shots, fresh:Set, target, placing,
+   *   preview:{cells,ok}, justPlaced, pickable, onCell(r,c,el) }
+   */
+  function drawBoard(el, o) {
+    const big = o.size === 'big';
+    el.className = 'board ' + (big ? 'big' : 'mini') + (o.target ? ' is-target' : '') + (o.placing ? ' placing' : '');
+    const shipAt = new Map();
+    (o.ships || []).forEach(s => (s.cells || []).forEach(([r, c]) => shipAt.set(key(r, c), s)));
+    const shotAt = new Map();
+    (o.shots || []).forEach(s => shotAt.set(key(s.r, s.c), s));
+    const sunk = new Set();
+    (o.ships || []).forEach(s => { if (isSunk(s, o.shots)) (s.cells || []).forEach(([r, c]) => sunk.add(key(r, c))); });
+    const prev = new Map();
+    if (o.preview) o.preview.cells.forEach(([r, c]) => prev.set(key(r, c), o.preview.ok));
+    let h = '';
+    if (big) {
+      h += '<div class="axis"></div>';
+      for (let c = 0; c < 10; c++) h += `<div class="axis">${String.fromCharCode(65 + c)}</div>`;
+    }
+    for (let r = 0; r < 10; r++) {
+      if (big) h += `<div class="axis">${r + 1}</div>`;
+      for (let c = 0; c < 10; c++) {
+        const k = key(r, c), ship = shipAt.get(k), shot = shotAt.get(k);
+        const cls = ['cell'];
+        if (ship) cls.push('ship', segClass(ship, r, c));
+        if (shot) cls.push(shot.hit ? 'hit' : 'miss');
+        if (shot && shot.hit && sunk.has(k)) cls.push('sunk');
+        if (prev.has(k)) cls.push(prev.get(k) ? 'preview' : 'preview-bad');
+        if (o.fresh && o.fresh.has(k)) cls.push('fresh');
+        if (o.target && !shot) cls.push('open');
+        if (ship && o.justPlaced && ship.name === o.justPlaced) cls.push('just-placed');
+        if (ship && o.pickable) cls.push('pickable');
+        h += `<div class="${cls.join(' ')}" data-r="${r}" data-c="${c}"></div>`;
+      }
+    }
+    el.innerHTML = h;
+    el.onclick = o.onCell ? (e => {
+      const t = e.target.closest('.cell'); if (!t) return;
+      o.onCell(Number(t.dataset.r), Number(t.dataset.c), t);
+    }) : null;
+  }
+
   // ── PLACEMENT ───────────────────────────────────────────────────────
+  let placePreview = null;          // {r,c} – wo die Vorschau steht
+  let justPlaced = null;
+  let placeLocked = false;
+
   function renderPlacement() {
     hide(dom.screenWait); hide(dom.screenGame);
     show(dom.screenPlace);
     dom.roomCode.textContent = mode === 'local' ? 'BOT' : room.code;
-
     const me = mode === 'local' ? null : myPlayer();
     const meReady = mode === 'local' ? false : !!(me && me.ready);
-
+    placeLocked = meReady;
     if (mode === 'online') {
       const opp = opponent();
       if (meReady) dom.placeStatus.textContent = opp && opp.ready ? 'Startet…' : 'Warte auf ' + (opp ? opp.name : 'Gegner') + '…';
@@ -276,100 +350,175 @@
     } else {
       dom.placeStatus.textContent = 'Platziere deine Flotte gegen den Computer.';
     }
-
     if (meReady) {
-      dom.shipPool.innerHTML = '<div style="padding:8px;color:var(--muted);font-size:12px;">Du bist bereit ✓ – warte auf Gegner.</div>';
-      dom.btnReady.disabled = true; dom.btnReady.textContent = '✓ Bereit';
+      dom.shipPool.innerHTML = '<div class="bs-hint">Du bist bereit – warte auf den Gegner.</div>';
+      dom.btnReady.disabled = true; dom.btnReady.textContent = 'Bereit';
     } else {
       renderShipPool();
-      dom.btnReady.disabled = placement.ships.length !== E.FLEET.length;
-      dom.btnReady.textContent = 'Bereit ✓ (' + placement.ships.length + '/' + E.FLEET.length + ')';
+      dom.btnReady.disabled = placement.ships.length !== FLEET_N;
+      dom.btnReady.textContent = placement.ships.length === FLEET_N ? 'Bereit – los geht’s!' : 'Bereit (' + placement.ships.length + '/' + FLEET_N + ')';
     }
-    renderPlaceBoard(meReady);
+    dom.btnRotate.classList.toggle('is-v', placement.orient === 'v');
+    if (dom.orientLabel) dom.orientLabel.textContent = placement.orient === 'h' ? 'waagerecht' : 'senkrecht';
+    renderPlaceBoard();
+  }
+
+  function activeDef() {
+    const d = E.FLEET[placement.activeIdx];
+    return d && !placement.ships.some(s => s.name === d.name) ? d : null;
+  }
+  function selectNextFree() {
+    const next = E.FLEET.findIndex(d => !placement.ships.some(s => s.name === d.name));
+    placement.activeIdx = next;
   }
 
   function renderShipPool() {
-    const curDef = E.FLEET[placement.activeIdx];
-    if (!curDef || placement.ships.some(s => s.name === curDef.name)) {
-      const next = E.FLEET.findIndex(d => !placement.ships.some(s => s.name === d.name));
-      placement.activeIdx = next >= 0 ? next : -1;
-    }
+    if (!activeDef()) selectNextFree();
     dom.shipPool.innerHTML = '';
     E.FLEET.forEach((def, idx) => {
       const placed = placement.ships.some(s => s.name === def.name);
       const active = idx === placement.activeIdx && !placed;
       const chip = document.createElement('div');
       chip.className = 'ship-chip' + (active ? ' active' : '') + (placed ? ' placed' : '');
-      const cells = Array(def.length).fill('<span></span>').join('');
-      chip.innerHTML = `<span class="len">${cells}</span><span>${escapeHtml(def.name)} (${def.length})</span>`;
-      chip.addEventListener('click', () => {
-        if (placed) return;
-        placement.activeIdx = idx; renderShipPool(); renderPlaceBoard(false);
-      });
+      chip.setAttribute('role', 'button');
+      chip.setAttribute('aria-label', def.name + ', Länge ' + def.length + (placed ? ', platziert' : ''));
+      chip.innerHTML = `<span class="hull">${'<i></i>'.repeat(def.length)}</span><span>${escapeHtml(def.name)}</span>`;
+      chip.addEventListener('pointerdown', e => startChipDrag(e, idx));
       dom.shipPool.appendChild(chip);
     });
   }
 
-  let _hoverCell = null;
-  function renderPlaceBoard(locked) {
-    dom.placeBoard.innerHTML = '';
-    dom.placeBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.placeBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
-    for (let r = 0; r < 10; r++) {
-      dom.placeBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div');
-        cell.className = 'cell';
-        if (placement.ships.some(s => s.cells.some(([sr, sc]) => sr === r && sc === c))) cell.classList.add('ship');
-        if (!locked && _hoverCell) {
-          const activeDef = E.FLEET[placement.activeIdx];
-          if (activeDef && !placement.ships.some(s => s.name === activeDef.name)) {
-            const cells = E.shipCells(_hoverCell[0], _hoverCell[1], activeDef.length, placement.orient);
-            if (cells && cells.some(([rr, cc]) => rr === r && cc === c)) {
-              const valid = E.canPlace(placement.ships, _hoverCell[0], _hoverCell[1], activeDef.length, placement.orient);
-              cell.classList.add(valid ? 'preview' : 'preview-bad');
-            }
-          }
-        }
-        if (locked) {
-          cell.classList.add('disabled');
-        } else {
-          cell.addEventListener('mouseenter', () => { _hoverCell = [r, c]; renderPlaceBoard(false); });
-          cell.addEventListener('mouseleave', () => { _hoverCell = null; renderPlaceBoard(false); });
-          cell.addEventListener('click', () => clickPlace(r, c));
-        }
-        dom.placeBoard.appendChild(cell);
-      }
+  function previewFor(r, c) {
+    const def = activeDef(); if (!def || r == null) return null;
+    const cells = [];
+    for (let i = 0; i < def.length; i++) {
+      const rr = placement.orient === 'v' ? r + i : r, cc = placement.orient === 'h' ? c + i : c;
+      if (rr >= 0 && rr < 10 && cc >= 0 && cc < 10) cells.push([rr, cc]);
     }
+    return { cells, ok: E.canPlace(placement.ships, r, c, def.length, placement.orient) };
   }
 
-  function clickPlace(r, c) {
-    const activeDef = E.FLEET[placement.activeIdx];
-    if (!activeDef) return;
-    if (placement.ships.some(s => s.name === activeDef.name)) { toast('Schon platziert.', 'danger'); return; }
-    if (!E.canPlace(placement.ships, r, c, activeDef.length, placement.orient)) { toast('Passt hier nicht.', 'danger'); return; }
-    placement.ships.push({
-      name: activeDef.name, length: activeDef.length,
-      cells: E.shipCells(r, c, activeDef.length, placement.orient), hits: [], orient: placement.orient,
+  function renderPlaceBoard() {
+    drawBoard(dom.placeBoard, {
+      size: 'big', ships: placement.ships, shots: [], placing: !placeLocked, pickable: !placeLocked,
+      preview: placeLocked || !placePreview ? null : previewFor(placePreview.r, placePreview.c),
+      justPlaced, onCell: placeLocked ? null : onPlaceCell,
     });
-    const next = E.FLEET.findIndex(d => !placement.ships.some(s => s.name === d.name));
-    if (next >= 0) placement.activeIdx = next;
+    justPlaced = null;
+  }
+
+  function tryPlace(r, c) {
+    const def = activeDef();
+    if (!def) return false;
+    if (!E.canPlace(placement.ships, r, c, def.length, placement.orient)) {
+      dom.placeBoard.classList.remove('shake'); void dom.placeBoard.offsetWidth; dom.placeBoard.classList.add('shake');
+      toast('Passt hier nicht – drehen oder woanders hin.', 'danger'); sfx('error');
+      return false;
+    }
+    placement.ships.push({ name: def.name, length: def.length, cells: E.shipCells(r, c, def.length, placement.orient), hits: [], orient: placement.orient });
+    justPlaced = def.name; placePreview = null;
+    sfx('card'); buzz(12);
+    selectNextFree();
+    renderPlacement();
+    return true;
+  }
+
+  function onPlaceCell(r, c) {
+    if (dragState && dragState.moved) return;          // Drag hat schon platziert
+    const hitShip = placement.ships.find(s => s.cells.some(([sr, sc]) => sr === r && sc === c));
+    if (hitShip) {                                      // Schiff wieder aufnehmen → neu platzieren
+      placement.ships = placement.ships.filter(s => s !== hitShip);
+      placement.activeIdx = E.FLEET.findIndex(d => d.name === hitShip.name);
+      placement.orient = orientOf(hitShip);
+      const first = hitShip.cells.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+      placePreview = { r: first[0], c: first[1] };
+      sfx('pop'); toast(hitShip.name + ' aufgenommen – tippe, wo es hin soll.');
+      renderPlacement();
+      return;
+    }
+    if (!activeDef()) { toast('Alle Schiffe platziert – tippe eines an, um es zu verschieben.'); return; }
+    tryPlace(r, c);
+  }
+
+  // Maus: Vorschau beim Überfahren
+  dom.placeBoard.addEventListener('pointermove', e => {
+    if (placeLocked || e.pointerType !== 'mouse' || dragState) return;
+    const t = e.target.closest && e.target.closest('.cell'); if (!t) return;
+    const r = Number(t.dataset.r), c = Number(t.dataset.c);
+    if (placePreview && placePreview.r === r && placePreview.c === c) return;
+    placePreview = { r, c }; renderPlaceBoard();
+  });
+  dom.placeBoard.addEventListener('pointerleave', e => {
+    if (e.pointerType !== 'mouse' || dragState) return;
+    placePreview = null; renderPlaceBoard();
+  });
+
+  // Ziehen aus der Flotte aufs Feld (Finger + Maus)
+  let dragState = null;
+  function startChipDrag(e, idx) {
+    if (placeLocked) return;
+    const def = E.FLEET[idx];
+    if (placement.ships.some(s => s.name === def.name)) {   // platziertes Schiff → zum Verschieben aufnehmen
+      const ship = placement.ships.find(s => s.name === def.name);
+      placement.ships = placement.ships.filter(s => s !== ship);
+      placement.orient = orientOf(ship);
+    }
+    placement.activeIdx = idx;
+    renderPlacement();
+    dragState = { x: e.clientX, y: e.clientY, moved: false, ghost: null, id: e.pointerId };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd, { once: true });
+    window.addEventListener('pointercancel', onDragEnd, { once: true });
+  }
+  function onDragMove(e) {
+    if (!dragState || e.pointerId !== dragState.id) return;
+    if (!dragState.moved && Math.hypot(e.clientX - dragState.x, e.clientY - dragState.y) < 8) return;
+    const def = activeDef(); if (!def) return;
+    if (!dragState.moved) {
+      dragState.moved = true;
+      const g = document.createElement('div');
+      g.className = 'bs-drag-ghost' + (placement.orient === 'v' ? ' v' : '');
+      g.innerHTML = '<i></i>'.repeat(def.length);
+      document.body.appendChild(g);
+      dragState.ghost = g;
+    }
+    dragState.ghost.style.left = e.clientX + 'px';
+    dragState.ghost.style.top = e.clientY + 'px';
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const cell = under && under.closest && under.closest('#placeBoard .cell');
+    const next = cell ? { r: Number(cell.dataset.r), c: Number(cell.dataset.c) } : null;
+    if ((next && placePreview && next.r === placePreview.r && next.c === placePreview.c) || (!next && !placePreview)) return;
+    placePreview = next; renderPlaceBoard();
+  }
+  function onDragEnd() {
+    window.removeEventListener('pointermove', onDragMove);
+    const st = dragState;
+    if (st && st.ghost) st.ghost.remove();
+    if (st && st.moved && placePreview) tryPlace(placePreview.r, placePreview.c);
+    else if (st && st.moved) { placePreview = null; renderPlaceBoard(); }
+    setTimeout(() => { dragState = null; }, 0);
+  }
+
+  function rotate() {
+    placement.orient = placement.orient === 'h' ? 'v' : 'h';
+    sfx('flip');
     renderPlacement();
   }
-
-  dom.btnRotate.addEventListener('click', () => {
-    placement.orient = placement.orient === 'h' ? 'v' : 'h';
-    renderPlaceBoard(false);
-    toast('Orientierung: ' + (placement.orient === 'h' ? 'horizontal' : 'vertikal'));
+  dom.btnRotate.addEventListener('click', rotate);
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'r' || e.key === 'R') && !dom.screenPlace.classList.contains('hidden') && !/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) rotate();
   });
   dom.btnRandom.addEventListener('click', () => {
-    placement.ships = E.randomFleet(); placement.activeIdx = E.FLEET.length - 1; renderPlacement();
+    placement.ships = E.randomFleet().map(s => ({ ...s, orient: orientOf(s) }));
+    placement.activeIdx = -1; placePreview = null; sfx('whoosh');
+    renderPlacement();
   });
   dom.btnClear.addEventListener('click', () => {
-    placement.ships = []; placement.activeIdx = 0; renderPlacement();
+    placement.ships = []; placement.activeIdx = 0; placePreview = null;
+    renderPlacement();
   });
   dom.btnReady.addEventListener('click', async () => {
-    if (placement.ships.length !== E.FLEET.length) { toast('Erst alle Schiffe platzieren!', 'danger'); return; }
+    if (placement.ships.length !== FLEET_N) { toast('Erst alle Schiffe platzieren!', 'danger'); return; }
     if (mode === 'local') { startLocalGame(); return; }
     // Online: Schiffe (nur cells/name) geheim ablegen via place-RPC.
     const ships = placement.ships.map(s => ({ name: s.name, cells: s.cells }));
@@ -378,81 +527,135 @@
       if (room) room.version = v;
       // Eigene Flotte lokal sichern → bei Reload im selben Browser wiederherstellbar.
       try { localStorage.setItem('battleShips:' + room.id, JSON.stringify(placement.ships)); } catch (_) {}
-      toast('Bereit ✓', 'success');
+      toast('Bereit!', 'success');
       renderPlacement(); // zeigt „warte auf Gegner"
     } catch (e) { toast('Fehler: ' + (e.message || e), 'danger'); }
   });
 
+  // ── SPIEL: großes Feld = wo gerade gespielt wird, klein = das andere ─
+  let bigKind = null, holdUntil = 0, holdTimer = 0, lastShotKey = '', endShown = false;
+  const seen = { enemy: new Set(), mine: new Set() };
+  function resetBattleView() {
+    bigKind = null; holdUntil = 0; clearTimeout(holdTimer); lastShotKey = ''; endShown = false;
+    seen.enemy.clear(); seen.mine.clear();
+  }
+  function freshShots(set, shots) {
+    const out = new Set();
+    (shots || []).forEach(s => { const k = key(s.r, s.c); if (!set.has(k)) out.add(k); });
+    return out;
+  }
+
+  function battleModel() {
+    if (mode === 'local') {
+      const sunkCount = ships => ships.filter(s => s.hits.length >= s.length).length;
+      return {
+        over: local.over, iWon: local.winner === 'me', myTurn: local.turn === 'me' && !local.over,
+        oppName: 'Computer', myShips: local.myShips, myShots: local.myShots, incoming: local.botShots,
+        enemyReveal: local.over ? local.botShips : [],
+        myLeft: FLEET_N - sunkCount(local.myShips), enemyLeft: FLEET_N - sunkCount(local.botShips),
+        lastShot: local.lastShot || null, fire: localFire,
+      };
+    }
+    const s = room.state, me = myPlayer(), opp = opponent();
+    return {
+      over: s.phase === 'won', iWon: s.winner === playerId, myTurn: s.phase === 'playing' && s.turnIdx === myIdx(),
+      oppName: opp ? opp.name : 'Gegner', myShips: placement.ships, myShots: (me && me.shots) || [], incoming: (opp && opp.shots) || [],
+      enemyReveal: s.phase === 'won' && s.reveal && opp ? (s.reveal[opp.id] || []) : [],
+      myLeft: FLEET_N - ((opp && opp.sunk) || 0), enemyLeft: FLEET_N - ((me && me.sunk) || 0),
+      lastShot: s.lastShot ? { ...s.lastShot, mine: s.lastShot.shooterId === playerId } : null, fire: fireAt,
+    };
+  }
+
+  function burst(text, cls) {
+    const b = dom.burst; if (!b) return;
+    b.textContent = text; b.className = 'bs-burst ' + (cls || '');
+    void b.offsetWidth; b.classList.add('on');
+  }
+
+  function renderBattle() {
+    const m = battleModel();
+    hide(dom.screenWait); hide(dom.screenPlace); show(dom.screenGame);
+    const now = Date.now();
+    const freshEnemy = freshShots(seen.enemy, m.myShots), freshMine = freshShots(seen.mine, m.incoming);
+    const wantBig = m.over ? 'enemy' : (m.myTurn ? 'enemy' : 'mine');
+    let showBig = wantBig;
+    if (bigKind === null) {
+      // Erstes Bild (z. B. nach Reload): nichts nachanimieren
+      freshEnemy.clear(); freshMine.clear();
+    } else if (bigKind !== wantBig && !m.over) {
+      const onCurrent = bigKind === 'enemy' ? freshEnemy.size : freshMine.size;
+      if (onCurrent || holdUntil > now) {
+        // Erst das Ergebnis des letzten Schusses zeigen, dann die Felder tauschen.
+        showBig = bigKind;
+        if (!(holdUntil > now)) {
+          holdUntil = now + 1150;
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => { holdUntil = 0; if (dom.screenGame && !dom.screenGame.classList.contains('hidden')) renderBattle(); }, 1150);
+        }
+      }
+    }
+    const holding = holdUntil > now;
+
+    // Kopfzeile
+    dom.gameStatus.className = 'bs-turn' + (m.over ? (m.iWon ? ' win' : ' lose') : (m.myTurn && !holding ? ' turn' : ''));
+    dom.gameStatus.textContent = m.over
+      ? (m.iWon ? 'Gewonnen! Alle Schiffe versenkt.' : 'Verloren – deine Flotte ist versenkt.')
+      : (m.myTurn ? 'Du bist dran – schieß aufs Feld von ' + m.oppName : m.oppName + ' ist dran …');
+    dom.myLeft.textContent = m.myLeft; dom.enemyLeft.textContent = m.enemyLeft;
+
+    const enemyView = { ships: m.enemyReveal, shots: m.myShots, fresh: freshEnemy };
+    const mineView = { ships: m.myShips, shots: m.incoming, fresh: freshMine };
+    const bigView = showBig === 'enemy' ? enemyView : mineView;
+    const miniView = showBig === 'enemy' ? mineView : enemyView;
+    const canFire = showBig === 'enemy' && m.myTurn && !m.over && !holding;
+    drawBoard(dom.bigBoard, { ...bigView, size: 'big', target: canFire, onCell: canFire ? ((r, c, el) => { if (el.classList.contains('open')) m.fire(r, c); }) : null });
+    drawBoard(dom.miniBoard, { ...miniView, size: 'mini', fresh: null });
+    dom.bigTitle.textContent = showBig === 'enemy' ? 'Feld von ' + m.oppName : 'Dein Feld';
+    dom.miniTitle.textContent = showBig === 'enemy' ? 'Dein Feld' : 'Feld von ' + m.oppName;
+    dom.enemyBadge.className = 'badge' + (canFire ? ' turn' : '');
+    dom.enemyBadge.textContent = m.over ? 'Ende' : (canFire ? 'Zielen!' : (showBig === 'mine' ? 'Gegner zielt …' : 'Warte …'));
+
+    if (bigKind !== null && bigKind !== showBig) {
+      [dom.bigWrap, dom.miniWrap].forEach(w => { w.classList.remove('swap'); void w.offsetWidth; w.classList.add('swap'); });
+      sfx('whoosh');
+    }
+    bigKind = showBig;
+    (m.myShots || []).forEach(s => seen.enemy.add(key(s.r, s.c)));
+    (m.incoming || []).forEach(s => seen.mine.add(key(s.r, s.c)));
+
+    // Letzter Schuss: Einblendung + Ton
+    const ls = m.lastShot;
+    const lsKey = ls ? [ls.mine ? 'me' : 'opp', ls.r, ls.c].join(':') : '';
+    if (ls && lsKey !== lastShotKey && (freshEnemy.size || freshMine.size)) {
+      if (ls.sunk) { burst('Versenkt!', 'sunk'); sfx('special'); buzz([30, 40, 60]); }
+      else if (ls.hit) { burst('Treffer!'); sfx('card'); buzz(25); }
+      else { sfx('flip'); }
+    }
+    lastShotKey = lsKey;
+    if (ls) {
+      const who = ls.mine ? 'Du' : m.oppName;
+      dom.lastAction.classList.remove('hidden');
+      dom.lastAction.textContent = `${who} → ${coordLabel(ls.r, ls.c)}: ${ls.sunk ? 'versenkt!' : ls.hit ? 'Treffer!' : 'daneben'}`;
+    } else dom.lastAction.classList.add('hidden');
+
+    if (m.over && !endShown) {
+      endShown = true;
+      dom.endTitle.textContent = m.iWon ? 'Gewonnen!' : 'Verloren';
+      dom.endText.textContent = m.iWon
+        ? (mode === 'local' ? 'Du hast die Computer-Flotte versenkt!' : 'Du hast alle Schiffe deines Gegners versenkt!')
+        : (mode === 'local' ? 'Der Computer hat deine Flotte versenkt.' : 'Dein Gegner hat alle deine Schiffe versenkt.');
+      if (m.iWon) { sfx('win'); try { window.SpioniroUI && window.SpioniroUI.confetti(70); } catch (_) {} } else sfx('lose');
+      setTimeout(() => openOverlay(dom.endOverlay), 900);
+    }
+  }
+
   // ── SPIEL (online) ──────────────────────────────────────────────────
   function renderGame() {
     localPlacingActive = false;
-    hide(dom.screenWait); hide(dom.screenPlace);
-    show(dom.screenGame);
     dom.gameCode.textContent = room.code;
-    const me = myPlayer(), opp = opponent(), s = room.state;
-    if (opp) dom.opponentInfo.textContent = 'Gegner: ' + opp.name;
-    const myTurn = s.turnIdx === myIdx();
-
-    dom.enemyBadge.className = 'badge ' + (myTurn ? 'turn' : 'wait');
-    dom.enemyBadge.textContent = myTurn ? 'Du bist dran' : 'Warte';
-    dom.myBoardInfo.textContent = opp ? (opp.sunk || 0) + '/' + E.FLEET.length + ' meiner Schiffe versenkt' : '';
-
-    dom.gameStatus.className = 'status' + (myTurn ? ' turn' : '');
-    dom.gameStatus.textContent = myTurn ? '🎯 Klick auf das Gegner-Feld' : 'Warte – ' + (opp ? opp.name : 'Gegner') + ' ist dran…';
-
-    if (s.lastShot) {
-      const who = s.lastShot.shooterId === playerId ? 'Du' : (opp ? opp.name : 'Gegner');
-      const res = s.lastShot.hit ? (s.lastShot.sunk ? '🔥 versenkt!' : '💥 Treffer!') : '🌊 daneben';
-      dom.lastAction.classList.remove('hidden');
-      dom.lastAction.textContent = `${who} → ${coordLabel(s.lastShot.r, s.lastShot.c)}: ${res}`;
-    } else dom.lastAction.classList.add('hidden');
-
-    renderEnemyBoardOnline(); renderMyBoardOnline();
-  }
-
-  // Gegner-Feld: meine eigenen Schüsse (shots) + ggf. Klick zum Feuern.
-  function renderEnemyBoardOnline() {
-    dom.enemyBoard.innerHTML = '';
-    dom.enemyBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.enemyBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
-    const me = myPlayer();
-    const myShots = (me && me.shots) || [];
-    const myTurn = room.state.turnIdx === myIdx();
-    for (let r = 0; r < 10; r++) {
-      dom.enemyBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div'); cell.className = 'cell';
-        const shot = myShots.find(sh => sh.r === r && sh.c === c);
-        if (shot) {
-          cell.classList.add(shot.hit ? 'hit' : 'miss');
-        } else if (myTurn && room.state.phase === 'playing') {
-          cell.addEventListener('click', () => fireAt(r, c));
-        } else {
-          cell.classList.add('disabled');
-        }
-        dom.enemyBoard.appendChild(cell);
-      }
-    }
-  }
-
-  // Mein Feld: meine Schiffe (kenne ich) + gegnerische Schüsse auf mich.
-  function renderMyBoardOnline() {
-    dom.myBoard.innerHTML = '';
-    dom.myBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.myBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
     const opp = opponent();
-    const oppShots = (opp && opp.shots) || [];
-    const myShips = placement.ships; // kenne ich lokal
-    for (let r = 0; r < 10; r++) {
-      dom.myBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div'); cell.className = 'cell disabled';
-        if (myShips.some(s => s.cells.some(([sr, sc]) => sr === r && sc === c))) cell.classList.add('ship');
-        const shot = oppShots.find(sh => sh.r === r && sh.c === c);
-        if (shot) cell.classList.add(shot.hit ? 'hit' : 'miss');
-        dom.myBoard.appendChild(cell);
-      }
-    }
+    if (opp) dom.opponentInfo.textContent = 'Gegner: ' + opp.name;
+    renderBattle();
   }
 
   async function fireAt(r, c) {
@@ -470,39 +673,11 @@
 
   // ── ENDE (online) ───────────────────────────────────────────────────
   function renderEnd() {
-    const s = room.state;
-    const iWon = s.winner === playerId;
     const opp = opponent();
-    show(dom.screenGame); hide(dom.screenWait); hide(dom.screenPlace);
-    dom.gameStatus.className = 'status ' + (iWon ? 'win' : 'lose');
-    dom.gameStatus.textContent = iWon ? '🏆 Du hast gewonnen!' : '💀 Du hast verloren.';
-    dom.enemyBadge.className = 'badge wait'; dom.enemyBadge.textContent = 'Ende';
+    dom.gameCode.textContent = room.code;
     if (opp) dom.opponentInfo.textContent = 'Gegner: ' + opp.name;
-    // reveal: gegnerische Schiffe einzeichnen
-    renderEnemyBoardReveal(); renderMyBoardOnline();
-    dom.endTitle.textContent = iWon ? '🏆 Gewonnen!' : '💀 Verloren';
-    dom.endText.textContent = iWon ? 'Du hast alle Schiffe deines Gegners versenkt!' : 'Dein Gegner hat alle deine Schiffe versenkt.';
-    openOverlay(dom.endOverlay);
+    renderBattle();
     if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext({ finished: true });
-  }
-  function renderEnemyBoardReveal() {
-    dom.enemyBoard.innerHTML = '';
-    dom.enemyBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.enemyBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
-    const me = myPlayer(), opp = opponent();
-    const myShots = (me && me.shots) || [];
-    const reveal = (room.state.reveal && opp) ? (room.state.reveal[opp.id] || []) : [];
-    for (let r = 0; r < 10; r++) {
-      dom.enemyBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div'); cell.className = 'cell disabled';
-        const onShip = reveal.some(s => (s.cells || []).some(([sr, sc]) => sr === r && sc === c));
-        if (onShip) cell.classList.add('ship');
-        const shot = myShots.find(sh => sh.r === r && sh.c === c);
-        if (shot) cell.classList.add(shot.hit ? 'hit' : 'miss');
-        dom.enemyBoard.appendChild(cell);
-      }
-    }
   }
 
   dom.endLeave.addEventListener('click', async () => {
@@ -528,6 +703,7 @@
     if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext();
     mode = 'local'; room = null; local = null;
     placement = { ships: [], activeIdx: 0, orient: 'h' };
+    resetBattleView();
     hide(dom.lobby); hide(dom.screenWait); hide(dom.screenGame);
     closeOverlay(dom.endOverlay);
     renderPlacement();
@@ -541,70 +717,17 @@
       turn: Math.random() < 0.5 ? 'me' : 'bot',
       over: false, winner: null,
     };
+    resetBattleView();
     hide(dom.screenPlace); show(dom.screenGame);
     dom.gameCode.textContent = 'BOT';
     dom.opponentInfo.textContent = 'Gegner: Computer';
     renderLocal();
-    if (local.turn === 'bot') setTimeout(botMove, 700);
+    if (local.turn === 'bot') setTimeout(botMove, 1100);
   }
 
   function renderLocal() {
     if (!local) return;
-    const myTurn = local.turn === 'me' && !local.over;
-    dom.enemyBadge.className = 'badge ' + (myTurn ? 'turn' : 'wait');
-    dom.enemyBadge.textContent = local.over ? 'Ende' : (myTurn ? 'Du bist dran' : 'Computer…');
-    const botSunk = local.botShips.filter(s => s.hits.length >= s.length).length;
-    dom.myBoardInfo.textContent = local.myShips.filter(s => s.hits.length >= s.length).length + '/' + E.FLEET.length + ' meiner Schiffe versenkt';
-
-    if (local.over) {
-      dom.gameStatus.className = 'status ' + (local.winner === 'me' ? 'win' : 'lose');
-      dom.gameStatus.textContent = local.winner === 'me' ? '🏆 Du hast gewonnen!' : '💀 Der Computer gewinnt.';
-    } else {
-      dom.gameStatus.className = 'status' + (myTurn ? ' turn' : '');
-      dom.gameStatus.textContent = myTurn ? '🎯 Klick auf das Gegner-Feld' : 'Computer ist dran…';
-    }
-    renderLocalEnemyBoard(); renderLocalMyBoard();
-
-    if (local.over) {
-      dom.endTitle.textContent = local.winner === 'me' ? '🏆 Gewonnen!' : '💀 Verloren';
-      dom.endText.textContent = local.winner === 'me' ? 'Du hast die Computer-Flotte versenkt!' : 'Der Computer hat deine Flotte versenkt.';
-      openOverlay(dom.endOverlay);
-    }
-  }
-
-  function renderLocalEnemyBoard() {
-    dom.enemyBoard.innerHTML = '';
-    dom.enemyBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.enemyBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
-    const myTurn = local.turn === 'me' && !local.over;
-    for (let r = 0; r < 10; r++) {
-      dom.enemyBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div'); cell.className = 'cell';
-        const shot = local.myShots.find(s => s.r === r && s.c === c);
-        const onSunk = local.over && local.botShips.some(s => s.hits.length >= s.length && s.cells.some(([sr, sc]) => sr === r && sc === c));
-        if (shot) cell.classList.add(shot.hit ? 'hit' : 'miss');
-        else if (local.over && onSunk) cell.classList.add('ship');
-        else if (myTurn) cell.addEventListener('click', () => localFire(r, c));
-        else cell.classList.add('disabled');
-        dom.enemyBoard.appendChild(cell);
-      }
-    }
-  }
-  function renderLocalMyBoard() {
-    dom.myBoard.innerHTML = '';
-    dom.myBoard.appendChild(makeAxis(''));
-    for (let c = 0; c < 10; c++) dom.myBoard.appendChild(makeAxis(String.fromCharCode(65 + c)));
-    for (let r = 0; r < 10; r++) {
-      dom.myBoard.appendChild(makeAxis(String(r + 1)));
-      for (let c = 0; c < 10; c++) {
-        const cell = document.createElement('div'); cell.className = 'cell disabled';
-        if (local.myShips.some(s => s.cells.some(([sr, sc]) => sr === r && sc === c))) cell.classList.add('ship');
-        const shot = local.botShots.find(s => s.r === r && s.c === c);
-        if (shot) cell.classList.add(shot.hit ? 'hit' : 'miss');
-        dom.myBoard.appendChild(cell);
-      }
-    }
+    renderBattle();
   }
 
   function localFire(r, c) {
@@ -612,8 +735,9 @@
     if (local.myShots.some(s => s.r === r && s.c === c)) { toast('Schon geschossen.', 'danger'); return; }
     const res = E.fire(local.botShips, r, c);
     local.myShots.push({ r, c, hit: res.hit });
+    local.lastShot = { r, c, hit: res.hit, sunk: !!res.sunk, mine: true };
     if (res.allSunk) { local.over = true; local.winner = 'me'; renderLocal(); return; }
-    if (!res.hit) { local.turn = 'bot'; renderLocal(); setTimeout(botMove, 700); }
+    if (!res.hit) { local.turn = 'bot'; renderLocal(); setTimeout(botMove, 1900); }
     else renderLocal();
   }
 
@@ -623,8 +747,9 @@
     let target = botPickTarget();
     const res = E.fire(local.myShips, target.r, target.c);
     local.botShots.push({ r: target.r, c: target.c, hit: res.hit });
+    local.lastShot = { r: target.r, c: target.c, hit: res.hit, sunk: !!res.sunk, mine: false };
     if (res.allSunk) { local.over = true; local.winner = 'bot'; renderLocal(); return; }
-    if (res.hit) { renderLocal(); setTimeout(botMove, 700); } // nochmal dran
+    if (res.hit) { renderLocal(); setTimeout(botMove, 1000); } // nochmal dran
     else { local.turn = 'me'; renderLocal(); }
   }
   function botPickTarget() {

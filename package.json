@@ -32,7 +32,8 @@
     "db:check": "node scripts/build_setup.mjs --check",
     "test:custom-avatar": "node scripts/test-custom-avatar.mjs",
     "test:online-gate": "node scripts/test-online-gate.mjs",
-    "test:readability": "node scripts/test-readability.mjs"
+    "test:readability": "node scripts/test-readability.mjs",
+    "test:battleships-ui": "node scripts/test-battleships-ui.mjs"
   },
   "engines": {
     "node": ">=18"

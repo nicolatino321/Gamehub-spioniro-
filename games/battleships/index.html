@@ -45,6 +45,11 @@
     .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
     .icon-btn:hover{color:var(--ink);background:var(--surface2);}
     .topbar-right{display:flex;gap:8px;align-items:center;}
+    /* Schmale Geräte: Kopfzeile ohne Umbruch und ohne Überstand */
+    .topbar{min-width:0}.topbar .back-btn{white-space:nowrap;flex:0 0 auto}
+    .topbar .title{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar-right{flex:0 0 auto}
+    @media(max-width:560px){.topbar{gap:6px}.topbar .back-btn{padding:0 10px}.topbar .title{font-size:15px}.topbar-right{gap:6px}.topbar-right #hubOnlinePill{display:none}}
 
     /* ── MODUS-KACHELN (einheitliches Online/Offline-Muster) ── */
     .mode-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
@@ -186,6 +191,122 @@
     .overlay-box p{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;}
     .overlay-actions{display:flex;gap:8px;margin-top:14px;}
     .overlay-actions .btn{flex:1;padding:10px 14px;font-size:13px;}
+
+    /* ══ Cartoon-Look: Meer, Schiffe, Treffer, Animationen ══════════════════ */
+    .bs-wrap{--k:var(--c-ink,#150f2b);--water:#4fb3ff;--water-2:#3a9cf0;--deep:#1d5fa8;--hull:#c3cbe0;--hull-2:#8e98b4;--boom:#ff8f3d;--wreck:#c2283a}
+    .board{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:none;gap:3px;aspect-ratio:1/1;width:100%;
+      padding:6px;background:var(--deep);border:3px solid var(--k);border-radius:18px;box-shadow:0 5px 0 var(--k);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+    .board.big{grid-template-columns:22px repeat(10,1fr);padding:8px 8px 8px 4px}
+    .board.big .axis{font:700 11px var(--c-font-display,'Fredoka',sans-serif);color:#cfe8ff;display:flex;align-items:center;justify-content:center}
+    .board.mini{gap:1.5px;padding:4px;border-width:2.5px;border-radius:12px;box-shadow:0 3px 0 var(--k)}
+    .board.mini .axis{display:none}
+    .board .cell{aspect-ratio:1;background:var(--water);border-radius:5px;position:relative;cursor:default;transition:background .15s,transform .15s;
+      box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+    .board.mini .cell{border-radius:2px;box-shadow:none}
+    .board .cell::before,.board .cell::after{pointer-events:none}
+    /* Schiffe als zusammenhängende Rümpfe */
+    .board .cell.ship{background:linear-gradient(180deg,var(--hull),var(--hull-2));box-shadow:inset 0 0 0 2px var(--k);border-radius:2px}
+    .board .cell.ship.seg-l{border-radius:999px 3px 3px 999px}
+    .board .cell.ship.seg-r{border-radius:3px 999px 999px 3px}
+    .board .cell.ship.seg-t{border-radius:999px 999px 3px 3px}
+    .board .cell.ship.seg-b{border-radius:3px 3px 999px 999px}
+    .board.big .cell.ship.seg-mid::after{content:"";position:absolute;inset:34%;border-radius:50%;background:#5a6480;box-shadow:inset 0 0 0 1.5px var(--k)}
+    /* Treffer / Versenkt / Daneben */
+    .board .cell.hit{background:var(--boom);box-shadow:inset 0 0 0 2px var(--k)}
+    .board .cell.hit::after{content:"";position:absolute;inset:18%;background:
+      linear-gradient(45deg,transparent 40%,var(--k) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--k) 40% 60%,transparent 60%)}
+    .board .cell.hit.sunk{background:var(--wreck)}
+    .board .cell.hit.sunk::after{background:linear-gradient(45deg,transparent 40%,#fff 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,#fff 40% 60%,transparent 60%)}
+    .board .cell.miss{background:var(--water-2)}
+    .board .cell.miss::after{content:"";position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;
+      background:#fff;box-shadow:0 0 0 2px rgba(21,15,43,.35)}
+    /* Zielen auf dem gegnerischen Feld */
+    .board.is-target .cell.open{cursor:crosshair}
+    @media (hover:hover){.board.is-target .cell.open:hover{background:var(--c-yellow,#ffd23f);transform:scale(1.08);box-shadow:inset 0 0 0 2px var(--k)}}
+    .board.is-target .cell.open:active{background:var(--c-yellow,#ffd23f);transform:scale(.92)}
+    .board.is-target{box-shadow:0 5px 0 var(--k),0 0 0 4px var(--c-yellow,#ffd23f)}
+    /* Frische Schüsse */
+    .board .cell.fresh.hit{animation:bsBoom .6s cubic-bezier(.34,1.56,.64,1) both;z-index:2}
+    .board .cell.fresh.hit::before{content:"";position:absolute;inset:-60%;border-radius:50%;border:4px solid var(--boom);animation:bsRing .7s ease-out both}
+    .board .cell.fresh.miss::before{content:"";position:absolute;inset:-40%;border-radius:50%;border:3px solid #fff;animation:bsRing .8s ease-out both}
+    @keyframes bsBoom{0%{transform:scale(.2);background:#fff}40%{transform:scale(1.35);background:var(--c-yellow,#ffd23f)}100%{transform:scale(1)}}
+    @keyframes bsRing{from{transform:scale(.2);opacity:1}to{transform:scale(1.4);opacity:0}}
+    /* Platzieren */
+    .board .cell.preview{background:#7be3a4;box-shadow:inset 0 0 0 2px var(--k)}
+    .board .cell.preview-bad{background:#ff8a96;box-shadow:inset 0 0 0 2px var(--k)}
+    .board .cell.ship.just-placed{animation:bsPlace .4s cubic-bezier(.34,1.56,.64,1) both}
+    .board .cell.ship.pickable{cursor:grab}
+    @keyframes bsPlace{0%{transform:scale(.6)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+    .board.shake{animation:c-shake .4s ease}
+    .board.placing .cell{cursor:pointer}
+    /* Platzier-Bildschirm */
+    .bs-place{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:18px;align-items:start;margin-top:10px}
+    .bs-place-side{display:flex;flex-direction:column;gap:10px;padding:14px;background:var(--c-surface,#3d2f73);border:3px solid var(--k);border-radius:22px;box-shadow:0 5px 0 var(--k)}
+    .bs-place-board{width:min(100%,calc(100dvh - 190px),640px);justify-self:center}
+    .ship-pool{display:flex;flex-direction:column;gap:8px;margin:0}
+    .ship-chip{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border:2.5px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);
+      color:var(--c-text,#fff7ea);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:grab;touch-action:none;box-shadow:0 3px 0 var(--k);transition:transform .15s,background .15s}
+    .ship-chip .hull{display:flex;gap:2px;flex:0 0 auto}
+    .ship-chip .hull i{width:16px;height:16px;background:linear-gradient(180deg,var(--hull),var(--hull-2));border:2px solid var(--k);border-radius:3px}
+    .ship-chip .hull i:first-child{border-radius:999px 3px 3px 999px}
+    .ship-chip .hull i:last-child{border-radius:3px 999px 999px 3px}
+    .ship-chip.active{background:var(--c-yellow,#ffd23f);color:#3a2600;transform:translateX(4px)}
+    .ship-chip.placed{opacity:.5;cursor:pointer}
+    .ship-chip.placed::after{content:"\2713";margin-left:auto;font-size:16px}
+    .bs-hint{margin:0;font-size:13px;line-height:1.4;color:var(--c-muted,#c8bdec);font-weight:700}
+    .placement-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .placement-actions .btn{min-height:46px;font-size:14px;padding:8px 10px}
+    .placement-actions .bs-rotate{grid-column:1/-1;min-height:52px;font-size:16px}
+    .bs-rotate small{opacity:.75;font-weight:700}
+    .bs-rot-ico{display:inline-block;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+    .bs-rotate.is-v .bs-rot-ico{transform:rotate(90deg)}
+    .bs-ready{min-height:52px;font-size:16px}
+    .bs-drag-ghost{position:fixed;z-index:9999;pointer-events:none;display:flex;gap:2px;transform:translate(-12px,-50%) scale(1.05);filter:drop-shadow(0 6px 0 rgba(21,15,43,.5))}
+    .bs-drag-ghost.v{flex-direction:column;transform:translate(-50%,-12px) scale(1.05)}
+    .bs-drag-ghost i{width:26px;height:26px;background:linear-gradient(180deg,var(--hull),var(--hull-2));border:2px solid var(--k);border-radius:4px}
+    /* Spiel-Bildschirm: großes aktives Feld, klein oben links das andere */
+    .bs-arena{display:grid;grid-template-columns:minmax(140px,230px) minmax(0,1fr);grid-template-areas:"mini hud" "mini main";gap:12px 18px;align-items:start;margin-top:8px}
+    .bs-mini{grid-area:mini;padding:10px;background:var(--c-surface,#3d2f73);border:3px solid var(--k);border-radius:18px;box-shadow:0 4px 0 var(--k)}
+    .bs-mini-title{font:700 13px var(--c-font-display,'Fredoka',sans-serif);margin:0 2px 6px;color:var(--c-text,#fff7ea)}
+    .bs-hud{grid-area:hud;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+    .bs-turn{padding:10px 16px;border:3px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+      font:700 16px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k)}
+    .bs-turn.turn{background:var(--c-yellow,#ffd23f);color:#3a2600;animation:c-pop-in .4s var(--c-ease-bounce,ease)}
+    .bs-turn.win{background:var(--c-green,#3ddc84);color:#06331c}.bs-turn.lose{background:var(--c-red,#ff4d5e);color:var(--k)}
+    .bs-score{display:flex;gap:8px}
+    .bs-fleet{padding:6px 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-surface-2,#4c3c8a);font:700 13px var(--c-font-display,'Fredoka',sans-serif);color:var(--c-text,#fff7ea)}
+    .bs-fleet b{margin-left:4px;font-size:16px}
+    .bs-main{grid-area:main;position:relative;width:min(100%,calc(100dvh - 210px),720px);justify-self:center}
+    .bs-main-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px;font:700 17px var(--c-font-display,'Fredoka',sans-serif)}
+    .bs-main-title .badge{padding:4px 10px;border:2.5px solid var(--k);border-radius:999px;font:700 12px var(--c-font-display,'Fredoka',sans-serif);background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
+    .bs-main-title .badge.turn{background:var(--c-green,#3ddc84);color:#06331c}
+    .bs-main.swap{animation:bsSwap .55s cubic-bezier(.2,.8,.2,1) both}
+    .bs-mini.swap{animation:bsSwapMini .55s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes bsSwap{from{opacity:0;transform:perspective(900px) rotateY(-14deg) scale(.9)}to{opacity:1;transform:none}}
+    @keyframes bsSwapMini{from{opacity:0;transform:translate(30px,20px) scale(.6)}to{opacity:1;transform:none}}
+    .bs-burst{position:absolute;left:50%;top:50%;z-index:5;pointer-events:none;transform:translate(-50%,-50%);font:700 clamp(30px,7vw,56px)/1 var(--c-font-display,'Fredoka',sans-serif);
+      color:#fff;white-space:nowrap;opacity:0;text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),0 6px 0 var(--k)}
+    .bs-burst.on{animation:bsBurst 1.4s cubic-bezier(.34,1.56,.64,1) both}
+    .bs-burst.sunk{color:var(--c-yellow,#ffd23f)}
+    @keyframes bsBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(-4deg)}70%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+    .last-action{margin-top:12px;text-align:center;font-weight:800;color:var(--c-muted,#c8bdec)}
+    @media (max-width:760px){
+      .bs-place{grid-template-columns:1fr}
+      .bs-place-board{width:min(100%,calc(100dvh - 330px));min-width:260px}
+      .ship-pool{display:grid;grid-template-columns:1fr 1fr}
+      .ship-chip{min-height:44px;padding:6px 8px;font-size:12px;gap:6px}
+      .ship-chip .hull i{width:11px;height:11px}
+      .bs-arena{grid-template-columns:112px minmax(0,1fr);grid-template-areas:"mini hud" "main main";gap:10px}
+      .bs-mini{padding:6px;border-radius:14px}
+      .bs-mini-title{font-size:11px;margin-bottom:4px}
+      .bs-hud{flex-direction:column;align-items:stretch}
+      .bs-turn{font-size:14px;text-align:center}
+      .bs-score{justify-content:space-between}
+      .bs-main{width:min(100%,calc(100dvh - 300px));min-width:280px}
+      .board.big{grid-template-columns:16px repeat(10,1fr);gap:2px;padding:5px 5px 5px 2px}
+      .board.big .axis{font-size:9px}
+    }
+    @media (prefers-reduced-motion:reduce){.bs-main.swap,.bs-mini.swap,.board .cell.fresh,.board .cell.fresh::before{animation:none!important}}
   </style>
 </head>
 <body>
@@ -240,54 +361,54 @@
       </div>
     </div>
 
-    <!-- PLACEMENT (eigene Schiffe platzieren) -->
+    <!-- PLACEMENT: Schiffe aufs Feld ziehen oder antippen + aufs Feld tippen -->
     <div id="screenPlace" class="hidden">
       <div class="room-info">
         <span class="label">Code</span><span class="code" id="roomCode">####</span>
-        <span style="margin-left:auto;font-size:11px;color:var(--muted);" id="placeStatus">Warte auf Gegner…</span>
+        <span style="margin-left:auto;font-size:12px;color:var(--muted);" id="placeStatus">Warte auf Gegner…</span>
       </div>
-      <div class="placement-controls">
-        <div class="lobby-label" style="margin-bottom:6px;">Schiff platzieren</div>
-        <div class="ship-pool" id="shipPool"></div>
-        <div class="placement-actions">
-          <button class="btn btn-ghost" id="btnRotate">↻ Drehen</button>
-          <button class="btn btn-ghost" id="btnRandom"><i data-ic="dice"></i> Zufällig</button>
-          <button class="btn btn-ghost" id="btnClearShips">Reset</button>
-          <button class="btn btn-primary" id="btnReady" disabled>Bereit ✓</button>
+      <div class="bs-place">
+        <div class="bs-place-side">
+          <div class="lobby-label">Deine Flotte</div>
+          <div class="ship-pool" id="shipPool"></div>
+          <p class="bs-hint" id="placeHint">Schiff antippen und dann aufs Feld tippen – oder direkt hineinziehen. Platziertes Schiff antippen zum Verschieben.</p>
+          <div class="placement-actions">
+            <button class="btn btn-ghost bs-rotate" id="btnRotate" type="button"><span class="bs-rot-ico" aria-hidden="true">↻</span> Drehen <small id="orientLabel">waagerecht</small></button>
+            <button class="btn btn-ghost" id="btnRandom" type="button"><i data-ic="dice"></i> Zufällig</button>
+            <button class="btn btn-ghost" id="btnClearShips" type="button">Reset</button>
+          </div>
+          <button class="btn btn-primary bs-ready" id="btnReady" type="button" disabled>Bereit ✓</button>
         </div>
-      </div>
-      <div class="board-card" style="margin-top:10px;">
-        <div class="board-title">
-          <span>Dein Feld</span>
-          <span class="who">Klick zum Platzieren</span>
+        <div class="bs-place-board">
+          <div class="board big" id="placeBoard"></div>
         </div>
-        <div class="board" id="placeBoard"></div>
       </div>
     </div>
 
-    <!-- GAME (zwei Bretter nebeneinander) -->
+    <!-- GAME: großes Feld = wo gerade gespielt wird, klein oben links = das andere Feld -->
     <div id="screenGame" class="hidden">
       <div class="room-info">
         <span class="label">Code</span><span class="code" id="gameCode">####</span>
         <span style="margin-left:auto;font-size:12px;" id="opponentInfo">Gegner: —</span>
       </div>
-      <div class="game-wrap">
-        <div class="board-card">
-          <div class="board-title">
-            <span>Gegner-Feld</span>
-            <span class="badge wait" id="enemyBadge">—</span>
+      <div class="bs-arena">
+        <aside class="bs-mini">
+          <div class="bs-mini-title" id="miniTitle">Dein Feld</div>
+          <div class="board mini" id="miniBoard"></div>
+        </aside>
+        <div class="bs-hud">
+          <div class="bs-turn" id="gameStatus">Wer fängt an?</div>
+          <div class="bs-score">
+            <span class="bs-fleet mine">Deine Flotte <b id="myLeft">5</b></span>
+            <span class="bs-fleet enemy">Gegner <b id="enemyLeft">5</b></span>
           </div>
-          <div class="board" id="enemyBoard"></div>
         </div>
-        <div class="board-card">
-          <div class="board-title">
-            <span>Dein Feld</span>
-            <span class="who" id="myBoardInfo">—</span>
-          </div>
-          <div class="board" id="myBoard"></div>
-        </div>
+        <section class="bs-main" id="bigWrap">
+          <div class="bs-main-title"><span id="bigTitle">—</span><span class="badge" id="enemyBadge">—</span></div>
+          <div class="board big" id="bigBoard"></div>
+          <div class="bs-burst" id="burst" aria-live="polite"></div>
+        </section>
       </div>
-      <div class="status" id="gameStatus">Wer fängt an?</div>
       <div class="last-action hidden" id="lastAction"></div>
     </div>
 
