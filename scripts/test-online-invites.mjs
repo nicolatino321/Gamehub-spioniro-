@@ -77,6 +77,12 @@ try {
     await context.close();
   }
   const linkContext = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  // 4 Gewinnt: Einladungslinks nur mit Account (online-gate.js) → Test-Account im Cache
+  await linkContext.addInitScript(() => {
+    localStorage.setItem('spioniroAccountUsername', 'invite');
+    localStorage.setItem('spioniroAccountCode', 'AB12');
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: '00000000-0000-4000-8000-0000000000c1', username: 'invite', display_name: 'Invite', avatar: null, highscores: {} }));
+  });
   const linkPage = await linkContext.newPage();
   await linkPage.route('https://cdn.jsdelivr.net/**', route => route.fulfill({ contentType: 'text/javascript', body: 'window.supabase={createClient:()=>({})};' }));
   await linkPage.route('**/games/shared/room-net.js', route => route.fulfill({ contentType: 'text/javascript', body: `window.SpioniroRoomNet={join:async({code})=>{window.__joinedCode=code;return {room_id:'room-123',room_code:code,version:1}},subscribe:(_id,callback)=>{queueMicrotask(()=>callback({version:1,state:{phase:'lobby',board:Array(42).fill(0),turn:1,round:1}},[]));return()=>{}},leave:async()=>{}};` }));

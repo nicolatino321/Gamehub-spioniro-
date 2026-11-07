@@ -7,7 +7,8 @@
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
   <script src="/online-gate.js?v=1"></script>
-  <script>SpioniroOnlineGate.protect('#btnOnline, #btnHost, #btnJoin', { inputs: '#joinCode' });</script>
+  <script>SpioniroOnlineGate.protect('#btnOnline, #btnHost, #btnJoin, #smCreate, #smJoin', { inputs: '#joinCode, #smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1821,6 +1822,24 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=4"></script>
 <script src="/social.js?v=10"></script>
+<script src="/games/shared/start-menu.js?v=1"></script>
+<script>
+  // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
+  (function(){
+    const $=id=>document.getElementById(id);
+    const setupCards=Array.from(document.querySelectorAll('#screen-setup .inner > .card'));
+    SpioniroStartMenu.mount({
+      into:'#screen-setup .inner', title:'Spion', sub:'Wer ist der Spion? · reihum an einem Gerät oder online',
+      art:'<svg viewBox="0 0 200 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="sm-bob"><ellipse cx="100" cy="66" rx="70" ry="14" fill="#4c3c8a"/><path d="M58 64c0-24 6-44 18-46 8-1 14 6 24 6s16-7 24-6c12 2 18 22 18 46z" fill="#4c3c8a"/><path d="M60 52c26 6 54 6 80 0v12c-26 6-54 6-80 0z" fill="#ff5fa2"/></g><g class="sm-bob2"><path d="M62 92h30l-4 14H66zM108 92h30l-4 14h-22z" fill="#150f2b"/><path d="M92 96c5-4 11-4 16 0" fill="none"/><path d="M70 96l6 0" stroke="#fff" stroke-width="3"/></g></g></svg>',
+      hide:['#btnOnline'],
+      setup:[...setupCards, '#btnStart'],
+      localLabel:'Lokal spielen', localIcon:'users',
+      onCreate:()=>$('btnHost').click(),
+      onJoin:code=>{ $('joinCode').value=code; $('btnJoin').click(); },
+      codeMax:6, codeNumeric:true, codePlaceholder:'6-stelliger Code',
+    });
+  })();
+</script>
 <script>
 if(window.SpioniroAccount&&window.SpioniroAccount.onChange){
   window.SpioniroAccount.onChange(async snap=>{

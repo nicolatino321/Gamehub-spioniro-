@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#btnCreate, #btnJoin, #smCreate, #smJoin', { inputs: '#inputCode, #smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
   <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Schiffe versenken</title>
@@ -458,6 +461,23 @@
   <script src="/beta-guard.js?v=2"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
-  <script src="./game.js?v=1"></script>
+  <script src="./game.js?v=2"></script>
+  <script src="/games/shared/start-menu.js?v=1"></script>
+  <script>
+    // Startmenü im UNO-Stil: Lobby erstellen · Gegen Computer · Code eingeben
+    (function(){
+      const $=id=>document.getElementById(id);
+      SpioniroStartMenu.mount({
+        into:'#lobby', title:'Schiffe versenken', sub:'Gegen den Computer oder online gegen Freunde',
+        art:'<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 96c18-10 36 10 54 0s36 10 54 0 36 10 54 0 30 8 38 2v22H10z" fill="#3f74e8"/><g class="sm-bob"><path d="M58 64h104l-14 26H74z" fill="#9aa6c8"/><rect x="86" y="44" width="40" height="20" rx="4" fill="#fff7ea"/><path d="M106 44V24" fill="none"/><path d="M106 24l18 7-18 7z" fill="#ff5fa2"/><circle cx="96" cy="76" r="4" fill="#150f2b" stroke="none"/><circle cx="116" cy="76" r="4" fill="#150f2b" stroke="none"/><circle cx="136" cy="76" r="4" fill="#150f2b" stroke="none"/></g><g class="sm-bob2"><circle cx="186" cy="40" r="12" fill="#ffd23f"/><path d="M186 20v-6M206 40h6M200 26l4-4" fill="none"/></g></g></svg>',
+        hide:['#onlineBox', '#btnBot'],   // Bot-Start steckt jetzt im Menü („Gegen Computer“)
+        localLabel:'Gegen Computer', localIcon:'robot',
+        onLocal:()=>$('btnBot').click(),
+        onCreate:()=>$('btnCreate').click(),
+        onJoin:code=>{ $('inputCode').value=code; $('btnJoin').click(); },
+        codeMax:4, codeNumeric:false, codePlaceholder:'4-stelliger Code',
+      });
+    })();
+  </script>
 </body>
 </html>

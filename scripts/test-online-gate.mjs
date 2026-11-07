@@ -8,14 +8,18 @@ import { chromium } from 'playwright';
 const base = (process.argv[2] || process.env.SPIONIRO_TEST_URL || 'http://127.0.0.1:3001').replace(/\/$/, '');
 const fakeSupabase = 'window.supabase={createClient:()=>({channel:()=>({on(){return this},subscribe(){return this},track:async()=>{},send:async()=>{},untrack(){}}),removeChannel(){},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),single:async()=>({data:null,error:null}),insert:async()=>({data:null,error:null}),update(){return this},upsert:async()=>({data:null,error:null}),delete(){return this},order(){return this},limit:async()=>({data:[],error:null})}),rpc:async()=>({data:null,error:null})})};';
 
-// [Name, Pfad, Online-Einstieg, Erfolgsprüfung nach Login, Offline-Elemente die frei bleiben]
+// [Name, Pfad, Online-Einstieg, Erfolgsprüfung nach Login, Offline-Elemente die frei bleiben, Original-Knopf hinter „Lobby erstellen"]
+// Startmenü im UNO-Stil (games/shared/start-menu.js): #smCreate löst den vorhandenen Erstellen-Knopf aus.
+const OK = () => window.__ogOk === true;
 const GAMES = [
-  ['spioniro', '/games/spioniro/', '#btnOnline', () => !document.getElementById('overlayOnline').classList.contains('hidden'), ['#btnSettings']],
-  ['uno', '/games/uno/', '#btnHost', () => window.__ogHost === true, []],
-  ['memory', '/games/memory/', '#chipOnline', () => !document.getElementById('onlineSection').classList.contains('hidden'), ['#chipOffline']],
-  ['turborush', '/games/turborush/', '#btnOnline', () => !document.getElementById('screenOnlineMenu').classList.contains('hidden'), ['#btnSingle', '#btnTimeTrial']],
-  ['chess', '/games/chess/', '#modeSeg [data-mode="online"]', () => !document.getElementById('onlineBox').classList.contains('hidden'), ['#modeSeg [data-mode="local"]', '#modeSeg [data-mode="bot"]']],
-  ['poker', '/games/casino/poker/', '#pkBtnCreate', () => window.__ogPoker === true, ['#pkBtnPlayBots']],
+  ['spioniro', '/games/spioniro/', '#smCreate', OK, ['#smLocal', '#btnSettings'], '#btnHost'],
+  ['uno', '/games/uno/', '#btnHost', () => window.__ogHost === true, [], null],
+  ['memory', '/games/memory/', '#smCreate', OK, ['#smLocal'], '#btnCreateLobby'],
+  ['turborush', '/games/turborush/', '#smCreate', OK, ['#btnSolo', '#btnTimeTrial'], '#btnCreate'],
+  ['chess', '/games/chess/', '#smCreate', OK, ['#smLocal'], '#btnCreate'],
+  ['connect4', '/games/connect-four/', '#smCreate', OK, ['#smLocal'], '#createBtn'],
+  ['battleships', '/games/battleships/', '#smCreate', OK, ['#smLocal'], '#btnCreate'],
+  ['poker', '/games/casino/poker/', '#smCreate', OK, ['#smLocal'], '#pkBtnCreate'],
 ];
 
 const browser = await chromium.launch({ headless: true });
@@ -44,7 +48,7 @@ async function stubLogin(page) {
 
 for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { width: 1024, height: 768 }], ['pc', { width: 1280, height: 800 }]]) {
   const ctx = await browser.newContext({ viewport: vp, serviceWorkers: 'block', hasTouch: label !== 'pc' });
-  for (const [name, path, entry, success, offline] of GAMES) {
+  for (const [name, path, entry, success, offline, hook] of GAMES) {
     const page = await newPage(ctx);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -54,7 +58,10 @@ for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { wi
       await stubLogin(page);
       await page.evaluate(() => window.SpioniroOnlineGate.refresh());
       if (name === 'uno') await page.evaluate(() => { window.hostRoom = () => { window.__ogHost = true; }; window.createRoom = window.hostRoom; document.getElementById('btnHost').addEventListener('click', () => { window.__ogHost = true; }); });
-      if (name === 'poker') await page.evaluate(() => document.getElementById('pkBtnCreate').addEventListener('click', () => { window.__ogPoker = true; }));
+      // Original-Knopf beobachten (Bubble-Phase: läuft nur, wenn das Gate den Klick durchlässt)
+      if (hook) await page.evaluate(sel => document.querySelector(sel).addEventListener('click', () => { window.__ogOk = true; }), hook);
+      // Code-Feld im Startmenü ist ebenfalls gesperrt
+      if (entry === '#smCreate') assert.equal(await page.locator('#smCode').evaluate(e => e.classList.contains('og-locked')), true, `${name}: Code-Feld nicht ausgegraut`);
       const el = page.locator(entry).first();
       await el.waitFor({ state: 'attached' });
       // Spioniro: Online-Knopf sitzt im Kopf; Turbo Rush: Startkarte – beides direkt sichtbar.
@@ -93,6 +100,8 @@ for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { wi
     ['uno', '/games/uno/?join=123456', () => { window.joinRoom = c => { window.__joined = String(c); }; }],
     ['memory', '/games/memory/?join=123456', null],
     ['poker', '/games/casino/poker/?join=ABC234', null],
+    ['connect4', '/games/connect-four/?join=ABC234', null],
+    ['battleships', '/games/battleships/?join=ABCD', null],
   ];
   for (const [name, url, stub] of LINKS) {
     const page = await newPage(ctx);
@@ -119,4 +128,4 @@ for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { wi
 }
 await browser.close();
 if (fails.length) { console.error('FEHLER:\n' + fails.join('\n')); process.exit(1); }
-console.log('Online-Gate: 6 Spiele × Handy/iPad/PC, Hinweis, Weiterleitung nach Login, Einladungslinks und Offline frei OK');
+console.log('Online-Gate: 8 Spiele (Startmenü) × Handy/iPad/PC, Hinweis, Weiterleitung nach Login, Einladungslinks und Offline frei OK');

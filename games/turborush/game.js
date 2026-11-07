@@ -1452,15 +1452,14 @@
     } else if (prev === 'timeTrial') {
       showScreen('screenTimeTrial');
       renderTimeTrialScreen();
-    } else if (prev === 'onlineMenu') {
-      showScreen('screenOnlineMenu');
-    } else if (prev === 'name') {
-      // screenName entfernt – führt direkt zum Online-Menü
-      showScreen('screenOnlineMenu');
+    } else if (prev === 'onlineMenu' || prev === 'name') {
+      // Online-Auswahl ist Teil der Startseite (Startmenü im UNO-Stil)
+      _navStack = ['home'];
+      showScreen('screenHome');
     } else if (prev === 'lobby') {
       if (gameMode === 'multi') { MultiplayerManager.leave(); clearSocialTurbo(); }
-      _navStack = ['home', 'onlineMenu'];
-      showScreen('screenOnlineMenu');
+      _navStack = ['home'];
+      showScreen('screenHome');
     } else {
       _navStack = ['home'];
       showScreen('screenHome');
@@ -1588,7 +1587,7 @@
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
       syncSocialTurbo('IN_LOBBY');
-    }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
+    }).catch(e => { showToast('Fehler: ' + e.message); _navStack = ['home']; showScreen('screenHome'); });
   }
 
   function doJoin(code) {
@@ -1603,7 +1602,7 @@
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
       syncSocialTurbo('IN_LOBBY');
-    }).catch(e => { showToast('Fehler: ' + e.message); showScreen('screenOnlineMenu'); });
+    }).catch(e => { showToast('Fehler: ' + e.message); _navStack = ['home']; showScreen('screenHome'); });
   }
 
   let _lastLaunchedSeed   = null;
@@ -1965,7 +1964,7 @@
           document.getElementById('joinCodeInput').value = requestedJoin;
           playerName = loadName() || 'Fahrer';
           _navStack = ['home', 'onlineMenu'];
-          showScreen('screenOnlineMenu');
+          showScreen('screenHome');
           doJoin(requestedJoin);
         };
         // Online nur mit Account: ohne Konto erst Startseite + Hinweis, nach Anmeldung direkt in die Lobby.

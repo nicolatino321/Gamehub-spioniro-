@@ -6,6 +6,9 @@
   <link rel="stylesheet" href="/cartoon.css?v=2">
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#onlineBtn, #createBtn, #joinBtn, #smCreate, #smJoin', { inputs: '#code, #smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
   <meta name="theme-color" content="#0a0a0f">
   <title>4 Gewinnt · Spioniro</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -153,6 +156,25 @@
   <script src="/account-ui.js?v=3"></script>
   <script src="/social.js?v=10"></script>
   <script src="/games/shared/room-net.js"></script>
-  <script src="./game.js?v=2"></script>
+  <script src="./game.js?v=3"></script>
+  <script src="/games/shared/start-menu.js?v=1"></script>
+  <script>
+    // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
+    (function(){
+      const $=s=>document.querySelector(s);
+      SpioniroStartMenu.mount({
+        into:'#menu .chess-menu', title:'4 Gewinnt', sub:'Vier in eine Reihe · an einem Gerät oder online',
+        art:'<svg viewBox="0 0 200 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><rect x="40" y="26" width="120" height="86" rx="16" fill="#3f74e8"/><g fill="#211a42"><circle cx="70" cy="56" r="11"/><circle cx="100" cy="56" r="11"/><circle cx="130" cy="56" r="11"/><circle cx="70" cy="88" r="11" fill="#ffd23f"/><circle cx="100" cy="88" r="11" fill="#ff4d5e"/><circle cx="130" cy="88" r="11" fill="#ffd23f"/></g><circle class="sm-bob" cx="100" cy="14" r="11" fill="#ff4d5e"/></g></svg>',
+        hide:[$('#modeSeg').closest('.panel'), '#onlineBox'],
+        setup:['#localBox', '#startLocalBtn'],
+        status:['#onlineStatus'],
+        localLabel:'Lokal spielen', localIcon:'users',
+        onLocal:()=>$('#localBtn').click(),
+        onCreate:()=>{ $('#onlineBtn').click(); $('#createBtn').click(); },
+        onJoin:code=>{ $('#code').value=code; $('#onlineBtn').click(); $('#joinBtn').click(); },
+        codeMax:6, codeNumeric:false, codePlaceholder:'6-stelliger Code',
+      });
+    })();
+  </script>
 </body>
 </html>

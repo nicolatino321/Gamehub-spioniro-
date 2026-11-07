@@ -6,7 +6,7 @@ if (!baseUrl) throw new Error('Bitte eine Test-URL angeben.');
 
 const browser = await chromium.launch({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 430, height: 932 } /* große Handys; ≤420 px blendet die Online-Pille aus */, serviceWorkers: 'block' });
   const page = await context.newPage();
   await page.route('https://unpkg.com/**', route => route.fulfill({
     contentType: 'text/javascript',
@@ -33,6 +33,8 @@ try {
   assert.equal(styles.radius, '999px');
   assert.equal(styles.dotWidth, '7px');
 
+  // Startmenü im UNO-Stil: Spielerliste erscheint nach „Lokal spielen“
+  await page.locator('#smLocal').click();
   const playerInput = page.locator('#playerNameInput');
   const addPlayerButton = page.locator('#btnAddPlayer');
   assert.equal(await playerInput.count(), 1);

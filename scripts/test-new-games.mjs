@@ -20,6 +20,12 @@ async function mockExternal(page){
   await page.route('**/api/estimation-data',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({rows:{'SP.POP.TOTL':indicatorRows('SP.POP.TOTL'),'AG.SRF.TOTL.K2':indicatorRows('AG.SRF.TOTL.K2')}})}));
   await page.route('https://api.worldbank.org/**',route=>{const code=route.request().url().includes('SP.POP.TOTL')?'SP.POP.TOTL':'AG.SRF.TOTL.K2';return route.fulfill({contentType:'application/json',body:JSON.stringify([{page:1,pages:1},indicatorRows(code)])})});
 }
+// Online nur mit Account (online-gate.js): Login-Attrappe wie in test-online-gate.mjs
+async function fakeLogin(page){
+  await page.evaluate(()=>{const real=window.SpioniroAccount||{};const snap={user_id:'u1',username:'nico',display_name:'Nico'};
+    window.SpioniroAccount=Object.assign({},real,{isLoggedIn:()=>true,getSnapshot:()=>snap,getUsername:()=>'nico',getCode:()=>'AB12',getDisplayName:()=>'Nico',getUserId:()=>'u1',onChange:()=>()=>{}});
+    window.SpioniroOnlineGate&&window.SpioniroOnlineGate.refresh()});
+}
 async function mockRoomNet(page,game){
   await page.evaluate(game=>{
     const room={version:1,state:game==='connect4'?{phase:'lobby',board:Array(42).fill(0),turn:1,round:1}:{phase:'lobby',round:0,total:5,scores:{}}};
@@ -49,15 +55,22 @@ try{
       assert.ok(overflow<=1,path+' hat bei '+width+'px horizontalen Overflow ('+overflow+'px)');
       if(path==='/games/connect-four/'||path==='/games/estimation/'){
         if(path==='/games/connect-four/'){
+          await page.locator('#smLocal').click();   // Startmenü im UNO-Stil
           await page.locator('#startLocalBtn').click();
           const playOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
           assert.ok(playOverflow<=1,path+' Spielfeld hat bei '+width+'px Overflow ('+playOverflow+'px)');
           await page.locator('#backLink').click();
         }
         await mockRoomNet(page,path.includes('connect-four')?'connect4':'estimation');
-        await page.locator('#onlineBtn').click();
-        if(path.includes('estimation'))await page.locator('#onlineSetup').waitFor({state:'visible'});
-        await page.locator('#createBtn').click();
+        if(path.includes('connect-four')){
+          await page.locator('.sm-back').click();
+          await fakeLogin(page);
+          await page.locator('#smCreate').click();
+        }else{
+          await page.locator('#onlineBtn').click();
+          await page.locator('#onlineSetup').waitFor({state:'visible'});
+          await page.locator('#createBtn').click();
+        }
         await page.locator(path.includes('connect-four')?'#lobby':'#onlineLobby').waitFor({state:'visible'});
         const lobbyOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
         assert.ok(lobbyOverflow<=1,path+' Lobby hat bei '+width+'px Overflow ('+lobbyOverflow+'px)');
@@ -91,11 +104,11 @@ try{
   for(const href of ['/games/wordle/','/games/spioniro/','/games/chess/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),0);
 
   await page.goto(base+'/games/connect-four/',{waitUntil:'domcontentloaded'});
-  await page.locator('#localBtn .mode-icon svg.ic-users').waitFor({timeout:5000}); // SVG-Icon statt Emoji
-  await page.locator('#onlineBtn .mode-icon svg.ic-globe').waitFor({timeout:5000});
-  await page.locator('#onlineBtn').click();
-  assert.equal(await page.locator('#onlineBox').isVisible(),true);
-  await page.locator('#localBtn').click();
+  await page.locator('#smLocal svg.ic-users').waitFor({timeout:5000}); // SVG-Icon statt Emoji
+  await page.locator('#smCreate svg.ic-globe').waitFor({timeout:5000});
+  assert.equal(await page.locator('#onlineBox').isVisible(),false); // alte Online-Box bleibt versteckt
+  await page.locator('#smLocal').click();
+  assert.equal(await page.locator('#localBox').isVisible(),true);
   await page.locator('#redName').fill('Alex');
   await page.locator('#startLocalBtn').click();
   const slots=page.locator('.slot');assert.equal(await slots.count(),42);
@@ -110,8 +123,9 @@ try{
   await page.locator('#backLink').click();
   await page.locator('#menu').waitFor({state:'visible'});
   await mockRoomNet(page,'connect4');
-  await page.locator('#onlineBtn').click();
-  await page.locator('#createBtn').click();
+  await fakeLogin(page);
+  await page.locator('.sm-back').click();
+  await page.locator('#smCreate').click();
   await page.locator('#lobby').waitFor({state:'visible'});
   assert.equal(await page.locator('#lobbyCode').innerText(),'G5BB2C');
   assert.match(await page.locator('#lobbyPlayers').innerText(),/Nico/);

@@ -46,17 +46,16 @@ try {
   watch(host); watch(guest);
   await host.goto(`${base}/games/turborush/`, { waitUntil: 'domcontentloaded' });
   await host.locator('#loadingScreen').waitFor({ state: 'hidden', timeout: 20000 });
-  await host.getByRole('button', { name: 'Online spielen' }).click();
-  await host.getByRole('button', { name: 'Lobby erstellen' }).click();
+  // Startmenü im UNO-Stil: „Lobby erstellen“ direkt auf der Startkarte
+  await host.locator('#smCreate').click();
   await host.locator('#screenLobby:not(.hidden)').waitFor({ timeout: 15000 });
   const code = (await host.locator('#lobbyCodeDisplay').innerText()).replace(/\D/g, '');
   assert.match(code, /^\d{6}$/);
 
   await guest.goto(`${base}/games/turborush/`, { waitUntil: 'domcontentloaded' });
   await guest.locator('#loadingScreen').waitFor({ state: 'hidden', timeout: 20000 });
-  await guest.getByRole('button', { name: 'Online spielen' }).click();
-  await guest.locator('#joinCodeInput').fill(code);
-  await guest.getByRole('button', { name: 'Beitreten' }).click();
+  await guest.locator('#smCode').fill(code);
+  await guest.locator('#smJoin').click();
   await guest.locator('#screenLobby:not(.hidden)').waitFor({ timeout: 15000 });
   const ready = guest.locator('#btnReady');
   await ready.click();
@@ -76,6 +75,7 @@ try {
   await memory.goto(`${base}/games/memory/`, { waitUntil: 'domcontentloaded' });
   await memory.evaluate(() => localStorage.removeItem('mem_players'));
   await memory.reload({ waitUntil: 'domcontentloaded' });
+  await memory.locator('#smLocal').click();   // Startmenü: lokale Einstellungen öffnen
   await memory.locator('#playerNameInput').fill('Test 1');
   await memory.locator('#btnAddPlayer').click();
   await waitUntil(async () => await memory.locator('#playerList input[data-idx]').count() === 1, 'Erster Memory-Spieler fehlt');

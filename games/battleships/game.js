@@ -784,6 +784,8 @@
   const requestedJoin = new URLSearchParams(location.search).get('join');
   if (requestedJoin) {
     dom.inputCode.value = requestedJoin.toUpperCase();
-    setTimeout(() => joinByCode(requestedJoin), 350);
+    const go = () => joinByCode(requestedJoin);
+    // Online nur mit Account: Einladungslink erst nach Anmeldung einlösen
+    setTimeout(() => { if (window.SpioniroOnlineGate) window.SpioniroOnlineGate.run(go, { invite: true }); else go(); }, 350);
   }
 })();

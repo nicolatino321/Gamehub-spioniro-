@@ -716,6 +716,7 @@ try {
       await page.locator('#setTabs [data-tab="game"]').click();
       if (!(await page.locator('#freeplaySettings').isVisible())) throw new Error('/games/chess/: Freeplay fehlt im Hauptmenü.');
       await page.locator('#settingsClose').click();
+      await page.locator('#smLocal').click();   // Startmenü im UNO-Stil
       await page.locator('#startLocalBtn').click();
       const move = async (from, to) => {
         await page.locator(`.sqr[data-r="${from[0]}"][data-c="${from[1]}"]`).click();
@@ -956,8 +957,7 @@ try {
     status: 200, contentType: 'application/javascript', body: `window.supabase = (${memoryRealtimeStub.toString()})();`,
   }));
   await host.goto(new URL('/games/memory/', baseUrl).href, { waitUntil: 'domcontentloaded' });
-  await host.locator('#chipOnline').click();
-  await host.locator('#btnCreateLobby').click();
+  await host.locator('#smCreate').click();   // Startmenü im UNO-Stil: „Lobby erstellen“
   await host.locator('#screenWaiting:not(.hidden)').waitFor({ state: 'visible' });
   if (!(await host.locator('#waitingPlayers .avatar').count())) {
     throw new Error('/games/memory/: Eigenes Lobby-Emoji fehlt.');

@@ -15,7 +15,7 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   await page.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   try {
     await page.goto(base + '/games/battleships/', { waitUntil: 'domcontentloaded' });
-    await page.locator('#btnBot').click();
+    await page.locator('#smLocal').click();   // Startmenü: „Gegen Computer“
     await page.locator('#screenPlace:not(.hidden)').waitFor();
     // 1) Ziehen: erstes Schiff (Länge 5) per Pointer aus der Flotte auf A1
     const chip = page.locator('.ship-chip').first();

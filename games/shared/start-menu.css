@@ -1,0 +1,43 @@
+/* start-menu.css – Startmenü im UNO-Stil (siehe start-menu.js). Nutzt die
+   Cartoon-Tokens (--c-*) aus /cartoon.css; unabhängig von Seiten-Styles. */
+.sm-hidden{display:none!important}
+.sm-card{--k:var(--c-ink,#150f2b);width:min(100%,560px);min-width:0;max-width:100%;margin:clamp(8px,4vh,48px) auto 0;padding:clamp(18px,4vw,30px) clamp(16px,4vw,28px);
+  display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;box-sizing:border-box;
+  background:var(--c-surface,#3d2f73);color:var(--c-text,#fff7ea);border:4px solid var(--k);border-radius:28px;box-shadow:0 7px 0 var(--k),0 24px 48px -20px rgba(8,4,24,.6);
+  font-family:var(--c-font,'Nunito',system-ui,sans-serif);animation:smIn .5s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes smIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+.sm-hero{display:flex;justify-content:center;height:clamp(96px,16vh,128px)}
+.sm-hero svg{height:100%;width:auto;max-width:100%;overflow:visible}
+.sm-hero .sm-bob{animation:c-bob 2.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.sm-hero .sm-bob2{animation:c-bob 2.8s ease-in-out -1.2s infinite;transform-box:fill-box;transform-origin:center}
+.sm-title{font:700 clamp(36px,8vw,46px)/1 var(--c-font-display,'Fredoka',sans-serif);letter-spacing:.02em;color:#fff;margin-top:2px;
+  text-shadow:3px 0 0 var(--k),-3px 0 0 var(--k),0 3px 0 var(--k),0 -3px 0 var(--k),3px 3px 0 var(--k),-3px 3px 0 var(--k),0 6px 0 var(--k)}
+.sm-sub{margin-top:-2px;color:var(--c-muted,#c8bdec);font-size:14px;font-weight:700}
+.sm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.sm-actions .sm-create{grid-column:1/-1}
+.sm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 16px;border:3px solid var(--k);border-radius:999px;cursor:pointer;
+  font:700 17px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 4px 0 var(--k);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+.sm-btn .ic{width:22px;height:22px}
+.sm-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k);transition-duration:.06s}
+@media (hover:hover) and (pointer:fine){.sm-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}}
+.sm-create{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);min-height:58px;font-size:19px}
+.sm-local{background:var(--c-yellow,#ffd23f);color:#3a2600}
+.sm-extra{background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f)}
+.sm-actions:not(:has(.sm-extra)) .sm-local{grid-column:1/-1}
+.sm-or{margin-top:4px;color:var(--c-muted,#c8bdec);font-size:12px;font-weight:800;letter-spacing:.04em}
+.sm-join{display:flex;gap:8px}
+.sm-code{flex:1;min-width:0;min-height:54px;padding:0 16px;border:3px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+  font:700 20px var(--c-font-display,'Fredoka',sans-serif);letter-spacing:.24em;text-align:center;text-transform:uppercase;box-shadow:inset 0 3px 0 rgba(0,0,0,.08);outline:none}
+.sm-code::placeholder{color:#8a7fa8;letter-spacing:.06em;text-transform:none;font-size:16px}
+.sm-code:focus{box-shadow:inset 0 3px 0 rgba(0,0,0,.08),0 0 0 4px color-mix(in srgb,var(--c-accent,#ff5fa2) 40%,transparent)}
+.sm-code.sm-shake{animation:c-shake .35s ease}
+.sm-join-btn{flex:0 0 auto;background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
+.sm-back{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;min-height:44px;margin:0 0 4px;padding:0 16px;border:3px solid var(--c-ink,#150f2b);border-radius:999px;
+  background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 15px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--c-ink,#150f2b);cursor:pointer}
+.sm-status{min-height:0;margin:0;color:#ffb3c0;font-size:13px;font-weight:800;text-align:center}
+.sm-status:empty{display:none}
+/* Ohne Account (online-gate.js): Online-Knöpfe ausgegraut */
+.sm-btn.og-locked,.sm-code.og-locked{filter:grayscale(1) saturate(.2);opacity:.55}
+@media (max-width:420px){.sm-actions{grid-template-columns:1fr}.sm-btn{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.sm-card,.sm-hero .sm-bob,.sm-hero .sm-bob2{animation:none}}

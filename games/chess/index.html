@@ -8,7 +8,8 @@
   <script src="/cartoon.js?v=2"></script>
   <script src="/icons.js?v=1"></script>
   <script src="/online-gate.js?v=1"></script>
-  <script>SpioniroOnlineGate.protect('#modeSeg [data-mode="online"], #btnCreate, #btnJoin', { inputs: '#inputCode' });</script>
+  <script>SpioniroOnlineGate.protect('#modeSeg [data-mode="online"], #btnCreate, #btnJoin, #smCreate, #smJoin', { inputs: '#inputCode, #smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
   <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Schach</title>
@@ -692,5 +693,24 @@
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
   <script src="./game.js?v=3"></script>
+  <script src="/games/shared/start-menu.js?v=1"></script>
+  <script>
+    // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
+    (function(){
+      const $=id=>document.getElementById(id);
+      const tile=m=>document.querySelector('#modeSeg [data-mode="'+m+'"]');
+      SpioniroStartMenu.mount({
+        into:'#menu .inner', title:'Schach', sub:'Zu zweit an einem Gerät oder online',
+        art:'<svg viewBox="0 0 200 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="sm-bob"><path d="M58 18v14M51 25h14" fill="none"/><path d="M58 34c-12 0-18 8-16 18l4 26h24l4-26c2-10-4-18-16-18z" fill="#fff7ea"/><path d="M40 80h36l4 12H36z" fill="#fff7ea"/><rect x="30" y="92" width="56" height="12" rx="5" fill="#fff7ea"/></g><g class="sm-bob2"><circle cx="142" cy="44" r="13" fill="#4c3c8a"/><path d="M132 58h20l6 28h-32z" fill="#4c3c8a"/><path d="M124 86h36l4 6h-44z" fill="#4c3c8a"/><rect x="114" y="92" width="56" height="12" rx="5" fill="#4c3c8a"/></g></g></svg>',
+        hide:[$('modeSeg').closest('.card'), '#onlineBox'],
+        setup:['#localBox', '#startLocalBtn'],
+        localLabel:'Lokal spielen', localIcon:'users',
+        onLocal:()=>tile('local').click(),
+        onCreate:()=>{ tile('online').click(); $('btnCreate').click(); },
+        onJoin:code=>{ $('inputCode').value=code; tile('online').click(); $('btnJoin').click(); },
+        codeMax:4, codeNumeric:false, codePlaceholder:'4-stelliger Code',
+      });
+    })();
+  </script>
 </body>
 </html>
