@@ -86,7 +86,9 @@ try{
   assert.equal(await page.locator('a.tile[href="/games/wordle/"]').count(),1);
   assert.equal(await page.locator('#dailyBanner[href="/games/wordle/"]').count(),1);
   await page.goto(base+'/games/devarena/',{waitUntil:'domcontentloaded'});
-  for(const href of ['/games/connect-four/','/games/estimation/','/games/wordle/','/games/spioniro/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),1);
+  for(const href of ['/games/connect-four/','/games/estimation/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),1);
+  // Veröffentlichte Spiele stehen im Hub, nicht mehr in der DevArena.
+  for(const href of ['/games/wordle/','/games/spioniro/','/games/chess/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),0);
 
   await page.goto(base+'/games/connect-four/',{waitUntil:'domcontentloaded'});
   await page.locator('#localBtn .mode-icon svg.ic-users').waitFor({timeout:5000}); // SVG-Icon statt Emoji
