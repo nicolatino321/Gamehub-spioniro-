@@ -526,6 +526,8 @@
         clone.style.borderRadius='0';
         veil.classList.add('is-on');
       }));
+      // Spielseite setzt den Übergang nahtlos fort (cartoon.js → enterTransition)
+      try{sessionStorage.setItem('spioniroLaunch',JSON.stringify({url,name:el.dataset.name||'',bg:veil.style.background,t:Date.now()}))}catch(_){}
       setTimeout(()=>{location.href=url},820);
     }
     document.addEventListener('click',e=>{
