@@ -87,40 +87,55 @@
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return ctx;
   }
+  // Gemeinsamer Ausgang: Tiefpass (nimmt die Schärfe) + sanfter Kompressor
+  // (keine Lautstärke-Spitzen). Klingt wärmer und „dumpfer“, aber nicht matt.
+  let bus = null;
+  function out(a) {
+    if (bus && bus.context === a) return bus;
+    const lp = a.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2400; lp.Q.value = 0.5;
+    const comp = a.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.004; comp.release.value = 0.2;
+    lp.connect(comp).connect(a.destination);
+    bus = lp;
+    return bus;
+  }
+  // Weicher Ton: nur Sinus/Dreieck, sanfter Ein- und Ausklang (keine Klicks).
   function tone(a, t0, freq, dur, type, vol, slideTo) {
     const o = a.createOscillator(), g = a.createGain();
-    o.type = type || 'sine';
+    o.type = type === 'triangle' ? 'triangle' : 'sine';
     o.frequency.setValueAtTime(freq, t0);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.02, dur * 0.3));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(a.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
+    o.connect(g).connect(out(a));
+    o.start(t0); o.stop(t0 + dur + 0.03);
   }
-  function noise(a, t0, dur, vol, hp) {
+  // Gefiltertes Rauschen (Rascheln/Wusch) im Mitteltonbereich statt grellem Hochpass.
+  function noise(a, t0, dur, vol, freq, q) {
     const len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    for (let i = 0; i < len; i++) { const env = i < len * 0.15 ? i / (len * 0.15) : 1 - (i - len * 0.15) / (len * 0.85); d[i] = (Math.random() * 2 - 1) * env; }
     const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
-    f.type = 'highpass'; f.frequency.value = hp || 1200;
+    f.type = 'bandpass'; f.frequency.value = freq || 900; f.Q.value = q || 0.8;
     s.buffer = buf; g.gain.value = vol;
-    s.connect(f).connect(g).connect(a.destination); s.start(t0);
+    s.connect(f).connect(g).connect(out(a)); s.start(t0);
   }
   const SOUNDS = {
-    click: (a, t, v) => tone(a, t, 520, 0.07, 'triangle', v * 0.5, 380),
-    pop: (a, t, v) => tone(a, t, 380, 0.12, 'sine', v * 0.7, 900),
-    flip: (a, t, v) => { noise(a, t, 0.07, v * 0.25, 2200); tone(a, t, 700, 0.06, 'triangle', v * 0.25, 1100); },
-    card: (a, t, v) => { noise(a, t, 0.09, v * 0.35, 1600); tone(a, t + 0.02, 240, 0.08, 'sine', v * 0.35, 160); },
-    draw: (a, t, v) => { noise(a, t, 0.12, v * 0.22, 3000); tone(a, t, 300, 0.12, 'sine', v * 0.25, 600); },
-    whoosh: (a, t, v) => { noise(a, t, 0.32, v * 0.3, 700); },
-    error: (a, t, v) => { tone(a, t, 220, 0.12, 'square', v * 0.18); tone(a, t + 0.12, 160, 0.18, 'square', v * 0.18); },
-    tick: (a, t, v) => tone(a, t, 1200, 0.03, 'square', v * 0.12),
-    special: (a, t, v) => { [523, 659, 784].forEach((f, i) => tone(a, t + i * 0.06, f, 0.14, 'triangle', v * 0.35)); },
-    uno: (a, t, v) => { [392, 523, 659, 784, 1046].forEach((f, i) => tone(a, t + i * 0.07, f, 0.22, 'square', v * 0.18)); },
-    win: (a, t, v) => { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(a, t + i * 0.11, f, 0.26, 'triangle', v * 0.4)); },
-    lose: (a, t, v) => { [392, 349, 311, 262].forEach((f, i) => tone(a, t + i * 0.16, f, 0.3, 'triangle', v * 0.35)); },
-    drum: (a, t, v) => { for (let i = 0; i < 10; i++) tone(a, t + i * 0.09, 110, 0.08, 'sine', v * (0.25 + i * 0.05), 70); },
-    reveal: (a, t, v) => { noise(a, t, 0.4, v * 0.25, 500); [262, 392, 523].forEach((f, i) => tone(a, t + 0.05 + i * 0.05, f, 0.5, 'sawtooth', v * 0.12)); },
+    click: (a, t, v) => tone(a, t, 330, 0.07, 'sine', v * 0.32, 250),
+    pop: (a, t, v) => tone(a, t, 280, 0.12, 'sine', v * 0.45, 480),
+    flip: (a, t, v) => { noise(a, t, 0.07, v * 0.16, 1000); tone(a, t, 380, 0.07, 'triangle', v * 0.13, 520); },
+    card: (a, t, v) => { noise(a, t, 0.08, v * 0.2, 750); tone(a, t + 0.015, 170, 0.09, 'sine', v * 0.3, 120); },
+    draw: (a, t, v) => { noise(a, t, 0.11, v * 0.14, 1100); tone(a, t, 220, 0.11, 'sine', v * 0.2, 330); },
+    whoosh: (a, t, v) => { noise(a, t, 0.34, v * 0.2, 520, 0.6); },
+    error: (a, t, v) => { tone(a, t, 220, 0.13, 'triangle', v * 0.13, 200); tone(a, t + 0.13, 165, 0.2, 'triangle', v * 0.13, 150); },
+    tick: (a, t, v) => tone(a, t, 620, 0.03, 'sine', v * 0.1),
+    special: (a, t, v) => { [392, 494, 587].forEach((f, i) => tone(a, t + i * 0.07, f, 0.18, 'triangle', v * 0.19)); },
+    uno: (a, t, v) => { [262, 330, 392, 523].forEach((f, i) => tone(a, t + i * 0.08, f, 0.24, 'triangle', v * 0.16)); },
+    win: (a, t, v) => { [392, 494, 587, 784, 587, 784].forEach((f, i) => tone(a, t + i * 0.12, f, 0.3, 'triangle', v * 0.22)); },
+    lose: (a, t, v) => { [330, 294, 262, 220].forEach((f, i) => tone(a, t + i * 0.17, f, 0.32, 'sine', v * 0.2)); },
+    drum: (a, t, v) => { for (let i = 0; i < 10; i++) tone(a, t + i * 0.09, 95, 0.09, 'sine', v * (0.18 + i * 0.03), 65); },
+    reveal: (a, t, v) => { noise(a, t, 0.4, v * 0.14, 420, 0.6); [196, 294, 392].forEach((f, i) => tone(a, t + 0.05 + i * 0.06, f, 0.5, 'triangle', v * 0.12)); },
   };
   function sfx(name) {
     if (!prefs.sound) return;
