@@ -135,8 +135,10 @@ window.CasinoLeaderboard = (function () {
     // Account-Rekorde kommen ausschließlich aus accounts.highscores. Dadurch
     // kann ein alter, noch nicht zugeordneter Casino-Eintrag keinen Account
     // doppelt anzeigen. Nicht verifizierte Zeilen bleiben im Tab „Alte Rekorde“.
-    const classic = rows.filter(r => !r.verified);
-    return [...accountRows, ...classic].sort((a, b) => b.balance - a.balance).slice(0, limit || 100);
+    // Nur noch Spieler mit Account stehen in der Bestenliste – alte, nicht
+    // verifizierte Einträge (Legacy) werden nicht mehr angezeigt (Daten bleiben).
+    void rows;
+    return accountRows.sort((a, b) => b.balance - a.balance).slice(0, limit || 100);
   }
 
   // Cashout ist nur noch mit angemeldetem Account möglich (Server prüft die
