@@ -119,6 +119,22 @@
     setTimeout(out, 1600);
   })();
 
+  /* ---------- Kopfleisten der Spiele markieren (.c-bar, siehe cartoon.css) ---------- */
+  function markBars() {
+    const sel = root.classList.contains('c-legacy') ? '.topbar,.casino-topbar,.sudoku-topbar,header.top' : '.shell>.topbar';
+    document.querySelectorAll(sel).forEach(el => {
+      if (el.closest('.overlay,.sheet,.c-modal,dialog,.soc-panel,.casino-overlay')) return;
+      if (!el.classList.contains('c-bar') && getComputedStyle(el).position === 'static') el.classList.add('c-bar-rel');
+      const up = el.getBoundingClientRect().top + window.scrollY;
+      el.style.setProperty('--bar-up', Math.max(0, Math.round(up)) + 'px');
+      el.classList.add('c-bar');
+      root.classList.add('c-has-bar');
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', markBars, { once: true });
+  else setTimeout(markBars, 0);
+  window.addEventListener('resize', () => { clearTimeout(markBars._t); markBars._t = setTimeout(markBars, 150); });
+
   /* ---------- Sound (synthetisch, keine Dateien nötig) ---------- */
   let ctx = null;
   function audio() {

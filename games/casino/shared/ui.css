@@ -147,7 +147,7 @@ body.casino::before {
 /* ── Top-Bar / HUD ───────────────────────────────────────────────────── */
 .casino-topbar {
   position: sticky;
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  top: env(safe-area-inset-top, 0px);
   z-index: 30;
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px;

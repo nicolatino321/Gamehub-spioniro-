@@ -156,3 +156,9 @@ html.c-legacy .casino-tile-title{font-family:var(--c-font-display);font-weight:7
 /* ---------- Touch-Ziele mindestens 44×44 px ---------- */
 html.c-legacy :is(.chip,.casino-theme-chip,.theme-chip,.diff-chip,.preset,.tab-btn,.casino-lb-tab,.tool-btn,.difficulty-option){min-height:44px}
 html.c-legacy :is(.overlay-actions,.casino-overlay-actions) :is(.btn,.casino-btn){min-height:48px}
+
+/* ---------- Kopfzeile auf schmalen Geräten: kein Umbruch, nichts abgeschnitten ---------- */
+html.c-legacy :is(.back-btn,.casino-back-btn,a.back,.back){white-space:nowrap;flex:0 0 auto}
+html.c-legacy :is(.topbar,.casino-topbar,.sudoku-topbar) :is(.title,.game-title,.casino-title,.brand){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.c-legacy .casino-menu-btn{width:auto;min-width:44px;padding:0 12px;white-space:nowrap}
+@media (max-width:420px){html.c-legacy :is(.topbar,.casino-topbar) #hubOnlinePill{display:none}}

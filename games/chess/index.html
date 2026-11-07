@@ -45,10 +45,6 @@
     .back-btn:hover{color:var(--ink);border-color:var(--border2);}
     .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
     .topbar-right{display:flex;gap:8px;align-items:center;}
-    /* Kopfzeile als eigenständige, rundum umrandete Leiste (sitzt im schmalen
-       .wrap – die Brücken-Linie nur unten wirkte wie oben abgeschnitten). */
-    html.c-legacy .wrap>.topbar{border:3px solid var(--c-ink);border-radius:20px;padding:8px 10px;margin-top:4px;
-      box-shadow:0 4px 0 var(--c-ink);background:color-mix(in srgb,var(--c-bg) 82%,var(--c-surface))}
     /* Während der Partie so breit wie das Spielfeld (Brett + Seitenleiste) */
     @media(min-width:900px){.wrap:has(#game.on){max-width:1100px}}
     /* Schmale Geräte: Kopfzeile darf nicht über den Rand ragen (Handy hoch). */

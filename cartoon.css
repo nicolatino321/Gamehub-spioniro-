@@ -285,3 +285,16 @@ html.c-reduce-motion *,html.c-reduce-motion *::before,html.c-reduce-motion *::af
 .online-pill{border:2.5px solid var(--c-ink)!important;background:var(--c-paper)!important;color:var(--c-paper-ink)!important;box-shadow:0 2px 0 var(--c-ink)!important;font-family:var(--c-font-display)!important;font-weight:700!important}
 .online-pill .lbl{color:#6c5f8c!important}
 .online-pill .dot{border:2px solid var(--c-ink);background:var(--c-green)!important;box-shadow:none!important}
+
+/* ---------- Kopfleiste über die volle Breite (alle Spiele) ----------
+   cartoon.js markiert die Kopfzeilen der Spiele mit .c-bar. Der Hintergrund
+   liegt auf einer Ebene, die links/rechts bis zum Bildschirmrand und oben bis
+   zum Seitenanfang (inkl. Notch) reicht – auch wenn die Kopfzeile selbst in
+   einem schmalen, zentrierten Container sitzt. Kein abgeschnittener Rand mehr. */
+html.c-has-bar,html.c-has-bar body{overflow-x:clip}
+.c-bar{isolation:isolate;background:transparent!important;border-color:transparent!important;border-radius:0!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.c-bar.c-bar-rel{position:relative}
+.c-bar::before{content:"";position:absolute;z-index:-1;left:-100vmax;right:-100vmax;top:calc(-1 * var(--bar-up,0px));bottom:0;pointer-events:none;
+  background:color-mix(in srgb,var(--c-bg) 92%,transparent);border-bottom:3px solid var(--c-ink);box-shadow:0 3px 0 rgba(21,15,43,.35);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
