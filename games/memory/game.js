@@ -465,26 +465,40 @@
     banner.style.background = p.color + '14';
   }
 
-  // Spalten/Reihen je nach Viewport festlegen. Auf dem Handy (Hochformat)
-  // nutzen wir die KÜRZERE Seite als Spaltenzahl → das Board wird hochkant
-  // statt extrem breit, die Karten werden deutlich größer und füllen den
-  // vertikalen Platz. Auf größeren/breiten Screens bleibt es Querformat.
+  // Spielfeld nutzt die ganze Gerätegröße: Kartengröße aus dem verfügbaren
+  // Platz (Breite UND Höhe bis zum unteren Rand) berechnen. Hoch- oder
+  // Querformat des Rasters wird so gewählt, dass die Karten größer werden.
   function applyGridShape() {
     const grid = $('memGrid');
     if (!grid) return;
     const lo = Math.min(state.gridCols, state.gridRows);
     const hi = Math.max(state.gridCols, state.gridRows);
-    const portrait = window.matchMedia('(max-width: 600px)').matches;
+    const wrap = grid.parentElement;
+    const gap = window.innerWidth < 600 ? 7 : 10;
+    const availW = Math.max(160, (wrap && wrap.clientWidth) || window.innerWidth - 32);
+    const top = grid.getBoundingClientRect().top;
+    const sa = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sa-bottom')) || 0;
+    const visible = top > 0 && top < window.innerHeight;
+    const availH = Math.max(160, window.innerHeight - (visible ? top : 170) - 26 - sa);
+    const fit = (cols, rows) => Math.floor(Math.min((availW - gap * (cols - 1)) / cols, (availH - gap * (rows - 1)) / rows));
+    const sPortrait = fit(lo, hi), sLandscape = fit(hi, lo);
+    const portrait = sPortrait > sLandscape;
     const displayCols = portrait ? lo : hi;
     const displayRows = portrait ? hi : lo;
+    const size = Math.max(28, Math.min(190, portrait ? sPortrait : sLandscape));
     grid.dataset.cols = displayCols;
     grid.dataset.rows = displayRows;
-    grid.style.gridTemplateColumns = `repeat(${displayCols},1fr)`;
+    grid.style.gridTemplateColumns = `repeat(${displayCols},${size}px)`;
+    grid.style.gap = gap + 'px';
+    grid.style.width = (displayCols * size + gap * (displayCols - 1)) + 'px';
+    grid.style.maxWidth = 'none';
+    grid.style.setProperty('--card', size + 'px');
   }
 
   function renderGrid() {
     const grid = $('memGrid');
     applyGridShape();
+    requestAnimationFrame(applyGridShape);
     grid.innerHTML = state.cards.map((card, idx) => `
       <div class="mem-card-wrap${card.flipped || card.matched ? ' flipped' : ''}${card.matched ? ' matched' : ''}" data-idx="${idx}">
         <div class="mem-card-inner">

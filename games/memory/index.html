@@ -128,6 +128,13 @@
     }
 
     .mem-card-wrap{perspective:600px;aspect-ratio:1/1;cursor:pointer}
+    /* Spielfeld nutzt die ganze Breite des Geräts (Kartengröße per JS → --card) */
+    #screenGame{padding-top:12px;padding-bottom:calc(var(--sa-bottom) + 12px)}
+    #screenGame .inner{max-width:none}
+    #screenGame .mem-players-bar,#screenGame .mem-turn-banner{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
+    #memGrid .mem-card-front{font-size:calc(var(--card,56px) * .56)}
+    #memGrid .mem-card-back::after{font-size:calc(var(--card,56px) * .3);color:rgba(255,255,255,.42)}
+    #memGrid .mem-card-front>svg,#memGrid .mem-card-front>.c-av{max-width:none;max-height:none}
     .mem-card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.4,0,.2,1)}
     .mem-card-wrap.flipped .mem-card-inner{transform:rotateY(180deg)}
     .mem-card-front,.mem-card-back{position:absolute;inset:0;border-radius:clamp(6px,1.5vw,12px);display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -397,6 +404,6 @@
   <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=4"></script>
 <script src="/social.js?v=10"></script>
-<script src="./game.js?v=4"></script>
+<script src="./game.js?v=5"></script>
 </body>
 </html>
