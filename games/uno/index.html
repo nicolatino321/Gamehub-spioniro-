@@ -523,8 +523,22 @@
     @keyframes unoRays{from{transform:scale(.3) rotate(0);opacity:.8}to{transform:scale(1.15) rotate(60deg);opacity:0}}
     @keyframes unoBurstOut{to{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
     @keyframes unoWobble{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(-2deg) scale(1.08)}}
-    .uno-splash{position:absolute;z-index:8;width:110px;height:110px;border-radius:50%;border:12px solid var(--sc,#fff);box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px var(--k);pointer-events:none;transform:translate(-50%,-50%) scale(.2);animation:unoSplash .8s ease-out forwards}
-    @keyframes unoSplash{to{transform:translate(-50%,-50%) scale(4.2);opacity:0}}
+    .uno-splash{position:absolute;z-index:1;width:150px;height:150px;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle,var(--sc,#fff) 0 35%,color-mix(in srgb,var(--sc,#fff) 45%,transparent) 55%,transparent 72%);
+      transform:translate(-50%,-50%) scale(.5);opacity:.75;animation:unoSplash .9s cubic-bezier(.2,.8,.2,1) forwards}
+    @keyframes unoSplash{to{transform:translate(-50%,-50%) scale(2.8);opacity:0}}
+    /* Wunschkarte: gewählte Farbe füllt die Karte von der Mitte aus (Oval + Symbol bleiben obenauf) */
+    .play-card.has-chosen{position:relative}
+    .play-card.has-chosen::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--chosen-c);box-shadow:inset 0 0 0 var(--bw,5px) #fff;clip-path:circle(75% at 50% 50%)}
+    .play-card.has-chosen[data-chosen="red"]{--chosen-c:var(--u-red)}.play-card.has-chosen[data-chosen="yellow"]{--chosen-c:var(--u-yellow)}
+    .play-card.has-chosen[data-chosen="green"]{--chosen-c:var(--u-green)}.play-card.has-chosen[data-chosen="blue"]{--chosen-c:var(--u-blue)}
+    .play-card.has-chosen>.oval,.play-card.has-chosen>.corner{z-index:1}
+    .play-card.has-chosen>.oval{position:relative}
+    .play-card.has-chosen.chosen-anim::before{animation:unoWildFill .65s cubic-bezier(.2,.8,.2,1) .12s both}
+    @keyframes unoWildFill{from{clip-path:circle(0% at 50% 50%)}to{clip-path:circle(75% at 50% 50%)}}
+    .uno-burst.is-wild{top:19%}
+    .uno-burst.is-wild .txt{font-size:clamp(32px,7vw,58px)}
+    .uno-burst.is-wild .rays{opacity:.35}
     .table.fx-shake{animation:c-shake .45s ease}
     /* Hand: zentriert, aber bei Überlänge vom ersten Karte an scrollbar (kein Abschneiden links) */
     .hand{justify-content:flex-start}
@@ -1219,7 +1233,13 @@ function fxDiscardStack(g,w,h){
   const list=g.discard.slice(-4);
   return list.map((c,i)=>{
     const isTop=i===list.length-1,rot=fxRot(c.id),off=(fxRot(c.id+'x')/5).toFixed(1);
-    return`<div class="dc ${isTop?'is-top':''} ${isTop&&FX.hiddenTop===c.id?'fx-hidden':''}" style="transform:translate(${off}px,${(-off/2).toFixed(1)}px) rotate(${rot}deg);z-index:${i+1}">${renderCard(c,w,h)}</div>`;
+    let html=renderCard(c,w,h);
+    // Wunschkarte oben auf der Ablage: füllt sich mit der gewünschten Farbe (einmal animiert, danach stehend).
+    if(isTop&&c.color==='wild'&&FX_COL[g.currentColor]){
+      const fresh=FX.wildFilled!==c.id+':'+g.currentColor;FX.wildFilled=c.id+':'+g.currentColor;
+      html=html.replace('class="play-card wild"',`class="play-card wild has-chosen${fresh&&!fxReduced()?' chosen-anim':''}" data-chosen="${g.currentColor}"`);
+    }
+    return`<div class="dc ${isTop?'is-top':''} ${isTop&&FX.hiddenTop===c.id?'fx-hidden':''}" style="transform:translate(${off}px,${(-off/2).toFixed(1)}px) rotate(${rot}deg);z-index:${i+1}">${html}</div>`;
   }).join('');
 }
 function fxRect(el){if(!el)return null;const r=el.getBoundingClientRect();if(!r.width&&!r.height)return null;return{cx:r.left+r.width/2,cy:r.top+r.height/2,w:r.width,h:r.height}}
@@ -1320,8 +1340,8 @@ function fxSpecial(ev){
   if(ev.type==='skip'){fxBurst('⊘ Aussetzen!',pName(ev.skippedId)?pName(ev.skippedId)+' muss warten':'',col);fxHitSeat(ev.skippedId);fxSfx('special')}
   else if(ev.type==='reverse'){fxBurst('⇄ Richtung!','',col);const r=document.getElementById('dirRing');if(r){r.classList.add('boost');setTimeout(()=>r.classList.remove('boost'),1300)}fxSfx('special')}
   else if(ev.type==='draw2'){const v=curPlayer(g);fxBurst('+2!',v?(v.id===state.myPlayerId?'Für dich!':v.name+' ist dran'):'',col);if(v)fxHitSeat(v.id);fxShakeTable();fxSfx('special');if(v&&v.id===state.myPlayerId)fxBuzz([30,40,30])}
-  else if(ev.type==='wild4'){const v=curPlayer(g);fxSplash(ev.color);fxBurst('+4!',`Farbe: ${CL[ev.color]||''}`,FX_COL[ev.color]);if(v)fxHitSeat(v.id);fxShakeTable();fxSfx('special');if(v&&v.id===state.myPlayerId)fxBuzz([40,40,40])}
-  else if(ev.type==='wild'){fxSplash(ev.color);fxBurst(CL[ev.color]||'Farbe!','Farbwechsel',FX_COL[ev.color]);fxSfx('pop')}
+  else if(ev.type==='wild4'){const v=curPlayer(g);fxSplash(ev.color);fxBurst('+4!',`Farbe: ${CL[ev.color]||''}`,FX_COL[ev.color],'is-wild');if(v)fxHitSeat(v.id);fxShakeTable();fxSfx('special');if(v&&v.id===state.myPlayerId)fxBuzz([40,40,40])}
+  else if(ev.type==='wild'){fxSplash(ev.color);fxBurst(CL[ev.color]||'Farbe!','Farbwechsel',FX_COL[ev.color],'is-wild');fxSfx('pop')}
   else if(ev.type==='win'){fxBurst('🏆 Platz '+(ev.rank||1),pName(ev.playerId),'#ffd23f');fxSfx('win');try{window.SpioniroUI&&window.SpioniroUI.confetti(60)}catch(_){}}
   void topC;
 }
