@@ -50,7 +50,6 @@ for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { wi
     page.on('pageerror', e => errors.push(e.message));
     try {
       await page.goto(base + path, { waitUntil: 'domcontentloaded' });
-      if (name === 'chess') { const b = page.locator('#betaConfirm'); try { await b.click({ timeout: 2500 }); } catch (_) {} }
       await page.waitForFunction(() => !!window.SpioniroAccountUI && !!window.SpioniroAccount, null, { timeout: 15000 });
       await stubLogin(page);
       await page.evaluate(() => window.SpioniroOnlineGate.refresh());

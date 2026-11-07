@@ -133,6 +133,9 @@
     .is-live .an{animation-play-state:running}
     .tile.is-off .an{animation-play-state:paused!important}
     .a-float{animation-name:c-float;--dur:4.2s}
+    /* Spion-Hut: nur ein Hauch Bewegung, damit das verdeckte Gesicht verdeckt bleibt */
+    .a-hat{animation-name:hat-bob;--dur:4.2s;transform-box:fill-box;transform-origin:50% 100%}
+    @keyframes hat-bob{0%,100%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(0,-2px,0) rotate(1deg)}}
     .a-bob{animation-name:c-bob;--dur:2.4s}
     .a-wobble{animation-name:c-wobble;--dur:2.6s}
     .a-blink{animation-name:c-blink;--dur:4s;animation-timing-function:linear}
@@ -344,7 +347,7 @@
       {id:'wop',       name:'Wahrheit oder Pflicht',category:'party',url:'',                icon:'bottle', color:['#ff8f3d','#b8451f'], status:'soon', size:'normal', scene:'bottle'},
       {id:'uno',       name:'UNO',              category:'cards', url:'/games/uno/',       icon:'cards', color:['#ff5a6e','#a8164a'], status:'new',  size:'wide',   scene:'cards',   players:'2–4 Spieler'},
       {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    icon:'brain', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
-      {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], status:'beta', size:'normal', scene:'chess',   players:'2 Spieler'},
+      {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], size:'normal', scene:'chess',   players:'2 Spieler'},
       {id:'connect4',  name:'4 Gewinnt',        category:'cards', url:'/games/connect-four/',icon:'connect',color:['#4f8cff','#1f3f9f'], status:'soon', size:'normal', scene:'connect'},
       {id:'battleships',name:'Schiffe versenken',category:'cards',url:'/games/battleships/',icon:'ship', color:['#2ee6c9','#137a8f'], status:'wip',  size:'normal', scene:'ships'},
       {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', icon:'car', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
@@ -370,7 +373,7 @@
         <ellipse cx="128" cy="90" rx="29" ry="25" fill="#2a2046"/>
         <path d="M100 84q28 10 56 0v-8h-56z" fill="#120c22" stroke="none" opacity=".85"/>
         <path d="M98 108l30 12 30-12-4 26-26-8-26 8z" fill="#b38b62"/>
-        <g class="an a-float" style="--d:-1s"><ellipse cx="128" cy="74" rx="54" ry="12" fill="#3b2a1e"/><path d="M93 72c0-30 12-42 35-42s35 12 35 42z" fill="#5a3d28"/><path d="M93 62q35 9 70 0l0 10q-35 9-70 0z" fill="#ff5fa2"/><path d="M112 34q16 10 32 0" fill="none"/></g>
+        <g class="an a-hat" style="--d:-1s"><ellipse cx="128" cy="74" rx="54" ry="12" fill="#3b2a1e"/><path d="M93 72c0-30 12-42 35-42s35 12 35 42z" fill="#5a3d28"/><path d="M93 62q35 9 70 0l0 10q-35 9-70 0z" fill="#ff5fa2"/><path d="M112 34q16 10 32 0" fill="none"/></g>
         <g class="an a-wobble" style="--d:-.6s"><path d="M72 128l24 30" stroke-width="13"/><path d="M72 128l24 30" stroke-width="6" stroke="#ffd23f"/><circle cx="54" cy="106" r="28" fill="#bfe8ff" stroke-width="7"/><path d="M40 96q6-10 16-12" fill="none" stroke="#fff" stroke-width="4"/></g>`),
       cards:()=>wrap(`
         <g class="an a-wobble" style="--d:-.2s"><g transform="translate(70 118) rotate(-24)">${card('#3fa7ff','7')}</g></g>

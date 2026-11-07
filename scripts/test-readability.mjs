@@ -31,7 +31,6 @@ for (const [vn, w, h] of VPS) {
     try {
       await page.goto(base + path, { waitUntil: 'domcontentloaded', timeout: 20000 });
       await page.waitForTimeout(1600);
-      if (pn === 'chess') { try { await page.locator('#betaConfirm').click({ timeout: 1500 }); } catch (_) {} await page.waitForTimeout(400); }
       // Animationen anhalten (axe misst sonst Zwischenzustände)
       await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}' });
       await page.waitForTimeout(200);
@@ -84,7 +83,6 @@ for (const [vn, w, h] of VPS) {
           if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/${pn}-${vn}-${t.replace('#', '')}.png` });
           await page.keyboard.press('Escape').catch(() => {});
           await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForTimeout(1200);
-          if (pn === 'chess') { try { await page.locator('#betaConfirm').click({ timeout: 1500 }); } catch (_) {} }
           await page.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}' });
           await page.addScriptTag({ content: AXE });
         }

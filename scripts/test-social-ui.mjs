@@ -708,10 +708,8 @@ try {
       }
     }
     if (gamePath === '/games/chess/') {
-      const beta = page.locator('#betaOverlay.show');
-      if (!(await beta.isVisible())) throw new Error('/games/chess/: Beta-Warnung fehlt beim Öffnen.');
-      if (await page.locator('#betaGuardOverlay').count()) throw new Error('/games/chess/: Alte Zugangssperre ist noch aktiv.');
-      await page.locator('#betaConfirm').click();
+      // Schach ist fertig: keine Beta-Warnung und keine Zugangssperre mehr.
+      if (await page.locator('#betaOverlay, #betaGuardOverlay, .beta-badge').count()) throw new Error('/games/chess/: Beta-Hinweis ist noch vorhanden.');
       if (await page.locator('#netCode, #netCopy').count()) throw new Error('/games/chess/: Lobby-Code ist noch in der laufenden Partie vorhanden.');
       if (await page.getByText('Online-Partie', { exact: true }).count()) throw new Error('/games/chess/: Online-Partie-Pille ist noch vorhanden.');
       await page.locator('#settingsBtn').click();

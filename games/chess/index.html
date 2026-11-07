@@ -44,7 +44,6 @@
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
     .back-btn:hover{color:var(--ink);border-color:var(--border2);}
     .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
-    .beta-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;border:1px solid rgba(245,196,72,.35);background:rgba(245,196,72,.14);color:#f5c448;font-family:'DM Sans',sans-serif;font-size:10px;font-weight:800;letter-spacing:.08em;}
     .topbar-right{display:flex;gap:8px;align-items:center;}
     /* Schmale Geräte: Kopfzeile darf nicht über den Rand ragen (Handy hoch). */
     .topbar{min-width:0}
@@ -55,7 +54,6 @@
       .topbar{gap:6px}
       .topbar .back-btn{padding:0 10px;font-size:14px}
       .topbar .title{font-size:16px;gap:5px}
-      .topbar .title .beta-badge{display:none}
       .topbar-right{gap:6px}
       .topbar-right #hubOnlinePill{display:none}
     }
@@ -357,7 +355,7 @@
   <div class="wrap">
     <div class="topbar">
       <a class="back-btn" href="/" id="backBtn">← Hub</a>
-      <div class="title"><i data-ic="pawn"></i> Schach <span class="beta-badge">BETA</span></div>
+      <div class="title"><i data-ic="pawn"></i> Schach</div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
         <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
@@ -509,18 +507,6 @@
           </div>
         </div>
 
-      </div>
-    </div>
-  </div>
-
-  <!-- BETA-HINWEIS: erscheint bei jedem Öffnen -->
-  <div class="overlay show" id="betaOverlay" role="dialog" aria-modal="true" aria-labelledby="betaTitle">
-    <div class="overlay-box">
-      <div class="beta-badge" style="margin:0 auto 14px;width:max-content;">BETA</div>
-      <h3 id="betaTitle">Schach ist in der Beta</h3>
-      <p>Das Spiel ist bereits öffentlich spielbar, kann aber noch Fehler enthalten.</p>
-      <div class="overlay-actions">
-        <button class="btn btn-primary" id="betaConfirm" type="button">Verstanden, spielen</button>
       </div>
     </div>
   </div>
@@ -703,6 +689,6 @@
   <script src="./pieces.js"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
-  <script src="./game.js?v=2"></script>
+  <script src="./game.js?v=3"></script>
 </body>
 </html>

@@ -52,7 +52,6 @@
     waitPresets: $('waitPresets'), waitTimeWrap: $('waitTimeWrap'),
     discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
     discNew: $('discNew'), discMenu: $('discMenu'),
-    betaOverlay: $('betaOverlay'), betaConfirm: $('betaConfirm'),
     dragLayer: $('dragLayer'), toast: $('toast'),
   };
 
@@ -1465,7 +1464,6 @@
       catch (_) { toast('Code: ' + codeText); }
     };
     dom.waitCode.addEventListener('click', () => room && copyCode(room.code));
-    dom.betaConfirm.addEventListener('click', () => hide(dom.betaOverlay));
 
     // End-Overlay
     dom.endReview.addEventListener('click', () => {
