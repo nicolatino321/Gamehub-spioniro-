@@ -226,7 +226,7 @@
     }
     @media(max-width:370px){.cat-grid{grid-auto-rows:136px;gap:12px}.tile-name{font-size:18px}.daily-mini{display:none}.daily{grid-template-columns:minmax(0,1fr)}}
   </style>
-  <link rel="stylesheet" href="/settings.css?v=1">
+  <link rel="stylesheet" href="/settings.css?v=2">
   <link rel="stylesheet" href="/hub-online.css">
   <link rel="stylesheet" href="/social.css?v=10">
   <script src="/theme-guard.js"></script>
@@ -298,8 +298,8 @@
         <section class="set-pane is-on" data-pane="profil">
           <h3>Profil</h3>
           <div class="profile-card">
-            <span class="profile-ava" id="setAvatar" data-avatar data-sa-head-ava></span>
-            <div><strong id="setName" data-sa-head-name>Gast</strong><span class="profile-user" id="setUser" data-sa-head-user>Nicht angemeldet</span></div>
+            <span class="profile-ava-wrap"><span class="profile-ava" id="setAvatar" data-avatar data-sa-head-ava></span><button class="profile-edit profile-edit-ava" type="button" data-sa-edit="avatar" aria-label="Avatar ändern" title="Avatar ändern" hidden><i data-ic="pencil"></i></button></span>
+            <div><span class="profile-name-row"><strong id="setName" data-sa-head-name>Gast</strong><button class="profile-edit" type="button" data-sa-edit="name" aria-label="Name ändern" title="Name ändern" hidden><i data-ic="pencil"></i></button></span><span class="profile-user" id="setUser" data-sa-head-user>Nicht angemeldet</span></div>
           </div>
           <div data-sa-host="profil"><p class="set-hint sa-loading">Profil wird geladen …</p></div>
           <div class="set-actions">
@@ -781,7 +781,7 @@
           });
           inject('/player-identity.js?v=2',function(){
             inject('/account.js?v=4',function(){
-              inject('/account-ui.js?v=4',function(){
+              inject('/account-ui.js?v=5',function(){
                   refreshEst();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>refreshEst());
                 inject('/social.js?v=14',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');

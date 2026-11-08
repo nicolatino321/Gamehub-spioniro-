@@ -72,12 +72,16 @@
 html.dg-lock{overflow:hidden;overflow:clip;height:100%;overscroll-behavior:none}   /* clip: auch Fokus/scrollIntoView verschieben die Seite nicht */
 body.in-game{overflow:hidden;overflow:clip;overscroll-behavior:none}
 body.in-game .draw-shell{display:flex;flex-direction:column;height:100dvh;padding-bottom:calc(var(--sa-bottom,0px) + 8px)}
-/* Tastatur offen (Touch): Spielansicht = sichtbarer Bereich über der Tastatur (--kb-top/--kb-h aus visualViewport). Der Chatverlauf klappt ein,
+/* Tastatur offen (Touch), iPad/Desktop: nur der Chat rückt über die Tastatur, der Rest der Ansicht bleibt unverändert (Platzhalter hält die Rasterfläche frei) */
+.g-chat-ph{grid-area:chat;display:none}
+html.kb-open:not(.kb-compact) .g-chat-ph{display:block}
+html.kb-open:not(.kb-compact) .g-chat{position:fixed;left:var(--cl);top:var(--ct);width:var(--cw);height:var(--ch);z-index:60}
+/* Tastatur offen, Handy: Spielansicht = sichtbarer Bereich über der Tastatur (--kb-top/--kb-h aus visualViewport). Der Chatverlauf klappt ein,
    nur die Eingabezeile bleibt direkt über der Tastatur – die Zeichnung behält den Platz. Der Verlauf ist nur ausgeblendet, nichts geht verloren. */
-html.kb-open body.in-game .draw-shell{position:fixed;left:0;right:0;top:var(--kb-top,0px);height:var(--kb-h,100dvh);padding-bottom:6px}
-html.kb-open .g-chat{align-self:end}
-html.kb-open .g-chat .chat-list,html.kb-open .g-chat .g-spectator{display:none}
-html.kb-open .g-chat .chat-form{border-top:0}
+html.kb-compact body.in-game .draw-shell{position:fixed;left:0;right:0;top:var(--kb-top,0px);height:var(--kb-h,100dvh);padding-bottom:6px}
+html.kb-compact .g-chat{align-self:end}
+html.kb-compact .g-chat .chat-list,html.kb-compact .g-chat .g-spectator{display:none}
+html.kb-compact .g-chat .chat-form{border-top:0}
 body.in-game #game{flex:1;min-height:0;padding:calc(var(--sa-top,0px) + 8px) clamp(8px,1.4vw,16px) 0}
 /* Im Spiel entfällt die obere Seitenleiste („Zeichnen & Raten“); Zurück und Freunde-online sitzen in der Spielleiste */
 body.in-game .draw-shell>.topbar{display:none}

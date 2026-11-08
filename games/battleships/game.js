@@ -38,8 +38,8 @@
     btnGoPlace: $('btnGoPlace'),
 
     screenPlace: $('screenPlace'), roomCode: $('roomCode'), placeStatus: $('placeStatus'),
-    shipPool: $('shipPool'), placeBoard: $('placeBoard'), orientLabel: $('orientLabel'),
-    btnRotate: $('btnRotate'), btnRandom: $('btnRandom'), btnClear: $('btnClearShips'), btnReady: $('btnReady'),
+    shipPool: $('shipPool'), placeBoard: $('placeBoard'),
+    btnRandom: $('btnRandom'), btnClear: $('btnClearShips'), btnReady: $('btnReady'),
 
     screenGame: $('screenGame'), gameCode: $('gameCode'), opponentInfo: $('opponentInfo'),
     bigBoard: $('bigBoard'), miniBoard: $('miniBoard'), bigTitle: $('bigTitle'), miniTitle: $('miniTitle'),
@@ -410,6 +410,10 @@
       const kind = s.hit ? (sunk.has(k) ? 'hit sunk' : 'hit') : 'miss';
       h += `<div class="mark ${kind}" data-r="${s.r}" data-c="${s.c}" style="grid-area:${s.r + off}/${s.c + off}"><i></i></div>`;
     });
+    (o.sonars || []).forEach(sn => {
+      const r0 = Math.max(0, sn.r - 1), r1 = Math.min(9, sn.r + 1), c0 = Math.max(0, sn.c - 1), c1 = Math.min(9, sn.c + 1);
+      h += `<div class="sonar-ping${sn.n ? '' : ' empty'}" style="grid-area:${r0 + off}/${c0 + off}/${r1 + off + 1}/${c1 + off + 1}" aria-hidden="true"><b>${sn.n}</b></div>`;
+    });
     if (o.placing) h += `<div class="ship-preview hidden" aria-hidden="true"></div>`;
     el.innerHTML = h;
     el.onclick = o.onCell ? (e => {
@@ -528,15 +532,13 @@
     if (meReady) {
       dom.shipPool.innerHTML = '<div class="bs-hint">Aufstellung bestätigt – warte auf den Gegner.</div>';
       dom.btnReady.disabled = true; dom.btnReady.textContent = 'Bereit';
-      [dom.btnRotate, dom.btnRandom, dom.btnClear].forEach(b => { b.disabled = true; });
+      [dom.btnRandom, dom.btnClear].forEach(b => { b.disabled = true; });
     } else {
-      [dom.btnRotate, dom.btnRandom, dom.btnClear].forEach(b => { b.disabled = false; });
+      [dom.btnRandom, dom.btnClear].forEach(b => { b.disabled = false; });
       renderShipPool();
       dom.btnReady.disabled = placement.ships.length !== FLEET_N;
       dom.btnReady.textContent = placement.ships.length === FLEET_N ? 'Bereit – los geht’s!' : 'Bereit (' + placement.ships.length + '/' + FLEET_N + ')';
     }
-    dom.btnRotate.classList.toggle('is-v', placement.orient === 'v');
-    if (dom.orientLabel) dom.orientLabel.textContent = placement.orient === 'h' ? 'waagerecht' : 'senkrecht';
     renderPlaceBoard();
   }
 
@@ -805,7 +807,6 @@
     sfx('flip');
     renderPlacement();
   }
-  dom.btnRotate.addEventListener('click', rotate);
   document.addEventListener('keydown', e => {
     if ((e.key === 'r' || e.key === 'R') && !dom.screenPlace.classList.contains('hidden') && !/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) rotate();
   });
@@ -864,6 +865,7 @@
         enemyWrecks: local.over ? [] : local.botShips.filter(s => s.hits.length >= s.length),
         myLeft: FLEET_N - sunkCount(local.myShips), enemyLeft: FLEET_N - sunkCount(local.botShips),
         lastShot: local.lastShot || null, fire: localFire,
+        items: true, points: sunkCount(local.botShips) - (local.sonarSpent || 0), sonars: local.sonars || [],
       };
     }
     const s = room.state, me = myPlayer(), opp = opponent();
@@ -874,6 +876,7 @@
       enemyReveal: reveal, enemyWrecks: reveal.length ? [] : knownSunk,
       myLeft: FLEET_N - ((opp && opp.sunk) || 0), enemyLeft: FLEET_N - ((me && me.sunk) || 0),
       lastShot: s.lastShot ? { ...s.lastShot, mine: s.lastShot.shooterId === playerId } : null, fire: fireAt,
+      items: false, points: 0, sonars: [],   // Items online: braucht eine serverseitige Sonar-Funktion (Gegnerflotte liegt verborgen auf dem Server)
     };
   }
 
@@ -919,12 +922,15 @@
 
     const wreckCells = new Set();
     (m.enemyWrecks || []).forEach(s => (s.cells || []).forEach(([r, c]) => wreckCells.add(key(r, c))));
-    const enemyView = { ships: m.enemyReveal, wrecks: m.enemyWrecks, sunkCells: wreckCells, shots: m.myShots };
+    const enemyView = { ships: m.enemyReveal, wrecks: m.enemyWrecks, sunkCells: wreckCells, shots: m.myShots, sonars: m.sonars };
     const mineView = { ships: m.myShips, shots: m.incoming };
     const bigView = showBig === 'enemy' ? enemyView : mineView;
     const miniView = showBig === 'enemy' ? mineView : enemyView;
     const canFire = showBig === 'enemy' && m.myTurn && !m.over && !holding;
-    drawBoard(dom.bigBoard, { ...bigView, size: 'big', target: canFire, onCell: canFire ? ((r, c, el) => { if (el.classList.contains('open')) m.fire(r, c); }) : null });
+    renderItems(m, canFire);
+    if (sonarArmed && canFire) dom.gameStatus.textContent = 'Sonar: tippe die Mitte des Suchgebiets (3×3)';
+    drawBoard(dom.bigBoard, { ...bigView, size: 'big', target: canFire, onCell: canFire ? ((r, c, el) => { if (sonarArmed && m.items) { localSonar(r, c); return; } if (el.classList.contains('open')) m.fire(r, c); }) : null });
+    dom.bigBoard.classList.toggle('is-sonar', sonarArmed && canFire);
     drawBoard(dom.miniBoard, { ...miniView, size: 'mini' });
     dom.bigTitle.textContent = showBig === 'enemy' ? 'Feld von ' + m.oppName : 'Dein Feld';
     dom.miniTitle.textContent = showBig === 'enemy' ? 'Dein Feld' : 'Feld von ' + m.oppName;
@@ -1128,6 +1134,81 @@
     return { r, c };
   }
 
+  // ── Items (Beispiel): pro versenktem Schiff 1 Punkt · Sonar kostet 2 Punkte ──────────────────────
+  // Sonar zeigt, wie viele noch unbeschossene Schiffsfelder im 3×3-Bereich um das getippte Feld liegen. Kostet keinen Zug.
+  // Bisher nur gegen den Computer (Flotte liegt im Browser); online bräuchte es eine serverseitige Funktion.
+  const SONAR_COST = 2;
+  let sonarArmed = false;
+  function renderItems(m, canFire) {
+    const boxes = document.querySelectorAll('[data-items]');
+    boxes.forEach(b => { b.hidden = !m.items; });
+    if (!m.items) { sonarArmed = false; return; }
+    document.querySelectorAll('.pts-val').forEach(n => { n.textContent = m.points; });
+    const usable = !!canFire && m.points >= SONAR_COST;
+    if (!usable) sonarArmed = false;
+    document.querySelectorAll('.bs-sonar').forEach(btn => {
+      btn.disabled = !usable;
+      btn.classList.toggle('is-armed', sonarArmed);
+      btn.setAttribute('aria-pressed', String(sonarArmed));
+    });
+  }
+  document.querySelectorAll('.bs-sonar').forEach(btn => btn.addEventListener('click', () => {
+    sonarArmed = !sonarArmed;
+    if (sonarArmed) toast('Sonar bereit – tippe die Mitte des Suchgebiets.');
+    renderBattle();
+  }));
+  function localSonar(r, c) {
+    if (!local || local.turn !== 'me' || local.over) return;
+    const earned = local.botShips.filter(s => s.hits.length >= s.length).length;
+    if (earned - (local.sonarSpent || 0) < SONAR_COST) { sonarArmed = false; renderLocal(); return; }
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const rr = r + dr, cc = c + dc;
+      if (rr < 0 || rr > 9 || cc < 0 || cc > 9) continue;
+      const isShip = local.botShips.some(s => s.cells.some(([a, b]) => a === rr && b === cc));
+      if (isShip && !local.myShots.some(x => x.r === rr && x.c === cc)) n++;
+    }
+    local.sonarSpent = (local.sonarSpent || 0) + SONAR_COST;
+    (local.sonars = local.sonars || []).push({ r, c, n });
+    sonarArmed = false;
+    sfx('flip');
+    toast(n ? `Sonar: ${n} Schiffsfeld${n > 1 ? 'er' : ''} im Bereich` : 'Sonar: hier ist nichts', n ? undefined : 'danger');
+    renderLocal();
+  }
+
+  // ── Passform: Spielfeld so groß wie der Bildschirm es zulässt (kein Scrollen) ──────────────────────
+  // Die Höhe über dem Feld ist bekannt (Kopf, Status, HUD); darunter liegen nur noch die Aktionen (gestapeltes Layout) bzw. die Randabstände.
+  // Ergebnis steht in --bs-board (px) und wird in index.html als Feldbreite genutzt (Feld ist quadratisch).
+  function fitBoards() {
+    const root = document.documentElement, vv = window.visualViewport;
+    const vh = Math.round((vv && vv.height) || window.innerHeight);
+    const inGame = !dom.screenGame.classList.contains('hidden'), inPlace = !dom.screenPlace.classList.contains('hidden');
+    const board = inGame ? dom.bigBoard : inPlace ? dom.placeBoard : null;
+    if (!board) { root.style.removeProperty('--bs-board'); return; }
+    const wrap = document.querySelector('.bs-wrap');
+    const pad = parseFloat(getComputedStyle(wrap).paddingBottom) || 16;
+    const rect = board.getBoundingClientRect(), y = window.scrollY;
+    const visible = el => el && el.offsetParent !== null ? el.getBoundingClientRect().bottom + y : 0;
+    let below = pad;
+    if (inGame) {
+      const la = visible(dom.lastAction);
+      if (la) below += la - (rect.bottom + y) + 10;
+    } else if (getComputedStyle(board.closest('.bs-place')).display === 'flex') {
+      const after = Math.max(visible(document.querySelector('.placement-actions')), visible(dom.btnReady));   // gestapelt: Aktionen + „Bereit“ liegen unter dem Feld
+      if (after) below += Math.max(0, after - (rect.bottom + y)) + 10;
+    }
+    const avail = vh - (rect.top + y) - below;
+    const px = Math.max(200, Math.floor(avail)) + 'px';
+    if (root.style.getPropertyValue('--bs-board') !== px) root.style.setProperty('--bs-board', px);
+  }
+  let fitRaf = 0;
+  const scheduleFit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitBoards); };
+  window.addEventListener('resize', scheduleFit);
+  window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 250));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
+  if (window.ResizeObserver) new ResizeObserver(scheduleFit).observe(document.querySelector('.bs-wrap'));
+  scheduleFit();
+
   // ── Settings / Navigation ───────────────────────────────────────────
   dom.btnSettings.addEventListener('click', () => openOverlay(dom.settingsOverlay));
   dom.settingsClose.addEventListener('click', () => closeOverlay(dom.settingsOverlay));
@@ -1181,6 +1262,9 @@
     mode = null; local = null;
     cleanupRoom();
   });
+
+  // Test-Hook (Playwright)
+  window.__bs = { get local() { return local; }, renderLocal: () => renderLocal() };
 
   const requestedJoin = new URLSearchParams(location.search).get('join');
   if (requestedJoin) {

@@ -300,7 +300,7 @@
     /* Platzier-Bildschirm */
     .bs-place{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
     .bs-place-side{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--c-surface,#3d2f73);border:3px solid var(--k);border-radius:22px;box-shadow:0 5px 0 var(--k)}
-    .bs-place-board{width:min(100%,calc(100dvh - 200px),640px);justify-self:center}
+    .bs-place-board{width:min(100%,var(--bs-board,calc(100dvh - 200px)),720px);justify-self:center}
     .ship-pool{display:flex;flex-direction:column;gap:8px;margin:0}
     .ship-chip{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:3px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);
       color:var(--c-text,#fff7ea);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:grab;touch-action:none;box-shadow:0 3px 0 var(--k);transition:transform .15s,background .15s;-webkit-user-select:none;user-select:none}
@@ -317,11 +317,7 @@
     .bs-hint b{color:var(--c-text,#fff7ea)}
     .placement-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .placement-actions .btn{min-height:46px;font-size:14px;padding:8px 10px}
-    .placement-actions .bs-rotate{grid-column:1/-1;min-height:52px;font-size:16px}
-    .bs-rotate small{opacity:.75;font-weight:700}
-    .bs-rot-ico{display:inline-block;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
-    .bs-rotate.is-v .bs-rot-ico{transform:rotate(90deg)}
-    .bs-ready{min-height:52px;font-size:16px}
+        .bs-ready{min-height:52px;font-size:16px}
     #screenPlace.is-locked .placement-actions{display:none}
     /* Spiel-Bildschirm: großes aktives Feld, klein oben links das andere */
     .bs-arena{display:grid;grid-template-columns:minmax(140px,230px) minmax(0,1fr);grid-template-areas:"mini hud" "mini main";gap:12px 18px;align-items:start;margin-top:12px}
@@ -335,7 +331,7 @@
     .bs-score{display:flex;gap:8px}
     .bs-fleet{padding:6px 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-surface-2,#4c3c8a);font:700 13px var(--c-font-display,'Fredoka',sans-serif);color:var(--c-text,#fff7ea);box-shadow:0 2px 0 var(--k)}
     .bs-fleet b{margin-left:4px;font-size:16px}
-    .bs-main{grid-area:main;position:relative;width:min(100%,calc(100dvh - 220px),720px);justify-self:center}
+    .bs-main{grid-area:main;position:relative;width:min(100%,var(--bs-board,calc(100dvh - 220px)),720px);justify-self:center}
     .bs-main-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px;font:700 17px var(--c-font-display,'Fredoka',sans-serif)}
     .bs-main-title .badge{padding:4px 10px;border:2.5px solid var(--k);border-radius:999px;font:700 12px var(--c-font-display,'Fredoka',sans-serif);background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
     .bs-main-title .badge.turn{background:var(--c-green,#3ddc84);color:#06331c}
@@ -350,14 +346,14 @@
     .bs-burst.hit{color:#ffb15c}.bs-burst.miss{color:#bfe6ff}.bs-burst.sunk{color:var(--c-yellow,#ffd23f);font-size:clamp(24px,6vw,36px)}
     @keyframes bsBurst{0%{opacity:0;transform:translate(-50%,0) scale(.5) rotate(-6deg)}25%{opacity:1;transform:translate(-50%,-30%) scale(1.08) rotate(-3deg)}75%{opacity:1;transform:translate(-50%,-30%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
     .last-action{margin-top:12px;text-align:center;font-weight:800;color:var(--c-muted,#c8bdec)}
-    @media (max-width:760px){
+    @media (max-width:760px), (min-width:761px) and (max-width:1100px) and (orientation:portrait){
       .bs-arena{grid-template-columns:112px minmax(0,1fr);grid-template-areas:"mini hud" "main main";gap:10px}
       .bs-mini{padding:6px;border-radius:14px}
       .bs-mini-title{font-size:11px;margin-bottom:4px}
       .bs-hud{flex-direction:column;align-items:stretch}
       .bs-turn{font-size:14px;text-align:center}
       .bs-score{justify-content:space-between}
-      .bs-main{width:min(100%,calc(100dvh - 300px));min-width:280px}
+      .bs-main{width:min(100%,var(--bs-board,calc(100dvh - 300px)));min-width:200px}
       .board.big{grid-template-columns:16px repeat(10,minmax(0,1fr));grid-template-rows:16px repeat(10,auto);gap:2px;padding:4px 5px 5px 2px}
       .board.big .axis{font-size:9px}
       .board.big .cell{border-radius:4px}
@@ -404,13 +400,73 @@
       .ship-chip .chip-len{min-width:20px;height:20px;font-size:11px}
       .ship-chip.active{transform:none}
       .bs-hint{order:2;font-size:12px;text-align:center}
-      .bs-place-board{order:3;width:min(100%,calc(100dvh - 300px));min-width:280px;align-self:center}
-      .placement-actions{order:4;grid-template-columns:repeat(3,1fr);width:100%}
-      .placement-actions .bs-rotate{grid-column:auto;min-height:46px;font-size:14px}
-      .placement-actions .bs-rotate small{display:none}
+      .bs-place-board{order:3;width:min(100%,var(--bs-board,calc(100dvh - 300px)));min-width:200px;align-self:center}
+      .placement-actions{order:4;grid-template-columns:repeat(2,1fr);width:100%}
       .bs-ready{order:5}
     }
     @media (max-width:400px){.ship-chip .chip-len{display:none}.ship-chip .hull{width:calc(var(--len) * 13px);height:13px}}
+    /* ── Anpassung ans Display: Feldgröße aus verfügbarer Höhe (JS: --bs-board), Flotten-Spalte kompakter ── */
+    @media (min-width:761px) and (max-width:1100px){.bs-place{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:14px}}
+    @media (min-width:761px) and (max-height:860px){
+      .bs-place-side{gap:8px;padding:12px}
+      .ship-pool{gap:6px}
+      .ship-chip{min-height:40px;padding:4px 10px}
+      .placement-actions .btn{min-height:40px}
+      .bs-ready{min-height:46px}
+      .room-info{min-height:38px;padding:5px 12px}
+    }
+    /* ── Items: Punkte + Sonar (Beispiel) ── */
+    .bs-items{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    .bs-items[hidden]{display:none!important}
+    .bs-items--hud{display:none}
+    .bs-items--mini{flex-direction:column;align-items:stretch;margin-top:10px}
+    .bs-items--mini .bs-fleet.pts{justify-content:center}
+    .bs-items--mini .bs-sonar{width:100%}
+    @media (max-width:760px), (min-width:761px) and (max-width:1100px) and (orientation:portrait), (max-height:420px) and (orientation:landscape){
+      .bs-items--hud{display:flex}
+      .bs-items--mini{display:none}
+    }
+    @media (max-height:420px) and (orientation:landscape){.bs-mini{display:none}}
+    .bs-fleet.pts{display:inline-flex;align-items:center;gap:6px}
+    .bs-fleet.pts .ic{width:16px;height:16px;color:var(--c-yellow,#ffd23f)}
+    .bs-fleet.pts b{color:var(--c-yellow,#ffd23f)}
+    .bs-sonar{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:3px solid var(--k);border-radius:999px;background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);
+      font:700 14px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k);cursor:pointer;touch-action:manipulation;transition:transform .2s var(--c-ease-bounce,ease)}
+    .bs-sonar .ic{width:18px;height:18px}
+    .bs-sonar small{font:700 11px var(--c-font,'Nunito',sans-serif);opacity:.8}
+    .bs-sonar:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--k)}
+    .bs-sonar:disabled{opacity:.45;cursor:not-allowed}
+    .bs-sonar.is-armed{background:var(--c-yellow,#ffd23f);color:#3a2600;animation:c-pop-in .35s var(--c-ease-bounce,ease)}
+    .sonar-ping{position:relative;z-index:1;display:grid;place-items:center;pointer-events:none;border:3px dashed #cfe8ff;border-radius:12px;background:rgba(207,232,255,.2)}
+    .sonar-ping b{font:700 clamp(16px,4.2vw,28px)/1 var(--c-font-display,'Fredoka',sans-serif);color:#fff;text-shadow:0 2px 0 var(--k)}
+    .sonar-ping.empty{border-color:#9fb3c8;background:rgba(0,0,0,.14)}
+    .sonar-ping.empty b{color:#cfe8ff}
+    .board.mini .sonar-ping{border-width:1.5px;border-radius:5px}.board.mini .sonar-ping b{display:none}
+    .board.is-sonar{box-shadow:0 5px 0 var(--k),0 0 0 4px var(--c-accent,#ff5fa2)}
+    .board.is-sonar .cell{cursor:crosshair}
+    /* Handy hochkant, wenig Höhe: Hinweistext weglassen, damit das Feld größer wird */
+    @media (max-width:760px) and (max-height:720px){.bs-hint{display:none}}
+    /* Handy quer: kompakte Kopfzeile, Flotte zweispaltig, Spielfeld rechts neben HUD und kleinem Feld */
+    @media (max-height:500px) and (orientation:landscape){
+      .bs-top{padding-top:calc(var(--sa-top) + 6px);padding-bottom:6px}
+      .bs-wrap{padding-top:8px}
+      .room-info{min-height:30px;padding:2px 12px}
+      .bs-place{margin-top:8px;gap:12px}
+      .bs-place-side{padding:8px;gap:6px}
+      .bs-place-side>.lobby-label,.bs-hint{display:none}
+      .ship-pool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+      .ship-chip{min-height:30px;padding:1px 8px;font-size:12px;border-radius:11px}
+      .ship-chip .hull{width:calc(var(--len) * 14px);height:14px}
+      .ship-chip .chip-name{display:none}
+      .placement-actions .btn,.bs-ready{min-height:32px;padding:4px 8px;font-size:13px}
+      .bs-place-side{gap:5px}
+      .bs-arena{grid-template-columns:minmax(150px,230px) minmax(0,1fr);grid-template-areas:"hud main" "mini main";gap:8px 14px;margin-top:8px}
+      .bs-hud{flex-direction:column;align-items:stretch}
+      .bs-turn{font-size:14px;padding:6px 12px;text-align:center}
+      .bs-score{justify-content:space-between}
+      .bs-main-title{display:none}
+      .bs-mini{padding:6px}
+    }
     @media (prefers-reduced-motion:reduce){.bs-main.swap,.bs-mini.swap,.ship-el,.board.quake,.board.shake,.bs-burst.on,.fx{animation:none!important}.bs-fx{display:none}.bs-burst.on{opacity:1}}
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
@@ -479,7 +535,6 @@
           <div class="ship-pool" id="shipPool"></div>
           <p class="bs-hint" id="placeHint"><b>Ziehen</b> = aufs Feld legen oder verschieben · <b>Antippen</b> = drehen</p>
           <div class="placement-actions">
-            <button class="btn btn-ghost bs-rotate" id="btnRotate" type="button"><span class="bs-rot-ico" aria-hidden="true">↻</span> Drehen <small id="orientLabel">waagerecht</small></button>
             <button class="btn btn-ghost" id="btnRandom" type="button"><i data-ic="dice"></i> Zufällig</button>
             <button class="btn btn-ghost" id="btnClearShips" type="button">Reset</button>
           </div>
@@ -501,12 +556,21 @@
         <aside class="bs-mini">
           <div class="bs-mini-title" id="miniTitle">Dein Feld</div>
           <div class="board mini" id="miniBoard"></div>
+          <div class="bs-items bs-items--mini" data-items hidden>
+            <span class="bs-fleet pts" title="Pro versenktem Schiff 1 Punkt"><i data-ic="star"></i> Punkte <b class="pts-val">0</b></span>
+            <button class="bs-sonar" type="button" aria-pressed="false" title="Sonar: zeigt, wie viele Schiffsfelder in einem 3×3-Bereich liegen (kostet keinen Zug)" disabled><i data-ic="wave"></i><span>Sonar</span> <small>2 Pkt.</small></button>
+          </div>
         </aside>
         <div class="bs-hud">
           <div class="bs-turn" id="gameStatus">Wer fängt an?</div>
           <div class="bs-score">
             <span class="bs-fleet mine">Deine Flotte <b id="myLeft">5</b></span>
             <span class="bs-fleet enemy">Gegner <b id="enemyLeft">5</b></span>
+          </div>
+          <!-- Items (Beispiel): pro versenktem Schiff 1 Punkt, Punkte gegen Sonar einlösen – bisher nur gegen den Computer -->
+          <div class="bs-items bs-items--hud" data-items hidden>
+            <span class="bs-fleet pts" title="Pro versenktem Schiff 1 Punkt"><i data-ic="star"></i> Punkte <b class="pts-val">0</b></span>
+            <button class="bs-sonar" type="button" aria-pressed="false" title="Sonar: zeigt, wie viele Schiffsfelder in einem 3×3-Bereich liegen (kostet keinen Zug)" disabled><i data-ic="wave"></i><span>Sonar</span> <small>2 Pkt.</small></button>
           </div>
         </div>
         <section class="bs-main" id="bigWrap">
@@ -558,13 +622,13 @@
   <script src="/hub-online.js?v=4"></script>
   <script src="/player-identity.js?v=2"></script>
   <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=1"></script>
+  <script src="/account-ui.js?v=5"></script>
   <script src="/social.js?v=14"></script>
   <!-- Beta: nur Dev/Support-Accounts, auch per Direkt-Link gesperrt -->
   <script src="/beta-guard.js?v=2"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
-  <script src="./game.js?v=5"></script>
+  <script src="./game.js?v=6"></script>
   <script src="/games/shared/start-menu.js?v=1"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Gegen Computer · Code eingeben

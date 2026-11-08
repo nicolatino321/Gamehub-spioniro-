@@ -386,14 +386,14 @@ window.SpioniroAccountUI = (function () {
   function ensureSettingsCss() {
     if (document.querySelector('link[href^="/settings.css"]')) return;
     const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = '/settings.css?v=1';
+    link.rel = 'stylesheet'; link.href = '/settings.css?v=2';
     document.head.appendChild(link);
   }
 
   function headHtml() {
     return `<div class="profile-card">
-      <span class="profile-ava" data-avatar data-sa-head-ava></span>
-      <div><strong data-sa-head-name>Gast</strong><span class="profile-user" data-sa-head-user>Nicht angemeldet</span></div>
+      <span class="profile-ava-wrap"><span class="profile-ava" data-avatar data-sa-head-ava></span><button class="profile-edit profile-edit-ava" type="button" data-sa-edit="avatar" aria-label="Avatar ändern" title="Avatar ändern" hidden>${icon('pencil')}</button></span>
+      <div><span class="profile-name-row"><strong data-sa-head-name>Gast</strong><button class="profile-edit" type="button" data-sa-edit="name" aria-label="Name ändern" title="Name ändern" hidden>${icon('pencil')}</button></span><span class="profile-user" data-sa-head-user>Nicht angemeldet</span></div>
     </div>`;
   }
 
@@ -501,6 +501,7 @@ window.SpioniroAccountUI = (function () {
     const ava = root.querySelector('[data-sa-head-ava]');
     const nm = root.querySelector('[data-sa-head-name]');
     const us = root.querySelector('[data-sa-head-user]');
+    root.querySelectorAll('[data-sa-edit]').forEach(b => { b.hidden = !logged; });
     if (ava && !S.previewAvatar) ava.innerHTML = logged ? avatarHtml(acc.getAvatar ? acc.getAvatar() : snap.avatar) : avatarSvg('');
     if (nm) nm.textContent = name || 'Gast';
     if (us) us.innerHTML = logged ? '@' + escapeHtml(user) + ' ' + ((acc.badgeHtml && acc.badgeHtml(snap)) || '') : 'Nicht angemeldet';
@@ -554,16 +555,17 @@ window.SpioniroAccountUI = (function () {
   }
 
   // ── Tab "Profil" ─────────────────────────────────────────────────────
+  // Hier steht nur noch die Privatsphäre. Avatar und Name werden über die Stifte im Profilkopf geändert (openProfileEdit).
   async function renderProfileTab(host, root) {
     const gen = S.gen;
     host.innerHTML = `<div id="saSocialBody"><div class="sa-info sa-loading">Profil wird geladen …</div></div>`;
     const inner = host.querySelector('#saSocialBody');
     let social = window.SpioniroSocial;
     for (let i = 0; !social && i < 30; i++) { await new Promise(r => setTimeout(r, 100)); social = window.SpioniroSocial; }
-    let profile = null, serverAvatars = [];
+    let profile = null;
     try {
       if (!social || !social.ProfileService) throw new Error('Profil-Dienst ist gerade nicht erreichbar.');
-      [profile, serverAvatars] = await Promise.all([social.ProfileService.getProfile(), social.ProfileService.getAvatars().catch(() => [])]);
+      profile = await social.ProfileService.getProfile();
     } catch (e) {
       if (inner.isConnected && gen === S.gen) inner.innerHTML = `<div class="sa-msg err is-on">${icon('warning')}<span>${escapeHtml(friendlyError(e))}</span></div>
         <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="saRetry" type="button">${icon('refresh')}Erneut versuchen</button></div>`;
@@ -572,49 +574,13 @@ window.SpioniroAccountUI = (function () {
     }
     if (!inner.isConnected || gen !== S.gen || S.pane !== 'profil') return;
 
-    const snap = A().getSnapshot() || {};
     const settings = profile.settings || {};
-    const display = profile.display_name || snap.display_name || profile.username;
-    const lastName = snap.last_name_change_at ? new Date(snap.last_name_change_at) : null;
-    const canChangeName = !lastName || (Date.now() - lastName.getTime()) >= WEEK;
-    const nextNameDate = lastName ? new Date(lastName.getTime() + WEEK) : null;
-
-    // SVG-Avatare ↔ DB-Avatar-IDs (Tabelle "avatars"). Nur Avatare anbieten, die der Server kennt.
-    const known = new Set((serverAvatars || []).map(a => a.id));
-    const choices = (window.SpioniroAvatars ? window.SpioniroAvatars.list : []).filter(a => !known.size || known.has(a.id));
-    const currentKey = window.SpioniroAvatars ? window.SpioniroAvatars.keyFor(profile.avatar) : '';
-
     const seg = (name, value, opts) => `<div class="sa-seg" role="radiogroup">${opts.map(([v, l]) =>
       `<label><input type="radio" name="${name}" value="${v}" ${v === value ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const vis = [['EVERYONE', 'Alle'], ['FRIENDS', 'Freunde'], ['NOBODY', 'Niemand']];
 
     inner.innerHTML = `
       <form class="sa-pro sa-social-form" id="saSocialForm" novalidate>
-        <details class="sa-avatar-picker">
-          <summary><span class="sa-avatar-picker-current">${avatarHtml(profile.avatar)}</span><span>Avatar ändern</span><span class="sa-chev">${icon('chev')}</span></summary>
-          <div class="sa-avatar-picker-body">
-            <div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="saDrawAvatar">${icon('pencil')}Profilbild selbst malen</button></div>
-            <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
-              ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
-            </div>
-          </div>
-        </details>
-        <div class="sa-section">
-          <h4>${icon('pencil')}Über dich</h4>
-          <div>
-            <div class="sa-label"><span>Anzeigename</span><span class="sa-count" data-count-for="display_name"></span></div>
-            <input class="sa-input" name="display_name" maxlength="20" autocomplete="nickname" value="${escapeHtml(display)}" ${canChangeName ? '' : 'disabled'}>
-            ${canChangeName ? '' : `<div class="sa-info">Du kannst deinen Namen ab ${fmtDateDe(nextNameDate)} wieder ändern.</div>`}
-          </div>
-          <div>
-            <div class="sa-label"><span>Status</span><span class="sa-count" data-count-for="status_text"></span></div>
-            <input class="sa-input" name="status_text" maxlength="60" value="${escapeHtml(profile.status_text || '')}" placeholder="Was machst du gerade?">
-          </div>
-          <div>
-            <div class="sa-label"><span>Bio</span><span class="sa-count" data-count-for="bio"></span></div>
-            <textarea name="bio" maxlength="160" rows="3" placeholder="Erzähl kurz etwas über dich">${escapeHtml(profile.bio || '')}</textarea>
-          </div>
-        </div>
         <div class="sa-section">
           <h4>${icon('eye')}Privatsphäre</h4>
           <div class="sa-priv"><span>Profil sichtbar für</span>${seg('show_profile', settings.show_profile || 'EVERYONE', vis)}</div>
@@ -630,17 +596,13 @@ window.SpioniroAccountUI = (function () {
       </form>`;
 
     const form = inner.querySelector('#saSocialForm');
-    const grid = inner.querySelector('.sa-avatar-grid');
     const saveBtn = form.querySelector('#saSaveProfile');
     const msg = form.querySelector('#saSocialMsg');
-    let pickedId = '';
-    let pickedKey = currentKey;
     const snapshotForm = () => {
       const d = new FormData(form);
       return JSON.stringify({
-        display_name: String(d.get('display_name') ?? display).trim(), status_text: String(d.get('status_text') || '').trim(), bio: String(d.get('bio') || '').trim(),
         show_profile: d.get('show_profile'), show_online_status: d.get('show_online_status'), show_current_game: d.get('show_current_game'),
-        default_join_permission: d.get('default_join_permission'), avatar: pickedId,
+        default_join_permission: d.get('default_join_permission'),
       });
     };
     let baseline = snapshotForm();
@@ -650,9 +612,6 @@ window.SpioniroAccountUI = (function () {
       msg.querySelector('span').textContent = text;
     };
     const hideMsg = () => { msg.className = 'sa-msg'; msg.textContent = ''; };
-    const updateCounts = () => form.querySelectorAll('[data-count-for]').forEach(el => {
-      const f = form.elements[el.dataset.countFor]; if (f) el.textContent = `${f.value.length}/${f.maxLength}`;
-    });
     const updateDirty = () => {
       const dirty = snapshotForm() !== baseline;
       S.dirty = dirty;
@@ -660,62 +619,28 @@ window.SpioniroAccountUI = (function () {
       form.querySelector('#saDirty').classList.toggle('is-on', dirty);
       if (dirty) hideMsg();
     };
-    updateCounts();
-    form.addEventListener('input', () => { updateCounts(); updateDirty(); });
+    form.addEventListener('input', updateDirty);
     form.addEventListener('change', updateDirty);
-
-    grid.addEventListener('click', e => {
-      const b = e.target.closest('[data-avatar-id]'); if (!b) return;
-      pickedId = b.dataset.avatarId; pickedKey = b.dataset.avatarKey;
-      grid.querySelectorAll('.sa-avatar-choice').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
-      inner.querySelector('.sa-avatar-picker-current').innerHTML = avatarSvg(pickedKey);
-      S.previewAvatar = true;
-      setHeadAvatar(avatarSvg(pickedKey));
-      if (window.SpioniroUI) { window.SpioniroUI.sfx('pop'); }
-      updateDirty();
-    });
-
-    const drawBtn = inner.querySelector('#saDrawAvatar');
-    if (drawBtn) drawBtn.addEventListener('click', async () => {
-      if (!canLeave()) return;
-      drawBtn.disabled = true;
-      try {
-        await loadDrawTool();
-        window.SpioniroAvatarDraw.open({
-          onSaved: () => { S.previewAvatar = false; renderPane('profil', root); try { social.refresh({ silent: true }); } catch (_) {} },
-        });
-      } catch (e) { showMsg('err', friendlyError(e)); }
-      finally { drawBtn.disabled = false; }
-    });
 
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (saveBtn.disabled) return;
       const d = new FormData(form);
-      const newName = String(d.get('display_name') ?? '').trim();
-      const nameChanged = canChangeName && newName && newName !== display;
-      if (canChangeName && !newName) { showMsg('err', 'Der Anzeigename darf nicht leer sein.'); return; }
       const before = JSON.parse(baseline);
       const patch = {};
-      ['status_text', 'bio', 'show_profile', 'show_online_status', 'show_current_game', 'default_join_permission'].forEach(k => {
-        const v = k === 'status_text' || k === 'bio' ? String(d.get(k) || '').trim() : d.get(k);
+      ['show_profile', 'show_online_status', 'show_current_game', 'default_join_permission'].forEach(k => {
+        const v = d.get(k);
         if (v !== before[k]) patch[k] = v;
       });
-      if (pickedId) patch.avatar_id = pickedId;
       saveBtn.disabled = true; saveBtn.innerHTML = icon('hourglass') + 'Speichere …'; hideMsg();
       S.saving = true;
       try {
-        if (nameChanged) await A().changeName(newName);
         if (Object.keys(patch).length) await social.ProfileService.updateProfile(patch);
-        await A().login(A().getUsername(), A().getCode());
         try { await social.refresh({ silent: true }); } catch (_) {}
-        pickedId = '';
         baseline = snapshotForm();
         S.dirty = false;
-        S.previewAvatar = false;
         form.querySelector('#saDirty').classList.remove('is-on');
-        showMsg('ok', 'Profil gespeichert.');
-        syncHead(root);
+        showMsg('ok', 'Privatsphäre gespeichert.');
         if (window.SpioniroUI) window.SpioniroUI.sfx('win');
         saveBtn.innerHTML = icon('check') + 'Speichern';
         saveBtn.disabled = true;
@@ -729,6 +654,121 @@ window.SpioniroAccountUI = (function () {
       }
     });
   }
+
+  // ── Stifte im Profilkopf: Avatar und Name direkt ändern ──────────────
+  async function openProfileEdit(kind) {
+    if (!(A() && A().isLoggedIn && A().isLoggedIn())) return;
+    if (!canLeave()) return;
+    mount();
+    authFlow = null;
+    const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-pro', 'sa-box-social');
+    box.innerHTML = `<div class="sa-h">${icon('pencil')}<span>${kind === 'name' ? 'Name ändern' : 'Avatar ändern'}</span></div><div class="sa-info sa-loading">Lädt …</div>`;
+    show();
+    let social = window.SpioniroSocial;
+    for (let i = 0; !social && i < 30; i++) { await new Promise(r => setTimeout(r, 100)); social = window.SpioniroSocial; }
+    if (kind === 'name') renderNameEdit(box, social); else await renderAvatarEdit(box, social);
+  }
+  // Nach dem Speichern: Konto-Stand neu laden, Kopf und Freundesliste aktualisieren, Dialog schließen
+  async function finishProfileEdit(social) {
+    await A().login(A().getUsername(), A().getCode());
+    try { if (social) await social.refresh({ silent: true }); } catch (_) {}
+    syncHead();
+    closeAuth();
+    if (window.SpioniroUI) window.SpioniroUI.sfx('win');
+  }
+  function renderNameEdit(box, social) {
+    const snap = A().getSnapshot() || {};
+    const current = (A().getDisplayName && A().getDisplayName()) || A().getUsername();
+    const last = snap.last_name_change_at ? new Date(snap.last_name_change_at) : null;
+    const can = !last || (Date.now() - last.getTime()) >= WEEK;
+    const next = last ? new Date(last.getTime() + WEEK) : null;
+    box.innerHTML = `
+      <div class="sa-h">${icon('pencil')}<span>Name ändern</span></div>
+      <div class="sa-field">
+        <div class="sa-label"><span>Anzeigename</span><span class="sa-count" id="peCount"></span></div>
+        <input class="sa-input" id="peName" maxlength="20" autocomplete="nickname" value="${escapeHtml(current)}" ${can ? '' : 'disabled'}>
+        ${can ? '<div class="sa-info">Du kannst deinen Namen einmal pro Woche ändern.</div>' : `<div class="sa-info">Du kannst deinen Namen ab ${fmtDateDe(next)} wieder ändern.</div>`}
+        <div class="sa-error" id="peErr"></div>
+      </div>
+      <div class="sa-row">
+        <button class="sa-btn sa-btn-gold" id="peSave" type="button" ${can ? '' : 'disabled'}>${icon('check')}Speichern</button>
+        <button class="sa-btn sa-btn-ghost" id="peCancel" type="button">Abbrechen</button>
+      </div>`;
+    const input = box.querySelector('#peName'), save = box.querySelector('#peSave'), err = box.querySelector('#peErr'), count = box.querySelector('#peCount');
+    const upd = () => { count.textContent = `${input.value.length}/${input.maxLength}`; };
+    upd(); input.addEventListener('input', upd);
+    box.querySelector('#peCancel').onclick = () => closeAuth();
+    const submit = async () => {
+      const name = input.value.trim();
+      err.textContent = '';
+      if (!name) { err.textContent = 'Der Anzeigename darf nicht leer sein.'; return; }
+      if (name === current) { closeAuth(); return; }
+      save.disabled = true; save.innerHTML = icon('hourglass') + 'Speichere …';
+      try { await A().changeName(name); await finishProfileEdit(social); }
+      catch (e) { err.textContent = friendlyError(e); save.disabled = false; save.innerHTML = icon('check') + 'Speichern'; if (window.SpioniroUI) window.SpioniroUI.sfx('error'); }
+    };
+    save.onclick = submit;
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!save.disabled) submit(); } });
+    setTimeout(() => { if (!input.disabled) input.focus({ preventScroll: true }); }, 60);
+  }
+  async function renderAvatarEdit(box, social) {
+    let serverAvatars = [];
+    try {
+      if (!social || !social.ProfileService) throw new Error('Profil-Dienst ist gerade nicht erreichbar.');
+      serverAvatars = await social.ProfileService.getAvatars().catch(() => []);
+    } catch (e) {
+      box.innerHTML = `<div class="sa-h">${icon('pencil')}<span>Avatar ändern</span></div><div class="sa-msg err is-on">${icon('warning')}<span>${escapeHtml(friendlyError(e))}</span></div>
+        <div class="sa-row"><button class="sa-btn sa-btn-ghost" id="peCancel" type="button">Schließen</button></div>`;
+      box.querySelector('#peCancel').onclick = () => closeAuth();
+      return;
+    }
+    // SVG-Avatare ↔ DB-Avatar-IDs (Tabelle "avatars"). Nur Avatare anbieten, die der Server kennt.
+    const known = new Set((serverAvatars || []).map(a => a.id));
+    const choices = (window.SpioniroAvatars ? window.SpioniroAvatars.list : []).filter(a => !known.size || known.has(a.id));
+    box.innerHTML = `
+      <div class="sa-h">${icon('pencil')}<span>Avatar ändern</span></div>
+      <div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>
+      <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
+        ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
+      </div>
+      <div class="sa-error" id="peErr"></div>
+      <div class="sa-row">
+        <button class="sa-btn sa-btn-gold" id="peSave" type="button" disabled>${icon('check')}Speichern</button>
+        <button class="sa-btn sa-btn-ghost" id="peCancel" type="button">Abbrechen</button>
+      </div>`;
+    const grid = box.querySelector('.sa-avatar-grid'), save = box.querySelector('#peSave'), err = box.querySelector('#peErr');
+    let pickedId = '';
+    grid.addEventListener('click', e => {
+      const b = e.target.closest('[data-avatar-id]'); if (!b) return;
+      pickedId = b.dataset.avatarId;
+      grid.querySelectorAll('.sa-avatar-choice').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      save.disabled = false;
+      if (window.SpioniroUI) window.SpioniroUI.sfx('pop');
+    });
+    box.querySelector('#peCancel').onclick = () => closeAuth();
+    save.onclick = async () => {
+      if (!pickedId) return;
+      err.textContent = '';
+      save.disabled = true; save.innerHTML = icon('hourglass') + 'Speichere …';
+      try { await social.ProfileService.updateProfile({ avatar_id: pickedId }); await finishProfileEdit(social); }
+      catch (e) { err.textContent = friendlyError(e); save.disabled = false; save.innerHTML = icon('check') + 'Speichern'; if (window.SpioniroUI) window.SpioniroUI.sfx('error'); }
+    };
+    const drawBtn = box.querySelector('#peDraw');
+    drawBtn.onclick = async () => {
+      drawBtn.disabled = true;
+      try {
+        await loadDrawTool();
+        closeAuth();   // das Zeichenwerkzeug liegt über allem – Dialog erst schließen
+        window.SpioniroAvatarDraw.open({ onSaved: () => { syncHead(); rerenderSettings(true); try { social.refresh({ silent: true }); } catch (_) {} } });
+      } catch (e) { err.textContent = friendlyError(e); drawBtn.disabled = false; }
+    };
+  }
+  // Ein Listener für alle Profilköpfe (Hub-Einstellungen und Spiel-Einstellungen)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-sa-edit]');
+    if (b) { e.preventDefault(); openProfileEdit(b.dataset.saEdit); }
+  });
 
   // ── Tab "Konto" ──────────────────────────────────────────────────────
   function renderAccountTab(body, root) {

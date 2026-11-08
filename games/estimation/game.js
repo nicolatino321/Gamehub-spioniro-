@@ -191,14 +191,32 @@
   }
 
   // Lösungsdialog (Daily und Online): alle Werte in der Anzeigeeinheit der Frage
-  function placeMiss(g, a, kind) {
-    const pos = x => Math.max(0, Math.min(1, (Math.log10(x / a) + 2) / 4)) * 100;      // ±2 Zehnerpotenzen um die Lösung
+  const missPos = (x, a) => Math.max(0, Math.min(1, (Math.log10(x / a) + 2) / 4)) * 100;   // ±2 Zehnerpotenzen um die Lösung (Mitte = richtig)
+  // Kleine Abstandsleiste je Spieler: Mitte = Lösung, gelber Balken = wie weit daneben, Punkt = Schätzung
+  function distBar(guess, answer) {
+    if (!(guess > 0) || !(answer > 0)) return '';
+    const you = missPos(guess, answer), r = guess / answer, hit = Math.max(r, 1 / r) < 1.005;
+    return `<span class="est-dist" data-kind="${hit ? 'hit' : r < 1 ? 'low' : 'high'}" style="--l:${Math.min(50, you)}%;--w:${Math.abs(you - 50)}%;--to:${you}%" aria-hidden="true"><i class="est-dist-fill"></i><i class="est-dist-mid"></i><i class="est-dist-dot"></i></span>`;
+  }
+  function placeMiss(g, a, kind, others) {
+    const pos = x => missPos(x, a);
     const you = g > 0 ? pos(g) : 50;
     const root = $('#miss'); root.dataset.kind = kind;
+    // Mitspieler als kleine Punkte mit Anfangsbuchstabe auf derselben Skala (nur online)
+    const track = $('#missTrack');
+    track.querySelectorAll('.miss-other').forEach(n => n.remove());
+    (others || []).forEach(o => {
+      if (!(o.guess > 0)) return;
+      const dot = document.createElement('i');
+      dot.className = 'miss-mark miss-other'; dot.style.setProperty('--to', pos(o.guess) + '%');
+      dot.title = o.name; dot.innerHTML = `<em>${esc(String(o.name || '?').slice(0, 1).toUpperCase())}</em>`;
+      track.appendChild(dot);
+    });
     $('#missAns').style.setProperty('--to', '50%');
     $('#missYou').style.setProperty('--to', you + '%');
     const f = $('#missFill'); f.style.setProperty('--l', Math.min(50, you) + '%'); f.style.setProperty('--w', Math.abs(you - 50) + '%');
     $('#missYou').hidden = !(g > 0);
+    $('#missLegend').hidden = !(others || []).some(o => o.guess > 0);
     root.classList.remove('play'); void root.offsetWidth; root.classList.add('play');
   }
   function showSolution(o) {
@@ -211,7 +229,7 @@
     const m = missText(g, a, label);
     $('#factor').textContent = `${o.points} Punkte`;
     $('#factorDirection').textContent = m.head; $('#missDetail').textContent = m.detail;
-    placeMiss(g, a, m.kind);
+    placeMiss(g, a, m.kind, (o.others || []).map(x => ({ name: x.name, guess: inDisp(x.guess, d) })));
     $('#solution').textContent = o.solution || ''; $('#assumptions').textContent = o.assumptions || ''; $('#sources').textContent = o.sources || '';
     $('#explain').open = false; $('#explainSum').textContent = 'Rechenweg anzeigen';
     $('#resultBoard').innerHTML = o.board || '';
@@ -236,7 +254,7 @@
   }
   async function startDaily() {
     mode = 'daily'; show('play');
-    $('.side-panel').classList.add('hidden'); $('#roomCodeWrap').classList.add('hidden'); $('#players').innerHTML = '';
+    $('.side-panel').classList.add('hidden'); $('#players').innerHTML = '';
     $('#dailyDots').classList.add('hidden'); $('#roundTimer').textContent = '';
     setLoading('Daily wird geladen …');
     let fresh = null;
@@ -320,8 +338,8 @@
     mode = 'online';
     online = { roomId: row.room_id || row.id, code: row.room_code || row.code || String(code || '').toUpperCase(), isHost, state: {}, people: [], version: 0 };
     $('#onlineStatus').textContent = '';
-    $('#lobbyCode').textContent = online.code; $('#roomCode').textContent = online.code;
-    $('.side-panel').classList.remove('hidden'); $('#roomCodeWrap').classList.remove('hidden'); $('#dailyDots').classList.add('hidden');
+    $('#lobbyCode').textContent = online.code;
+    $('.side-panel').classList.remove('hidden'); $('#dailyDots').classList.add('hidden');
     show('onlineLobby'); syncSocial();
     stop = SpioniroRoomNet.subscribe(online.roomId, onSync);
     // Profilbild setzen – darf das Betreten nie blockieren
@@ -357,11 +375,11 @@
     if (s.phase === 'result' && s.result) {
       const r = s.result, mine = (r.guesses || []).find(g => g.player_id === pid), dd = dispOf(s.units, r.unit);
       const ready = s.ready || {};
-      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${esc(g.name)}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label) + ' · ' + factorText(Number(g.guess), Number(r.answer))}</small></span><b>${g.points}</b></div>`).join('');
+      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${esc(g.name)}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label) + ' · ' + factorText(Number(g.guess), Number(r.answer))}</small>${g.guess == null ? '' : distBar(Number(g.guess), Number(r.answer))}</span><b>${g.points}</b></div>`).join('');
       if (prevPhase !== 'result') sfx('reveal');
       showSolution({
         title: `Runde ${s.round} aufgelöst`, guess: mine && mine.guess != null ? Number(mine.guess) : null, answer: Number(r.answer), unit: r.unit,
-        points: mine ? mine.points : 0, units: s.units, solution: r.solution, assumptions: r.assumptions, sources: r.sources, board,
+        points: mine ? mine.points : 0, units: s.units, others: (r.guesses || []).filter(g => g.player_id !== pid && g.guess != null).map(g => ({ name: g.name, guess: Number(g.guess) })), solution: r.solution, assumptions: r.assumptions, sources: r.sources, board,
         next: ready[pid] ? `Warte auf die anderen (${Object.keys(ready).length}/${online.people.length})` : (!s.endless && s.round >= s.total ? 'Zum Endstand' : 'Bereit für die nächste Frage'),
         nextDisabled: !!ready[pid], showStop: !!s.endless && online.isHost,
       });

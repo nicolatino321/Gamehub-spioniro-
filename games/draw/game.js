@@ -31,7 +31,10 @@
   const previews = new Map();
   let drawerMode = false, becoming = false, nextId = 1, cur = null, queue = [], inflight = false, flushTimer = 0, previewRaf = 0;
   const tool = { kind: 'brush', color: '#000000', size: 10, hue: 330 };
-  let secret = { turn: 0, choices: null, word: null }, secretBusy = false;
+  // Geheimnisse des Zeichners (Wortvorschläge/Wort). Gelten nur für genau diesen Raum UND Zug: Zugnummern beginnen in jedem Raum bei 1 –
+  // früher stand nach einem Raumwechsel ohne Neuladen das Wort aus dem alten Raum im Kopf (Zeichner ≠ Wort der Rater).
+  let secret = { room: null, turn: 0, choices: null, word: null }, secretBusy = false;
+  const secretOf = s => (room && secret.room === room.id && secret.turn === s.turn ? secret : null);
   // Chat
   let chatIds = new Set(), chatLast = 0, solvedLast = 0, solvedSeen = -1;
   // Anzeige
@@ -203,6 +206,7 @@
     loops.forEach(clearInterval); loops = [];
     if (channel && sb) { try { sb.removeChannel(channel); } catch (_) {} }
     channel = null; chanOk = false;
+    secret = { room: null, turn: 0, choices: null, word: null };
     resetTurn(0); board?.disableInput();
     closeRank(); closeInvite();
   }
@@ -363,11 +367,17 @@
   // ── Wortwahl ────────────────────────────────────────────────────────
   async function loadSecret() {
     if (!room || secretBusy || st.drawer !== me() || !['choose', 'draw'].includes(st.phase)) return;
-    if (secret.turn === st.turn && (st.phase === 'choose' ? secret.choices : secret.word)) return;
+    const have = secretOf(st);
+    if (have && (st.phase === 'choose' ? have.choices : have.word)) return;
     secretBusy = true;
+    const roomId = room.id;
     try {
       const r = await rpc('draw_get_secret', args());
-      if (r && r.turn === st.turn) { secret = { turn: r.turn, choices: r.choices || secret.choices, word: r.word || null }; renderAll(st); }
+      if (r && room && room.id === roomId && r.turn === st.turn) {
+        const same = secretOf(st);   // Vorschläge nur aus demselben Zug übernehmen
+        secret = { room: roomId, turn: r.turn, choices: r.choices || (same && same.choices) || null, word: r.word || null };
+        renderAll(st);
+      }
     } catch (e) { handleAccessError(e); }
     finally { secretBusy = false; }
   }
@@ -452,7 +462,7 @@
       w.innerHTML = s.drawer === me() ? '<span class="w-draw">Wähle ein Wort</span>' : `<small>Gleich geht’s los</small>${esc(nameOf(s.drawer))} wählt …`;
       prevMask = '';
     } else if (s.phase === 'draw') {
-      if (s.drawer === me()) w.innerHTML = `<small>Du zeichnest</small><span class="w-draw">${esc(secret.turn === s.turn && secret.word ? secret.word : '…')}</span>`;
+      if (s.drawer === me()) w.innerHTML = `<small>Du zeichnest</small><span class="w-draw">${esc(secretOf(s)?.word || '…')}</span>`;
       else {
         const mask = String(s.mask || ''), old = prevMask.length === mask.length ? prevMask : '';
         if (mask !== prevMask || !w.querySelector('.w-mask')) {
@@ -529,7 +539,7 @@
     const ov = $('#overlay'), s = st, meId = me();
     let key = s.phase + ':' + s.turn;
     if (counting()) key += ':cd';
-    else if (s.phase === 'choose' && s.drawer === meId) key += ':' + (secret.turn === s.turn && secret.choices ? 'c' : 'l');
+    else if (s.phase === 'choose' && s.drawer === meId) key += ':' + (secretOf(s)?.choices ? 'c' : 'l');
     if (s.phase === 'draw') { ov.classList.add('hidden'); overlayKey = key; return; }
     if (key === overlayKey && !ov.classList.contains('hidden')) return;
     overlayKey = key;
@@ -538,7 +548,7 @@
       html = `<div class="ov-card"><p class="ov-sub">Runde ${Math.min(s.round || 1, settings().rounds || 3)} von ${settings().rounds || 3}</p><div class="ov-cd pop" id="ovCd">${Math.ceil(cdLeft() / 1000)}</div><p class="ov-title">Gleich geht’s los!</p></div>`;
     } else if (s.phase === 'choose') {
       if (s.drawer === meId) {
-        const ch = secret.turn === s.turn ? secret.choices : null;
+        const ch = secretOf(s)?.choices || null;
         const LV = { easy: 'leicht', medium: 'mittel', hard: 'schwer', custom: 'eigenes Wort' };
         html = `<div class="ov-card"><p class="ov-title">Wähle ein Wort</p>
           ${ch ? `<div class="choices">${ch.map((c, i) => `<button type="button" class="choice" data-choice="${i}" data-d="${esc(c.d)}">${esc(c.w)}<small>${esc(LV[c.d] || '')}</small></button>`).join('')}</div>` : '<p class="ov-sub">Vorschläge werden geladen …</p>'}
@@ -663,17 +673,17 @@
       const tw = showTools && tools.offsetWidth ? tools.offsetWidth + 8 : 0;
       w = Math.min(sw - tw, stage.clientHeight * 4 / 3);
     } else if (stack) {
-      const vvp = window.visualViewport, vh = (vvp?.height || window.innerHeight) + (vvp?.offsetTop || 0);   // unterer Rand des sichtbaren Bereichs
+      const vvp = window.visualViewport, compact = document.documentElement.classList.contains('kb-compact');
+      const vh = (vvp?.height || window.innerHeight) + (compact ? (vvp?.offsetTop || 0) : 0);   // Handy mit Tastatur: unterer Rand des sichtbaren Bereichs
       const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       const top = stage.getBoundingClientRect().top;
-      const kb = document.documentElement.classList.contains('kb-open');
-      const reserve = kb ? 76 : window.matchMedia('(max-width:699px)').matches ? 200 : 140;   // Platz für den Chat (Tastatur offen: nur die Eingabezeile)
+      const reserve = compact ? 76 : window.matchMedia('(max-width:699px)').matches ? 200 : 140;   // Platz für den Chat (Handy mit Tastatur: nur die Eingabezeile)
       w = Math.min(sw, (vh - top - th - reserve) * 4 / 3);
     } else {
       const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       w = Math.min(sw, (stage.clientHeight - th) * 4 / 3);
     }
-    w = Math.max(document.documentElement.classList.contains('kb-open') ? 100 : 200, Math.floor(w));   // Tastatur offen: kleiner erlaubt, damit die ganze Zeichnung sichtbar bleibt
+    w = Math.max(document.documentElement.classList.contains('kb-compact') ? 100 : 200, Math.floor(w));   // Tastatur offen: kleiner erlaubt, damit die ganze Zeichnung sichtbar bleibt
     wrap.style.width = w + 'px';
     tools.style.width = side ? '' : w + 'px';
   }
@@ -1004,31 +1014,43 @@
     const refit = () => requestAnimationFrame(fitCanvas);
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
-    // Tastatur offen (Touch-Geräte): Solange das Antwortfeld Fokus hat, wird der Chatverlauf eingeklappt (nur Eingabezeile bleibt, Text geht nicht
-    // verloren) und die ganze Spielansicht auf den sichtbaren Bereich über der Tastatur gesetzt. So bleibt die Zeichnung vollständig sichtbar und
-    // das Feld direkt über der Tastatur. Keine Annahmen über innerHeight (iPad-/iPhone-Safari verkleinert nur den visualViewport); ein kurzer
-    // Takt fängt verpasste Resize-Ereignisse ab.
+    // Tastatur offen (Touch-Geräte), Antwortfeld hat Fokus. Keine Annahmen über innerHeight (Safari verkleinert nur den visualViewport);
+    // ein kurzer Takt fängt verpasste Resize-Ereignisse ab.
+    //  • Handy (kb-compact): Chatverlauf klappt ein (nur die Eingabezeile bleibt, nichts geht verloren), die Spielansicht passt sich dem sichtbaren
+    //    Bereich über der Tastatur an – die Zeichnung bleibt vollständig sichtbar.
+    //  • iPad/Desktop (nur kb-open): wie bisher – nur der Chat wird über die Tastatur gehoben, alles andere bleibt unverändert stehen.
     const vv = window.visualViewport, root = document.documentElement;
     const touch = window.matchMedia('(pointer:coarse)');
+    const phone = window.matchMedia('(max-width:699px), (max-height:560px) and (orientation:landscape)');
     let kbTimer = 0;
-    const KB_VARS = ['--kb-top', '--kb-h'];
+    const KB_VARS = ['--kb-top', '--kb-h', '--cl', '--ct', '--cw', '--ch'];
     const fitKeyboard = () => {
       const typing = document.activeElement?.id === 'chatInput' && touch.matches && screen === 'game';
-      const was = root.classList.contains('kb-open');
+      const was = root.classList.contains('kb-open'), wasCompact = root.classList.contains('kb-compact');
       if (!typing) {
         clearInterval(kbTimer); kbTimer = 0;
         if (was) {
-          root.classList.remove('kb-open'); KB_VARS.forEach(k => root.style.removeProperty(k));
-          const l = $('#chatList'); if (l) l.scrollTop = l.scrollHeight;   // Verlauf ist wieder da – ans Ende
-          requestAnimationFrame(fitCanvas);
+          root.classList.remove('kb-open', 'kb-compact'); KB_VARS.forEach(k => root.style.removeProperty(k));
+          if (wasCompact) { const l = $('#chatList'); if (l) l.scrollTop = l.scrollHeight; requestAnimationFrame(fitCanvas); }   // Verlauf ist wieder da – ans Ende
         }
         return;
       }
       const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0);
-      const changed = !was || root.style.getPropertyValue('--kb-h') !== h + 'px' || root.style.getPropertyValue('--kb-top') !== t + 'px';
-      root.classList.add('kb-open');
-      root.style.setProperty('--kb-h', h + 'px'); root.style.setProperty('--kb-top', t + 'px');
-      if (changed) requestAnimationFrame(fitCanvas);
+      if (phone.matches) {
+        const changed = !wasCompact || root.style.getPropertyValue('--kb-h') !== h + 'px' || root.style.getPropertyValue('--kb-top') !== t + 'px';
+        root.classList.add('kb-open', 'kb-compact');
+        root.style.setProperty('--kb-h', h + 'px'); root.style.setProperty('--kb-top', t + 'px');
+        if (changed) requestAnimationFrame(fitCanvas);
+      } else {
+        root.classList.add('kb-open'); root.classList.remove('kb-compact');
+        const bottom = t + h - 8;
+        const r = document.querySelector('.g-chat-ph').getBoundingClientRect();   // natürliche Position des Chats
+        const top = Math.max(t + 6, Math.min(Math.round(r.top), bottom - 200));    // möglichst an Ort und Stelle, sonst so weit hoch, dass 200 px Platz sind
+        const v = { '--cl': Math.round(r.left) + 'px', '--cw': Math.round(r.width) + 'px', '--ct': top + 'px', '--ch': Math.max(120, bottom - top) + 'px' };
+        const changed = !was || wasCompact || Object.keys(v).some(k => root.style.getPropertyValue(k) !== v[k]);
+        Object.entries(v).forEach(([k, x]) => root.style.setProperty(k, x));
+        if (changed) { const l = $('#chatList'); l.scrollTop = l.scrollHeight; }
+      }
       if (!kbTimer) kbTimer = setInterval(fitKeyboard, 200);
     };
     vv?.addEventListener('resize', fitKeyboard); vv?.addEventListener('scroll', fitKeyboard); window.addEventListener('resize', fitKeyboard);

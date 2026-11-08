@@ -760,13 +760,14 @@ window.SpioniroSocial = (function () {
     const vv = window.visualViewport, root = document.documentElement;
     if (!vv || !window.matchMedia) return;
     const coarse = window.matchMedia('(pointer:coarse)');
+    const phone = window.matchMedia('(max-width:600px), (max-height:500px)');   // nur Handys – iPad/Desktop bleiben unverändert
     const inSocialField = () => {
       const el = document.activeElement;
       return !!(el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.closest('.soc-panel,.soc-chat') && !el.readOnly);
     };
     let timer = 0;
     const apply = () => {
-      if (!coarse.matches || !inSocialField()) {
+      if (!coarse.matches || !phone.matches || !inSocialField()) {
         window.clearInterval(timer); timer = 0;
         if (root.classList.contains('soc-kb')) { root.classList.remove('soc-kb'); root.style.removeProperty('--soc-vh'); root.style.removeProperty('--soc-vt'); }
         return;
@@ -1221,7 +1222,6 @@ window.SpioniroSocial = (function () {
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
         <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
-        ${profile.bio ? `<p class="soc-bio">${esc(profile.bio)}</p>` : ''}
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
         <section class="soc-stats"><h3>Turbo Rush · 1. Plätze</h3>
           <div><span>Daily</span><strong>${esc(Number(timeTrialWins.daily) || 0)}</strong></div>

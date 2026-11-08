@@ -17,7 +17,7 @@
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
   <link rel="stylesheet" href="/social.css?v=10">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=7">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -92,7 +92,7 @@
             <button class="btn submit-btn" id="submitBtn" type="button">Antwort bestätigen</button>
           </div>
         </div>
-        <aside class="side-panel"><div id="roomCodeWrap" class="side-card hidden"><div class="label">Raumcode</div><div class="room-code" id="roomCode"></div></div><div class="side-card players" id="players"></div></aside>
+        <aside class="side-panel"><div class="side-card players" id="players"></div></aside>
       </div>
     </section>
 
@@ -116,6 +116,7 @@
         <p class="miss-detail" id="missDetail"></p>
         <div class="miss-track" id="missTrack" aria-hidden="true"><span class="miss-fill" id="missFill"></span><i class="miss-mark miss-ans" id="missAns"><em>Lösung</em></i><i class="miss-mark miss-you" id="missYou"><em>Du</em></i></div>
         <div class="miss-scale" aria-hidden="true"><span>÷100</span><span>÷10</span><span>richtig</span><span>×10</span><span>×100</span></div>
+        <p class="miss-legend" id="missLegend" hidden><i class="miss-legend-dot"></i>Mitspieler (Anfangsbuchstabe)</p>
       </div>
       <details class="explain" id="explain"><summary class="btn secondary btn--sm" id="explainSum">Rechenweg anzeigen</summary>
         <div class="solution-box"><h3>Rechenweg</h3><p id="solution"></p><h3>Annahmen</h3><p id="assumptions"></p><p class="solution-source" id="sources"></p></div>
@@ -166,8 +167,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=14" defer></script>
+  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=14" defer></script>
   <script src="/games/shared/room-net.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=2" defer></script>
-  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=5" defer></script>
+  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=6" defer></script>
 </body>
 </html>

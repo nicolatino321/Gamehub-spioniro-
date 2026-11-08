@@ -134,6 +134,20 @@
 .miss.play .miss-fill{animation-name:missFill}
 @keyframes missIn{from{left:50%}to{left:var(--to,50%)}}
 @keyframes missFill{from{left:50%;width:0}to{left:var(--l,50%);width:var(--w,0%)}}
+.miss-other{width:20px;height:20px;margin:-10px 0 0 -10px;background:var(--c-blue,#52a7ff);z-index:1;display:grid;place-items:center}
+.miss-other em{position:static;transform:none;color:#04203d;font:700 11px/1 var(--c-font-display)}
+.miss.play .miss-other{animation:missIn .6s cubic-bezier(.2,.9,.3,1.1) both}
+.miss-legend{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 0;color:var(--c-muted);font-size:12px;font-weight:800}
+.miss-legend[hidden]{display:none}
+.miss-legend-dot{width:12px;height:12px;border:2px solid var(--c-ink);border-radius:50%;background:var(--c-blue,#52a7ff)}
+/* Abstandsleiste je Spieler in der Rundenwertung */
+.est-dist{position:relative;display:block;height:10px;margin:7px 4px 3px;border:2px solid var(--c-ink);border-radius:999px;background:linear-gradient(90deg,#3fa7ff44,#fff7ea22 50%,#ff4d5e44)}
+.est-dist-fill{position:absolute;top:-2px;bottom:-2px;left:var(--l);width:var(--w);border-radius:999px;background:var(--c-yellow);opacity:.9}
+.est-dist-mid{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--c-green)}
+.est-dist-dot{position:absolute;top:50%;left:var(--to);width:14px;height:14px;margin:-7px 0 0 -7px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-pink)}
+.est-dist[data-kind="hit"] .est-dist-dot{background:var(--c-green)}
+.est-dist[data-kind="low"] .est-dist-dot{background:#7fd0ff}
+.est-dist[data-kind="high"] .est-dist-dot{background:#ff9aa8}
 .miss-scale{display:flex;justify-content:space-between;margin:-8px 0 0;color:var(--c-muted);font-size:11px;font-weight:800}
 .explain{margin-top:12px}
 .explain>summary{list-style:none;display:flex;width:100%;min-height:46px;cursor:pointer;justify-content:center;align-items:center}

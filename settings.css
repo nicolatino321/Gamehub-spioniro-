@@ -45,6 +45,16 @@
 .set-box .profile-card strong{display:block;max-width:100%;font:700 26px/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink);overflow-wrap:anywhere}
 .set-box .profile-card span.profile-user{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;font-weight:800;opacity:.92;overflow-wrap:anywhere}
 
+/* Stifte im Profilkopf: Avatar (oben rechts am Bild) und Name (neben dem Namen) */
+.set-box .profile-ava-wrap{position:relative;display:inline-block;flex:0 0 auto}
+.set-box .profile-name-row{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%}
+.set-box .profile-edit{display:inline-grid;place-items:center;flex:0 0 auto;width:36px;height:36px;padding:0;border:var(--c-line) solid var(--c-ink);border-radius:50%;background:var(--c-yellow);color:#3a2600;cursor:pointer;box-shadow:0 3px 0 var(--c-ink);touch-action:manipulation;transition:transform .2s var(--c-ease-bounce)}
+.set-box .profile-edit[hidden]{display:none}
+.set-box .profile-edit svg,.set-box .profile-edit .ic{width:18px;height:18px}
+.set-box .profile-edit:active{transform:scale(.9)}
+.set-box .profile-edit-ava{position:absolute;top:-6px;right:-10px;z-index:1}
+.set-box .profile-edit:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
 /* Profil-Formular aus account-ui.js: Speichern-Leiste an den Innenabstand anpassen */
 .set-box .set-main .sa-savebar{bottom:-28px;margin:4px -24px -28px;padding:12px 24px calc(14px + env(safe-area-inset-bottom,0px))}
 .set-box .sa-loading{padding:24px 0;text-align:center}

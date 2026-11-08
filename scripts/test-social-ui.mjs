@@ -501,45 +501,47 @@ try {
     await ownProfile.getByRole('button', { name: 'Profileinstellungen öffnen' }).click();
     // Profil liegt jetzt als Tab in den normalen Einstellungen (#hubOverlay).
     await page.locator('#hubOverlay.is-open [data-pane="profil"].set-pane.is-on').waitFor({ state: 'visible' });
-    const avatarGrid = page.locator('.sa-avatar-grid');
-    if (await avatarGrid.isVisible()) {
-      throw new Error(`${config.name}: Emoji-Auswahl ist vor dem Aufklappen sichtbar.`);
+    // Profil-Tab: nur noch Privatsphäre; Avatar und Name werden über die Stifte im Profilkopf geändert
+    await page.locator('#saSocialForm').waitFor({ state: 'visible' });
+    if (await page.locator('#saSocialForm .sa-avatar-picker, #saSocialForm [name="display_name"], #saSocialForm [name="bio"], #saSocialForm [name="status_text"]').count()) {
+      throw new Error(`${config.name}: „Über dich“/Avatar-Auswahl steht noch im Profil-Tab.`);
     }
-    await page.locator('.sa-avatar-picker summary').click();
-    await avatarGrid.waitFor({ state: 'visible' });
-    if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 24) {
-      throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
-    }
+    if (!(await page.locator('#saSocialForm .sa-seg').count())) throw new Error(`${config.name}: Privatsphäre fehlt im Profil-Tab.`);
+    const penAvatar = page.locator('#hubOverlay [data-sa-edit="avatar"]'), penName = page.locator('#hubOverlay [data-sa-edit="name"]');
+    await penAvatar.waitFor({ state: 'visible' }); await penName.waitFor({ state: 'visible' });
     if (!(await page.locator('#hubOverlay [data-sa-head-user]').textContent()).includes('@nico')) {
       throw new Error(`${config.name}: @Benutzername fehlt im Profil-Kopf.`);
     }
-    if (await avatarGrid.locator('.sa-avatar-choice.on').count()) {
-      throw new Error(`${config.name}: Avatar darf vor der Auswahl nicht vorbelegt sein.`);
+    const avatarGrid = page.locator('#saBox .sa-avatar-grid');
+    const pickAvatar = async id => {
+      await penAvatar.click();
+      await avatarGrid.waitFor({ state: 'visible' });
+      if ((await avatarGrid.locator('.sa-avatar-choice').count()) < 24) throw new Error(`${config.name}: Die zentrale Avatarliste ist zu klein.`);
+      if (await avatarGrid.locator('.sa-avatar-choice.on').count()) throw new Error(`${config.name}: Avatar darf vor der Auswahl nicht vorbelegt sein.`);
+      return avatarGrid.locator(`[data-avatar-id="${id}"]`);
+    };
+    const bee = await pickAvatar('bee');
+    if (!(await bee.count())) {
+      const socialHtml = await page.locator('#saBox').innerHTML();
+      throw new Error(`${config.name}: Avatar-Katalog fehlt: ${socialHtml}`);
     }
     await page.waitForTimeout(300);
     await page.screenshot({ path: fileURLToPath(new URL(`account-social-${config.name}.png`, artifacts)), fullPage: false });
-    const bee = avatarGrid.locator('[data-avatar-id="bee"]');
-    if (!(await bee.count())) {
-      const socialHtml = await page.locator('#saSocialBody').innerHTML();
-      throw new Error(`${config.name}: Avatar-Katalog fehlt: ${socialHtml}`);
-    }
     await bee.click();
-    await page.locator('#saSocialForm').getByRole('button', { name: 'Speichern' }).click();
-    await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
-    const savedAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
-    if (savedAvatar !== '🐝') throw new Error(`${config.name}: Avatar wurde nicht zentral uebernommen.`);
+    await page.locator('#saBox #peSave').click();
+    await page.locator('.sa-overlay.visible').waitFor({ state: 'detached' }).catch(() => page.locator('.sa-overlay:not(.visible)').waitFor({ state: 'attached' }));
+    await page.waitForFunction(() => window.SpioniroAccount.getAvatar() === '🐝');
     await page.locator('.soc-my-profile > svg.c-av-bee').waitFor({ state: 'attached' });
     await page.evaluate(() => window.SpioniroSocial.refresh());
     if (await page.locator('.soc-my-profile > svg.c-av-bee').count() !== 1) {
       throw new Error(`${config.name}: Freunde-Kopf verliert den gewählten Avatar beim Aktualisieren.`);
     }
     if (await page.locator('#saAvatarCustom').count()) throw new Error(`${config.name}: Freie Emoji-Eingabe ist noch vorhanden.`);
-    const rocket = avatarGrid.locator('[data-avatar-id="travel-rocket"]');
+    await page.waitForFunction(() => !document.querySelector('.sa-overlay.visible'));
+    const rocket = await pickAvatar('travel-rocket');
     await rocket.click();
-    await page.locator('#saSocialForm').getByRole('button', { name: 'Speichern' }).click();
-    await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
-    const savedListAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
-    if (savedListAvatar !== '🚀') throw new Error(`${config.name}: Emoji aus der Liste wurde nicht übernommen.`);
+    await page.locator('#saBox #peSave').click();
+    await page.waitForFunction(() => window.SpioniroAccount.getAvatar() === '🚀');
     await page.locator('.soc-my-profile > svg.c-av-rocket').waitFor({ state: 'attached' });
     if (config.name === 'desktop') {
       await page.evaluate(() => {
