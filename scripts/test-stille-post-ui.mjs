@@ -51,6 +51,19 @@ async function strokeOn(page, from, to) {
   await page.mouse.up();
 }
 const pixelAt = (page, sel, fx, fy) => S(page, ([s, x, y]) => { const c = document.querySelector(s); const d = c.getContext('2d').getImageData(Math.round(x * c.width), Math.round(y * c.height), 1, 1).data; return [d[0], d[1], d[2]]; }, [sel, fx, fy]);
+// Apple Pencil simulieren (Pointer Events mit pointerType „pen“). palm: zuerst liegt ein Handballen (touch) auf.
+async function penStroke(page, from, to, { palm = false, type = 'pen' } = {}) {
+  await S(page, ([from, to, palm, type]) => {
+    const c = document.querySelector('#pad'), r = c.getBoundingClientRect();
+    const at = (fx, fy) => ({ clientX: r.left + r.width * fx, clientY: r.top + r.height * fy });
+    const fire = (t, id, kind, p, tgt) => (tgt || c).dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: id, pointerType: kind, isPrimary: true, buttons: t === 'pointerup' ? 0 : 1, pressure: 0.5, ...p }));
+    if (palm) fire('pointerdown', 41, 'touch', at(0.5, 0.95));
+    fire('pointerdown', 42, type, at(...from));
+    for (let i = 1; i <= 24; i++) { fire('pointermove', 42, type, at(from[0] + (to[0] - from[0]) * i / 24, from[1] + (to[1] - from[1]) * i / 24)); if (palm && i % 6 === 0) fire('pointermove', 41, 'touch', at(0.5 + i / 400, 0.95)); }
+    fire('pointerup', 42, type, at(...to), window);
+    if (palm) fire('pointerup', 41, 'touch', at(0.5, 0.95), window);
+  }, [from, to, palm, type]);
+}
 const noHScroll = page => S(page, () => document.documentElement.scrollWidth <= innerWidth + 1);
 const visible = (page, sel) => page.locator(sel).isVisible();
 // iPad-Bildschirmtastatur simulieren: Safari verkleinert nur den sichtbaren Bereich (visualViewport), nicht die Seite.
@@ -116,6 +129,25 @@ try {
   await waitFor(H, () => !document.querySelector('#taskWait').classList.contains('hidden'), null, 'Wartebildschirm nach Abgabe');
   // Wer fertig ist, kann die Zeit der anderen nicht verkürzen
   assert.ok(await H.locator('#forceBtn').isHidden(), 'Host kann mit Zeitlimit die Runde abkürzen');
+  // „Fertig“ zurücknehmen (wie Gartic Phone): Host ändert seinen Satz und gibt erneut ab
+  await waitFor(H, () => !document.querySelector('#editBtn').classList.contains('hidden'), null, '„Doch noch ändern“ sichtbar');
+  await H.locator('#editBtn').click();
+  await waitFor(H, () => !document.querySelector('#taskWrite').classList.contains('hidden'), null, 'nach „Doch noch ändern“ wieder im Eingabefeld');
+  assert.equal(await H.locator('#writeInput').inputValue(), sentences.host, 'Satz nach Zurücknehmen verloren');
+  assert.ok(!(await state(H)).done?.[await S(H, () => window.__tel.room.pid)], 'Host noch als fertig markiert');
+  sentences.host = `Ein Pinguin fährt Fahrrad ${run}`;
+  await H.locator('#writeInput').fill(sentences.host); await H.locator('#writeDone').click();
+  await waitFor(H, () => !document.querySelector('#taskWait').classList.contains('hidden'), null, 'Wartebildschirm nach erneuter Abgabe');
+  step('„Doch noch ändern“: Abgabe zurückgenommen, Text bleibt erhalten, geändert erneut abgegeben');
+  // Apple Pencil auf dem Textfeld: kein Scribble, das Feld wird fokussiert (→ normale Tastatur)
+  await S(T, () => {
+    const i = document.querySelector('#writeInput'); i.blur();
+    const r = i.getBoundingClientRect(), x = r.left + 20, y = r.top + 10;
+    i.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'pen', clientX: x, clientY: y }));
+    i.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'pen', clientX: x, clientY: y }));
+  });
+  assert.equal(await S(T, () => document.activeElement?.id), 'writeInput', 'Stift-Tippen fokussiert das Textfeld nicht');
+  await S(T, () => document.activeElement?.blur());
   const dlBefore = Number((await state(H)).deadline), nowBefore = await S(H, () => window.__tel.now());
   await keyboardCheck(T, '#writeInput', '#writeDone', 'iPad Startsatz', 'test-artifacts/stille-post-keyboard-write-tablet.png');
   await T.locator('#writeInput').fill(sentences.tablet);
@@ -169,8 +201,17 @@ try {
   assert.ok((await pixelAt(H, '#pad', 0.05, 0.9))[2] > 200, 'Fülleimer');
   // Handy (Finger) und Tablet zeichnen; Tablet lädt mitten im Zeichnen neu (Reconnect)
   await strokeOn(P, [0.2, 0.2], [0.8, 0.8]);
-  await strokeOn(T, [0.1, 0.5], [0.9, 0.5]);
+  // iPad mit Apple Pencil: Handballen liegt zuerst auf → trotzdem ein durchgehender Stift-Strich (keine Punkte)
+  await penStroke(T, [0.1, 0.5], [0.9, 0.5], { palm: true });
+  const penOps = await S(T, () => window.__tel.pad.drawing().ops);
+  assert.equal(penOps.length, 1, 'Handballen hat mitgemalt oder Stift-Strich zerrissen: ' + JSON.stringify(penOps.map(o => o.p && o.p.length)));
+  assert.ok(penOps[0].p.length >= 30, 'Stift-Strich besteht nur aus wenigen Punkten');
+  for (const fx of [0.2, 0.35, 0.5, 0.65, 0.8]) assert.ok((await pixelAt(T, '#pad', fx, 0.5))[0] < 60, `Linie bei ${fx} unterbrochen`);
+  // Finger/Handballen nach Stiftbenutzung malt nicht
+  await penStroke(T, [0.2, 0.2], [0.8, 0.8], { type: 'touch' });
+  assert.equal(await S(T, () => window.__tel.pad.state().count), 1, 'Finger malt trotz Stift-Modus');
   await waitFor(T, () => window.__tel.task && window.__tel.pad.state().count > 0, null, 'Tablet hat gezeichnet');
+  step('Apple Pencil: durchgehende Linie auch mit aufliegendem Handballen, Finger malen im Stift-Modus nicht');
   await sleep(5600);   // Entwurf wird alle 5 s gespeichert
   await T.reload({ waitUntil: 'domcontentloaded' });
   await waitFor(T, () => window.__tel?.state?.phase === 'draw' && window.__tel.task && !document.querySelector('#taskDraw').classList.contains('hidden'), null, 'Tablet nach Neuladen wieder in der Zeichenphase', 20000);

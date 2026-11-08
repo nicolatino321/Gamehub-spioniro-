@@ -26,6 +26,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://spioniro.de/games/blockboom/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://spioniro.de/games/estimation/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

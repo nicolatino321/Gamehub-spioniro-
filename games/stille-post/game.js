@@ -409,6 +409,7 @@
       ul.dataset.sig = sig;
       ul.innerHTML = ord.map(id => `<li class="w-p${done[id] ? ' is-done' : ''}${online(id) || id === me() ? '' : ' is-off'}" title="${esc(nameOf(id))}${done[id] ? ' – fertig' : ''}">${avatar(id)}<span>${esc(nameOf(id))}</span></li>`).join('');
     }
+    updateEditBtn(view, spectator);
     // Mit Zeitlimit kann niemand die Zeit der anderen verkürzen. Ohne Zeitlimit darf der Host eine 30-s-Frist setzen.
     const host = isHost(), fb = $('#forceBtn'), noTimer = settings().noTimer;
     fb.classList.toggle('hidden', !host || !noTimer || !!st.forced || doneN >= ord.length || cdLeft() > 0);
@@ -434,7 +435,7 @@
     const step = task.step, kind = task.kind;
     let payload;
     if (kind === 'draw') {
-      pad.finish();
+      if (final) pad.finish();               // Entwurf: laufenden Strich NICHT abbrechen (sonst reißen Linien ab)
       const d = pad.drawing();
       if (final && !d.ops.length) { if (!auto) { flash($('#padWrap')); toast('Zeichne zuerst etwas.'); } return; }
       payload = { p_drawing: d };
@@ -456,6 +457,61 @@
       if (final) { submitting = false; if (curKey() === taskKey) renderPlay(); }
     }
   }
+  // „Fertig“ zurücknehmen (wie „Bearbeiten“ bei Gartic Phone): solange der Schritt läuft und noch Zeit ist
+  let unsubmitting = false, editView = null;
+  function canEdit() {
+    if (!task || task.spectator || !submitted || submitting || unsubmitting || !room) return false;
+    if (!PLAY.includes(st.phase) || task.step !== Number(st.step)) return false;
+    const ord = order(), done = st.done || {};
+    if (ord.length && ord.every(id => done[id])) return false;              // alle fertig → geht gleich weiter
+    const dl = st.deadline == null ? null : Number(st.deadline);
+    return dl == null || dl - now() > 2500;
+  }
+  function updateEditBtn(view, spectator) {
+    if (view !== undefined) editView = { view, spectator };
+    const v = editView || {};
+    $('#editBtn').classList.toggle('hidden', v.view !== 'wait' || !!v.spectator || !canEdit());
+  }
+  async function unsubmit() {
+    if (!canEdit()) return;
+    unsubmitting = true; $('#editBtn').disabled = true;
+    try {
+      const r = await rpc('tel_unsubmit', args({ p_step: task.step }));
+      if (r?.result === 'reopened') {
+        submitted = false; autoSent = false;
+        if (st.done) delete st.done[me()];
+        if (task.kind === 'draw') {
+          if (pad.state().count === 0 && r.drawing && typeof r.drawing === 'object') pad.load(r.drawing);
+          padDirty = false; updateToolState();
+        } else {
+          const i = task.kind === 'write' ? $('#writeInput') : $('#descInput');
+          if (!i.value && typeof r.text === 'string') { i.value = r.text; countChars(i, task.kind === 'write' ? '#writeCount' : '#descCount'); }
+          lastSavedText = currentText();
+        }
+        sfx('pop');
+      } else if (r?.result === 'late') toast('Zu spät – die Zeit ist gleich um.');
+      else if (r?.result === 'closed') pullRoom();
+    } catch (e) {
+      if (!handleAccessError(e)) toast(errText(e));
+    } finally {
+      unsubmitting = false; $('#editBtn').disabled = false;
+      if (curKey() === taskKey) renderPlay();
+    }
+  }
+  // Apple Pencil auf einem Textfeld: iPadOS startet sonst „Scribble“ (Handschrift) statt der Tastatur.
+  // Stift-Berührungen am Feld werden abgefangen und das Feld selbst fokussiert → die normale Tastatur erscheint.
+  function keyboardForPen(el) {
+    const isPen = e => [...(e.changedTouches || [])].some(t => t.touchType === 'stylus');
+    const open = () => {
+      if (el.disabled) return;
+      el.focus({ preventScroll: true });
+      try { const n = el.value.length; el.setSelectionRange(n, n); } catch (_) {}
+    };
+    el.addEventListener('touchstart', e => { if (isPen(e)) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchend', e => { if (isPen(e)) { e.preventDefault(); open(); } }, { passive: false });
+    el.addEventListener('pointerdown', e => { if (e.pointerType === 'pen') e.preventDefault(); });
+    el.addEventListener('pointerup', e => { if (e.pointerType === 'pen' && document.activeElement !== el) open(); });
+  }
   function saveTextDraft() {
     if (!task || submitted || !['write', 'describe'].includes(task.kind)) return;
     const t = currentText();
@@ -463,7 +519,7 @@
     submit(false);
   }
   function saveDrawingDraft() {
-    if (!task || submitted || task.kind !== 'draw' || !padDirty || savingDraft || submitting) return;
+    if (!task || submitted || task.kind !== 'draw' || !padDirty || savingDraft || submitting || pad.isStroking()) return;
     savingDraft = true;
     submit(false).finally(() => { savingDraft = false; });
   }
@@ -477,6 +533,7 @@
     const ph = st.phase;
     if (PLAY.includes(ph)) {
       renderTimer();
+      updateEditBtn();
       if (taskKey !== curKey() && !taskBusy && Date.now() - (tick.retry || 0) > 2000) { tick.retry = Date.now(); ensureTask(); }
       const cd = cdLeft();
       if (cd > 0) {
@@ -940,10 +997,12 @@
     // Spiel
     const onText = (sel, cnt) => { const i = $(sel); i.addEventListener('input', () => { countChars(i, cnt); clearTimeout(textSaveTimer); textSaveTimer = setTimeout(saveTextDraft, 1200); }); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(true); } }); };
     onText('#writeInput', '#writeCount'); onText('#descInput', '#descCount');
+    keyboardForPen($('#writeInput')); keyboardForPen($('#descInput'));
     $('#ideaBtn').onclick = () => { const i = $('#writeInput'); i.value = L.EXAMPLES[Math.floor(Math.random() * L.EXAMPLES.length)]; countChars(i, '#writeCount'); i.focus(); clearTimeout(textSaveTimer); textSaveTimer = setTimeout(saveTextDraft, 600); sfx('pop'); };
     $('#writeDone').onclick = () => submit(true);
     $('#descDone').onclick = () => submit(true);
     $('#drawDone').onclick = () => submit(true);
+    $('#editBtn').onclick = unsubmit;
     $('#forceBtn').onclick = async () => { $('#forceBtn').disabled = true; try { await rpc('tel_force', args()); pullRoom(); } catch (e) { $('#forceNote').textContent = errText(e); $('#forceBtn').disabled = false; } };
     $('#tools').addEventListener('click', onToolClick);
     $('#tools').addEventListener('input', e => { if (e.target.id === 'hueRange') { hue = Number(e.target.value) || 0; pad.setColor(hueHex(hue)); updateToolState(); } });

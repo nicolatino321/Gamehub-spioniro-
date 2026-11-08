@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker - v180
-const CACHE = 'spy-platform-v180';
+// Spioniro Platform Service Worker - v181
+const CACHE = 'spy-platform-v181';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -128,6 +128,16 @@ const PRECACHE = [
   '/games/sudoku/style.css',
   '/games/sudoku/engine.js',
   '/games/sudoku/game.js',
+  '/games/blockboom/',
+  '/games/blockboom/index.html',
+  '/games/blockboom/style.css',
+  '/games/blockboom/logic.js',
+  '/games/blockboom/store.js',
+  '/games/blockboom/net.js',
+  '/games/blockboom/fx.js',
+  '/games/blockboom/input.js',
+  '/games/blockboom/leaderboard.js',
+  '/games/blockboom/game.js',
   '/games/wordle/',
   '/games/wordle/index.html',
   '/games/wordle/game.js',

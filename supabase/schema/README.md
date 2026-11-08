@@ -17,6 +17,7 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | `62_draw_guess.sql` | Zeichnen & Raten: Räume `game='draw'` (bis 20 Spieler), geheime Wörter/Züge in `private.draw_*`, Zeichen-Ops (`public.draw_ops`) und Chat (`public.draw_chat`) mit Realtime, autoritative `draw_*`-RPCs (Punkte, Zeiten, Rechte, Reconnect). Wortliste: `supabase/seed/draw_words.sql` (`npm run db:draw-words`). Test: `supabase/tests/draw_guess.sql`. |
 | `63_room_codes.sql` | Raumcodes für alle Spiele: 6 Zeichen (A–Z ohne I/O, 2–9), Register `private.room_codes` aller je vergebenen Codes → nie doppelt. Ersetzt `game_room_code`, `chess_gen_code`, `_battleships_gen_code`; `room_code_new(p_game)` für UNO/Memory/Turbo Rush. |
 | `64_stille_post.sql` | Bilderpost: Räume `game='stille-post'` (3–20 Spieler), Beiträge in `private.tel_entries`, Stimmen in `private.tel_votes`, serverseitige Zuordnung `order[(i + k) mod N]`, autoritative `tel_*`-RPCs (Zeiten, Entwürfe, Überspringen, Auflösung, Abstimmung). Test: `supabase/tests/stille_post.sql`. |
+| `65_blockboom.sql` | Block Boom: Formen (`private.blockboom_shapes`), Engine `private.blockboom_run` (rechnet Züge 1:1 wie `games/blockboom/logic.js` nach), Spieler/Rekord + Seed der nächsten Partie (`blockboom_players`), Partien mit Zugliste (`blockboom_games`), RPCs `blockboom_state/sync/leaderboard/history`. Parität: `npm run test:blockboom-sql`. |
 
 Jede Datei ist **idempotent** (`create … if not exists`, `create or replace`,
 `do $$ … exception when duplicate_object`) und kann **einzeln** im Supabase-SQL-Editor

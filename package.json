@@ -49,7 +49,11 @@
     "test:stille-post-logic": "node scripts/test-stille-post-logic.mjs",
     "test:stille-post-backend": "node scripts/test-stille-post-backend.mjs",
     "test:stille-post-ui": "node scripts/test-stille-post-ui.mjs",
-    "words:imposter": "node scripts/clean-imposter-words.mjs"
+    "words:imposter": "node scripts/clean-imposter-words.mjs",
+    "test:blockboom-logic": "node scripts/test-blockboom-logic.mjs",
+    "test:blockboom-sql": "node scripts/test-blockboom-sql.mjs",
+    "test:blockboom-backend": "node scripts/test-blockboom-backend.mjs",
+    "test:blockboom-ui": "node scripts/test-blockboom-ui.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -154,6 +154,18 @@ try {
     // Reconnect: Entwurf kommt beim erneuten Laden zurück
     assert.equal((await rpc('tel_get_task', args(room, P[2]))).draft, 'Entwurf zwei', 'Entwurf nach Reconnect');
     assert.equal((await rpc('tel_submit', args(room, P[0], { p_step: 0, p_text: 'Überschrieben', p_final: true }))).result, 'already', 'Abgabe überschreibbar');
+    // „Fertig“ zurücknehmen: wird wieder Entwurf, „fertig“-Markierung verschwindet, danach erneut abgeben
+    const un = await rpc('tel_unsubmit', args(room, P[1], { p_step: 0 }));
+    assert.equal(un.result, 'reopened'); assert.equal(un.text, 'Satz eins');
+    assert.ok(!(await roomState(room)).state.done?.[P[1].id], 'nach Zurücknehmen noch als fertig markiert');
+    const reTask = await rpc('tel_get_task', args(room, P[1]));
+    assert.equal(reTask.submitted, false); assert.equal(reTask.draft, 'Satz eins', 'zurückgenommener Satz geht verloren');
+    assert.equal((await rpc('tel_unsubmit', args(room, P[3], { p_step: 0 }))).result, 'none', 'nicht abgegebener Beitrag zurückgenommen');
+    assert.equal((await rpc('tel_unsubmit', args(room, P[1], { p_step: 5 }))).result, 'closed');
+    await assert.rejects(rpc('tel_unsubmit', args(room, { id: P[1].id, token: crypto.randomUUID() }, { p_step: 0 })), /Kein Zugriff/);
+    assert.equal((await rpc('tel_submit', args(room, P[1], { p_step: 0, p_text: 'Satz eins', p_final: true }))).result, 'done', 'erneute Abgabe nach Zurücknehmen');
+    assert.ok((await roomState(room)).state.done?.[P[1].id]);
+    step('Abgabe zurücknehmen („Doch noch ändern“): wieder Entwurf mit Inhalt, erneut abgebbar, fremde/falsche Schritte abgewiesen');
     // Mit Zeitlimit kann der Host die Zeit der anderen nicht verkürzen
     await assert.rejects(rpc('tel_force', args(room, host)), /Mit Zeitlimit/, 'Host verkürzt die Zeit');
     // Echter Ablauf: 3 s Countdown + 30 s + 2,5 s Kulanz – vorher darf nichts passieren

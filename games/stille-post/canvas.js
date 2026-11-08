@@ -128,15 +128,21 @@ window.TelCanvas = (function () {
       return [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * H)];
     }
     function drawLive() { raf = 0; pctx.clearRect(0, 0, W, H); if (active) strokePath(pctx, active.p, active.c, active.w); }
+    // Stift-Modus (Apple Pencil u. a.): Sobald ein Stift benutzt wurde, malen Finger/Handballen nicht mehr
+    // (bis 3 Minuten ohne Stift). Liegt der Handballen schon auf, bevor der Stift aufsetzt, wird dessen
+    // Strich verworfen und der Stift übernimmt – sonst entstehen nur Punkte und der Stift wird ignoriert.
+    const PEN_LOCK = 180000;
     function down(e) {
       if (!enabled) return;
-      if (e.pointerType === 'pen') lastPen = Date.now();
-      else if (e.pointerType === 'touch' && Date.now() - lastPen < 1500) return;   // Handballen
+      if (e.pointerType === 'pen') {
+        lastPen = Date.now();
+        if (active && active.type !== 'pen') { active = null; pctx.clearRect(0, 0, W, H); }
+      } else if (e.pointerType === 'touch' && Date.now() - lastPen < PEN_LOCK) { e.preventDefault(); return; }
       if (active || (e.pointerType === 'mouse' && e.button !== 0)) return;
       e.preventDefault();
       const [x, y] = toLocal(e);
       if (tool.kind === 'fill') { commit({ k: 'f', x: Math.max(0, Math.min(W - 1, x)), y: Math.max(0, Math.min(H - 1, y)), c: tool.color }); return; }
-      active = { id: e.pointerId, p: [x, y], c: strokeColor(), w: tool.size };
+      active = { id: e.pointerId, type: e.pointerType, p: [x, y], c: strokeColor(), w: tool.size };
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       drawLive();
     }
@@ -176,9 +182,11 @@ window.TelCanvas = (function () {
     function hideBrush() { brush.hidden = true; wrap.classList.remove('has-brush-cursor'); }
     canvas.addEventListener('pointerdown', down);
     canvas.addEventListener('pointermove', move);
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('lostpointercapture', up);
+    // Strichende nur bei echtem Loslassen/Abbruch – nicht bei „lostpointercapture“: Safari meldet das beim
+    // Apple Pencil teils schon direkt nach dem Aufsetzen, dann blieb vom Strich nur ein Punkt übrig.
+    // Auf window lauschen, falls der Stift außerhalb der Fläche abgehoben wird.
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', hideBrush);
     // iOS: kein Scrollen/Zoomen/Lupe beim Zeichnen
     ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => { if (enabled) e.preventDefault(); }, { passive: false }));

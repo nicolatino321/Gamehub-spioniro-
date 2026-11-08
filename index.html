@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <link rel="stylesheet" href="/cartoon.css?v=3">
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=3"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -183,6 +183,9 @@
     .a-zoom{animation-name:s-zoom;--dur:1.2s;animation-timing-function:linear}
     .a-pulse{animation-name:s-pulse;--dur:1.6s}
     .a-dart{animation-name:s-dart;--dur:3.8s;animation-timing-function:cubic-bezier(.4,0,.2,1)}
+    /* Block Boom: Reihe leuchtet auf, sobald der fallende Block (a-drop) liegt */
+    .a-bbclear{animation-name:s-bbclear;--dur:3.4s;animation-timing-function:linear}
+    @keyframes s-bbclear{0%,38%{opacity:0}44%{opacity:.85}62%,100%{opacity:0}}
     @keyframes s-drop{0%{transform:translateY(-190px) rotate(-30deg);opacity:0}12%{opacity:1}38%,80%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(0) rotate(0);opacity:0}}
     @keyframes s-fall{0%{transform:translateY(-120px) rotate(0);opacity:0}10%{opacity:1}90%{opacity:1}100%{transform:translateY(200px) rotate(200deg);opacity:0}}
     @keyframes s-flipx{0%,40%{transform:scaleX(1)}50%{transform:scaleX(0)}60%,100%{transform:scaleX(1)}}
@@ -402,6 +405,7 @@
       {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     icon:'cherry', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
       {id:'wordle',    name:'Wordle',           category:'brain', url:'/games/wordle/',    icon:'letters', color:['#3ddc84','#16804a'], status:'new',  size:'wide',   scene:'letters'},
       {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    icon:'sudoku', color:['#ffd23f','#c98a12'], status:'new',  size:'normal', scene:'sudoku',  players:'Daily · Zufall'},
+      {id:'blockboom', name:'Block Boom',       category:'brain', url:'/games/blockboom/', icon:'blocks', color:['#4fa8ff','#5a3fa8'], status:'new',  size:'normal', scene:'blocks',  players:'1 Spieler · Bestenliste', desc:'Platziere Blöcke, fülle Reihen und knacke den Highscore!'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'13 Spiele'},
     ];
     const STATUS_BADGE={new:['NEU','new'],beta:['BETA','beta'],soon:['SOON','soon'],wip:['IN ÜBERARBEITUNG','wip']};
@@ -502,6 +506,10 @@
         <g class="an a-dart"><g transform="translate(116 110)"><path d="M6 -6.5L32 -34" stroke-width="7"/><path d="M6 -6.5L32 -34" stroke-width="3" stroke="#ffd23f"/><path d="M0 0L2.6 -10L9.8 -3.2z" fill="#fff7ea"/><path d="M30 -30.4L43.3 -34.3L38.2 -39.1z" fill="#3fa7ff"/><path d="M28.6 -31.8L31.7 -45.3L36.8 -40.5z" fill="#ff4d5e"/></g></g>
         <g class="an a-float" style="--d:-1.2s"><path d="M62 14h58a10 10 0 0 1 10 10v20a10 10 0 0 1-10 10h-28l-12 12V54H62a10 10 0 0 1-10-10V24a10 10 0 0 1 10-10z" fill="#fff"/>${T(91,46,28,'#ff5fa2','?')}</g>
         ${T(176,100,22,'#ffd23f','42','class="an a-bob" style="--d:-.8s"')}`),
+      // Block Boom: Block fällt in die Lücke, die volle Reihe leuchtet auf
+      blocks:()=>{const P=26,S=22,o=-50,cell=(r,c,f)=>`<rect x="${o+c*P}" y="${o+r*P}" width="${S}" height="${S}" rx="5" fill="${f}"/>`;
+        const filled=[[0,0,'#ffd23f'],[1,0,'#ff5fa2'],[1,1,'#ff5fa2'],[2,0,'#3ddc84'],[2,1,'#9b6bff'],[3,0,'#ff8f3d'],[3,1,'#ff8f3d'],[0,3,'#2ee6c9']];
+        return wrap(`<g transform="translate(124 104) rotate(-6)"><rect x="-58" y="-58" width="116" height="116" rx="12" fill="#211a42"/>${[0,1,2,3].map(r=>[0,1,2,3].map(c=>`<rect x="${o+c*P}" y="${o+r*P}" width="${S}" height="${S}" rx="5" fill="rgba(255,255,255,.09)" stroke="none"/>`).join('')).join('')}${filled.map(f=>cell(f[0],f[1],f[2])).join('')}<g class="an a-drop" style="--d:-.2s">${cell(3,2,'#3fa7ff')}${cell(3,3,'#3fa7ff')}${cell(2,3,'#3fa7ff')}</g><rect class="an a-bbclear" style="--d:-.2s" x="${o-3}" y="${o+3*P-3}" width="${4*P+2}" height="${S+6}" rx="7" fill="#fff" stroke="none"/></g>`);},
       sudoku:()=>wrap(`
         <g class="an a-wobble" style="--dur:5s"><g transform="translate(120 104) rotate(-6)"><rect x="-54" y="-54" width="108" height="108" rx="10" fill="#fff"/><path d="M-18-54v108M18-54v108M-54-18h108M-54 18h108" stroke-width="3"/>${T(-36,-28,22,'#c98a12','5','stroke-width="0"')}${T(0,8,22,'#3fa7ff','3','stroke-width="0"')}${T(36,44,22,'#ff5fa2','9','stroke-width="0"')}${T(36,-28,22,'#3ddc84','1','stroke-width="0"')}</g></g>`),
     };
@@ -520,7 +528,7 @@
       const off=g.status==='soon'||g.status==='wip'||!g.url;
       const badge=STATUS_BADGE[g.status];
       const tag=off?'div':'a';
-      const attrs=off?`aria-disabled="true" title="${g.name} – bald verfügbar"`:`href="${g.url}" data-launch data-name="${g.name}" data-color="${g.color[0]}"`;
+      const attrs=off?`aria-disabled="true" title="${g.name} – bald verfügbar"`:`href="${g.url}" data-launch data-name="${g.name}" data-color="${g.color[0]}"${g.desc?` title="${g.desc}"`:''}`;
       return `<${tag} class="tile tile--${g.size||'normal'}${off?' is-off':''}" ${attrs} style="--t1:${g.color[0]};--t2:${g.color[1]};--i:${i}" data-game="${g.id}">
         <span class="tile-scene">${(SCENES[g.scene]||SCENES.quiz)(g)}</span>
         <span class="tile-ico" aria-hidden="true">${ic(g.icon)}</span>

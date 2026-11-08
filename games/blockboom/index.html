@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
+  <script src="/icons.js?v=3"></script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Block Boom: Platziere Blöcke, fülle Reihen und knacke den Highscore!">
+  <title>Block Boom · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+</head>
+<body class="bb-body">
+  <main class="bb-app" id="app" data-layout="port">
+    <header class="bb-topbar" id="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand bb-brand"><span class="bb-logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Block Boom</div>
+      <div class="bb-top-actions">
+        <button class="bb-icon-btn" id="btnBoard" type="button" aria-label="Bestenliste"><i data-ic="trophy"></i></button>
+        <button class="bb-icon-btn" id="btnMenu" type="button" aria-label="Menü und Einstellungen" aria-haspopup="dialog"><i data-ic="menu"></i></button>
+      </div>
+    </header>
+
+    <div class="bb-stage" id="stage">
+      <section class="bb-play" id="play" aria-label="Spiel">
+        <div class="bb-hud" id="hud">
+          <div class="bb-best" title="Persönlicher Rekord"><i data-ic="crown"></i><span id="bestValue">0</span></div>
+          <div class="bb-score" id="scoreValue" aria-label="Punktzahl">0</div>
+          <div class="bb-hud-row">
+            <span class="bb-combo hidden" id="comboChip"></span>
+            <span class="bb-tag hidden" id="unofficialTag" title="Diese Partie wurde ohne Server-Seed gestartet und zählt nicht für die Bestenliste">nicht gewertet</span>
+            <span class="bb-save" id="saveStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <div class="bb-board-wrap" id="boardWrap">
+          <div class="bb-board" id="board" role="grid" aria-label="Spielfeld 8 × 8"></div>
+          <div class="bb-debris" id="debris" aria-hidden="true"></div>
+          <canvas class="bb-fx" id="fxCanvas" aria-hidden="true"></canvas>
+          <div class="bb-floats" id="floats" aria-hidden="true"></div>
+          <div class="bb-banner" id="banner" aria-live="polite"></div>
+          <div class="bb-loading" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="bb-tray" id="tray" aria-label="Verfügbare Blöcke"></div>
+        <button class="bb-btn bb-over-bar" id="overReopen" type="button"><i data-ic="trophy"></i> Ergebnis &amp; neue Partie</button>
+      </section>
+    </div>
+  </main>
+
+  <!-- Gezogener Block (folgt dem Finger/der Maus) -->
+  <div class="bb-ghost hidden" id="ghost" aria-hidden="true"><div class="bb-ghost-inner" id="ghostInner"></div></div>
+
+  <!-- Menü: Fortsetzen · Neues Spiel · Bestenliste · Statistik · Einstellungen -->
+  <section class="bb-overlay hidden" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="bb-dialog">
+      <div class="bb-dlg-head"><h2 id="menuTitle">Block Boom</h2><button class="bb-x" type="button" data-close="menuDialog" aria-label="Schließen">×</button></div>
+      <p class="bb-dlg-sub" id="menuInfo"></p>
+      <div class="bb-menu">
+        <button class="bb-btn" id="menuResume" type="button" data-autofocus><i data-ic="play"></i> Fortsetzen</button>
+        <button class="bb-btn secondary" id="menuNew" type="button"><i data-ic="refresh"></i> Neues Spiel</button>
+        <div class="bb-row">
+          <button class="bb-btn secondary" id="menuBoard" type="button"><i data-ic="trophy"></i> Bestenliste</button>
+          <button class="bb-btn secondary" id="menuStats" type="button"><i data-ic="chart"></i> Statistik</button>
+        </div>
+      </div>
+      <h3 class="bb-dlg-h">Einstellungen</h3>
+      <label class="bb-switch"><span><i data-ic="sound"></i> Sound<small>Effekte beim Setzen, Löschen und bei Combos</small></span><input type="checkbox" id="optSound"></label>
+      <label class="bb-switch"><span><i data-ic="phone"></i> Haptik<small>Vibration auf unterstützten Geräten (nicht iPhone/iPad)</small></span><input type="checkbox" id="optHaptics"></label>
+      <label class="bb-switch"><span><i data-ic="sparkle"></i> Animationen reduzieren<small>Weniger Bewegung, keine Partikel</small></span><input type="checkbox" id="optReduced"></label>
+      <details class="bb-rules">
+        <summary>So wird gezählt</summary>
+        <ul>
+          <li>Jedes gesetzte Quadrat: <b>1 Punkt</b></li>
+          <li>Linien gleichzeitig: 1 → <b>10</b>, 2 → <b>40</b>, 3 → <b>90</b>, 4 → <b>160</b>, 5 → <b>250</b> (10 × Linien²)</li>
+          <li>Combo: Löschst du innerhalb der nächsten 3 Züge erneut, steigt der Multiplikator (×1, ×2 … max. ×8). Er gilt nur für Linienpunkte.</li>
+          <li>Feld komplett leer geräumt: <b>+300</b></li>
+          <li>Kein Block passt mehr → Partie vorbei. Blöcke lassen sich nicht drehen.</li>
+          <li>Bestenlisten zählen nur Partien, deren Züge der Server nachgerechnet hat.</li>
+        </ul>
+      </details>
+      <a class="bb-btn ghost" href="/"><i data-ic="home"></i> Zur Spieleübersicht</a>
+    </div>
+  </section>
+
+  <!-- Bestenliste (Handy/Tablet hochkant; auf großen Bildschirmen zusätzlich rechts dauerhaft) -->
+  <section class="bb-overlay sheet hidden" id="boardDialog" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="bb-dialog bb-dialog--board">
+      <div class="bb-dlg-head"><h2 id="boardTitle"><i data-ic="trophy"></i> Bestenliste</h2><button class="bb-x" type="button" data-close="boardDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="sheetBoard"></div>
+    </div>
+  </section>
+
+  <!-- Statistik -->
+  <section class="bb-overlay hidden" id="statsDialog" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="bb-dialog">
+      <div class="bb-dlg-head"><h2 id="statsTitle"><i data-ic="chart"></i> Statistik</h2><button class="bb-x" type="button" data-close="statsDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="statsBody"></div>
+    </div>
+  </section>
+
+  <!-- Game Over -->
+  <section class="bb-overlay hidden" id="overDialog" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="bb-dialog bb-over" id="overCard">
+      <div class="bb-over-burst" aria-hidden="true"></div>
+      <h2 id="overTitle">Keine Züge mehr</h2>
+      <div class="bb-over-score" id="overScore">0</div>
+      <p class="bb-over-best" id="overBest"></p>
+      <p class="bb-over-rank" id="overRank" role="status"></p>
+      <div class="bb-over-lb" id="overBoardList" aria-label="Bestenliste"></div>
+      <div class="bb-row">
+        <button class="bb-btn secondary" id="overView" type="button"><i data-ic="eye"></i> Feld ansehen</button>
+        <button class="bb-btn" id="overNew" type="button" data-autofocus><i data-ic="play"></i> Neue Partie</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Konflikt: zwei unterschiedliche Spielstände -->
+  <section class="bb-overlay hidden" id="conflictDialog" role="alertdialog" aria-modal="true" aria-labelledby="conflictTitle" aria-describedby="conflictText">
+    <div class="bb-dialog">
+      <div class="bb-dlg-head"><h2 id="conflictTitle"><i data-ic="warning"></i> Zwei Spielstände</h2></div>
+      <p class="bb-dlg-sub" id="conflictText"></p>
+      <div class="bb-conflict">
+        <div class="bb-conflict-card" id="conflictLocal"></div>
+        <div class="bb-conflict-card" id="conflictServer"></div>
+      </div>
+      <div class="bb-row">
+        <button class="bb-btn secondary" id="conflictKeepLocal" type="button">Diesen behalten</button>
+        <button class="bb-btn" id="conflictUseServer" type="button">Online-Stand laden</button>
+      </div>
+      <p class="bb-note">Der nicht gewählte Stand dieser Partie wird verworfen. Dein Rekord bleibt erhalten.</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=15" defer></script>
+  <script src="./logic.js?v=1" defer></script>
+  <script src="./store.js?v=1" defer></script>
+  <script src="./net.js?v=1" defer></script>
+  <script src="./fx.js?v=1" defer></script>
+  <script src="./input.js?v=1" defer></script>
+  <script src="./leaderboard.js?v=1" defer></script>
+  <script src="./game.js?v=1" defer></script>
+</body>
+</html>

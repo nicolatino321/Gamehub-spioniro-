@@ -20,6 +20,7 @@ window.SpioniroSocial = (function () {
     'stille-post': { name: 'Bilderpost', url: '/games/stille-post/' },
     connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
     poker: { name: 'Poker', url: '/games/casino/poker/' },
+    blockboom: { name: 'Block Boom', url: '/games/blockboom/' },
   };
   const HEARTBEAT_MS = 15000;
   const REFRESH_MS = 12000;

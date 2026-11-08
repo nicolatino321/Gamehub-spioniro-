@@ -143,7 +143,9 @@ Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/202
 - **Vertraulichkeit:** Inhalte liegen nur in `private.tel_entries` (Geschichte, Schritt, Autor + Name,
   Text/Bild, Status, Zeitstempel). `tel_get_task` liefert nur den eigenen Auftrag mit dem letzten gültigen
   Beitrag der eigenen Geschichte; `tel_get_story`/`tel_story_heads` erst ab der Auflösung und dort nur bis
-  zum vom Host enthüllten Beitrag (`state.reveal.rv`). Abgegebene Beiträge sind endgültig.
+  zum vom Host enthüllten Beitrag (`state.reveal.rv`). Nach „Fertig“ kann man mit „Doch noch ändern“
+  (`tel_unsubmit`) weitermachen, solange der Schritt läuft, noch nicht alle fertig sind und mehr als 1,5 s übrig sind.
+  Der Beitrag wird dann wieder zum Entwurf, Text bzw. Zeichnung bleiben erhalten.
 - **Zeit, Ausfälle, Überspringen:** Clients speichern Entwürfe (Text nach 1,2 s Tipp-Pause, Zeichnung alle 5 s)
   und geben 0,9 s vor Ablauf automatisch ab. Sobald alle aktiven Spieler fertig sind, geht es sofort weiter,
   spätestens bei Ablauf (+2,5 s Kulanz). Mit Zeitlimit kann niemand – auch nicht der Host – die Zeit der
@@ -160,7 +162,7 @@ Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/202
   herunterladen. Zeichnungen werden als Malvorgang abgespielt.
   Optional (Standard aus): Abstimmung „Lustigste Geschichte“ (`tel_vote`, nicht die eigene, Ergebnis erst am Ende).
 - **Zeichnen:** Oben der Satz, darunter die Zeichenfläche im Breitformat 16:10, darunter die Werkzeugleiste mit „Fertig“
-  (PC und Tablet gleich, Tablet kleiner; Handy kompakt mit aufklappbaren Farben/Stärken; Handy quer: rechts). Zeichnungen sind Aktionslisten `{ops:[…]}` (Striche, Fülleimer, Leeren) mit fester Auflösung 1000 × 625;
+  (PC und Tablet gleich, Tablet kleiner; Handy kompakt mit aufklappbaren Farben/Stärken; Handy quer: rechts). Apple Pencil: Sobald ein Stift benutzt wurde, malen Finger und Handballen 3 Minuten lang nicht mit. Liegt der Handballen schon auf, wird sein Strich verworfen, wenn der Stift aufsetzt. Ein Strich endet nur bei `pointerup`/`pointercancel`, nicht bei `lostpointercapture`, und das Zwischenspeichern unterbricht keinen laufenden Strich. Tippt man mit dem Stift auf ein Textfeld, wird Scribble unterdrückt und das Feld direkt fokussiert, damit die normale Tastatur erscheint. Zeichnungen sind Aktionslisten `{ops:[…]}` (Striche, Fülleimer, Leeren) mit fester Auflösung 1000 × 625;
   Undo/Redo lokal, gespeichert wird die sichtbare Liste (max. 450 KB, `logic.js → pack`).
 - **Tests:** `npm run test:stille-post-logic`, `npm run test:stille-post-backend` (live, 3/8/20 Spieler mit
   gleichzeitigen Abgaben, Timer, Abbruch/Wiedereinstieg), `npm run test:stille-post-ui` (Playwright, drei Geräte,
@@ -181,6 +183,52 @@ Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/202
   die Seite verlässt, macht über das Menü genau dort weiter. Ein altes Daily verfällt am nächsten Tag.
 - **Einstellungen** (oben rechts): Zum Menü, Von vorn beginnen, Rätsel aufgeben (je mit Bestätigung), Fehler markieren.
   Im Spiel gibt es kein „Neues Spiel“ mehr.
+
+### Block Boom
+
+`games/blockboom/` – Block-Puzzle 8 × 8 für eine Person, mit Account-Speicherstand, Statistik und
+servervalidierten Bestenlisten. Backend `supabase/schema/65_blockboom.sql`
+(Migration `supabase/migrations/20261110120000_blockboom.sql`).
+
+- **Module:** `logic.js` (Regeln ohne DOM: Formen, Zufall, Platzierung, Linien, Punkte, Combo, Generierung,
+  Game Over, Replay), `store.js` (Speicherformat, Abgleich lokal ↔ Server, Synchronisierung),
+  `net.js` (RPCs per fetch, keepalive), `input.js` (Ziehen per Pointer Events, Antippen + Zielfeld,
+  Tastatur), `fx.js` (WebAudio-Sounds, Vibration, Partikel), `leaderboard.js` (Bestenliste, Statistik),
+  `game.js` (Darstellung, Animationen, Dialoge, Layout).
+- **Bestenliste:** nicht dauerhaft sichtbar – nur über den Pokal oben und automatisch im Game-Over-Fenster.
+  Zwei Ansichten: „Alle“ (Rekorde aller Spieler) und „Freunde“ (eigener Rekord + bestätigte Freunde),
+  eigener Rang bleibt sichtbar, weitere Plätze per „Mehr laden“. Die RPC kann zusätzlich `week`/`month`,
+  das wird im Spiel aktuell nicht angezeigt. Persönliche Werte stehen im Menü unter „Statistik“.
+- **Regeln:** 1 Punkt je gesetztem Quadrat; n Linien gleichzeitig = 10 · n² Punkte × Combo-Stufe.
+  Jede Löschung erhöht die Combo (×1 … ×8). Nach 3 Zügen ohne Löschung fällt sie auf 0 zurück.
+  Leer geräumtes Feld: +300. Keine Drehung, keine Schwerkraft. Game Over, sobald kein Block der Hand passt.
+- **Generierung:** 37 Formen (feste IDs), Gewichte je Größenklasse und Stufe (Punkte ≥ 1500/4000/8000/15000).
+  Doppelte Formen werden einmal neu gezogen. In Stufe 0–1 müssen zwei Formen passen, sonst eine. Nach
+  16 Versuchen ersetzt eine zufällige passende Form Platz 1, so ist jede neue Gruppe spielbar. Der Zufall
+  ist MINSTD (48271, nur Ganzzahlen < 2^53) und läuft in JS und SQL identisch.
+- **Fälschungsschutz:** Seed und ID der *nächsten* Partie vergibt der Server vorab
+  (`blockboom_players.next_seed/next_game_id`), deshalb startet eine neue Partie sofort und auch offline.
+  Der Client sendet nur Züge (`Slot·64 + Zeile·8 + Spalte`), keine Punkte. `private.blockboom_run`
+  rechnet sie nach. Nur so entstandene Punktzahlen zählen für Rekord und Bestenlisten. Tabellen haben RLS
+  ohne Direktzugriff. Ersetzen per Konfliktauflösung (`p_force`) ist auf 10 pro Tag begrenzt und für
+  beendete Partien gesperrt.
+- **Speichern:** Nach jedem Zug wird lokal gespeichert (`localStorage` `blockboom:save:v1:<user|guest>`,
+  Format `fmt: 1`, vollständige Zugliste + Zustands-Snapshot). Danach folgt im Hintergrund
+  `blockboom_sync(base, moves)`. Die Version ist die Zuganzahl. Bereits bekannte Züge sind idempotent,
+  parallele Anfragen werden per Zeilensperre serialisiert. Beim Verlassen der Seite wird mit
+  `keepalive` gesendet. Offline gespielte Züge werden später nachgeschickt. Weicht der Serverstand ab
+  (zweites Gerät), entscheidet `store.reconcile`: übernehmen, wenn lokal nichts verloren geht, sonst
+  Konfliktdialog mit beiden Ständen.
+- **Gäste/Offline:** Ohne Account läuft alles lokal (nicht gewertet). Eine offline ohne vorab geholten
+  Seed gestartete Partie ist als „nicht gewertet“ markiert.
+- **Tests:** `npm run test:blockboom-logic` (auch im CI-Check), `npm run test:blockboom-sql` (JS ↔ SQL,
+  Transaktion mit Rollback, psql über `BLOCKBOOM_PSQL`), `npm run test:blockboom-backend` (live, legt
+  Test-Accounts an und löscht sie), `npm run test:blockboom-ui` (Playwright gegen Port 3100: Touch,
+  Maus, Tastatur, Layouts, Reload, zwei Geräte, Konflikt).
+- **Bekannte Grenzen:** Weil die Blockfolge offline berechenbar sein muss, kennt der Client sie im Voraus.
+  Bots oder Vorausrechnen lassen sich nicht verhindern, gefälschte Punktzahlen schon. `account_save`
+  erlaubt Clients weiterhin, beliebige Werte in `accounts.highscores` zu schreiben. Das betrifft nur die
+  Profilanzeige, nicht die Block-Boom-Bestenlisten. Vibration gibt es in iOS-Browsern nicht.
 
 ## Aufgaben und Entscheidungen
 
