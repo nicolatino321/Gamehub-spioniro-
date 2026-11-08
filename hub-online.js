@@ -15,6 +15,10 @@
  *   HubOnline.start(onUpdate)        – startet Tracking, onUpdate(n) bei Änderung
  *   HubOnline.mount(elementOrId)     – schreibt die Zahl ins Element
  *   HubOnline.mountPill(container)   – baut die fertige Pille rein
+ *
+ * Sichtbarkeit: Die Zahl wird NUR auf der Hub-Startseite angezeigt. Auf
+ * Spiel-/Unterseiten entfernen mount()/mountPill() den Platzhalter; das
+ * Presence-Tracking läuft trotzdem, damit Spieler im Spiel mitgezählt werden.
  */
 window.HubOnline = (function () {
   'use strict';
@@ -170,9 +174,23 @@ window.HubOnline = (function () {
     });
   }
 
+  function isHubPage() {
+    const path = String(window.location.pathname || '/').replace(/\/index\.html$/i, '/');
+    return path === '/' || path === '';
+  }
+
+  // Auf Unterseiten: Platzhalter samt Wrapper entfernen, Tracking trotzdem starten.
+  function dropHost(el) {
+    const host = (el.closest && el.closest('.casino-menu-online-pill, #hubOnlinePill, #menuOnlinePill, .online-pill')) || el;
+    const wrap = host.parentElement && host.parentElement.classList.contains('casino-menu-online-pill') ? host.parentElement : host;
+    try { wrap.remove(); } catch (_) {}
+    if (!started) start();
+  }
+
   function mount(elOrId) {
     const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
     if (!el) return;
+    if (!isHubPage()) { dropHost(el); return; }
     mounts.add(el);
     el.textContent = lastCount > 0 ? String(lastCount) : '—';
     if (!started) start();
@@ -181,11 +199,12 @@ window.HubOnline = (function () {
   function mountPill(container) {
     const el = typeof container === 'string' ? document.getElementById(container) : container;
     if (!el) return;
+    if (!isHubPage()) { dropHost(el); return; }
     el.classList.add('online-pill');
     el.title = 'Aktive Spieler online';
     el.innerHTML = '<span class="dot"></span><span class="num">—</span><span class="lbl">online</span>';
     mount(el.querySelector('.num'));
   }
 
-  return { start, mount, mountPill, mountNetworkHint };
+  return { start, mount, mountPill, mountNetworkHint, isHubPage };
 })();

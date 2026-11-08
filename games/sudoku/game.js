@@ -1,382 +1,397 @@
+/**
+ * Sudoku – Daily (für alle dasselbe Rätsel, Zeit der Freunde sichtbar) und Zufallsrätsel.
+ *
+ *  • Startmenü im UNO-Stil (shared/start-menu.js): Daily, Zufallsrätsel, Weiterspielen.
+ *  • Zwei Speicherplätze (Daily, Zufall): Wer die Seite verlässt, macht beim nächsten Mal genau dort weiter.
+ *  • Einstellungen (oben rechts): zum Menü, von vorn beginnen, Rätsel aufgeben, Fehler markieren.
+ *  • Daily: Seed aus dem Berliner Tag. Die Lösungszeit geht (nur mit Account) an sudoku_daily_submit;
+ *    sudoku_daily_friends liefert die Zeiten der bestätigten Freunde.
+ */
 (function () {
   'use strict';
-
-  var Engine = window.SudokuEngine;
+  const Engine = window.SudokuEngine;
   if (!Engine) return;
+  const $ = s => document.querySelector(s);
 
-  var STORAGE_KEY = 'spioniroSudokuStateV1';
-  var boardEl = document.getElementById('board');
-  var timeValue = document.getElementById('timeValue');
-  var statusEl = document.getElementById('status');
-  var notesBtn = document.getElementById('notesBtn');
-  var undoBtn = document.getElementById('undoBtn');
-  var completeOverlay = document.getElementById('completeOverlay');
-  var screenSetup = document.getElementById('screenSetup');
-  var screenGame = document.getElementById('screenGame');
-  var cells = [];
-  var undoStack = [];
-  var timerId = null;
-  var state = null;
-  var selectedDifficulty = 'medium';
+  const KEY = 'spioniroSudokuStateV2', OLD_KEY = 'spioniroSudokuStateV1', PREF_KEY = 'spioniroSudokuPrefs';
+  const DAILY_DIFFICULTY = 'medium';
+  const boardEl = $('#board'), timeValue = $('#timeValue'), statusEl = $('#status'), notesBtn = $('#notesBtn'), undoBtn = $('#undoBtn');
+  const cells = [];
+  let store = { random: null, daily: null };       // gespeicherte Spiele
+  let state = null;                                 // laufendes Spiel (Verweis auf store[kind])
+  let undoStack = [], timerId = null, selectedDifficulty = 'medium', menu = null, view = 'menu', friendsMenuRes = null;
+  let prefs = { errors: true };
 
+  // ── Hilfen ───────────────────────────────────────────────────────────────────────────
+  const PEERS = Array.from({ length: 81 }, (_, i) => {
+    const r = Math.floor(i / 9), c = i % 9, out = [];
+    for (let j = 0; j < 81; j++) { const rr = Math.floor(j / 9), cc = j % 9; if (j !== i && (rr === r || cc === c || (Math.floor(rr / 3) === Math.floor(r / 3) && Math.floor(cc / 3) === Math.floor(c / 3)))) out.push(j); }
+    return out;
+  });
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function randomSeed() {
-    var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    var values = new Uint32Array(8);
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', values = new Uint32Array(8);
     if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(values);
-    else for (var i = 0; i < values.length; i++) values[i] = Math.floor(Math.random() * 0xffffffff);
-    return Array.from(values, function (value) { return alphabet[value % alphabet.length]; }).join('');
+    else for (let i = 0; i < values.length; i++) values[i] = Math.floor(Math.random() * 0xffffffff);
+    return Array.from(values, v => alphabet[v % alphabet.length]).join('');
   }
-
-  function formatTime(totalSeconds) {
-    var seconds = Math.max(0, Math.floor(totalSeconds || 0));
-    var minutes = Math.floor(seconds / 60);
-    var rest = seconds % 60;
-    return String(minutes).padStart(2, '0') + ':' + String(rest).padStart(2, '0');
+  function berlinDay() {
+    try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); }
   }
-
-  function currentElapsed() {
-    if (!state) return 0;
-    if (state.completed || !state.startedAt) return state.elapsed || 0;
-    return state.elapsed + Math.floor((Date.now() - state.startedAt) / 1000);
+  const formatTime = t => { const s = Math.max(0, Math.floor(t || 0)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const elapsedOf = s => (!s ? 0 : (s.completed || !s.startedAt) ? (s.elapsed || 0) : s.elapsed + Math.floor((Date.now() - s.startedAt) / 1000));
+  const filled = s => s.entries.reduce((n, v, i) => n + (!s.puzzle[i] && v ? 1 : 0), 0);
+  const emptyCount = s => s.puzzle.reduce((n, v) => n + (v ? 0 : 1), 0);
+  function account() {
+    try { const a = window.SpioniroAccount; if (a?.getUsername?.() && a?.getCode?.()) return { user: a.getUsername(), code: a.getCode() }; } catch (_) {}
+    return null;
   }
+  const rpc = (name, args) => window.SpioniroRoomNet.rpc(name, args);
 
+  // ── Speicher ────────────────────────────────────────────────────────────────────────
+  function sanitize(saved, kind) {
+    if (!saved || typeof saved !== 'object') return null;
+    if (![saved.puzzle, saved.solution, saved.entries, saved.notes].every(a => Array.isArray(a) && a.length === 81)) return null;
+    if (!Engine.isValidSolution(saved.solution.map(Number))) return null;
+    const difficulty = Engine.normalizeDifficulty(saved.difficulty);
+    return {
+      kind, id: String(saved.id || ''), seed: Engine.normalizeSeed(saved.seed), difficulty, difficultyLabel: Engine.profiles[difficulty].label,
+      day: kind === 'daily' ? String(saved.day || '') : '', submitted: !!saved.submitted,
+      puzzle: saved.puzzle.map(Number), solution: saved.solution.map(Number), entries: saved.entries.map(Number), notes: saved.notes.map(v => Number(v) & 0x1ff),
+      elapsed: Math.max(0, Number(saved.elapsed) || 0), selected: Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < 81 ? saved.selected : -1,
+      noteMode: !!saved.noteMode, completed: !!saved.completed, startedAt: 0,
+    };
+  }
+  function loadStore() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
+    if (!raw) { try { const old = JSON.parse(localStorage.getItem(OLD_KEY)); if (old) raw = { random: old, daily: null }; } catch (_) {} }   // Spielstand der Alpha übernehmen
+    store = { random: sanitize(raw && raw.random, 'random'), daily: sanitize(raw && raw.daily, 'daily') };
+    if (store.daily && store.daily.day !== berlinDay()) store.daily = null;                    // altes Daily verfällt
+    try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY)) || {}); } catch (_) {}
+  }
+  const ser = s => s && ({ id: s.id, seed: s.seed, difficulty: s.difficulty, day: s.day, submitted: s.submitted, puzzle: s.puzzle, solution: s.solution, entries: s.entries, notes: s.notes, elapsed: elapsedOf(s), selected: s.selected, noteMode: s.noteMode, completed: s.completed });
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ random: ser(store.random), daily: ser(store.daily) })); } catch (_) {}
+  }
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} }
+
+  // ── Zeit ────────────────────────────────────────────────────────────────────────────
   function startTimer() {
     clearInterval(timerId);
     if (!state.completed) state.startedAt = Date.now();
-    timeValue.textContent = formatTime(currentElapsed());
-    timerId = setInterval(function () {
-      timeValue.textContent = formatTime(currentElapsed());
-    }, 1000);
+    timeValue.textContent = formatTime(elapsedOf(state));
+    timerId = setInterval(() => { timeValue.textContent = formatTime(elapsedOf(state)); }, 1000);
   }
-
   function pauseTimer() {
-    if (!state || state.completed) return;
-    state.elapsed = currentElapsed();
-    state.startedAt = 0;
     clearInterval(timerId);
+    if (!state || state.completed || !state.startedAt) return;
+    state.elapsed = elapsedOf(state); state.startedAt = 0;
     timeValue.textContent = formatTime(state.elapsed);
   }
 
-  function sanitizeSaved(saved) {
-    if (!saved || typeof saved !== 'object') return null;
-    if (!Array.isArray(saved.puzzle) || saved.puzzle.length !== 81) return null;
-    if (!Array.isArray(saved.solution) || saved.solution.length !== 81) return null;
-    if (!Array.isArray(saved.entries) || saved.entries.length !== 81) return null;
-    if (!Array.isArray(saved.notes) || saved.notes.length !== 81) return null;
-    if (!Engine.isValidSolution(saved.solution)) return null;
-    return {
-      id: String(saved.id || ''),
-      seed: Engine.normalizeSeed(saved.seed),
-      difficulty: Engine.normalizeDifficulty(saved.difficulty),
-      difficultyLabel: Engine.profiles[Engine.normalizeDifficulty(saved.difficulty)].label,
-      puzzle: saved.puzzle.map(Number),
-      solution: saved.solution.map(Number),
-      entries: saved.entries.map(Number),
-      notes: saved.notes.map(function (value) { return Number(value) & 0x1ff; }),
-      elapsed: Math.max(0, Number(saved.elapsed) || 0),
-      selected: Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < 81 ? saved.selected : -1,
-      noteMode: Boolean(saved.noteMode),
-      completed: Boolean(saved.completed),
-      startedAt: 0
-    };
+  // ── Ansichten ───────────────────────────────────────────────────────────────────────
+  function setView(v) {
+    view = v;
+    $('#screenMenu').classList.toggle('hidden', v !== 'menu'); $('#screenGame').classList.toggle('hidden', v !== 'game');
+    const el = $(v === 'menu' ? '#screenMenu' : '#screenGame'); el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in');
+    $('#ctxGame').classList.toggle('hidden', v !== 'game'); $('#ctxMenu').classList.toggle('hidden', v !== 'menu');
+  }
+  function showMenu() {
+    pauseTimer(); persist(); state = null;
+    $('#completeOverlay').classList.add('hidden'); syncInert();
+    if (menu) menu.reset();
+    $('#menuFriendsBox').classList.remove('hidden');
+    setView('menu'); refreshMenu(); loadMenuFriends();
+  }
+  function syncInert() { $('#app').inert = ['settingsOverlay', 'completeOverlay'].some(n => !$('#' + n).classList.contains('hidden')); }
+
+  function refreshMenu() {
+    if (!menu) return;
+    const d = store.daily, r = store.random;
+    if (!d) menu.update('smDaily', { label: 'Daily-Rätsel', sub: friendsSub() || 'Heute für alle gleich · Mittel', cls: 'sm-accent' });
+    else if (d.completed) menu.update('smDaily', { label: 'Daily geschafft', sub: `${formatTime(d.elapsed)} · Ergebnis & Freunde ansehen`, cls: 'sm-green' });
+    else menu.update('smDaily', { label: 'Daily fortsetzen', sub: `${formatTime(elapsedOf(d))} · ${filled(d)} von ${emptyCount(d)} Feldern`, cls: 'sm-accent' });
+    const showResume = !!r && !r.completed;
+    menu.update('smResume', { hidden: !showResume, label: 'Zufallsrätsel fortsetzen', sub: r ? `${r.difficultyLabel} · ${formatTime(elapsedOf(r))} · ${filled(r)} von ${emptyCount(r)} Feldern` : '' });
+    menu.update('smLocal', { label: 'Neues Zufallsrätsel', sub: 'Leicht bis Experte', hidden: showResume });   // läuft schon eins, muss es erst beendet/aufgegeben werden
+    renderDifficulty();
+  }
+  function friendsSub() {
+    const rows = friendsMenuRes && friendsMenuRes.rows; if (!rows) return '';
+    const n = rows.filter(x => !x.is_me).length;
+    return n ? `${n} Freund${n === 1 ? '' : 'e'} schon fertig · Heute für alle gleich` : '';
   }
 
-  function readSaved() {
-    try { return sanitizeSaved(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
-    catch (_) { return null; }
+  // ── Freunde (Daily) ─────────────────────────────────────────────────────────────────
+  async function fetchFriends(day) {
+    const a = account();
+    if (!a) return { login: true };
+    try { const rows = await rpc('sudoku_daily_friends', { p_username: a.user, p_code: a.code, p_day: day }); return { rows: Array.isArray(rows) ? rows : [] }; }
+    catch (e) { return { error: e.message || 'Freunde konnten nicht geladen werden.' }; }
+  }
+  function renderFriends(el, res) {
+    if (!res) { el.innerHTML = '<p class="friends-note">Wird geladen …</p>'; return; }
+    if (res.login) { el.innerHTML = '<p class="friends-note">Mit Account siehst du, wie schnell deine Freunde beim Daily waren – und deine Zeit zählt mit.<br><button type="button" class="btn secondary" data-login>Anmelden</button></p>'; return; }
+    if (res.error) { el.innerHTML = `<p class="friends-note">${esc(res.error)}</p>`; return; }
+    const rows = res.rows;
+    if (!rows.length) { el.innerHTML = '<p class="friends-note">Heute hat noch niemand das Daily geschafft. Sei der Erste!</p>'; return; }
+    el.innerHTML = rows.map((r, i) => `<div class="friend-row${r.is_me ? ' is-me' : ''}"><span class="rank">${i + 1}.</span><span class="nm">${esc(r.display_name)}${r.is_me ? ' · Du' : ''}</span><b>${formatTime(r.seconds)}</b></div>`).join('')
+      + (rows.some(r => r.is_me) ? '' : '<p class="friends-note">Deine Zeit erscheint hier, sobald du das Daily geschafft hast.</p>');
+  }
+  async function loadMenuFriends() {
+    renderFriends($('#menuFriends'), friendsMenuRes);
+    if (store.daily && store.daily.completed && !store.daily.submitted) await submitDaily(store.daily);   // Ergebnis nachreichen (z. B. erst nach dem Login)
+    friendsMenuRes = await fetchFriends(store.daily?.day || berlinDay());
+    if (view !== 'menu') return;
+    renderFriends($('#menuFriends'), friendsMenuRes); refreshMenu();
+  }
+  async function loadGameFriends() {
+    if (!state || state.kind !== 'daily') return;
+    const day = state.day; renderFriends($('#gameFriends'), null);
+    const res = await fetchFriends(day);
+    if (state && state.day === day) renderFriends($('#gameFriends'), res);
+    return res;
+  }
+  async function submitDaily(s = state) {
+    if (!s || s.kind !== 'daily' || !s.completed || s.submitted) return false;
+    const a = account(); if (!a) return false;
+    try { await rpc('sudoku_daily_submit', { p_username: a.user, p_code: a.code, p_day: s.day, p_seconds: Math.max(20, s.elapsed) }); s.submitted = true; persist(); return true; }
+    catch (_) { return false; }
   }
 
-  function save() {
-    if (!state) return;
-    var elapsed = currentElapsed();
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        id: state.id,
-        seed: state.seed,
-        difficulty: state.difficulty,
-        puzzle: state.puzzle,
-        solution: state.solution,
-        entries: state.entries,
-        notes: state.notes,
-        elapsed: elapsed,
-        selected: state.selected,
-        noteMode: state.noteMode,
-        completed: state.completed
-      }));
-    } catch (_) {}
+  // ── Spiel starten / fortsetzen ──────────────────────────────────────────────────────
+  function createGame(kind, seed, difficulty, day) {
+    const g = Engine.generate(seed, difficulty);
+    const s = { kind, id: g.id, seed: g.seed, difficulty: g.difficulty, difficultyLabel: g.difficultyLabel, day: day || '', submitted: false, puzzle: g.puzzle, solution: g.solution,
+      entries: g.puzzle.slice(), notes: new Array(81).fill(0), elapsed: 0, selected: g.puzzle.findIndex(v => v === 0), noteMode: false, completed: false, startedAt: 0 };
+    store[kind] = s; persist();
+    return s;
   }
-
-  function setStatus(message, type) {
-    statusEl.textContent = message;
-    statusEl.className = 'status' + (type ? ' ' + type : '');
+  function enterGame(s) {
+    state = s; undoStack = [];
+    setStatus(s.completed ? 'Geschafft!' : 'Wähle eine Zahl oder aktiviere Notizen.', s.completed ? 'good' : '');
+    setView('game'); render();
+    $('#gameFriendsBox').classList.toggle('hidden', s.kind !== 'daily');
+    if (s.kind === 'daily') loadGameFriends();
+    if (s.completed) { boardEl.classList.add('is-done'); timeValue.textContent = formatTime(s.elapsed); showComplete(false); }
+    else { boardEl.classList.remove('is-done'); startTimer(); }
   }
-
-  function renderDifficultyPicker() {
-    document.querySelectorAll('[data-difficulty]').forEach(function (button) {
-      button.classList.toggle('active', button.dataset.difficulty === selectedDifficulty);
-    });
+  function startRandom(difficulty) { enterGame(createGame('random', randomSeed(), difficulty)); }
+  function openDaily() {
+    if (store.daily) return enterGame(store.daily);
+    const day = berlinDay();
+    enterGame(createGame('daily', 'daily-' + day.replace(/-/g, ''), DAILY_DIFFICULTY, day));
   }
+  function resumeRandom() { if (store.random && !store.random.completed) enterGame(store.random); }
 
-  function showSetup() {
-    pauseTimer();
-    completeOverlay.classList.remove('show');
-    screenGame.classList.remove('active');
-    screenSetup.classList.add('active');
-    if (state) selectedDifficulty = state.difficulty;
-    renderDifficultyPicker();
-  }
-
-  function peers(index) {
-    var row = Math.floor(index / 9);
-    var col = index % 9;
-    var result = [];
-    for (var i = 0; i < 81; i++) {
-      var otherRow = Math.floor(i / 9);
-      var otherCol = i % 9;
-      if (otherRow === row || otherCol === col || (Math.floor(otherRow / 3) === Math.floor(row / 3) && Math.floor(otherCol / 3) === Math.floor(col / 3))) result.push(i);
-    }
-    return result;
-  }
-
-  function removePeerNotes(index, number) {
-    var bit = 1 << (number - 1);
-    peers(index).forEach(function (peer) { state.notes[peer] &= ~bit; });
-  }
-
-  function hasRowConflict(index, value) {
-    if (!value) return false;
-    var rowStart = Math.floor(index / 9) * 9;
-    for (var offset = 0; offset < 9; offset++) {
-      var other = rowStart + offset;
-      if (other !== index && state.entries[other] === value) return true;
-    }
-    return false;
-  }
-
-  function snapshot() {
-    undoStack.push({
-      entries: state.entries.slice(),
-      notes: state.notes.slice(),
-      selected: state.selected
-    });
-    if (undoStack.length > 120) undoStack.shift();
-  }
-
+  // ── Anzeige ─────────────────────────────────────────────────────────────────────────
+  function setStatus(message, type) { statusEl.textContent = message; statusEl.className = 'status' + (type ? ' ' + type : ''); }
+  function renderDifficulty() { document.querySelectorAll('[data-difficulty]').forEach(b => b.classList.toggle('active', b.dataset.difficulty === selectedDifficulty)); }
   function buildBoard() {
-    var fragment = document.createDocumentFragment();
-    for (var index = 0; index < 81; index++) {
-      var cell = document.createElement('button');
-      cell.type = 'button';
-      cell.className = 'cell';
-      cell.dataset.index = String(index);
-      cell.setAttribute('role', 'gridcell');
-      cell.addEventListener('click', onCellClick);
-      cells.push(cell);
-      fragment.appendChild(cell);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 81; i++) {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'cell'; c.dataset.index = String(i); c.setAttribute('role', 'gridcell');
+      c.addEventListener('click', onCellClick); cells.push(c); frag.appendChild(c);
     }
-    boardEl.appendChild(fragment);
+    boardEl.appendChild(frag);
   }
-
+  function conflictSet() {
+    const bad = new Set();
+    if (!prefs.errors) return bad;
+    for (let i = 0; i < 81; i++) { const v = state.entries[i]; if (v && !state.puzzle[i] && PEERS[i].some(j => state.entries[j] === v)) bad.add(i); }
+    return bad;
+  }
   function renderNotes(mask) {
-    var notes = document.createElement('span');
-    notes.className = 'notes';
-    for (var number = 1; number <= 9; number++) {
-      var note = document.createElement('span');
-      note.className = 'note';
-      note.textContent = mask & (1 << (number - 1)) ? String(number) : '';
-      notes.appendChild(note);
-    }
+    const notes = document.createElement('span'); notes.className = 'notes';
+    for (let n = 1; n <= 9; n++) { const el = document.createElement('span'); el.className = 'note'; el.textContent = mask & (1 << (n - 1)) ? String(n) : ''; notes.appendChild(el); }
     return notes;
   }
-
-  function render() {
+  function render(popIndex) {
     if (!state) return;
-    var selected = state.selected;
-    var selectedRow = selected >= 0 ? Math.floor(selected / 9) : -1;
-    var selectedCol = selected >= 0 ? selected % 9 : -1;
-    var selectedValue = selected >= 0 ? state.entries[selected] : 0;
-
-    cells.forEach(function (cell, index) {
-      var row = Math.floor(index / 9);
-      var col = index % 9;
-      var value = state.entries[index];
-      var classNames = ['cell'];
-      if (state.puzzle[index]) classNames.push('given');
-      if (selected >= 0 && (row === selectedRow || col === selectedCol || (Math.floor(row / 3) === Math.floor(selectedRow / 3) && Math.floor(col / 3) === Math.floor(selectedCol / 3)))) classNames.push('related');
-      if (selectedValue && value === selectedValue) classNames.push('same');
-      if (index === selected) classNames.push('selected');
-      if (hasRowConflict(index, value)) classNames.push('conflict');
-      cell.className = classNames.join(' ');
+    const sel = state.selected, selRow = sel >= 0 ? Math.floor(sel / 9) : -1, selCol = sel >= 0 ? sel % 9 : -1, selVal = sel >= 0 ? state.entries[sel] : 0;
+    const bad = conflictSet(), counts = new Array(10).fill(0);
+    cells.forEach((cell, i) => {
+      const row = Math.floor(i / 9), col = i % 9, value = state.entries[i];
+      if (value) counts[value]++;
+      const cls = ['cell'];
+      if (state.puzzle[i]) cls.push('given');
+      if (sel >= 0 && (row === selRow || col === selCol || (Math.floor(row / 3) === Math.floor(selRow / 3) && Math.floor(col / 3) === Math.floor(selCol / 3)))) cls.push('related');
+      if (selVal && value === selVal) cls.push('same');
+      if (i === sel) cls.push('selected');
+      if (bad.has(i)) cls.push('conflict');
+      if (i === popIndex) cls.push('pop');
+      cell.className = cls.join(' ');
       cell.replaceChildren();
-      if (value) cell.textContent = String(value);
-      else if (state.notes[index]) cell.appendChild(renderNotes(state.notes[index]));
-      cell.setAttribute('aria-label', 'Zeile ' + (row + 1) + ', Spalte ' + (col + 1) + (value ? ', ' + value : ', leer'));
-      cell.setAttribute('aria-selected', index === selected ? 'true' : 'false');
+      if (value) cell.textContent = String(value); else if (state.notes[i]) cell.appendChild(renderNotes(state.notes[i]));
+      cell.setAttribute('aria-label', 'Zeile ' + (row + 1) + ', Spalte ' + (col + 1) + (value ? ', ' + value : ', leer') + (state.puzzle[i] ? ', vorgegeben' : ''));
+      cell.setAttribute('aria-selected', i === sel ? 'true' : 'false');
     });
-
-    selectedDifficulty = state.difficulty;
-    renderDifficultyPicker();
-    notesBtn.classList.toggle('active', state.noteMode);
-    notesBtn.setAttribute('aria-pressed', state.noteMode ? 'true' : 'false');
-    undoBtn.disabled = undoStack.length === 0;
-
+    document.querySelectorAll('[data-number]').forEach(b => { b.disabled = state.completed || counts[Number(b.dataset.number)] >= 9; });
+    $('#modeLabel').textContent = state.kind === 'daily' ? 'Daily · ' + state.difficultyLabel : state.difficultyLabel;
+    $('#modeLabel').dataset.kind = state.kind;
+    notesBtn.classList.toggle('active', state.noteMode); notesBtn.setAttribute('aria-pressed', state.noteMode ? 'true' : 'false');
+    undoBtn.disabled = undoStack.length === 0 || state.completed;
+    $('#eraseBtn').disabled = state.completed;
   }
 
-  function createGame(seed, difficulty) {
-    pauseTimer();
-    var generated = Engine.generate(seed, difficulty);
-    state = {
-      id: generated.id,
-      seed: generated.seed,
-      difficulty: generated.difficulty,
-      difficultyLabel: generated.difficultyLabel,
-      puzzle: generated.puzzle,
-      solution: generated.solution,
-      entries: generated.puzzle.slice(),
-      notes: new Array(81).fill(0),
-      elapsed: 0,
-      selected: generated.puzzle.findIndex(function (value) { return value === 0; }),
-      noteMode: false,
-      completed: false,
-      startedAt: Date.now()
-    };
-    undoStack = [];
-    completeOverlay.classList.remove('show');
-    history.replaceState(null, '', location.pathname);
-    screenSetup.classList.remove('active');
-    screenGame.classList.add('active');
-    setStatus('Wähle eine Zahl oder aktiviere Notizen.');
-    render();
-    save();
-    startTimer();
+  // ── Eingabe ─────────────────────────────────────────────────────────────────────────
+  function snapshot() { undoStack.push({ entries: state.entries.slice(), notes: state.notes.slice(), selected: state.selected }); if (undoStack.length > 120) undoStack.shift(); }
+  function onCellClick(e) {
+    if (!state) return;
+    state.selected = Number(e.currentTarget.dataset.index);
+    setStatus(state.puzzle[state.selected] ? 'Diese Zahl gehört zum Rätsel.' : state.noteMode ? 'Notizmodus ist aktiv.' : 'Wähle eine Zahl.');
+    render(); persist();
   }
-
-  function initializeSetup() {
-    var params = new URLSearchParams(location.search);
-    var saved = readSaved();
-    selectedDifficulty = params.has('difficulty')
-      ? Engine.normalizeDifficulty(params.get('difficulty'))
-      : saved ? saved.difficulty : 'medium';
-    history.replaceState(null, '', location.pathname);
-    renderDifficultyPicker();
-    showSetup();
-  }
-
-  function onCellClick(event) {
-    state.selected = Number(event.currentTarget.dataset.index);
-    if (state.puzzle[state.selected]) setStatus('Diese Zahl gehört zum Rätsel.');
-    else setStatus(state.noteMode ? 'Notizmodus ist aktiv.' : 'Wähle eine Zahl.');
-    render();
-    save();
-  }
-
+  function removePeerNotes(index, number) { const bit = 1 << (number - 1); PEERS[index].forEach(p => { state.notes[p] &= ~bit; }); }
   function checkComplete() {
-    for (var i = 0; i < 81; i++) if (state.entries[i] !== state.solution[i]) return false;
-    state.completed = true;
-    state.elapsed = currentElapsed();
-    state.startedAt = 0;
-    clearInterval(timerId);
-    timeValue.textContent = formatTime(state.elapsed);
-    document.getElementById('completeText').textContent = state.difficultyLabel + ' in ' + formatTime(state.elapsed) + '.';
-    completeOverlay.classList.add('show');
-    setStatus('Geschafft!', 'good');
-    save();
+    for (let i = 0; i < 81; i++) if (state.entries[i] !== state.solution[i]) return false;
+    state.completed = true; state.elapsed = elapsedOf(state); state.startedAt = 0; clearInterval(timerId);
+    timeValue.textContent = formatTime(state.elapsed); boardEl.classList.add('is-done');
+    setStatus('Geschafft!', 'good'); persist(); render(); showComplete(true);
     return true;
   }
-
   function enterNumber(number) {
-    var index = state.selected;
-    if (index < 0 || state.puzzle[index] || state.completed) return;
+    if (!state || state.completed) return;
+    const index = state.selected;
+    if (index < 0 || state.puzzle[index]) return;
     number = Number(number);
-    if (number < 1 || number > 9) { eraseSelected(); return; }
-
+    if (number < 1 || number > 9) return eraseSelected();
     if (state.noteMode && !state.entries[index]) {
-      snapshot();
-      state.notes[index] ^= 1 << (number - 1);
+      snapshot(); state.notes[index] ^= 1 << (number - 1);
       setStatus('Notiz ' + number + (state.notes[index] & (1 << (number - 1)) ? ' gesetzt.' : ' entfernt.'));
+      render();
     } else {
       if (state.entries[index] === number) return;
-      snapshot();
-      state.entries[index] = number;
-      state.notes[index] = 0;
-      removePeerNotes(index, number);
-      setStatus(hasRowConflict(index, number) ? 'Diese Zahl steht schon in der Reihe.' : 'Zahl gesetzt.', hasRowConflict(index, number) ? 'error' : '');
+      snapshot(); state.entries[index] = number; state.notes[index] = 0; removePeerNotes(index, number);
+      const clash = prefs.errors && PEERS[index].some(j => state.entries[j] === number);
+      setStatus(clash ? 'Diese Zahl steht schon in Reihe, Spalte oder Block.' : 'Zahl gesetzt.', clash ? 'error' : '');
+      render(index);
     }
-    render();
-    if (!checkComplete()) save();
+    if (!checkComplete()) persist();
   }
-
   function eraseSelected() {
-    var index = state.selected;
-    if (index < 0 || state.puzzle[index] || state.completed) return;
-    if (!state.entries[index] && !state.notes[index]) return;
-    snapshot();
-    state.entries[index] = 0;
-    state.notes[index] = 0;
-    setStatus('Feld gelöscht.');
-    render();
-    save();
+    if (!state || state.completed) return;
+    const index = state.selected;
+    if (index < 0 || state.puzzle[index] || (!state.entries[index] && !state.notes[index])) return;
+    snapshot(); state.entries[index] = 0; state.notes[index] = 0; setStatus('Feld gelöscht.'); render(); persist();
   }
-
   function undo() {
-    var previous = undoStack.pop();
-    if (!previous || state.completed) return;
-    state.entries = previous.entries;
-    state.notes = previous.notes;
-    state.selected = previous.selected;
-    setStatus('Letzte Eingabe zurückgenommen.');
-    render();
-    save();
+    const prev = undoStack.pop();
+    if (!prev || !state || state.completed) return;
+    state.entries = prev.entries; state.notes = prev.notes; state.selected = prev.selected; setStatus('Letzte Eingabe zurückgenommen.'); render(); persist();
+  }
+  function moveSelection(dr, dc) {
+    const index = state.selected < 0 ? 0 : state.selected;
+    state.selected = ((Math.floor(index / 9) + dr + 9) % 9) * 9 + ((index % 9) + dc + 9) % 9; render(); persist();
   }
 
-  function moveSelection(deltaRow, deltaCol) {
-    var index = state.selected < 0 ? 0 : state.selected;
-    var row = (Math.floor(index / 9) + deltaRow + 9) % 9;
-    var col = (index % 9 + deltaCol + 9) % 9;
-    state.selected = row * 9 + col;
-    render();
-    save();
+  // ── Fertig-Dialog ───────────────────────────────────────────────────────────────────
+  async function showComplete(justNow) {
+    const daily = state.kind === 'daily';
+    $('#completeTitle').textContent = daily ? 'Daily geschafft!' : 'Rätsel gelöst';
+    $('#completeText').textContent = (daily ? 'Mittel' : state.difficultyLabel) + ' in ' + formatTime(state.elapsed);
+    $('#completeFriendsBox').classList.toggle('hidden', !daily);
+    $('#completePrimary').textContent = daily ? 'Zum Menü' : 'Neues Rätsel';
+    $('#completePrimary').dataset.act = daily ? 'menu' : 'again';
+    $('#completeMenuBtn').classList.toggle('hidden', daily);
+    $('#completeOverlay').classList.remove('hidden'); syncInert(); $('#completePrimary').focus({ preventScroll: true });
+    if (!daily) return;
+    renderFriends($('#completeFriends'), null);
+    if (justNow || !state.submitted) await submitDaily();
+    const res = await fetchFriends(state.day);
+    renderFriends($('#completeFriends'), res); loadGameFriends();
   }
 
-  document.getElementById('difficultyPicker').addEventListener('click', function (event) {
-    var button = event.target.closest('[data-difficulty]');
-    if (!button) return;
-    selectedDifficulty = Engine.normalizeDifficulty(button.dataset.difficulty);
-    renderDifficultyPicker();
-  });
-  document.getElementById('startGameBtn').addEventListener('click', function () { createGame(randomSeed(), selectedDifficulty); });
-  document.getElementById('changeDifficultyBtn').addEventListener('click', showSetup);
-  document.getElementById('numberPad').addEventListener('click', function (event) {
-    var button = event.target.closest('[data-number]');
-    if (button) enterNumber(button.dataset.number);
-  });
-  document.getElementById('eraseBtn').addEventListener('click', eraseSelected);
-  document.getElementById('undoBtn').addEventListener('click', undo);
-  notesBtn.addEventListener('click', function () {
-    state.noteMode = !state.noteMode;
-    setStatus(state.noteMode ? 'Notizmodus ist aktiv.' : 'Notizmodus ist aus.');
-    render();
-    save();
-  });
-  document.getElementById('closeCompleteBtn').addEventListener('click', function () { completeOverlay.classList.remove('show'); });
-  document.getElementById('nextPuzzleBtn').addEventListener('click', showSetup);
-  window.addEventListener('beforeunload', save);
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { pauseTimer(); save(); }
-    else if (state && !state.completed && screenGame.classList.contains('active')) startTimer();
-  });
-  document.addEventListener('keydown', function (event) {
-    if (!state || !screenGame.classList.contains('active')) return;
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (/^[1-9]$/.test(event.key)) { event.preventDefault(); enterNumber(Number(event.key)); return; }
-    if (event.key === 'Backspace' || event.key === 'Delete' || event.key === '0') { event.preventDefault(); eraseSelected(); return; }
-    if (event.key.toLowerCase() === 'n') { event.preventDefault(); notesBtn.click(); return; }
-    if (event.key === 'ArrowUp') { event.preventDefault(); moveSelection(-1, 0); }
-    else if (event.key === 'ArrowDown') { event.preventDefault(); moveSelection(1, 0); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); moveSelection(0, -1); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); moveSelection(0, 1); }
-  });
+  // ── Einstellungen ───────────────────────────────────────────────────────────────────
+  function openSettings() {
+    $('#optErrors').checked = !!prefs.errors; $('#settingsNote').textContent = '';
+    $('#settingsOverlay').classList.remove('hidden'); syncInert(); $('#settingsClose').focus({ preventScroll: true });
+  }
+  function closeSettings() { $('#settingsOverlay').classList.add('hidden'); syncInert(); resetConfirm(); $('#settingsBtn').focus({ preventScroll: true }); }
+  // Zerstörerische Knöpfe: erst „Wirklich?“, zweiter Tipp führt aus
+  let confirmBtn = null, confirmTimer = null;
+  function resetConfirm() { if (confirmBtn) { confirmBtn.firstChild.textContent = confirmBtn.dataset.label; confirmBtn.classList.remove('is-confirm'); confirmBtn = null; } clearTimeout(confirmTimer); }
+  function confirmTap(btn, action) {
+    if (confirmBtn === btn) { resetConfirm(); action(); return; }
+    resetConfirm(); confirmBtn = btn; btn.dataset.label = btn.firstChild.textContent; btn.firstChild.textContent = 'Wirklich? Nochmal tippen'; btn.classList.add('is-confirm');
+    confirmTimer = setTimeout(resetConfirm, 3500);
+  }
+  function restart() {
+    const s = state; if (!s) return;
+    s.entries = s.puzzle.slice(); s.notes = new Array(81).fill(0); s.elapsed = 0; s.completed = false; s.submitted = false; s.noteMode = false;
+    s.selected = s.puzzle.findIndex(v => v === 0); undoStack = [];
+    closeSettings(); boardEl.classList.remove('is-done'); setStatus('Von vorn begonnen.'); render(); persist(); startTimer();
+  }
+  function giveUp() {
+    const kind = state && state.kind; pauseTimer(); if (kind) store[kind] = null; state = null; persist(); closeSettings(); showMenu();
+  }
+  function clearAll() {
+    store = { random: null, daily: null }; persist(); try { localStorage.removeItem(OLD_KEY); } catch (_) {}
+    $('#settingsNote').textContent = 'Gespeicherte Spiele gelöscht.'; refreshMenu();
+  }
 
-  buildBoard();
-  initializeSetup();
+  // ── Verdrahtung ─────────────────────────────────────────────────────────────────────
+  const ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="sm-bob"><rect x="62" y="8" width="104" height="104" rx="14" fill="#fff7ea"/><rect x="62" y="8" width="104" height="35" rx="14" fill="#f1e8ff" stroke="none"/><rect x="62" y="77" width="104" height="35" rx="14" fill="#f1e8ff" stroke="none"/><rect x="62" y="8" width="104" height="104" rx="14" fill="none"/><path d="M97 8v104M132 8v104M62 43h104M62 77h104" stroke-width="3"/>'
+    + '<text x="79.5" y="33" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="22" fill="#150f2b" stroke="none" text-anchor="middle">5</text><text x="149.5" y="68" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="22" fill="#5b3fd1" stroke="none" text-anchor="middle">3</text><text x="114.5" y="103" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="22" fill="#150f2b" stroke="none" text-anchor="middle">8</text><text x="79.5" y="68" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="22" fill="#5b3fd1" stroke="none" text-anchor="middle">1</text></g>'
+    + '<g class="sm-bob2"><circle cx="184" cy="26" r="14" fill="#ffd23f"/><path d="M178 26l4 4 8-8" stroke-width="3.5" fill="none"/></g></g></svg>';
+  function mountMenu() {
+    menu = window.SpioniroStartMenu.mount({
+      into: '#menuMount', title: 'Sudoku', sub: 'Daily für alle · oder ein Zufallsrätsel', art: ART, online: false,
+      extras: [
+        { id: 'smDaily', label: 'Daily-Rätsel', sub: 'Heute für alle gleich · Mittel', icon: 'sun', cls: 'sm-accent', order: 0, onClick: openDaily },
+        { id: 'smResume', label: 'Zufallsrätsel fortsetzen', sub: '', icon: 'play', order: 1, onClick: resumeRandom },
+      ],
+      localLabel: 'Neues Zufallsrätsel', localSub: 'Leicht bis Experte', localIcon: 'puzzle',
+      setup: ['#setupPanel'], onLocal: () => $('#menuFriendsBox').classList.add('hidden'), onBack: () => $('#menuFriendsBox').classList.remove('hidden'),
+    });
+  }
+  function wire() {
+    $('#difficultyPicker').addEventListener('click', e => { const b = e.target.closest('[data-difficulty]'); if (!b) return; selectedDifficulty = Engine.normalizeDifficulty(b.dataset.difficulty); renderDifficulty(); });
+    $('#startGameBtn').addEventListener('click', () => startRandom(selectedDifficulty));
+    $('#numberPad').addEventListener('click', e => { const b = e.target.closest('[data-number]'); if (b) enterNumber(b.dataset.number); });
+    $('#eraseBtn').addEventListener('click', eraseSelected); undoBtn.addEventListener('click', undo);
+    notesBtn.addEventListener('click', () => { if (!state || state.completed) return; state.noteMode = !state.noteMode; setStatus(state.noteMode ? 'Notizmodus ist aktiv.' : 'Notizmodus ist aus.'); render(); persist(); });
+    $('#settingsBtn').addEventListener('click', openSettings); $('#settingsClose').addEventListener('click', closeSettings);
+    $('#settingsOverlay').addEventListener('click', e => { if (e.target === $('#settingsOverlay')) closeSettings(); });
+    $('#optErrors').addEventListener('change', e => { prefs.errors = e.target.checked; savePrefs(); if (state) render(); });
+    $('#setMenu').addEventListener('click', () => { closeSettings(); showMenu(); });
+    $('#setRestart').addEventListener('click', e => confirmTap(e.currentTarget, restart));
+    $('#setGiveUp').addEventListener('click', e => confirmTap(e.currentTarget, giveUp));
+    $('#setClearAll').addEventListener('click', e => confirmTap(e.currentTarget, clearAll));
+    $('#closeCompleteBtn').addEventListener('click', () => { $('#completeOverlay').classList.add('hidden'); syncInert(); });
+    $('#completeMenuBtn').addEventListener('click', () => { $('#completeOverlay').classList.add('hidden'); showMenu(); });
+    $('#completePrimary').addEventListener('click', e => { $('#completeOverlay').classList.add('hidden'); syncInert(); if (e.currentTarget.dataset.act === 'again') startRandom(state ? state.difficulty : selectedDifficulty); else showMenu(); });
+    document.addEventListener('click', e => { if (e.target.closest('[data-login]')) { const ui = window.SpioniroAccountUI; try { if (ui?.requireAccount) ui.requireAccount({}); else ui?.openLogin?.({}); } catch (_) {} } });
+    const leave = () => { if (state) { pauseTimer(); persist(); } };
+    window.addEventListener('pagehide', leave); window.addEventListener('beforeunload', leave);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) leave();
+      else if (state && !state.completed && view === 'game') startTimer();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { if (!$('#settingsOverlay').classList.contains('hidden')) closeSettings(); return; }
+      if (!state || view !== 'game' || e.ctrlKey || e.metaKey || e.altKey || !$('#settingsOverlay').classList.contains('hidden') || !$('#completeOverlay').classList.contains('hidden')) return;
+      if (/^[1-9]$/.test(e.key)) { e.preventDefault(); enterNumber(Number(e.key)); return; }
+      if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); eraseSelected(); return; }
+      if (e.key.toLowerCase() === 'n') { e.preventDefault(); notesBtn.click(); return; }
+      if (e.key.toLowerCase() === 'z' || e.key === 'u') { e.preventDefault(); undo(); return; }
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveSelection(-1, 0); } else if (e.key === 'ArrowDown') { e.preventDefault(); moveSelection(1, 0); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(0, -1); } else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(0, 1); }
+    });
+    // Anmeldung erst nach dem Laden bekannt → Freunde/Menü aktualisieren
+    try { window.SpioniroAccount?.onChange?.(() => { if (view === 'menu') loadMenuFriends(); else if (state) { loadGameFriends(); if (state.completed) submitDaily().then(() => {}); } }); } catch (_) {}
+  }
+
+  function boot() {
+    loadStore(); buildBoard(); mountMenu(); wire();
+    const p = new URLSearchParams(location.search);
+    if (p.has('difficulty')) selectedDifficulty = Engine.normalizeDifficulty(p.get('difficulty'));
+    else if (store.random) selectedDifficulty = store.random.difficulty;
+    history.replaceState(null, '', location.pathname);
+    $('#ctxGame').classList.add('hidden');
+    if (p.get('daily') === '1') openDaily(); else { setView('menu'); refreshMenu(); loadMenuFriends(); }
+    window.__sudoku = { get state() { return state; }, get store() { return store; }, get view() { return view; } };   // für Tests
+  }
+  boot();
 })();

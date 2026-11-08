@@ -210,7 +210,8 @@
     /* Mobile/iPad mit Touch-Controls: HUD knapp über dem unteren Rand, zwischen den Daumen.
        Vorher (172 px) war es zu hoch und verdeckte das Auto. Jetzt: 12 px über safe-area. */
     body.mobile #hudBottomCenter{bottom:calc(var(--sa-bottom) + 12px);left:50%;transform:translateX(-50%) scale(var(--hud-scale))}
-    body:not(.time-trial-racing) #hudBottomCenter{display:none}
+    /* Tempo + Boost in jedem Spielmodus (Solo, Online, Time Trial) – nur außerhalb des Rennens ausblenden */
+    body:not(.racing) #hudBottomCenter{display:none}
     /* Pills deutlich größer: 72 px hoch, mehr Padding, größere Schrift.
        Wichtig: nur die Block-BREITE wurde erhöht, NICHT die Schriftgröße.
        So passen 3-stellige KMH (z.B. 999) und 100% Boost sauber rein. */
@@ -498,7 +499,7 @@
           </div>
           <div class="sm-or">— oder Code eingeben —</div>
           <div class="sm-join">
-            <input class="sm-code" id="smCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6-stelliger Code" autocomplete="off" spellcheck="false" aria-label="Lobby-Code">
+            <input class="sm-code" id="smCode" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6" placeholder="6-stelliger Code" autocomplete="off" spellcheck="false" aria-label="Lobby-Code">
             <button class="sm-btn sm-join-btn" type="button" id="smJoin">Beitreten</button>
           </div>
         </div>
@@ -581,7 +582,7 @@
           <button class="btn btn-primary" id="btnCreate" style="font-size:16px;padding:16px 20px">Lobby erstellen</button>
           <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
           <div style="display:flex;gap:8px;align-items:center">
-            <input class="input" id="joinCodeInput" type="tel" inputmode="numeric" maxlength="6" placeholder="6-stellig" autocomplete="off" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
+            <input class="input" id="joinCodeInput" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6" placeholder="6-stellig" autocomplete="off" spellcheck="false" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center">
             <button class="btn btn-secondary btn-sm" id="btnJoinConfirm" style="flex-shrink:0">Beitreten</button>
           </div>
         </div>
@@ -850,14 +851,14 @@
 <script src="net-smoothing.js?v=3"></script>
 <script src="race.js?v=7"></script>
 <script src="time-trial.js?v=10"></script>
-<script src="multiplayer.js?v=8"></script>
-<script src="game.js?v=18"></script>
+<script src="multiplayer.js?v=10"></script>
+<script src="game.js?v=20"></script>
 <script>
   // Startmenü: „Lobby erstellen“ / „Beitreten“ lösen die vorhandenen Online-Abläufe aus
   (function(){
     const $=id=>document.getElementById(id);
     const code=$('smCode');
-    code.addEventListener('input',()=>{const c=code.value.replace(/\D/g,'');if(c!==code.value)code.value=c;});
+    code.addEventListener('input',()=>{const c=code.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(c!==code.value)code.value=c;});
     const join=()=>{
       if(code.value.length!==6){code.focus();code.classList.remove('sm-shake');void code.offsetWidth;code.classList.add('sm-shake');return;}
       $('joinCodeInput').value=code.value; $('btnJoinConfirm').click();
@@ -1193,7 +1194,7 @@ function trStartListening(action,btn){
 })();
 
 </script>
-<script src="/hub-online.js?v=3"></script>
+<script src="/hub-online.js?v=4"></script>
 <script src="/player-identity.js?v=1"></script>
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=4"></script>

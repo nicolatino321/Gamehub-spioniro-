@@ -5,107 +5,166 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="stylesheet" href="/cartoon.css?v=2">
   <script src="/cartoon.js?v=2"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=2"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=2">
   <meta name="theme-color" content="#0a0a0f">
   <title>Schätzfragen · Spioniro</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/favicon.svg">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/env.js"></script><script src="/theme-guard.js"></script>
+  <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
   <link rel="stylesheet" href="/social.css?v=7">
-  <style>
-    .estimation-shell{width:100%;padding:0 0 calc(var(--sa-bottom) + 24px)}.estimation-shell>.topbar{padding:calc(var(--sa-top) + 10px) 16px 10px;border-bottom:1px solid var(--border);margin-bottom:0}.estimation-screen{padding:16px}.estimation-inner{width:min(100%,520px);margin:auto}.estimation-home{min-height:calc(100dvh - 94px - var(--sa-top) - var(--sa-bottom));display:flex;align-items:center;justify-content:center}.mode-card{width:100%;padding:32px 24px;text-align:center;border-radius:22px}.mode-card h1{margin:4px 0 24px;font:800 clamp(38px,11vw,70px)/1 var(--font-display);letter-spacing:-.03em;color:var(--ink);overflow-wrap:anywhere}.mode-actions{display:grid;gap:10px}.estimation-shell .mode-actions .btn,.estimation-shell .setup-screen .btn{min-height:50px;border-radius:999px;font-size:15px;font-weight:600}.mode-actions .btn:first-child{box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 30%,transparent)}.setup-screen{min-height:calc(100dvh - 94px - var(--sa-top) - var(--sa-bottom));display:flex;align-items:center}.setup-card{width:100%;padding:24px;border-radius:22px}.setup-card h2{margin:0 0 18px;text-align:center;font:800 21px var(--font-display)}.setup-card .stack{gap:12px}.setup-card .btn.secondary{background:var(--surface2)}.solo-setup-screen{display:block}.solo-setup-screen .setup-inner{display:grid;gap:14px;padding:8px 0}.solo-setup-screen .setup-card{padding:16px}.or-label{text-align:center;color:var(--muted);font-size:12px}.question{font:800 clamp(21px,5vw,30px)/1.2 var(--font-display);overflow-wrap:anywhere}.question-panel{justify-items:stretch}.result-card,.daily-panel{width:min(100%,520px);margin:12px auto 0}
-    @media(min-width:900px){.estimation-shell>.topbar{padding:18px 32px}.estimation-screen{padding:40px 32px}}
-    @media(max-width:390px){.mode-card{padding:25px 16px}.setup-card{padding:18px}}
-    .estimation-shell .mode-card h1{font:800 clamp(25px,7vw,32px)/1.1 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere;min-width:0}
-    .mode-emoji{font-size:48px;line-height:1;margin-bottom:12px}
-    .estimation-shell .mode-actions .btn{min-height:52px}
-    .online-entry .setup-card{padding:32px 24px;text-align:center}
-    .online-entry .setup-card h2{margin-bottom:22px;font:800 25px/1.1 var(--font-display)}
-    .online-entry .or-label{margin:2px 0;color:var(--muted);font-weight:700}
-    .online-entry .join-row{display:flex;gap:8px}.online-entry .join-row .input{min-width:0;flex:1;text-align:center;letter-spacing:.15em;font:800 17px var(--font-display)}.online-entry .join-row .btn{width:auto;min-height:46px;padding-inline:16px;border-radius:12px}
-    .estimation-lobby{width:min(100%,560px);margin:auto;display:grid;gap:14px}.estimation-lobby h2{margin:0;text-align:center;font:800 25px var(--font-display)}.estimation-lobby .panel{padding:20px;border-radius:22px}.estimation-lobby .room-code{width:100%;cursor:pointer;font-size:clamp(25px,8vw,38px)}.estimation-lobby .room-code:hover{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}.lobby-hint,.lobby-wait{margin:8px 0 0;color:var(--muted);font-size:12px;text-align:center}.lobby-wait{font-size:13px}.round-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.round-chip{min-height:46px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);color:var(--muted);font-weight:700;cursor:pointer}.round-chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--ink)}.round-chip:disabled{cursor:default}.lobby-player{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}.lobby-avatar{display:grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid var(--border2);border-radius:50%;font-size:20px}.lobby-player-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.estimation-lobby .btn{border-radius:999px;min-height:50px}
-    .question-panel{gap:16px}.question-panel .eyebrow{justify-self:start;margin:0}.question-panel .question{width:100%;font:400 clamp(18px,4.5vw,22px)/1.45 var(--font-body);letter-spacing:0}.question-panel .field{width:100%}.question-panel .input{font:400 22px var(--font-body);font-variant-numeric:tabular-nums}
-    .result-overlay{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 74%,transparent);backdrop-filter:blur(5px)}.result-dialog{width:min(100%,600px);max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(16px,4vw,24px);border:1px solid var(--border2);border-radius:20px;background:var(--surface);box-shadow:0 24px 70px color-mix(in srgb,var(--bg) 60%,transparent)}.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.result-head h2{margin:0;font:800 21px var(--font-display)}.result-close{width:44px;height:44px;flex:none;border:1px solid var(--border);border-radius:11px;background:var(--surface2);color:var(--ink);font:400 28px var(--font-body);cursor:pointer}.result-close:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.result-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.result-value{min-width:0;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}.result-value span{display:block;color:var(--muted);font-size:13px}.result-value b{display:block;margin-top:4px;font:700 clamp(22px,7vw,32px)/1.2 var(--font-body);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.result-factor{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:18px 0}.result-factor b{font:800 clamp(34px,11vw,52px)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--accent)}.result-factor span{font-size:16px;color:var(--ink)}.result-dialog h3{margin:20px 0 10px;font:700 17px var(--font-body)}.result-chart{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));align-items:end;gap:3px;height:126px;padding:8px 0 0;border-bottom:1px solid var(--border2)}.result-bar{display:block;width:100%;min-height:3px;border-radius:3px 3px 0 0;background:var(--accent);opacity:.48}.result-bar.is-you{opacity:1;outline:2px solid var(--ink);outline-offset:1px}.result-bar.is-answer{background:var(--ink);opacity:.75}.result-chart-labels{display:flex;justify-content:space-between;gap:8px;margin-top:7px;color:var(--muted);font-size:12px}.result-chart-labels span:nth-child(2){color:var(--ink);font-weight:700}.result-legend{margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.45}.result-board{display:grid;gap:6px;max-height:180px;overflow:auto}.result-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;min-height:42px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);font-size:14px}.result-row.is-me{border-color:var(--accent)}.result-row span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.result-row b{font-variant-numeric:tabular-nums}.result-actions{display:grid;gap:8px;margin-top:20px}.result-actions .btn{min-height:48px;border-radius:999px}.result-empty{color:var(--muted);font-size:14px}.result-dialog #fact{margin:6px 0 0;color:var(--muted);font-size:12px}
-    .round-chip:hover{border-color:var(--accent)}.round-chip:focus-visible,.estimation-lobby .room-code:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.round-chip:active{transform:scale(.98)}.round-chip:disabled{opacity:.75;cursor:not-allowed}
-    @media(max-width:390px){.online-entry .setup-card{padding:24px 16px}.online-entry .join-row .btn{font-size:12px;padding-inline:12px}.estimation-lobby .panel{padding:16px}.result-value{padding:10px}}
-    .estimation-shell .play-layout{width:min(100%,560px);margin:auto;grid-template-columns:minmax(0,1fr)}.estimation-shell .question-panel{min-height:clamp(420px,72dvh,680px);align-content:center;justify-items:center;text-align:center;padding:clamp(18px,5vw,34px)}.question-panel .question{max-width:28ch;text-align:center}.question-panel .field{width:min(100%,360px);text-align:center}.question-panel .field label{text-align:center}.question-panel .input{width:100%;text-align:center;font-variant-numeric:tabular-nums}.question-panel .btn{width:min(100%,360px);min-height:50px}.estimation-shell .side-panel{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.estimation-shell .side-panel .players{grid-column:1/-1}.number-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,360px)}.number-pad button{min-height:52px;border:1px solid var(--border2);border-radius:10px;background:var(--surface2);color:var(--ink);font:700 20px var(--font-body);cursor:pointer;touch-action:manipulation}.number-pad button:active{transform:translateY(1px);background:var(--accent);color:var(--accent-ink)}.number-pad button:focus-visible,.timer-chip:focus-visible,.result-dialog .btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.timer-chip{min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);color:var(--ink);cursor:pointer}.timer-chip.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}.timer-chips{display:flex;gap:7px;flex-wrap:wrap}.round-timer{min-height:22px;color:var(--accent);font:700 17px var(--font-body);font-variant-numeric:tabular-nums}.waiting-overlay{position:fixed;inset:0;z-index:78;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 78%,transparent);backdrop-filter:blur(5px)}.waiting-dialog{width:min(100%,420px);padding:22px;border:1px solid var(--border2);border-radius:18px;background:var(--surface)}.waiting-dialog h2{margin:0 0 8px;font:800 21px var(--font-display)}.waiting-dialog p{color:var(--muted);font-size:14px}.ready-list{display:grid;gap:7px;margin:16px 0}.ready-player{display:flex;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface2)}.final-screen{width:min(100%,560px);margin:auto}.final-screen h2{margin:0 0 16px;font:800 25px var(--font-display)}.final-screen .panel{padding:20px}.final-screen .result-row:first-child{border-color:var(--accent)}.final-screen .btn{width:100%;margin-top:16px;border-radius:999px;min-height:50px}.result-dialog .result-actions .btn:disabled{opacity:.6;cursor:not-allowed}
-    @media(min-width:901px) and (hover:hover){.number-pad{display:none}}
-    @media(max-width:390px){.number-pad button{min-height:48px}.estimation-shell .question-panel{padding:16px}.timer-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
-    .result-value .answer-unit{display:block;margin-top:2px;color:var(--muted);font-size:13px;overflow-wrap:normal}
-  </style>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
-  <main class="shell estimation-shell">
-    <header class="topbar"><a class="back" href="/games/devarena/">← Dev Tools</a><div class="brand">Schätzfragen</div></header>
-    <section id="home" class="estimation-screen">
-      <div class="estimation-inner estimation-home">
-        <div class="panel mode-card">
-          <div class="mode-emoji" aria-hidden="true"><i data-ic="target"></i></div><h1>Schätzfragen</h1>
-          <div class="mode-actions">
-            <button class="btn mode-choice" id="dailyBtn"><span class="mode-choice-icon" aria-hidden="true"><i data-ic="sun"></i></span><span><strong>Daily</strong><small>Eine Frage pro Tag</small></span><span class="mode-choice-arrow" aria-hidden="true">→</span></button>
-            <button class="btn secondary mode-choice" id="offlineBtn" aria-label="Solo spielen"><span class="mode-choice-icon" aria-hidden="true">◎</span><span><strong>Solo spielen</strong><small>Dein Tempo, deine Runden</small></span><span class="mode-choice-arrow" aria-hidden="true">→</span></button>
-            <button class="btn secondary mode-choice" id="onlineBtn"><span class="mode-choice-icon" aria-hidden="true"><i data-ic="target"></i></span><span><strong>Online spielen</strong><small>Mit Freunden schätzen</small></span><span class="mode-choice-arrow" aria-hidden="true">→</span></button>
-          </div>
+  <main class="shell estimation-shell" id="app">
+    <header class="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand"><i data-ic="bulb"></i> Schätzfragen</div>
+    </header>
+
+    <!-- Startmenü (gleiches Muster wie Memory/4 Gewinnt: shared/start-menu.js) -->
+    <section id="home" class="est-screen">
+      <div class="est-home">
+        <div id="homeMount"></div>
+      </div>
+      <p class="status" id="onlineStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="onlineLobby" class="est-screen hidden">
+      <div class="est-narrow">
+        <h2 class="est-h2">Lobby</h2>
+        <div class="panel"><button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button><p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Code teilen</p></div>
+        <div class="panel">
+          <div class="panel-title">Einstellungen</div>
+          <div class="field"><label id="roundsLabel">Runden</label>
+            <div class="chips chips--4" id="lobbyRounds" role="group" aria-labelledby="roundsLabel">
+              <button type="button" class="chip is-on" data-rounds="8" aria-pressed="true">8 Fragen</button>
+              <button type="button" class="chip" data-rounds="15" aria-pressed="false">15 Fragen</button>
+              <button type="button" class="chip" data-rounds="20" aria-pressed="false">20 Fragen</button>
+              <button type="button" class="chip" data-rounds="endless" aria-pressed="false">Endlos</button>
+            </div></div>
+          <div class="field"><label id="timerLabel">Zeit pro Frage</label>
+            <div class="chips chips--5" id="lobbyTimers" role="group" aria-labelledby="timerLabel">
+              <button type="button" class="chip is-on" data-seconds="0" aria-pressed="true">Ohne</button>
+              <button type="button" class="chip" data-seconds="30" aria-pressed="false">30 s</button>
+              <button type="button" class="chip" data-seconds="60" aria-pressed="false">60 s</button>
+              <button type="button" class="chip" data-seconds="90" aria-pressed="false">90 s</button>
+              <button type="button" class="chip" data-seconds="120" aria-pressed="false">120 s</button>
+            </div></div>
+          <p class="lobby-wait hidden" id="settingsNote">Nur der Host ändert die Einstellungen.</p>
         </div>
+        <div class="panel">
+          <div class="lobby-players-head"><div class="panel-title">Spieler</div><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></div>
+          <div class="stack" id="lobbyPlayers"></div>
+        </div>
+        <button class="btn hidden" id="lobbyStart" type="button">Spiel starten</button>
+        <p class="lobby-wait hidden" id="lobbyWait" role="status">Warte auf den Host …</p>
+        <button class="btn secondary" id="lobbyLeave" type="button">Lobby verlassen</button>
       </div>
     </section>
-    <section id="offlineSetup" class="estimation-screen hidden">
-      <div class="estimation-inner setup-screen solo-setup-screen"><div class="setup-inner">
-        <div class="panel setup-card"><div class="field"><label for="rounds">Rundenzahl</label><select id="rounds"><option>3</option><option selected>5</option><option>10</option><option value="endless">Endlos</option></select></div></div>
-        <button class="btn" id="offlineStart">Solo starten</button>
-        <button class="btn secondary" id="offlineBack">Zurück</button>
-      </div></div>
-    </section>
-    <section id="onlineSetup" class="estimation-screen hidden">
-      <div class="estimation-inner setup-screen online-entry"><div class="panel setup-card stack">
-        <div class="mode-emoji" aria-hidden="true"><i data-ic="target"></i></div><h2>Online spielen</h2>
-        <button class="btn" id="createBtn">Lobby erstellen</button>
-        <div class="or-label">— oder —</div>
-        <div class="join-row"><input class="input" id="code" maxlength="6" placeholder="RAUMCODE" autocomplete="off" aria-label="Raumcode"><button class="btn secondary" id="joinBtn">Beitreten</button></div>
-        <div class="status" id="onlineStatus" aria-live="polite"></div>
-        <button class="btn secondary" id="onlineBack">Zurück</button>
-      </div></div>
-    </section>
-    <section id="onlineLobby" class="estimation-screen hidden"><div class="estimation-lobby">
-      <h2>Lobby</h2>
-      <div class="panel"><button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button><p class="lobby-hint">Tippen zum Kopieren · Code teilen</p></div>
-      <div class="panel"><div class="panel-title">Host-Einstellungen</div><div class="field"><label>Runden</label><div class="round-chips" id="lobbyRounds"><button type="button" class="round-chip active" data-rounds="8">8 Fragen</button><button type="button" class="round-chip" data-rounds="15">15 Fragen</button><button type="button" class="round-chip" data-rounds="20">20 Fragen</button><button type="button" class="round-chip" data-rounds="endless">Endlos</button></div></div><div class="field"><label>Zeit pro Frage</label><div class="timer-chips" id="lobbyTimers"><button type="button" class="timer-chip active" data-seconds="0">Ohne</button><button type="button" class="timer-chip" data-seconds="30">30 s</button><button type="button" class="timer-chip" data-seconds="60">60 s</button><button type="button" class="timer-chip" data-seconds="90">90 s</button><button type="button" class="timer-chip" data-seconds="120">120 s</button></div></div></div>
-      <div class="panel"><div class="lobby-players-head"><div class="panel-title">Spieler</div><button type="button" class="invite-plus" id="inviteBtn" aria-label="Freunde einladen"><span aria-hidden="true">＋</span> Einladen</button></div><div class="stack" id="lobbyPlayers"></div></div>
-      <button class="btn hidden" id="lobbyStart">Spiel starten →</button><p class="lobby-wait hidden" id="lobbyWait">Warte auf den Host…</p>
-      <button class="btn secondary" id="lobbyLeave">Lobby verlassen</button>
-    </div></section>
-    <section id="play" class="estimation-screen hidden">
+
+    <section id="play" class="est-screen hidden">
       <div class="play-layout">
-        <div class="main-panel question-panel">
-          <div class="eyebrow" id="roundLabel">Runde</div><div class="round-timer" id="roundTimer" aria-live="off"></div><div class="question" id="question">Frage wird geladen…</div>
-          <div class="field"><label for="guess">Deine Schätzung</label><input class="input" id="guess" inputmode="none" type="text" pattern="[0-9.]*" autocomplete="off" placeholder="0"></div>
-          <div class="number-pad" id="numberPad" aria-label="Zifferntastatur"><button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button><button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button><button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button><button type="button" data-key="clear">C</button><button type="button" data-key="0">0</button><button type="button" data-key="back">⌫</button></div>
-          <button class="btn" id="submitBtn">Antwort abgeben</button><div class="status" id="playStatus" aria-live="polite"></div>
+        <div class="panel question-panel">
+          <div class="q-meta"><span class="eyebrow" id="roundLabel">Frage</span><span class="round-timer" id="roundTimer" aria-live="off"></span></div>
+          <div class="daily-dots hidden" id="dailyDots" aria-hidden="true"></div>
+          <h2 class="question" id="question" tabindex="-1">Frage wird geladen …</h2>
+
+          <div class="answer-block">
+            <label class="answer-label" id="answerLabel" for="guess">Deine Schätzung</label>
+            <div class="answer-field" id="answerField">
+              <input class="answer-input" id="guess" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Deine Schätzung" aria-describedby="answerHint playStatus">
+              <span class="answer-unit" id="unitFixed"></span>
+              <span class="answer-unit answer-unit--select" id="unitWrap"><select id="unitSelect" aria-label="Einheit der Schätzung wählen"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+            </div>
+            <p class="answer-hint" id="answerHint">Dezimalstellen mit Komma schreiben.</p>
+            <div class="status" id="playStatus" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="answer-actions">
+            <button class="btn secondary calc-btn" id="calcBtn" type="button" aria-label="Taschenrechner öffnen" aria-haspopup="dialog" aria-expanded="false" aria-controls="calcOverlay"><i data-ic="calculator"></i><span class="calc-btn-text">Taschenrechner</span></button>
+            <button class="btn submit-btn" id="submitBtn" type="button">Antwort bestätigen</button>
+          </div>
         </div>
         <aside class="side-panel"><div id="roomCodeWrap" class="side-card hidden"><div class="label">Raumcode</div><div class="room-code" id="roomCode"></div></div><div class="side-card players" id="players"></div></aside>
       </div>
     </section>
-    <section id="result" class="result-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
-      <div class="result-dialog"><div class="result-head"><h2 id="resultTitle">Runde beendet</h2><button class="result-close" id="closeResult" type="button" aria-label="Ergebnis schließen">×</button></div>
-        <div class="result-values"><div class="result-value"><span>Deine Schätzung</span><b id="yourGuess"></b></div><div class="result-value"><span>Richtige Antwort</span><b id="answer"></b><small class="answer-unit" id="answerUnit"></small></div></div><p id="fact"></p>
-        <div class="result-factor"><b id="factor"></b><span id="factorDirection"></span></div>
-        <div id="chartBlock"><h3>So haben alle geschätzt</h3><div class="result-chart" id="resultChart" role="img" aria-label="Verteilung der Schätzungen"></div><div class="result-chart-labels"><span>zu niedrig</span><span>Antwort</span><span>zu hoch</span></div><p class="result-legend" id="chartNote"></p></div>
-        <h3>Rangliste</h3><div class="result-board" id="resultBoard"></div>
-        <div class="result-actions"><button class="btn" id="nextBtn">Nächste Runde</button><button class="btn secondary hidden" id="stopEndlessBtn">Endlos beenden</button><button class="btn secondary" id="backBtn">Zurück zur Auswahl</button></div>
-      </div>
-    </section>
-    <section id="waiting" class="waiting-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Die Auflösung kommt, sobald alle fertig sind oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div><button class="btn secondary" id="waitingLeave">Lobby verlassen</button></div></section>
-    <section id="final" class="estimation-screen hidden"><div class="final-screen"><div class="panel"><h2>Endergebnis</h2><div class="result-board" id="finalBoard"></div><button class="btn" id="finalBack">Zur Auswahl</button></div></div></section>
-    <section id="inviteModal" class="invite-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="invite-sheet">
-      <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="invite-tab" id="inviteShareToggle">Teilen</button><button type="button" class="invite-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
-      <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
-      <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zur Lobby.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
-      <p id="inviteStatus" class="invite-status" role="status"></p>
-    </div></section>
+
+    <section id="final" class="est-screen hidden"><div class="est-narrow"><div class="panel"><h2 class="est-h2">Endstand</h2><div class="result-board" id="finalBoard"></div><button class="btn hidden" id="finalAgain" type="button">Neue Partie</button><button class="btn secondary" id="finalBack" type="button">Lobby verlassen</button></div></div></section>
+
+    <section id="dailyDone" class="est-screen hidden"><div class="est-narrow"><div class="panel">
+      <h2 class="est-h2">Daily geschafft!</h2><p class="daily-total" id="dailyTotal"></p>
+      <div class="result-board daily-list" id="dailyList"></div>
+      <h3 class="daily-h3">Tagesrangliste</h3><div class="result-board" id="dailyRanking"></div>
+      <p class="result-empty">Morgen ab 0 Uhr (deutsche Zeit) gibt es drei neue Fragen.</p>
+      <button class="btn" id="dailyBack" type="button">Zur Auswahl</button>
+    </div></div></section>
   </main>
-  <script src="/player-identity.js"></script><script src="/account.js?v=4"></script><script src="/account-ui.js?v=3"></script><script src="/social.js?v=10"></script><script src="/games/shared/room-net.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="./game.js"></script>
+
+  <!-- Overlays (außerhalb von <main>, damit der Hintergrund beim Öffnen inert werden kann) -->
+  <section id="result" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="dialog result-dialog"><div class="result-head"><h2 id="resultTitle">Runde beendet</h2><button class="icon-close" id="closeResult" type="button" aria-label="Ergebnis schließen">×</button></div>
+      <div class="result-values"><div class="result-value"><span>Deine Schätzung</span><b id="yourGuess"></b><small class="answer-unit-note" id="yourUnit"></small></div><div class="result-value"><span>Richtige Antwort</span><b id="answer"></b><small class="answer-unit-note" id="answerUnit"></small></div></div>
+      <div class="miss" id="miss">
+        <div class="miss-top"><b id="factor"></b><span id="factorDirection"></span></div>
+        <p class="miss-detail" id="missDetail"></p>
+        <div class="miss-track" id="missTrack" aria-hidden="true"><span class="miss-fill" id="missFill"></span><i class="miss-mark miss-ans" id="missAns"><em>Lösung</em></i><i class="miss-mark miss-you" id="missYou"><em>Du</em></i></div>
+        <div class="miss-scale" aria-hidden="true"><span>÷100</span><span>÷10</span><span>richtig</span><span>×10</span><span>×100</span></div>
+      </div>
+      <details class="explain" id="explain"><summary class="btn secondary btn--sm" id="explainSum">Rechenweg anzeigen</summary>
+        <div class="solution-box"><h3>Rechenweg</h3><p id="solution"></p><h3>Annahmen</h3><p id="assumptions"></p><p class="solution-source" id="sources"></p></div>
+      </details>
+      <h3 id="boardTitle">Diese Runde</h3><div class="result-board" id="resultBoard"></div>
+      <div class="result-actions"><button class="btn" id="nextBtn" type="button">Nächste Runde</button><button class="btn secondary hidden" id="stopEndlessBtn" type="button">Endlos beenden</button><button class="btn secondary" id="backBtn" type="button">Zur Auswahl</button></div>
+    </div>
+  </section>
+
+  <section id="waiting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="dialog waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Alle Schätzungen bleiben verborgen, bis alle abgegeben haben oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div><button class="btn hidden" id="revealNow" type="button">Jetzt auflösen</button><button class="btn secondary" id="waitingLeave" type="button">Lobby verlassen</button></div></section>
+
+  <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
+    <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
+    <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
+    <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zur Lobby.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
+    <p id="inviteStatus" class="invite-status" role="status"></p>
+  </div></section>
+
+  <!-- Taschenrechner -->
+  <div id="calcOverlay" class="calc-overlay" aria-hidden="true">
+    <div class="calc-sheet" role="dialog" aria-modal="true" aria-labelledby="calcTitle" tabindex="-1">
+      <div class="calc-head"><h2 id="calcTitle"><i data-ic="calculator"></i> Taschenrechner</h2><button type="button" class="icon-close" data-calc-close aria-label="Taschenrechner schließen">×</button></div>
+      <div class="calc-display">
+        <div class="calc-expr is-empty" id="calcExpr" role="textbox" aria-readonly="true" aria-label="Rechnung leer">0</div>
+        <div class="calc-result" id="calcResult" aria-live="polite" data-state="idle"> </div>
+      </div>
+      <p class="calc-msg" id="calcMsg" role="alert"></p>
+      <div class="calc-keys">
+        <button type="button" class="ck ck--clear" data-k="C" aria-label="Alles zurücksetzen">C</button>
+        <button type="button" class="ck ck--op" data-k="(" aria-label="Klammer auf">(</button>
+        <button type="button" class="ck ck--op" data-k=")" aria-label="Klammer zu">)</button>
+        <button type="button" class="ck ck--op" data-k="÷" aria-label="Geteilt durch">÷</button>
+        <button type="button" class="ck" data-k="7">7</button><button type="button" class="ck" data-k="8">8</button><button type="button" class="ck" data-k="9">9</button>
+        <button type="button" class="ck ck--op" data-k="×" aria-label="Mal">×</button>
+        <button type="button" class="ck" data-k="4">4</button><button type="button" class="ck" data-k="5">5</button><button type="button" class="ck" data-k="6">6</button>
+        <button type="button" class="ck ck--op" data-k="−" aria-label="Minus">−</button>
+        <button type="button" class="ck" data-k="1">1</button><button type="button" class="ck" data-k="2">2</button><button type="button" class="ck" data-k="3">3</button>
+        <button type="button" class="ck ck--op" data-k="+" aria-label="Plus">+</button>
+        <button type="button" class="ck" data-k="0">0</button>
+        <button type="button" class="ck" data-k="," aria-label="Komma">,</button>
+        <button type="button" class="ck ck--back" data-k="back" aria-label="Letztes Zeichen löschen">⌫</button>
+        <button type="button" class="ck ck--eq" data-k="=" aria-label="Ergebnis berechnen">=</button>
+      </div>
+      <button type="button" class="btn calc-apply" id="calcApply">Ergebnis übernehmen</button>
+      <p class="calc-unit-note">Wird in <b id="calcUnit"></b> ins Antwortfeld eingesetzt – abgeschickt wird erst mit „Antwort bestätigen“.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=10" defer></script>
+  <script src="/games/shared/room-net.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=2" defer></script>
+  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=4" defer></script>
 </body>
 </html>

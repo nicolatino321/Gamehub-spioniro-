@@ -4,7 +4,7 @@
 --  Self-contained & idempotent: allein ODER als Teil von SETUP_COMPLETE.sql
 --  (via scripts/build_setup.mjs) ausführbar. Mehrfach ausführbar.
 --
---  Sicheres Modell (siehe Vault [[Online-Offline-System]] + [[Battleships]]):
+--  Sicheres Modell (siehe PROJEKT_DOKUMENTATION.md und games/battleships/net.js):
 --  Schiffe liegen in der NICHT lesbaren Spalte `secret`; state enthält nur die
 --  öffentliche Sicht. Trefferauswertung serverseitig in battleships_fire.
 --  Aufrufer: games/battleships/net.js

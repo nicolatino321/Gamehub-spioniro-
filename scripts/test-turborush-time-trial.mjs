@@ -87,7 +87,7 @@ assert.match(htmlSource, /id="hudRank"/);
 assert.match(htmlSource, /reset:'KeyR'/);
 assert.match(htmlSource, /\['left','right','accel','brake','reset'\]/);
 assert.match(htmlSource, /body\.time-trial-racing \.hud-time-pill\{display:flex\}/);
-assert.match(htmlSource, /body:not\(\.time-trial-racing\) #hudBottomCenter\{display:none\}/);
+assert.match(htmlSource, /body:not\(\.racing\) #hudBottomCenter\{display:none\}/);   // Tempo + Boost in jedem Spielmodus
 assert.match(htmlSource, /body\.time-trial-racing \.hud-position-pill\{display:none\}/);
 assert.match(raceSource, /startTimerOnMove/);
 assert.match(raceSource, /function resetPlayer\(fullRun\)/);

@@ -12,6 +12,10 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | `10_chess.sql` | Schach-Online: `chess_rooms` + RPCs (self-contained, idempotent). |
 | `20_battleships.sql` | Schiffe versenken v2: `battleships_rooms` (mit verborgener `secret`-Spalte) + serverseitige Trefferlogik. |
 | `30_turborush_time_trials.sql` | Turbo Rush Time Trial: tägliche, 3-stündliche und 7-tägige Challenges, persönliche Bestzeiten und Bestenlisten-RPCs. |
+| `60_estimation_questions.sql` | Schätzfragen v2: Fragenkatalog (normal/daily), Daily-Vorausplanung nach Europe/Berlin, Daily-Fortschritt, Online-Runden mit verborgenen Schätzungen, wählbare Antworteinheiten (`estimation_unit_options`, Umrechnung in die Basiseinheit). Fragen-Seed: `supabase/seed/estimation_questions.sql` (`npm run db:estimation`). |
+| `61_sudoku_daily.sql` | Sudoku-Daily: Lösungszeit je Tag und Account (`sudoku_daily_submit`), Zeiten der Freunde (`sudoku_daily_friends`). |
+| `62_draw_guess.sql` | Zeichnen & Raten: Räume `game='draw'` (bis 20 Spieler), geheime Wörter/Züge in `private.draw_*`, Zeichen-Ops (`public.draw_ops`) und Chat (`public.draw_chat`) mit Realtime, autoritative `draw_*`-RPCs (Punkte, Zeiten, Rechte, Reconnect). Wortliste: `supabase/seed/draw_words.sql` (`npm run db:draw-words`). Test: `supabase/tests/draw_guess.sql`. |
+| `63_room_codes.sql` | Raumcodes für alle Spiele: 6 Zeichen (A–Z ohne I/O, 2–9), Register `private.room_codes` aller je vergebenen Codes → nie doppelt. Ersetzt `game_room_code`, `chess_gen_code`, `_battleships_gen_code`; `room_code_new(p_game)` für UNO/Memory/Turbo Rush. |
 
 Jede Datei ist **idempotent** (`create … if not exists`, `create or replace`,
 `do $$ … exception when duplicate_object`) und kann **einzeln** im Supabase-SQL-Editor
@@ -45,7 +49,8 @@ npm run db:check
 2. `node scripts/build_setup.mjs` ausführen.
 3. In Supabase einspielen (Einzeldatei **oder** die neue `SETUP_COMPLETE.sql`).
 
-Muster/Konventionen: siehe Obsidian-Vault **Online-Offline-System** + **Datenbank**.
+Muster/Konventionen: siehe [Projektdokumentation](../../PROJEKT_DOKUMENTATION.md)
+und die Kommentare der SQL-Quelldateien in diesem Ordner.
 
 ## Workflow „immer aktualisiert"
 

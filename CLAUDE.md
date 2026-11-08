@@ -2,18 +2,9 @@
 
 Zentrale Referenz für Claude/CLI-Sessions in diesem Repo.
 
-> **📍 Obsidian-Vault liegt in iCloud (Single Source of Truth), NICHT im Repo.**
-> **Vault-Root (= dieser Ordner ist der Vault):**
-> `C:\Users\Nico\iCloudDrive\iCloud~md~obsidian\Gamehub-Spioniro`
-> (= der von der Obsidian-App genutzte iCloud-Ordner → auf PC **und** Handy sichtbar.)
-> Einstieg `Home.md`, Taskboard `Project Dashboard.md`, Wichtigste Seiten
-> `Funktionsweise.md` + `Design-System.md`, Aufgaben unter `Project Management\`
-> (Bugs/Features/Technical Debt/Todo). Die Seiten liegen **direkt im Vault-Root**
-> (kein `obsidian-vault\`-Unterordner). Der frühere `docs/`-Ordner im Projekt
-> existiert nicht mehr. Wenn du (Claude) die Doku/Aufgaben brauchst, lies/schreibe
-> direkt unter diesem iCloud-Pfad. Hinweis: iCloud lagert Dateien manchmal aus
-> (dataless) — dann erst Download anstoßen/erneut lesen.
-> Bearbeitung durch den User: Obsidian-App (PC + Handy) über iCloud-Sync.
+> **Dokumentation und Aufgaben liegen im Repository bzw. in GitHub-Issues.**
+> Einstieg: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION.md).
+> Keine externen persönlichen Notizverzeichnisse lesen oder beschreiben.
 
 ## Projektbeschreibung
 
@@ -29,17 +20,18 @@ Ein Hub (`index.html`) verlinkt eigenständige Spiele unter `games/<name>/`.
 - **Core-Module (Repo-Root):** `account.js`, `account-ui.js`, `hub-online.js`,
   `theme-guard.js`, `beta-guard.js`, `update-notify.js`, `no-zoom.js`, `sw.js`,
   `cartoon.css` + `cartoon.js` (Cartoon-Design-System, `--c-*`-Tokens, `window.SpioniroUI`;
-  synchron im `<head>` jeder Seite — siehe ADR-009), `icons.js` (eigene SVG-Icons/-Avatare +
+  synchron im `<head>` jeder Seite), `icons.js` (eigene SVG-Icons/-Avatare +
   Emoji-Ersetzer; keine Emojis im UI, statisch `<i data-ic="name">`), `cartoon-legacy.css`
-  (Design-Brücke für Seiten ohne `<html data-c-native>`), Schriften in `/fonts` — siehe ADR-010.
+  (Design-Brücke für Seiten ohne `<html data-c-native>`), Schriften in `/fonts`.
 - **Hub-Spieleliste:** Konfig-Arrays `CATEGORIES`/`GAMES` im Inline-Script von `index.html`.
 - **Backend:** Supabase-RPCs (`SECURITY DEFINER`) + RLS. Schema-Quelle:
-  `supabase/SETUP_COMPLETE.sql` (siehe Vault [[Datenbank]]).
+  `supabase/schema/`; daraus generiert: `supabase/SETUP_COMPLETE.sql`
+  (siehe `supabase/schema/README.md`).
 - **Auth:** Eigenbau — Username + 4-Zeichen-Code (bcrypt serverseitig), kein Mail/Passwort.
 - **PWA:** `sw.js` (Service Worker, network-first für HTML, cache-first für Assets)
   + `manifest.webmanifest`.
 
-Details + Mermaid-Diagramme: `docs/obsidian-vault/Architektur.md`.
+Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION.md).
 
 ## Ordnerstruktur
 
@@ -49,12 +41,11 @@ games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino,
                         memory, chess, quoridor, battleships*, skyward-defense†, devarena†)
 games/casino/<spiel>/   14 Casino-Unterspiele + shared/ (bank, cards, chips, online …)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
-supabase/               SQL-Setup/-Migrationen (SETUP_COMPLETE.sql = Source of Truth)
-scripts/                Hilfsskripte (create_github_repo.ps1; ci-check.js fehlt – BUG-001)
+supabase/               schema/ als SQL-Quelle; SETUP_COMPLETE.sql daraus generiert
+scripts/                Entwicklungs-, CI- und Browserprüfungen
 .vscode/                Workspace-Konfig (in .gitignore → lokal)
 
-# Obsidian-Vault liegt AUSSERHALB des Repos in iCloud (siehe Kasten oben):
-# C:\Users\Nico\iCloudDrive\iCloud~md~obsidian\Gamehub-Spioniro\ (Vault-Root: Home.md, Funktionsweise.md, Design-System.md, Project Management/)
+PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 ```
 `*` = im Hub als „in Bearbeitung". `†` = Beta, nur über DevArena hinter `beta-guard.js`.
 
@@ -76,10 +67,12 @@ scripts/                Hilfsskripte (create_github_repo.ps1; ci-check.js fehlt 
 
 ## Aktive Features (Live im Hub)
 
-Spioniro · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) · Casino (13 Spiele) ·
-Suika · Memory. Multiplayer via Supabase Realtime + DB-Tabellen.
+Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
+Casino (13 Spiele) · Suika · Memory · Sudoku (Daily + Zufall). Multiplayer via Supabase Realtime + DB-Tabellen.
 
-## Bekannte Probleme (Auszug — vollständig im [[Project Dashboard]])
+## Frühere Befunde (historischer Stand vom 24. Juni 2026)
+
+Die folgende Liste ist historisch. Aktuelle Prüfungen siehe `package.json`.
 
 - **P0** `npm run ci:check` → fehlendes `scripts/ci-check.js` (**BUG-001**).
 - **P0** `sw.js` precached nicht existente `apple-touch-icon.svg` → `addAll` kann
@@ -91,20 +84,18 @@ Suika · Memory. Multiplayer via Supabase Realtime + DB-Tabellen.
 
 ## Offene Aufgaben
 
-Kanonische Quelle: `docs/obsidian-vault/Project Management/` (Einzel-Notizen
-`BUG-/TD-/FEAT-/TODO-`), aggregiert auf `Project Dashboard.md`. Schnelle
-Checklisten-Sicht: `Offene Aufgaben.md`.
+Aufgaben als GitHub-Issues oder Markdown im Repository führen. Frühere Befunde
+mit ihren IDs bleiben in `PROJECT_HEALTH_REPORT.md` und `CODE_AUDIT.md` erhalten.
 
 ## Entwicklungsregeln (für Claude in diesem Repo)
 
 1. **Erst analysieren, dann ändern.** Nichts löschen ohne Plan (`CLEANUP_PLAN.md`).
-2. **Jedes neu gefundene Problem** wird als Task-Datei unter `Project Management/`
-   angelegt (Schema in `Project Management/README`), nicht nur im Fließtext erwähnt.
+2. **Neue Probleme** als GitHub-Issue oder Markdown-Aufgabe im Repository erfassen.
 3. **Bei Spiel-/Asset-Änderung** `sw.js`-Precache (+ Version hochzählen) und
    `netlify.toml` mitpflegen.
 4. **Keine Secrets committen**; `env.js` bleibt lokal (Vorlage: `env.example.js`).
 5. **Port 3000** überall; Tests/Smoketests dagegen laufen lassen.
-6. **Architekturentscheidungen** in `docs/obsidian-vault/Entscheidungen.md` (ADR) festhalten.
+6. **Architekturentscheidungen** in `PROJEKT_DOKUMENTATION.md` oder einem dort verlinkten Repository-Dokument festhalten.
 7. **Commits/Doku auf Deutsch**, knapp und mit Bezug zur Task-ID (z.B. „fix(sw): BUG-002 …").
 
 ## Begleitberichte (Repo-Root)

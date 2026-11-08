@@ -1,12 +1,16 @@
 # CODE_AUDIT.md
 
+> Historischer Bericht vom 24. Juni 2026. Die externe Dokumentationskopplung wurde
+> am 7. November 2026 aufgehoben. Aktueller Einstieg: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
+> Frühere Befunde und Kennzahlen unten bleiben als historische Bestandsaufnahme erhalten.
+
 **Stand:** 2026-06-24 · **Scope:** gesamtes Repo außer `node_modules/` und
-`docs/.obsidian/plugins/` (Fremdcode). Befunde sind am realen Code verifiziert
+damaligen externen Notiz-Plugins (Fremdcode). Befunde sind am realen Code verifiziert
 (Stand `main`, Commit `d0e7e78`).
 
 > Querverweise: Aufräum-Maßnahmen in [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md),
 > Gesamtbild in [`PROJECT_MASTER_REPORT.md`](PROJECT_MASTER_REPORT.md),
-> Architektur/DB im Vault `docs/obsidian-vault/` ([[Architektur]], [[Datenbank]]).
+> Architektur/DB in [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION.md).
 
 ## Prioritäten-Legende
 
@@ -77,7 +81,7 @@
 - **Wirkung:** Ohne eine „Source of Truth" driften RLS/RPCs auseinander; ein
   Setup über die falsche Datei erzeugt ein inkonsistentes Backend.
 - **Empfehlung:** `SETUP_COMPLETE.sql` als alleinige Quelle deklarieren (in
-  [[Datenbank]] dokumentiert), Rest nach `supabase/archive/` — **erst nach Diff**.
+  `supabase/schema/README.md` dokumentiert), Rest nach `supabase/archive/` — **erst nach Diff**.
   Vorgehen in [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) B2/B3/C2.
 
 ### P1-4 — `env.js` enthält ausschließlich Browser-Konfiguration
@@ -100,9 +104,9 @@
   Architektur — aber sie ist nur so sicher wie die Policies, die im Repo als
   SQL liegen, im Betrieb aber abdriften können.
 - **Empfehlung (Pflicht-Check):** In Supabase die **Advisors** laufen lassen
-  (`get_advisors security`) und für jede Tabelle aus [[Datenbank]] verifizieren:
+  (`get_advisors security`) und für jede Tabelle aus `supabase/schema/README.md` verifizieren:
   RLS aktiv, Schreib-Policies an `auth`/RPC gebunden, kein `service_role`-Pfad im
-  Client. Ergebnis in [[Entscheidungen]] festhalten.
+  Client. Ergebnis in `PROJEKT_DOKUMENTATION.md` festhalten.
 
 ---
 
@@ -148,7 +152,7 @@
 
 ### P3-1 — Doku-Drift in `readme.md`
 - **Befund:** `readme.md` referenziert eine nicht vorhandene `.github/workflows/ci.yml`.
-- **Empfehlung:** Auf Kurzfassung + Link zum Vault reduzieren ([`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) B1).
+- **Empfehlung:** Auf Kurzfassung + Link zur Projektdokumentation reduzieren ([`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) B1).
 
 ### P3-2 — TODO/FIXME-Marker
 - **Befund:** 4 TODO/FIXME/HACK-Marker im Code. Gering, aber unverfolgt.

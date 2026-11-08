@@ -26,6 +26,7 @@
     "test:new-games": "node scripts/test-new-games.mjs",
     "test:online-invites": "node scripts/test-online-invites.mjs",
     "test:estimation-data": "node scripts/test-estimation-data.mjs",
+    "test:estimation-input": "node scripts/test-estimation-input.mjs",
     "test:memory-header": "node scripts/test-memory-header.mjs",
     "security:check": "node scripts/check-public-config.mjs",
     "db:build": "node scripts/build_setup.mjs",
@@ -33,7 +34,18 @@
     "test:custom-avatar": "node scripts/test-custom-avatar.mjs",
     "test:online-gate": "node scripts/test-online-gate.mjs",
     "test:readability": "node scripts/test-readability.mjs",
-    "test:battleships-ui": "node scripts/test-battleships-ui.mjs"
+    "test:battleships-ui": "node scripts/test-battleships-ui.mjs",
+    "db:estimation": "node scripts/build-estimation-questions.mjs",
+    "test:estimation-questions": "node scripts/build-estimation-questions.mjs --check",
+    "test:estimation-backend": "node scripts/test-estimation-backend.mjs",
+    "test:estimation-ui": "node scripts/test-estimation-ui.mjs",
+    "test:connect-four-colors": "node scripts/test-connect-four-colors.mjs",
+    "test:battleships-online": "node scripts/test-battleships-online.mjs",
+    "db:draw-words": "node scripts/build-draw-words.mjs",
+    "test:draw-logic": "node scripts/test-draw-logic.mjs",
+    "test:draw-backend": "node scripts/test-draw-backend.mjs",
+    "test:draw-ui": "node scripts/test-draw-ui.mjs",
+    "words:imposter": "node scripts/clean-imposter-words.mjs"
   },
   "engines": {
     "node": ">=18"

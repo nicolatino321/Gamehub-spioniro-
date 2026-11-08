@@ -1,120 +1,193 @@
+// Sudoku: Engine (eindeutig lösbar, deterministische Seeds) + Browser-Ablauf:
+//   Startmenü im UNO-Stil, Daily (für alle gleich, Freunde-Zeiten), Zufallsrätsel, Weiterspielen nach Verlassen,
+//   Einstellungen (Zum Menü / Von vorn / Aufgeben / Fehler markieren), Layout ohne Überlauf, Hub-Kachel.
+// Der Account und die Freunde-RPCs werden im Browser simuliert (kein Backend nötig).
+// Aufruf: node scripts/test-sudoku.mjs http://127.0.0.1:3100
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const require = createRequire(import.meta.url);
 const Engine = require('../games/sudoku/engine.js');
-const baseUrl = process.argv[2] || process.env.SUDOKU_TEST_URL || 'http://127.0.0.1:3000';
-const artifacts = new URL('../test-artifacts/', import.meta.url);
-await mkdir(artifacts, { recursive: true });
+const base = (process.argv[2] || process.env.SUDOKU_TEST_URL || 'http://127.0.0.1:3100').replace(/\/$/, '');
 
+// ── Engine ────────────────────────────────────────────────────────────────────────────
 for (const difficulty of Object.keys(Engine.profiles)) {
-  const first = Engine.generate('ALPHA-CHECK', difficulty);
-  const second = Engine.generate('ALPHA-CHECK', difficulty);
+  const first = Engine.generate('ALPHA-CHECK', difficulty), second = Engine.generate('ALPHA-CHECK', difficulty);
   assert.deepEqual(first, second, `${difficulty}: gleicher Seed muss dasselbe Rätsel liefern`);
   assert.equal(Engine.isValidSolution(first.solution), true, `${difficulty}: Lösung ist ungültig`);
   assert.equal(Engine.countSolutions(first.puzzle, 2), 1, `${difficulty}: Rätsel ist nicht eindeutig`);
-  assert.ok(first.clues >= Engine.profiles[difficulty].clues, `${difficulty}: zu wenige Vorgaben`);
-  assert.ok(first.clues <= Engine.profiles[difficulty].clues + 3, `${difficulty}: Zielzahl der Vorgaben verfehlt`);
-  first.puzzle.forEach((value, index) => {
-    if (value) assert.equal(value, first.solution[index], `${difficulty}: Vorgabe passt nicht zur Lösung`);
-  });
+  assert.ok(first.clues >= Engine.profiles[difficulty].clues && first.clues <= Engine.profiles[difficulty].clues + 3, `${difficulty}: Zahl der Vorgaben`);
+  first.puzzle.forEach((v, i) => { if (v) assert.equal(v, first.solution[i], `${difficulty}: Vorgabe passt nicht zur Lösung`); });
+}
+assert.notDeepEqual(Engine.generate('ALPHA-CHECK', 'medium').puzzle, Engine.generate('OTHER-SEED', 'medium').puzzle);
+console.log('✓ Engine: eindeutig lösbar, deterministisch, passende Vorgaben');
+
+const berlin = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
+const dailyPuzzle = Engine.generate('daily-' + berlin.replace(/-/g, ''), 'medium');
+
+const browser = await chromium.launch();
+const errors = [];
+async function newPage(w, h, mobile) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: !!mobile, isMobile: !!mobile, serviceWorkers: 'block' });
+  const page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message));
+  return { ctx, page };
+}
+// Account + Freunde-Zeiten simulieren (Wordle/Schätzfragen-Muster)
+async function fakeBackend(page, rows) {
+  await page.evaluate(rows => {
+    const real = window.SpioniroAccount || {}; const snap = { user_id: 'u1', username: 'dora', display_name: 'Dora' };
+    window.SpioniroAccount = Object.assign({}, real, { isLoggedIn: () => true, getSnapshot: () => snap, getUsername: () => 'dora', getCode: () => 'AB12', getDisplayName: () => 'Dora', onChange: () => () => {} });
+    window.__calls = []; window.__friendRows = rows;
+    window.SpioniroRoomNet.rpc = async (name, args) => { window.__calls.push({ name, args });
+      if (name === 'sudoku_daily_submit') { window.__friendRows = [...window.__friendRows, { display_name: 'Dora', seconds: args.p_seconds, is_me: true }].sort((a, b) => a.seconds - b.seconds); return null; }
+      if (name === 'sudoku_daily_friends') return window.__friendRows;
+      return null; };
+  }, rows);
+}
+const overflow = p => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const cellsOf = p => p.evaluate(() => window.__sudoku.state && window.__sudoku.state.entries.slice());
+// Alle leeren Felder korrekt füllen (per Klick auf Feld + Zahl)
+async function solve(page, stopBefore = 0) {
+  const todo = await page.evaluate(() => { const s = window.__sudoku.state; return s.puzzle.map((v, i) => (v ? null : [i, s.solution[i]])).filter(Boolean); });
+  for (const [i, v] of todo.slice(0, todo.length - stopBefore)) { await page.evaluate(([i, v]) => { document.querySelectorAll('.cell')[i].click(); document.querySelector(`[data-number="${v}"]`).click(); }, [i, v]); }
 }
 
-assert.notDeepEqual(
-  Engine.generate('ALPHA-CHECK', 'medium').puzzle,
-  Engine.generate('OTHER-SEED', 'medium').puzzle,
-  'Verschiedene Seeds sollten verschiedene Rätsel erzeugen'
-);
-assert.equal(Engine.dailySeed(new Date(2026, 8, 18), 'hard'), 'daily-20260918-hard');
+// ── Layout: Kopfzeile, Zentrierung, kein Überlauf, keine „Neues Spiel“-Schaltfläche im Spiel ───────────────
+{
+  const { ctx, page } = await newPage(1280, 800);
+  await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor(); await page.waitForTimeout(700);
+  const g = await page.evaluate(() => { const t = document.querySelector('.topbar').getBoundingClientRect(), c = document.querySelector('.sm-card').getBoundingClientRect(); return { topW: t.width, topH: t.height, vw: innerWidth, vh: innerHeight, cTop: c.top, cBottom: c.bottom }; });
+  assert.ok(g.topW >= g.vw - 1 && g.topH >= 70, `Kopfzeile zu klein (${g.topW}×${g.topH})`);
+  assert.ok(await page.locator('#settingsBtn').isVisible(), 'Einstellungen oben rechts fehlen');
+  const box = await page.locator('#settingsBtn').boundingBox(); assert.ok(box.x > g.vw - 120, 'Einstellungen nicht oben rechts');
+  assert.equal(await page.locator('#smDaily').isVisible(), true); assert.equal(await page.locator('#smLocal').isVisible(), true);
+  assert.equal(await page.locator('#smCreate, #smJoin, #smCode').count(), 0, 'Solo-Menü zeigt Lobby-Bedienelemente');
+  assert.equal(await page.locator('#changeDifficultyBtn').count(), 0, '„Neues Spiel“ steht noch im Spiel');
+  await ctx.close();
+}
+for (const w of [320, 390, 768, 1280]) {
+  const { ctx, page } = await newPage(w, 800, w < 800);
+  await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
+  assert.ok(await overflow(page) <= 1, `Menü bei ${w}px: horizontaler Überlauf`);
+  await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  assert.ok(await overflow(page) <= 1, `Spiel bei ${w}px: horizontaler Überlauf`);
+  const b = await page.locator('#board').boundingBox(); assert.ok(b.width >= Math.min(280, w - 20), `Brett bei ${w}px zu klein (${b.width})`);
+  await ctx.close();
+}
+console.log('✓ Layout: große Kopfzeile, Einstellungen oben rechts, kein Überlauf (320–1280 px), kein „Neues Spiel“ im Spiel');
 
-const browser = await chromium.launch({ headless: true });
-try {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
-  const page = await context.newPage();
-  const accountStub = `window.SpioniroAccount={getSnapshot:function(){return {role:'dev',display_name:'Test'};},isLoggedIn:function(){return false;},onChange:function(cb){cb(this.getSnapshot());return function(){};}};`;
-  await page.route(/\/account\.js(?:\?|$)/, route => route.fulfill({ contentType: 'text/javascript', body: accountStub }));
-  await page.route(/\/account-ui\.js(?:\?|$)/, route => route.fulfill({ contentType: 'text/javascript', body: 'window.SpioniroAccountUI={open:function(){}};' }));
-  await page.route(/\/player-identity\.js(?:\?|$)/, route => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.route(/\/beta-guard\.js(?:\?|$)/, route => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.route('https://unpkg.com/**', route => route.fulfill({ contentType: 'text/javascript', body: 'window.supabase={};' }));
-  await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
-  await page.route('https://fonts.gstatic.com/**', route => route.abort());
-
-  await page.goto(`${baseUrl}/games/sudoku/?seed=TEST-SEED&difficulty=medium`, { waitUntil: 'domcontentloaded' });
-  await page.locator('#screenSetup').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#screenGame').isVisible(), false, 'Spiel ist vor Start sichtbar');
-  assert.equal(await page.locator('.cell').count(), 81, 'Das Brett muss 81 Felder haben');
-  assert.equal(await page.locator('[data-difficulty="medium"]').getAttribute('class'), 'active');
-  assert.equal(await page.locator('#seedInput, #seedValue, #shareBtn, #hintBtn').count(), 0, 'Seed oder Hinweis ist noch sichtbar');
-  await page.locator('.soc-launch').waitFor({ state: 'visible' });
-  const socialParent = await page.locator('.soc-launch').evaluate(element => ({ parentClass: element.parentElement.className, parentId: element.parentElement.id }));
-  assert.equal(await page.locator('.topbar-right .soc-launch').count(), 1, `Freunde-Anzeige fehlt oben rechts: ${JSON.stringify(socialParent)}`);
-  await page.screenshot({ path: fileURLToPath(new URL('sudoku-setup.png', artifacts)), fullPage: true });
-  await page.locator('#startGameBtn').click();
-  await page.locator('#screenGame').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#screenSetup').isVisible(), false, 'Startansicht bleibt während des Spiels sichtbar');
-  const move = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('spioniroSudokuStateV1'));
-    let index = -1;
-    let duplicate = 0;
-    let nonConflictWrong = 0;
-    for (let candidate = 0; candidate < 81; candidate++) {
-      if (saved.puzzle[candidate]) continue;
-      const rowStart = Math.floor(candidate / 9) * 9;
-      const row = saved.entries.slice(rowStart, rowStart + 9);
-      const possibleWrong = [1,2,3,4,5,6,7,8,9].find(value => !row.includes(value) && value !== saved.solution[candidate]);
-      const existing = row.find(Boolean);
-      if (existing && possibleWrong) {
-        index = candidate;
-        duplicate = existing;
-        nonConflictWrong = possibleWrong;
-        break;
-      }
-    }
-    const correct = saved.solution[index];
-    const rowStart = Math.floor(index / 9) * 9;
-    const duplicateIndex = rowStart + saved.entries.slice(rowStart, rowStart + 9).findIndex(value => value === duplicate);
-    return { index, correct, duplicate, duplicateIndex, nonConflictWrong };
-  });
-
-  await page.locator('.cell').nth(move.index).click();
-  await page.locator('#notesBtn').click();
-  await page.locator(`.number[data-number="${move.duplicate}"]`).click();
-  assert.equal(await page.locator('.cell').nth(move.index).locator('.notes').count(), 1, 'Notizen werden nicht angezeigt');
-  await page.locator('#undoBtn').click();
-  await page.locator('#notesBtn').click();
-  await page.locator(`.number[data-number="${move.duplicate}"]`).click();
-  assert.equal(await page.locator('.cell').nth(move.index).evaluate(el => el.classList.contains('conflict')), true, 'Doppelte Zahl wird nicht markiert');
-  assert.equal(await page.locator('.cell').nth(move.duplicateIndex).evaluate(el => el.classList.contains('conflict')), true, 'Vorhandene doppelte Zahl wird nicht markiert');
-  await page.locator(`.number[data-number="${move.nonConflictWrong}"]`).click();
-  assert.equal(await page.locator('.cell').nth(move.index).evaluate(el => el.classList.contains('conflict')), false, 'Nicht doppelte falsche Zahl wird als Fehler verraten');
-  await page.locator(`.number[data-number="${move.correct}"]`).click();
-  assert.equal(await page.locator('.cell').nth(move.index).evaluate(el => el.classList.contains('conflict')), false, 'Korrekte Zahl bleibt als Konflikt markiert');
-  assert.equal(await page.locator('#mistakeValue').count(), 0, 'Fehlerzähler ist noch sichtbar');
-
-  await page.locator('#changeDifficultyBtn').click();
-  await page.locator('#screenSetup').waitFor({ state: 'visible' });
-  await page.locator('[data-difficulty="expert"]').click();
-  await page.locator('#startGameBtn').click();
-  await page.locator('#screenGame').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('[data-difficulty="expert"]').getAttribute('class'), 'active');
-  assert.equal(new URL(page.url()).search, '', 'Interner Seed darf nicht in der URL angezeigt werden');
-  await page.screenshot({ path: fileURLToPath(new URL('sudoku-desktop.png', artifacts)), fullPage: true });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('#screenSetup').waitFor({ state: 'visible' });
-  await page.locator('#startGameBtn').click();
-  await page.locator('#screenGame').waitFor({ state: 'visible' });
-  const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  assert.equal(hasOverflow, false, 'Mobiles Layout hat horizontalen Überlauf');
-  await page.screenshot({ path: fileURLToPath(new URL('sudoku-mobile.png', artifacts)), fullPage: true });
-  await context.close();
-} finally {
-  await browser.close();
+// ── Zufallsrätsel + Weiterspielen + Einstellungen ───────────────────────────────────────
+{
+  const { ctx, page } = await newPage(390, 844, true);
+  await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
+  assert.equal(await page.locator('#smResume:visible').count(), 0, 'Weiterspielen ohne gespeichertes Spiel sichtbar');
+  await page.locator('#smLocal').click();
+  await page.locator('#setupPanel').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.sm-card').isVisible(), false, 'Menükarte bleibt hinter der Schwierigkeitswahl sichtbar');
+  await page.locator('[data-difficulty="easy"]').click();
+  await page.locator('#startGameBtn').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  assert.match(await page.locator('#modeLabel').textContent(), /Leicht/);
+  // zwei richtige Zahlen eintragen, dann über die Einstellungen zum Menü
+  const ids = await page.evaluate(() => { const s = window.__sudoku.state; return s.puzzle.map((v, i) => (v ? -1 : i)).filter(i => i >= 0).slice(0, 2).map(i => [i, s.solution[i]]); });
+  for (const [i, v] of ids) await page.evaluate(([i, v]) => { document.querySelectorAll('.cell')[i].click(); document.querySelector(`[data-number="${v}"]`).click(); }, [i, v]);
+  const before = await cellsOf(page);
+  await page.locator('#settingsBtn').click(); await page.locator('#settingsOverlay:not(.hidden)').waitFor();
+  assert.equal(await page.locator('#setMenu').isVisible(), true); assert.equal(await page.locator('#setClearAll').isVisible(), false, 'Menü-Aktion im Spiel sichtbar');
+  await page.locator('#setMenu').click(); await page.locator('#screenMenu:not(.hidden)').waitFor();
+  assert.equal(await page.locator('#smResume').isVisible(), true, '„Zufallsrätsel fortsetzen“ fehlt');
+  assert.match(await page.locator('#smResume').textContent(), /Leicht.*2 von \d+ Feldern/s);
+  assert.equal(await page.locator('#smLocal').isVisible(), false, '„Neues Zufallsrätsel“ ist trotz laufendem Rätsel sichtbar');
+  // Seite komplett verlassen und neu öffnen → weiterspielen
+  await page.reload(); await page.locator('.sm-card').waitFor();
+  assert.equal(await page.locator('#smResume').isVisible(), true, 'Fortschritt nach Neuladen weg');
+  await page.locator('#smResume').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  assert.deepEqual(await cellsOf(page), before, 'Weiterspielen stellt die Eingaben nicht wieder her');
+  // Von vorn beginnen: erst „Wirklich?“, dann ausführen
+  await page.locator('#settingsBtn').click();
+  await page.locator('#setRestart').click();
+  assert.match(await page.locator('#setRestart').textContent(), /Wirklich/);
+  assert.notDeepEqual(await cellsOf(page), await page.evaluate(() => window.__sudoku.state.puzzle), 'Neustart ohne Bestätigung ausgeführt');
+  await page.locator('#setRestart').click();
+  assert.deepEqual(await cellsOf(page), await page.evaluate(() => window.__sudoku.state.puzzle), 'Von vorn beginnen leert das Brett nicht');
+  assert.ok(await page.locator('#settingsOverlay.hidden').count(), 'Einstellungen bleiben nach dem Neustart offen');
+  // Aufgeben: zurück ins Menü, nichts mehr zum Fortsetzen
+  await page.locator('#settingsBtn').click(); await page.locator('#setGiveUp').click(); await page.locator('#setGiveUp').click();
+  await page.locator('#screenMenu:not(.hidden)').waitFor();
+  assert.equal(await page.locator('#smResume').isVisible(), false, 'Aufgegebenes Rätsel lässt sich noch fortsetzen');
+  assert.equal(await page.locator('#smLocal').isVisible(), true, 'Nach dem Aufgeben fehlt „Neues Zufallsrätsel“');
+  // Fehler markieren: an → doppelte Zahl rot, aus → nicht rot
+  await page.locator('#smLocal').click(); await page.locator('#startGameBtn').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  const dup = await page.evaluate(() => { const s = window.__sudoku.state; for (let i = 0; i < 81; i++) { if (s.puzzle[i]) continue; const row = Math.floor(i / 9) * 9; const other = s.puzzle.slice(row, row + 9).find(v => v && v !== s.solution[i]); if (other) return [i, other]; } return null; });
+  await page.evaluate(([i, v]) => { document.querySelectorAll('.cell')[i].click(); document.querySelector(`[data-number="${v}"]`).click(); }, dup);
+  assert.equal(await page.locator('.cell.conflict').count(), 1, 'Doppelte Zahl wird nicht markiert');
+  await page.locator('#settingsBtn').click(); await page.locator('#optErrors').uncheck(); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.cell.conflict').count(), 0, 'Fehler werden trotz ausgeschalteter Option markiert');
+  // Tastatur + Notizen + Zurück
+  await page.locator('#notesBtn').click(); assert.equal(await page.locator('#notesBtn').getAttribute('aria-pressed'), 'true');
+  await ctx.close();
+  console.log('✓ Zufallsrätsel: Schwierigkeit, Weiterspielen nach Verlassen/Neuladen, Einstellungen (Zum Menü, Von vorn, Aufgeben, Fehler markieren)');
 }
 
-console.log('Sudoku-Generator und Oberfläche erfolgreich getestet.');
+// ── Daily: gleiche Karte für alle, Freunde-Zeiten, Ergebnis ──────────────────────────────
+{
+  const { ctx, page } = await newPage(390, 844, true);
+  await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
+  await fakeBackend(page, [{ display_name: 'Alex', seconds: 95, is_me: false }, { display_name: 'Bea', seconds: 240, is_me: false }]);
+  await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  const puz = await page.evaluate(() => window.__sudoku.state.puzzle);
+  assert.deepEqual(puz, dailyPuzzle.puzzle, 'Daily-Rätsel ist nicht das Rätsel des Tages (Seed)');
+  assert.match(await page.locator('#modeLabel').textContent(), /Daily/);
+  await page.locator('#gameFriends .friend-row').first().waitFor();
+  assert.deepEqual(await page.locator('#gameFriends .nm').allTextContents(), ['Alex', 'Bea'], 'Freunde im Spiel fehlen');
+  assert.match(await page.locator('#gameFriends .friend-row b').first().textContent(), /01:35/);
+  // fast fertig lösen, über die Einstellungen ins Menü, Daily fortsetzen, dann die letzte Zahl
+  await solve(page, 1);
+  await page.locator('#settingsBtn').click(); await page.locator('#setMenu').click(); await page.locator('#screenMenu:not(.hidden)').waitFor();
+  assert.match(await page.locator('#smDaily').textContent(), /Daily fortsetzen/);
+  await page.locator('#menuFriends .friend-row').first().waitFor();
+  assert.match(await page.locator('#menuFriendsBox').textContent(), /Alex[\s\S]*01:35/, 'Freunde im Menü fehlen');
+  await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  await solve(page);
+  await page.locator('#completeOverlay:not(.hidden)').waitFor();
+  assert.match(await page.locator('#completeTitle').textContent(), /Daily geschafft/);
+  await page.locator('#completeFriends .friend-row.is-me').waitFor();
+  const calls = await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_submit'));
+  assert.equal(calls.length, 1, 'Zeit wurde nicht genau einmal gemeldet'); assert.equal(calls[0].args.p_day, berlin); assert.ok(calls[0].args.p_seconds >= 20);
+  const names = await page.locator('#completeFriends .nm').allTextContents();
+  assert.ok(names.includes('Alex') && names.includes('Bea') && names.some(n => /Du/.test(n)), 'Fertig-Dialog zeigt die Freunde-Zeiten nicht: ' + names);
+  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/sudoku-daily-done.png' : '/dev/null' }).catch(() => {});
+  await page.locator('#completeMenuBtn, #completePrimary').first().click();
+  await page.locator('#screenMenu:not(.hidden)').waitFor();
+  assert.match(await page.locator('#smDaily').textContent(), /Daily geschafft/); assert.equal(await page.locator('#smDaily.sm-green').count(), 1);
+  // erneut öffnen zeigt das Ergebnis, meldet aber nichts doppelt
+  await page.locator('#smDaily').click(); await page.locator('#completeOverlay:not(.hidden)').waitFor();
+  assert.equal((await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_submit').length)), 1, 'Ergebnis wurde doppelt gemeldet');
+  await ctx.close();
+  console.log('✓ Daily: Rätsel des Tages (Seed), Freunde-Zeiten im Menü/Spiel/Ergebnis, Zeit einmal gemeldet, Ergebnis ansehen');
+}
+// Gast: Daily spielbar, aber keine Meldung – stattdessen Hinweis zum Anmelden
+{
+  const { ctx, page } = await newPage(390, 844, true);
+  await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
+  await page.evaluate(() => { window.__calls = []; window.SpioniroRoomNet.rpc = async name => { window.__calls.push(name); return []; }; });
+  await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  assert.ok(await page.locator('#gameFriends [data-login]').count(), 'Gast sieht keinen Anmelde-Hinweis');
+  await solve(page); await page.locator('#completeOverlay:not(.hidden)').waitFor();
+  assert.equal((await page.evaluate(() => window.__calls.filter(n => n === 'sudoku_daily_submit').length)), 0, 'Gast meldet eine Zeit');
+  await ctx.close();
+  console.log('✓ Gast: Daily spielbar, keine Zeitmeldung, Hinweis zum Anmelden');
+}
+
+// ── Hub + Dev Arena ─────────────────────────────────────────────────────────────────
+{
+  const { ctx, page } = await newPage(390, 844, true);
+  await page.goto(base + '/'); await page.locator('a.tile[data-game="sudoku"]').waitFor();
+  assert.equal(await page.locator('.tile.is-off[data-game="sudoku"]').count(), 0, 'Sudoku ist im Hub noch „SOON“');
+  assert.equal(await page.locator('a.tile[data-game="sudoku"]').getAttribute('href'), '/games/sudoku/');
+  await page.goto(base + '/games/devarena/'); assert.equal(await page.locator('a.card[href="/games/sudoku/"]').count(), 0, 'Sudoku steht noch in der Dev Arena');
+  await ctx.close();
+  console.log('✓ Hub: Sudoku-Kachel live, nicht mehr in der Dev Arena');
+}
+await browser.close();
+assert.deepEqual(errors, [], 'Browserfehler: ' + errors.join(' | '));

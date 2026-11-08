@@ -21,8 +21,3 @@ env.js
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
-
-# Obsidian-Vault liegt NICHT mehr im Repo, sondern in iCloud (Single Source):
-# C:\Users\Nico\iCloudDrive\iCloud~md~obsidian\Gamehub-Spioniro  (Obsidian-App-Ordner, PC + Handy)
-# (Symlink/Junction zu iCloud ist auf diesem System technisch nicht möglich.)
-docs/

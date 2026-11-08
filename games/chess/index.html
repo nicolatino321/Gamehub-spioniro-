@@ -41,7 +41,7 @@
     body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-font-smoothing:antialiased;padding-left:var(--sa-left);padding-right:var(--sa-right);}
 
     .wrap{max-width:680px;margin:0 auto;padding:calc(var(--sa-top) + 8px) clamp(10px,2vw,20px) calc(var(--sa-bottom) + 16px);}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:64px;padding:6px 0 12px;}
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
     .back-btn:hover{color:var(--ink);border-color:var(--border2);}
     .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
@@ -60,7 +60,9 @@
       .topbar-right{gap:6px}
       .topbar-right #hubOnlinePill{display:none}
     }
-    @media(max-width:360px){.topbar .title{display:none}.topbar{justify-content:space-between}}
+    /* Sehr schmal (≤ 360 px): Titel weg, Knöpfe etwas kompakter – alles bleibt in der Leiste. */
+    @media(max-width:360px){.topbar .title{display:none}.topbar{justify-content:space-between}
+      .topbar-right{gap:5px}.topbar-right>.icon-btn,.topbar-right>.soc-launch{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}}
     .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
     .icon-btn:hover{color:var(--ink);background:var(--surface2);}
 
@@ -424,7 +426,7 @@
             <button class="btn btn-primary" id="btnCreate" type="button">Lobby erstellen</button>
             <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0;">— oder —</div>
             <div style="display:flex;gap:8px;">
-              <input class="input code" id="inputCode" type="text" maxlength="4" placeholder="CODE" style="flex:1;min-width:0;text-align:center;font-family:Syne,sans-serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;">
+              <input class="input code" id="inputCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" style="flex:1;min-width:0;text-align:center;font-family:Syne,sans-serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;">
               <button class="btn btn-secondary btn-sm" id="btnJoin" type="button" style="flex-shrink:0;">Beitreten</button>
             </div>
           </div>
@@ -684,7 +686,7 @@
     })();
   </script>
 
-  <script src="/hub-online.js?v=3"></script>
+  <script src="/hub-online.js?v=4"></script>
   <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=4"></script>
@@ -708,7 +710,7 @@
         onLocal:()=>tile('local').click(),
         onCreate:()=>{ tile('online').click(); $('btnCreate').click(); },
         onJoin:code=>{ $('inputCode').value=code; tile('online').click(); $('btnJoin').click(); },
-        codeMax:4, codeNumeric:false, codePlaceholder:'4-stelliger Code',
+        codeMax:6, codeNumeric:false, codePlaceholder:'6-stelliger Code',
       });
     })();
   </script>

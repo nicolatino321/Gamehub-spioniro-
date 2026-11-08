@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <link rel="stylesheet" href="/cartoon.css?v=2">
+  <script src="/cartoon.js?v=2"></script>
+  <script src="/icons.js?v=2"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=2">
+  <meta name="theme-color" content="#2b2152">
+  <meta name="description" content="Zeichnen & Raten: Einer zeichnet, alle anderen raten in Echtzeit. Private Räume für 2 bis 20 Spieler.">
+  <title>Zeichnen &amp; Raten · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=4">
+</head>
+<body class="draw-page">
+  <main class="shell draw-shell" id="app">
+    <header class="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand"><i data-ic="pencil"></i> Zeichnen &amp; Raten</div>
+    </header>
+
+    <!-- Startmenü (shared/start-menu.js) -->
+    <section id="home" class="dg-screen">
+      <div class="dg-home"><div id="homeMount"></div></div>
+      <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="lobby" class="dg-screen hidden" aria-labelledby="lobbyTitle">
+      <h2 class="dg-h2" id="lobbyTitle">Lobby</h2>
+      <div class="lobby-grid">
+        <div class="lobby-col">
+          <div class="panel">
+            <div class="panel-title">Raumcode</div>
+            <button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button>
+            <p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Beitreten nur, solange die Lobby offen ist</p>
+          </div>
+          <div class="panel">
+            <div class="lobby-players-head"><div class="panel-title">Spieler <span id="lobbyCount"></span></div><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></div>
+            <ul class="lobby-list" id="lobbyPlayers" aria-label="Spieler im Raum"></ul>
+          </div>
+        </div>
+        <div class="lobby-col">
+          <div class="panel settings" id="settingsPanel">
+            <div class="panel-title">Einstellungen</div>
+            <div class="set-row">
+              <span class="set-label" id="lblRounds">Runden</span>
+              <div class="stepper" role="group" aria-labelledby="lblRounds">
+                <button type="button" data-step="rounds" data-dir="-1" aria-label="Weniger Runden">−</button>
+                <output id="valRounds" aria-live="polite">3</output>
+                <button type="button" data-step="rounds" data-dir="1" aria-label="Mehr Runden">+</button>
+              </div>
+            </div>
+            <div class="set-row set-row--wrap">
+              <span class="set-label" id="lblTime">Zeichenzeit</span>
+              <div class="chips" id="timeChips" role="group" aria-labelledby="lblTime">
+                <button type="button" class="chip" data-time="30">30 s</button>
+                <button type="button" class="chip" data-time="60">60 s</button>
+                <button type="button" class="chip" data-time="80">80 s</button>
+                <button type="button" class="chip" data-time="90">90 s</button>
+                <button type="button" class="chip" data-time="120">120 s</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblChoices">Wortvorschläge</span>
+              <div class="stepper" role="group" aria-labelledby="lblChoices">
+                <button type="button" data-step="choices" data-dir="-1" aria-label="Weniger Vorschläge">−</button>
+                <output id="valChoices" aria-live="polite">3</output>
+                <button type="button" data-step="choices" data-dir="1" aria-label="Mehr Vorschläge">+</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <label class="set-label" for="setLang">Sprache</label>
+              <select id="setLang" class="set-select"><option value="de" selected>Deutsch</option></select>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblHints">Worthinweise</span>
+              <button type="button" class="switch" id="setHints" role="switch" aria-checked="true" aria-labelledby="lblHints"><span></span></button>
+            </div>
+            <div class="set-custom">
+              <label class="set-label" for="customWords">Eigene Wörter <small id="customCount"></small></label>
+              <textarea id="customWords" rows="3" maxlength="6000" placeholder="Mit Komma trennen, z. B. Pausenhof, Klassenfahrt, Mathelehrer" spellcheck="true"></textarea>
+              <div class="set-row">
+                <span class="set-label" id="lblOnly">Nur eigene Wörter</span>
+                <button type="button" class="switch" id="setCustomOnly" role="switch" aria-checked="false" aria-labelledby="lblOnly"><span></span></button>
+              </div>
+            </div>
+            <p class="lobby-note hidden" id="settingsNote">Nur der Host ändert die Einstellungen.</p>
+          </div>
+          <div class="lobby-actions">
+            <button type="button" class="btn" id="readyBtn">Ich bin bereit</button>
+            <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
+            <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
+            <button type="button" class="btn secondary" id="lobbyLeave">Raum verlassen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spiel -->
+    <section id="game" class="dg-screen hidden" aria-label="Spielfeld">
+      <div class="g-layout" id="gLayout">
+        <div class="g-head">
+          <button type="button" class="g-leave" id="gLeave" aria-label="Partie verlassen">←</button>
+          <button type="button" class="g-rank-toggle" id="rankToggle" aria-expanded="false" aria-controls="gPlayers"><i data-ic="trophy"></i><span id="myRankLabel">Rangliste</span></button>
+          <div class="g-round" id="roundLabel"></div>
+          <div class="g-word" id="wordLabel" aria-live="polite"></div>
+          <div class="g-timer" id="timer" role="timer" aria-live="off"><span id="timerVal">–</span></div>
+        </div>
+        <aside class="g-players" id="gPlayers" aria-label="Spieler und Rangliste">
+          <div class="g-players-head"><span class="panel-title">Rangliste</span><button type="button" class="icon-close g-players-close" id="rankClose" aria-label="Rangliste schließen">×</button></div>
+          <ol class="g-player-list" id="playerList"></ol>
+        </aside>
+        <div class="g-stage" id="stage">
+          <div class="g-canvas-wrap" id="canvasWrap">
+            <canvas id="board" aria-label="Zeichenfläche" role="img"></canvas>
+            <canvas id="preview" aria-hidden="true"></canvas>
+            <div class="g-overlay hidden" id="overlay" aria-live="polite"></div>
+            <div class="g-banner hidden" id="banner" aria-hidden="true"></div>
+          </div>
+          <div class="g-tools hidden" id="tools" role="toolbar" aria-label="Zeichenwerkzeuge"></div>
+        </div>
+        <aside class="g-chat" aria-label="Chat und Raten">
+          <p class="g-spectator hidden" id="spectatorNote"></p>
+          <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <form class="chat-form" id="chatForm" autocomplete="off">
+            <input id="chatInput" type="text" maxlength="100" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rate hier …" aria-label="Antwort oder Nachricht">
+            <button type="submit" class="chat-send" id="chatSend" aria-label="Senden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Endstand -->
+    <section id="final" class="dg-screen hidden" aria-labelledby="finalTitle">
+      <div class="final-wrap">
+        <h2 class="dg-h2" id="finalTitle">Endstand</h2>
+        <div class="podium" id="podium"></div>
+        <div class="panel final-table-wrap">
+          <table class="final-table" id="finalTable">
+            <thead><tr><th scope="col">#</th><th scope="col">Spieler</th><th scope="col">Punkte</th><th scope="col">Erraten</th><th scope="col">Ø Ratezeit</th><th scope="col">Zeichnungen erraten</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="final-actions">
+          <button type="button" class="btn hidden" id="againBtn">Noch einmal spielen</button>
+          <button type="button" class="btn secondary hidden" id="toLobbyBtn">Zur Lobby</button>
+          <p class="lobby-note hidden" id="finalWait">Warte auf den Host …</p>
+          <button type="button" class="btn secondary" id="finalLeave">Raum verlassen</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- So geht's -->
+  <section id="rules" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="dialog rules-dialog">
+      <div class="dlg-head"><h2 id="rulesTitle">So geht’s</h2><button type="button" class="icon-close" id="rulesClose" aria-label="Schließen">×</button></div>
+      <ol class="rules-list">
+        <li>Reihum zeichnet jeweils ein Spieler. Er wählt aus Vorschlägen einen Begriff (10 Sekunden).</li>
+        <li>Alle anderen raten gleichzeitig im Chat – so oft sie wollen. Falsche Antworten sieht jeder, die richtige bleibt geheim.</li>
+        <li>Je schneller du rätst, desto mehr Punkte. Fast richtig? Dann bekommst nur du einen Hinweis.</li>
+        <li>Eine Runde ist vorbei, wenn jeder einmal gezeichnet hat.</li>
+      </ol>
+      <h3>Punkte</h3>
+      <p class="rules-formula">Raten: (100 + 400 × Restzeit ⁄ Zeichenzeit) × Reihenfolgefaktor<br>Reihenfolgefaktor: 1,00 · 0,94 · 0,88 … mindestens 0,55</p>
+      <p class="rules-formula">Zeichnen: 50 je Spieler, der es errät · +100, wenn alle es erraten</p>
+      <button type="button" class="btn" id="rulesOk">Los geht’s</button>
+    </div>
+  </section>
+
+  <!-- Einladen -->
+  <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
+    <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
+    <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
+    <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zum Raum.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
+    <p id="inviteStatus" class="invite-status" role="status"></p>
+  </div></section>
+
+  <!-- Verlassen bestätigen -->
+  <section id="leaveDialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
+    <div class="dialog leave-dialog">
+      <h2 id="leaveTitle">Partie verlassen?</h2>
+      <p>Deine Punkte bleiben in der Rangliste. Über den Code kannst du wieder einsteigen.</p>
+      <div class="dlg-actions"><button type="button" class="btn danger" id="leaveYes">Verlassen</button><button type="button" class="btn secondary" id="leaveNo">Weiterspielen</button></div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=10" defer></script>
+  <script src="/games/shared/start-menu.js?v=2" defer></script>
+  <script src="./logic.js?v=1" defer></script><script src="./board.js?v=3" defer></script><script src="./game.js?v=3" defer></script>
+</body>
+</html>

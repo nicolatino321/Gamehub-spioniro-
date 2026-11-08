@@ -16,25 +16,20 @@
             "Rugby",
             "American Football",
             "Baseball",
-            "Softball",
             "Squash",
             "Wasserball",
             "Beachvolleyball",
-            "Futsal",
             "Hockey",
             "Cricket",
             "Golf",
             "Billard",
             "Bowling",
-            "Dodgeball",
-            "Padel",
+            "Völkerball",
             "Federball",
-            "Hallenfußball",
             "Fußballtor",
             "Basketballkorb",
             "Tennisball",
-            "Golfball",
-            "Rasentennis"
+            "Golfball"
           ]
         },
         "kampfsport": {
@@ -47,17 +42,12 @@
             "Ringen",
             "Kickboxen",
             "Fechten",
-            "Jiu-Jitsu",
             "Aikido",
             "Sumo",
-            "Capoeira",
             "Muay Thai",
-            "Krav Maga",
             "Kendo",
             "Kung Fu",
-            "Catchen",
-            "Wrestling",
-            "Sambo"
+            "Wrestling"
           ]
         },
         "wintersport": {
@@ -72,14 +62,9 @@
             "Biathlon",
             "Langlauf",
             "Rodeln",
-            "Bobfahren",
-            "Skeleton",
             "Eiskunstlauf",
-            "Shorttrack",
             "Skitour",
-            "Eisstockschießen",
-            "Abfahrtslauf",
-            "Freestyle-Ski"
+            "Eisstockschießen"
           ]
         },
         "wassersport": {
@@ -100,8 +85,7 @@
             "Stand-Up-Paddling",
             "Synchronschwimmen",
             "Turmspringen",
-            "Rafting",
-            "Flossfahren"
+            "Rafting"
           ]
         },
         "leichtathletik": {
@@ -120,10 +104,7 @@
             "Staffellauf",
             "Dreisprung",
             "Zehnkampf",
-            "Siebenkampf",
-            "Gehen",
-            "Mittelstreckenlauf",
-            "Bergrennen"
+            "Siebenkampf"
           ]
         },
         "geraete": {
@@ -150,7 +131,6 @@
             "Kletterseil",
             "Hantelbank",
             "Trillerpfeife",
-            "Stoppuhr",
             "Trinkflasche",
             "Sportbrille",
             "Stirnband"
@@ -196,13 +176,10 @@
             "Sprinter",
             "Hochspringer",
             "Ringer",
-            "Zeugwart",
             "Linienrichter",
             "Kapitän",
             "Stürmer",
             "Verteidiger",
-            "Mittelfeldspieler",
-            "Ersatzspieler",
             "Maskottchen"
           ]
         },
@@ -231,7 +208,7 @@
           ]
         }
       },
-      "_totalWords": 182
+      "_totalWords": 159
     },
     "Tiere": {
       "hintGroups": {
@@ -249,10 +226,8 @@
             "Goldfisch",
             "Schildkröte",
             "Chinchilla",
-            "Degu",
-            "Mäuschen",
+            "Maus",
             "Frettchen",
-            "Leguan",
             "Hängebauchschwein",
             "Bartagame"
           ]
@@ -270,15 +245,12 @@
             "Hahn",
             "Ente",
             "Gans",
-            "Pute",
             "Truthahn",
             "Alpaka",
             "Lama",
-            "Maulesel",
             "Ferkel",
             "Kalb",
             "Stier",
-            "Jungbulle",
             "Küken",
             "Fohlen",
             "Lamm"
@@ -300,12 +272,7 @@
             "Waschbär",
             "Biber",
             "Luchs",
-            "Elch",
-            "Feldhase",
-            "Iltis",
-            "Baummarder",
-            "Bisamratte",
-            "Wildkaninchen"
+            "Elch"
           ]
         },
         "afrika": {
@@ -325,12 +292,10 @@
             "Schimpanse",
             "Gorilla",
             "Erdmännchen",
-            "Krokodil",
             "Strauß",
             "Warzenschwein",
             "Hyäne",
             "Schakal",
-            "Mandrill",
             "Pavian"
           ]
         },
@@ -360,7 +325,6 @@
             "Barsch",
             "Hecht",
             "Krake",
-            "Seerobbe",
             "Seehund",
             "Seekuh",
             "Walhai"
@@ -417,7 +381,6 @@
             "Spinne",
             "Skorpion",
             "Tausendfüßler",
-            "Laufkäfer",
             "Hirschkäfer",
             "Glühwürmchen",
             "Motte",
@@ -453,10 +416,8 @@
             "Robbe",
             "Walross",
             "Husky",
-            "Pinguin",
             "Polarfuchs",
             "Rentier",
-            "Karibu",
             "Schneeeule",
             "Polarhase",
             "Schneeleopard",
@@ -465,7 +426,7 @@
           ]
         }
       },
-      "_totalWords": 184
+      "_totalWords": 168
     },
     "Essen": {
       "hintGroups": {
@@ -487,9 +448,6 @@
             "Frikadelle",
             "Currywurst",
             "Fischbrötchen",
-            "Fish and Chips",
-            "Chicken Wings",
-            "Pulled Pork",
             "Panini"
           ]
         },
@@ -509,9 +467,6 @@
             "Bruschetta",
             "Focaccia",
             "Panna Cotta",
-            "Arrabbiata",
-            "Ossobuco",
-            "Saltimbocca",
             "Calzone",
             "Cannelloni",
             "Pesto"
@@ -525,21 +480,13 @@
             "Pad Thai",
             "Peking-Ente",
             "Dim Sum",
-            "Spring Rolls",
-            "Bao",
             "Udon",
             "Teriyaki",
             "Miso-Suppe",
             "Tempura",
-            "Pho",
             "Bibimbap",
             "Kimchi",
-            "Satay",
-            "Dumplings",
-            "Fried Rice",
-            "Wan Tan",
             "Curry",
-            "Tom Yum",
             "Mochi"
           ]
         },
@@ -548,7 +495,7 @@
           "words": [
             "Schokolade",
             "Gummibärchen",
-            "Lollipop",
+            "Lutscher",
             "Marshmallow",
             "Lakritze",
             "Bonbon",
@@ -584,7 +531,6 @@
             "Rosinenbrötchen",
             "Milchbrötchen",
             "Hefezopf",
-            "Stuten",
             "Knäckebrot",
             "Pita",
             "Tortilla"
@@ -667,12 +613,9 @@
             "Muffin",
             "Cupcake",
             "Brownie",
-            "Cookie",
             "Keks",
-            "Kekstorte",
             "Eclair",
             "Waffel",
-            "Pancake",
             "Pfannkuchen",
             "Crêpe",
             "Strudel",
@@ -681,10 +624,9 @@
             "Berliner",
             "Amerikaner",
             "Biskuitrolle",
-            "Tiramisu",
             "Mousse",
             "Pudding",
-            "Creme brulee",
+            "Crème brûlée",
             "Eisbecher"
           ]
         },
@@ -694,8 +636,6 @@
             "Wasser",
             "Limonade",
             "Cola",
-            "Fanta",
-            "Sprite",
             "Saft",
             "Apfelschorle",
             "Smoothie",
@@ -712,13 +652,10 @@
             "Sekt",
             "Champagner",
             "Cocktail",
-            "Cidre",
-            "Mate",
             "Bubble Tea",
             "Kräutertee",
             "Kamillentee",
-            "Espresso",
-            "Latte"
+            "Espresso"
           ]
         },
         "fruehstueck": {
@@ -737,16 +674,13 @@
             "Marmelade",
             "Honig",
             "Nutella",
-            "Pancake",
-            "Waffeln",
             "Porridge",
-            "Granola",
             "Frischkäse",
             "Butterbrot"
           ]
         }
       },
-      "_totalWords": 226
+      "_totalWords": 199
     },
     "Technik": {
       "hintGroups": {
@@ -754,7 +688,6 @@
           "hint": "Computer-Gerät",
           "words": [
             "Laptop",
-            "Desktop-PC",
             "Monitor",
             "Tastatur",
             "Maus",
@@ -767,13 +700,7 @@
             "Mainboard",
             "RAM",
             "Netzteil",
-            "Gaming-PC",
-            "Workstation",
-            "Mac",
-            "ThinkPad",
-            "Chromebook",
-            "Tower",
-            "Lüfter"
+            "Gaming-PC"
           ]
         },
         "mobil": {
@@ -786,9 +713,6 @@
             "Handy",
             "iPad",
             "iPhone",
-            "Android-Phone",
-            "Pixel-Phone",
-            "Kindle",
             "E-Reader",
             "Powerbank",
             "Kopfhörer",
@@ -822,8 +746,7 @@
             "Ventilator",
             "Luftbefeuchter",
             "Heizlüfter",
-            "Dunstabzugshaube",
-            "Dampfgarer"
+            "Dunstabzugshaube"
           ]
         },
         "unterhaltung": {
@@ -844,11 +767,8 @@
             "Nintendo Switch",
             "Steam Deck",
             "VR-Brille",
-            "Projektor",
-            "Mini-Beamer",
             "Kamera",
             "Spiegelreflex",
-            "Systemkamera",
             "Action-Cam",
             "Camcorder",
             "Polaroid",
@@ -860,21 +780,11 @@
           "words": [
             "Router",
             "Modem",
-            "Switch",
-            "Access Point",
             "Repeater",
-            "WLAN-Stick",
             "LAN-Kabel",
-            "Ethernet-Kabel",
             "Hotspot",
-            "Mesh-System",
-            "Firewall",
             "Server",
-            "NAS",
-            "Hub",
-            "Glasfaser-Router",
-            "DSL-Modem",
-            "Powerline-Adapter"
+            "NAS"
           ]
         },
         "zubehoer": {
@@ -892,9 +802,6 @@
             "Gamecontroller",
             "Joystick",
             "Grafiktablett",
-            "Laptop-Ständer",
-            "Tastatur-Handballenauflage",
-            "Bildschirmhalterung",
             "Kabeltrommel",
             "Mehrfachsteckdose",
             "Ladestation"
@@ -913,9 +820,7 @@
             "Rauchmelder",
             "Smart-Steckdose",
             "Video-Türklingel",
-            "Smart-Heizkörper",
             "Bewegungsmelder",
-            "Smart-Rollladen",
             "Smart-Schloss"
           ]
         },
@@ -925,7 +830,6 @@
             "Browser",
             "Betriebssystem",
             "Antivirus",
-            "Office-Suite",
             "Bildbearbeitung",
             "Videoschnitt",
             "E-Mail-Programm",
@@ -940,7 +844,7 @@
           ]
         }
       },
-      "_totalWords": 149
+      "_totalWords": 119
     },
     "Haushalt": {
       "hintGroups": {
@@ -996,13 +900,9 @@
             "Putzlappen",
             "Mikrofasertuch",
             "Staubwedel",
-            "Föhn",
-            "Abziehstrahler",
             "Toilettenbürste",
             "Müllbeutel",
             "Mülleimer",
-            "Trockenwäsche",
-            "Wäschespinne",
             "Putzhandschuhe"
           ]
         },
@@ -1014,7 +914,7 @@
             "Seife",
             "Duschgel",
             "Shampoo",
-            "Conditioner",
+            "Spülung",
             "Handtuch",
             "Badetuch",
             "Waschlappen",
@@ -1034,7 +934,6 @@
             "Nagelfeile",
             "Nagelschere",
             "Wattestäbchen",
-            "Tampon",
             "Wimperntusche"
           ]
         },
@@ -1076,7 +975,6 @@
             "Wecker",
             "Kleiderschrank",
             "Kommode",
-            "Spiegel",
             "Schminktisch",
             "Schlafanzug",
             "Schlafmaske",
@@ -1108,11 +1006,8 @@
             "Cuttermesser",
             "Seitenschneider",
             "Feile",
-            "Nagelzieher",
-            "Kneifzange",
             "Schraubenschlüssel",
-            "Lötkolben",
-            "Schlagbohrer"
+            "Lötkolben"
           ]
         },
         "waschraum": {
@@ -1128,8 +1023,7 @@
             "Waschpulver",
             "Weichspüler",
             "Fleckentferner",
-            "Wäscheklammer",
-            "Wäschesack"
+            "Wäscheklammer"
           ]
         },
         "dekoration": {
@@ -1138,26 +1032,18 @@
             "Kerze",
             "Teelicht",
             "Kerzenständer",
-            "Bilderrahmen",
-            "Wanduhr",
-            "Spiegel",
-            "Vase",
             "Blumentopf",
-            "Figur",
             "Skulptur",
             "Tischdecke",
             "Untersetzer",
             "Kissen",
-            "Plaid",
-            "Dekokugel",
             "Girlande",
             "Windlicht",
-            "Duftkerze",
-            "Diffusor"
+            "Duftkerze"
           ]
         }
       },
-      "_totalWords": 172
+      "_totalWords": 154
     },
     "Kleidung": {
       "hintGroups": {
@@ -1177,12 +1063,7 @@
             "Strickjacke",
             "Weste",
             "Cardigan",
-            "Shirt",
-            "Muskelshirt",
-            "Top",
-            "Trägertop",
-            "Rollkragen",
-            "Kurzarmshirt"
+            "Rollkragen"
           ]
         },
         "unterteil": {
@@ -1198,7 +1079,6 @@
             "Rock",
             "Minirock",
             "Maxirock",
-            "Plisseerock",
             "Kleid",
             "Minikleid",
             "Cocktailkleid",
@@ -1207,7 +1087,6 @@
             "Overall",
             "Latzhose",
             "Anzughose",
-            "Capri",
             "Bermudas"
           ]
         },
@@ -1230,8 +1109,6 @@
             "Sakko",
             "Anorak",
             "Poncho",
-            "Cape",
-            "Weste",
             "Steppjacke"
           ]
         },
@@ -1255,7 +1132,6 @@
             "Clogs",
             "Mokassins",
             "Halbschuhe",
-            "Overknees",
             "Chelsea-Boots"
           ]
         },
@@ -1299,11 +1175,9 @@
             "Slip",
             "BH",
             "Unterhemd",
-            "Unterkleid",
             "Socken",
             "Strumpfhose",
             "Kniestrümpfe",
-            "Leggings",
             "Nachthemd",
             "Schlafanzug",
             "Pyjama",
@@ -1322,18 +1196,14 @@
             "Kochjacke",
             "Schürze",
             "Helm",
-            "Latzhose",
-            "Overall",
             "Sicherheitsweste",
             "Warnweste",
             "Polizeiuniform",
             "Feuerwehrjacke",
             "Militäruniform",
             "Pilotenuniform",
-            "Stewardess-Kostüm",
             "Laborkittel",
-            "Maleranzug",
-            "Sportuniform"
+            "Maleranzug"
           ]
         },
         "sportkleidung": {
@@ -1347,20 +1217,17 @@
             "Radtrikot",
             "Radlerhose",
             "Tennisrock",
-            "Badeanzug",
             "Taucheranzug",
             "Skianzug",
             "Skihose",
             "Skijacke",
-            "Boxershorts",
             "Turnanzug",
-            "Stirnband",
             "Schweißband",
             "Stutzen"
           ]
         }
       },
-      "_totalWords": 158
+      "_totalWords": 139
     },
     "Berufe": {
       "hintGroups": {
@@ -1368,22 +1235,18 @@
           "hint": "Gesundheitswesen",
           "words": [
             "Arzt",
-            "Ärztin",
             "Zahnarzt",
             "Kinderarzt",
             "Tierarzt",
             "Chirurg",
-            "Anästhesist",
             "Krankenpfleger",
             "Krankenschwester",
             "Hebamme",
             "Apotheker",
             "Physiotherapeut",
-            "Ergotherapeut",
             "Psychologe",
             "Psychiater",
             "Sanitäter",
-            "Rettungsassistent",
             "Optiker",
             "Orthopäde",
             "Radiologe",
@@ -1395,14 +1258,12 @@
           "hint": "Bildung",
           "words": [
             "Lehrer",
-            "Lehrerin",
             "Professor",
             "Dozent",
             "Erzieher",
             "Tagesmutter",
             "Schulleiter",
             "Direktor",
-            "Kindergärtnerin",
             "Hausmeister",
             "Schulpsychologe",
             "Nachhilfelehrer",
@@ -1428,8 +1289,6 @@
             "Fliesenleger",
             "Schlosser",
             "Mechaniker",
-            "Kfz-Mechatroniker",
-            "Kfz-Mechaniker",
             "Glaser",
             "Gärtner",
             "Schneider",
@@ -1446,13 +1305,11 @@
             "Feuerwehrmann",
             "Soldat",
             "Wachmann",
-            "Security",
             "Bodyguard",
             "Ermittler",
             "Detektiv",
             "Türsteher",
             "Rettungsschwimmer",
-            "Grenzpolizist",
             "Zöllner",
             "Sheriff",
             "Richter",
@@ -1465,37 +1322,28 @@
           "hint": "Gastronomie",
           "words": [
             "Koch",
-            "Köchin",
             "Kellner",
-            "Kellnerin",
             "Barkeeper",
             "Sommelier",
             "Konditor",
             "Bäcker",
             "Metzger",
-            "Fleischer",
             "Barista",
             "Patissier",
-            "Barista",
-            "Restaurantleiter",
             "Eisverkäufer",
-            "Pizzabäcker",
-            "Service-Kraft"
+            "Pizzabäcker"
           ]
         },
         "kreativ": {
           "hint": "Kreativer Beruf",
           "words": [
             "Schauspieler",
-            "Schauspielerin",
             "Regisseur",
             "Drehbuchautor",
-            "Maler",
             "Bildhauer",
             "Fotograf",
             "Musiker",
             "Sänger",
-            "Sängerin",
             "Komponist",
             "Tänzer",
             "Designer",
@@ -1517,32 +1365,22 @@
           "words": [
             "Buchhalter",
             "Sekretär",
-            "Sekretärin",
             "Manager",
             "Geschäftsführer",
-            "Controller",
-            "Personaler",
-            "Vertriebler",
             "Projektleiter",
-            "Produktmanager",
             "Programmierer",
             "Entwickler",
-            "IT-Admin",
             "Systemadministrator",
-            "Datenbankadministrator",
-            "Analyst",
             "Berater",
-            "Consultant",
             "Bankangestellter",
-            "Versicherungsvertreter",
-            "Rezeptionist"
+            "Versicherungsvertreter"
           ]
         },
         "transport": {
           "hint": "Transport / Verkehr",
           "words": [
             "Pilot",
-            "Stewardess",
+            "Flugbegleiter",
             "Kapitän",
             "Matrose",
             "Taxifahrer",
@@ -1564,14 +1402,12 @@
           "words": [
             "Bauer",
             "Landwirt",
-            "Gärtner",
             "Förster",
             "Jäger",
             "Fischer",
             "Imker",
             "Winzer",
             "Schäfer",
-            "Hirte",
             "Reiter",
             "Pferdetrainer",
             "Tierpfleger",
@@ -1579,7 +1415,7 @@
           ]
         }
       },
-      "_totalWords": 169
+      "_totalWords": 138
     },
     "Natur": {
       "hintGroups": {
@@ -1599,16 +1435,13 @@
             "Zypresse",
             "Weide",
             "Esche",
-            "Erle",
-            "Ulme",
             "Apfelbaum",
             "Kirschbaum",
             "Walnussbaum",
             "Palme",
             "Bambus",
             "Eibe",
-            "Platane",
-            "Robinie"
+            "Platane"
           ]
         },
         "blume": {
@@ -1657,11 +1490,7 @@
             "Canyon",
             "Küste",
             "Strand",
-            "Bucht",
             "Insel",
-            "Halbinsel",
-            "Plateau",
-            "Ebene",
             "Hochgebirge",
             "Gletscher"
           ]
@@ -1685,10 +1514,8 @@
             "Hafen",
             "Fjord",
             "Delta",
-            "Sumpf",
             "Tümpel",
-            "Brunnen",
-            "Flussbett"
+            "Brunnen"
           ]
         },
         "wetter": {
@@ -1706,8 +1533,6 @@
             "Donner",
             "Wolke",
             "Regenbogen",
-            "Graupel",
-            "Raureif",
             "Tau",
             "Hitze",
             "Kälte",
@@ -1716,8 +1541,7 @@
             "Tornado",
             "Orkan",
             "Hurrikan",
-            "Schauer",
-            "Dunst"
+            "Schauer"
           ]
         },
         "mineralien": {
@@ -1744,15 +1568,12 @@
             "Eisen",
             "Aluminium",
             "Platin",
-            "Gips",
-            "Ton",
             "Kristall"
           ]
         },
         "himmelskoerper": {
           "hint": "Himmelskörper",
           "words": [
-            "Sonne",
             "Mond",
             "Stern",
             "Planet",
@@ -1772,13 +1593,12 @@
             "Galaxie",
             "Milchstraße",
             "Schwarzes Loch",
-            "Nebel",
             "Supernova",
             "Polarstern"
           ]
         }
       },
-      "_totalWords": 159
+      "_totalWords": 143
     },
     "Freizeit": {
       "hintGroups": {
@@ -1797,38 +1617,25 @@
             "Go",
             "Cluedo",
             "Carcassonne",
-            "Kingdomino",
-            "Ticket to Ride",
             "Halma",
             "Trivial Pursuit",
-            "Activity",
-            "Azul",
-            "Dixit"
+            "Activity"
           ]
         },
         "kartenspiele": {
           "hint": "Kartenspiel",
           "words": [
             "Skat",
-            "Doppelkopf",
-            "Schafkopf",
             "Uno",
             "Mau-Mau",
             "Poker",
             "Blackjack",
             "Solitär",
-            "Canasta",
-            "Bridge",
             "Rommé",
-            "Elfer raus",
-            "Schwimmen",
             "Quartett",
             "Memory",
             "Phase 10",
-            "Wizard",
-            "Watten",
-            "Mogeln",
-            "Schnipp Schnapp"
+            "Wizard"
           ]
         },
         "outdoor": {
@@ -1841,7 +1648,6 @@
             "Angeln",
             "Picknick",
             "Joggen",
-            "Walking",
             "Nordic Walking",
             "Bergsteigen",
             "Orientierungslauf",
@@ -1889,18 +1695,15 @@
             "Sticker",
             "Sammelkarten",
             "Actionfiguren",
-            "Minifiguren",
             "Legosteine",
             "Modellautos",
             "Modellflugzeuge",
             "Puppen",
-            "Snowglobes",
             "Bücher",
             "Comics",
             "Vinylplatten",
             "Postkarten",
             "Bierdeckel",
-            "Retro-Konsolen",
             "Plüschtiere"
           ]
         },
@@ -1934,25 +1737,18 @@
             "Tagebuch",
             "Skizzenbuch",
             "Fotoalbum",
-            "Scrapbook",
-            "Bullet Journal",
             "Gedicht",
             "Kurzgeschichte",
             "Roman",
             "Podcast",
             "Blog",
-            "Vlog",
             "YouTube-Video",
             "Kurzfilm",
-            "Videomontage",
-            "Songwriting",
-            "Poesie",
-            "Handlettering",
             "Aquarell"
           ]
         }
       },
-      "_totalWords": 134
+      "_totalWords": 110
     },
     "Schule": {
       "hintGroups": {
@@ -1992,9 +1788,7 @@
             "Ordner",
             "Mappe",
             "Federmäppchen",
-            "Mäppchen",
             "Schnellhefter",
-            "Register",
             "Hausaufgabenheft",
             "Kalender",
             "Zeugnis",
@@ -2015,37 +1809,28 @@
             "Smartboard",
             "Kreide",
             "Beamer",
-            "Overheadprojektor",
             "Pult",
             "Schulbank",
             "Stuhl",
             "Landkarte",
             "Globus",
-            "Aushang",
             "Garderobe",
             "Papierkorb",
-            "Wandzeitung",
-            "Schulklingel",
-            "Pausenglocke"
+            "Schulklingel"
           ]
         },
         "personen": {
           "hint": "Person an der Schule",
           "words": [
             "Lehrer",
-            "Lehrerin",
             "Schüler",
-            "Schülerin",
             "Direktor",
             "Schulleiter",
-            "Sekretärin",
             "Hausmeister",
             "Schulpsychologe",
             "Schulsprecher",
             "Klassensprecher",
-            "Elternbeirat",
             "Nachhilfelehrer",
-            "Schulsanitäter",
             "Praktikant",
             "Referendar"
           ]
@@ -2063,7 +1848,6 @@
             "Chemie",
             "Physik",
             "Geschichte",
-            "Geografie",
             "Erdkunde",
             "Sport",
             "Musik",
@@ -2088,16 +1872,12 @@
             "Vortrag",
             "Projekt",
             "Note",
-            "Zeugnis",
             "Abitur",
             "Abschlussprüfung",
-            "Mündliche Prüfung",
             "Klausur",
             "Diktat",
-            "Rechtschreibtest",
             "Vokabeltest",
-            "Aufsatz",
-            "Lernzielkontrolle"
+            "Aufsatz"
           ]
         },
         "labor": {
@@ -2113,17 +1893,15 @@
             "Becherglas",
             "Messzylinder",
             "Waage",
-            "Bürette",
             "Periodensystem",
             "Formel",
             "Experiment",
             "Magnet",
-            "Skalpell",
-            "Präparat"
+            "Skalpell"
           ]
         }
       },
-      "_totalWords": 131
+      "_totalWords": 113
     },
     "Verkehr": {
       "hintGroups": {
@@ -2149,12 +1927,9 @@
             "Peugeot",
             "Ferrari",
             "Lamborghini",
-            "Mini",
-            "Smart",
             "Jaguar",
             "Land Rover",
             "Skoda",
-            "Seat",
             "Limousine",
             "Kombi",
             "SUV",
@@ -2162,7 +1937,6 @@
             "Kleinwagen",
             "Sportwagen",
             "Oldtimer",
-            "Hybrid",
             "Elektroauto",
             "Van"
           ]
@@ -2172,24 +1946,16 @@
           "words": [
             "Bus",
             "Straßenbahn",
-            "Tram",
             "U-Bahn",
             "S-Bahn",
-            "Regionalbahn",
             "ICE",
-            "IC",
-            "RE",
-            "RB",
             "Fähre",
             "Seilbahn",
             "Gondel",
             "Nachtzug",
             "Schulbus",
             "Reisebus",
-            "Linienbus",
-            "Doppeldeckerbus",
-            "Trolleybus",
-            "Nahverkehrszug"
+            "Doppeldeckerbus"
           ]
         },
         "zweirad": {
@@ -2199,7 +1965,6 @@
             "Mountainbike",
             "Rennrad",
             "E-Bike",
-            "Pedelec",
             "Lastenrad",
             "Hollandrad",
             "BMX",
@@ -2210,8 +1975,6 @@
             "Roller",
             "Mofa",
             "Vespa",
-            "Chopper",
-            "Enduro",
             "Scooter",
             "Tretroller",
             "Einrad",
@@ -2229,9 +1992,7 @@
             "Rettungswagen",
             "Müllwagen",
             "Abschleppwagen",
-            "Kranwagen",
             "Bagger",
-            "Raupe",
             "Bulldozer",
             "Mähdrescher",
             "Traktor",
@@ -2239,8 +2000,6 @@
             "Postauto",
             "Transporter",
             "LKW",
-            "Sattelschlepper",
-            "Tieflader",
             "Betonmischer"
           ]
         },
@@ -2248,12 +2007,8 @@
           "hint": "Luftfahrzeug",
           "words": [
             "Flugzeug",
-            "Jet",
             "Passagierflugzeug",
-            "Linienflieger",
-            "Propellermaschine",
             "Hubschrauber",
-            "Gyrokopter",
             "Heißluftballon",
             "Zeppelin",
             "Luftschiff",
@@ -2261,7 +2016,6 @@
             "Drachen",
             "Segelflugzeug",
             "Drohne",
-            "Ultraleichtflieger",
             "Kampfjet",
             "Rakete",
             "Space Shuttle"
@@ -2277,7 +2031,6 @@
             "Motorboot",
             "Schlauchboot",
             "Kreuzfahrtschiff",
-            "Fähre",
             "Containerschiff",
             "Tanker",
             "Frachtschiff",
@@ -2296,22 +2049,15 @@
           "hint": "Schienenfahrzeug",
           "words": [
             "Zug",
-            "ICE",
             "Güterzug",
             "Dampflok",
             "Lokomotive",
             "Waggon",
             "Speisewagen",
             "Schlafwagen",
-            "Rangierlok",
-            "Intercity",
-            "Nachtzug",
             "TGV",
             "Shinkansen",
-            "Eurostar",
             "Magnetschwebebahn",
-            "Bergbahn",
-            "Standseilbahn",
             "Dampfeisenbahn"
           ]
         },
@@ -2322,7 +2068,6 @@
             "Zebrastreifen",
             "Kreuzung",
             "Kreisverkehr",
-            "Schild",
             "Verkehrsschild",
             "Autobahn",
             "Landstraße",
@@ -2344,7 +2089,7 @@
           ]
         }
       },
-      "_totalWords": 176
+      "_totalWords": 143
     }
   }
 }

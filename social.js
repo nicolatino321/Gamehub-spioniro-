@@ -11,11 +11,12 @@ window.SpioniroSocial = (function () {
   const GAMES = {
     memory: { name: 'Memory', url: '/games/memory/' },
     chess: { name: 'Schach', url: '/games/chess/' },
-    spioniro: { name: 'Spioniro', url: '/games/spioniro/' },
+    spioniro: { name: 'Imposter', url: '/games/spioniro/' },
     battleships: { name: 'Schiffe versenken', url: '/games/battleships/' },
     uno: { name: 'UNO', url: '/games/uno/' },
     turborush: { name: 'Turbo Rush', url: '/games/turborush/' },
     estimation: { name: 'Schätzfragen', url: '/games/estimation/' },
+    draw: { name: 'Zeichnen & Raten', url: '/games/draw/' },
     connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
     poker: { name: 'Poker', url: '/games/casino/poker/' },
   };

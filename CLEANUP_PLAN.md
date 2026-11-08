@@ -1,5 +1,9 @@
 # CLEANUP_PLAN.md
 
+> Historischer Bericht vom 24. Juni 2026. Die externe Dokumentationskopplung wurde
+> am 7. November 2026 aufgehoben. Aktueller Einstieg: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
+> Frühere Befunde und Kennzahlen unten bleiben als historische Bestandsaufnahme erhalten.
+
 **Stand:** 2026-06-24 · **Status:** Vorschlag — **es wurde nichts gelöscht.**
 
 Dieser Plan listet Kandidaten zum Löschen, Zusammenführen und für
@@ -8,7 +12,7 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 
 > Querverweise: Sicherheit/Code-Details in [`CODE_AUDIT.md`](CODE_AUDIT.md),
 > Gesamtbild in [`PROJECT_MASTER_REPORT.md`](PROJECT_MASTER_REPORT.md),
-> Doku im Vault `docs/obsidian-vault/`.
+> Doku in [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION.md).
 
 ---
 
@@ -47,16 +51,13 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 
 ## B) Zusammenführen
 
-### B1 — Verstreute READMEs in den Vault
+### B1 — Projektdokumentation unabhängig im Repository führen
 - **Was:** `readme.md` (Root), `games/chess/README.md`, `supabase/EXPORT_GUIDE.md`.
-- **Warum:** Überlappende/teils veraltete Doku (z.B. behauptet `readme.md`
-  `.github/workflows/ci.yml`, das fehlt). Single-Source ist jetzt
-  `docs/obsidian-vault/`.
-- **Risiko:** Mittel — `readme.md` ist der GitHub-Einstieg. **Nicht löschen**,
-  sondern auf den Vault **verweisen** und Inhalte dorthin überführen.
-- **Empfehlung:** `readme.md` auf Kurzfassung + Link zu `docs/obsidian-vault/Home.md`
-  reduzieren; spielspezifische Infos in die jeweilige `spiele/`-Note übernehmen.
-- **Betroffen:** `readme.md`, `games/chess/README.md`, Vault-Seiten.
+- **Warum:** Überlappende und teilweise veraltete Dokumentation.
+- **Umsetzung am 7. November 2026:** Zentrale Architektur- und Workflow-Referenz
+  ist [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION.md). Der README-Einstieg
+  und die spielspezifischen Informationen bleiben erhalten.
+- **Betroffen:** README-Einstieg, Entwicklungsreferenz und frühere Berichte.
 
 ### B2 — Doppeltes/Teil-Schema im Casino
 - **Was:** `games/casino/shared/SUPABASE_SCHEMA.sql` (4 Tabellen) +
@@ -76,7 +77,7 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 - **Risiko:** Mittel — evtl. von alten Instanzen referenziert.
 - **Empfehlung:** `setup.sql` als **legacy** im Kopf kommentieren oder nach
   `supabase/archive/` verschieben; `SETUP_COMPLETE.sql` als Quelle dokumentieren
-  (bereits in [[Datenbank]] vermerkt).
+  (bereits in `supabase/schema/README.md` vermerkt).
 - **Betroffen:** `supabase/setup.sql`.
 
 ---
@@ -118,10 +119,8 @@ Gamehub-spioniro/
 │   ├── smoketest.mjs             # ehem. _tt.mjs (A2)
 │   └── create_github_repo.ps1
 ├── .github/workflows/ci.yml      # WIEDERHERSTELLEN (s. CODE_AUDIT P1)
-├── docs/
-│   ├── .obsidian/                # Obsidian-Config (Git-Plugin vorhanden)
-│   └── obsidian-vault/           # zentrale Doku (dieser Vault)
-└── readme.md                     # Kurzfassung → verweist auf Vault (B1)
+├── PROJEKT_DOKUMENTATION.md      # eigenständige Architektur- und Workflow-Referenz
+└── readme.md                     # Einstieg → verweist auf Projektdokumentation (B1)
 ```
 
 > ⚠️ Das Verschieben der Core-Module (`src-core/`) bricht **alle** `<script src>`-
@@ -134,7 +133,7 @@ Gamehub-spioniro/
 
 1. **Vorher:** Branch anlegen (`chore/cleanup`), alles committen.
 2. **Zuerst risikolos:** A3 (lokale Profile), A1/A2 (verschieben statt löschen).
-3. **Dann Doku:** B1 (READMEs → Vault verweisen).
+3. **Dann Doku:** B1 (READMEs → Projektdokumentation verweisen).
 4. **Dann DB mit Diff-Beleg:** B2, B3, C2 → `supabase/archive/`.
 5. **Optional/spät:** D (Strukturumbau) — nur mit grünem Smoketest.
 6. **Nie ohne Beleg löschen.** Im Zweifel **archivieren statt entfernen.**

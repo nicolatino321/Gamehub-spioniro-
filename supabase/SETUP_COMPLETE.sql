@@ -18,6 +18,11 @@
 --   • schema/56_wordle_daily.sql
 --   • schema/57_estimation_factor_results.sql
 --   • schema/58_custom_avatars.sql
+--   • schema/59_spioniro_online_rooms.sql
+--   • schema/60_estimation_questions.sql
+--   • schema/61_sudoku_daily.sql
+--   • schema/62_draw_guess.sql
+--   • schema/63_room_codes.sql
 --
 -- Änderungen IMMER in den Einzeldateien machen, dann neu bauen. So bleibt
 -- diese Datei automatisch aktuell (siehe supabase/schema/README.md).
@@ -2429,7 +2434,7 @@ grant execute on function account_highscores_top(text, int) to anon, authenticat
 --  Self-contained & idempotent: kann allein ODER als Teil von SETUP_COMPLETE.sql
 --  (via scripts/build_setup.mjs) ausgeführt werden. Mehrfach ausführbar.
 --
---  Modell (siehe Vault [[Online-Offline-System]]): ein Raum = eine Zeile mit
+--  Modell (siehe PROJEKT_DOKUMENTATION.md): ein Raum = eine Zeile mit
 --  jsonb-`state` + optimistic-locking via `version`. Zwei Spieler, Host = Weiß,
 --  Gast = Schwarz. Warteraum (phase 'waiting'→'ready'→'playing').
 --  Aufrufer: games/chess/net.js
@@ -2660,7 +2665,7 @@ grant execute on function chess_gen_code()                             to anon, 
 --  Self-contained & idempotent: allein ODER als Teil von SETUP_COMPLETE.sql
 --  (via scripts/build_setup.mjs) ausführbar. Mehrfach ausführbar.
 --
---  Sicheres Modell (siehe Vault [[Online-Offline-System]] + [[Battleships]]):
+--  Sicheres Modell (siehe PROJEKT_DOKUMENTATION.md und games/battleships/net.js):
 --  Schiffe liegen in der NICHT lesbaren Spalte `secret`; state enthält nur die
 --  öffentliche Sicht. Trefferauswertung serverseitig in battleships_fire.
 --  Aufrufer: games/battleships/net.js
@@ -4806,6 +4811,20 @@ grant execute on function public.game_room_create(text,text,text,jsonb,int),publ
 do $$ begin alter publication supabase_realtime add table public.game_rooms; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.game_room_members; exception when duplicate_object then null; end $$;
 
+-- ── Profilbilder je Mitglied (Migration 20261108210000_game_room_avatars.sql) ──
+alter table public.game_room_members add column if not exists avatar text;
+alter table public.game_room_members drop constraint if exists game_room_members_avatar_len;
+alter table public.game_room_members add constraint game_room_members_avatar_len check (avatar is null or char_length(avatar) <= 80);
+grant select(avatar) on public.game_room_members to anon, authenticated;
+
+create or replace function public.game_room_set_avatar(p_room_id uuid, p_player_id text, p_member_token uuid, p_avatar text)
+returns void language sql security definer set search_path='' as $$
+  update public.game_room_members set avatar = nullif(left(trim(coalesce(p_avatar, '')), 80), '')
+  where room_id = p_room_id and player_id = p_player_id and member_token = p_member_token
+    and avatar is distinct from nullif(left(trim(coalesce(p_avatar, '')), 80), '') $$;
+revoke execute on function public.game_room_set_avatar(uuid, text, uuid, text) from public;
+grant execute on function public.game_room_set_avatar(uuid, text, uuid, text) to anon, authenticated;
+
 
 -- #############################################################################
 -- ## QUELLE: schema/56_wordle_daily.sql
@@ -5167,3 +5186,1999 @@ create trigger trg_accounts_reject_foreign_custom_avatar
   for each row execute procedure private.reject_foreign_custom_avatar();
 
 notify pgrst, 'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/59_spioniro_online_rooms.sql
+-- #############################################################################
+
+-- Spion-Online auf game_rooms (ersetzt die alten lobbies/lobby_members-Zugriffe,
+-- die anonyme Supabase-Anmeldung und nicht mehr vorhandene RPCs brauchten).
+--
+-- Vertraulichkeit: Wort und Spione zieht der SERVER zufällig. Sie liegen nur in
+-- private.spy_rounds; jeder Spieler bekommt über spy_get_role ausschließlich
+-- seine eigene Rolle (Prüfung über sein geheimes Mitglieds-Token). Erst nach
+-- Rundenende landet die Auflösung im öffentlichen Raum-State.
+--
+-- Token: Der Client erzeugt sein Mitglieds-Token selbst und behält es lokal.
+-- Ein erneuter Beitritt mit gleicher Spieler-ID klappt nur mit demselben Token
+-- (anders als game_room_join, das bestehende Tokens herausgibt).
+--
+-- Idempotent: mehrfach ausführbar.
+
+create schema if not exists private;
+
+alter table public.game_rooms drop constraint if exists game_rooms_game_check;
+alter table public.game_rooms add constraint game_rooms_game_check
+  check (game in ('connect4','estimation','party-spy','party-fake','spioniro','draw'));   -- 'draw': 62_draw_guess.sql
+
+create table if not exists private.spy_rounds(
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  round_no int not null,
+  category text not null,
+  word text not null,
+  hint text,
+  spies text[] not null,
+  created_at timestamptz not null default now(),
+  primary key(room_id, round_no)
+);
+alter table private.spy_rounds enable row level security;
+revoke all on private.spy_rounds from public, anon, authenticated;
+
+create table if not exists private.spy_join_requests(
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  player_id text not null,
+  player_name text not null,
+  emoji text,
+  member_token uuid not null,
+  status text not null default 'pending' check (status in ('pending','accepted','rejected')),
+  created_at timestamptz not null default now(),
+  primary key(room_id, player_id)
+);
+alter table private.spy_join_requests enable row level security;
+revoke all on private.spy_join_requests from public, anon, authenticated;
+
+-- ── Hilfsfunktionen (nicht öffentlich aufrufbar) ─────────────────────────────
+create or replace function private.spy_now_ms() returns bigint language sql stable set search_path='' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp())*1000)::bigint $$;
+
+create or replace function private.spy_is_member(p_room uuid, p_player text, p_token uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from public.game_room_members m
+    where m.room_id=p_room and m.player_id=p_player and m.member_token=p_token) $$;
+
+create or replace function private.spy_is_host(p_room uuid, p_player text, p_token uuid) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists(select 1 from public.game_rooms r join public.game_room_members m on m.room_id=r.id
+    where r.id=p_room and r.game='spioniro' and r.host_player_id=p_player and m.player_id=p_player and m.member_token=p_token) $$;
+
+-- aktive Mitglieder (Heartbeat in den letzten 45 s)
+create or replace function private.spy_active(p_room uuid) returns text[]
+language sql stable security definer set search_path='' as $$
+  select coalesce(array_agg(m.player_id order by m.joined_at), '{}') from public.game_room_members m
+  where m.room_id=p_room and m.last_seen > pg_catalog.now() - interval '45 seconds' $$;
+
+create or replace function private.spy_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare cats jsonb; mins text;
+begin
+  p_in := coalesce(p_in,'{}'::jsonb); p_old := coalesce(p_old,'{}'::jsonb);
+  cats := case when jsonb_typeof(p_in->'cats')='array' then p_in->'cats' else coalesce(p_old->'cats','[]'::jsonb) end;
+  if jsonb_array_length(cats) > 60 then raise exception 'Zu viele Kategorien'; end if;
+  mins := coalesce(p_in->>'minutes', p_old->>'minutes', '4');
+  if mins !~ '^([0-9]{1,2}(\.[0-9])?|∞)$' then mins := '4'; end if;
+  return jsonb_build_object(
+    'cats', cats,
+    'spyCount', greatest(1, least(5, coalesce((p_in->>'spyCount')::int, (p_old->>'spyCount')::int, 1))),
+    'minutes', mins,
+    'hint', coalesce((p_in->>'hint')::boolean, (p_old->>'hint')::boolean, true),
+    'voting', coalesce((p_in->>'voting')::boolean, (p_old->>'voting')::boolean, true),
+    'joinLocked', coalesce((p_in->>'joinLocked')::boolean, (p_old->>'joinLocked')::boolean, true));
+end $$;
+
+-- Runde auflösen: Lösung wird öffentlich
+create or replace function private.spy_reveal(p_room uuid, p_outcome text) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s private.spy_rounds;
+begin
+  select * into r from public.game_rooms where id=p_room for update;
+  select * into s from private.spy_rounds where room_id=p_room and round_no=coalesce((r.state->>'round')::int,0);
+  update public.game_rooms set state = r.state || jsonb_build_object(
+      'phase','reveal','outcome',p_outcome,
+      'reveal', case when s.room_id is null then null else jsonb_build_object('category',s.category,'word',s.word,'spies',to_jsonb(s.spies)) end),
+    version=version+1, updated_at=pg_catalog.now() where id=p_room;
+end $$;
+
+-- Laufende Runde → Abstimmung bzw. direkt Auflösung
+create or replace function private.spy_advance(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  select * into r from public.game_rooms where id=p_room for update;
+  if r.state->>'phase' <> 'running' then return; end if;
+  if coalesce((r.state#>>'{settings,voting}')::boolean,true) then
+    update public.game_rooms set state = r.state || jsonb_build_object('phase','voting','votes','{}'::jsonb),
+      version=version+1, updated_at=pg_catalog.now() where id=p_room;
+  else
+    perform private.spy_reveal(p_room, null);
+  end if;
+end $$;
+
+-- Abstimmung auswerten (Gleichstand/keine Stimmen → kein Konsens = Spieler-Sieg, wie offline)
+create or replace function private.spy_close_vote(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s private.spy_rounds; leader text; top int; ties int;
+begin
+  select * into r from public.game_rooms where id=p_room for update;
+  if r.state->>'phase' <> 'voting' then return; end if;
+  select * into s from private.spy_rounds where room_id=p_room and round_no=coalesce((r.state->>'round')::int,0);
+  select t.target, t.n into leader, top from (
+    select v.value #>> '{}' as target, count(*)::int as n from jsonb_each(coalesce(r.state->'votes','{}'::jsonb)) v group by 1) t
+    order by t.n desc limit 1;
+  if leader is not null then
+    select count(*) into ties from (
+      select v.value #>> '{}' as target, count(*)::int as n from jsonb_each(coalesce(r.state->'votes','{}'::jsonb)) v group by 1) t where t.n=top;
+    if ties > 1 then leader := null; end if;
+  end if;
+  if leader is null then perform private.spy_reveal(p_room, 'players-win'); return; end if;
+  if s.room_id is null or not (leader = any(s.spies)) then perform private.spy_reveal(p_room, 'spy-wins-wrong'); return; end if;
+  update public.game_rooms set state = r.state || jsonb_build_object('phase','guess','accused',leader),
+    version=version+1, updated_at=pg_catalog.now() where id=p_room;
+end $$;
+
+-- Host neu bestimmen (frühestes aktives Mitglied), leeren Raum löschen
+create or replace function private.spy_fix_host(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; next_host text;
+begin
+  select * into r from public.game_rooms where id=p_room for update;
+  if r.id is null then return; end if;
+  if not exists(select 1 from public.game_room_members where room_id=p_room) then
+    delete from public.game_rooms where id=p_room; return;
+  end if;
+  if exists(select 1 from public.game_room_members where room_id=p_room and player_id=r.host_player_id
+            and last_seen > pg_catalog.now() - interval '45 seconds') then return; end if;
+  select player_id into next_host from public.game_room_members where room_id=p_room
+    order by (last_seen > pg_catalog.now() - interval '45 seconds') desc, joined_at limit 1;
+  update public.game_room_members set is_host=(player_id=next_host) where room_id=p_room;
+  update public.game_rooms set host_player_id=next_host, version=version+1, updated_at=pg_catalog.now() where id=p_room;
+end $$;
+
+-- ── Öffentliche RPCs ─────────────────────────────────────────────────────────
+create or replace function public.spy_create(p_player_id text, p_player_name text, p_emoji text, p_member_token uuid, p_settings jsonb default '{}'::jsonb)
+returns table(room_id uuid, room_code text, version int)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare rid uuid; v_code text; tries int := 0;
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id,''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  loop tries := tries+1; v_code := public.game_room_code(); begin
+    insert into public.game_rooms(code,game,host_player_id,max_players,state)
+    values(v_code,'spioniro',p_player_id,12,jsonb_build_object('v',1,'phase','lobby','round',0,
+      'settings',private.spy_settings(p_settings),'profiles',jsonb_build_object(p_player_id,left(coalesce(p_emoji,''),64)),'requests','{}'::jsonb))
+    returning id into rid; exit;
+    exception when unique_violation then if tries > 12 then raise; end if; end; end loop;
+  insert into public.game_room_members(room_id,player_id,player_name,is_host,member_token)
+  values(rid,p_player_id,left(coalesce(nullif(trim(p_player_name),''),'Host'),24),true,p_member_token);
+  return query select rid, v_code, 0;
+end $$;
+
+-- status: 'joined' | 'pending' (Host muss bestätigen). Fehler mit verständlicher Meldung.
+create or replace function public.spy_join(p_code text, p_player_id text, p_player_name text, p_emoji text, p_member_token uuid)
+returns table(room_id uuid, room_code text, version int, status text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; m public.game_room_members; q private.spy_join_requests; n int; v_name text;
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id,''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  v_name := left(coalesce(nullif(trim(p_player_name),''),'Gast'),24);
+  select * into r from public.game_rooms where code=upper(trim(p_code)) and game='spioniro' for update;
+  if r.id is null then raise exception 'Keine Lobby mit diesem Code gefunden.'; end if;
+  select * into m from public.game_room_members gm where gm.room_id=r.id and gm.player_id=p_player_id;
+  if m.room_id is not null then
+    if m.member_token <> p_member_token then raise exception 'Du bist mit diesem Konto schon in der Lobby (anderes Gerät oder Tab).'; end if;
+    update public.game_room_members gm set player_name=v_name, last_seen=pg_catalog.now() where gm.room_id=r.id and gm.player_id=p_player_id;
+    update public.game_rooms set state=jsonb_set(state,array['profiles',p_player_id],to_jsonb(left(coalesce(p_emoji,''),64)),true) where id=r.id;
+    return query select r.id, r.code, r.version, 'joined'::text; return;
+  end if;
+  select * into q from private.spy_join_requests jr where jr.room_id=r.id and jr.player_id=p_player_id;
+  if q.room_id is not null and q.member_token <> p_member_token then raise exception 'Für dieses Konto läuft bereits eine Beitrittsanfrage.'; end if;
+  if q.status = 'rejected' then
+    delete from private.spy_join_requests jr where jr.room_id=r.id and jr.player_id=p_player_id;
+    update public.game_rooms set state=state #- array['requests',p_player_id], version=version+1, updated_at=pg_catalog.now() where id=r.id;
+    raise exception 'Der Host hat deine Anfrage abgelehnt.';
+  end if;
+  if r.state->>'phase' <> 'lobby' and coalesce(q.status,'') <> 'accepted' then raise exception 'Die Runde läuft gerade. Versuche es gleich nach der Runde noch einmal.'; end if;
+  select count(*) into n from public.game_room_members gm where gm.room_id=r.id;
+  if n >= r.max_players then raise exception 'Die Lobby ist voll (max. 12 Spieler).'; end if;
+  if coalesce((r.state#>>'{settings,joinLocked}')::boolean,true) and coalesce(q.status,'') <> 'accepted' then
+    insert into private.spy_join_requests(room_id,player_id,player_name,emoji,member_token)
+    values(r.id,p_player_id,v_name,left(coalesce(p_emoji,''),64),p_member_token)
+    on conflict on constraint spy_join_requests_pkey do update set player_name=excluded.player_name, emoji=excluded.emoji;
+    if not (coalesce(r.state->'requests','{}'::jsonb) ? p_player_id) then
+      update public.game_rooms set state=jsonb_set(coalesce(state,'{}'::jsonb) || jsonb_build_object('requests',coalesce(state->'requests','{}'::jsonb)),
+        array['requests',p_player_id], jsonb_build_object('name',v_name,'emoji',left(coalesce(p_emoji,''),64),'at',private.spy_now_ms()), true),
+        version=version+1, updated_at=pg_catalog.now() where id=r.id;
+    end if;
+    return query select r.id, r.code, r.version, 'pending'::text; return;
+  end if;
+  insert into public.game_room_members(room_id,player_id,player_name,member_token) values(r.id,p_player_id,v_name,p_member_token);
+  delete from private.spy_join_requests jr where jr.room_id=r.id and jr.player_id=p_player_id;
+  update public.game_rooms set state=jsonb_set(state #- array['requests',p_player_id],array['profiles',p_player_id],to_jsonb(left(coalesce(p_emoji,''),64)),true),
+    version=version+1, updated_at=pg_catalog.now() where id=r.id returning game_rooms.version into r.version;
+  return query select r.id, r.code, r.version, 'joined'::text;
+end $$;
+
+-- Beitrittsanfrage abbrechen (Spieler) – ohne Token-Mitgliedschaft möglich
+create or replace function public.spy_cancel_request(p_code text, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare rid uuid;
+begin
+  select id into rid from public.game_rooms where code=upper(trim(p_code)) and game='spioniro';
+  if rid is null then return; end if;
+  delete from private.spy_join_requests where room_id=rid and player_id=p_player_id and member_token=p_member_token;
+  if found then update public.game_rooms set state=state #- array['requests',p_player_id], version=version+1, updated_at=pg_catalog.now() where id=rid; end if;
+end $$;
+
+create or replace function public.spy_answer_request(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text, p_accept boolean) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host kann Anfragen beantworten.'; end if;
+  update private.spy_join_requests set status=case when p_accept then 'accepted' else 'rejected' end
+    where room_id=p_room_id and player_id=p_target and status='pending';
+  update public.game_rooms set state=state #- array['requests',p_target], version=version+1, updated_at=pg_catalog.now() where id=p_room_id;
+end $$;
+
+create or replace function public.spy_heartbeat(p_room_id uuid, p_player_id text, p_member_token uuid) returns boolean
+language plpgsql security definer set search_path='' as $$
+begin
+  update public.game_room_members set last_seen=pg_catalog.now() where room_id=p_room_id and player_id=p_player_id and member_token=p_member_token;
+  if not found then return false; end if;
+  -- lange Verschwundene entfernen, Host ggf. neu bestimmen
+  delete from public.game_room_members where room_id=p_room_id and last_seen < pg_catalog.now() - interval '10 minutes';
+  perform private.spy_fix_host(p_room_id);
+  return true;
+end $$;
+
+create or replace function public.spy_leave(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  delete from public.game_room_members where room_id=p_room_id and player_id=p_player_id and member_token=p_member_token;
+  if not found then return; end if;
+  select * into r from public.game_rooms where id=p_room_id for update;
+  if r.host_player_id = p_player_id then
+    update public.game_rooms set host_player_id='' where id=p_room_id;
+  end if;
+  update public.game_rooms set state=(state #- array['ready',p_player_id]) #- array['votes',p_player_id], version=version+1, updated_at=pg_catalog.now() where id=p_room_id;
+  perform private.spy_fix_host(p_room_id);
+end $$;
+
+create or replace function public.spy_kick(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host kann Spieler entfernen.'; end if;
+  if p_target = p_player_id then raise exception 'Du kannst dich nicht selbst entfernen.'; end if;
+  delete from public.game_room_members where room_id=p_room_id and player_id=p_target;
+  delete from private.spy_join_requests where room_id=p_room_id and player_id=p_target;
+  update public.game_rooms set state=(state #- array['ready',p_target]) #- array['votes',p_target], version=version+1, updated_at=pg_catalog.now() where id=p_room_id;
+end $$;
+
+create or replace function public.spy_update_settings(p_room_id uuid, p_player_id text, p_member_token uuid, p_settings jsonb) returns int
+language plpgsql security definer set search_path='' as $$
+declare v int;
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host kann Einstellungen ändern.'; end if;
+  update public.game_rooms set state=state || jsonb_build_object('settings',private.spy_settings(p_settings,state->'settings')),
+    version=version+1, updated_at=pg_catalog.now() where id=p_room_id returning game_rooms.version into v;
+  return v;
+end $$;
+
+-- p_candidates: [{"c":Kategorie,"w":Wort,"h":Hinweis}] aus den gewählten Kategorien
+create or replace function public.spy_start_round(p_room_id uuid, p_player_id text, p_member_token uuid, p_candidates jsonb) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; pick jsonb; active text[]; n int; k int; spies text[]; next_round int; roster jsonb;
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host kann die Runde starten.'; end if;
+  select * into r from public.game_rooms where id=p_room_id for update;
+  if r.state->>'phase' not in ('lobby','reveal') then raise exception 'Die Runde läuft bereits.'; end if;
+  update public.game_room_members set last_seen=pg_catalog.now() where room_id=p_room_id and player_id=p_player_id;
+  active := private.spy_active(p_room_id); n := coalesce(array_length(active,1),0);
+  if n < 2 then raise exception 'Mindestens 2 verbundene Spieler nötig.'; end if;
+  if jsonb_typeof(p_candidates) <> 'array' or jsonb_array_length(p_candidates) = 0 then raise exception 'Mindestens eine Kategorie mit Wörtern wählen.'; end if;
+  if jsonb_array_length(p_candidates) > 6000 then raise exception 'Zu viele Wörter.'; end if;
+  pick := p_candidates -> floor(random()*jsonb_array_length(p_candidates))::int;
+  if char_length(trim(coalesce(pick->>'w',''))) not between 1 and 80 then raise exception 'Ungültiges Wort in der Liste.'; end if;
+  k := greatest(1, least(coalesce((r.state#>>'{settings,spyCount}')::int,1), n-1));
+  select array_agg(x) into spies from (select x from unnest(active) x order by random() limit k) t;
+  next_round := coalesce((r.state->>'round')::int,0)+1;
+  insert into private.spy_rounds(room_id,round_no,category,word,hint,spies)
+  values(p_room_id,next_round,left(coalesce(pick->>'c','?'),60),left(pick->>'w',80),left(coalesce(nullif(pick->>'h',''),pick->>'c'),60),spies)
+  on conflict on constraint spy_rounds_pkey do update set category=excluded.category, word=excluded.word, hint=excluded.hint, spies=excluded.spies;
+  delete from private.spy_rounds where room_id=p_room_id and round_no < next_round-1;
+  select coalesce(jsonb_agg(jsonb_build_object('id',m.player_id,'name',m.player_name) order by m.joined_at),'[]'::jsonb) into roster
+    from public.game_room_members m where m.room_id=p_room_id and m.player_id = any(active);
+  update public.game_rooms set state = r.state || jsonb_build_object(
+      'phase','running','round',next_round,'startedAt',private.spy_now_ms(),'roster',roster,
+      'ready','{}'::jsonb,'votes','{}'::jsonb,'accused',null,'outcome',null,'reveal',null),
+    version=version+1, updated_at=pg_catalog.now() where id=p_room_id;
+  return next_round;
+end $$;
+
+-- Eigene Rolle: Spion sieht nur (optional) den Hinweis, alle anderen das Wort
+create or replace function public.spy_get_role(p_room_id uuid, p_player_id text, p_member_token uuid)
+returns table(round_no int, role text, word text, hint text, category text)
+language plpgsql stable security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; s private.spy_rounds;
+begin
+  if not private.spy_is_member(p_room_id,p_player_id,p_member_token) then raise exception 'Kein Zugriff auf diese Lobby.'; end if;
+  select * into r from public.game_rooms where id=p_room_id;
+  select * into s from private.spy_rounds sr where sr.room_id=p_room_id and sr.round_no=coalesce((r.state->>'round')::int,0);
+  if s.room_id is null then return; end if;
+  if not exists(select 1 from jsonb_array_elements(coalesce(r.state->'roster','[]'::jsonb)) e where e->>'id'=p_player_id) then return; end if;
+  if p_player_id = any(s.spies) then
+    return query select s.round_no, 'spy'::text, null::text,
+      case when coalesce((r.state#>>'{settings,hint}')::boolean,true) then s.hint else null end, null::text;
+  else
+    return query select s.round_no, 'player'::text, s.word, null::text, s.category;
+  end if;
+end $$;
+
+create or replace function public.spy_set_ready(p_room_id uuid, p_player_id text, p_member_token uuid, p_ready boolean) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; active text[]; missing int;
+begin
+  if not private.spy_is_member(p_room_id,p_player_id,p_member_token) then raise exception 'Kein Zugriff auf diese Lobby.'; end if;
+  select * into r from public.game_rooms where id=p_room_id for update;
+  if r.state->>'phase' <> 'running' then return; end if;
+  update public.game_room_members set last_seen=pg_catalog.now() where room_id=p_room_id and player_id=p_player_id;
+  update public.game_rooms set state = case when p_ready then jsonb_set(state,array['ready',p_player_id],'true'::jsonb,true) else state #- array['ready',p_player_id] end,
+    version=version+1, updated_at=pg_catalog.now() where id=p_room_id returning * into r;
+  active := private.spy_active(p_room_id);
+  select count(*) into missing from jsonb_array_elements(coalesce(r.state->'roster','[]'::jsonb)) e
+    where (e->>'id') = any(active) and not coalesce((r.state->'ready'->>(e->>'id'))::boolean,false);
+  if missing = 0 then perform private.spy_advance(p_room_id); end if;
+end $$;
+
+-- Host: laufende Runde beenden bzw. Abstimmung schließen
+create or replace function public.spy_skip(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare ph text;
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host kann das.'; end if;
+  select state->>'phase' into ph from public.game_rooms where id=p_room_id;
+  if ph = 'running' then perform private.spy_advance(p_room_id);
+  elsif ph = 'voting' then perform private.spy_close_vote(p_room_id); end if;
+end $$;
+
+create or replace function public.spy_vote(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; active text[]; missing int;
+begin
+  if not private.spy_is_member(p_room_id,p_player_id,p_member_token) then raise exception 'Kein Zugriff auf diese Lobby.'; end if;
+  select * into r from public.game_rooms where id=p_room_id for update;
+  if r.state->>'phase' <> 'voting' then raise exception 'Die Abstimmung ist schon vorbei.'; end if;
+  if p_target = p_player_id then raise exception 'Du kannst nicht für dich selbst stimmen.'; end if;
+  if not exists(select 1 from jsonb_array_elements(r.state->'roster') e where e->>'id'=p_player_id)
+     or not exists(select 1 from jsonb_array_elements(r.state->'roster') e where e->>'id'=p_target) then
+    raise exception 'Ungültige Stimme.'; end if;
+  update public.game_room_members set last_seen=pg_catalog.now() where room_id=p_room_id and player_id=p_player_id;
+  update public.game_rooms set state=jsonb_set(state,array['votes',p_player_id],to_jsonb(p_target),true),
+    version=version+1, updated_at=pg_catalog.now() where id=p_room_id returning * into r;
+  active := private.spy_active(p_room_id);
+  select count(*) into missing from jsonb_array_elements(r.state->'roster') e
+    where (e->>'id') = any(active) and not (coalesce(r.state->'votes','{}'::jsonb) ? (e->>'id'));
+  if missing = 0 then perform private.spy_close_vote(p_room_id); end if;
+end $$;
+
+-- Host: hat der enttarnte Spion das Wort erraten?
+create or replace function public.spy_set_outcome(p_room_id uuid, p_player_id text, p_member_token uuid, p_spy_guessed boolean) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if not private.spy_is_host(p_room_id,p_player_id,p_member_token) then raise exception 'Nur der Host entscheidet das.'; end if;
+  if (select state->>'phase' from public.game_rooms where id=p_room_id) <> 'guess' then return; end if;
+  perform private.spy_reveal(p_room_id, case when p_spy_guessed then 'spy-wins-guess' else 'players-win' end);
+end $$;
+
+revoke all on function private.spy_now_ms(), private.spy_is_member(uuid,text,uuid), private.spy_is_host(uuid,text,uuid),
+  private.spy_active(uuid), private.spy_settings(jsonb,jsonb), private.spy_reveal(uuid,text), private.spy_advance(uuid),
+  private.spy_close_vote(uuid), private.spy_fix_host(uuid) from public, anon, authenticated;
+
+revoke all on function public.spy_create(text,text,text,uuid,jsonb), public.spy_join(text,text,text,text,uuid),
+  public.spy_cancel_request(text,text,uuid), public.spy_answer_request(uuid,text,uuid,text,boolean),
+  public.spy_heartbeat(uuid,text,uuid), public.spy_leave(uuid,text,uuid), public.spy_kick(uuid,text,uuid,text),
+  public.spy_update_settings(uuid,text,uuid,jsonb), public.spy_start_round(uuid,text,uuid,jsonb),
+  public.spy_get_role(uuid,text,uuid), public.spy_set_ready(uuid,text,uuid,boolean), public.spy_skip(uuid,text,uuid),
+  public.spy_vote(uuid,text,uuid,text), public.spy_set_outcome(uuid,text,uuid,boolean) from public;
+grant execute on function public.spy_create(text,text,text,uuid,jsonb), public.spy_join(text,text,text,text,uuid),
+  public.spy_cancel_request(text,text,uuid), public.spy_answer_request(uuid,text,uuid,text,boolean),
+  public.spy_heartbeat(uuid,text,uuid), public.spy_leave(uuid,text,uuid), public.spy_kick(uuid,text,uuid,text),
+  public.spy_update_settings(uuid,text,uuid,jsonb), public.spy_start_round(uuid,text,uuid,jsonb),
+  public.spy_get_role(uuid,text,uuid), public.spy_set_ready(uuid,text,uuid,boolean), public.spy_skip(uuid,text,uuid),
+  public.spy_vote(uuid,text,uuid,text), public.spy_set_outcome(uuid,text,uuid,boolean) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/60_estimation_questions.sql
+-- #############################################################################
+
+-- Schätzfragen v2: eigener Fragenkatalog im Backend (keine externe Fragen-API).
+--
+--   • public.estimation_questions   Katalog mit Antwort, Einheit, Rechenweg, Annahmen, Quellen.
+--                                   pool = 'normal' (Gegeneinander) oder 'daily' (nur Daily).
+--                                   Für Clients NICHT lesbar – Lösungen nur über RPCs.
+--   • public.estimation_daily_plan  Vorausplanung: je Tag (Europe/Berlin) genau 3 Daily-Fragen,
+--                                   jede Frage höchstens einmal (unique question_id).
+--   • public.estimation_daily_answers  Fortschritt/Ergebnis je Spieler und Tag (serverseitig).
+--   • private.estimation_room_*     Online-Runden: gezogene Frage + verborgene Schätzungen.
+--
+-- Import/Aktualisierung der Fragen: scripts/build-estimation-questions.mjs erzeugt
+-- supabase/seed/estimation_questions.sql (Upsert über die stabile ID → keine Duplikate).
+-- Vorrat prüfen: select * from public.estimation_daily_supply();
+--
+-- Idempotent: mehrfach ausführbar.
+
+create schema if not exists private;
+
+-- ── Katalog ──────────────────────────────────────────────────────────────────
+create table if not exists public.estimation_questions (
+  id          text primary key check (id ~ '^fq-[0-9]{4}$'),
+  pool        text not null check (pool in ('normal','daily')),
+  category    text not null check (char_length(category) between 2 and 40),
+  question    text not null check (char_length(question) between 15 and 300),
+  answer      numeric not null check (answer > 0),
+  unit        text not null check (char_length(unit) between 1 and 40),
+  solution    text not null check (char_length(solution) >= 10),
+  assumptions text not null check (char_length(assumptions) >= 5),
+  sources     text not null default '',
+  active      boolean not null default true,
+  question_key text generated always as (lower(regexp_replace(question, '[^[:alnum:]]+', '', 'g'))) stored,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create unique index if not exists estimation_questions_question_key_idx on public.estimation_questions(question_key);
+create index if not exists estimation_questions_pool_idx on public.estimation_questions(pool, active);
+
+create table if not exists public.estimation_daily_plan (
+  day         date not null,
+  slot        smallint not null check (slot between 1 and 3),
+  question_id text not null unique references public.estimation_questions(id),
+  planned_at  timestamptz not null default now(),
+  primary key (day, slot)
+);
+
+create table if not exists public.estimation_daily_answers (
+  day         date not null,
+  slot        smallint not null check (slot between 1 and 3),
+  player_key  text not null check (char_length(player_key) between 3 and 100),
+  account_id  uuid references public.accounts(id) on delete set null,
+  player_name text not null check (char_length(player_name) between 1 and 24),
+  guess       numeric not null check (guess >= 0),
+  points      int not null check (points between 0 and 100),
+  created_at  timestamptz not null default now(),
+  primary key (day, player_key, slot)
+);
+create index if not exists estimation_daily_answers_rank_idx on public.estimation_daily_answers(day, account_id);
+
+create table if not exists private.estimation_room_rounds (
+  room_id     uuid not null references public.game_rooms(id) on delete cascade,
+  round_no    int not null,
+  question_id text not null references public.estimation_questions(id),
+  started_at  timestamptz not null default now(),
+  primary key (room_id, round_no)
+);
+create table if not exists private.estimation_room_guesses (
+  room_id   uuid not null,
+  round_no  int not null,
+  player_id text not null,
+  guess     numeric not null check (guess >= 0),
+  created_at timestamptz not null default now(),
+  primary key (room_id, round_no, player_id),
+  foreign key (room_id, round_no) references private.estimation_room_rounds(room_id, round_no) on delete cascade
+);
+
+alter table public.estimation_questions enable row level security;
+alter table public.estimation_daily_plan enable row level security;
+alter table public.estimation_daily_answers enable row level security;
+alter table private.estimation_room_rounds enable row level security;
+alter table private.estimation_room_guesses enable row level security;
+revoke all on public.estimation_questions, public.estimation_daily_plan, public.estimation_daily_answers from public, anon, authenticated;
+revoke all on private.estimation_room_rounds, private.estimation_room_guesses from public, anon, authenticated;
+
+-- Eine schon verplante oder in Räumen gespielte Daily-Frage darf nicht in den normalen Pool wandern.
+create or replace function private.estimation_questions_guard() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  new.updated_at := now();
+  if tg_op = 'UPDATE' and old.pool = 'daily' and new.pool = 'normal'
+     and exists (select 1 from public.estimation_daily_plan p where p.question_id = old.id) then
+    raise exception 'Frage % ist bereits für Daily verplant und bleibt im Daily-Pool', old.id;
+  end if;
+  if tg_op = 'UPDATE' and old.pool = 'normal' and new.pool = 'daily'
+     and exists (select 1 from private.estimation_room_rounds r where r.question_id = old.id) then
+    raise exception 'Frage % wurde schon in normalen Runden gespielt und kann nicht exklusiv Daily werden', old.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists estimation_questions_guard on public.estimation_questions;
+create trigger estimation_questions_guard before update on public.estimation_questions
+  for each row execute function private.estimation_questions_guard();
+
+-- ── Hilfsfunktionen ──────────────────────────────────────────────────────────
+-- Tageswechsel einheitlich nach Europe/Berlin (nie nach Client-Uhr).
+create or replace function public.estimation_berlin_today() returns date
+language sql stable set search_path='' as $$ select (pg_catalog.now() at time zone 'Europe/Berlin')::date $$;
+
+-- Punkte: 100 minus 50 je Zehnerpotenz Abweichung (Faktor 2 → 85, Faktor 10 → 50, ab Faktor 100 → 0).
+create or replace function public.estimation_points(p_guess numeric, p_answer numeric) returns int
+language sql immutable set search_path='' as $$
+  select case when p_guess is null or p_guess <= 0 or p_answer is null or p_answer <= 0 then 0
+    else greatest(0, least(100, round(100 - 50 * abs(log(p_guess / p_answer)))))::int end $$;
+
+-- ── Einheiten ────────────────────────────────────────────────────────────────
+-- Jede Frage hat eine Basiseinheit (estimation_questions.unit); Antwort und gespeicherte
+-- Schätzungen liegen immer in dieser Basiseinheit. Der Client schickt Zahl + Einheiten-
+-- Schlüssel, die Umrechnung passiert hier:   Basiswert = Eingabe × mul / div
+-- (Brüche statt Dezimalfaktoren → exakt, z. B. 1/60).
+--   • Normalfall: genau EINE Einheit (die der Frage) – keine Tausend/Millionen/Milliarden-Auswahl.
+--   • Echt andere Einheiten gibt es nur in Größenfamilien (Länge, Gewicht, Volumen, Fläche, Energie).
+--   • Zeit (Sekunden/Minuten/Stunden): immer Stunden; nur wenn die Antwort unter einer Stunde
+--     liegt, Minuten, und unter einer Minute Sekunden – abhängig von der Frage.
+--   • Größenfamilien bieten nur Einheiten an, die zur Größenordnung passen (Faktor höchstens
+--     10 × Antwort); ist nichts weiter sinnvoll, bleibt die Einheit fest.
+create or replace function private.estimation_unit_options(p_unit text, p_answer numeric) returns jsonb
+language sql immutable set search_path='' as $$
+  with fam(base_unit, k, label, mul, dv) as (values
+    ('Millimeter','mm','Millimeter',1::numeric,1::numeric), ('Millimeter','cm','Zentimeter',10,1), ('Millimeter','m','Meter',1000,1),
+    ('Meter','m','Meter',1,1), ('Meter','km','Kilometer',1000,1),
+    ('Kilometer','m','Meter',1,1000), ('Kilometer','km','Kilometer',1,1),
+    ('Kilogramm','g','Gramm',1,1000), ('Kilogramm','kg','Kilogramm',1,1), ('Kilogramm','t','Tonnen',1000,1),
+    ('Tonnen','kg','Kilogramm',1,1000), ('Tonnen','t','Tonnen',1,1),
+    ('Milliliter','ml','Milliliter',1,1), ('Milliliter','l','Liter',1000,1),
+    ('Liter','ml','Milliliter',1,1000), ('Liter','l','Liter',1,1), ('Liter','m3','Kubikmeter',1000,1),
+    ('Kubikmeter','l','Liter',1,1000), ('Kubikmeter','m3','Kubikmeter',1,1), ('Kubikmeter','km3','Kubikkilometer',1000000000,1),
+    ('Kubikkilometer','m3','Kubikmeter',1,1000000000), ('Kubikkilometer','km3','Kubikkilometer',1,1),
+    ('Quadratmeter','m2','Quadratmeter',1,1), ('Quadratmeter','ha','Hektar',10000,1), ('Quadratmeter','km2','Quadratkilometer',1000000,1),
+    ('Hektar','m2','Quadratmeter',1,10000), ('Hektar','ha','Hektar',1,1), ('Hektar','km2','Quadratkilometer',100,1),
+    ('Quadratkilometer','ha','Hektar',1,100), ('Quadratkilometer','km2','Quadratkilometer',1,1),
+    ('Wattstunden','wh','Wattstunden',1,1), ('Wattstunden','kwh','Kilowattstunden',1000,1),
+    ('Kilowattstunden','wh','Wattstunden',1,1000), ('Kilowattstunden','kwh','Kilowattstunden',1,1), ('Kilowattstunden','mwh','Megawattstunden',1000,1)
+  ), tm(base_unit, k, label, mul, dv) as (values
+    ('Sekunden','s','Sekunden',1::numeric,1::numeric), ('Sekunden','min','Minuten',60,1), ('Sekunden','h','Stunden',3600,1),
+    ('Minuten','s','Sekunden',1,60), ('Minuten','min','Minuten',1,1), ('Minuten','h','Stunden',60,1),
+    ('Stunden','s','Sekunden',1,3600), ('Stunden','min','Minuten',1,60), ('Stunden','h','Stunden',1,1)
+  ), cand as (
+    select k, label, mul, dv from fam
+      where base_unit = p_unit
+        and (mul = dv or (mul / dv <= greatest(1, p_answer * 10) and mul / dv * 1000000000 >= p_answer))
+    union all
+    select k, label, mul, dv from tm
+      where base_unit = p_unit
+        and k = (case when p_answer * (case p_unit when 'Sekunden' then 1 when 'Minuten' then 60 else 3600 end) >= 3600 then 'h'
+                      when p_answer * (case p_unit when 'Sekunden' then 1 when 'Minuten' then 60 else 3600 end) >= 60 then 'min'
+                      else 's' end)
+    union all
+    select 'x1', p_unit, 1::numeric, 1::numeric
+      where not exists (select 1 from fam where base_unit = p_unit) and not exists (select 1 from tm where base_unit = p_unit)
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('key', k, 'label', label, 'mul', mul, 'div', dv) order by mul / dv), '[]'::jsonb)
+  from cand $$;
+
+-- Eingabe → Basiseinheit. Ohne Schlüssel (ältere Clients) gilt die Basiseinheit selbst.
+create or replace function private.estimation_to_base(p_guess numeric, p_unit text, p_answer numeric, p_key text) returns numeric
+language plpgsql immutable set search_path='' as $$
+declare e jsonb;
+begin
+  if p_key is null or p_key = '' then return p_guess; end if;
+  select x into e from jsonb_array_elements(private.estimation_unit_options(p_unit, p_answer)) x where x->>'key' = p_key;
+  if e is null then raise exception 'Ungültige Einheit'; end if;
+  return p_guess * (e->>'mul')::numeric / (e->>'div')::numeric;
+end $$;
+
+create or replace function private.estimation_now_ms() returns bigint language sql stable set search_path='' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint $$;
+
+-- Optionales Konto zu einem Spieler (für Bestenliste & geräteübergreifenden Fortschritt).
+create or replace function private.estimation_account(p_username text, p_code text) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare v_id uuid;
+begin
+  if coalesce(trim(p_username), '') = '' or coalesce(trim(p_code), '') = '' then return null; end if;
+  begin
+    select (public._social_require_account(p_username, p_code)).id into v_id;
+  exception when others then
+    return null;            -- falsche/abgelaufene Anmeldung → als Gast weiterspielen
+  end;
+  return v_id;
+end $$;
+
+-- ── Daily-Planung ────────────────────────────────────────────────────────────
+-- Verplant alle noch freien Daily-Fragen lückenlos ab heute bzw. ab dem letzten geplanten
+-- Tag – je Tag genau 3, jede Frage nur einmal. Bereits geplante Tage bleiben unverändert.
+-- Reihenfolge stabil-zufällig (md5), damit Neuimporte die Planung nicht umwerfen.
+create or replace function public.estimation_daily_plan_ahead() returns int
+language plpgsql security definer set search_path='' as $$
+declare
+  v_start date;
+  v_day date;
+  v_free text[];
+  v_days int := 0;
+  i int := 1;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(hashtext('estimation_daily_plan'));
+  select greatest(public.estimation_berlin_today(), coalesce(max(day) + 1, public.estimation_berlin_today()))
+    into v_start from public.estimation_daily_plan;
+  select coalesce(array_agg(q.id order by md5(q.id || ':spioniro-daily')), '{}') into v_free
+    from public.estimation_questions q
+    where q.pool = 'daily' and q.active
+      and not exists (select 1 from public.estimation_daily_plan p where p.question_id = q.id);
+  v_day := v_start;
+  while i + 2 <= coalesce(array_length(v_free, 1), 0) loop
+    insert into public.estimation_daily_plan(day, slot, question_id)
+      values (v_day, 1, v_free[i]), (v_day, 2, v_free[i + 1]), (v_day, 3, v_free[i + 2]);
+    v_days := v_days + 1; v_day := v_day + 1; i := i + 3;
+  end loop;
+  return v_days;
+end $$;
+
+-- Vorratsstatus (im Backend sichtbar, auch für Admin/Studio): ab 7 verbleibenden Tagen „knapp“.
+create or replace function public.estimation_daily_supply()
+returns table(today date, planned_until date, days_left int, unplanned_questions int, status text)
+language sql stable security definer set search_path='' as $$
+  with t as (select public.estimation_berlin_today() as d),
+       p as (select max(day) as until from public.estimation_daily_plan),
+       f as (select count(*)::int as n from public.estimation_questions q
+             where q.pool = 'daily' and q.active
+               and not exists (select 1 from public.estimation_daily_plan x where x.question_id = q.id))
+  select t.d, p.until,
+         greatest(0, coalesce(p.until - t.d + 1, 0))::int,
+         f.n,
+         case when coalesce(p.until - t.d + 1, 0) + f.n / 3 <= 0 then 'leer'
+              when coalesce(p.until - t.d + 1, 0) + f.n / 3 <= 7 then 'knapp'
+              else 'ok' end
+  from t, p, f $$;
+
+create or replace view public.estimation_daily_supply_status with (security_invoker = true) as
+  select * from public.estimation_daily_supply();
+revoke all on public.estimation_daily_supply_status from public, anon, authenticated;
+
+-- ── Daily für Spieler ────────────────────────────────────────────────────────
+create or replace function private.estimation_daily_payload(p_day date, p_player_key text) returns jsonb
+language sql stable security definer set search_path='' as $$
+  with s as (select * from public.estimation_daily_supply())
+  select jsonb_build_object(
+    'day', p_day,
+    'status', case when exists (select 1 from public.estimation_daily_plan p where p.day = p_day) then 'ok' else 'empty' end,
+    'supply', (select s.status from s),
+    'questions', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'slot', p.slot, 'question', q.question, 'unit', q.unit, 'category', q.category,
+        'units', private.estimation_unit_options(q.unit, q.answer),
+        'answered', a.slot is not null,
+        'guess', a.guess, 'points', a.points,
+        'answer', case when a.slot is not null then q.answer end,
+        'solution', case when a.slot is not null then q.solution end,
+        'assumptions', case when a.slot is not null then q.assumptions end,
+        'sources', case when a.slot is not null then q.sources end
+      ) order by p.slot)
+      from public.estimation_daily_plan p
+      join public.estimation_questions q on q.id = p.question_id
+      left join public.estimation_daily_answers a on a.day = p.day and a.slot = p.slot and a.player_key = p_player_key
+      where p.day = p_day), '[]'::jsonb),
+    'total_points', (select coalesce(sum(a.points), 0) from public.estimation_daily_answers a where a.day = p_day and a.player_key = p_player_key)
+  ) $$;
+
+create or replace function private.estimation_player_key(p_player_id text, p_account uuid) returns text
+language plpgsql immutable set search_path='' as $$
+begin
+  if p_account is not null then return 'acc:' || p_account::text; end if;
+  if char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spieler-ID'; end if;
+  return 'pid:' || trim(p_player_id);
+end $$;
+
+create or replace function public.estimation_daily_state(p_player_id text, p_username text default null, p_code text default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_day date := public.estimation_berlin_today(); v_acc uuid; v_key text;
+begin
+  if not exists (select 1 from public.estimation_daily_plan where day = v_day) then
+    perform public.estimation_daily_plan_ahead();   -- füllt nur aus dem Daily-Pool, nie aus dem normalen
+  end if;
+  v_acc := private.estimation_account(p_username, p_code);
+  v_key := private.estimation_player_key(p_player_id, v_acc);
+  return private.estimation_daily_payload(v_day, v_key);
+end $$;
+
+-- Schätzung abgeben: nur heute, nur in Reihenfolge, jede Frage einmal (Wiederholung = keine Änderung).
+-- Ältere Signatur (ohne Einheit) entfällt; p_unit ist optional (leer = Basiseinheit der Frage).
+drop function if exists public.estimation_daily_answer(text, text, int, numeric, text, text);
+create or replace function public.estimation_daily_answer(
+  p_player_id text, p_player_name text, p_slot int, p_guess numeric,
+  p_username text default null, p_code text default null, p_unit text default null
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_day date := public.estimation_berlin_today();
+  v_acc uuid; v_key text; v_answer numeric; v_base text; v_next int; v_name text; v_guess numeric;
+begin
+  if p_guess is null or p_guess < 0 or p_guess > 1e18 then raise exception 'Ungültige Schätzung'; end if;
+  v_acc := private.estimation_account(p_username, p_code);
+  v_key := private.estimation_player_key(p_player_id, v_acc);
+  select q.answer, q.unit into v_answer, v_base from public.estimation_daily_plan p
+    join public.estimation_questions q on q.id = p.question_id
+    where p.day = v_day and p.slot = p_slot;
+  if v_answer is null then raise exception 'Heute gibt es keine Daily-Frage %', p_slot; end if;
+  v_guess := private.estimation_to_base(p_guess, v_base, v_answer, p_unit);   -- einheitliche Basiseinheit
+  if v_guess > 1e18 then raise exception 'Ungültige Schätzung'; end if;
+  if not exists (select 1 from public.estimation_daily_answers a where a.day = v_day and a.player_key = v_key and a.slot = p_slot) then
+    select coalesce(min(p.slot), 4) into v_next from public.estimation_daily_plan p
+      where p.day = v_day and not exists (select 1 from public.estimation_daily_answers a where a.day = v_day and a.player_key = v_key and a.slot = p.slot);
+    if p_slot <> v_next then raise exception 'Bitte die Fragen der Reihe nach beantworten'; end if;
+    if v_acc is not null then select a.display_name into v_name from public.accounts a where a.id = v_acc; end if;
+    insert into public.estimation_daily_answers(day, slot, player_key, account_id, player_name, guess, points)
+      values (v_day, p_slot, v_key, v_acc, left(coalesce(nullif(trim(v_name), ''), nullif(trim(p_player_name), ''), 'Gast'), 24),
+              v_guess, public.estimation_points(v_guess, v_answer))
+      on conflict do nothing;
+  end if;
+  return private.estimation_daily_payload(v_day, v_key);
+end $$;
+
+-- Tagesbestenliste: nur Spieler mit Account, die alle drei Fragen beantwortet haben.
+create or replace function public.estimation_daily_ranking(p_player_id text default '', p_username text default null, p_code text default null)
+returns table(rank int, player_name text, points int, is_me boolean)
+language plpgsql stable security definer set search_path='' as $$
+declare v_day date := public.estimation_berlin_today(); v_acc uuid;
+begin
+  v_acc := private.estimation_account(p_username, p_code);
+  return query
+    select (row_number() over (order by sum(a.points) desc, max(a.created_at)))::int,
+           max(a.player_name), sum(a.points)::int, (a.account_id = v_acc)
+    from public.estimation_daily_answers a
+    where a.day = v_day and a.account_id is not null
+    group by a.account_id
+    having count(*) = 3
+    order by sum(a.points) desc, max(a.created_at)
+    limit 50;
+end $$;
+
+-- ── Gegeneinander (Online-Räume) ─────────────────────────────────────────────
+create or replace function private.estimation_room_member(p_room uuid, p_player text, p_token uuid, p_need_host boolean default false)
+returns public.game_rooms language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  select * into r from public.game_rooms where id = p_room for update;
+  if not found or r.game <> 'estimation' then raise exception 'Raum nicht gefunden'; end if;
+  if not exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = p_player and m.member_token = p_token) then
+    raise exception 'Kein Raumzugriff';
+  end if;
+  if p_need_host and not exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = p_player and m.is_host) then
+    raise exception 'Nur der Host kann das';
+  end if;
+  update public.game_room_members set last_seen = now() where room_id = p_room and player_id = p_player;
+  return r;
+end $$;
+
+create or replace function private.estimation_room_write(p_room uuid, p_state jsonb) returns int
+language sql security definer set search_path='' as $$
+  update public.game_rooms set state = p_state, version = version + 1, updated_at = now() where id = p_room returning version $$;
+
+-- Nächste Frage (nur normaler Pool, nie Daily) oder Endstand.
+create or replace function private.estimation_room_advance(p_room uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; v_round int; v_qid text; q public.estimation_questions; v_secs int;
+begin
+  select * into r from public.game_rooms where id = p_room for update;
+  s := r.state;
+  v_round := coalesce((s->>'round')::int, 0);
+  if s->>'phase' = 'result' and not coalesce((s->>'endless')::boolean, false) and v_round >= coalesce((s->>'total')::int, 8) then
+    return private.estimation_room_write(p_room, s || jsonb_build_object('phase', 'final', 'ready', '{}'::jsonb));
+  end if;
+  select x.id into v_qid from public.estimation_questions x
+    where x.pool = 'normal' and x.active
+      and not exists (select 1 from private.estimation_room_rounds rr where rr.room_id = p_room and rr.question_id = x.id)
+    order by random() limit 1;
+  if v_qid is null then   -- alle Fragen dieses Raums gespielt: Pool neu mischen (weiterhin nur normal)
+    select x.id into v_qid from public.estimation_questions x where x.pool = 'normal' and x.active order by random() limit 1;
+  end if;
+  if v_qid is null then raise exception 'Keine Schätzfragen verfügbar'; end if;
+  select * into q from public.estimation_questions where id = v_qid;
+  v_round := v_round + 1;
+  insert into private.estimation_room_rounds(room_id, round_no, question_id) values (p_room, v_round, v_qid)
+    on conflict (room_id, round_no) do update set question_id = excluded.question_id, started_at = now();
+  delete from private.estimation_room_guesses where room_id = p_room and round_no = v_round;
+  v_secs := coalesce((s->>'seconds')::int, 0);
+  return private.estimation_room_write(p_room, (s - 'result') || jsonb_build_object(
+    'phase', 'guess', 'round', v_round, 'question', q.question, 'unit', q.unit, 'category', q.category,
+    'units', private.estimation_unit_options(q.unit, q.answer),
+    'submitted', '[]'::jsonb, 'ready', '{}'::jsonb,
+    'deadline', case when v_secs > 0 then private.estimation_now_ms() + v_secs * 1000 else 0 end));
+end $$;
+
+-- Auflösung: Schätzungen + Lösung erst jetzt in den öffentlichen State.
+create or replace function private.estimation_room_resolve(p_room uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; q public.estimation_questions; v_round int; v_rows jsonb; v_scores jsonb;
+begin
+  select * into r from public.game_rooms where id = p_room for update;
+  s := r.state;
+  if s->>'phase' <> 'guess' then return r.version; end if;
+  v_round := (s->>'round')::int;
+  select x.* into q from private.estimation_room_rounds rr join public.estimation_questions x on x.id = rr.question_id
+    where rr.room_id = p_room and rr.round_no = v_round;
+  select coalesce(jsonb_agg(jsonb_build_object('player_id', m.player_id, 'name', m.player_name, 'guess', g.guess,
+           'points', public.estimation_points(g.guess, q.answer)) order by public.estimation_points(g.guess, q.answer) desc, m.joined_at), '[]'::jsonb)
+    into v_rows
+    from public.game_room_members m
+    left join private.estimation_room_guesses g on g.room_id = p_room and g.round_no = v_round and g.player_id = m.player_id
+    where m.room_id = p_room;
+  v_scores := coalesce(s->'scores', '{}'::jsonb);
+  select v_scores || coalesce(jsonb_object_agg(e->>'player_id', coalesce((v_scores->>(e->>'player_id'))::int, 0) + (e->>'points')::int), '{}'::jsonb)
+    into v_scores from jsonb_array_elements(v_rows) e;
+  return private.estimation_room_write(p_room, s || jsonb_build_object(
+    'phase', 'result', 'ready', '{}'::jsonb, 'deadline', 0, 'scores', v_scores,
+    'result', jsonb_build_object('answer', q.answer, 'unit', q.unit, 'solution', q.solution,
+      'assumptions', q.assumptions, 'sources', q.sources, 'guesses', v_rows)));
+end $$;
+
+create or replace function public.estimation_room_configure(p_room_id uuid, p_player_id text, p_member_token uuid,
+  p_total int, p_endless boolean, p_seconds int) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token, true);
+  if coalesce(r.state->>'phase', 'lobby') <> 'lobby' then raise exception 'Nur in der Lobby änderbar'; end if;
+  return private.estimation_room_write(p_room_id, r.state || jsonb_build_object(
+    'total', greatest(1, least(50, coalesce(p_total, 8))), 'endless', coalesce(p_endless, false),
+    'seconds', case when p_seconds in (0, 30, 60, 90, 120) then p_seconds else 0 end));
+end $$;
+
+create or replace function public.estimation_room_start(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token, true);
+  if coalesce(r.state->>'phase', 'lobby') not in ('lobby', 'final') then raise exception 'Spiel läuft bereits'; end if;
+  if (select count(*) from public.game_room_members where room_id = p_room_id) < 2 then raise exception 'Mindestens 2 Spieler'; end if;
+  delete from private.estimation_room_rounds where room_id = p_room_id;
+  perform private.estimation_room_write(p_room_id, r.state || jsonb_build_object('phase', 'lobby', 'round', 0, 'scores', '{}'::jsonb));
+  return private.estimation_room_advance(p_room_id);
+end $$;
+
+drop function if exists public.estimation_room_submit(uuid, text, uuid, numeric);
+create or replace function public.estimation_room_submit(p_room_id uuid, p_player_id text, p_member_token uuid, p_guess numeric, p_unit text default null) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; v_round int; v_dead bigint; v_sub jsonb; v_members int; q public.estimation_questions; v_guess numeric;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token);
+  if r.state->>'phase' <> 'guess' then raise exception 'Gerade wird nicht geschätzt'; end if;
+  if p_guess is null or p_guess < 0 or p_guess > 1e18 then raise exception 'Ungültige Schätzung'; end if;
+  v_dead := coalesce((r.state->>'deadline')::bigint, 0);
+  if v_dead > 0 and private.estimation_now_ms() > v_dead + 1500 then raise exception 'Die Zeit ist abgelaufen'; end if;
+  v_round := (r.state->>'round')::int;
+  select x.* into q from private.estimation_room_rounds rr join public.estimation_questions x on x.id = rr.question_id
+    where rr.room_id = p_room_id and rr.round_no = v_round;
+  v_guess := private.estimation_to_base(p_guess, q.unit, q.answer, p_unit);   -- einheitliche Basiseinheit
+  if v_guess > 1e18 then raise exception 'Ungültige Schätzung'; end if;
+  insert into private.estimation_room_guesses(room_id, round_no, player_id, guess) values (p_room_id, v_round, p_player_id, v_guess)
+    on conflict do nothing;
+  select coalesce(jsonb_agg(g.player_id order by g.created_at), '[]'::jsonb) into v_sub
+    from private.estimation_room_guesses g where g.room_id = p_room_id and g.round_no = v_round;
+  perform private.estimation_room_write(p_room_id, r.state || jsonb_build_object('submitted', v_sub));
+  select count(*) into v_members from public.game_room_members where room_id = p_room_id;
+  if jsonb_array_length(v_sub) >= v_members then return private.estimation_room_resolve(p_room_id); end if;
+  return (select version from public.game_rooms where id = p_room_id);
+end $$;
+
+-- Auflösen: Host jederzeit, alle anderen erst nach Ablauf der Zeit.
+create or replace function public.estimation_room_reveal(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; v_dead bigint; v_host boolean;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token);
+  if r.state->>'phase' <> 'guess' then return r.version; end if;
+  v_dead := coalesce((r.state->>'deadline')::bigint, 0);
+  select m.is_host into v_host from public.game_room_members m where m.room_id = p_room_id and m.player_id = p_player_id;
+  if not coalesce(v_host, false) and (v_dead = 0 or private.estimation_now_ms() < v_dead) then raise exception 'Noch nicht alle haben geschätzt'; end if;
+  return private.estimation_room_resolve(p_room_id);
+end $$;
+
+-- Bereit für die nächste Frage; sind alle bereit, geht es automatisch weiter (kein Host nötig).
+create or replace function public.estimation_room_ready(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; v_ready jsonb; v_all boolean;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token);
+  if r.state->>'phase' <> 'result' then return r.version; end if;
+  v_ready := coalesce(r.state->'ready', '{}'::jsonb) || jsonb_build_object(p_player_id, true);
+  perform private.estimation_room_write(p_room_id, r.state || jsonb_build_object('ready', v_ready));
+  select bool_and(v_ready ? m.player_id) into v_all from public.game_room_members m where m.room_id = p_room_id;
+  if coalesce(v_all, false) then return private.estimation_room_advance(p_room_id); end if;
+  return (select version from public.game_rooms where id = p_room_id);
+end $$;
+
+-- Host beendet ein Endlos-Spiel nach einer Auflösung.
+create or replace function public.estimation_room_finish(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.estimation_room_member(p_room_id, p_player_id, p_member_token, true);
+  if r.state->>'phase' <> 'result' then return r.version; end if;
+  return private.estimation_room_write(p_room_id, r.state || jsonb_build_object('phase', 'final', 'ready', '{}'::jsonb));
+end $$;
+
+-- Schätzfragen-Räume laufen nur noch über die estimation_room_*-RPCs: der freie
+-- State-Schreibzugriff wird für sie gesperrt (sonst ließen sich Schätzungen/Punkte fälschen).
+-- Ersetzt die Definition aus 55_game_rooms.sql (gleiche Signatur und Rechte).
+create or replace function public.game_room_set_state(p_room_id uuid,p_player_id text,p_member_token uuid,p_expected_version int,p_state jsonb)
+returns int language plpgsql security definer set search_path='' as $$
+declare v int;
+begin
+  if not exists(select 1 from public.game_room_members where room_id=p_room_id and player_id=p_player_id and member_token=p_member_token) then raise exception 'Kein Raumzugriff'; end if;
+  if exists(select 1 from public.game_rooms where id=p_room_id and game='estimation') then raise exception 'Schätzfragen-Räume nur über estimation_room_*'; end if;
+  update public.game_rooms set state=coalesce(p_state,'{}'),version=version+1,updated_at=now() where id=p_room_id and version=p_expected_version returning version into v;
+  if v is null then raise exception 'STATE_CONFLICT'; end if;
+  update public.game_room_members set last_seen=now() where room_id=p_room_id and player_id=p_player_id and member_token=p_member_token;
+  return v;
+end $$;
+
+-- ── Rechte ───────────────────────────────────────────────────────────────────
+revoke execute on function
+  public.estimation_daily_plan_ahead(), public.estimation_daily_supply(),
+  private.estimation_account(text, text), private.estimation_daily_payload(date, text),
+  private.estimation_player_key(text, uuid), private.estimation_room_member(uuid, text, uuid, boolean),
+  private.estimation_room_write(uuid, jsonb), private.estimation_room_advance(uuid), private.estimation_room_resolve(uuid),
+  private.estimation_questions_guard(), private.estimation_now_ms(),
+  private.estimation_unit_options(text, numeric), private.estimation_to_base(numeric, text, numeric, text)
+  from public, anon, authenticated;
+revoke execute on function
+  public.estimation_daily_state(text, text, text), public.estimation_daily_answer(text, text, int, numeric, text, text, text),
+  public.estimation_daily_ranking(text, text, text),
+  public.estimation_room_configure(uuid, text, uuid, int, boolean, int), public.estimation_room_start(uuid, text, uuid),
+  public.estimation_room_submit(uuid, text, uuid, numeric, text), public.estimation_room_reveal(uuid, text, uuid),
+  public.estimation_room_ready(uuid, text, uuid), public.estimation_room_finish(uuid, text, uuid)
+  from public;
+grant execute on function
+  public.estimation_berlin_today(), public.estimation_points(numeric, numeric),
+  public.estimation_daily_state(text, text, text), public.estimation_daily_answer(text, text, int, numeric, text, text, text),
+  public.estimation_daily_ranking(text, text, text),
+  public.estimation_room_configure(uuid, text, uuid, int, boolean, int), public.estimation_room_start(uuid, text, uuid),
+  public.estimation_room_submit(uuid, text, uuid, numeric, text), public.estimation_room_reveal(uuid, text, uuid),
+  public.estimation_room_ready(uuid, text, uuid), public.estimation_room_finish(uuid, text, uuid)
+  to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/61_sudoku_daily.sql
+-- #############################################################################
+
+-- Sudoku Daily: gleiche Karte für alle (Seed aus dem Tag, Europe/Berlin); die Lösungszeit sehen nur
+-- der Spieler selbst und seine bestätigten Freunde (wie wordle_daily_*). Nur mit Account.
+--
+--   • public.sudoku_daily_results   Zeit je Tag und Account (erstes Ergebnis zählt)
+--   • sudoku_daily_submit           Zeit melden (heute oder gestern – wer kurz vor Mitternacht startet)
+--   • sudoku_daily_friends          Zeiten der Freunde + eigene Zeit für einen Tag
+--
+-- Idempotent: mehrfach ausführbar.
+
+create table if not exists public.sudoku_daily_results (
+  day        date not null,
+  user_id    uuid not null references public.accounts(id) on delete cascade,
+  seconds    integer not null check (seconds between 20 and 86400),
+  created_at timestamptz not null default now(),
+  primary key (day, user_id)
+);
+create index if not exists sudoku_daily_results_day_idx on public.sudoku_daily_results(day, seconds);
+
+alter table public.sudoku_daily_results enable row level security;
+revoke all on public.sudoku_daily_results from public, anon, authenticated;
+
+create or replace function public.sudoku_daily_submit(p_username text, p_code text, p_day date, p_seconds integer)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me public.accounts%rowtype;
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  if p_day is null or p_day not in (v_today, v_today - 1) then raise exception 'Daily-Ergebnis nur für heute'; end if;
+  if p_seconds is null or p_seconds < 20 then raise exception 'Ungültige Zeit'; end if;
+  insert into public.sudoku_daily_results(day, user_id, seconds)
+    values (p_day, v_me.id, least(p_seconds, 86400))
+    on conflict (day, user_id) do nothing;      -- erste Zeit des Tages bleibt
+end $$;
+
+create or replace function public.sudoku_daily_friends(p_username text, p_code text, p_day date)
+returns table(display_name text, seconds integer, is_me boolean)
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_me public.accounts%rowtype;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  return query
+  select a.display_name, r.seconds, (r.user_id = v_me.id)
+  from public.sudoku_daily_results r
+  join public.accounts a on a.id = r.user_id
+  where r.day = p_day
+    and (
+      r.user_id = v_me.id
+      or exists (
+        select 1 from public.friendships f
+        where f.status = 'accepted'
+          and ((f.requester_id = v_me.id and f.addressee_id = r.user_id)
+            or (f.addressee_id = v_me.id and f.requester_id = r.user_id))
+      )
+    )
+    and not public._social_is_blocked(v_me.id, r.user_id)
+  order by r.seconds, a.display_name;
+end $$;
+
+revoke execute on function public.sudoku_daily_submit(text, text, date, integer) from public;
+revoke execute on function public.sudoku_daily_friends(text, text, date) from public;
+grant execute on function public.sudoku_daily_submit(text, text, date, integer) to anon, authenticated;
+grant execute on function public.sudoku_daily_friends(text, text, date) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/62_draw_guess.sql
+-- #############################################################################
+
+-- Zeichnen & Raten (game = 'draw') auf game_rooms – serverseitig autoritativ.
+--
+-- Ablauf je Zug: choose (Zeichner wählt aus Vorschlägen, 10 s) → draw (Zeichenzeit) → turnEnd (7 s
+-- Auflösung) → nächster Zeichner. Eine Runde = jeder Spieler zeichnet einmal. Danach final.
+--
+-- Vertraulichkeit/Autorität:
+--   • Wortvorschläge, gewähltes Wort und Alternativen liegen nur in private.draw_turns.
+--     Der Zeichner erhält sie über draw_get_secret (Token-Prüfung), alle anderen nur die Maske.
+--   • Antworten prüft draw_guess (Normalisierung, Synonyme, „Fast richtig!“). Punkte, Reihenfolge
+--     (Eingang unter Zeilensperre) und Doppelwertungen (PK auf draw_guesses) entscheidet der Server.
+--   • Zeichen-Ops darf nur der aktuelle Zeichner im laufenden Zug schreiben (draw_ops_add).
+--   • Zeitgesteuerte Übergänge (Auto-Wahl, Hinweise, Zeitablauf, Zeichner weg) führt draw_sync aus,
+--     das jeder Client regelmäßig aufruft (idempotent, unter Zeilensperre).
+--   • Ein Trigger sperrt Draw-Räume für die generischen RPCs (game_room_set_state/-join).
+--
+-- Mitglieds-Token erzeugt der Client selbst (wie Spion-Online): Wiederbeitritt nur mit demselben
+-- Token – außer die alte Sitzung ist seit über 30 s inaktiv (Gerätewechsel nach Absturz).
+-- Wortliste: supabase/seed/draw_words.sql (generiert aus supabase/seed/draw/words_de.mjs).
+-- Idempotent: mehrfach ausführbar.
+
+create schema if not exists private;
+
+alter table public.game_rooms drop constraint if exists game_rooms_game_check;
+alter table public.game_rooms add constraint game_rooms_game_check
+  check (game in ('connect4','estimation','party-spy','party-fake','spioniro','draw'));
+alter table public.game_rooms drop constraint if exists game_rooms_max_players_check;
+alter table public.game_rooms add constraint game_rooms_max_players_check check (max_players between 2 and 20);
+
+-- ── Tabellen ─────────────────────────────────────────────────────────────────
+create table if not exists private.draw_words (
+  id serial primary key,
+  lang text not null default 'de',
+  word text not null,
+  difficulty text not null check (difficulty in ('easy','medium','hard')),
+  alts text[] not null default '{}',
+  active boolean not null default true,
+  unique (lang, word)
+);
+
+create table if not exists private.draw_turns (
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  turn_no int not null,
+  drawer text not null,
+  choices jsonb not null default '[]'::jsonb,
+  word text,
+  alts text[] not null default '{}',
+  revealed int[] not null default '{}',
+  created_at timestamptz not null default now(),
+  primary key (room_id, turn_no)
+);
+
+create table if not exists private.draw_guesses (
+  room_id uuid not null,
+  turn_no int not null,
+  player_id text not null,
+  place int not null,
+  points int not null,
+  secs numeric not null,
+  created_at timestamptz not null default clock_timestamp(),
+  primary key (room_id, turn_no, player_id),
+  unique (room_id, turn_no, place),
+  foreign key (room_id, turn_no) references private.draw_turns(room_id, turn_no) on delete cascade
+);
+
+create table if not exists private.draw_used (
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  norm text not null,
+  primary key (room_id, norm)
+);
+
+create table if not exists private.draw_custom (
+  room_id uuid primary key references public.game_rooms(id) on delete cascade,
+  words text[] not null default '{}'
+);
+
+-- Zeichen-Ops (öffentlich lesbar: Zeichnungen sind nicht geheim). Schreiben nur über draw_ops_add.
+create table if not exists public.draw_ops (
+  seq bigint generated always as identity primary key,
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  turn_no int not null,
+  op jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists draw_ops_room_turn_idx on public.draw_ops(room_id, turn_no, seq);
+
+-- Chat/Rateversuche. vis='solved': nur für Zeichner + Spieler, die schon erraten haben (über RPC).
+create table if not exists public.draw_chat (
+  id bigint generated always as identity primary key,
+  room_id uuid not null references public.game_rooms(id) on delete cascade,
+  turn_no int not null default 0,
+  player_id text,
+  player_name text not null default '',
+  kind text not null check (kind in ('chat','guess','correct','system')),
+  body text not null default '',
+  vis text not null default 'all' check (vis in ('all','solved')),
+  created_at timestamptz not null default clock_timestamp()
+);
+create index if not exists draw_chat_room_idx on public.draw_chat(room_id, id);
+create index if not exists draw_chat_player_idx on public.draw_chat(room_id, player_id, created_at desc);
+
+alter table private.draw_words enable row level security;
+alter table private.draw_turns enable row level security;
+alter table private.draw_guesses enable row level security;
+alter table private.draw_used enable row level security;
+alter table private.draw_custom enable row level security;
+alter table public.draw_ops enable row level security;
+alter table public.draw_chat enable row level security;
+revoke all on private.draw_words, private.draw_turns, private.draw_guesses, private.draw_used, private.draw_custom from public, anon, authenticated;
+
+drop policy if exists "draw ops read" on public.draw_ops;
+create policy "draw ops read" on public.draw_ops for select to anon, authenticated using (true);
+drop policy if exists "draw chat read" on public.draw_chat;
+create policy "draw chat read" on public.draw_chat for select to anon, authenticated using (vis = 'all');
+revoke all on public.draw_ops, public.draw_chat from anon, authenticated;
+grant select (seq, room_id, turn_no, op, created_at) on public.draw_ops to anon, authenticated;
+grant select (id, room_id, turn_no, player_id, player_name, kind, body, vis, created_at) on public.draw_chat to anon, authenticated;
+
+-- ── Schutz: Draw-Räume nur über draw_*-RPCs ──────────────────────────────────
+create or replace function private.draw_guard_room() returns trigger language plpgsql set search_path='' as $$
+begin
+  if ((tg_op = 'INSERT' and new.game = 'draw') or (tg_op = 'UPDATE' and old.game = 'draw'))
+     and coalesce(pg_catalog.current_setting('spioniro.draw_rpc', true), '') <> '1' then
+    raise exception 'Zeichnen-&-Raten-Räume nur über draw_*-RPCs';
+  end if;
+  return new;
+end $$;
+drop trigger if exists draw_guard_room on public.game_rooms;
+create trigger draw_guard_room before insert or update on public.game_rooms
+  for each row execute function private.draw_guard_room();
+
+create or replace function private.draw_guard_member() returns trigger language plpgsql set search_path='' as $$
+begin
+  if coalesce(pg_catalog.current_setting('spioniro.draw_rpc', true), '') <> '1'
+     and exists (select 1 from public.game_rooms r where r.id = new.room_id and r.game = 'draw') then
+    raise exception 'Beitritt nur über draw_join';
+  end if;
+  return new;
+end $$;
+drop trigger if exists draw_guard_member on public.game_room_members;
+create trigger draw_guard_member before insert on public.game_room_members
+  for each row execute function private.draw_guard_member();
+
+-- ── Hilfsfunktionen ──────────────────────────────────────────────────────────
+create or replace function private.draw_ms() returns bigint language sql volatile set search_path='' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint $$;
+
+-- Antwort-Normalisierung (identisch zu games/draw/logic.js → norm)
+create or replace function private.draw_norm(p text) returns text language sql immutable set search_path='' as $$
+  select pg_catalog.regexp_replace(pg_catalog.lower(pg_catalog.translate(
+    pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(pg_catalog.replace(
+      coalesce(p, ''), 'Ä', 'ae'), 'Ö', 'oe'), 'Ü', 'ue'), 'ä', 'ae'), 'ö', 'oe'), 'ü', 'ue'), 'ß', 'ss'), 'ẞ', 'ss'),
+    'ÀÁÂÃÅàáâãåÈÉÊËèéêëÌÍÎÏìíîïÒÓÔÕòóôõÙÚÛùúûÇçÑñ', 'AAAAAaaaaaEEEEeeeeIIIIiiiiOOOOooooUUUuuuCcNn')), '[^a-z0-9]', '', 'g') $$;
+
+-- Editierabstand mit Buchstabendrehern (Damerau, „optimal string alignment“) – identisch zu logic.js
+create or replace function private.draw_lev(a text, b text) returns int language plpgsql immutable set search_path='' as $$
+declare la int := char_length(a); lb int := char_length(b); pp int[]; prev int[]; cur int[]; i int; j int; v int;
+begin
+  if la = 0 then return lb; end if;
+  if lb = 0 then return la; end if;
+  if la > 40 or lb > 40 then return 99; end if;
+  prev := array(select pg_catalog.generate_series(0, lb));
+  for i in 1..la loop
+    cur := array[i];
+    for j in 1..lb loop
+      v := least(prev[j + 1] + 1, cur[j] + 1, prev[j] + case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end);
+      if i > 1 and j > 1 and substr(a, i, 1) = substr(b, j - 1, 1) and substr(a, i - 1, 1) = substr(b, j, 1) then
+        v := least(v, pp[j - 1] + 1);
+      end if;
+      cur := cur || v;
+    end loop;
+    pp := prev; prev := cur;
+  end loop;
+  return prev[lb + 1];
+end $$;
+
+-- Maske: '_' für verdeckte Buchstaben, Leerzeichen/Bindestriche bleiben sichtbar
+create or replace function private.draw_mask(p_word text, p_rev int[]) returns text language plpgsql immutable set search_path='' as $$
+declare ch text[] := pg_catalog.regexp_split_to_array(coalesce(p_word, ''), ''); o text := ''; i int;
+begin
+  for i in 1..coalesce(array_length(ch, 1), 0) loop
+    if ch[i] ~ '^[ .''/&-]$' or i = any(coalesce(p_rev, '{}')) then o := o || ch[i]; else o := o || '_'; end if;
+  end loop;
+  return o;
+end $$;
+
+create or replace function private.draw_int(p jsonb, p_default int) returns int language sql immutable set search_path='' as $$
+  select case when p is not null and jsonb_typeof(p) in ('number','string') and (p #>> '{}') ~ '^-?[0-9]{1,6}$'
+    then (p #>> '{}')::int else p_default end $$;
+create or replace function private.draw_bool(p jsonb, p_default boolean) returns boolean language sql immutable set search_path='' as $$
+  select case when p is not null and jsonb_typeof(p) = 'boolean' then (p #>> '{}')::boolean else p_default end $$;
+
+create or replace function private.draw_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare t int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
+begin
+  t := private.draw_int(i->'drawTime', private.draw_int(o->'drawTime', 80));
+  if t not in (30, 60, 80, 90, 120) then t := private.draw_int(o->'drawTime', 80); end if;   -- ungültig → bisheriger Wert
+  if t not in (30, 60, 80, 90, 120) then t := 80; end if;
+  return jsonb_build_object(
+    'rounds', greatest(1, least(10, private.draw_int(i->'rounds', private.draw_int(o->'rounds', 3)))),
+    'drawTime', t,
+    'choices', greatest(2, least(5, private.draw_int(i->'choices', private.draw_int(o->'choices', 3)))),
+    'lang', 'de',
+    'hints', private.draw_bool(i->'hints', private.draw_bool(o->'hints', true)),
+    'customOnly', private.draw_bool(i->'customOnly', private.draw_bool(o->'customOnly', false)),
+    'customCount', private.draw_int(o->'customCount', 0));
+end $$;
+
+-- Mitglied prüfen, Raum sperren, Heartbeat. Setzt das RPC-Flag für die Schutz-Trigger.
+create or replace function private.draw_member(p_room uuid, p_player text, p_token uuid) returns public.game_rooms
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  select * into r from public.game_rooms where id = p_room and game = 'draw' for update;
+  if r.id is null then raise exception 'Raum nicht gefunden.'; end if;
+  if p_token is null or not exists (select 1 from public.game_room_members m
+      where m.room_id = p_room and m.player_id = p_player and m.member_token = p_token) then
+    raise exception 'Kein Zugriff auf diesen Raum.';
+  end if;
+  perform pg_catalog.set_config('spioniro.draw_rpc', '1', true);
+  update public.game_room_members set last_seen = pg_catalog.now() where room_id = p_room and player_id = p_player;
+  return r;
+end $$;
+
+create or replace function private.draw_write(p_room uuid, p_state jsonb) returns int
+language sql security definer set search_path='' as $$
+  update public.game_rooms set state = p_state, version = version + 1, updated_at = pg_catalog.now()
+  where id = p_room returning version $$;
+
+create or replace function private.draw_is_active(p_room uuid, p_player text, p_secs int default 30) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = p_player
+    and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs)) $$;
+
+-- Aktive Mitglieder in Beitrittsreihenfolge
+create or replace function private.draw_active(p_room uuid, p_secs int default 30) returns text[]
+language sql stable security definer set search_path='' as $$
+  select coalesce(array_agg(m.player_id order by m.joined_at, m.player_id), '{}') from public.game_room_members m
+  where m.room_id = p_room and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs) $$;
+
+-- Spieler, die im laufenden Zug noch raten können (aktiv, Teilnehmer, nicht Zeichner, noch nicht erraten)
+create or replace function private.draw_pending(p_room uuid, s jsonb) returns int
+language sql stable security definer set search_path='' as $$
+  select count(*)::int from public.game_room_members m
+  where m.room_id = p_room and m.player_id <> coalesce(s->>'drawer', '')
+    and coalesce(s->'players', '[]'::jsonb) ? m.player_id
+    and not (coalesce(s->'guessed', '{}'::jsonb) ? m.player_id)
+    and m.last_seen > pg_catalog.now() - interval '30 seconds' $$;
+
+create or replace function private.draw_add_score(s jsonb, p_player text, p_points int) returns jsonb
+language sql immutable set search_path='' as $$
+  select jsonb_set(s, array['scores', p_player], to_jsonb(coalesce((s#>>array['scores', p_player])::int, 0) + p_points), true) $$;
+
+create or replace function private.draw_add_stat(s jsonb, p_player text, p_key text, p_value numeric) returns jsonb
+language plpgsql immutable set search_path='' as $$
+begin
+  if not (coalesce(s->'stats', '{}'::jsonb) ? p_player) then
+    s := jsonb_set(s, array['stats', p_player], '{}'::jsonb, true);
+  end if;
+  return jsonb_set(s, array['stats', p_player, p_key], to_jsonb(coalesce((s#>>array['stats', p_player, p_key])::numeric, 0) + p_value), true);
+end $$;
+
+-- Punkte in game_room_members spiegeln (für Übersichten/Social)
+create or replace function private.draw_sync_scores(p_room uuid, s jsonb) returns void
+language sql security definer set search_path='' as $$
+  update public.game_room_members m set score = coalesce((s#>>array['scores', m.player_id])::int, 0)
+  where m.room_id = p_room and m.score is distinct from coalesce((s#>>array['scores', m.player_id])::int, 0) $$;
+
+-- Host an das früheste aktive Mitglied übergeben, falls der Host weg/inaktiv ist
+create or replace function private.draw_fix_host(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; next_host text;
+begin
+  select * into r from public.game_rooms where id = p_room;
+  if r.id is null or private.draw_is_active(p_room, r.host_player_id, 30) then return; end if;
+  select m.player_id into next_host from public.game_room_members m where m.room_id = p_room
+    order by (m.last_seen > pg_catalog.now() - interval '30 seconds') desc, m.joined_at, m.player_id limit 1;
+  if next_host is null or next_host = r.host_player_id then return; end if;
+  update public.game_room_members set is_host = (player_id = next_host) where room_id = p_room;
+  update public.game_rooms set host_player_id = next_host, version = version + 1, updated_at = pg_catalog.now() where id = p_room;
+end $$;
+
+-- Wortvorschläge ziehen: je Platz abwechselnd leicht/mittel/schwer, ohne Wiederholung in der Partie
+create or replace function private.draw_pick(p_room uuid, p_n int, p_custom_only boolean) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare res jsonb := '[]'::jsonb; picked text[] := '{}'; custom text[]; lvl text; w text; a text[]; d text; i int;
+begin
+  select c.words into custom from private.draw_custom c where c.room_id = p_room;
+  custom := coalesce(custom, '{}');
+  for i in 0..p_n - 1 loop
+    w := null; a := '{}'; lvl := (array['easy','medium','hard'])[(i % 3) + 1]; d := lvl;
+    if array_length(custom, 1) > 0 and (p_custom_only or random() < 0.34) then
+      select x into w from unnest(custom) x
+        where not (private.draw_norm(x) = any(picked))
+          and not exists (select 1 from private.draw_used u where u.room_id = p_room and u.norm = private.draw_norm(x))
+        order by random() limit 1;
+      if w is null and p_custom_only then   -- eigene Wörter aufgebraucht → Wiederholung erlauben
+        select x into w from unnest(custom) x where not (private.draw_norm(x) = any(picked)) order by random() limit 1;
+      end if;
+      if w is not null then d := 'custom'; end if;
+    end if;
+    if w is null and not p_custom_only then
+      select dw.word, dw.alts into w, a from private.draw_words dw
+        where dw.lang = 'de' and dw.active and dw.difficulty = lvl
+          and not (private.draw_norm(dw.word) = any(picked))
+          and not exists (select 1 from private.draw_used u where u.room_id = p_room and u.norm = private.draw_norm(dw.word))
+        order by random() limit 1;
+      if w is null then
+        select dw.word, dw.alts, dw.difficulty into w, a, d from private.draw_words dw
+          where dw.lang = 'de' and dw.active and not (private.draw_norm(dw.word) = any(picked))
+          order by random() limit 1;
+      end if;
+    end if;
+    if w is not null then
+      picked := picked || private.draw_norm(w);
+      res := res || jsonb_build_array(jsonb_build_object('w', w, 'd', d, 'alts', to_jsonb(coalesce(a, '{}'))));
+    end if;
+  end loop;
+  return res;
+end $$;
+
+-- Zug beenden → Auflösung (turnEnd, 7 s). Punkte wurden schon beim Raten vergeben.
+create or replace function private.draw_end_turn(p_room uuid, s jsonb, p_reason text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare t private.draw_turns; v_turn int := coalesce((s->>'turn')::int, 0); dr text := s->>'drawer'; gl jsonb; n int; open_n int; now_ms bigint := private.draw_ms(); g record;
+begin
+  select * into t from private.draw_turns where room_id = p_room and turn_no = v_turn;
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.player_id, 'points', x.points, 'secs', x.secs, 'place', x.place) order by x.place), '[]'::jsonb), count(*)
+    into gl, n from private.draw_guesses x where x.room_id = p_room and x.turn_no = v_turn;
+  -- Statistik: Ratende (Anzahl, Zeit) und Zeichner (Erfolgsquote = Treffer / mögliche Rater)
+  if s->>'phase' = 'draw' and dr is not null then
+    for g in select x.player_id, x.secs from private.draw_guesses x where x.room_id = p_room and x.turn_no = v_turn loop
+      s := private.draw_add_stat(s, g.player_id, 'guessed', 1);
+      s := private.draw_add_stat(s, g.player_id, 'guessMs', round(g.secs * 1000));
+    end loop;
+    open_n := private.draw_pending(p_room, s);
+    s := private.draw_add_stat(s, dr, 'drew', 1);
+    s := private.draw_add_stat(s, dr, 'hits', n);
+    s := private.draw_add_stat(s, dr, 'possible', n + open_n);
+  end if;
+  return (s - 'mask' - 'hintTimes' - 'choiceCount') || jsonb_build_object(
+    'phase', 'turnEnd', 'phaseStart', now_ms,
+    'deadline', now_ms + case when t.word is null then 4000 else 7000 end,
+    'last', jsonb_build_object('turn', v_turn, 'word', t.word, 'drawer', dr, 'guessers', gl,
+      'drawerPoints', coalesce((s->>'drawerPts')::int, 0), 'reason', p_reason));
+end $$;
+
+-- Gewähltes Wort festlegen → Zeichenphase
+create or replace function private.draw_start_draw(p_room uuid, s jsonb, p_idx int) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare t private.draw_turns; c jsonb; w text; total bigint; now_ms bigint := private.draw_ms(); hints jsonb := '[]'::jsonb;
+begin
+  select * into t from private.draw_turns where room_id = p_room and turn_no = (s->>'turn')::int;
+  c := t.choices -> greatest(0, least(jsonb_array_length(t.choices) - 1, p_idx));
+  w := c->>'w';
+  update private.draw_turns set word = w, alts = coalesce(array(select jsonb_array_elements_text(c->'alts')), '{}'), revealed = '{}'
+    where room_id = p_room and turn_no = t.turn_no;
+  insert into private.draw_used(room_id, norm) values (p_room, private.draw_norm(w)) on conflict do nothing;
+  total := coalesce((s#>>'{settings,drawTime}')::int, 80) * 1000;
+  if coalesce((s#>>'{settings,hints}')::boolean, true) then
+    hints := jsonb_build_array(now_ms + total / 2, now_ms + total * 3 / 4);
+  end if;
+  return (s - 'choiceCount') || jsonb_build_object('phase', 'draw', 'phaseStart', now_ms, 'deadline', now_ms + total,
+    'drawTime', total / 1000, 'mask', private.draw_mask(w, '{}'), 'hintTimes', hints, 'hints', 0,
+    'difficulty', c->>'d');
+end $$;
+
+-- Nächsten Zug beginnen (inkl. Rundenwechsel, Zuschauer steigen zur neuen Runde ein, Partieende)
+create or replace function private.draw_next_turn(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare act text[]; ord jsonb := coalesce(s->'order', '[]'::jsonb); idx int := coalesce((s->>'idx')::int, -1);
+  rnd int := greatest(1, coalesce((s->>'round')::int, 1)); rounds int := coalesce((s#>>'{settings,rounds}')::int, 3);
+  cand text; tno int; ch jsonb; guard int := 0; players jsonb; now_ms bigint := private.draw_ms();
+begin
+  act := private.draw_active(p_room, 30);
+  loop
+    guard := guard + 1;
+    if guard > 60 then return s || jsonb_build_object('phase', 'final', 'endReason', 'stuck', 'phaseStart', now_ms); end if;
+    idx := idx + 1;
+    if idx >= jsonb_array_length(ord) then
+      if jsonb_array_length(ord) > 0 then rnd := rnd + 1; end if;
+      if rnd > rounds then
+        return s || jsonb_build_object('phase', 'final', 'endReason', 'done', 'phaseStart', now_ms, 'round', rounds);
+      end if;
+      -- Zuschauer werden zu Beginn der neuen Runde Mitspieler
+      select coalesce(jsonb_agg(x order by o), '[]'::jsonb) into players from (
+        select x, min(o) o from (
+          select value #>> '{}' x, ordinality o from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) with ordinality
+          union all
+          select value #>> '{}', 1000 + ordinality from jsonb_array_elements(coalesce(s->'spectators', '[]'::jsonb)) with ordinality
+        ) u where exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = u.x)
+        group by x) q;
+      s := s || jsonb_build_object('players', players, 'spectators', '[]'::jsonb);
+      select coalesce(jsonb_agg(value order by ordinality), '[]'::jsonb) into ord
+        from jsonb_array_elements(players) with ordinality where (value #>> '{}') = any(act);
+      if jsonb_array_length(ord) < 2 then
+        return s || jsonb_build_object('phase', 'final', 'endReason', 'players', 'phaseStart', now_ms);
+      end if;
+      idx := 0;
+    end if;
+    cand := ord ->> idx;
+    exit when cand = any(act);
+  end loop;
+  tno := coalesce((s->>'turn')::int, 0) + 1;
+  ch := private.draw_pick(p_room, coalesce((s#>>'{settings,choices}')::int, 3), coalesce((s#>>'{settings,customOnly}')::boolean, false));
+  insert into private.draw_turns(room_id, turn_no, drawer, choices) values (p_room, tno, cand, ch)
+    on conflict (room_id, turn_no) do update set drawer = excluded.drawer, choices = excluded.choices, word = null, alts = '{}', revealed = '{}';
+  return (s - 'mask' - 'hintTimes' - 'last' - 'difficulty') || jsonb_build_object(
+    'phase', 'choose', 'round', rnd, 'order', ord, 'idx', idx, 'turn', tno, 'drawer', cand,
+    'phaseStart', now_ms, 'deadline', now_ms + 10000, 'choiceCount', jsonb_array_length(ch),
+    'guessed', '{}'::jsonb, 'drawerPts', 0, 'bonus', false, 'schat', 0);
+end $$;
+
+-- Zeitgesteuerte Übergänge. Muss unter Zeilensperre des Raums laufen; liefert den neuen State.
+create or replace function private.draw_advance(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare now_ms bigint := private.draw_ms(); ph text := s->>'phase'; dr text := s->>'drawer'; t private.draw_turns;
+  hint_at jsonb; shown int; cand int[]; pos int; i int; ch text[]; guard int := 0;
+begin
+  loop
+    guard := guard + 1; exit when guard > 8;
+    ph := s->>'phase'; dr := s->>'drawer'; now_ms := private.draw_ms();
+    if ph = 'choose' then
+      if not private.draw_is_active(p_room, dr, 20) then s := private.draw_end_turn(p_room, s, 'drawerLeft'); continue; end if;
+      if now_ms >= (s->>'deadline')::bigint then s := private.draw_start_draw(p_room, s, floor(random() * coalesce((s->>'choiceCount')::int, 1))::int); continue; end if;
+      exit;
+    elsif ph = 'draw' then
+      if not private.draw_is_active(p_room, dr, 20) then s := private.draw_end_turn(p_room, s, 'drawerLeft'); continue; end if;
+      if now_ms >= (s->>'deadline')::bigint then s := private.draw_end_turn(p_room, s, 'time'); continue; end if;
+      if private.draw_pending(p_room, s) = 0 then
+        -- Alle verbliebenen Rater haben es (z. B. nach Abgang eines Spielers) → Bonus, falls noch nicht vergeben
+        if jsonb_typeof(s->'guessed') = 'object' and (select count(*) from jsonb_object_keys(s->'guessed')) > 0 and not coalesce((s->>'bonus')::boolean, false) then
+          s := private.draw_add_score(s, dr, 100);
+          s := s || jsonb_build_object('bonus', true, 'drawerPts', coalesce((s->>'drawerPts')::int, 0) + 100);
+          s := private.draw_end_turn(p_room, s, 'all');
+        else
+          s := private.draw_end_turn(p_room, s, case when jsonb_typeof(s->'guessed') = 'object' and (select count(*) from jsonb_object_keys(s->'guessed')) > 0 then 'all' else 'empty' end);
+        end if;
+        continue;
+      end if;
+      -- Hinweise: bei 50 % und 75 % der Zeit je einen Buchstaben aufdecken
+      shown := coalesce((s->>'hints')::int, 0);
+      hint_at := coalesce(s->'hintTimes', '[]'::jsonb);
+      if shown < jsonb_array_length(hint_at) and now_ms >= (hint_at->>shown)::bigint then
+        select * into t from private.draw_turns where room_id = p_room and turn_no = (s->>'turn')::int;
+        ch := pg_catalog.regexp_split_to_array(coalesce(t.word, ''), '');
+        cand := '{}';
+        for i in 1..coalesce(array_length(ch, 1), 0) loop
+          if ch[i] !~ '^[ .''/&-]$' and not (i = any(t.revealed)) then cand := cand || i; end if;
+        end loop;
+        -- sehr kurze Wörter: mindestens zwei Buchstaben bleiben verdeckt
+        if coalesce(array_length(cand, 1), 0) > 2 then
+          pos := cand[1 + floor(random() * array_length(cand, 1))::int];
+          update private.draw_turns set revealed = revealed || pos where room_id = p_room and turn_no = t.turn_no;
+          s := s || jsonb_build_object('mask', private.draw_mask(t.word, t.revealed || pos));
+        end if;
+        s := s || jsonb_build_object('hints', shown + 1);
+        continue;
+      end if;
+      exit;
+    elsif ph = 'turnEnd' then
+      if now_ms >= (s->>'deadline')::bigint then s := private.draw_next_turn(p_room, s); continue; end if;
+      exit;
+    else
+      exit;
+    end if;
+  end loop;
+  return s;
+end $$;
+
+-- ── Öffentliche RPCs ─────────────────────────────────────────────────────────
+create or replace function public.draw_create(p_player_id text, p_player_name text, p_avatar text, p_member_token uuid, p_settings jsonb default '{}'::jsonb)
+returns table(room_id uuid, room_code text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare rid uuid; v_code text; tries int := 0; v_name text := left(coalesce(nullif(trim(p_player_name), ''), 'Host'), 24);
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  perform pg_catalog.set_config('spioniro.draw_rpc', '1', true);
+  -- Aufräumen: verwaiste Räume (6 h ohne Änderung, niemand mehr da)
+  delete from public.game_rooms g where g.game = 'draw' and g.updated_at < pg_catalog.now() - interval '6 hours'
+    and not exists (select 1 from public.game_room_members m where m.room_id = g.id and m.last_seen > pg_catalog.now() - interval '10 minutes');
+  loop
+    tries := tries + 1; v_code := public.game_room_code();
+    begin
+      insert into public.game_rooms(code, game, host_player_id, max_players, state)
+      values (v_code, 'draw', p_player_id, 20, jsonb_build_object('v', 1, 'phase', 'lobby', 'round', 0, 'turn', 0,
+        'settings', private.draw_settings(p_settings),
+        'profiles', jsonb_build_object(p_player_id, jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80))),
+        'ready', '{}'::jsonb, 'scores', '{}'::jsonb, 'stats', '{}'::jsonb,
+        'players', '[]'::jsonb, 'spectators', '[]'::jsonb, 'kicked', '[]'::jsonb))
+      returning id into rid;
+      exit;
+    exception when unique_violation then if tries > 12 then raise; end if;
+    end;
+  end loop;
+  insert into public.game_room_members(room_id, player_id, player_name, is_host, member_token)
+  values (rid, p_player_id, v_name, true, p_member_token);
+  return query select rid, v_code;
+end $$;
+
+-- status: 'player'. Neue Spieler nur in Lobby/Endstand; während der Partie nur Wiedereinstieg bekannter Mitglieder.
+-- ('spectator' bleibt als Rückfall für Altbestände, entsteht aber nicht mehr neu.)
+create or replace function public.draw_join(p_code text, p_player_id text, p_player_name text, p_avatar text, p_member_token uuid)
+returns table(room_id uuid, room_code text, status text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; m public.game_room_members; n int; v_name text; s jsonb; ph text;
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  v_name := left(coalesce(nullif(trim(p_player_name), ''), 'Gast'), 24);
+  select * into r from public.game_rooms where code = upper(trim(p_code)) and game = 'draw' for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+  perform pg_catalog.set_config('spioniro.draw_rpc', '1', true);
+  s := r.state; ph := coalesce(s->>'phase', 'lobby');
+  if coalesce(s->'kicked', '[]'::jsonb) ? p_player_id then raise exception 'Der Host hat dich aus diesem Raum entfernt.'; end if;
+  select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
+  if m.room_id is not null then
+    if m.member_token <> p_member_token then
+      if m.last_seen > pg_catalog.now() - interval '30 seconds' then
+        raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
+      end if;
+      update public.game_room_members gm set member_token = p_member_token where gm.room_id = r.id and gm.player_id = p_player_id;
+    end if;
+    update public.game_room_members gm set player_name = v_name, last_seen = pg_catalog.now() where gm.room_id = r.id and gm.player_id = p_player_id;
+  else
+    -- Neue Spieler nur, solange keine Partie läuft (Lobby oder Endstand). Wiedereinstieg bleibt immer möglich.
+    if ph not in ('lobby', 'final') then raise exception 'Die Partie läuft gerade – beitreten kannst du, sobald sie vorbei ist.'; end if;
+    select count(*) into n from public.game_room_members gm where gm.room_id = r.id;
+    if n >= r.max_players then raise exception 'Der Raum ist voll (max. 20 Spieler).'; end if;
+    insert into public.game_room_members(room_id, player_id, player_name, member_token) values (r.id, p_player_id, v_name, p_member_token);
+  end if;
+  s := jsonb_set(s, array['profiles', p_player_id], jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80)), true);
+  if ph not in ('lobby', 'final') and not (coalesce(s->'players', '[]'::jsonb) ? p_player_id)
+     and not (coalesce(s->'spectators', '[]'::jsonb) ? p_player_id) then
+    s := jsonb_set(s, '{spectators}', coalesce(s->'spectators', '[]'::jsonb) || to_jsonb(p_player_id));
+  end if;
+  perform private.draw_write(r.id, s);
+  return query select r.id, r.code,
+    case when ph in ('lobby', 'final') or coalesce(s->'players', '[]'::jsonb) ? p_player_id then 'player' else 'spectator' end;
+end $$;
+
+-- Heartbeat + zeitgesteuerte Übergänge. Liefert die Serverzeit (Uhrenabgleich).
+create or replace function public.draw_sync(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  s := private.draw_advance(p_room_id, r.state);
+  if s is distinct from r.state then perform private.draw_write(p_room_id, s); perform private.draw_sync_scores(p_room_id, s); end if;
+  perform private.draw_fix_host(p_room_id);
+  return jsonb_build_object('now', private.draw_ms());
+end $$;
+
+create or replace function public.draw_leave(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_player_id;
+  if not exists (select 1 from public.game_room_members where room_id = p_room_id) then
+    delete from public.game_rooms where id = p_room_id; return;
+  end if;
+  s := r.state #- array['ready', p_player_id];
+  s := jsonb_set(s, '{spectators}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'spectators', '[]'::jsonb)) v where v #>> '{}' <> p_player_id), '[]'::jsonb));
+  if s->>'phase' in ('lobby', 'final') then
+    s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_player_id), '[]'::jsonb));
+  end if;
+  if s->>'phase' in ('choose', 'draw') and s->>'drawer' = p_player_id then s := private.draw_end_turn(p_room_id, s, 'drawerLeft'); end if;
+  s := private.draw_advance(p_room_id, s);
+  perform private.draw_write(p_room_id, s);
+  if r.host_player_id = p_player_id then
+    update public.game_room_members set is_host = false where room_id = p_room_id;
+    perform private.draw_fix_host(p_room_id);
+  end if;
+end $$;
+
+create or replace function public.draw_ready(p_room_id uuid, p_player_id text, p_member_token uuid, p_ready boolean) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  if r.state->>'phase' not in ('lobby', 'final') then return; end if;
+  perform private.draw_write(p_room_id, jsonb_set(r.state, array['ready', p_player_id], to_jsonb(coalesce(p_ready, false)), true));
+end $$;
+
+create or replace function private.draw_need_host(r public.game_rooms, p_player text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if r.host_player_id <> p_player then raise exception 'Nur der Host kann das.'; end if;
+end $$;
+
+create or replace function public.draw_configure(p_room_id uuid, p_player_id text, p_member_token uuid, p_settings jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Einstellungen nur vor dem Spiel.'; end if;
+  perform private.draw_write(p_room_id, jsonb_set(r.state, '{settings}', private.draw_settings(p_settings, r.state->'settings')));
+end $$;
+
+-- Eigene Wörter (Komma, Semikolon oder Zeilenumbruch getrennt). Liefert die Anzahl übernommener Wörter.
+create or replace function public.draw_set_custom(p_room_id uuid, p_player_id text, p_member_token uuid, p_words text) returns int
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; ws text[];
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Eigene Wörter nur vor dem Spiel.'; end if;
+  if char_length(coalesce(p_words, '')) > 12000 then raise exception 'Zu viele eigene Wörter.'; end if;
+  -- trimmen, Länge prüfen, Dubletten (nach Normalisierung) entfernen, Reihenfolge der Eingabe behalten
+  select coalesce(array_agg(d.w order by d.p), '{}') into ws from (
+    select distinct on (private.draw_norm(a.w)) a.w, a.p from (
+      select pg_catalog.regexp_replace(trim(x), '\s+', ' ', 'g') as w, pos as p
+      from unnest(pg_catalog.regexp_split_to_array(coalesce(p_words, ''), '[,;\n\r]+')) with ordinality as t(x, pos)
+    ) a where char_length(a.w) between 2 and 32 and char_length(private.draw_norm(a.w)) >= 2
+    order by private.draw_norm(a.w), a.p) d;
+  ws := ws[1:300];
+  insert into private.draw_custom(room_id, words) values (p_room_id, ws)
+    on conflict (room_id) do update set words = excluded.words;
+  perform private.draw_write(p_room_id, jsonb_set(r.state, '{settings,customCount}', to_jsonb(coalesce(array_length(ws, 1), 0))));
+  return coalesce(array_length(ws, 1), 0);
+end $$;
+
+create or replace function public.draw_get_custom(p_room_id uuid, p_player_id text, p_member_token uuid) returns text
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  return coalesce((select array_to_string(words, ', ') from private.draw_custom where room_id = p_room_id), '');
+end $$;
+
+create or replace function public.draw_kick(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  if p_target = p_player_id then raise exception 'Du kannst dich nicht selbst entfernen.'; end if;
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_target;
+  s := r.state #- array['ready', p_target];
+  s := jsonb_set(s, '{kicked}', coalesce(s->'kicked', '[]'::jsonb) || to_jsonb(p_target));
+  s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_target), '[]'::jsonb));
+  s := jsonb_set(s, '{spectators}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'spectators', '[]'::jsonb)) v where v #>> '{}' <> p_target), '[]'::jsonb));
+  if s->>'phase' in ('choose', 'draw') and s->>'drawer' = p_target then s := private.draw_end_turn(p_room_id, s, 'drawerLeft'); end if;
+  s := private.draw_advance(p_room_id, s);
+  perform private.draw_write(p_room_id, s);
+end $$;
+
+-- Partie starten (aus Lobby oder nach dem Endstand: „Noch einmal spielen“)
+create or replace function public.draw_start(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; act text[]; players jsonb; zero jsonb; cc int;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft bereits.'; end if;
+  act := private.draw_active(p_room_id, 30);
+  if coalesce(array_length(act, 1), 0) < 2 then raise exception 'Mindestens 2 Spieler nötig.'; end if;
+  s := r.state;
+  if coalesce((s#>>'{settings,customOnly}')::boolean, false) then
+    select coalesce(array_length(words, 1), 0) into cc from private.draw_custom where room_id = p_room_id;
+    if coalesce(cc, 0) < coalesce((s#>>'{settings,choices}')::int, 3) then
+      raise exception 'Für „Nur eigene Wörter“ braucht es mindestens % eigene Wörter.', coalesce((s#>>'{settings,choices}')::int, 3);
+    end if;
+  end if;
+  delete from private.draw_turns where room_id = p_room_id;
+  delete from private.draw_used where room_id = p_room_id;
+  delete from public.draw_ops where room_id = p_room_id;
+  players := to_jsonb(act);
+  select coalesce(jsonb_object_agg(x, 0), '{}'::jsonb) into zero from unnest(act) x;
+  s := (s - 'last' - 'endReason') || jsonb_build_object('phase', 'lobby', 'players', players, 'spectators', '[]'::jsonb,
+    'order', players, 'idx', -1, 'round', 1, 'scores', zero, 'stats', '{}'::jsonb, 'ready', '{}'::jsonb);
+  s := private.draw_next_turn(p_room_id, s);
+  perform private.draw_write(p_room_id, s);
+  perform private.draw_sync_scores(p_room_id, s);
+  insert into public.draw_chat(room_id, turn_no, kind, body) values (p_room_id, coalesce((s->>'turn')::int, 0), 'system', 'start');
+end $$;
+
+-- Zurück in die Lobby (nach dem Endstand), z. B. um Einstellungen zu ändern
+create or replace function public.draw_to_lobby(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  perform private.draw_need_host(r, p_player_id);
+  if r.state->>'phase' <> 'final' then return; end if;
+  perform private.draw_write(p_room_id, (r.state - 'last') || jsonb_build_object('phase', 'lobby', 'ready', '{}'::jsonb));
+end $$;
+
+-- Geheimnisse nur für den Zeichner: Vorschläge (choose) bzw. Wort (draw)
+create or replace function public.draw_get_secret(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; t private.draw_turns; v_turn int;
+begin
+  select * into r from public.game_rooms where id = p_room_id and game = 'draw';
+  if r.id is null or not exists (select 1 from public.game_room_members m where m.room_id = p_room_id and m.player_id = p_player_id and m.member_token = p_member_token) then
+    raise exception 'Kein Zugriff auf diesen Raum.';
+  end if;
+  v_turn := coalesce((r.state->>'turn')::int, 0);
+  if r.state->>'drawer' is distinct from p_player_id or r.state->>'phase' not in ('choose', 'draw') then
+    return jsonb_build_object('turn', v_turn);
+  end if;
+  select * into t from private.draw_turns where room_id = p_room_id and turn_no = v_turn;
+  if r.state->>'phase' = 'choose' then
+    return jsonb_build_object('turn', v_turn, 'choices',
+      coalesce((select jsonb_agg(jsonb_build_object('w', c->>'w', 'd', c->>'d') order by o) from jsonb_array_elements(t.choices) with ordinality as x(c, o)), '[]'::jsonb));
+  end if;
+  return jsonb_build_object('turn', v_turn, 'word', t.word);
+end $$;
+
+create or replace function public.draw_choose(p_room_id uuid, p_player_id text, p_member_token uuid, p_turn int, p_index int) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  s := r.state;
+  if s->>'phase' <> 'choose' or s->>'drawer' <> p_player_id or (s->>'turn')::int <> p_turn then
+    raise exception 'Gerade ist keine Wortwahl möglich.';
+  end if;
+  if p_index is null or p_index < 0 or p_index >= coalesce((s->>'choiceCount')::int, 0) then raise exception 'Ungültige Auswahl.'; end if;
+  s := private.draw_start_draw(p_room_id, s, p_index);
+  perform private.draw_write(p_room_id, s);
+end $$;
+
+-- Zeichen-Ops anhängen (nur aktueller Zeichner, laufender Zug, knappe Kulanz nach Zugende)
+create or replace function public.draw_ops_add(p_room_id uuid, p_player_id text, p_member_token uuid, p_turn int, p_ops jsonb) returns int
+language plpgsql security definer set search_path='' as $$
+declare s jsonb; n int; now_ms bigint := private.draw_ms();
+begin
+  if jsonb_typeof(p_ops) is distinct from 'array' or jsonb_array_length(p_ops) = 0 then return 0; end if;
+  if jsonb_array_length(p_ops) > 80 or char_length(p_ops::text) > 48000 then raise exception 'Zu viele Zeichendaten auf einmal.'; end if;
+  select g.state into s from public.game_rooms g
+    join public.game_room_members m on m.room_id = g.id and m.player_id = p_player_id and m.member_token = p_member_token
+    where g.id = p_room_id and g.game = 'draw';
+  if s is null then raise exception 'Kein Zugriff auf diesen Raum.'; end if;
+  if s->>'drawer' is distinct from p_player_id or (s->>'turn')::int is distinct from p_turn
+     or not (s->>'phase' = 'draw' or (s->>'phase' = 'turnEnd' and now_ms < (s->>'phaseStart')::bigint + 2000)) then
+    raise exception 'Du bist gerade nicht am Zeichnen.';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_ops) e
+             where jsonb_typeof(e) <> 'object' or coalesce(e->>'k', '') not in ('s', 'f', 'u', 'r', 'c')) then
+    raise exception 'Ungültige Zeichendaten.';
+  end if;
+  insert into public.draw_ops(room_id, turn_no, op)
+    select p_room_id, p_turn, e from jsonb_array_elements(p_ops) with ordinality as x(e, o) order by o;
+  get diagnostics n = row_count;
+  update public.game_room_members set last_seen = pg_catalog.now() where room_id = p_room_id and player_id = p_player_id;
+  return n;
+end $$;
+
+-- Raten/Chatten. result: correct | close | wrong | chat | solvedChat | spectator | blocked | already | slow | late | empty
+create or replace function public.draw_guess(p_room_id uuid, p_player_id text, p_member_token uuid, p_text text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; s0 jsonb; msg text; nm text; nw text; t private.draw_turns; ok boolean; near boolean;
+  v_turn int; dr text; v_place int; v_pts int; rem numeric; total numeric; now_ms bigint; v_name text; res jsonb;
+begin
+  msg := left(trim(pg_catalog.regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g')), 100);
+  if msg = '' then return jsonb_build_object('result', 'empty'); end if;
+  r := private.draw_member(p_room_id, p_player_id, p_member_token);
+  if exists (select 1 from public.draw_chat c where c.room_id = p_room_id and c.player_id = p_player_id
+             and c.created_at > pg_catalog.clock_timestamp() - interval '350 milliseconds') then
+    return jsonb_build_object('result', 'slow');
+  end if;
+  s0 := r.state;
+  s := private.draw_advance(p_room_id, r.state);   -- abgelaufene Zeiten zuerst anwenden
+  v_turn := coalesce((s->>'turn')::int, 0); dr := s->>'drawer';
+  v_name := coalesce(s#>>array['profiles', p_player_id, 'n'], (select player_name from public.game_room_members where room_id = p_room_id and player_id = p_player_id), 'Spieler');
+
+  if s->>'phase' <> 'draw' then
+    if s->>'phase' = 'choose' and dr = p_player_id then
+      res := jsonb_build_object('result', 'blocked');
+    elsif (s0->>'phase') = 'draw' then
+      res := jsonb_build_object('result', 'late');      -- Zeit war schon um
+    else
+      insert into public.draw_chat(room_id, turn_no, player_id, player_name, kind, body) values (p_room_id, v_turn, p_player_id, v_name, 'chat', msg);
+      res := jsonb_build_object('result', 'chat');
+    end if;
+  elsif dr = p_player_id then
+    res := jsonb_build_object('result', 'blocked');    -- Zeichner rät nicht mit
+  else
+    select * into t from private.draw_turns where room_id = p_room_id and turn_no = v_turn;
+    nm := private.draw_norm(msg); nw := private.draw_norm(t.word);
+    ok := nm <> '' and (nm = nw or exists (select 1 from unnest(t.alts) a where private.draw_norm(a) = nm));
+    near := not ok and nm <> '' and (
+      private.draw_lev(nm, nw) <= case when char_length(nw) >= 8 then 2 when char_length(nw) >= 4 then 1 else 0 end
+      or (char_length(nw) >= 4 and position(nw in nm) > 0)
+      or exists (select 1 from unnest(t.alts) a where private.draw_lev(nm, private.draw_norm(a)) <= case when char_length(private.draw_norm(a)) >= 8 then 2 when char_length(private.draw_norm(a)) >= 4 then 1 else 0 end));
+    if not (coalesce(s->'players', '[]'::jsonb) ? p_player_id) then
+      -- Zuschauer: dürfen chatten, aber nichts verraten und nicht punkten
+      if ok or near then res := jsonb_build_object('result', 'spectator');
+      else
+        insert into public.draw_chat(room_id, turn_no, player_id, player_name, kind, body) values (p_room_id, v_turn, p_player_id, v_name, 'guess', msg);
+        res := jsonb_build_object('result', 'wrong');
+      end if;
+    elsif coalesce(s->'guessed', '{}'::jsonb) ? p_player_id then
+      -- Schon erraten: Nachrichten sehen nur Zeichner und andere, die es schon haben
+      insert into public.draw_chat(room_id, turn_no, player_id, player_name, kind, body, vis) values (p_room_id, v_turn, p_player_id, v_name, 'chat', msg, 'solved');
+      s := s || jsonb_build_object('schat', coalesce((s->>'schat')::int, 0) + 1);
+      res := jsonb_build_object('result', 'solvedChat');
+    elsif ok then
+      now_ms := private.draw_ms();
+      total := greatest(1, coalesce((s->>'drawTime')::numeric, (s#>>'{settings,drawTime}')::numeric, 80));
+      rem := greatest(0, least(total, ((s->>'deadline')::bigint - now_ms) / 1000.0));
+      select count(*) + 1 into v_place from private.draw_guesses where room_id = p_room_id and turn_no = v_turn;
+      v_pts := round((100 + 400 * (rem / total)) * greatest(0.55, 1 - 0.06 * (v_place - 1)));
+      insert into private.draw_guesses(room_id, turn_no, player_id, place, points, secs)
+        values (p_room_id, v_turn, p_player_id, v_place, v_pts, round(total - rem, 2))
+        on conflict do nothing;
+      if not found then return jsonb_build_object('result', 'already'); end if;
+      s := jsonb_set(s, array['guessed', p_player_id], jsonb_build_object('place', v_place, 'points', v_pts, 'secs', round(total - rem, 1)), true);
+      s := private.draw_add_score(s, p_player_id, v_pts);
+      s := private.draw_add_score(s, dr, 50);
+      s := s || jsonb_build_object('drawerPts', coalesce((s->>'drawerPts')::int, 0) + 50);
+      insert into public.draw_chat(room_id, turn_no, player_id, player_name, kind, body) values (p_room_id, v_turn, p_player_id, v_name, 'correct', '');
+      if private.draw_pending(p_room_id, s) = 0 then
+        s := private.draw_add_score(s, dr, 100);
+        s := s || jsonb_build_object('bonus', true, 'drawerPts', coalesce((s->>'drawerPts')::int, 0) + 100);
+        s := private.draw_end_turn(p_room_id, s, 'all');
+      end if;
+      res := jsonb_build_object('result', 'correct', 'points', v_pts, 'place', v_place);
+    elsif near then
+      res := jsonb_build_object('result', 'close');     -- nur für den Ratenden sichtbar
+    else
+      insert into public.draw_chat(room_id, turn_no, player_id, player_name, kind, body) values (p_room_id, v_turn, p_player_id, v_name, 'guess', msg);
+      res := jsonb_build_object('result', 'wrong');
+    end if;
+  end if;
+  if s is distinct from s0 then perform private.draw_write(p_room_id, s); perform private.draw_sync_scores(p_room_id, s); end if;
+  return res;
+end $$;
+
+-- Nachrichten von Spielern, die schon erraten haben (nur für Zeichner und andere „Wissende“)
+create or replace function public.draw_solved_chat(p_room_id uuid, p_player_id text, p_member_token uuid, p_after bigint default 0)
+returns table(id bigint, turn_no int, player_id text, player_name text, body text, created_at timestamptz)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; v_turn int;
+begin
+  select * into r from public.game_rooms g where g.id = p_room_id and g.game = 'draw';
+  if r.id is null or not exists (select 1 from public.game_room_members m where m.room_id = p_room_id and m.player_id = p_player_id and m.member_token = p_member_token) then
+    raise exception 'Kein Zugriff auf diesen Raum.';
+  end if;
+  v_turn := coalesce((r.state->>'turn')::int, 0);
+  return query select c.id, c.turn_no, c.player_id, c.player_name, c.body, c.created_at from public.draw_chat c
+    where c.room_id = p_room_id and c.vis = 'solved' and c.id > coalesce(p_after, 0)
+      and (c.turn_no < v_turn or r.state->>'phase' in ('turnEnd', 'final', 'lobby')
+           or r.state->>'drawer' = p_player_id or coalesce(r.state->'guessed', '{}'::jsonb) ? p_player_id)
+    order by c.id limit 200;
+end $$;
+
+-- ── Rechte ───────────────────────────────────────────────────────────────────
+revoke execute on function
+  private.draw_guard_room(), private.draw_guard_member(), private.draw_ms(), private.draw_norm(text), private.draw_lev(text, text),
+  private.draw_mask(text, int[]), private.draw_int(jsonb, int), private.draw_bool(jsonb, boolean), private.draw_settings(jsonb, jsonb),
+  private.draw_member(uuid, text, uuid), private.draw_write(uuid, jsonb), private.draw_is_active(uuid, text, int),
+  private.draw_active(uuid, int), private.draw_pending(uuid, jsonb), private.draw_add_score(jsonb, text, int),
+  private.draw_add_stat(jsonb, text, text, numeric), private.draw_sync_scores(uuid, jsonb), private.draw_fix_host(uuid),
+  private.draw_pick(uuid, int, boolean), private.draw_end_turn(uuid, jsonb, text), private.draw_start_draw(uuid, jsonb, int),
+  private.draw_next_turn(uuid, jsonb), private.draw_advance(uuid, jsonb), private.draw_need_host(public.game_rooms, text)
+  from public, anon, authenticated;
+revoke execute on function
+  public.draw_create(text, text, text, uuid, jsonb), public.draw_join(text, text, text, text, uuid), public.draw_sync(uuid, text, uuid),
+  public.draw_leave(uuid, text, uuid), public.draw_ready(uuid, text, uuid, boolean), public.draw_configure(uuid, text, uuid, jsonb),
+  public.draw_set_custom(uuid, text, uuid, text), public.draw_get_custom(uuid, text, uuid), public.draw_kick(uuid, text, uuid, text),
+  public.draw_start(uuid, text, uuid), public.draw_to_lobby(uuid, text, uuid), public.draw_get_secret(uuid, text, uuid),
+  public.draw_choose(uuid, text, uuid, int, int), public.draw_ops_add(uuid, text, uuid, int, jsonb), public.draw_guess(uuid, text, uuid, text),
+  public.draw_solved_chat(uuid, text, uuid, bigint)
+  from public;
+grant execute on function
+  public.draw_create(text, text, text, uuid, jsonb), public.draw_join(text, text, text, text, uuid), public.draw_sync(uuid, text, uuid),
+  public.draw_leave(uuid, text, uuid), public.draw_ready(uuid, text, uuid, boolean), public.draw_configure(uuid, text, uuid, jsonb),
+  public.draw_set_custom(uuid, text, uuid, text), public.draw_get_custom(uuid, text, uuid), public.draw_kick(uuid, text, uuid, text),
+  public.draw_start(uuid, text, uuid), public.draw_to_lobby(uuid, text, uuid), public.draw_get_secret(uuid, text, uuid),
+  public.draw_choose(uuid, text, uuid, int, int), public.draw_ops_add(uuid, text, uuid, int, jsonb), public.draw_guess(uuid, text, uuid, text),
+  public.draw_solved_chat(uuid, text, uuid, bigint)
+  to anon, authenticated;
+
+do $$ begin alter publication supabase_realtime add table public.draw_ops; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.draw_chat; exception when duplicate_object then null; end $$;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/63_room_codes.sql
+-- #############################################################################
+
+-- Raumcodes für alle Spiele: immer 6 Zeichen (A–Z ohne I/O, Ziffern 2–9), zufällig und NIE doppelt.
+--
+-- private.room_codes merkt sich jeden jemals vergebenen Code (wird nie geleert). Ein Code kann deshalb
+-- auch nach dem Löschen seines Raums nicht erneut vergeben werden – Einladungslinks/QR-Codes alter
+-- Räume führen nie in einen fremden neuen Raum. Vorrat: 32^6 ≈ 1,07 Mrd. Codes.
+--
+--   • Server-Spiele (game_rooms: Schätzfragen, 4 Gewinnt, Spion, Zeichnen & Raten, Party; Schach;
+--     Schiffe versenken) erzeugen Codes über ihre bisherigen Generatorfunktionen – diese ziehen jetzt
+--     aus dem Register (gleiche Signaturen, gleiche Aufrufer).
+--   • Spiele, deren Browser den Raum selbst anlegt (UNO, Memory, Turbo Rush), holen den Code über
+--     public.room_code_new(p_game) statt ihn per Math.random zu würfeln.
+--
+-- Ersetzt game_room_code (55), chess_gen_code (10) und _battleships_gen_code (20). Idempotent.
+
+create schema if not exists private;
+
+create table if not exists private.room_codes (
+  code text primary key check (code ~ '^[A-Z2-9]{6}$'),
+  game text not null,
+  created_at timestamptz not null default now()
+);
+alter table private.room_codes enable row level security;
+revoke all on private.room_codes from public, anon, authenticated;
+
+-- Bereits existierende Codes übernehmen, damit kein neuer Code einem bestehenden Raum gleicht
+do $$
+declare t record;
+begin
+  for t in select * from (values ('game_rooms','code','game_rooms'), ('chess_rooms','code','chess'), ('battleships_rooms','code','battleships'),
+                                 ('uno_rooms','code','uno'), ('race_lobbies','code','turborush'), ('poker_rooms','code','poker'), ('lobbies','code','spioniro-alt')) v(tbl, col, game)
+  loop
+    if to_regclass('public.' || t.tbl) is not null then
+      execute format('insert into private.room_codes(code, game) select distinct upper(%I), %L from public.%I where upper(%I) ~ ''^[A-Z2-9]{6}$'' on conflict do nothing',
+                     t.col, t.game, t.tbl, t.col);
+    end if;
+  end loop;
+end $$;
+
+create or replace function private.room_code_issue(p_game text) returns text
+language plpgsql volatile security definer set search_path='' as $$
+declare chars constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; c text; i int; tries int := 0; b bytea;
+begin
+  loop
+    tries := tries + 1;
+    b := extensions.gen_random_bytes(6); c := '';
+    for i in 0..5 loop c := c || substr(chars, 1 + (get_byte(b, i) % 32), 1); end loop;   -- 256 % 32 = 0 → gleichverteilt
+    insert into private.room_codes(code, game) values (c, left(coalesce(nullif(trim(p_game), ''), '?'), 24)) on conflict do nothing;
+    if found then return c; end if;
+    if tries > 60 then raise exception 'Kein freier Raumcode gefunden – bitte erneut versuchen.'; end if;
+  end loop;
+end $$;
+
+-- Für Spiele, deren Browser den Raum selbst anlegt
+create or replace function public.room_code_new(p_game text) returns text
+language plpgsql volatile security definer set search_path='' as $$
+begin
+  if p_game not in ('memory', 'uno', 'turborush') then raise exception 'Unbekanntes Spiel'; end if;
+  return private.room_code_issue(p_game);
+end $$;
+
+-- Bestehende Generatoren auf das Register umstellen (Signaturen unverändert)
+create or replace function public.game_room_code() returns text
+language sql volatile security definer set search_path='' as $$ select private.room_code_issue('game_rooms') $$;
+
+create or replace function public.chess_gen_code() returns text
+language sql volatile security definer set search_path='' as $$ select private.room_code_issue('chess') $$;
+
+create or replace function public._battleships_gen_code() returns text
+language sql volatile security definer set search_path='' as $$ select private.room_code_issue('battleships') $$;
+
+revoke execute on function private.room_code_issue(text) from public, anon, authenticated;
+revoke execute on function public.game_room_code(), public._battleships_gen_code(), public.room_code_new(text), public.chess_gen_code() from public, anon, authenticated;
+grant execute on function public.room_code_new(text) to anon, authenticated;
+-- chess_create_room läuft ohne security definer und ruft chess_gen_code als Aufrufer auf
+grant execute on function public.chess_gen_code() to anon, authenticated;

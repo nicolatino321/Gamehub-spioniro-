@@ -74,8 +74,18 @@
   }
   const MEM_ICONS = ['ball', 'trophy', 'medal', 'gamepad', 'target', 'dice', 'puzzle', 'pawn', 'music', 'palette', 'rocket', 'plane', 'car', 'ship', 'rainbow',
     'fire', 'gem', 'crown', 'crystal', 'wand', 'camera', 'bell', 'gift', 'key', 'anchor', 'bulb', 'cup', 'pizza', 'cake', 'balloon'];
+  // Flaggen-Emojis (Regional-Indicator-Paare) kann die Emoji-Schrift unter
+  // Windows nicht darstellen → als eigene SVG-Flagge zeichnen.
+  function memFlagIso(k) {
+    const cps = [...k].map(c => c.codePointAt(0));
+    if (cps.length !== 2 || !cps.every(c => c >= 0x1F1E6 && c <= 0x1F1FF)) return '';
+    return cps.map(c => String.fromCharCode(c - 0x1F1E6 + 97)).join('');
+  }
+  function isoToFlagEmoji(iso) { return [...iso.toUpperCase()].map(c => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65)).join(''); }
   function memFace(key) {
     const k = String(key || '');
+    const iso = memFlagIso(k);
+    if (iso && MEM_FLAGS[iso]) return memFlagSvg(iso);
     if (k.startsWith('fc:')) return memFaceSvg(k.slice(3));
     if (k.startsWith('av:')) return window.SpioniroAvatars ? window.SpioniroAvatars.svg(k.slice(3), 'mem-av') : '';
     if (k.startsWith('fl:')) return memFlagSvg(k.slice(3));
@@ -84,7 +94,11 @@
       const n = k.slice(3), i = Math.max(0, MEM_ICONS.indexOf(n));
       return `<span class="mem-ic" style="color:${MEM_COL[i % MEM_COL.length]}">${window.SpioniroIcons ? window.SpioniroIcons.svg(n) : ''}</span>`;
     }
-    return escHtml(k); // alte Emoji-Werte (z. B. von einem noch nicht aktualisierten Host)
+    // Emoji-Motive: U+FE0F erzwingt die farbige Emoji-Darstellung (♟, 🐿, 🏎 … wären sonst
+    // schwarz-weiße Textzeichen bzw. unsichtbar). Die Kontur (CSS .mem-emo) hält helle Motive
+    // wie 🦈, 🐘, 🐰 auf der hellen Karte sichtbar.
+    const vs = k && !k.includes('️') && !k.includes('‍') ? k + '️' : k;
+    return `<span class="mem-emo">${escHtml(vs)}</span>`;
   }
   // Kartenmotive: wieder Emojis (Stand vor dem Redesign). Die Karten-Fronten
   // tragen .c-no-emoji, damit icons.js sie nicht durch SVGs ersetzt. Die Werte
@@ -94,7 +108,8 @@
     smileys: ['😀','😂','😍','😎','🤩','😜','🥳','😱','🤯','😈','👻','🤖','👽','🎃','😇','🥺','🤠','😋','🙃','😬'],
     animals: ['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐯','🦁','🐸','🐵','🐔','🦆','🦉','🐺','🦄','🐝','🦋','🐢','🐙','🦈','🐬','🐘','🦒','🦓','🦚','🦜','🦩','🐿','🦔'],
     food:    ['🍕','🍔','🌮','🍣','🍜','🍩','🎂','🍫','🍭','🍓','🍌','🍉','🍇','🥑','🌽','🧁','🥐','🍦','🥪','🍿','🍎','🍋','🥝','🥞','🍗','🌯','☕','🧋','🍺','🥩'],
-    flags:   ['🇩🇪','🇺🇸','🇫🇷','🇯🇵','🇧🇷','🇮🇹','🇪🇸','🇬🇧','🇨🇳','🇷🇺','🇰🇷','🇮🇳','🇦🇺','🇨🇦','🇲🇽','🇵🇹','🇳🇱','🇸🇪','🇨🇭','🇵🇱'],
+    // Nur Flaggen, die memFlagSvg zeichnen kann (gut unterscheidbar, überall sichtbar)
+    flags:   ['de','fr','it','nl','at','be','ie','pl','ua','es','hu','ro','bg','ee','lt','co','se','dk','fi','no','ch','jp'].map(isoToFlagEmoji),
     objects: ['⚽','🏀','🎾','🏆','🥇','🎮','🎯','🎲','🧩','♟','🎸','🎹','🎺','🥁','🎨','🎭','🚀','✈️','🚗','🏎','⛵','🌈','⭐','🔥','💎','👑','🎩','🔮','🧲','🪄'],
   };
 
@@ -668,8 +683,11 @@
     supabase = window.supabase.createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY);
     return supabase;
   }
-  function genCode() {
-    return String(Math.floor(100000 + Math.random() * 900000));
+  // Raumcode vom Server: 6 Zeichen, nie doppelt (supabase/schema/63_room_codes.sql)
+  async function genCode(sb) {
+    const { data, error } = await sb.rpc('room_code_new', { p_game: 'memory' });
+    if (error || !data) throw new Error((error && error.message) || 'Kein Raumcode erhalten');
+    return String(data);
   }
   function genId() { return Math.random().toString(36).slice(2, 10); }
   function getLobbyPlayerId(code) {
@@ -715,7 +733,8 @@
     if (!sb) { toast('Kein Netz / keine Config'); return; }
     const name = getName();
     saveOnlineNameLocal(name);
-    const code = genCode();
+    let code;
+    try { code = await genCode(sb); } catch (e) { toast('Lobby konnte nicht erstellt werden: ' + e.message); return; }
     state.lobbyCode = code;
     state.isHost = true;
     state.myId = getLobbyPlayerId(code);
@@ -1221,7 +1240,8 @@
   $('btnCreateLobby').addEventListener('click', createLobby);
   $('btnJoinLobby').addEventListener('click', () => joinLobby($('joinCodeInput').value));
   $('joinCodeInput').addEventListener('input', e => {
-    e.target.value = e.target.value.replace(/[^0-9]/g, '');
+    const v = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (v !== e.target.value) e.target.value = v;
   });
   $('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby(e.target.value); });
 
@@ -1234,8 +1254,8 @@
   });
 
   const requestedJoin = new URLSearchParams(location.search).get('join');
-  if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
-    $('joinCodeInput').value = requestedJoin;
+  if (requestedJoin && /^[A-Za-z0-9]{6}$/.test(requestedJoin)) {
+    $('joinCodeInput').value = requestedJoin.toUpperCase();
     // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Lobby.
     const goJoin = () => { setMode('online'); $('joinCodeInput').value = requestedJoin; joinLobby(requestedJoin); };
     setTimeout(() => window.SpioniroOnlineGate ? window.SpioniroOnlineGate.run(goJoin) : goJoin(), 350);

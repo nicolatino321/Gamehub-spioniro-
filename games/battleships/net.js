@@ -1,7 +1,7 @@
 /**
  * net.js – Supabase-Wrapper für Schiffe versenken (v2, sicheres Modell).
  *
- * Modell (wie Schach/„Online-Offline-System" im Vault):
+ * Modell (siehe PROJEKT_DOKUMENTATION.md und supabase/schema/20_battleships.sql):
  *   • Ein Raum = eine Zeile in `battleships_rooms`.
  *   • `state` (öffentlich lesbar): { phase, players:[{id,name,ready,shots,sunk,lastSeen}],
  *       turnIdx, winner, lastShot, reveal? }

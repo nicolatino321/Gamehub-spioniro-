@@ -1,5 +1,8 @@
 # Spioniro Platform
 
+Aktuelle Architektur, Inhaltsquellen und Prüfungen: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
+Dokumentation und Aufgaben werden im Repository bzw. in GitHub-Issues geführt.
+
 Ein modularer Game Hub für Party-Spiele. Aktuell: **Spioniro**.
 
 ## Projektstruktur

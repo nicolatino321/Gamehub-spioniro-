@@ -1,201 +1,117 @@
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de" data-c-native>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="stylesheet" href="/cartoon.css?v=2">
-  <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
   <script src="/cartoon.js?v=2"></script>
-  <script src="/icons.js?v=1"></script>
-  <meta name="theme-color" content="#0b1014" id="metaThemeColor">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>Sudoku Alpha</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=8">
-  <link rel="stylesheet" href="/social.css?v=7">
-<script src="/no-zoom.js?v=2"></script>
-  <script src="/env.js"></script>
+  <script src="/icons.js?v=2"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>Sudoku · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg">
   <script src="/theme-guard.js"></script>
-  <style>
-    :root{--bg:#0b1014;--surface:#111920;--surface2:#18242c;--border:rgba(255,255,255,.09);--border2:rgba(255,255,255,.18);--ink:#edf5f4;--muted:#849793;--accent:#32c997;--accent-ink:#06251c;--secondary:#f6bd60;--danger:#ff6b7a;--cell:#142029;--cell-alt:#17262f;--selected:#2a6355;--related:#1e3437;--same:#214942;--given:#f5fbfa;--sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px)}
-    [data-theme="light"]{--bg:#eef3f2;--surface:#fff;--surface2:#e2ebe8;--border:rgba(13,49,42,.11);--border2:rgba(13,49,42,.24);--ink:#12231f;--muted:#60736e;--accent:#168b68;--accent-ink:#fff;--secondary:#c8861c;--danger:#d73e52;--cell:#fff;--cell-alt:#f4f8f7;--selected:#b9e3d7;--related:#e1efeb;--same:#cce9e1;--given:#10241f}
-    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.12);--border2:rgba(160,80,200,.25);--ink:#2e1a3a;--muted:#8f70a2;--accent:#9b5bd2;--accent-ink:#fff;--secondary:#df8a45;--danger:#dc4776;--cell:#fff9ff;--cell-alt:#f8edfb;--selected:#dfc2f0;--related:#f0e0f5;--same:#e7d0f1;--given:#301a3d}
-    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.14);--border2:rgba(196,126,255,.28);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--accent-ink:#21102e;--secondary:#ffb665;--cell:#261c35;--cell-alt:#2a1f3a;--selected:#5b3d72;--related:#39294a;--same:#49315d;--given:#faf2ff}
-    [data-theme="mint"]{--bg:#effaf4;--surface:#fff;--surface2:#dbf3e5;--border:rgba(40,140,100,.12);--border2:rgba(40,140,100,.25);--ink:#143a2a;--muted:#4a8870;--accent:#269d6b;--accent-ink:#fff;--secondary:#cf8c27;--cell:#fff;--cell-alt:#eaf7f0;--selected:#b8e8d1;--related:#daf1e5;--same:#c9ead9;--given:#123a29}
-    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.16);--border2:rgba(61,192,136,.3);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--accent-ink:#09251a;--secondary:#f0b65c;--cell:#172d22;--cell-alt:#1b3428;--selected:#285f46;--related:#203f30;--same:#26533f;--given:#effbf5}
-    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.12);--border2:rgba(210,100,60,.25);--ink:#402118;--muted:#9e6a55;--accent:#d76345;--accent-ink:#fff;--secondary:#a37d1e;--cell:#fff;--cell-alt:#fff0e9;--selected:#f8c4b3;--related:#fae1d6;--same:#f7d3c4;--given:#412117}
-    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.16);--border2:rgba(255,138,101,.3);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--accent-ink:#32150c;--secondary:#e7bd58;--cell:#2b1e18;--cell-alt:#33231c;--selected:#6a3b2c;--related:#472c23;--same:#583226;--given:#fff0e8}
-    [data-theme="sky"]{--bg:#eff6fd;--surface:#fff;--surface2:#dbe9f7;--border:rgba(50,110,200,.12);--border2:rgba(50,110,200,.25);--ink:#132945;--muted:#5a7aa0;--accent:#287bc1;--accent-ink:#fff;--secondary:#a87921;--cell:#fff;--cell-alt:#edf5fb;--selected:#b9d9ef;--related:#dcebf6;--same:#c9e1f2;--given:#102b48}
-    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.16);--border2:rgba(74,144,226,.3);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--accent-ink:#081b31;--secondary:#efbd58;--cell:#152436;--cell-alt:#192a3e;--selected:#28537c;--related:#203b56;--same:#27496a;--given:#f0f6ff}
-    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-    html{background:var(--bg)}
-    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;padding:var(--sa-top) var(--sa-right) var(--sa-bottom) var(--sa-left);overscroll-behavior:contain;-webkit-font-smoothing:antialiased}
-    button,input{font:inherit}
-    button{touch-action:manipulation}
-    .wrap{width:min(1120px,100%);margin:0 auto;padding:10px clamp(10px,2vw,22px) 22px}
-    .sudoku-topbar{height:54px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-bottom:12px}
-    .back{justify-self:start;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);text-decoration:none;font-size:13px;font-weight:700}
-    .back:hover{color:var(--ink);border-color:var(--border2)}
-    .brand{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
-    .alpha{padding:3px 7px;border-radius:4px;background:var(--secondary);color:#231a08;font-size:9px;letter-spacing:.08em}
-    .topbar-right{justify-self:end;display:flex;align-items:center;justify-content:flex-end;min-width:96px}
-    .screen{display:none!important}
-    .setup-screen{min-height:calc(100dvh - 100px);align-items:center;justify-content:center;padding:20px 0 80px}
-    .setup-screen.active{display:flex!important}
-    .setup-card{width:min(460px,100%);padding:22px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
-    .setup-card h1{margin-bottom:6px;font-family:'Syne',sans-serif;font-size:24px;font-weight:800;text-align:center}
-    .setup-card p{margin-bottom:22px;color:var(--muted);font-size:13px;text-align:center}
-    .setup-card .segments{margin-bottom:14px}
-    .layout{display:grid;grid-template-columns:minmax(0,680px) minmax(260px,320px);align-items:start;justify-content:center;gap:clamp(16px,3vw,30px)}
-    .layout.screen.active{display:grid!important}
-    .board-column{min-width:0}
-    .game-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:36px}
-    .meta-group{display:flex;gap:8px;min-width:0}
-    .meta{display:flex;align-items:baseline;gap:5px;color:var(--muted);font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
-    .meta strong{color:var(--ink);font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
-    .board{width:min(100%,calc(100dvh - 118px));aspect-ratio:1;display:grid;grid-template-columns:repeat(9,1fr);border:3px solid var(--ink);background:var(--ink);overflow:hidden;user-select:none}
-    .cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;border:0;border-right:1px solid var(--border2);border-bottom:1px solid var(--border2);background:var(--cell);color:var(--accent);font-family:'Syne',sans-serif;font-size:clamp(19px,4.2vw,36px);font-weight:800;cursor:pointer}
-    .cell:nth-child(3n):not(:nth-child(9n)){border-right:3px solid var(--ink)}
-    .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid var(--ink)}
-    .cell:nth-child(9n){border-right:0}.cell:nth-child(n+73){border-bottom:0}
-    .cell:nth-child(18n+1),.cell:nth-child(18n+2),.cell:nth-child(18n+3),.cell:nth-child(18n+10),.cell:nth-child(18n+11),.cell:nth-child(18n+12),.cell:nth-child(18n+7),.cell:nth-child(18n+8),.cell:nth-child(18n+9){background:var(--cell-alt)}
-    .cell.related{background:var(--related)}.cell.same{background:var(--same)}.cell.selected{background:var(--selected);box-shadow:inset 0 0 0 2px var(--accent)}
-    .cell.given{color:var(--given)}.cell.conflict{color:var(--danger)}
-    .notes{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-family:'DM Sans',sans-serif;color:var(--muted);font-size:clamp(7px,1.4vw,11px);font-weight:700;line-height:1}
-    .note{display:flex;align-items:center;justify-content:center}
-    .panel{display:flex;flex-direction:column;gap:12px;padding:15px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
-    .section-label{display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
-    .segments{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
-    .segments button{min-height:40px;padding:6px 2px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
-    .segments button.active{background:var(--accent);color:var(--accent-ink)}
-    .tool-btn{border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--ink);cursor:pointer}
-    .primary{width:100%;min-height:44px;border:0;border-radius:7px;background:var(--accent);color:var(--accent-ink);font-weight:800;cursor:pointer}
-    .number-pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-    .number{aspect-ratio:1;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--ink);font-family:'Syne',sans-serif;font-size:20px;font-weight:800;cursor:pointer}
-    .number:disabled{opacity:.35;cursor:default}
-    .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-    .tool-btn{min-height:55px;padding:6px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700}
-    .tool-btn .symbol{font-size:19px;line-height:1}.tool-btn.active{background:var(--secondary);border-color:transparent;color:#251b08}.tool-btn:disabled{opacity:.38;cursor:default}
-    .status{min-height:36px;padding-top:10px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;line-height:1.4;text-align:center}
-    .status.error{color:var(--danger)}.status.good{color:var(--accent)}
-    .overlay{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,10,.76);backdrop-filter:blur(7px)}
-    .overlay.show{display:flex}.dialog{width:min(390px,100%);padding:25px;background:var(--surface);border:1px solid var(--border2);border-radius:8px;text-align:center;box-shadow:0 25px 80px rgba(0,0,0,.4)}
-    .dialog-mark{width:60px;height:60px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:'Syne',sans-serif;font-size:28px;font-weight:800}
-    .dialog h2{font-family:'Syne',sans-serif;font-size:24px;margin-bottom:7px}.dialog p{color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:18px}.dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dialog-actions button{min-height:44px;border-radius:7px;font-weight:700;cursor:pointer}.dialog-actions .secondary{border:1px solid var(--border);background:var(--surface2);color:var(--ink)}.dialog-actions .primary{border:0}
-    @media(max-width:790px){
-      .wrap{padding-top:5px}.sudoku-topbar{height:48px;margin-bottom:5px}.brand{font-size:18px}.back{width:42px;height:42px;padding:0;justify-content:center;font-size:0}.back span{font-size:20px}.layout.screen.active{display:flex!important;flex-direction:column;align-items:center;gap:12px}.board-column,.panel{width:min(100%,600px)}.board{width:100%;max-height:none}.panel{padding:11px;gap:10px}.number-pad{grid-template-columns:repeat(9,1fr);gap:4px}.number{font-size:18px}.number[data-number="0"]{display:none}.tool-btn{min-height:50px}.status{min-height:28px;padding-top:7px}}
-    @media(max-width:430px){.wrap{padding-left:7px;padding-right:7px}.game-meta{padding:0 3px}.meta-group{gap:6px}.meta{font-size:9px}.meta strong{font-size:12px}.panel{border-left:0;border-right:0}.segments button{font-size:10px}.cell{font-size:clamp(18px,7vw,28px)}.notes{font-size:clamp(6px,2.4vw,9px)}}
-    @media(max-height:720px) and (min-width:791px){.wrap{padding-top:4px}.topbar{height:45px;margin-bottom:5px}.layout{gap:16px}.board{width:min(100%,calc(100dvh - 78px))}.panel{gap:8px;padding:11px}.tool-btn{min-height:48px}.status{padding-top:6px}}
-
-    /* ══ Cartoon-Look (ersetzt die eigene dunkelgrüne Palette) ═══════════════ */
-    html:root{--bg:var(--c-bg);--surface:var(--c-surface);--surface2:var(--c-surface-2);--border:var(--c-ink);--border2:rgba(21,15,43,.22);
-      --ink:var(--c-ink,#150f2b);--muted:var(--c-muted);--accent:var(--c-accent);--accent-ink:var(--c-accent-ink);--secondary:var(--c-yellow,#ffd23f);--danger:#d6243a;
-      --cell:#fff7ea;--cell-alt:#f1e8ff;--related:#fff0b8;--same:#ffd3e6;--selected:#ffd23f;--given:#150f2b}
-    body{background:transparent;color:var(--c-text)}
-    html{background:var(--c-bg)}
-    .brand{font-family:var(--c-font-display,'Fredoka',sans-serif);color:var(--c-text)}
-    .alpha{border:2px solid var(--c-ink);background:var(--c-yellow,#ffd23f);font-family:var(--c-font-display,'Fredoka',sans-serif)}
-    .meta,.section-label{color:var(--c-muted)}
-    .meta strong{color:var(--c-text);font-family:var(--c-font-display,'Fredoka',sans-serif);font-size:16px}
-    .board{width:min(100%,calc(100dvh - 175px));border:4px solid var(--c-ink);border-radius:20px;background:var(--c-ink);box-shadow:0 6px 0 var(--c-ink)}
-    .cell{color:#5b3fd1;font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;border-right-color:var(--border2);border-bottom-color:var(--border2);
-      transition:background .15s}
-    .cell:nth-child(3n):not(:nth-child(9n)){border-right:3px solid var(--c-ink)}
-    .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid var(--c-ink)}
-    .cell.given{color:var(--given)}
-    .cell.conflict{color:var(--danger);animation:c-shake .35s ease}
-    .cell.selected{box-shadow:inset 0 0 0 3px var(--c-ink);animation:sudPick .3s cubic-bezier(.34,1.56,.64,1)}
-    @keyframes sudPick{0%{transform:scale(.88)}100%{transform:none}}
-    .notes{color:#6b5f8c}
-    .panel{border:3px solid var(--c-ink);border-radius:22px;background:var(--c-surface);box-shadow:0 5px 0 var(--c-ink)}
-    .number{border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font-family:var(--c-font-display,'Fredoka',sans-serif);
-      font-weight:700;box-shadow:0 3px 0 var(--c-ink);transition:transform .15s cubic-bezier(.34,1.56,.64,1)}
-    .number:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink)}
-    .tool-btn{border:3px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);color:var(--c-text);box-shadow:0 3px 0 var(--c-ink);font-family:var(--c-font-display,'Fredoka',sans-serif)}
-    .tool-btn.active{background:var(--c-yellow,#ffd23f);color:#3a2600;border-color:var(--c-ink)}
-    .status{border-top:2px dashed rgba(255,255,255,.18);color:var(--c-muted)}
-    .status.good{color:var(--c-green,#3ddc84)}.status.error{color:#ff9aae}
-    .setup-card,.dialog{border:3px solid var(--c-ink);border-radius:24px;background:var(--c-surface);box-shadow:0 6px 0 var(--c-ink)}
-    .dialog-mark{border:3px solid var(--c-ink);background:var(--c-yellow,#ffd23f);color:#3a2600;font-family:var(--c-font-display,'Fredoka',sans-serif)}
-    .segments{border:3px solid var(--c-ink);border-radius:999px;background:var(--c-bg-2,#211a42)}
-    .segments button{border-radius:999px;font-family:var(--c-font-display,'Fredoka',sans-serif)}
-    .segments button.active{background:var(--c-accent);color:var(--c-accent-ink)}
-    @media(max-width:790px){.board{width:min(100%,calc(100dvh - 330px));min-width:280px;margin:0 auto}}
-    @media(max-width:560px){html.c-legacy .sudoku-topbar .back{width:auto;font-size:14px;padding:0 12px}.board{width:100%}}
-    @media(max-height:720px) and (min-width:791px){.board{width:min(100%,calc(100dvh - 130px))}}
-    @media (prefers-reduced-motion:reduce){.cell.selected,.cell.conflict{animation:none}}
-  </style>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=1">
 </head>
 <body>
-  <div class="wrap">
-    <header class="sudoku-topbar">
-      <a class="back" href="/games/devarena/" aria-label="Zurück zur Alpha"><span aria-hidden="true">←</span> Alpha</a>
-      <div class="brand">Sudoku <span class="alpha">ALPHA</span></div>
-      <div class="topbar-right"></div>
+  <main class="shell sudoku-shell" id="app">
+    <header class="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand"><i data-ic="sudoku"></i> Sudoku</div>
+      <div class="topbar-right"><button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><i data-ic="gear"></i></button></div>
     </header>
 
-    <main class="screen setup-screen active" id="screenSetup">
-      <section class="setup-card" aria-labelledby="setupTitle">
-        <h1 id="setupTitle">Sudoku starten</h1>
-        <p>Wähle deine Schwierigkeit.</p>
-        <span class="section-label">Schwierigkeit</span>
-        <div class="segments" id="difficultyPicker">
-          <button type="button" data-difficulty="easy">Leicht</button>
-          <button type="button" data-difficulty="medium" class="active">Mittel</button>
-          <button type="button" data-difficulty="hard">Schwer</button>
-          <button type="button" data-difficulty="expert">Experte</button>
+    <!-- Startmenü im UNO-Stil (games/shared/start-menu.js) -->
+    <section id="screenMenu" class="sd-screen">
+      <div class="sd-menu">
+        <div id="menuMount"></div>
+        <div class="panel sd-setup sm-hidden" id="setupPanel">
+          <span class="section-label">Schwierigkeit</span>
+          <div class="segments" id="difficultyPicker" role="group" aria-label="Schwierigkeit">
+            <button type="button" data-difficulty="easy">Leicht</button>
+            <button type="button" data-difficulty="medium" class="active">Mittel</button>
+            <button type="button" data-difficulty="hard">Schwer</button>
+            <button type="button" data-difficulty="expert">Experte</button>
+          </div>
+          <button class="btn" id="startGameBtn" type="button">Start</button>
         </div>
-        <button class="primary" id="startGameBtn" type="button">Start</button>
-      </section>
-    </main>
+        <section class="panel friends" id="menuFriendsBox" aria-label="Freunde heute">
+          <h2 class="friends-h">Freunde beim Daily</h2>
+          <div class="friends-list" id="menuFriends"></div>
+        </section>
+      </div>
+    </section>
 
-    <main class="layout screen" id="screenGame">
-      <section class="board-column" aria-label="Sudoku-Spiel">
-        <div class="game-meta">
-          <div class="meta-group">
+    <section id="screenGame" class="sd-screen hidden">
+      <div class="layout">
+        <section class="board-column" aria-label="Sudoku-Spiel">
+          <div class="game-meta">
+            <span class="mode-chip" id="modeLabel">Daily · Mittel</span>
             <span class="meta">Zeit <strong id="timeValue">00:00</strong></span>
           </div>
-        </div>
-        <div class="board" id="board" role="grid" aria-label="Sudoku-Feld"></div>
-      </section>
+          <div class="board" id="board" role="grid" aria-label="Sudoku-Feld"></div>
+        </section>
 
-      <aside class="panel" aria-label="Sudoku-Steuerung">
-        <div>
-          <span class="section-label">Zahl</span>
-          <div class="number-pad" id="numberPad">
-            <button class="number" type="button" data-number="1">1</button><button class="number" type="button" data-number="2">2</button><button class="number" type="button" data-number="3">3</button><button class="number" type="button" data-number="4">4</button><button class="number" type="button" data-number="5">5</button><button class="number" type="button" data-number="6">6</button><button class="number" type="button" data-number="7">7</button><button class="number" type="button" data-number="8">8</button><button class="number" type="button" data-number="9">9</button><button class="number" type="button" data-number="0" aria-label="Löschen">×</button>
+        <aside class="panel side" aria-label="Sudoku-Steuerung">
+          <div class="number-pad" id="numberPad" aria-label="Zahlen">
+            <button class="number" type="button" data-number="1">1</button><button class="number" type="button" data-number="2">2</button><button class="number" type="button" data-number="3">3</button><button class="number" type="button" data-number="4">4</button><button class="number" type="button" data-number="5">5</button><button class="number" type="button" data-number="6">6</button><button class="number" type="button" data-number="7">7</button><button class="number" type="button" data-number="8">8</button><button class="number" type="button" data-number="9">9</button>
           </div>
-        </div>
+          <div class="tools">
+            <button class="tool-btn" id="undoBtn" type="button"><span class="symbol">↶</span><span>Zurück</span></button>
+            <button class="tool-btn" id="eraseBtn" type="button"><span class="symbol">⌫</span><span>Löschen</span></button>
+            <button class="tool-btn" id="notesBtn" type="button" aria-pressed="false"><span class="symbol"><i data-ic="pencil"></i></span><span>Notizen</span></button>
+          </div>
+          <div class="status" id="status" aria-live="polite">Wähle ein freies Feld.</div>
+          <section class="friends friends--side hidden" id="gameFriendsBox" aria-label="Freunde heute">
+            <h2 class="friends-h">Freunde heute</h2>
+            <div class="friends-list" id="gameFriends"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
 
-        <div class="tools">
-          <button class="tool-btn" id="undoBtn" type="button"><span class="symbol">↶</span><span>Zurück</span></button>
-          <button class="tool-btn" id="eraseBtn" type="button"><span class="symbol">⌫</span><span>Löschen</span></button>
-          <button class="tool-btn" id="notesBtn" type="button" aria-pressed="false"><span class="symbol"><i data-ic="pencil"></i></span><span>Notizen</span></button>
-        </div>
-        <div class="status" id="status" aria-live="polite">Wähle ein freies Feld.</div>
-        <button class="tool-btn" id="changeDifficultyBtn" type="button">Neues Spiel</button>
-      </aside>
-    </main>
-  </div>
-
-  <div class="overlay" id="completeOverlay" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+  <!-- Einstellungen (oben rechts) -->
+  <section class="overlay hidden" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="dialog">
-      <div class="dialog-mark">✓</div>
+      <div class="dlg-head"><h2 id="settingsTitle">Einstellungen</h2><button class="icon-close" id="settingsClose" type="button" aria-label="Einstellungen schließen">×</button></div>
+      <label class="switch-row"><span>Fehler markieren<small>Doppelte Zahlen in Reihe, Spalte oder Block rot anzeigen</small></span><input type="checkbox" id="optErrors" checked></label>
+      <div class="dlg-actions" id="ctxGame">
+        <button class="btn secondary" id="setMenu" type="button">Zum Menü <small>Fortschritt bleibt gespeichert</small></button>
+        <button class="btn secondary" id="setRestart" type="button">Von vorn beginnen</button>
+        <button class="btn danger" id="setGiveUp" type="button">Rätsel aufgeben</button>
+      </div>
+      <div class="dlg-actions" id="ctxMenu">
+        <button class="btn danger" id="setClearAll" type="button">Gespeicherte Spiele löschen</button>
+      </div>
+      <p class="dlg-note" id="settingsNote" role="status"></p>
+    </div>
+  </section>
+
+  <!-- Rätsel gelöst -->
+  <section class="overlay hidden" id="completeOverlay" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
+    <div class="dialog">
+      <div class="dialog-mark" aria-hidden="true"><i data-ic="check"></i></div>
       <h2 id="completeTitle">Rätsel gelöst</h2>
-      <p id="completeText"></p>
-      <div class="dialog-actions">
-        <button class="secondary" id="closeCompleteBtn" type="button">Ansehen</button>
-        <button class="primary" id="nextPuzzleBtn" type="button">Neues Rätsel</button>
+      <p class="dlg-text" id="completeText"></p>
+      <section class="friends hidden" id="completeFriendsBox" aria-label="Freunde heute">
+        <h2 class="friends-h">So schnell waren deine Freunde</h2>
+        <div class="friends-list" id="completeFriends"></div>
+      </section>
+      <div class="dlg-actions">
+        <button class="btn" id="completePrimary" type="button">Neues Rätsel</button>
+        <div class="dlg-row"><button class="btn secondary" id="closeCompleteBtn" type="button">Ansehen</button><button class="btn secondary" id="completeMenuBtn" type="button">Zum Menü</button></div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-  <script src="/player-identity.js?v=1"></script>
-  <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=1"></script>
-  <script src="/social.js?v=10"></script>
-  <script src="/beta-guard.js?v=2"></script>
-  <script src="./engine.js?v=1"></script>
-  <script src="./game.js?v=1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=10" defer></script>
+  <script src="/games/shared/room-net.js" defer></script><script src="/games/shared/start-menu.js?v=3" defer></script>
+  <script src="./engine.js?v=1" defer></script><script src="./game.js?v=2" defer></script>
 </body>
 </html>

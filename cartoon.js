@@ -12,6 +12,20 @@
  * Wird über theme-guard.js auf jeder Seite nachgeladen und lädt selbst
  * cartoon.css + Google Fonts (Fredoka/Nunito), falls noch nicht vorhanden.
  */
+// Ältere iPads/iPhones (iOS < 15.4) kennen crypto.randomUUID nicht – mehrere Spiele brechen sonst
+// schon beim Start ab. cartoon.js lädt auf jeder Seite synchron im <head>, daher hier ergänzen.
+(function () {
+  try {
+    const c = window.crypto;
+    if (c && typeof c.randomUUID !== 'function' && typeof c.getRandomValues === 'function') {
+      c.randomUUID = function () {
+        const b = c.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+        const h = Array.from(b, x => (x < 16 ? '0' : '') + x.toString(16)).join('');
+        return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+      };
+    }
+  } catch (_) {}
+})();
 (function () {
   'use strict';
   if (window.SpioniroUI) return;

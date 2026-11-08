@@ -1440,6 +1440,13 @@
     if (inOnlineLobby) {
       const proceed = confirm('Möchtest du die Lobby wirklich verlassen?');
       if (!proceed) return;
+      // Wirklich austreten – sonst bleibt man als „nicht bereit“ in der Lobby
+      // stehen und blockiert den Rennstart der anderen.
+      MultiplayerManager.leave(); clearSocialTurbo();
+      gameMode = 'solo';
+      _navStack = ['home'];
+      showScreen('screenHome');
+      return;
     }
     _navStack.pop(); // remove current
     const prev = _navStack[_navStack.length - 1];
@@ -1528,8 +1535,41 @@
       onPositionUpdate:   applyGhosts,
       onLobbyStateChange: onLobbyStateChange,
       onPlayerFinish:     onRemoteFinish,
-      onKicked:           onIWasKicked
+      onKicked:           onIWasKicked,
+      onLobbyGone:        onLobbyGone
     };
+  }
+
+  // Lobby wurde gelöscht/aufgeräumt → klare Meldung statt ewiger Lobby-Anzeige
+  function onLobbyGone() {
+    showToast('Die Lobby existiert nicht mehr. Erstelle eine neue oder tritt einer anderen bei.', 4200);
+    isRacing = false;
+    try { clearRace(); } catch (_) {}
+    clearSocialTurbo();
+    gameMode = 'solo';
+    _navStack = ['home'];
+    showScreen('screenHome');
+  }
+
+  // Lade-/Sperrzustand für Erstellen + Beitreten (verhindert Doppelklicks,
+  // zeigt „Verbinde …“ und wird garantiert wieder zurückgesetzt).
+  let mpBusy = false;
+  function setMpBusy(on, label) {
+    mpBusy = on;
+    ['btnCreate', 'btnJoinConfirm', 'smCreate', 'smJoin'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (on) {
+        if (el.dataset.mpLabel == null) el.dataset.mpLabel = el.innerHTML;
+        el.disabled = true;
+        el.setAttribute('aria-busy', 'true');
+        if ((label === 'join' && /Join/i.test(id)) || (label === 'create' && /Create/i.test(id))) el.textContent = 'Verbinde …';
+      } else {
+        el.disabled = false;
+        el.removeAttribute('aria-busy');
+        if (el.dataset.mpLabel != null) { el.innerHTML = el.dataset.mpLabel; delete el.dataset.mpLabel; }
+      }
+    });
   }
 
   function onIWasKicked() {
@@ -1569,6 +1609,7 @@
   }
 
   function doCreate() {
+    if (mpBusy) return;
     if (!MultiplayerManager.init()) {
       showToast('Multiplayer nicht verfügbar – Solo gestartet');
       gameMode = 'solo';
@@ -1577,6 +1618,7 @@
     }
     gameMode = 'multi';
     syncProfileIdentity();
+    setMpBusy(true, 'create');
     MultiplayerManager.createLobby(playerName, selectedColorIdx, playerAvatar, mpCallbacks()).then(({ code }) => {
       document.getElementById('lobbyCodeDisplay').textContent = code;
       document.getElementById('btnReady').style.display = 'none';
@@ -1587,22 +1629,37 @@
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
       syncSocialTurbo('IN_LOBBY');
-    }).catch(e => { showToast('Fehler: ' + e.message); _navStack = ['home']; showScreen('screenHome'); });
+    }).catch(e => {
+      gameMode = 'solo';
+      showToast('Lobby konnte nicht erstellt werden: ' + (e && e.message || 'Unbekannter Fehler'), 4200);
+      _navStack = ['home']; showScreen('screenHome');
+    }).finally(() => setMpBusy(false));
   }
 
-  function doJoin(code) {
-    if (!MultiplayerManager.init()) { showToast('Multiplayer nicht verfügbar'); return; }
+  // opts.silent: automatischer Wiedereintritt nach Neuladen (Fehler still verwerfen)
+  function doJoin(code, opts = {}) {
+    if (mpBusy) return;
+    if (!MultiplayerManager.init()) { showToast('Multiplayer ist gerade nicht verfügbar.'); return; }
     gameMode = 'multi';
     resetReadyButton();
     syncProfileIdentity();
-    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, playerAvatar, mpCallbacks()).then(() => {
+    setMpBusy(true, 'join');
+    if (!opts.silent) showToast('Verbinde mit Lobby …', 1800);
+    MultiplayerManager.joinLobby(code, playerName, selectedColorIdx, playerAvatar, mpCallbacks()).then(res => {
+      const host = !!(res && res.amHost);
       document.getElementById('lobbyCodeDisplay').textContent = MultiplayerManager.getCode();
-      document.getElementById('btnStartRace').style.display = 'none';
-      document.getElementById('btnReady').style.display = '';
+      document.getElementById('btnStartRace').style.display = host ? '' : 'none';
+      document.getElementById('btnReady').style.display = host ? 'none' : '';
       _navStack = ['home', 'onlineMenu', 'lobby'];
       showScreen('screenLobby');
       syncSocialTurbo('IN_LOBBY');
-    }).catch(e => { showToast('Fehler: ' + e.message); _navStack = ['home']; showScreen('screenHome'); });
+      if (opts.silent) showToast('Wieder mit der Lobby verbunden ✓', 2200);
+      else if (res && res.started) showToast('Gerade läuft ein Rennen – du bist beim nächsten Start dabei.', 3800);
+    }).catch(e => {
+      gameMode = 'solo';
+      if (!opts.silent) showToast('Beitritt fehlgeschlagen: ' + (e && e.message || 'Unbekannter Fehler'), 4500);
+      _navStack = ['home']; showScreen('screenHome');
+    }).finally(() => setMpBusy(false));
   }
 
   let _lastLaunchedSeed   = null;
@@ -1724,8 +1781,8 @@
       doCreate();
     };
     document.getElementById('btnJoinConfirm').onclick = () => {
-      const code = (document.getElementById('joinCodeInput').value || '').replace(/\D/g, '');
-      if (code.length !== 6) { showToast('6-stelligen Code eingeben'); return; }
+      const code = (document.getElementById('joinCodeInput').value || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (code.length !== 6) { showToast('Bitte einen 6-stelligen Lobby-Code eingeben'); return; }
       playerName = loadName() || 'Fahrer';
       doJoin(code);
     };
@@ -1959,7 +2016,7 @@
     setTimeout(() => {
       document.getElementById('loadingScreen').style.display = 'none';
       const requestedJoin = new URLSearchParams(location.search).get('join');
-      if (requestedJoin && /^\d{6}$/.test(requestedJoin)) {
+      if (requestedJoin && /^[A-Za-z0-9]{6}$/.test(requestedJoin)) {
         const goJoin = () => {
           document.getElementById('joinCodeInput').value = requestedJoin;
           playerName = loadName() || 'Fahrer';
@@ -1973,6 +2030,13 @@
       } else {
         _navStack = ['home'];
         showScreen('screenHome');
+        // Neu geladen während einer Online-Lobby → automatisch wieder rein
+        const saved = MultiplayerManager.getSavedSession && MultiplayerManager.getSavedSession();
+        const loggedIn = !window.SpioniroOnlineGate || window.SpioniroOnlineGate.isLoggedIn();
+        if (saved && loggedIn) {
+          playerName = loadName() || 'Fahrer';
+          doJoin(saved.code, { silent: true });
+        }
       }
       requestAnimationFrame(loop);
     }, 400);

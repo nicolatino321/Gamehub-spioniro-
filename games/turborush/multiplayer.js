@@ -27,7 +27,9 @@ window.MultiplayerManager = (function () {
   const PRESENCE_GRACE_MS = 45000;  // Kurze Netzunterbrechungen bleiben unsichtbar.
   const RECONNECT_MS    = 2000;     // Wartezeit vor Reconnect-Versuch
   const RECONNECT_MAX   = 6;        // max. aufeinanderfolgende Versuche
-  const JOIN_TIMEOUT_MS = 10000;    // Verbindungs-Timeout
+  const JOIN_TIMEOUT_MS = 4000;     // max. Wartezeit auf Realtime beim Beitritt (DB-Polling trägt danach weiter)
+  const SESSION_KEY     = 'trMpSession';
+  const SESSION_MAX_MS  = 3 * 60 * 60 * 1000;
   const LOBBY_POLL_MS   = 1000;     // normale Tabellen-Abfrage: schnell, aber kein Postgres-Realtime
   // Etwas größeres Buffer-Delay = stabiler bei Jitter, leicht spürbarer Lag-Trade.
   // 150 ms erlaubt ~3 Sample-Intervalle Puffer bei 20 Hz.
@@ -61,8 +63,15 @@ window.MultiplayerManager = (function () {
   let lastSentPos  = null;
 
   let reconnectTries = 0;
+  let reconnectTimer = null;
   let isSubscribed   = false;
   let manuallyLeft   = false;
+  let busy           = false;         // Erstellen/Beitreten läuft (kein Doppelklick-Chaos)
+  let joinedAt       = 0;
+  let presenceLast   = {};            // id → letzter Zeitpunkt in Presence gesehen
+  let presenceHealthyAt = 0;          // eigene Presence zuletzt bestätigt
+  let missingPolls   = 0;             // Lobby-Zeile fehlt (gelöscht?)
+  let lastSelfHeal   = 0;
 
   // Callbacks
   let _onPlayers     = () => {};
@@ -71,11 +80,14 @@ window.MultiplayerManager = (function () {
   let _onLobbyState  = () => {};
   let _onFinish      = () => {};
   let _onKicked      = () => {};
+  let _onLobbyGone   = () => {};
 
   // ── Helpers ─────────────────────────────────────────────────────────────
-  function genCode() {
-    // 6-stelliger Zahlcode (000000 bis 999999)
-    return String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+  // Raumcode vom Server: 6 Zeichen (A–Z ohne I/O, 2–9), nie doppelt (supabase/schema/63_room_codes.sql)
+  async function genCode() {
+    const { data, error } = await sb.rpc('room_code_new', { p_game: 'turborush' });
+    if (error || !data) throw friendlyError(new Error('Lobby konnte nicht angelegt werden: ' + ((error && error.message) || 'kein Code')));
+    return String(data);
   }
   function genId() {
     // UUID-v4-light (genügt für Lobby-Identifikation, keine Krypto-Sicherheit nötig)
@@ -84,6 +96,27 @@ window.MultiplayerManager = (function () {
   }
   function now() { return Date.now(); }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  // Sitzung pro Lobby merken → Neuladen/erneuter Beitritt nutzt dieselbe
+  // Spieler-ID (kein Geister-Eintrag, Host bleibt Host).
+  function saveSession() { try { localStorage.setItem(SESSION_KEY, JSON.stringify({ code, id: myId, at: now() })); } catch (_) {} }
+  function loadSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (s && /^[A-Z0-9]{6}$/.test(s.code) && s.id && now() - Number(s.at || 0) < SESSION_MAX_MS) return s;
+    } catch (_) {}
+    return null;
+  }
+  function clearSession() { try { localStorage.removeItem(SESSION_KEY); } catch (_) {} }
+  function idForCode(c) { const s = loadSession(); return s && s.code === c ? s.id : genId(); }
+  function friendlyError(e) {
+    const m = String((e && e.message) || e || '');
+    if (/Failed to fetch|NetworkError|network|Load failed/i.test(m)) return new Error('Keine Verbindung zum Server. Prüfe dein Internet und versuche es erneut.');
+    return e instanceof Error ? e : new Error(m || 'Unbekannter Fehler');
+  }
+  function withTimeout(promise, ms, msg) {
+    let t; return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(msg)), ms); })]).finally(() => clearTimeout(t));
+  }
 
   function log(...a)  { try { console.log('[MP]', ...a); } catch (_) {} }
   function warn(...a) { try { console.warn('[MP]', ...a); } catch (_) {} }
@@ -103,7 +136,13 @@ window.MultiplayerManager = (function () {
       try {
         const { data, error } = await sb
           .from('race_lobbies').select('state').eq('code', code).maybeSingle();
-        if (error || !data) return;
+        if (error) return;
+        if (!data) {
+          // Lobby-Zeile weg (aufgeräumt/gelöscht) → nach 3 Abfragen melden statt ewig zu warten
+          if (++missingPolls >= 3 && !manuallyLeft) { const cb = _onLobbyGone; manuallyLeft = true; teardownLocal(); clearSession(); code = null; cb(); }
+          return;
+        }
+        missingPolls = 0;
         handleLobbyState(data.state || {});
       } catch (e) {
         warn('lobby poll', e);
@@ -150,8 +189,15 @@ window.MultiplayerManager = (function () {
       started: false,
       startedAt: null
     };
-    const { error } = await sb.from('race_lobbies').insert({ code, state: initial });
-    if (error) throw new Error('Lobby anlegen fehlgeschlagen: ' + error.message);
+    // Code-Kollision (sehr selten): mit neuem Code erneut versuchen
+    let error = null;
+    for (let i = 0; i < 5; i++) {
+      ({ error } = await sb.from('race_lobbies').insert({ code, state: initial }));
+      if (!error) break;
+      if (!/duplicate|unique/i.test(error.message || '')) break;
+      code = await genCode();
+    }
+    if (error) throw friendlyError(new Error('Lobby konnte nicht angelegt werden: ' + error.message));
     lobbyState = initial;
     syncPlayersFromState();
   }
@@ -159,8 +205,8 @@ window.MultiplayerManager = (function () {
   async function dbFetchLobby() {
     const { data, error } = await sb
       .from('race_lobbies').select('state').eq('code', code).maybeSingle();
-    if (error) throw new Error('Lobby lesen fehlgeschlagen: ' + error.message);
-    if (!data) throw new Error('Lobby nicht gefunden: ' + code);
+    if (error) throw friendlyError(new Error('Lobby konnte nicht geladen werden: ' + error.message));
+    if (!data) throw new Error('Keine Lobby mit diesem Code gefunden. Prüfe den Code oder lass dir einen neuen Link schicken.');
     lobbyState = data.state || {};
     return lobbyState;
   }
@@ -169,7 +215,8 @@ window.MultiplayerManager = (function () {
     // Optimistic concurrency: updated_at gehört zu dem gelesenen State. Nur
     // wenn es noch identisch ist, darf geschrieben werden. So überschreiben
     // ein Ready-Klick und eine gleichzeitige Host-Einstellung einander nicht.
-    for (let attempt = 0; attempt < 3; attempt++) {
+    const MAX_ATTEMPTS = 6;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       const { data, error: rErr } = await sb
         .from('race_lobbies').select('state,updated_at').eq('code', code).maybeSingle();
       if (rErr || !data) { err('lobby read', rErr); return false; }
@@ -192,8 +239,8 @@ window.MultiplayerManager = (function () {
       }
       // Kein Datensatz zurück = jemand war schneller. Frisch lesen und erneut
       // nur die gewünschte Mutation anwenden.
-      if (!wErr && !written && attempt < 2) { await sleep(80 + attempt * 80); continue; }
-      if (wErr && attempt < 2) { await sleep(100 + attempt * 100); continue; }
+      if (!wErr && !written && attempt < MAX_ATTEMPTS - 1) { await sleep(60 + attempt * 90 + Math.random() * 120); continue; }
+      if (wErr && attempt < MAX_ATTEMPTS - 1) { await sleep(120 + attempt * 120 + Math.random() * 120); continue; }
       err('lobby update', wErr);
       return false;
     }
@@ -303,16 +350,12 @@ window.MultiplayerManager = (function () {
       ch.on('presence', { event: 'sync' }, () => onPresenceSync(ch));
       ch.on('presence', { event: 'join' }, ({ key }) => {
         log('presence join', key);
-        if (players[key]) {
-          players[key]._lostAt = null;
-          players[key].online = true;
-        }
+        if (key) presenceLast[key] = now();
+        refreshOnline();
       });
       ch.on('presence', { event: 'leave' }, ({ key }) => {
+        // Kein sofortiges Entfernen: erst nach PRESENCE_GRACE_MS ohne Presence (siehe refreshOnline)
         log('presence leave', key);
-        // Marker setzen; erst nach Ablauf der Toleranz als offline behandeln.
-        // Damit gibt's bei kurzen Disconnects keinen Lobby-Wechsel.
-        if (players[key] && !players[key]._lostAt) players[key]._lostAt = now();
       });
 
       // ─ Postgres-Changes: Lobby-State-Updates ─
@@ -387,14 +430,18 @@ window.MultiplayerManager = (function () {
   }
 
   function scheduleReconnect() {
-    if (manuallyLeft) return;
+    if (manuallyLeft || !code || reconnectTimer) return;
     if (reconnectTries >= RECONNECT_MAX) {
-      err('Reconnect aufgegeben nach', reconnectTries, 'Versuchen.');
+      // Nicht endgültig aufgeben: langsamer weiter versuchen (DB-Polling läuft ohnehin)
+      warn('Realtime weiter getrennt – neuer Versuch in 15 s.');
+      reconnectTimer = setTimeout(() => { reconnectTimer = null; reconnectTries = 0; scheduleReconnect(); }, 15000);
       return;
     }
     reconnectTries++;
     log('Reconnect-Versuch', reconnectTries, 'in', RECONNECT_MS, 'ms');
-    setTimeout(async () => {
+    reconnectTimer = setTimeout(async () => {
+      reconnectTimer = null;
+      if (manuallyLeft || !code) return;
       try {
         await subscribeChannel();
         // Nach erfolgreichem Reconnect: Lobby aktuellen Stand holen + self upserten
@@ -412,20 +459,31 @@ window.MultiplayerManager = (function () {
 
   function onPresenceSync(ch) {
     // Aktive Spieler-IDs aus Presence-Liste (nur informativ – Lobby-Wahrheit ist DB)
-    const presenceState = ch.presenceState();
-    const onlineIds = new Set(Object.keys(presenceState));
-    Object.keys(players).forEach(id => {
-      const player = players[id];
-      if (!player) return;
-      if (onlineIds.has(id)) {
-        player._lostAt = null;
-        player.online = true;
-      } else {
-        if (!player._lostAt) player._lostAt = now();
-        player.online = (now() - player._lostAt) < PRESENCE_GRACE_MS;
-      }
+    readPresence(ch);
+    refreshOnline(true);
+  }
+  function readPresence(ch) {
+    try {
+      const c = ch || channel;
+      const keys = Object.keys((c && c.presenceState && c.presenceState()) || {});
+      const ts = now();
+      keys.forEach(k => { presenceLast[k] = ts; });
+      if (keys.includes(myId)) presenceHealthyAt = ts;
+    } catch (_) {}
+  }
+  // Presence gilt nur als aussagekräftig, wenn unsere eigene Presence gerade
+  // bestätigt ist. Ohne Realtime (z.B. Schulnetz) gelten alle als online.
+  function presenceOk() { return isSubscribed && now() - presenceHealthyAt < 12000; }
+  function lastAlive(id, p) { return Math.max(presenceLast[id] || 0, (p && p._firstSeen) || 0); }
+  function refreshOnline(force) {
+    const ok = presenceOk(), ts = now();
+    let changed = !!force;
+    Object.entries(players).forEach(([id, p]) => {
+      if (!p) return;
+      const on = id === myId || !ok || (ts - lastAlive(id, p)) < PRESENCE_GRACE_MS;
+      if (p.online !== on) { p.online = on; changed = true; }
     });
-    _onPlayers(_playerList());
+    if (changed) _onPlayers(_playerList());
   }
 
   // ── Position-Broadcast (eingehend) ──────────────────────────────────────
@@ -549,8 +607,14 @@ window.MultiplayerManager = (function () {
       cur.host  = !!lp.host;
       cur.finished = !!lp.finished;
       cur.finishTime = lp.finishTime;
-      cur._lostAt = 0;
+      if (!cur._firstSeen) cur._firstSeen = now();
     });
+    if (myId && code && !manuallyLeft && !busy && !seen.has(myId)) {
+      const kicked = (lobbyState.kicked || []).some(k => k && k.id === myId);
+      if (kicked) { manuallyLeft = true; const cb = _onKicked; teardownLocal(); clearSession(); code = null; cb(); return; }
+      // Eigener Eintrag fehlt (verlorener Schreibvorgang/Cleanup) → selbst wieder eintragen
+      if (now() - lastSelfHeal > 3000) { lastSelfHeal = now(); dbUpsertSelfInPlayers().catch(() => {}); }
+    }
     // Nicht-mehr-in-DB-stehende Spieler SOFORT entfernen.
     // Mich selbst nie aus players[] löschen — meine Presence ist sicher,
     // aber meine ID kann durch Race-Conditions kurz fehlen.
@@ -611,57 +675,99 @@ window.MultiplayerManager = (function () {
       }));
   }
 
+  // ── Lokale Verbindung komplett abbauen (ohne DB-Änderung) ───────────────
+  function teardownLocal() {
+    stopSync();
+    stopPresenceHeartbeat();
+    stopLobbyPolling();
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (channel) {
+      try { channel.untrack(); } catch (_) {}
+      try { sb.removeChannel(channel); } catch (_) {}
+      channel = null;
+    }
+    isSubscribed = false; reconnectTries = 0; missingPolls = 0;
+    presenceLast = {}; presenceHealthyAt = 0;
+    players = {}; lobbyState = null;
+  }
+
   // ── Public: Lobby erstellen ─────────────────────────────────────────────
   async function createLobby(name, colorIdx, avatar, cbs) {
-    if (!sb) throw new Error('Supabase nicht konfiguriert');
-    bindCallbacks(cbs);
-    code       = genCode();
-    myId       = genId();
-    myName     = name;
-    myAvatar   = typeof avatar === 'string' ? avatar : '';
-    myColorIdx = clamp(colorIdx | 0, 0, 11);
-    amHost     = true;
-    manuallyLeft = false;
-    players = {};
+    if (!sb) throw new Error('Multiplayer ist gerade nicht verfügbar.');
+    if (busy) throw new Error('Einen Moment – die Verbindung wird gerade aufgebaut.');
+    busy = true;
+    try {
+      teardownLocal();
+      bindCallbacks(cbs);
+      code       = await genCode();
+      myId       = genId();
+      myName     = name;
+      myAvatar   = typeof avatar === 'string' ? avatar : '';
+      myColorIdx = clamp(colorIdx | 0, 0, 11);
+      amHost     = true;
+      manuallyLeft = false;
+      joinedAt   = now();
 
-    await dbCreateLobby();
-    await subscribeChannel();
-    startLobbyPolling();
-    startPresenceHeartbeat();
-    _onPlayers(_playerList());
-    _onLobbyState(lobbyState);
-    return { code, myId, amHost: true };
+      await withTimeout(dbCreateLobby(), 12000, 'Keine Verbindung zum Server. Prüfe dein Internet und versuche es erneut.');
+      saveSession();
+      startLobbyPolling();
+      startPresenceHeartbeat();
+      await subscribeChannel();
+      _onPlayers(_playerList());
+      _onLobbyState(lobbyState);
+      return { code, myId, amHost: true };
+    } catch (e) {
+      teardownLocal(); code = null; myId = null;
+      throw friendlyError(e);
+    } finally { busy = false; }
   }
 
   // ── Public: Lobby beitreten ─────────────────────────────────────────────
+  // Robust gegen Doppelklick, Neuladen (gleiche ID pro Lobby), verlorene
+  // Schreibvorgänge (Ergebnis wird geprüft) und fehlendes Realtime.
   async function joinLobby(c, name, colorIdx, avatar, cbs) {
-    if (!sb) throw new Error('Supabase nicht konfiguriert');
-    bindCallbacks(cbs);
-    code       = (c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (code.length !== 6) throw new Error('Ungültiger Lobby-Code');
-    myId       = genId();
-    myName     = name;
-    myAvatar   = typeof avatar === 'string' ? avatar : '';
-    myColorIdx = clamp(colorIdx | 0, 0, 11);
-    amHost     = false;
-    manuallyLeft = false;
-    players = {};
+    if (!sb) throw new Error('Multiplayer ist gerade nicht verfügbar.');
+    const nextCode = String(c || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (nextCode.length !== 6) throw new Error('Bitte einen 6-stelligen Lobby-Code eingeben.');
+    if (busy) throw new Error('Einen Moment – die Verbindung wird gerade aufgebaut.');
+    busy = true;
+    try {
+      teardownLocal();
+      bindCallbacks(cbs);
+      code       = nextCode;
+      myId       = idForCode(code);
+      myName     = name;
+      myAvatar   = typeof avatar === 'string' ? avatar : '';
+      myColorIdx = clamp(colorIdx | 0, 0, 11);
+      manuallyLeft = false;
+      joinedAt   = now();
 
-    await dbFetchLobby();
-    if (lobbyState && lobbyState.started) {
-      // Lobby läuft bereits → trotzdem joinen, aber als Spectator/Late-Join
-      log('Lobby läuft bereits, beitreten als Late-Join.');
-    }
-    // Farbe ggf. anpassen, falls schon vergeben
-    myColorIdx = pickFreeColor(myColorIdx);
+      await withTimeout(dbFetchLobby(), 10000, 'Keine Verbindung zum Server. Prüfe dein Internet und versuche es erneut.');
+      // Früher gekickt? Bewusster Neubeitritt bekommt eine frische ID.
+      if ((lobbyState.kicked || []).some(k => k && k.id === myId)) myId = genId();
+      const existing = (lobbyState.players || []).find(p => p && p.id === myId);
+      amHost = !!(existing && existing.host);
+      if (!existing) myColorIdx = pickFreeColor(myColorIdx);
+      else if (typeof existing.colorIdx === 'number') myColorIdx = existing.colorIdx;
+      if (!existing && (lobbyState.players || []).length >= 12) throw new Error('Die Lobby ist voll (max. 12 Fahrer).');
 
-    await dbUpsertSelfInPlayers();
-    await subscribeChannel();
-    startLobbyPolling();
-    startPresenceHeartbeat();
-    syncPlayersFromState();
-    _onLobbyState(lobbyState);
-    return { code, myId, amHost: false };
+      let ok = false;
+      for (let i = 0; i < 3 && !ok; i++) {
+        ok = await withTimeout(dbUpsertSelfInPlayers(), 10000, 'Keine Verbindung zum Server. Prüfe dein Internet und versuche es erneut.');
+        if (!ok) await sleep(250 + i * 300);
+      }
+      if (!ok) throw new Error('Beitritt konnte nicht gespeichert werden. Bitte gleich noch einmal versuchen.');
+      saveSession();
+      startLobbyPolling();
+      startPresenceHeartbeat();
+      await subscribeChannel();   // wartet max. JOIN_TIMEOUT_MS, DB-Polling trägt ohne Realtime
+      syncPlayersFromState();
+      _onLobbyState(lobbyState);
+      return { code, myId, amHost, started: !!(lobbyState && lobbyState.started) };
+    } catch (e) {
+      teardownLocal(); code = null; myId = null;
+      throw friendlyError(e);
+    } finally { busy = false; }
   }
 
   function pickFreeColor(preferred) {
@@ -696,6 +802,7 @@ window.MultiplayerManager = (function () {
     _onLobbyState = cbs.onLobbyStateChange || (() => {});
     _onFinish     = cbs.onPlayerFinish     || (() => {});
     _onKicked     = cbs.onKicked           || (() => {});
+    _onLobbyGone  = cbs.onLobbyGone        || (() => {});
   }
 
   // ── Public: Ready-Toggle ────────────────────────────────────────────────
@@ -947,23 +1054,16 @@ window.MultiplayerManager = (function () {
         catch (e) { /* swallow */ }
       }
     }, PRESENCE_HB_MS);
-    // Geister-Cleanup: nur Host macht das, prüft alle 4 s.
+    // Online-Status + Geister-Cleanup (Host) alle 4 s. Nur wenn unsere eigene
+    // Presence bestätigt ist – sonst würden bei gestörtem Realtime alle fliegen.
     cleanupTicker = setInterval(() => {
+      readPresence();
+      refreshOnline();
+      if (!amHost || !presenceOk() || !lobbyState || !Array.isArray(lobbyState.players)) return;
       const ts = now();
-      let statusChanged = false;
-      Object.values(players).forEach(p => {
-        if (p && p._lostAt && p.online !== false && (ts - p._lostAt) > PRESENCE_GRACE_MS) {
-          p.online = false;
-          statusChanged = true;
-        }
-      });
-      if (statusChanged) _onPlayers(_playerList());
-      if (!amHost || !lobbyState || !Array.isArray(lobbyState.players)) return;
-      const toRemove = [];
-      Object.entries(players).forEach(([id, p]) => {
-        if (id === myId) return;
-        if (p._lostAt && (ts - p._lostAt) > LOST_TIMEOUT_MS) toRemove.push(id);
-      });
+      const toRemove = Object.entries(players)
+        .filter(([id, p]) => id !== myId && (ts - lastAlive(id, p)) > LOST_TIMEOUT_MS)
+        .map(([id]) => id);
       if (toRemove.length > 0) {
         log('Cleanup: entferne verlassene Spieler', toRemove);
         dbUpdateLobbyState(state => {
@@ -999,6 +1099,8 @@ window.MultiplayerManager = (function () {
   // Wir kombinieren das mit dem Host-Wechsel in dbRemoveSelfFromPlayers.
   async function leave() {
     manuallyLeft = true;
+    clearSession();
+    if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     stopSync();
     stopPresenceHeartbeat();
     stopLobbyPolling();
@@ -1073,6 +1175,9 @@ window.MultiplayerManager = (function () {
     });
   }
   if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+      if (!isSubscribed && code && !manuallyLeft) { reconnectTries = 0; scheduleReconnect(); }
+    });
     window.addEventListener('beforeunload', () => {
       // Best-effort cleanup ohne await
       if (channel) { try { sb.removeChannel(channel); } catch (_) {} }
@@ -1088,6 +1193,8 @@ window.MultiplayerManager = (function () {
     startRace, resetLobby, resetForNewRound, startSync, stopSync,
     sendFinish, leave,
     getMyColorIdx: () => myColorIdx,
+    getSavedSession: loadSession,
+    isBusy: () => busy,
     getMyId: () => myId,
     getCode: () => code,
     isHost: () => amHost,

@@ -55,21 +55,20 @@ try{
       assert.ok(overflow<=1,path+' hat bei '+width+'px horizontalen Overflow ('+overflow+'px)');
       if(path==='/games/connect-four/'||path==='/games/estimation/'){
         if(path==='/games/connect-four/'){
-          await page.locator('#smLocal').click();   // Startmenü im UNO-Stil
-          await page.locator('#startLocalBtn').click();
+          await page.locator('#smLocal').click();   // Startmenü im UNO-Stil – startet sofort
           const playOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
           assert.ok(playOverflow<=1,path+' Spielfeld hat bei '+width+'px Overflow ('+playOverflow+'px)');
           await page.locator('#backLink').click();
         }
         await mockRoomNet(page,path.includes('connect-four')?'connect4':'estimation');
         if(path.includes('connect-four')){
-          await page.locator('.sm-back').click();
+          // „Zurück“ aus dem Spiel führt direkt auf den Startbildschirm (keine Namensabfrage dazwischen)
+          await page.locator('.sm-card').waitFor({state:'visible'});
           await fakeLogin(page);
           await page.locator('#smCreate').click();
         }else{
-          await page.locator('#onlineBtn').click();
-          await page.locator('#onlineSetup').waitFor({state:'visible'});
-          await page.locator('#createBtn').click();
+          await fakeLogin(page);
+          await page.locator('#smCreate').click();
         }
         await page.locator(path.includes('connect-four')?'#lobby':'#onlineLobby').waitFor({state:'visible'});
         const lobbyOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
@@ -81,12 +80,12 @@ try{
     assert.ok(overflow<=1,'/games/spioniro/ hat bei '+width+'px horizontalen Overflow ('+overflow+'px)');
     assert.equal(await page.getByText('Fake Frage',{exact:true}).count(),0);
     await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
-    await page.locator('#offlineBtn').click();await page.locator('#offlineStart').click();
-    await page.waitForFunction(()=>!document.querySelector('#submitBtn').disabled);
-    assert.equal(await page.locator('#numberPad').isVisible(),true);
-    await page.locator('#guess').fill('500000');await page.locator('#submitBtn').click();
-    const resultOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
-    assert.ok(resultOverflow<=1,'Schätzfragen-Ergebnis hat bei '+width+'px horizontalen Overflow ('+resultOverflow+'px)');
+    // Schätzfragen v2: nur noch Daily und Gegeneinander (Fragen aus dem Backend, siehe test-estimation-ui.mjs)
+    // Startmenü im Memory-Muster: Daily + Gegeneinander (Lobby) + Code-Eingabe
+    assert.equal(await page.locator('#smLocal').isVisible(),true);assert.equal(await page.locator('#smCreate').isVisible(),true);assert.equal(await page.locator('#smCode').isVisible(),true);
+    assert.equal(await page.locator('#dailyBtn, #onlineBtn, #offlineBtn').count(),0);
+    const homeOverflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+    assert.ok(homeOverflow<=1,'Schätzfragen-Start hat bei '+width+'px horizontalen Overflow ('+homeOverflow+'px)');
     await context.close();
   }
 
@@ -97,9 +96,45 @@ try{
   assert.equal(await page.locator('a.tile[href="/games/party/"]').count(),0);
   assert.equal(await page.locator('a.tile[href="/games/spioniro/"]').count(),1);
   assert.equal(await page.locator('a.tile[href="/games/wordle/"]').count(),1);
+  // Schätzfragen: Daily-Banner rechts neben „Wort des Tages“ (links), beide zeigen, ob heute schon gespielt wurde
+  // Oben: „Daily Schätzfragen“ führt direkt ins Daily; als Partyspiel steht Schätzfragen weiter mit Menü (Daily + Gegeneinander) in der Liste
+  assert.equal(await page.locator('a#estBanner[href="/games/estimation/?daily=1"]').count(),1);
+  assert.match(await page.locator('#estBanner .daily-title').textContent(),/Daily Schätzfragen/);
+  assert.equal(await page.locator('#cat-party + .cat-grid a.tile[data-game="estimation"][href="/games/estimation/"]').count(),1);
+  assert.equal(await page.locator('.tile.is-off[data-game="estimation"]').count(),0);
+  for(const [w,h] of [[390,844],[1280,800]]){
+    await page.setViewportSize({width:w,height:h});
+    const b=await page.evaluate(()=>{const a=document.getElementById('dailyBanner').getBoundingClientRect(),e=document.getElementById('estBanner').getBoundingClientRect();return{aL:a.left,aT:a.top,eL:e.left,eT:e.top}});
+    assert.ok(b.eL>b.aL+50,'Schätzfragen-Banner steht nicht rechts neben Wordle bei '+w+'px');assert.ok(Math.abs(b.eT-b.aT)<4,'Banner stehen nicht auf einer Höhe bei '+w+'px');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Hub hat Überlauf bei '+w+'px');
+  }
+  await page.setViewportSize({width:390,height:844});
+  assert.match(await page.locator('#dailyState').textContent(),/Noch offen/);
+  // Wort des Tages: Deutsch ODER Englisch geschafft = fertig (nicht beides nötig)
+  const utc=await page.evaluate(()=>new Date().toISOString().slice(0,10));
+  for(const [played,chosen] of [['en','de'],['de','en']]){
+    await page.evaluate(([p,c,d])=>{localStorage.setItem('sp-wordle-lang',c);localStorage.setItem('sp-wordle-daily:'+p+':'+d,JSON.stringify({answer:'NURSE',guesses:['CRANE','NURSE'],ended:true,solved:true}));dispatchEvent(new Event('pageshow'));location.reload()},[played,chosen,utc]);
+    await page.waitForLoadState('domcontentloaded');
+    assert.match(await page.locator('#dailyState').textContent(),/geschafft/,'Wordle ('+played+' gespielt, '+chosen+' gewählt) gilt nicht als erledigt');
+    await page.evaluate(([p,d])=>{localStorage.removeItem('sp-wordle-daily:'+p+':'+d);localStorage.removeItem('sp-wordle-lang')},[played,utc]);
+  }
+  await page.reload();await page.waitForLoadState('domcontentloaded');
+  const today=await page.evaluate(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date()));
+  await page.evaluate(d=>{localStorage.setItem('sp-est-daily',JSON.stringify({day:d,answered:1,total:3,points:80}));dispatchEvent(new Event('pageshow'))},today);
+  assert.match(await page.locator('#estState').textContent(),/1 von 3 beantwortet/);
+  await page.evaluate(d=>{localStorage.setItem('sp-est-daily',JSON.stringify({day:d,answered:3,total:3,points:240}));dispatchEvent(new Event('pageshow'))},today);
+  assert.match(await page.locator('#estState').textContent(),/Heute geschafft/);assert.match(await page.locator('#estCount').textContent(),/240\/300 Punkte/);
+  await page.evaluate(()=>{localStorage.setItem('sp-est-daily',JSON.stringify({day:'2000-01-01',answered:3,total:3,points:240}));dispatchEvent(new Event('pageshow'))});
+  assert.match(await page.locator('#estState').textContent(),/Noch offen/,'Stand von gestern darf heute nicht als erledigt gelten');
+  await page.evaluate(()=>localStorage.removeItem('sp-est-daily'));
+  // Unveröffentlichte Spiele sind komplett entfernt (Kacheln, Texte, Szenen)
+  assert.equal(await page.locator('[data-game="wwe"], [data-game="nie"], [data-game="wop"]').count(),0);
+  for(const name of ['Wer würde eher','Ich hab noch nie','Wahrheit oder Pflicht'])assert.equal(await page.getByText(name).count(),0,name+' steht noch im Hub');
   assert.equal(await page.locator('#dailyBanner[href="/games/wordle/"]').count(),1);
   await page.goto(base+'/games/devarena/',{waitUntil:'domcontentloaded'});
-  for(const href of ['/games/connect-four/','/games/estimation/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),1);
+  assert.equal(await page.locator('a.card[href="/games/connect-four/"]').count(),0);   // veröffentlicht → nur noch im Hub
+  assert.equal(await page.locator('a.card[href="/games/estimation/"]').count(),0);   // veröffentlicht → nur noch im Hub
+  for(const name of ['Wer würde eher','Ich hab noch nie','Wahrheit oder Pflicht'])assert.equal(await page.getByText(name).count(),0,name+' steht noch in der DevArena');
   // Veröffentlichte Spiele stehen im Hub, nicht mehr in der DevArena.
   for(const href of ['/games/wordle/','/games/spioniro/','/games/chess/'])assert.equal(await page.locator('a.card[href="'+href+'"]').count(),0);
 
@@ -108,32 +143,39 @@ try{
   await page.locator('#smCreate svg.ic-globe').waitFor({timeout:5000});
   assert.equal(await page.locator('#onlineBox').isVisible(),false); // alte Online-Box bleibt versteckt
   await page.locator('#smLocal').click();
-  assert.equal(await page.locator('#localBox').isVisible(),true);
-  await page.locator('#redName').fill('Alex');
-  await page.locator('#startLocalBtn').click();
+  assert.equal(await page.locator('#localBox').isVisible(),false); // lokal ohne Namensabfrage
+  assert.equal(await page.locator('#game').isVisible(),true);
   const slots=page.locator('.slot');assert.equal(await slots.count(),42);
-  for(const col of [0,1,0,1,0,1,0])await page.locator('.slot[data-col="'+col+'"]').last().click();
-  assert.match(await page.locator('#turn').innerText(),/Alex gewinnt/);
+  // Fallanimation: während ein Stein fällt, sind Züge gesperrt → erst nach der Landung weiterklicken
+  const settle=()=>page.waitForFunction(()=>!document.querySelector('.slot.drop'),null,{timeout:5000});
+  await page.locator('.slot[data-col="3"]').last().click();
+  await page.locator('.slot[data-col="4"]').last().click(); // sofortiger Zweitklick während des Falls
+  assert.equal(await page.locator('.slot.red,.slot.yellow').count(),1,'Klick während der Fallanimation darf keinen Zug auslösen');
+  await settle();
+  await page.locator('#startLocalBtn').evaluate(b=>b.click());
+  for(const col of [0,1,0,1,0,1,0]){await settle();await page.locator('.slot[data-col="'+col+'"]').last().click();}
+  assert.match(await page.locator('#turn').innerText(),/Rot gewinnt/);
   await page.locator('#endOverlay').waitFor({state:'visible'});
   assert.equal(await page.locator('#resetBtn').count(),0);
   assert.equal(await page.locator('#modeLabel').count(),0);
-  assert.match(await page.locator('#endText').innerText(),/Alex gewinnt/);
+  assert.match(await page.locator('#endText').innerText(),/Rot gewinnt/);
   await page.locator('#endReview').click();
   assert.equal(await page.locator('#endOverlay').isVisible(),false);
   await page.locator('#backLink').click();
   await page.locator('#menu').waitFor({state:'visible'});
   await mockRoomNet(page,'connect4');
   await fakeLogin(page);
-  await page.locator('.sm-back').click();
+  await page.locator('.sm-card').waitFor({state:'visible'});   // direkt zurück auf den Startbildschirm
   await page.locator('#smCreate').click();
   await page.locator('#lobby').waitFor({state:'visible'});
   assert.equal(await page.locator('#lobbyCode').innerText(),'G5BB2C');
   assert.match(await page.locator('#lobbyPlayers').innerText(),/Nico/);
   await page.locator('#lobbyStart').click();
   await page.locator('#game').waitFor({state:'visible'});
-  assert.match(await page.locator('#turn').innerText(),/Nico ist am Zug/);
-  assert.equal(await page.locator('#players .connect-seat').count(),2);
+  assert.equal(await page.locator('#turn').innerText(),'Nico ist dran');
+  assert.equal(await page.locator('#players, .connect-seat').count(),0);
   for(let move=0;move<4;move++){
+    await page.waitForFunction(()=>!document.querySelector('.slot.drop'),null,{timeout:5000});
     await page.locator('.slot').nth(35).click();
     if(move<3)await page.evaluate(()=>window.__testConnectGuestMove(1));
   }
@@ -143,58 +185,10 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('#board .slot.red').length===0);
   assert.equal(await page.locator('#endOverlay').isVisible(),false);
 
-  const creativeRoute=route=>route.fulfill({contentType:'application/json',body:JSON.stringify({rows:{'SP.POP.TOTL':indicatorRows('SP.POP.TOTL')},questions:[{id:'wikidata:stadium:Q123',question:'Wie viele Menschen fasst das Stadion Beispiel maximal?',answer:45000,unit:'Plätze',text:'Wikidata'}]})});
-  await page.route('**/api/estimation-data',creativeRoute);
-  await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
-  await page.locator('#offlineBtn').click();await page.locator('#offlineStart').click();
-  await page.waitForFunction(()=>document.querySelector('#submitBtn').disabled===false);
-  assert.match(await page.locator('#question').innerText(),/Stadion Beispiel/);
-  assert.equal(await page.locator('#numberPad').isVisible(),true);
-  for(const digit of '1000')await page.locator('#numberPad [data-key="'+digit+'"]').click();
-  assert.equal(await page.locator('#guess').inputValue(),'1.000');
-  await page.unroute('**/api/estimation-data',creativeRoute);
-
-  await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
-  await page.getByRole('button',{name:'Solo spielen'}).click();
-  assert.equal(await page.locator('#home').isVisible(),false);
-  assert.equal(await page.locator('#offlineSetup').isVisible(),true);
-  await page.getByRole('button',{name:'Solo starten'}).click();
-  await page.waitForFunction(()=>document.querySelector('#submitBtn').disabled===false);
-  assert.match(await page.locator('#question').innerText(),/Wie (viele|groß)/);
-  await page.locator('#guess').fill('500000');await page.getByRole('button',{name:'Antwort abgeben'}).click();
-  assert.equal(await page.locator('#factor').innerText(),'2×');assert.equal(await page.locator('#resultChart .result-bar').count(),17);
-  assert.match(await page.locator('#resultBoard').innerText(),/Du/);
-  await page.locator('#nextBtn').click();await page.waitForFunction(()=>document.querySelector('#submitBtn').disabled===false);
-  await page.locator('#guess').fill('10000000');await page.getByRole('button',{name:'Antwort abgeben'}).click();
-  assert.equal(await page.locator('#factor').innerText(),'10×');
-  await page.locator('#backBtn').click();
-  await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
-  let directCalls=0;page.on('request',request=>{if(request.url().startsWith('https://api.worldbank.org/'))directCalls++});
-  const noFunction=route=>route.abort();
-  await page.route('**/api/estimation-data',noFunction);
-  await page.getByRole('button',{name:'Solo spielen'}).click();
-  await page.getByRole('button',{name:'Solo starten'}).click();
-  await page.waitForFunction(()=>document.querySelector('#submitBtn').disabled===false);
-  assert.match(await page.locator('#question').innerText(),/Wie (viele|groß)/);
-  assert.ok(directCalls>0,'Direkter API-Fallback wurde nicht versucht');
-  await page.unroute('**/api/estimation-data',noFunction);
-  await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
-  const noWorldBank=route=>route.abort();
-  await page.route('**/api/estimation-data',noFunction);
-  await page.route('https://api.worldbank.org/**',noWorldBank);
-  await page.getByRole('button',{name:'Solo spielen'}).click();
-  await page.getByRole('button',{name:'Solo starten'}).click();
-  await page.getByText('Frage konnte nicht geladen werden.').waitFor({state:'visible'});
-  assert.equal(await page.locator('#submitBtn').innerText(),'Erneut laden');
-  await page.unroute('**/api/estimation-data',noFunction);
-  await page.unroute('https://api.worldbank.org/**',noWorldBank);
-  await page.locator('#submitBtn').click();
-  await page.waitForFunction(()=>document.querySelector('#submitBtn').textContent==='Antwort abgeben');
   await page.goto(base+'/games/estimation/',{waitUntil:'domcontentloaded'});
   await mockRoomNet(page,'estimation');
-  await page.locator('#onlineBtn').click();
-  assert.equal(await page.locator('#onlineSetup .field').count(),0);
-  await page.locator('#createBtn').click();
+  await fakeLogin(page);
+  await page.locator('#smCreate').click();
   await page.locator('#onlineLobby').waitFor({state:'visible'});
   assert.equal(await page.locator('#lobbyCode').innerText(),'G5BB2C');
   assert.match(await page.locator('#lobbyPlayers').innerText(),/Nico/);
@@ -228,36 +222,14 @@ try{
   await page.locator('#inviteCopyButton').click();
   assert.equal(await page.evaluate(()=>window.__copiedEstimationLink),'https://spioniro.de/games/estimation/?join=G5BB2C');
   await page.locator('#inviteClose').click();
-  await page.locator('#lobbyRounds [data-rounds="8"]').click();
-  await page.locator('#lobbyTimers [data-seconds="30"]').click();
-  await page.locator('#lobbyStart').click();
-  await page.locator('#play').waitFor({state:'visible'});
-  await page.locator('#guess').fill('1000000');await page.locator('#submitBtn').click();
-  await page.locator('#waiting').waitFor({state:'visible'});
-  assert.match(await page.locator('#readyPlayers').innerText(),/Nico\s+✓ Fertig/);
-  assert.match(await page.locator('#readyPlayers').innerText(),/Alex\s+Wartet/);
-  await page.evaluate(()=>window.__testEstGuestGuess(2000000));
-  await page.locator('#result').waitFor({state:'visible'});
-  assert.equal(await page.locator('#chartBlock').isVisible(),false);
-  assert.equal(await page.locator('#resultBoard .result-row').count(),2);
-  await page.locator('#nextBtn').click();
-  await page.evaluate(()=>window.__testEstGuestReady());
-  await page.waitForFunction(()=>document.querySelector('#roundLabel').textContent.includes('Runde 2'));
-  await page.evaluate(()=>window.__testEstExpire());
-  await page.locator('#result').waitFor({state:'visible'});
-  assert.match(await page.locator('#resultBoard').innerText(),/Alex.*–/s);
-  await page.evaluate(()=>window.__testEstLastRound());
-  await page.locator('#nextBtn').click();
-  await page.evaluate(()=>window.__testEstGuestReady());
-  await page.locator('#final').waitFor({state:'visible'});
-  assert.match(await page.locator('#finalBoard .result-row').first().innerText(),/👑.*Nico.*1\.000\.001×/s);
-
   const deepJoinRoute=route=>route.fulfill({contentType:'text/javascript',body:`window.SpioniroRoomNet={join:async ({code})=>{window.__deepJoinCode=code;return {room_id:'deep-room',room_code:code,version:1}},subscribe:(_id,callback)=>{queueMicrotask(()=>callback({version:1,state:{phase:'lobby',round:0,total:8,scores:{}}},[{player_id:'guest',player_name:'Gast',is_host:false}]));return()=>{}},leave:async()=>{}};`});
-  await page.route('**/games/shared/room-net.js',deepJoinRoute);
+  await page.route('**/games/shared/room-net.js*',deepJoinRoute);
+  // Einladungslink: Online-Gate wartet auf den Login → Account vor dem Laden simulieren
+  await page.addInitScript(()=>{if(!location.pathname.startsWith('/games/estimation'))return;let acct;Object.defineProperty(window,'SpioniroAccount',{configurable:true,get:()=>acct,set:v=>{acct=Object.assign({},v,{isLoggedIn:()=>true,getUsername:()=>'nico',getCode:()=>'AB12',getDisplayName:()=>'Nico',getSnapshot:()=>({user_id:'u1',username:'nico'}),onChange:()=>()=>{}})}})});
   await page.goto(base+'/games/estimation/?join=G5BB2C',{waitUntil:'domcontentloaded'});
   await page.locator('#onlineLobby').waitFor({state:'visible'});
   assert.equal(await page.evaluate(()=>window.__deepJoinCode),'G5BB2C');
-  await page.unroute('**/games/shared/room-net.js',deepJoinRoute);
+  await page.unroute('**/games/shared/room-net.js*',deepJoinRoute);
 
   await page.evaluate(()=>localStorage.setItem('sp-wordle-daily:de:'+new Date().toISOString().slice(0,10),JSON.stringify({answer:'NURSE',guesses:['NURSE'],ended:true,solved:true})));
   await page.goto(base+'/games/wordle/',{waitUntil:'domcontentloaded'});

@@ -16,22 +16,9 @@ try {
   await page.route('https://fonts.gstatic.com/**', route => route.abort());
   await page.goto(baseUrl.replace(/\/$/, '') + '/games/memory/', { waitUntil: 'domcontentloaded' });
 
-  const pill = page.locator('#hubOnlinePill.online-pill');
-  await pill.waitFor({ state: 'visible', timeout: 10000 });
-  const styles = await pill.evaluate(element => {
-    const computed = getComputedStyle(element);
-    const dot = element.querySelector('.dot');
-    return {
-      display: computed.display,
-      height: computed.height,
-      radius: computed.borderRadius,
-      dotWidth: dot ? getComputedStyle(dot).width : '',
-    };
-  });
-  assert.ok(['flex', 'inline-flex'].includes(styles.display));
-  assert.equal(styles.height, '36px');
-  assert.equal(styles.radius, '999px');
-  assert.equal(styles.dotWidth, '7px');
+  // Online-Counter nur auf der Hub-Startseite – auf Spielseiten entfernt
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('#hubOnlinePill').count(), 0, 'Online-Counter darf auf der Memory-Seite nicht erscheinen');
 
   // Startmenü im UNO-Stil: Spielerliste erscheint nach „Lokal spielen“
   await page.locator('#smLocal').click();
@@ -49,6 +36,9 @@ try {
   await startButton.click();
   await page.locator('#screenGame:not(.hidden)').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await page.locator('.memory-topbar-status').isVisible(), false);
+  // Gegenprobe: auf dem Hub ist der Counter da
+  await page.goto(baseUrl.replace(/\/$/, '') + '/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#hubOnlinePill.online-pill').waitFor({ state: 'visible', timeout: 10000 });
   console.log('Memory header test: OK');
 } finally {
   await browser.close();

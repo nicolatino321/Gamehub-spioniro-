@@ -1,5 +1,9 @@
 # PROJECT MASTER REPORT — Spioniro Game Platform
 
+> Historischer Bericht vom 24. Juni 2026. Die externe Dokumentationskopplung wurde
+> am 7. November 2026 aufgehoben. Aktueller Einstieg: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
+> Frühere Befunde und Kennzahlen unten bleiben als historische Bestandsaufnahme erhalten.
+
 **Stand:** 2026-06-24 · **Branch:** `main` · **Letzter Commit:** `d0e7e78`
 
 Gesamtbericht zur Analyse, Dokumentation und Aufräum-Planung der Plattform.
@@ -8,7 +12,7 @@ Dies ist ein **Bericht & Plan** — es wurde **kein Code geändert und nichts ge
 > Begleitdokumente:
 > [`CODE_AUDIT.md`](CODE_AUDIT.md) (Codequalität P0–P3) ·
 > [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) (Aufräum-Maßnahmen) ·
-> Vault `docs/obsidian-vault/` (technische Doku, in Obsidian öffnen).
+> [Projektdokumentation](PROJEKT_DOKUMENTATION.md) (eigenständiges Markdown).
 
 ---
 
@@ -43,10 +47,10 @@ Eine **statische, PWA-fähige Multi-Game-Plattform** unter `spioniro.de`. Reines
 | Phase | Ergebnis | Status |
 |-------|----------|--------|
 | 1 Analyse | dieser Bericht + Audit | ✅ |
-| 2 Architektur-Doku | `docs/obsidian-vault/Architektur.md` (+ Mermaid) | ✅ (vorhanden, verifiziert) |
+| 2 Architektur-Doku | [Projektdokumentation](PROJEKT_DOKUMENTATION.md) (ersetzt externen Verweis) | ✅ (vorhanden, verifiziert) |
 | 3 Obsidian-Vault | 22 Seiten, Wikilinks, Home-Hub | ✅ (vorhanden, verifiziert) |
-| 4 VS-Code-Integration | `Setup.md` (Extensions/Settings) | ✅ (vorhanden) |
-| 5 Obsidian-Plugins | `Obsidian-Plugins.md` | ✅ (vorhanden) |
+| 4 VS-Code-Integration | damalige Editor-Einstellungen (historisch) | ✅ (vorhanden) |
+| 5 Obsidian-Plugins | damalige Plugin-Dokumentation (historisch) | ✅ (vorhanden) |
 | 6 Cleanup-Plan | [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) | ✅ (Plan, nichts gelöscht) |
 | 7 Code-Audit | [`CODE_AUDIT.md`](CODE_AUDIT.md) | ✅ **(in diesem Lauf erstellt)** |
 | 8 Abschlussbericht | dieses Dokument | ✅ **(in diesem Lauf erstellt)** |
@@ -111,7 +115,7 @@ Gamehub-spioniro/
 │   ├── ci-check.js                            # WIEDERHERSTELLEN (P0)
 │   └── smoketest.mjs                          # ehem. _tt.mjs, Port 3000
 ├── .github/workflows/ci.yml                   # optional: npm run ci:check
-└── docs/obsidian-vault/                        # zentrale Doku (Single Source)
+└── PROJEKT_DOKUMENTATION.md                    # unabhängige Dokumentation
 ```
 
 > Das Bündeln der Core-Module in einen Unterordner bricht alle `<script src>`-Pfade
@@ -126,7 +130,7 @@ Gamehub-spioniro/
 2. **P0 zuerst:** `apple-touch-icon.svg`-Precache-Zeile fixen; `ci-check.js`
    wiederherstellen **oder** Script aus `package.json` entfernen.
 3. **P1:** SW-Precache + Redirects bereinigen; `env.example.js` ergänzen;
-   Supabase-Advisors-Lauf, Ergebnis in [[Entscheidungen]].
+   Supabase-Advisors-Lauf, Ergebnis in `PROJEKT_DOKUMENTATION.md`.
 4. **DB-Konsolidierung** mit Diff-Beleg → `supabase/archive/`.
 5. **Aufräumen (verschieben, nicht löschen)** der Test-Artefakte.
 6. Optional: Struktur-Umbau (Core-Module), nur mit grünem Smoketest.

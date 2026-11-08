@@ -30,7 +30,6 @@
     .slot:not(:disabled):not(.red):not(.yellow):hover{box-shadow:inset 0 0 0 3px var(--accent);transform:scale(.95)}.slot:disabled{cursor:default}
     .slot.red{background:var(--connect-red);box-shadow:inset 0 -4px 8px color-mix(in srgb,var(--bg) 28%,transparent)}.slot.yellow{background:var(--connect-yellow);box-shadow:inset 0 -4px 8px color-mix(in srgb,var(--bg) 28%,transparent)}
     .slot.win{outline:3px solid var(--ink);outline-offset:-3px;filter:brightness(1.12)}
-    .connect-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.connect-seat{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted);font-size:13px}.connect-seat.active{border-color:var(--accent);color:var(--ink)}.connect-seat strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.connect-seat .player-dot{width:17px;height:17px}.connect-seat small{margin-left:auto;color:var(--muted);white-space:nowrap}
     .connect-end{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(6px)}.connect-end.hidden{display:none}.connect-end-card{width:min(100%,380px);padding:26px;border:1px solid var(--border2);border-radius:20px;background:var(--surface);text-align:center}.connect-end-emoji{font-size:48px;line-height:1}.connect-end-card h2{margin:10px 0 6px;font:800 25px/1.1 var(--font-display)}.connect-end-card p{margin:0 0 20px;color:var(--muted)}.connect-end-actions{display:grid;gap:8px}.connect-end-actions .btn{border-radius:12px}
     .chess-menu{width:min(100%,520px);margin:auto;display:grid;gap:14px;padding:8px 0}
     .chess-menu .panel{border-radius:22px;padding:16px}
@@ -66,16 +65,24 @@
     .slot.red::after{background:radial-gradient(circle at 34% 30%,#ffa0aa 0 16%,var(--connect-red) 17%)}
     .slot.yellow::after{background:radial-gradient(circle at 34% 30%,#fff2a8 0 16%,var(--connect-yellow) 17%)}
     .slot.drop{z-index:3}
-    .slot.drop::after{animation:c4Drop calc(.2s + var(--fall,1) * .07s) cubic-bezier(.55,0,.85,.35) both,c4Land .32s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--fall,1) * .07s) both}
-    @keyframes c4Drop{from{transform:translateY(calc(var(--fall,1) * -118%))}to{transform:translateY(0)}}
+    .slot.drop::after{animation:c4Drop calc(.2s + var(--fall,1) * .07s) cubic-bezier(.55,0,.85,.35) both,c4Land .32s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--fall,1) * .07s) none}
+    /* --drop-from: exakte Strecke vom oberen Brettrand (game.js); Brett schneidet den Stein oben ab → er kommt sichtbar aus der Spalte. */
+    .connect-board{position:relative;overflow:hidden}
+    /* c4Land ohne fill-mode: sonst überschreibt sein Startzustand während der Verzögerung den Fall (beide setzen transform). */
+    @keyframes c4Drop{from{transform:translateY(var(--drop-from,calc(var(--fall,1) * -118%)))}to{transform:translateY(0)}}
     @keyframes c4Land{0%{transform:scale(1.12,.86)}100%{transform:none}}
     .slot.win::after{animation:c4Win 1s ease-in-out infinite;box-shadow:0 0 0 4px #fff,inset 0 -5px 0 rgba(0,0,0,.2)}
     .slot.win{outline:none;filter:none}
+    .slot.win.drop::after{animation:c4Drop calc(.2s + var(--fall,1) * .07s) cubic-bezier(.55,0,.85,.35) both,c4Land .32s cubic-bezier(.34,1.56,.64,1) calc(.2s + var(--fall,1) * .07s) none}
     @keyframes c4Win{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
-    @media (hover:hover){.slot:not(:disabled):not(.red):not(.yellow):hover{box-shadow:inset 0 5px 0 rgba(0,0,0,.4),0 0 0 3px var(--c-ink),0 0 0 6px var(--c-yellow,#ffd23f);transform:none}}
-    .connect-seat{border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface);box-shadow:0 3px 0 var(--c-ink);color:var(--c-text)}
-    .connect-seat.active{background:var(--c-yellow,#ffd23f);color:#3a2600}
-    .connect-seat.active small{color:#5a3d00}
+    /* Spielerfarbe des Zugs: Rand, Hover und Vorschau folgen immer dem Spieler am Zug. */
+    .connect-board.turn-red{--turn-color:var(--connect-red)}.connect-board.turn-yellow{--turn-color:var(--connect-yellow)}
+    .connect-board.my-turn{box-shadow:0 7px 0 var(--c-ink),inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 5px var(--turn-color)}
+    @media (hover:hover){.slot:not(:disabled):not(.red):not(.yellow):hover{box-shadow:inset 0 5px 0 rgba(0,0,0,.4),0 0 0 3px var(--c-ink),0 0 0 6px var(--turn-color,var(--c-accent));transform:none}}
+    .slot.preview:not(.red):not(.yellow)::after{opacity:.55;border:3px dashed var(--c-ink);background:var(--turn-color)}
+    .game-head.turn-red{--turn-color:var(--connect-red)}.game-head.turn-yellow{--turn-color:var(--connect-yellow)}
+    .game-head.turn-red,.game-head.turn-yellow{box-shadow:0 4px 0 var(--c-ink),inset 0 -5px 0 var(--turn-color)}
+    .game-head.my-turn h2{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-color:var(--turn-color)}
     .player-dot{width:16px;height:16px;border:2.5px solid var(--c-ink)}
     .chess-player-row{border:3px solid var(--c-ink);background:var(--c-surface-2)}
     .chess-player-row .input{color:var(--c-text)}
@@ -86,14 +93,18 @@
     .connect-end-card{border:4px solid var(--c-ink);border-radius:26px;background:var(--c-surface);box-shadow:0 7px 0 var(--c-ink)}
     @media (prefers-reduced-motion:reduce){.slot.drop::after,.slot.win::after,.turn-dot{animation:none}}
     .topbar .brand{white-space:nowrap;min-width:0}
-    @media (max-width:420px){.topbar .brand .beta{display:none}}
+    main.shell{width:100%;max-width:none;margin:0;padding:0 0 calc(var(--sa-bottom,0px) + 24px)}
+    main.shell>.topbar{justify-content:flex-start;gap:14px;margin:0;min-height:76px;padding:calc(var(--sa-top,0px) + 16px) clamp(16px,3vw,32px) 16px}
+    main.shell>.topbar .brand{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;font-size:clamp(20px,5vw,26px)}
+    main.shell>.topbar .brand .ic{width:26px;height:26px;flex:none}
+    #menu,#lobby,#game{padding:0 14px}
   </style>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <a class="back" id="backLink" href="/games/devarena/">← Dev Tools</a>
-      <div class="brand"><i data-ic="connect"></i> 4 Gewinnt <span class="beta">ALPHA</span></div>
+      <a class="back" id="backLink" href="/" aria-label="Zurück">←</a>
+      <div class="brand"><i data-ic="connect"></i> 4 Gewinnt</div>
     </header>
 
     <section id="menu">
@@ -132,14 +143,12 @@
       <div class="panel"><button class="room-code" id="lobbyCode" type="button" aria-label="Raumcode kopieren"></button><p class="lobby-hint">Tippen zum Kopieren · Code teilen</p></div>
       <div class="panel"><div class="panel-title">Spieler</div><div id="lobbyPlayers"></div></div>
       <button class="btn hidden" id="lobbyStart" type="button">Spiel starten →</button><p class="lobby-wait hidden" id="lobbyWait">Warte auf den Host…</p><div class="status" id="lobbyStatus" aria-live="polite"></div>
-      <button class="btn secondary" id="lobbyLeave" type="button">Lobby verlassen</button>
     </div></section>
 
     <section id="game" class="hidden">
       <div class="connect-play">
         <div class="game-head" aria-live="polite"><span class="turn-dot" id="turnDot" aria-hidden="true"></span><h2 id="turn">Rot ist am Zug</h2></div>
         <div class="connect-board" id="board" tabindex="-1" aria-label="4 Gewinnt Spielfeld"></div>
-        <div class="connect-seats" id="players" aria-label="Spieler"></div>
         <div class="status" id="gameStatus" aria-live="polite"></div>
       </div>
     </section>
@@ -156,20 +165,19 @@
   <script src="/account-ui.js?v=3"></script>
   <script src="/social.js?v=10"></script>
   <script src="/games/shared/room-net.js"></script>
-  <script src="./game.js?v=3"></script>
+  <script src="./game.js?v=7"></script>
   <script src="/games/shared/start-menu.js?v=1"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
     (function(){
       const $=s=>document.querySelector(s);
-      SpioniroStartMenu.mount({
+      window.__c4Menu = SpioniroStartMenu.mount({
         into:'#menu .chess-menu', title:'4 Gewinnt', sub:'Vier in eine Reihe · an einem Gerät oder online',
         art:'<svg viewBox="0 0 200 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round"><rect x="40" y="26" width="120" height="86" rx="16" fill="#3f74e8"/><g fill="#211a42"><circle cx="70" cy="56" r="11"/><circle cx="100" cy="56" r="11"/><circle cx="130" cy="56" r="11"/><circle cx="70" cy="88" r="11" fill="#ffd23f"/><circle cx="100" cy="88" r="11" fill="#ff4d5e"/><circle cx="130" cy="88" r="11" fill="#ffd23f"/></g><circle class="sm-bob" cx="100" cy="14" r="11" fill="#ff4d5e"/></g></svg>',
-        hide:[$('#modeSeg').closest('.panel'), '#onlineBox'],
-        setup:['#localBox', '#startLocalBtn'],
+        hide:[$('#modeSeg').closest('.panel'), '#onlineBox', '#localBox', '#startLocalBtn'],
         status:['#onlineStatus'],
         localLabel:'Lokal spielen', localIcon:'users',
-        onLocal:()=>$('#localBtn').click(),
+        onLocal:()=>{ $('#localBtn').click(); $('#startLocalBtn').click(); },   // sofort spielen, ohne Namen
         onCreate:()=>{ $('#onlineBtn').click(); $('#createBtn').click(); },
         onJoin:code=>{ $('#code').value=code; $('#onlineBtn').click(); $('#joinBtn').click(); },
         codeMax:6, codeNumeric:false, codePlaceholder:'6-stelliger Code',

@@ -248,7 +248,8 @@ function memoryRealtimeStub() {
     createClient() {
       const channels = [];
       return {
-        rpc() { return Promise.resolve({ data: null, error: null }); },
+        // room_code_new: Memory holt seinen Raumcode vom Server (63_room_codes.sql)
+        rpc(name) { return Promise.resolve({ data: name === 'room_code_new' ? 'MEM234' : null, error: null }); },
         channel(topic) {
           const handlers = [];
           const transport = new BroadcastChannel(`memory-test:${topic}`);
@@ -798,11 +799,20 @@ try {
       if (await page.locator('#waitTimeChips, #waitIncChips').count()) throw new Error('/games/chess/: Alte getrennte Zeiteinstellungen sind noch vorhanden.');
     }
     if (gamePath === '/games/spioniro/') {
-      const deduped = await page.evaluate(() => dedupeOnlineMembers([
-        { id: 'account:test', name: 'Alt', joinedAt: 1 },
-        { id: 'account:test', name: 'Neu', joinedAt: 2 },
-      ]));
-      if (deduped.length !== 1 || deduped[0].name !== 'Neu') throw new Error('/games/spioniro/: Doppelte Lobby-Spieler werden nicht zusammengeführt.');
+      // Spieler kommen eindeutig vom Server (game_room_members, PK room_id+player_id);
+      // die Lobby zeigt jeden genau einmal, inkl. „Du“/„Host“-Markierung.
+      const lobby = await page.evaluate(() => {
+        const now = new Date().toISOString();
+        online.roomId = 'room-test'; online.meId = 'account:test'; online.code = 'ABC234';
+        onRoom({ host_player_id: 'account:test', state: { phase: 'lobby', settings: {}, profiles: {} } }, [
+          { player_id: 'account:test', player_name: 'Neu', last_seen: now },
+          { player_id: 'guest:x', player_name: 'Gast', last_seen: now },
+        ]);
+        const rows = [...document.querySelectorAll('#onlinePlayers .online-player-row')].map(r => r.textContent);
+        stopSession(); resetOnline();
+        return rows;
+      });
+      if (lobby.length !== 2 || !/Neu.*Du.*Host/s.test(lobby[0]) || !/Gast/.test(lobby[1])) throw new Error('/games/spioniro/: Lobby-Spielerliste falsch: ' + JSON.stringify(lobby));
     }
     if (browserErrors.length) {
       throw new Error(`${gamePath}: Browserfehler: ${browserErrors.join(' | ')}`);

@@ -80,16 +80,16 @@ window.SuikaGame = (function(){
 
     // SVG-Asset-Pfade pro Stufe. Geladen via loadSvgImages().
     assets: [
-      './assets/01-grape.svg?v=2',
-      './assets/02-cherry.svg?v=2',
-      './assets/03-strawberry.svg?v=2',
-      './assets/04-mandarine.svg?v=2',
-      './assets/05-apple.svg?v=2',
-      './assets/06-plum.svg?v=2',
-      './assets/07-peach.svg?v=2',
-      './assets/08-pineapple.svg?v=2',
-      './assets/09-coconut.svg?v=2',
-      './assets/10-watermelon.svg?v=2',
+      './assets/01-grape.svg?v=3',
+      './assets/02-cherry.svg?v=3',
+      './assets/03-strawberry.svg?v=3',
+      './assets/04-mandarine.svg?v=3',
+      './assets/05-apple.svg?v=3',
+      './assets/06-plum.svg?v=3',
+      './assets/07-peach.svg?v=3',
+      './assets/08-pineapple.svg?v=3',
+      './assets/09-coconut.svg?v=3',
+      './assets/10-watermelon.svg?v=3',
     ],
   };
 
@@ -811,6 +811,23 @@ window.SuikaGame = (function(){
     target.restore();
   }
 
+  // Körperkontur: konstante Breite in CSS-px (× pixelRatio), unabhängig von
+  // der Fruchtgröße. Liegt komplett innerhalb des Hitbox-Kreises.
+  const OUTLINE_CSS_PX = 2.4;
+  const OUTLINE_INK = '#150f2b';
+  function drawBodyOutline(target, x, y, radius, alpha = 1) {
+    const w = OUTLINE_CSS_PX * pixelRatio;
+    if (radius <= w) return;
+    target.save();
+    target.globalAlpha = alpha;
+    target.lineWidth = w;
+    target.strokeStyle = OUTLINE_INK;
+    target.beginPath();
+    target.arc(x, y, radius - w / 2 + 0.25 * pixelRatio, 0, Math.PI * 2);
+    target.stroke();
+    target.restore();
+  }
+
   function drawFruit(cx, cy, angle, idx, alpha) {
     const f  = FRUITS[idx];
     const img = FRUIT_IMG[idx];
@@ -848,6 +865,7 @@ window.SuikaGame = (function(){
     ctx.globalAlpha = alpha;
     ctx.drawImage(img, -drawSize/2, -drawSize/2 - offsetY, drawSize, drawSize);
     ctx.globalAlpha = 1;
+    drawBodyOutline(ctx, 0, 0, vr, alpha);
     draw67Mark(ctx, 0, 0, vr, alpha);
     ctx.restore();
   }
@@ -890,6 +908,7 @@ window.SuikaGame = (function(){
         const ds = sz * f._renderScale;
         const oy = sz * f._renderOffsetY;
         ctxW.drawImage(im, px - ds/2, py - ds/2 - oy, ds, ds);
+        drawBodyOutline(ctxW, px, py, sz, 1);
         draw67Mark(ctxW, px, py, sz, 1);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.18)';
@@ -908,6 +927,7 @@ window.SuikaGame = (function(){
         const ds = bigSz * f._renderScale;
         const oy = bigSz * f._renderOffsetY;
         ctxW.drawImage(im, cx - ds/2, cy - ds/2 - oy, ds, ds);
+        drawBodyOutline(ctxW, cx, cy, bigSz, 1);
         draw67Mark(ctxW, cx, cy, bigSz, 1);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.32)';

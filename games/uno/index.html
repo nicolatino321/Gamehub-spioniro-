@@ -590,7 +590,7 @@
           <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600">— oder —</div>
         </div>
         <div style="display:flex;gap:8px">
-          <input id="joinCode" class="input" placeholder="6-stelliger Code" inputmode="numeric" type="tel" maxlength="6" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center"/>
+          <input id="joinCode" class="input" placeholder="6-stelliger Code" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="6" style="flex:1;font-size:18px;letter-spacing:4px;text-align:center"/>
           <button id="btnJoin" class="btn btn-secondary btn-sm">Beitreten</button>
         </div>
       </div>
@@ -1606,7 +1606,8 @@ async function saveRoom(){
   if(!state.roomCode||!state.onlineAvailable||!state.game)return;
   try{await state.supabase.from('uno_rooms').update({state:state.game,updated_at:new Date().toISOString()}).eq('code',state.roomCode)}catch(e){console.warn('saveRoom',e)}
 }
-function randomCode(){let o='';for(let i=0;i<6;i++)o+=Math.floor(Math.random()*10);return o}
+// Raumcode vom Server: 6 Zeichen, nie doppelt (supabase/schema/63_room_codes.sql)
+async function newRoomCode(){const{data,error}=await state.supabase.rpc('room_code_new',{p_game:'uno'});if(error||!data)throw new Error(error?.message||'Kein Raumcode erhalten');return String(data)}
 
 async function openChannel(code){
   if(state.channel){try{await state.supabase.removeChannel(state.channel)}catch(_){}}
@@ -1724,14 +1725,14 @@ async function createRoom(){
     if(!state.supabase)return showNotice('Fehler','Keine Verbindung zu Supabase. Bitte Seite neu laden.');
   }
   const identity=syncAccountIdentity();
-  const code=randomCode();
+  let code;try{code=await newRoomCode()}catch(e){return showNotice('Fehler','Lobby konnte nicht erstellt werden: '+e.message)}
   const name=(state.myOnlineName||settings.localPlayers[0]||'Spieler').slice(0,18);
   // Eigenes Emoji in DB-Player schreiben, damit andere Clients es sofort sehen.
   const players=[{id:state.myPlayerId,name,isBot:false,connected:true,emoji:state.myOnlineEmoji||undefined,seat:0}];
   state.playerEmojis={};assignEmojis(players);
   const game=createGame({players,mode:'online',roomCode:code,hostId:state.myPlayerId});
   game.lobby={hostId:state.myPlayerId,started:false};game.lastAction='Lobby erstellt – warte auf Spieler.';
-  const {error}=await state.supabase.from('uno_rooms').upsert({code,state:game,updated_at:new Date().toISOString()},{onConflict:'code'});
+  const {error}=await state.supabase.from('uno_rooms').insert({code,state:game,updated_at:new Date().toISOString()});   // insert statt upsert: nie einen bestehenden Raum überschreiben
   if(error){console.error('createRoom error:',error);return showNotice('Fehler','Lobby konnte nicht erstellt werden: '+(error.message||error.code||'Unbekannt'));}
   state.roomCode=code;state.isHost=true;state.game=game;
   await openChannel(code);enterLobby();toast(`Lobby ${code} erstellt.`);
@@ -1742,8 +1743,8 @@ async function joinRoom(code){
     if(!state.supabase)return showNotice('Fehler','Keine Verbindung zu Supabase. Bitte Seite neu laden.');
   }
   const identity=syncAccountIdentity();
-  code=(code||'').replace(/\D/g,'').trim();
-  if(code.length!==6)return showNotice('Ungültiger Code','Bitte gib einen 6-stelligen Zahlen-Code ein.');
+  code=(code||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().trim();
+  if(code.length!==6)return showNotice('Ungültiger Code','Bitte gib den 6-stelligen Code ein.');
   const name=(state.myOnlineName||settings.localPlayers[0]||'Spieler').slice(0,18);
   const {data,error}=await state.supabase.from('uno_rooms').select('*').eq('code',code).maybeSingle();
   if(error||!data)return showNotice('Nicht gefunden','Keine Lobby mit diesem Code.');
@@ -2086,14 +2087,14 @@ document.addEventListener('visibilitychange',()=>{
 switchTo('setup',true);
 initSupabase();
 const requestedSocialJoin=new URLSearchParams(location.search).get('join');
-if(requestedSocialJoin&&/^\d{6}$/.test(requestedSocialJoin)){
-  document.getElementById('joinCode').value=requestedSocialJoin;
+if(requestedSocialJoin&&/^[A-Za-z0-9]{6}$/.test(requestedSocialJoin)){
+  document.getElementById('joinCode').value=requestedSocialJoin.toUpperCase();
   // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Lobby.
   setTimeout(()=>window.SpioniroOnlineGate?SpioniroOnlineGate.run(()=>joinRoom(requestedSocialJoin)):joinRoom(requestedSocialJoin),500);
 }
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
-<script src="/hub-online.js?v=3"></script>
+<script src="/hub-online.js?v=4"></script>
 <script src="/player-identity.js?v=1"></script>
 <script src="/account.js?v=2"></script>
 <script src="/account-ui.js?v=4"></script>

@@ -1,15 +1,19 @@
 # PROJECT HEALTH REPORT — Spioniro Platform
 
+> Historischer Bericht vom 24. Juni 2026. Die externe Dokumentationskopplung wurde
+> am 7. November 2026 aufgehoben. Aktueller Einstieg: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
+> Frühere Befunde und Kennzahlen unten bleiben als historische Bestandsaufnahme erhalten.
+
 **Stand:** 2026-06-24 · **Branch:** `main` · **Letzter Commit:** `d0e7e78`
 
 Gesundheitsbericht der Plattform. Jedes hier genannte Problem existiert **zusätzlich
-als einzelne Aufgabe** im Obsidian-Vault unter `docs/obsidian-vault/Project Management/`
-und erscheint auf dem `Project Dashboard.md`. **Es wurde kein Produktivcode
+als einzelne Aufgabe** in der damaligen externen Dokumentation. Die Liste unten
+bewahrt die Aufgaben unabhängig im Repository. **Es wurde kein Produktivcode
 geändert und nichts gelöscht** — nur Doku/Konfiguration (Vault, `.vscode/`,
 `CLAUDE.md`, Berichte) wurde angelegt.
 
 > Begleitdokumente: `CODE_AUDIT.md` (P0–P3) · `CLEANUP_PLAN.md` · `CLAUDE.md` ·
-> `PROJECT_MASTER_REPORT.md` · Vault `docs/obsidian-vault/` (Dashboard + Home).
+> `PROJECT_MASTER_REPORT.md` · [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
 
 ---
 
@@ -86,12 +90,12 @@ jetzt exzellenter Doku. Die Risiken liegen in **Betriebssicherheit (Key/RLS)**,
 - **Konsistenz automatisieren:** `scripts/ci-check.js` als Wächter (Precache ↔ Hub-
   Links ↔ Redirects). Verhindert künftige Drift-Bugs strukturell.
 - **Eine Schema-Quelle:** `SETUP_COMPLETE.sql` kanonisch, Rest nach `supabase/archive/`
-  (mit Diff). RLS per Supabase-Advisors verifizieren und in [[Entscheidungen]] festhalten.
+  (mit Diff). RLS per Supabase-Advisors verifizieren und in `PROJEKT_DOKUMENTATION.md` festhalten.
 - **PWA vervollständigen:** Precache an reale Routen koppeln (Memory + Casino).
 - **Aufräumen ohne Risiko:** Test-Artefakte verschieben (nicht löschen), Ports
   vereinheitlichen, verwaiste Dateien klären.
-- **Doku-Disziplin:** Neue Probleme ab jetzt direkt als `Project Management/`-Task
-  (Workflow in `CLAUDE.md` + `Project Management/README`).
+- **Doku-Disziplin:** Neue Probleme als GitHub-Issues oder Markdown im Repository
+  erfassen (Workflow in `CLAUDE.md`).
 
 ## 6. Empfohlene Reihenfolge der Abarbeitung
 
@@ -106,5 +110,5 @@ jetzt exzellenter Doku. Die Risiken liegen in **Betriebssicherheit (Key/RLS)**,
    FEAT-001/FEAT-002 nach Bedarf.
 6. **P3:** Politur (Ports, Readme, Naming, TODO-Marker, `update-notify.js`).
 
-> Jeder Schritt referenziert die zugehörige Task-Notiz im [[Project Dashboard]].
+> Die Aufgaben-IDs und Kurzbeschreibungen stehen in Abschnitt 2 dieses Berichts.
 > **Nichts davon wurde ausgeführt — dies ist der Status- und Maßnahmenbericht.**

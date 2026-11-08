@@ -4,7 +4,7 @@
 --  Self-contained & idempotent: kann allein ODER als Teil von SETUP_COMPLETE.sql
 --  (via scripts/build_setup.mjs) ausgeführt werden. Mehrfach ausführbar.
 --
---  Modell (siehe Vault [[Online-Offline-System]]): ein Raum = eine Zeile mit
+--  Modell (siehe PROJEKT_DOKUMENTATION.md): ein Raum = eine Zeile mit
 --  jsonb-`state` + optimistic-locking via `version`. Zwei Spieler, Host = Weiß,
 --  Gast = Schwarz. Warteraum (phase 'waiting'→'ready'→'playing').
 --  Aufrufer: games/chess/net.js
