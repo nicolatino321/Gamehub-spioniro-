@@ -235,7 +235,13 @@
     persist();
     sync.kick(st.over ? 0 : 350);
     if (Input.selected >= 0 && st.hand[Input.selected] < 0) Input.select(-1);
-    animateMove(ev);
+    try { animateMove(ev); }
+    catch (err) {
+      // Darstellung darf den Spielstand nie blockieren: Zug ist angewendet + gespeichert → neu zeichnen
+      console.warn('[BlockBoom] Animation fehlgeschlagen', err);
+      try { renderBoard(); renderTray(ev.newHand); setScore(st.score, true); renderCombo(); checkRecord(); } catch (_) {}
+      if (ev.over) { try { gameOverSequence(true); } catch (_) {} }
+    }
     return true;
   }
 

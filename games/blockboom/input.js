@@ -45,7 +45,9 @@ window.BlockBoomInput = (function () {
   // ── Ziehen ─────────────────────────────────────────────────────────────────
   function onDown(e) {
     var slotEl = e.target.closest('[data-slot]');
-    if (!slotEl || drag || snapping || o.isLocked()) return;
+    if (!slotEl) return;
+    unstick(); sweep();
+    if (drag || snapping || o.isLocked()) return;
     var slot = +slotEl.getAttribute('data-slot');
     var sh = shapeOf(slot);
     if (!sh) return;
@@ -58,9 +60,9 @@ window.BlockBoomInput = (function () {
     var gw = sh.w * m.cell + (sh.w - 1) * m.gap, gh = sh.h * m.cell + (sh.h - 1) * m.gap;
     var touch = e.pointerType !== 'mouse';
     var fx = clamp((e.clientX - rect.left) / rect.width, 0, 1), fy = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-    drag = {
+    drag = lastD = {
       slot: slot, sh: sh, id: sh.id, pointerId: e.pointerId, el: slotEl, pieceEl: pieceEl,
-      x0: e.clientX, y0: e.clientY, t0: performance.now(), x: e.clientX, y: e.clientY,
+      x0: e.clientX, y0: e.clientY, t0: performance.now(), tl: performance.now(), x: e.clientX, y: e.clientY,
       offX: touch ? -gw / 2 : -fx * gw,
       offY: touch ? -gh - m.cell * 0.95 : -fy * gh,
       gw: gw, gh: gh, rect: rect, moved: false, pos: null, valid: false, touch: touch,
@@ -74,7 +76,7 @@ window.BlockBoomInput = (function () {
     ghost.classList.add('lifted');
     setGhost(e.clientX + drag.offX, e.clientY + drag.offY, 1, o.reduced() ? 0 : 120);
     setTimeout(function () { if (drag && drag.slot === slot) ghost.style.transition = 'none'; }, 130);
-    o.onPick && o.onPick(slot);
+    try { o.onPick && o.onPick(slot); } catch (_) {}
     slotEl.addEventListener('pointermove', onMove);
     slotEl.addEventListener('pointerup', onUp);
     slotEl.addEventListener('pointercancel', onCancel);
@@ -85,7 +87,7 @@ window.BlockBoomInput = (function () {
     e.preventDefault();
     var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
     var last = evs && evs.length ? evs[evs.length - 1] : e;
-    drag.x = last.clientX; drag.y = last.clientY;
+    drag.x = last.clientX; drag.y = last.clientY; drag.tl = performance.now();
     if (!drag.moved && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 7) drag.moved = true;
     if (!raf) raf = requestAnimationFrame(update);
   }
@@ -116,11 +118,11 @@ window.BlockBoomInput = (function () {
     e.preventDefault();
     var d = drag; drag = null; detach(d);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    drag = d; update(); drag = null;           // letzte Position auswerten
+    drag = d; try { update(); } catch (_) {} drag = null;           // letzte Position auswerten
     var tap = !d.moved && performance.now() - d.t0 < 380;
     if (tap) { goBack(d, true); select(d.slot); return; }
     if (d.pos && d.valid) { snapTo(d); return; }
-    if (d.pos) o.onInvalidDrop && o.onInvalidDrop();
+    if (d.pos) { try { o.onInvalidDrop && o.onInvalidDrop(); } catch (_) {} }
     goBack(d);
   }
   function onCancel(e) {
@@ -131,33 +133,48 @@ window.BlockBoomInput = (function () {
   function onLost(e) {
     if (drag && e.pointerId === drag.pointerId) onCancel(e);
   }
+  function finishDrag(d) {
+    try { hideGhost(); } catch (_) {}
+    try { d.pieceEl.classList.remove('lifting'); } catch (_) {}
+    snapping = false; snapAt = 0;
+  }
   function snapTo(d) {
     var m = o.metrics();
-    snapping = true;
+    snapping = true; snapAt = performance.now();
     var ms = o.reduced() ? 0 : 85;
     ghost.classList.remove('bad'); ghost.classList.add('good');
     setGhost(m.originX + d.pos.col * m.pitch, m.originY + d.pos.row * m.pitch, 1, ms, 'cubic-bezier(.2,.9,.3,1)');
     setTimeout(function () {
-      var ok = o.commit(d.slot, d.pos.row, d.pos.col);
-      o.preview(null);
-      hideGhost();
-      d.pieceEl.classList.remove('lifting');
-      snapping = false;
-      if (!ok) o.refreshTray && o.refreshTray();
+      var ok = false;
+      try { ok = o.commit(d.slot, d.pos.row, d.pos.col); }
+      catch (err) { try { console.warn('[BlockBoom] Zug-Darstellung fehlgeschlagen', err); } catch (_) {} ok = true; }
+      try { o.preview(null); } catch (_) {}
+      finishDrag(d);
+      if (!ok) { try { o.refreshTray && o.refreshTray(); } catch (_) {} }
     }, ms + 5);
   }
   function goBack(d, quick) {
-    o.preview(null);
+    try { o.preview(null); } catch (_) {}
     var r = d.pieceEl.getBoundingClientRect();
     var ms = o.reduced() ? 0 : quick ? 120 : 230;
     ghost.classList.remove('good', 'bad', 'lifted');
     setGhost(r.left || d.rect.left, r.top || d.rect.top, (r.width || d.rect.width) / d.gw, ms, 'cubic-bezier(.3,1.25,.5,1)');
-    snapping = true;
-    setTimeout(function () {
-      hideGhost();
-      d.pieceEl.classList.remove('lifting');
-      snapping = false;
-    }, ms + 10);
+    snapping = true; snapAt = performance.now();
+    setTimeout(function () { finishDrag(d); }, ms + 10);
+  }
+  var snapAt = 0;
+  // Notbremse: bleibt ein Zug (>1,2 s) oder ein Ziehen (>2 s ohne Bewegung) hängen, wird die Eingabe freigegeben
+  function unstick() {
+    var now = performance.now();
+    if (snapping && snapAt && now - snapAt > 1200 && lastD) { finishDrag(lastD); }
+    if (drag && now - (drag.tl || drag.t0) > 2000) { var d = drag; drag = null; try { detach(d); } catch (_) {} try { o.preview(null); } catch (_) {} finishDrag(d); }
+  }
+  var lastD = null;
+  // Aufräumen: nichts darf „in der Hand“ ausgeblendet oder als Geist sichtbar zurückbleiben
+  function sweep() {
+    if (drag || snapping) return;
+    try { document.querySelectorAll('.bb-piece.lifting').forEach(function (el) { el.classList.remove('lifting'); }); } catch (_) {}
+    try { if (!ghost.classList.contains('hidden')) hideGhost(); } catch (_) {}
   }
 
   // ── Antippen + Zielfeld ────────────────────────────────────────────────────
@@ -239,6 +256,10 @@ window.BlockBoomInput = (function () {
     opts.board.addEventListener('pointermove', onBoardHover);
     opts.board.addEventListener('pointerleave', function () { if (hoverPos) { hoverPos = null; o.preview(null); } });
     document.addEventListener('keydown', onKey);
+    var abort = function () { if (drag) { var d = drag; drag = null; try { detach(d); } catch (_) {} goBack(d, true); } };
+    window.addEventListener('blur', abort);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) abort(); });
+    document.addEventListener('contextmenu', function (e) { if (drag) { e.preventDefault(); abort(); } });
     // Kein Scrollen/Zoomen/Markieren während des Spiels (iOS ignoriert touch-action teilweise)
     ['touchmove', 'gesturestart'].forEach(function (t) {
       opts.app.addEventListener(t, function (e) { if (drag || e.target.closest('.bb-board-wrap, .bb-tray')) e.preventDefault(); }, { passive: false });
