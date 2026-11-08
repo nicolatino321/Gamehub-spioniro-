@@ -181,6 +181,11 @@ if (baseUrl) {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    if (process.env.SPIONIRO_THREE_JS) {
+      await context.route('https://cdnjs.cloudflare.com/**/three.min.js', route => route.fulfill({
+        contentType: 'text/javascript', body: readFileSync(process.env.SPIONIRO_THREE_JS, 'utf8'),
+      }));
+    }
     await context.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
       contentType: 'text/javascript',
       body: `window.supabase={createClient:function(){return {rpc:async function(){return {data:[],error:null}},channel:function(){var c={on:function(){return c},subscribe:function(fn){if(fn)setTimeout(function(){fn('SUBSCRIBED')},0);return c},track:async function(){},untrack:async function(){},send:async function(){},presenceState:function(){return {}}};return c},removeChannel:async function(){},getChannels:function(){return []}}}};`,
@@ -197,7 +202,7 @@ if (baseUrl) {
           user_id: 'test-ghost',
           username: 'testgeist',
           display_name: 'Test-Geist',
-          avatar: '🏎️',
+          avatar: '🦊',
           time_ms: 41900,
           ghost_data: {
             version: 2,
@@ -210,6 +215,9 @@ if (baseUrl) {
     });
     await page.locator('#btnTimeTrial').click();
     await page.locator('#screenTimeTrial:not(.hidden)').waitFor({ state: 'visible' });
+    await page.locator('#ttDailyLeaderboard .c-av-fox').waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#ttDailyLeaderboard .ic').count(), 0,
+      'Bestenliste muss das Profilbild statt eines allgemeinen Symbols anzeigen');
     await assert.doesNotReject(() => page.getByRole('heading', { name: 'TIME TRIAL' }).waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.getByRole('button', { name: 'Daily starten' }).waitFor({ state: 'visible' }));
     await assert.doesNotReject(() => page.getByRole('button', { name: '3 Stunden starten' }).waitFor({ state: 'visible' }));
@@ -308,9 +316,13 @@ if (baseUrl) {
     assert.match(await page.locator('#ttRacePanelTitle').textContent(), /3 STUNDEN · TOP 10/);
     assert.equal(await page.locator('.tt-ghost-hint').isVisible(), true, 'Ghost-Hinweis muss neben Top 10 sichtbar sein');
     assert.equal(await page.locator('[data-tt-ghost-index="0"]').count(), 1, 'Geist-Auswahl am Fahrernamen fehlt');
+    assert.equal(await page.locator('[data-tt-ghost-index="0"] .c-av-fox').count(), 1,
+      'Auch die Geist-Auswahl muss den ausgewählten Avatar zeigen');
     await page.locator('[data-tt-ghost-index="0"]').click();
     assert.ok(await page.locator('[data-tt-ghost-index="0"]').evaluate(node => node.classList.contains('selected')), 'Angeklickter Geist muss ausgewählt sein');
 
+    // --avatars-only runs the leaderboard regression without unrelated controls tests.
+    if (!process.argv.includes('--avatars-only')) {
     await page.keyboard.down('ArrowUp');
     await page.waitForTimeout(100);
     assert.equal(await page.locator('#ttRacePanel').evaluate(node => node.classList.contains('is-leaving')), true,
@@ -380,9 +392,10 @@ if (baseUrl) {
     assert.equal(await soloPage.locator('#raceResetFlash').evaluate(node => node.getAnimations().length), 0,
       'R darf im Solo-Modus keinen Reset auslösen');
     await soloPage.close();
+    }
   } finally {
     await browser.close();
   }
 }
 
-console.log('Turbo Rush time-trial tests: OK');
+console.log(process.argv.includes('--avatars-only') ? 'Turbo Rush: Time-Trial-Avatare in Menü und Rennen OK' : 'Turbo Rush time-trial tests: OK');

@@ -8,6 +8,15 @@ const baseUrl = (process.argv[2] || process.env.SPIONIRO_TEST_URL || 'http://127
 const ID = '0d6f6c1e-1111-4222-8333-944455556666';
 const browser = await chromium.launch({ headless: true });
 
+async function testContext(options) {
+  const context = await browser.newContext(options);
+  // These tests mock account/profile services; the external SDK is unnecessary.
+  await context.route('**/*supabase-js@2*', route => route.fulfill({
+    contentType: 'text/javascript', body: '',
+  }));
+  return context;
+}
+
 async function setup(page) {
   await page.waitForFunction(() => !!window.SpioniroAccountUI && !!window.SpioniroAvatars, null, { timeout: 15000 });
   await page.evaluate(id => {
@@ -37,7 +46,7 @@ async function setup(page) {
 }
 
 for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['ipad', { width: 1024, height: 768 }, true], ['ipad-hoch', { width: 768, height: 1024 }, true]]) {
-  const ctx = await browser.newContext({ viewport: vp, hasTouch: touch, serviceWorkers: 'block' });
+  const ctx = await testContext({ viewport: vp, hasTouch: touch, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -90,6 +99,23 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   // Text-Verweis in einem Avatar-Kontext (wie in Lobbys) wird zum Bild
   await page.evaluate(id => { const d = document.createElement('div'); d.className = 'player-avatar'; d.id = '__cavTest'; d.textContent = `custom:${id}:1`; document.body.appendChild(d); }, ID);
   await page.waitForFunction(() => { const im = document.querySelector('#__cavTest svg.c-av-custom image'); return im && /^data:image\//.test(im.getAttribute('href') || ''); }, null, { timeout: 5000 });
+  // Central identity rendering is shared by friends, games and leaderboards.
+  await page.evaluate(id => {
+    const d = document.createElement('div');
+    d.id = '__identityAvatarTest';
+    d.innerHTML = window.SpioniroPlayerIdentity.render({
+      display_name: '<img src=x onerror="window.__avatarXss=true">',
+      avatar: `custom:${id}:1`,
+    });
+    document.body.appendChild(d);
+  }, ID);
+  await page.waitForFunction(() => {
+    const im = document.querySelector('#__identityAvatarTest .spi-avatar image');
+    return im && /^data:image\//.test(im.getAttribute('href') || '');
+  });
+  assert.equal(await page.locator('#__identityAvatarTest img').count(), 0, 'Spielernamen müssen als Text bleiben');
+  assert.equal(await page.evaluate(() => !!window.__avatarXss), false);
+  await page.locator('#__identityAvatarTest').evaluate(node => node.remove());
   assert.equal(await page.evaluate(() => document.getElementById('__cavTest').textContent.includes('custom:')), false, `${name}: Verweis-Text sichtbar`);
   await page.screenshot({ path: `test-artifacts/custom-avatar-settings-${name}.png` });
   assert.deepEqual(errors, [], `${name}: Browserfehler`);
@@ -98,7 +124,7 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
 
 // Gast: kein Mal-Button (Profil-Tab zeigt nur Anmelden/Registrieren)
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  const ctx = await testContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !!window.SpioniroAccountUI);

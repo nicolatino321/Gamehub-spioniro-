@@ -30,6 +30,15 @@ window.SpioniroPlayerIdentity = (function () {
     ));
   }
 
+  // Render avatars explicitly: the generic emoji scanner also handles UI icons
+  // and cannot infer that a name or profile button contains a player avatar.
+  function avatarHtml(value) {
+    const avatar = avatarFor(value);
+    return window.SpioniroAvatars?.svg
+      ? window.SpioniroAvatars.svg(avatar)
+      : `<span data-avatar>${escapeHtml(avatar)}</span>`;
+  }
+
   function normalizeBadges(input) {
     const raw = Array.isArray(input) ? input
       : input && Array.isArray(input.badges) ? input.badges
@@ -67,7 +76,7 @@ window.SpioniroPlayerIdentity = (function () {
     const name = user && (user.display_name || user.name || user.username) || 'Anon';
     const avatar = avatarFor(user && user.avatar, user && (user.user_id || user.id || user.username || name));
     const sub = opts.showUsername && user && user.username ? ` <span class="spi-user">@${escapeHtml(user.username)}</span>` : '';
-    const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar">${escapeHtml(avatar)}</span>`;
+    const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar">${avatarHtml(avatar)}</span>`;
     return `<span class="spi-identity">${av}<span class="spi-name">${escapeHtml(name)}</span>${badgesHtml(user)}${sub}</span>`;
   }
 
@@ -92,5 +101,5 @@ window.SpioniroPlayerIdentity = (function () {
     else mountCss();
   }
 
-  return { render, badgesHtml, normalizeBadges, escapeHtml, avatarFor, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
+  return { render, badgesHtml, normalizeBadges, escapeHtml, avatarFor, avatarHtml, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
 })();

@@ -609,7 +609,7 @@ window.SpioniroSocial = (function () {
   function lobbyInviteFriendHtml(friend, context) {
     const presence = friend.presence || {};
     const alreadyHere = presence.game_id === context.gameId && String(presence.lobby_id || '') === String(context.lobbyId || '');
-    return `<div class="soc-invite-friend"><span class="soc-avatar" aria-hidden="true">${esc(socialAvatar(friend))}<i class="soc-status ${statusClass(presence.status)}"></i></span><span class="soc-invite-friend-name">${identityName(friend)}</span><button type="button" data-invite-user="${attr(friend.user_id)}"${alreadyHere ? ' disabled' : ''}>${alreadyHere ? 'Im Raum' : 'Einladen'}</button></div>`;
+    return `<div class="soc-invite-friend"><span class="soc-avatar" aria-hidden="true">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(presence.status)}"></i></span><span class="soc-invite-friend-name">${identityName(friend)}</span><button type="button" data-invite-user="${attr(friend.user_id)}"${alreadyHere ? ' disabled' : ''}>${alreadyHere ? 'Im Raum' : 'Einladen'}</button></div>`;
   }
 
   function openLobbyInvite(returnFocus) {
@@ -1007,7 +1007,7 @@ window.SpioniroSocial = (function () {
     renderLauncherStatus();
     const myAvatar = ui.root.querySelector('.soc-my-profile');
     const snap = account() && account().getSnapshot ? account().getSnapshot() : null;
-    myAvatar.textContent = socialAvatar(state.profile || snap || {});
+    myAvatar.innerHTML = socialAvatarHtml(state.profile || snap || {});
     ui.root.querySelector('.soc-subtitle').textContent = loggedIn()
       ? acceptedFriends().length + ' Freunde' : 'Nicht angemeldet';
     const rewardAlert = ui.root.querySelector('.soc-reward-alert');
@@ -1095,7 +1095,7 @@ window.SpioniroSocial = (function () {
     const inviteHint = !canInvite && !canJoin && isOnline;
     return `<article class="soc-person soc-friend ${isOnline ? 'is-online' : 'is-offline'}" data-user-id="${attr(friend.user_id)}" data-status="${attr(statusClass(p.status))}">
       <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}">
-        <span class="soc-avatar">${esc(socialAvatar(friend))}<i class="soc-status ${statusClass(p.status)}"></i></span>
+        <span class="soc-avatar">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(p.status)}"></i></span>
         <span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>${esc(statusLabel(p, friend.last_seen_at))}</small></span>
       </button>
       <div class="soc-actions">
@@ -1109,7 +1109,7 @@ window.SpioniroSocial = (function () {
 
   function requestHtml(friend, incoming) {
     return `<article class="soc-person soc-request ${incoming ? 'is-incoming' : 'is-outgoing'}">
-      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
+      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${socialAvatarHtml(friend)}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
       <div class="soc-actions">${incoming
         ? `<button type="button" data-soc-action="decline-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Annehmen</button>`
         : `<button type="button" data-soc-action="cancel-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Zurückziehen</button>`}</div>
@@ -1118,7 +1118,7 @@ window.SpioniroSocial = (function () {
 
   function searchResultsHtml(results) {
     if (!results.length) return '<div class="soc-empty"><p>Niemand gefunden.</p></div>';
-    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${esc(socialAvatar(user))}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
+    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${socialAvatarHtml(user)}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
   }
 
   function renderRewards() {
@@ -1148,7 +1148,7 @@ window.SpioniroSocial = (function () {
   }
 
   function inviteHtml(invite) {
-    return `<article class="soc-news-item"><span class="soc-avatar">${esc(socialAvatar(invite))}</span><div><strong>${identityName(invite)}</strong><p>lädt dich zu ${esc(gameName(invite.game_id))} ein.</p><small>${esc(relativeTime(invite.created_at))}</small></div><div class="soc-actions"><button type="button" data-soc-action="decline-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Beitreten</button></div></article>`;
+    return `<article class="soc-news-item"><span class="soc-avatar">${socialAvatarHtml(invite)}</span><div><strong>${identityName(invite)}</strong><p>lädt dich zu ${esc(gameName(invite.game_id))} ein.</p><small>${esc(relativeTime(invite.created_at))}</small></div><div class="soc-actions"><button type="button" data-soc-action="decline-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-invite" data-id="${attr(invite.invite_id)}" data-user-id="${attr(invite.sender_id)}">Beitreten</button></div></article>`;
   }
 
   function notificationHtml(note) {
@@ -1160,8 +1160,8 @@ window.SpioniroSocial = (function () {
       message: 'hat dir geschrieben.',
       system: 'Systemmeldung',
     };
-    const avatar = note.actor_id ? socialAvatar({ avatar: note.actor_avatar, user_id: note.actor_id }) : '🔔';
-    return `<article class="soc-news-item unread" data-notification-id="${attr(note.id)}"><span class="soc-avatar">${esc(avatar)}</span><div><strong>${esc(note.actor_name || 'Spioniro')} ${badgesHtml(note.actor_badges)}</strong><p>${esc(texts[note.type] || 'Neue Mitteilung')}</p><small>${esc(relativeTime(note.created_at))}</small></div><div class="soc-actions">${note.type === 'message' && note.actor_id ? `<button class="soc-icon" type="button" title="Chat" aria-label="Chat" data-soc-action="chat" data-user-id="${attr(note.actor_id)}">✉</button>` : ''}<button class="soc-icon" type="button" title="Gelesen" aria-label="Mitteilung als gelesen entfernen" data-soc-action="dismiss-notification" data-id="${attr(note.id)}">×</button></div></article>`;
+    const avatar = note.actor_id ? socialAvatarHtml({ avatar: note.actor_avatar, user_id: note.actor_id }) : '🔔';
+    return `<article class="soc-news-item unread" data-notification-id="${attr(note.id)}"><span class="soc-avatar">${avatar}</span><div><strong>${esc(note.actor_name || 'Spioniro')} ${badgesHtml(note.actor_badges)}</strong><p>${esc(texts[note.type] || 'Neue Mitteilung')}</p><small>${esc(relativeTime(note.created_at))}</small></div><div class="soc-actions">${note.type === 'message' && note.actor_id ? `<button class="soc-icon" type="button" title="Chat" aria-label="Chat" data-soc-action="chat" data-user-id="${attr(note.actor_id)}">✉</button>` : ''}<button class="soc-icon" type="button" title="Gelesen" aria-label="Mitteilung als gelesen entfernen" data-soc-action="dismiss-notification" data-id="${attr(note.id)}">×</button></div></article>`;
   }
 
   async function renderProfile(userId, options) {
@@ -1175,7 +1175,7 @@ window.SpioniroSocial = (function () {
       const timeTrialWins = profile.turborush_time_trial_wins || {};
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
-        <div class="soc-profile-hero"><span class="soc-profile-avatar">${esc(socialAvatar(profile))}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
+        <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
         ${profile.bio ? `<p class="soc-bio">${esc(profile.bio)}</p>` : ''}
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
         <section class="soc-stats"><h3>Turbo Rush · 1. Plätze</h3>
@@ -1210,7 +1210,7 @@ window.SpioniroSocial = (function () {
     const chat = ui.root.querySelector('.soc-chat');
     chat.classList.remove('closing');
     chat.hidden = false;
-    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${esc(socialAvatar(friend))}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
+    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${socialAvatarHtml(friend)}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
     await loadChat(userId);
     startChatRefresh();
   }
@@ -1430,7 +1430,7 @@ window.SpioniroSocial = (function () {
     card.className = 'soc-toast soc-invite-toast invite';
     card.dataset.inviteId = invite.invite_id;
     card.setAttribute('role', 'status');
-    card.innerHTML = `<span class="soc-invite-ava" aria-hidden="true">${esc(socialAvatar(invite))}</span><div class="soc-invite-copy"><strong>Spieleinladung</strong><span><b>${esc(invite.display_name || invite.username || 'Ein Freund')}</b> lädt dich zu <b>${esc(gameName(invite.game_id))}</b> ein.</span><div class="soc-invite-actions"><button type="button" data-decline>Ablehnen</button><button class="soc-primary" type="button" data-accept>Annehmen</button></div></div><button class="soc-popup-close" type="button" data-close aria-label="Einladung schließen">&times;</button>`;
+    card.innerHTML = `<span class="soc-invite-ava" aria-hidden="true">${socialAvatarHtml(invite)}</span><div class="soc-invite-copy"><strong>Spieleinladung</strong><span><b>${esc(invite.display_name || invite.username || 'Ein Freund')}</b> lädt dich zu <b>${esc(gameName(invite.game_id))}</b> ein.</span><div class="soc-invite-actions"><button type="button" data-decline>Ablehnen</button><button class="soc-primary" type="button" data-accept>Annehmen</button></div></div><button class="soc-popup-close" type="button" data-close aria-label="Einladung schließen">&times;</button>`;
     ui.root.querySelector('.soc-toasts').appendChild(card);
     card.querySelector('[data-close]').addEventListener('click', () => card.remove());
     card.querySelector('[data-decline]').addEventListener('click', async event => {
@@ -1470,6 +1470,12 @@ window.SpioniroSocial = (function () {
     return window.SpioniroPlayerIdentity?.avatarFor
       ? window.SpioniroPlayerIdentity.avatarFor(value, seed)
       : (value || '👤');
+  }
+  function socialAvatarHtml(user) {
+    const value = socialAvatar(user);
+    return window.SpioniroPlayerIdentity?.avatarHtml
+      ? window.SpioniroPlayerIdentity.avatarHtml(value)
+      : window.SpioniroAvatars?.svg ? window.SpioniroAvatars.svg(value) : `<span data-avatar>${esc(value)}</span>`;
   }
   function badgesHtml(badges) {
     const renderer = window.SpioniroPlayerIdentity;

@@ -780,9 +780,10 @@
 
   // ── UI Rendering ──
   function timeTrialAvatar(row) {
-    return window.SpioniroPlayerIdentity?.avatarFor
-      ? window.SpioniroPlayerIdentity.avatarFor(row.avatar, row.user_id || row.username)
-      : (row.avatar || '👤');
+    const value = row.avatar || '👤';
+    return window.SpioniroPlayerIdentity?.avatarHtml
+      ? window.SpioniroPlayerIdentity.avatarHtml(value)
+      : window.SpioniroAvatars?.svg ? window.SpioniroAvatars.svg(value) : `<span data-avatar>${esc(value)}</span>`;
   }
 
   function timeTrialLeaderboardHtml(rows, interactive = false) {
@@ -790,11 +791,11 @@
       ? '<div class="tt-empty">Noch keine Geist-Zeit für diese Strecke.</div>'
       : '<div class="tt-empty">Noch keine Zeiten.</div>';
     return rows.slice(0, 10).map((row, index) => {
-      const name = `${timeTrialAvatar(row)} ${row.display_name || row.username || 'Fahrer'}`;
+      const name = `${timeTrialAvatar(row)} ${esc(row.display_name || row.username || 'Fahrer')}`;
       const selectable = interactive && validTimeTrialGhost(row);
       const driver = interactive
-        ? `<button class="tt-ghost-select${selectedTimeTrialGhostIndex === index ? ' selected' : ''}" type="button" data-tt-ghost-index="${index}"${selectable ? '' : ' disabled'} title="${selectable ? 'Geist anzeigen' : 'Kein Geist verfügbar'}">${esc(name)}</button>`
-        : `<strong>${esc(name)}</strong>`;
+        ? `<button class="tt-ghost-select${selectedTimeTrialGhostIndex === index ? ' selected' : ''}" type="button" data-tt-ghost-index="${index}"${selectable ? '' : ' disabled'} title="${selectable ? 'Geist anzeigen' : 'Kein Geist verfügbar'}">${name}</button>`
+        : `<strong>${name}</strong>`;
       return `
       <div class="tt-row">
         <span>${esc(row.rank)}.</span>
@@ -1242,7 +1243,7 @@
       const offline = p.online === false ? '<span style="font-size:10px;color:var(--muted);font-weight:700;margin-left:6px">offline</span>' : '';
       return `
       <div class="online-player-row"${clickable}>
-        <div class="avatar" aria-hidden="true" style="background:${col}22;border-color:${col}">${esc(lobbyEmoji(p.avatar,p.id||p.name))}</div>
+        <div class="avatar" aria-hidden="true" style="background:${col}22;border-color:${col}">${timeTrialAvatar(p)}</div>
         <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${offline}</div>
         ${p.isMe ? '<span class="you-chip">Du</span>' : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}

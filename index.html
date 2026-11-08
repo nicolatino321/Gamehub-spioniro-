@@ -779,11 +779,11 @@
           inject('/hub-online.js?v=4',function(){
             if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');
           });
-          inject('/player-identity.js?v=1',function(){
+          inject('/player-identity.js?v=2',function(){
             inject('/account.js?v=4',function(){
               inject('/account-ui.js?v=4',function(){
                   refreshEst();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>refreshEst());
-                inject('/social.js?v=12',function(){
+                inject('/social.js?v=13',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
                 });
                 // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.

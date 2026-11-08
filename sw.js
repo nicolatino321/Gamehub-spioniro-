@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v162
-const CACHE = 'spy-platform-v176';
+const CACHE = 'spy-platform-v177';
 const PRECACHE = [
   '/',
   '/index.html',

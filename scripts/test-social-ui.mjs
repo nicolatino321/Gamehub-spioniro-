@@ -528,6 +528,11 @@ try {
     await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
     const savedAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
     if (savedAvatar !== '🐝') throw new Error(`${config.name}: Avatar wurde nicht zentral uebernommen.`);
+    await page.locator('.soc-my-profile > svg.c-av-bee').waitFor({ state: 'attached' });
+    await page.evaluate(() => window.SpioniroSocial.refresh());
+    if (await page.locator('.soc-my-profile > svg.c-av-bee').count() !== 1) {
+      throw new Error(`${config.name}: Freunde-Kopf verliert den gewählten Avatar beim Aktualisieren.`);
+    }
     if (await page.locator('#saAvatarCustom').count()) throw new Error(`${config.name}: Freie Emoji-Eingabe ist noch vorhanden.`);
     const rocket = avatarGrid.locator('[data-avatar-id="travel-rocket"]');
     await rocket.click();
@@ -535,6 +540,7 @@ try {
     await page.getByText('Profil gespeichert.', { exact: true }).waitFor({ state: 'visible' });
     const savedListAvatar = await page.evaluate(() => window.SpioniroAccount.getAvatar());
     if (savedListAvatar !== '🚀') throw new Error(`${config.name}: Emoji aus der Liste wurde nicht übernommen.`);
+    await page.locator('.soc-my-profile > svg.c-av-rocket').waitFor({ state: 'attached' });
     if (config.name === 'desktop') {
       await page.evaluate(() => {
         window.__socialInviteEnabled = true;
