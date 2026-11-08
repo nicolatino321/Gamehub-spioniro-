@@ -11,44 +11,72 @@ window.BlockBoomFx = (function () {
   function setPrefs(p) { Object.assign(prefs, p || {}); }
 
   // ── Sound ──────────────────────────────────────────────────────────────────
-  var ctx = null, bus = null;
-  function audio() {
-    if (!ctx) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try { ctx = new AC(); } catch (_) { return null; }
-    }
-    if (ctx.state === 'suspended') ctx.resume().catch(function () {});
-    if (!bus) {
-      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
-      var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3;
-      var gain = ctx.createGain(); gain.gain.value = volume();
-      lp.connect(comp).connect(gain).connect(ctx.destination);
-      bus = { input: lp, gain: gain };
-    }
-    return ctx;
-  }
+  // Robust gegen: Kontext noch „suspended“/„interrupted“ (iOS, Tab-Wechsel), Töne auf eingefrorener Uhr,
+  // abgebrochene Töne durch einzelne Fehler und knackende/abgeschnittene Enden.
+  var ctx = null, bus = null, unlocked = false, pending = [];
   function volume() {
     try { var v = window.SpioniroUI && window.SpioniroUI.prefs && window.SpioniroUI.prefs.volume; return v == null ? 0.6 : Math.max(0, Math.min(1, +v)); } catch (_) { return 0.6; }
   }
-  function unlock() { if (prefs.sound) audio(); }
+  function makeCtx() {
+    if (ctx && ctx.state !== 'closed') return ctx;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (_) { try { ctx = new AC(); } catch (__) { ctx = null; return null; } }
+    bus = null; unlocked = false;
+    try { ctx.onstatechange = function () { if (ctx && ctx.state === 'running') flush(); }; } catch (_) {}
+    return ctx;
+  }
+  function makeBus() {
+    if (bus || !ctx) return;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+    var gain = ctx.createGain(); gain.gain.value = volume();
+    lp.connect(comp); comp.connect(gain); gain.connect(ctx.destination);
+    bus = { input: lp, gain: gain };
+  }
+  // Kontext sicher in den Zustand „running“ bringen (muss in einer Nutzer-Geste starten, kann später nachziehen)
+  function wake() {
+    if (!makeCtx()) return null;
+    var p = null;
+    if (ctx.state !== 'running') { try { p = ctx.resume(); } catch (_) {} }
+    if (!unlocked) {
+      // iOS: einmal einen stillen Puffer anspielen, damit der Ausgang wirklich offen ist
+      try {
+        var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+        src.buffer = b; src.connect(ctx.destination); src.start(0); unlocked = true;
+      } catch (_) {}
+    }
+    makeBus();
+    return p;
+  }
+  function flush() {
+    var q = pending; pending = [];
+    q.forEach(function (it) { if (Date.now() - it.at < 600) play(it.name, it.level); });
+  }
+  function unlock() { if (prefs.sound) wake(); }
   function tone(t0, freq, dur, type, vol, slideTo) {
-    var o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, t0);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + Math.min(0.015, dur * 0.3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(bus.input);
-    o.start(t0); o.stop(t0 + dur + 0.03);
+    try {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      var attack = Math.min(0.012, dur * 0.25), v = Math.max(0.0002, vol);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(v, t0 + attack);
+      g.gain.setValueAtTime(v, t0 + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(bus.input);
+      o.start(t0); o.stop(t0 + dur + 0.08);       // genug Auslauf, damit nichts abgeschnitten klingt
+    } catch (_) {}
   }
   function thump(t0, vol) {
-    var len = Math.floor(ctx.sampleRate * 0.06), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = vol;
-    s.buffer = buf; s.connect(f).connect(g).connect(bus.input); s.start(t0);
+    try {
+      var len = Math.floor(ctx.sampleRate * 0.06), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = vol;
+      s.buffer = buf; s.connect(f); f.connect(g); g.connect(bus.input); s.start(t0);
+    } catch (_) {}
   }
   var NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
   var SOUNDS = {
@@ -69,11 +97,26 @@ window.BlockBoomFx = (function () {
     gameover: function (t) { [392, 349.23, 311.13, 261.63].forEach(function (f, i) { tone(t + i * 0.16, f, 0.34, 'sine', 0.17); }); },
     newhand: function (t) { tone(t, 660, 0.07, 'sine', 0.07, 880); tone(t + 0.05, 880, 0.08, 'sine', 0.06, 990); },
   };
+  function play(name, level) {
+    if (!ctx || !bus) return;
+    try { bus.gain.gain.value = volume(); } catch (_) {}
+    var t = ctx.currentTime + 0.01;
+    try { SOUNDS[name](t, level); } catch (_) {}
+  }
   function sound(name, level) {
     if (!prefs.sound || !SOUNDS[name]) return;
-    if (!audio()) return;
-    try { bus.gain.gain.value = volume(); SOUNDS[name](ctx.currentTime + 0.005, level); } catch (_) {}
+    var p = wake();
+    if (!ctx) return;
+    if (ctx.state === 'running') { play(name, level); return; }
+    // Noch nicht bereit (iOS / Tab wieder offen): kurz vormerken und abspielen, sobald der Kontext läuft
+    pending.push({ name: name, level: level, at: Date.now() });
+    if (pending.length > 8) pending.shift();
+    if (p && p.then) p.then(flush, function () {});
   }
+  // Nach Tab-Wechsel / Rückkehr aus dem Hintergrund Audio wieder öffnen
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && prefs.sound && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
+  window.addEventListener('pageshow', function () { if (prefs.sound && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (_) {} } });
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { if (prefs.sound && (!ctx || ctx.state !== 'running')) wake(); }, { passive: true, capture: true }); });
 
   // ── Haptik ─────────────────────────────────────────────────────────────────
   var PATTERNS = { pick: 8, place: 14, invalid: [12, 40, 12], clear: [18, 30, 24], combo: [20, 30, 20, 30, 28], record: [30, 40, 30, 40, 60], gameover: [60, 60, 90] };

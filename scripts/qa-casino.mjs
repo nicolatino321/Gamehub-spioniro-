@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 
 const baseUrl = process.argv[2] || 'http://127.0.0.1:3000';
-const pages = ['games/casino/hilo/', 'games/casino/keno/', 'games/casino/roulette/'];
+const pages = ['games/casino/hilo/', 'games/casino/roulette/'];
 const viewports = [
   { name: 'small', width: 360, height: 740 },
   { name: 'phone', width: 390, height: 844 },
@@ -39,12 +39,6 @@ for (const vp of viewports) {
     }));
     if (metrics.startingBalance !== 100_000 || metrics.currentBalance !== 100_000) {
       throw new Error(`${pagePath} startet nicht mit 1.000 Chips: ${JSON.stringify(metrics)}`);
-    }
-
-    if (pagePath.includes('keno') && vp.name === 'tablet') {
-      await page.locator('.kn-cell[data-num="7"]').click({ timeout: 5000 });
-      await page.waitForTimeout(100);
-      metrics.kenoPicked = await page.locator('.kn-cell[data-num="7"]').getAttribute('aria-pressed');
     }
 
     const screenshot = `playwright-${vp.name}-${pagePath.replaceAll('/', '-')}.png`;

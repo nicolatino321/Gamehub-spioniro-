@@ -121,16 +121,6 @@
   status = 200
 
 [[redirects]]
-  from = "/games/casino/keno"
-  to = "/games/casino/keno/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/casino/keno/"
-  to = "/games/casino/keno/index.html"
-  status = 200
-
-[[redirects]]
   from = "/games/devarena"
   to = "/games/devarena/index.html"
   status = 200

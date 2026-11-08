@@ -59,7 +59,8 @@
     // Beim Pferderennen bleiben die Emojis auf ausdrücklichen Wunsch erhalten.
     if (/\/games\/casino\/horses\/?$/i.test(location.pathname)) return;
     const cleanButton = button => {
-      const isLeaderboard = button.id === 'btnLeaderboard' || /leaderboard/i.test(button.textContent || '');
+      // Die Cashout-Karte nennt „Leaderboard“ nur im Text – sie darf nicht zum 🏆-Knopf werden
+      const isLeaderboard = button.id === 'btnLeaderboard' || (button.id !== 'btnCashoutCard' && /leaderboard/i.test(button.textContent || ''));
       if (isLeaderboard) {
         const icon = button.querySelector('.ico');
         if (icon) {

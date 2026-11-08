@@ -138,7 +138,7 @@
     var padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0, padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
     var W = vw - padL - padR, H = vh - padT - padB - top.offsetHeight - 10;
     // Bestenliste nur per Pokal oder am Spielende → zwei Layouts: hochkant/Desktop und Handy quer
-    var mode = vw > vh && vh < 560 ? 'land' : 'port';
+    var mode = vw > vh && vh < 560 ? 'land' : (vw >= 900 && vw > vh * 1.15 ? 'wide' : 'port');
     app.setAttribute('data-layout', mode);
     var hudH = hud.offsetHeight || 64, board, trayW = 0;
     if (mode === 'land') {
@@ -146,6 +146,11 @@
       trayW = Math.round(Math.max(130, Math.min(260, W - H - hudW - 40)));
       board = Math.min(H - 6, W - trayW - hudW - 40, 560);
       root0().setProperty('--hud-w', hudW + 'px');
+    } else if (mode === 'wide') {
+      // Punkte + Rekord links, Combo rechts neben dem Feld (wie bei Suika); Ablage darunter
+      var sideW = Math.round(Math.max(150, Math.min(230, W * 0.17)));
+      board = Math.min((H - 16) / 1.3, W - 2 * sideW - 2 * 28, 640);
+      root0().setProperty('--side-w', sideW + 'px');
     } else {
       board = Math.min(W - 16, (H - hudH - 22) / 1.34, 620);
     }
@@ -333,15 +338,18 @@
     $('hud').classList.toggle('record', !!st && st.score > 0 && st.score >= best && bestAtStart > 0 && st.score > bestAtStart);
   }
   function renderCombo() {
-    var chip = $('comboChip');
-    if (!st || st.combo < 1 || st.over) { chip.classList.add('hidden'); return; }
-    var left = Math.max(0, Logic.COMBO_WINDOW - st.streak);
-    chip.classList.remove('hidden');
-    chip.classList.toggle('hot', st.combo >= 3);
-    chip.innerHTML = ic('fire') + '<b>Combo ×' + st.combo + '</b><span class="bb-pips" title="Züge, bis die Combo verfällt">' +
+    var card = $('comboCard'), chip = $('comboChip');
+    var on = !!st && st.combo >= 1 && !st.over;
+    card.classList.toggle('idle', !on);
+    card.classList.toggle('hot', on && st.combo >= 3);
+    var left = on ? Math.max(0, Logic.COMBO_WINDOW - st.streak) : 0;
+    chip.innerHTML = '<span class="bb-combo-ic">' + ic('fire') + '</span><b>' + (on ? '×' + st.combo : '–') + '</b><span class="bb-pips" title="Züge, bis die Combo verfällt">' +
       [0, 1, 2].map(function (i) { return '<i class="' + (i < left ? 'on' : '') + '"></i>'; }).join('') + '</span>';
-    chip.setAttribute('aria-label', 'Combo ×' + st.combo + ', noch ' + left + ' Züge');
+    chip.setAttribute('aria-label', on ? 'Combo ×' + st.combo + ', noch ' + left + ' Züge' : 'Keine Combo');
+    if (on && lastCombo !== st.combo) { card.classList.remove('bump'); void card.offsetWidth; card.classList.add('bump'); }
+    lastCombo = on ? st.combo : 0;
   }
+  var lastCombo = 0;
   function checkRecord() {
     if (recordShown || !bestAtStart || st.score <= bestAtStart) return;
     recordShown = true;
@@ -396,10 +404,29 @@
     error: ['warning', 'Sync-Fehler · lokal gespeichert'], checking: ['refresh', 'Abgleich…'], conflict: ['warning', 'Konflikt – bitte wählen'],
     memory: ['warning', 'Speicher voll · nur bis zum Schließen'],
   };
+  // Speicherstatus bleibt unsichtbar. Erst wenn der Abgleich eine Minute lang nicht klappt,
+  // erscheint „Kann nicht synchronisiert werden“. (Die s-…-Klasse bleibt immer gesetzt.)
+  var SYNC_GRACE_MS = 60000, problemSince = 0, problemTimer = 0;
   function setSaveStatus(s) {
-    var el = $('saveStatus'), d = STATUS[s] || STATUS.idle;
+    var el = $('saveStatus');
     el.className = 'bb-save s-' + s;
-    el.innerHTML = d[1] ? ic(d[0]) + '<span>' + esc(d[1]) + '</span>' : '';
+    var problem = s === 'offline' || s === 'error' || s === 'auth';
+    if (!problem) { problemSince = 0; clearTimeout(problemTimer); problemTimer = 0; }
+    if (problem) {
+      el.innerHTML = '';
+      if (!problemSince) problemSince = Date.now();
+      clearTimeout(problemTimer);
+      problemTimer = setTimeout(function () {
+        if (!problemSince) return;
+        el.classList.add('show');
+        el.innerHTML = ic('warning') + '<span>Kann nicht synchronisiert werden</span>';
+      }, Math.max(0, SYNC_GRACE_MS - (Date.now() - problemSince)));
+    } else if (s === 'conflict' || s === 'memory') {
+      el.classList.add('show');
+      el.innerHTML = ic(STATUS[s][0]) + '<span>' + esc(STATUS[s][1]) + '</span>';
+    } else {
+      el.innerHTML = '';
+    }
     if (s === 'saved' && $('overDialog').classList.contains('on')) renderOverRank();
   }
 

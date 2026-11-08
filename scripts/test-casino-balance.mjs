@@ -12,10 +12,8 @@ const games = [
   ['craps', '#crBetInput'],
   ['horses', '#hrBetInput'],
   ['overunder', '#dcBetInput'],
-  ['poker', null],
   ['wheel', '#whBetInput'],
   ['hilo', '#hlBetInput'],
-  ['keno', '#knBetInput'],
 ];
 
 const browser = await chromium.launch({ headless: true });
@@ -80,7 +78,7 @@ try {
     }
     await context.close();
   }
-  console.log('Casino: 14 Spiele starten mit 1.000 Chips; Einsatzgrenze entfernt; Leaderboard-Trophäe vorhanden.');
+  console.log('Casino: 12 Spiele starten mit 1.000 Chips; Einsatzgrenze entfernt; Leaderboard-Trophäe vorhanden.');
 } finally {
   await browser.close();
 }

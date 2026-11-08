@@ -15,7 +15,7 @@
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
   <link rel="stylesheet" href="/social.css?v=10">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=6">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -34,12 +34,17 @@
     <div class="bb-stage" id="stage">
       <section class="bb-play" id="play" aria-label="Spiel">
         <div class="bb-hud" id="hud">
-          <div class="bb-best" title="Persönlicher Rekord"><i data-ic="crown"></i><span id="bestValue">0</span></div>
-          <div class="bb-score" id="scoreValue" aria-label="Punktzahl">0</div>
-          <div class="bb-hud-row">
-            <span class="bb-combo hidden" id="comboChip"></span>
-            <span class="bb-tag hidden" id="unofficialTag" title="Diese Partie wurde ohne Server-Seed gestartet und zählt nicht für die Bestenliste">nicht gewertet</span>
+          <div class="bb-hud-l">
+            <div class="bb-score" id="scoreValue" aria-label="Punktzahl">0</div>
+            <div class="bb-best" title="Persönlicher Rekord"><i data-ic="crown"></i><small>Rekord</small><span id="bestValue">0</span></div>
             <span class="bb-save" id="saveStatus" role="status" aria-live="polite"></span>
+          </div>
+          <div class="bb-hud-r">
+            <div class="bb-combo-card idle" id="comboCard">
+              <div class="bb-combo" id="comboChip" aria-live="polite"></div>
+              <small>Combo</small>
+            </div>
+            <span class="bb-tag hidden" id="unofficialTag" title="Diese Partie wurde ohne Server-Seed gestartet und zählt nicht für die Bestenliste">nicht gewertet</span>
           </div>
         </div>
 
@@ -150,9 +155,9 @@
   <script src="./logic.js?v=1" defer></script>
   <script src="./store.js?v=1" defer></script>
   <script src="./net.js?v=1" defer></script>
-  <script src="./fx.js?v=1" defer></script>
+  <script src="./fx.js?v=2" defer></script>
   <script src="./input.js?v=1" defer></script>
   <script src="./leaderboard.js?v=4" defer></script>
-  <script src="./game.js?v=2" defer></script>
+  <script src="./game.js?v=4" defer></script>
 </body>
 </html>

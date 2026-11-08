@@ -28,7 +28,22 @@
   "header": []
  },
  "pc|chess": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "small",
+    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
+    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#591f3c",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 4.39,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino": {
@@ -36,11 +51,223 @@
   "header": []
  },
  "pc|casino-blackjack": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "tr:nth-child(4) > td:nth-child(2)",
+    "html": "<td style=\"padding:7px 4px;text-align:right;color:var(--casino-danger)\">0×</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#3d2f73",
+     "contrastRatio": 3.49,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "normal",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   }
+  ],
   "header": []
  },
  "pc|casino-roulette": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "div[data-bet=\"straight:12\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:12\" style=\"grid-area: 1 / 5;\">12</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:14\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:14\" style=\"grid-area: 2 / 6;\">14</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:18\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:18\" style=\"grid-area: 1 / 7;\">18</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:16\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:16\" style=\"grid-area: 3 / 7;\">16</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:21\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:21\" style=\"grid-area: 1 / 8;\">21</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:19\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:19\" style=\"grid-area: 3 / 8;\">19</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:23\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:23\" style=\"grid-area: 2 / 9;\">23</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:27\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:27\" style=\"grid-area: 1 / 10;\">27</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:25\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:25\" style=\"grid-area: 3 / 10;\">25</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:30\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:30\" style=\"grid-area: 1 / 11;\">30</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:32\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:32\" style=\"grid-area: 2 / 12;\">32</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:36\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:36\" style=\"grid-area: 1 / 13;\">36</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:34\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:34\" style=\"grid-area: 3 / 13;\">34</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"red\"]",
+    "html": "<div class=\"ro-half red\" data-bet=\"red\">Rot</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-plinko": {
@@ -64,26 +291,76 @@
   "header": []
  },
  "pc|casino-craps": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "tr:nth-child(6) > td:nth-child(3)",
+    "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger);font-weight:700\">16,7 %</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#543370",
+     "contrastRatio": 3.1,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   },
+   {
+    "sel": "tr:nth-child(6) > td:nth-child(4)",
+    "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger)\">42,1 %</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#543370",
+     "contrastRatio": 3.1,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "normal",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   }
+  ],
   "header": []
  },
  "pc|casino-horses": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .name",
+    "html": "<span class=\"name\">Henry</span>",
+    "msg": "Element has insufficient color contrast of 2.66 (foreground color: #fff7ea, background color: #ff5fa2, font size: 9.8pt (13px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#fff7ea",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 2.66,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .odds",
+    "html": "<span class=\"odds\">2.4×</span>",
+    "msg": "Element has insufficient color contrast of 1.86 (foreground color: #ffd23f, background color: #fd6c9a, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffd23f",
+     "bgColor": "#fd6c9a",
+     "contrastRatio": 1.86,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-overunder": {
   "contrast": [],
   "header": []
  },
- "pc|casino-poker": {
-  "contrast": [],
-  "header": []
- },
  "pc|casino-wheel": {
-  "contrast": [],
-  "header": []
- },
- "pc|casino-keno": {
   "contrast": [],
   "header": []
  },
@@ -116,7 +393,22 @@
   "header": []
  },
  "ipad-hoch|chess": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "small",
+    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
+    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#591f3c",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 4.39,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino": {
@@ -124,11 +416,223 @@
   "header": []
  },
  "ipad-hoch|casino-blackjack": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "tr:nth-child(4) > td:nth-child(2)",
+    "html": "<td style=\"padding:7px 4px;text-align:right;color:var(--casino-danger)\">0×</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#3d2f73",
+     "contrastRatio": 3.49,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "normal",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-roulette": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "div[data-bet=\"straight:12\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:12\" style=\"grid-area: 1 / 5;\">12</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:14\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:14\" style=\"grid-area: 2 / 6;\">14</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:18\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:18\" style=\"grid-area: 1 / 7;\">18</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:16\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:16\" style=\"grid-area: 3 / 7;\">16</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:21\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:21\" style=\"grid-area: 1 / 8;\">21</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:19\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:19\" style=\"grid-area: 3 / 8;\">19</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:23\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:23\" style=\"grid-area: 2 / 9;\">23</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:27\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:27\" style=\"grid-area: 1 / 10;\">27</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:25\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:25\" style=\"grid-area: 3 / 10;\">25</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:30\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:30\" style=\"grid-area: 1 / 11;\">30</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:32\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:32\" style=\"grid-area: 2 / 12;\">32</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:36\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:36\" style=\"grid-area: 1 / 13;\">36</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:34\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:34\" style=\"grid-area: 3 / 13;\">34</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"red\"]",
+    "html": "<div class=\"ro-half red\" data-bet=\"red\">Rot</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-plinko": {
@@ -152,26 +656,76 @@
   "header": []
  },
  "ipad-hoch|casino-craps": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "tr:nth-child(6) > td:nth-child(3)",
+    "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger);font-weight:700\">16,7 %</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#543370",
+     "contrastRatio": 3.1,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   },
+   {
+    "sel": "tr:nth-child(6) > td:nth-child(4)",
+    "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger)\">42,1 %</td>",
+    "data": {
+     "fgColor": "#ff4d5e",
+     "bgColor": "#543370",
+     "contrastRatio": 3.1,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "normal",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    },
+    "state": "#btnInfo"
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-horses": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .name",
+    "html": "<span class=\"name\">Henry</span>",
+    "msg": "Element has insufficient color contrast of 2.66 (foreground color: #fff7ea, background color: #ff5fa2, font size: 9.8pt (13px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#fff7ea",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 2.66,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .odds",
+    "html": "<span class=\"odds\">2.4×</span>",
+    "msg": "Element has insufficient color contrast of 1.86 (foreground color: #ffd23f, background color: #fd6c9a, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffd23f",
+     "bgColor": "#fd6c9a",
+     "contrastRatio": 1.86,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-overunder": {
   "contrast": [],
   "header": []
  },
- "ipad-hoch|casino-poker": {
-  "contrast": [],
-  "header": []
- },
  "ipad-hoch|casino-wheel": {
-  "contrast": [],
-  "header": []
- },
- "ipad-hoch|casino-keno": {
   "contrast": [],
   "header": []
  },
@@ -204,7 +758,22 @@
   "header": []
  },
  "ipad-quer|chess": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "small",
+    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
+    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#591f3c",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 4.39,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino": {
@@ -216,7 +785,204 @@
   "header": []
  },
  "ipad-quer|casino-roulette": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "div[data-bet=\"straight:12\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:12\" style=\"grid-area: 1 / 5;\">12</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:14\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:14\" style=\"grid-area: 2 / 6;\">14</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:18\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:18\" style=\"grid-area: 1 / 7;\">18</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:16\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:16\" style=\"grid-area: 3 / 7;\">16</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:21\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:21\" style=\"grid-area: 1 / 8;\">21</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:19\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:19\" style=\"grid-area: 3 / 8;\">19</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:23\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:23\" style=\"grid-area: 2 / 9;\">23</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:27\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:27\" style=\"grid-area: 1 / 10;\">27</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:25\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:25\" style=\"grid-area: 3 / 10;\">25</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:30\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:30\" style=\"grid-area: 1 / 11;\">30</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:32\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:32\" style=\"grid-area: 2 / 12;\">32</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:36\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:36\" style=\"grid-area: 1 / 13;\">36</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:34\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:34\" style=\"grid-area: 3 / 13;\">34</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"red\"]",
+    "html": "<div class=\"ro-half red\" data-bet=\"red\">Rot</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-plinko": {
@@ -244,22 +1010,43 @@
   "header": []
  },
  "ipad-quer|casino-horses": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .name",
+    "html": "<span class=\"name\">Henry</span>",
+    "msg": "Element has insufficient color contrast of 2.66 (foreground color: #fff7ea, background color: #ff5fa2, font size: 9.8pt (13px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#fff7ea",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 2.66,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .odds",
+    "html": "<span class=\"odds\">2.4×</span>",
+    "msg": "Element has insufficient color contrast of 1.86 (foreground color: #ffd23f, background color: #fd6c9a, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffd23f",
+     "bgColor": "#fd6c9a",
+     "contrastRatio": 1.86,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-overunder": {
   "contrast": [],
   "header": []
  },
- "ipad-quer|casino-poker": {
-  "contrast": [],
-  "header": []
- },
  "ipad-quer|casino-wheel": {
-  "contrast": [],
-  "header": []
- },
- "ipad-quer|casino-keno": {
   "contrast": [],
   "header": []
  },
@@ -292,7 +1079,22 @@
   "header": []
  },
  "ipad-pro|chess": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "small",
+    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
+    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#591f3c",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 4.39,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino": {
@@ -304,7 +1106,204 @@
   "header": []
  },
  "ipad-pro|casino-roulette": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "div[data-bet=\"straight:12\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:12\" style=\"grid-area: 1 / 5;\">12</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:14\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:14\" style=\"grid-area: 2 / 6;\">14</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:18\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:18\" style=\"grid-area: 1 / 7;\">18</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:16\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:16\" style=\"grid-area: 3 / 7;\">16</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:21\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:21\" style=\"grid-area: 1 / 8;\">21</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:19\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:19\" style=\"grid-area: 3 / 8;\">19</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:23\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:23\" style=\"grid-area: 2 / 9;\">23</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:27\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:27\" style=\"grid-area: 1 / 10;\">27</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:25\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:25\" style=\"grid-area: 3 / 10;\">25</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:30\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:30\" style=\"grid-area: 1 / 11;\">30</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:32\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:32\" style=\"grid-area: 2 / 12;\">32</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:36\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:36\" style=\"grid-area: 1 / 13;\">36</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:34\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:34\" style=\"grid-area: 3 / 13;\">34</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 12.0pt (16px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "12.0pt (16px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"red\"]",
+    "html": "<div class=\"ro-half red\" data-bet=\"red\">Rot</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-plinko": {
@@ -332,22 +1331,43 @@
   "header": []
  },
  "ipad-pro|casino-horses": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .name",
+    "html": "<span class=\"name\">Henry</span>",
+    "msg": "Element has insufficient color contrast of 2.66 (foreground color: #fff7ea, background color: #ff5fa2, font size: 9.8pt (13px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#fff7ea",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 2.66,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .odds",
+    "html": "<span class=\"odds\">2.4×</span>",
+    "msg": "Element has insufficient color contrast of 1.86 (foreground color: #ffd23f, background color: #fd6c9a, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffd23f",
+     "bgColor": "#fd6c9a",
+     "contrastRatio": 1.86,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-overunder": {
   "contrast": [],
   "header": []
  },
- "ipad-pro|casino-poker": {
-  "contrast": [],
-  "header": []
- },
  "ipad-pro|casino-wheel": {
-  "contrast": [],
-  "header": []
- },
- "ipad-pro|casino-keno": {
   "contrast": [],
   "header": []
  },
@@ -380,7 +1400,22 @@
   "header": []
  },
  "handy|chess": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "small",
+    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
+    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#591f3c",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 4.39,
+     "fontSize": "9.0pt (12px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino": {
@@ -392,7 +1427,204 @@
   "header": []
  },
  "handy|casino-roulette": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": "div[data-bet=\"straight:12\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:12\" style=\"grid-area: 1 / 5;\">12</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:14\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:14\" style=\"grid-area: 2 / 6;\">14</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:18\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:18\" style=\"grid-area: 1 / 7;\">18</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:16\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:16\" style=\"grid-area: 3 / 7;\">16</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:21\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:21\" style=\"grid-area: 1 / 8;\">21</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:19\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:19\" style=\"grid-area: 3 / 8;\">19</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:23\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:23\" style=\"grid-area: 2 / 9;\">23</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:27\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:27\" style=\"grid-area: 1 / 10;\">27</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:25\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:25\" style=\"grid-area: 3 / 10;\">25</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:30\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:30\" style=\"grid-area: 1 / 11;\">30</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:32\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:32\" style=\"grid-area: 2 / 12;\">32</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:36\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:36\" style=\"grid-area: 1 / 13;\">36</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"straight:34\"]",
+    "html": "<div class=\"ro-num red\" data-bet=\"straight:34\" style=\"grid-area: 3 / 13;\">34</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": "div[data-bet=\"red\"]",
+    "html": "<div class=\"ro-half red\" data-bet=\"red\">Rot</div>",
+    "msg": "Element has insufficient color contrast of 3.24 (foreground color: #ffffff, background color: #ff4d5e, font size: 8.3pt (11px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#ffffff",
+     "bgColor": "#ff4d5e",
+     "contrastRatio": 3.24,
+     "fontSize": "8.3pt (11px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-plinko": {
@@ -426,22 +1658,43 @@
   "header": []
  },
  "handy|casino-horses": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .name",
+    "html": "<span class=\"name\">Henry</span>",
+    "msg": "Element has insufficient color contrast of 2.66 (foreground color: #fff7ea, background color: #ff5fa2, font size: 9.8pt (13px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#fff7ea",
+     "bgColor": "#ff5fa2",
+     "contrastRatio": 2.66,
+     "fontSize": "9.8pt (13px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   },
+   {
+    "sel": ".active.hr-horse-pick[data-id=\"0\"] > .odds",
+    "html": "<span class=\"odds\">2.4×</span>",
+    "msg": "Element has insufficient color contrast of 1.86 (foreground color: #ffd23f, background color: #fd6c9a, font size: 10.5pt (14px), font weight: bold). Expected co",
+    "data": {
+     "fgColor": "#ffd23f",
+     "bgColor": "#fd6c9a",
+     "contrastRatio": 1.86,
+     "fontSize": "10.5pt (14px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-overunder": {
   "contrast": [],
   "header": []
  },
- "handy|casino-poker": {
-  "contrast": [],
-  "header": []
- },
  "handy|casino-wheel": {
-  "contrast": [],
-  "header": []
- },
- "handy|casino-keno": {
   "contrast": [],
   "header": []
  }

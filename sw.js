@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker - v188
-const CACHE = 'spy-platform-v188';
+// Spioniro Platform Service Worker - v191
+const CACHE = 'spy-platform-v191';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -70,6 +70,8 @@ const PRECACHE = [
   '/games/casino/shared/bank.js',
   '/games/casino/shared/cards.js',
   '/games/casino/shared/ui.css',
+  '/games/casino/shared/casino-cartoon.css',
+  '/games/casino/shared/casino-fx.js',
   '/games/casino/shared/history.js',
   '/games/casino/shared/leaderboard.js',
   '/games/casino/shared/anim.js',

@@ -1,0 +1,348 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   casino-cartoon.css – Casino im Cartoon-Design der Plattform
+   ---------------------------------------------------------------------
+   Wird NACH ui.css und den seiteninternen <style>-Blöcken geladen und
+   überschreibt gezielt: Farb-Variablen, Spielflächen, Bedienfelder, Tasten,
+   Karten/Chips und Ergebnis-Banner. Alle Farben kommen aus den --c-*-Tokens
+   (cartoon.css) und passen sich damit dem gewählten Farb-Thema an.
+   Bewegungen: kurze, federnde Cartoon-Animationen; bei „Animationen:
+   Reduziert" schaltet cartoon.css sie global ab.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── Variablen: Casino-Paletten auf Cartoon-Tokens umlegen ───────────────── */
+html.c-legacy:root {
+  --casino-gold: var(--c-yellow);
+  --casino-gold-dark: #ffb52e;
+  --casino-success: var(--c-green);
+  --casino-danger: var(--c-red);
+  --casino-warn: var(--c-orange);
+  --casino-felt: radial-gradient(rgba(255,255,255,.12) 2px, transparent 2.5px) 0 0 / 22px 22px, linear-gradient(180deg, #2fbf6a 0%, #178a4d 100%);
+  --casino-felt-cell: color-mix(in srgb, #178a4d 80%, var(--c-ink));
+  --casino-felt-edge: var(--c-ink);
+  --casino-stage-bg: radial-gradient(rgba(255,255,255,.06) 2px, transparent 2.5px) 0 0 / 22px 22px, linear-gradient(180deg, var(--c-surface) 0%, var(--c-bg-2) 100%);
+  --casino-tile-bg: linear-gradient(180deg, var(--c-surface-3) 0%, var(--c-surface-2) 100%);
+  --casino-tile-bg-hover: linear-gradient(180deg, color-mix(in srgb, var(--c-surface-3) 80%, #fff) 0%, var(--c-surface-3) 100%);
+  --casino-tile-border: var(--c-ink);
+  --casino-radius: 20px;
+  --casino-radius-lg: 28px;
+  --casino-glow-a: transparent;
+  --casino-glow-b: transparent;
+}
+html.c-legacy body.casino::before { display: none; }
+
+/* ── Keyframes (eigene Namen, unabhängig von den Seiten-Styles) ───────────── */
+@keyframes czPop      { 0% { opacity: 0; transform: translateY(24px) scale(.86) rotate(-2deg); } 60% { opacity: 1; transform: translateY(-4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes czBump     { 0% { transform: scale(1); } 35% { transform: scale(1.22) rotate(-2deg); } 100% { transform: scale(1); } }
+@keyframes czShake    { 0%,100% { transform: translateX(0); } 15% { transform: translateX(-9px) rotate(-.6deg); } 30% { transform: translateX(8px) rotate(.6deg); } 45% { transform: translateX(-6px); } 60% { transform: translateX(5px); } 80% { transform: translateX(-2px); } }
+@keyframes czWinPulse { 0% { transform: scale(1); } 30% { transform: scale(1.025); } 100% { transform: scale(1); } }
+@keyframes czCta      { 0%,100% { box-shadow: var(--c-shadow), 0 0 0 0 color-mix(in srgb, var(--c-green) 55%, transparent); } 50% { box-shadow: var(--c-shadow), 0 0 0 9px color-mix(in srgb, var(--c-green) 0%, transparent); } }
+@keyframes czFloat    { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 18% { opacity: 1; transform: translate(-50%, -6px) scale(1.12); } 100% { opacity: 0; transform: translate(-50%, -96px) scale(1); } }
+@keyframes czConfetti { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); } }
+@keyframes czBob      { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes czFlash    { 0% { box-shadow: 0 0 0 0 var(--fl, var(--c-green)); } 100% { box-shadow: 0 0 0 16px transparent; } }
+
+/* ── Seiteneintritt: Bedienfeld + Spielfläche poppen federnd auf ──────────── */
+:is([class*="-sidebar"], [class*="-controls"]):not(.casino-menu-panel) { animation: czPop .55s var(--c-ease-bounce) .05s backwards; }
+:is([class*="-stage"], .bj-table, .ro-board-col, .ro-wheel-col) { animation: czPop .6s var(--c-ease-bounce) .15s backwards; }
+.casino-history, .casino-bankpot { animation: czPop .55s var(--c-ease-bounce) .2s backwards; }
+
+/* ── Panels: dicke Outline + Sticker-Schatten ─────────────────────────────── */
+:is(.mn-stage, .pl-stage, .cr-stage, .tw-stage, .ch-stage, .hr-stage, .hl-stage, .dc-stage, .wh-stage, .ro-stage, .ro-wheel-box, .bj-table) {
+  border: var(--c-line-lg) solid var(--c-ink);
+  border-radius: var(--c-r-lg);
+  box-shadow: 0 7px 0 var(--c-ink), var(--c-shadow-soft);
+}
+.mn-stage, .pl-stage, .cr-stage, .tw-stage, .ch-stage, .hr-stage, .hl-stage, .dc-stage, .wh-stage { background: var(--casino-stage-bg); }
+:is(.bj-table, .ro-stage, .ro-wheel-box, .ro-table) { background: var(--casino-felt); }
+.ro-table { border: var(--c-line-lg) solid var(--c-ink); border-radius: var(--c-r-lg); box-shadow: 0 7px 0 var(--c-ink), var(--c-shadow-soft); }
+
+:is([class*="-controls"], .bj-betbar, .casino-history, .casino-lb, .casino-bank-panel, .casino-bankpot, .casino-overlay-box, .casino-menu-panel) {
+  border: var(--c-line) solid var(--c-ink);
+  border-radius: var(--c-r);
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: var(--c-shadow), var(--c-shadow-soft);
+}
+.casino-menu-panel { border-radius: var(--c-r) 0 0 var(--c-r); border-right: 0; box-shadow: -8px 0 0 var(--c-ink); }
+.casino-overlay-box { border-radius: var(--c-r-lg); }
+.casino-overlay-box h3, .casino-lb-modal-title { font-family: var(--c-font-display); text-shadow: 0 3px 0 var(--c-ink); }
+
+/* Titelleiste, Balance, Icon-Knöpfe sind schon über cartoon-legacy.css Cartoon; hier nur Feinschliff */
+.casino-balance { color: var(--c-paper-ink); background: var(--c-yellow); border-color: var(--c-ink); }
+.casino-balance .ico { color: var(--c-paper-ink); }
+.casino-balance.flash-up { animation: czFlash .8s ease-out, czBump .45s var(--c-ease-bounce); --fl: var(--c-green); }
+.casino-balance.flash-down { animation: czFlash .8s ease-out, czShake .45s; --fl: var(--c-red); }
+.casino-beta-badge { background: var(--c-yellow); color: #3a2600; border: 2.5px solid var(--c-ink); border-radius: 999px; box-shadow: var(--c-shadow-sm); padding: 2px 8px; animation: c-wiggle 3s ease-in-out infinite; }
+
+/* ── Eingaben ─────────────────────────────────────────────────────────────── */
+:is([class*="-bet-row"], [class$="-select"], [class*="-select "], [class*="-mines-input"], [class*="-auto-input"], .casino-input) {
+  background: var(--c-paper);
+  color: var(--c-paper-ink);
+  border: var(--c-line) solid var(--c-ink);
+  border-radius: var(--c-r-sm);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, .08);
+}
+:is([class*="-bet-input"], [class*="-bet-prefix"]) { color: var(--c-paper-ink); }
+[class*="-field-label"], [class*="-stat-cell"] .lbl { color: var(--c-muted); font-family: var(--c-font-display); letter-spacing: .06em; }
+[class*="-bet-balance"] { color: var(--c-muted); }
+
+/* Schnellwahl-Tasten ½ · 2× · Max */
+[class*="-bet-step"], .pl-mode-tab, .dc-mode-btn, .casino-mode-toggle button, .casino-layout-toggle button {
+  border: var(--c-line) solid var(--c-ink);
+  border-radius: var(--c-r-pill, 999px);
+  background: var(--c-surface-3);
+  color: var(--c-text);
+  font-family: var(--c-font-display);
+  box-shadow: var(--c-shadow-sm);
+  transition: transform var(--c-med) var(--c-ease-bounce), box-shadow var(--c-med) var(--c-ease-bounce), background var(--c-fast);
+}
+@media (hover: hover) and (pointer: fine) {
+  [class*="-bet-step"]:hover, .pl-mode-tab:hover, .dc-mode-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--c-ink); background: var(--c-surface-3); }
+}
+[class*="-bet-step"]:active, .pl-mode-tab:active, .dc-mode-btn:active { transform: translateY(3px) scale(.96); box-shadow: 0 0 0 var(--c-ink); transition-duration: .06s; }
+.pl-mode-tab.on, .dc-mode-btn.on, .casino-mode-toggle button.on, .casino-layout-toggle button.on { background: var(--c-accent); color: var(--c-accent-ink); }
+.casino-mode-toggle, .casino-layout-toggle, .pl-mode-tabs, .dc-mode-toggle { border: var(--c-line) solid var(--c-ink); background: var(--c-bg-2); box-shadow: none; }
+.casino-mode-toggle button, .casino-layout-toggle button, .pl-mode-tab, .dc-mode-btn { border-width: 0; box-shadow: none; background: transparent; color: var(--c-muted); }
+.casino-mode-toggle button.on, .casino-layout-toggle button.on, .pl-mode-tab.on, .dc-mode-btn.on { box-shadow: 0 0 0 2.5px var(--c-ink); background: var(--c-accent); color: var(--c-accent-ink); transform: scale(1.03); }
+
+[class*="-stat-cell"] { background: var(--c-bg-2); border: var(--c-line) solid var(--c-ink); border-radius: var(--c-r-sm); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .15); }
+[class*="-stat-cell"] .val { color: var(--c-yellow); font-family: var(--c-font-display); }
+[class*="-stat-cell"].danger .val { color: var(--c-red); }
+.cz-bump { animation: czBump .42s var(--c-ease-bounce); }
+
+/* ── Primäre Tasten: grün · gold (Cashout) · rot (Stop) ──────────────────── */
+:is([class*="-btn-primary"], [class*="-btn-spin"], [class*="-btn-cashout"], [class*="-btn-stop"], [class*="-btn-skip"], [class*="-pick-btn"], .casino-btn, .bj-action, .ro-btn-spin, .bj-chip-actions button) {
+  position: relative;
+  border: var(--c-line) solid var(--c-ink);
+  border-radius: var(--c-r-pill, 999px);
+  font-family: var(--c-font-display);
+  letter-spacing: .02em;
+  box-shadow: var(--c-shadow);
+  transition: transform var(--c-med) var(--c-ease-bounce), box-shadow var(--c-med) var(--c-ease-bounce), filter var(--c-fast), opacity var(--c-fast);
+}
+:is([class*="-btn-primary"], [class*="-btn-spin"]):not([class*="-btn-cashout"]) { background: var(--c-green); color: #06331c; }
+:is([class*="-btn-cashout"]) { background: var(--c-yellow); color: #3a2600; }
+:is([class*="-btn-stop"]) { background: var(--c-red); color: #fff; }
+.hl-pick-btn.higher { background: var(--c-green); color: #06331c; }
+.hl-pick-btn.lower { background: var(--c-pink); color: #2a0d1f; }
+.hl-btn-skip { background: var(--c-blue); color: #04213d; }
+:is([class*="-btn-primary"], [class*="-btn-spin"], [class*="-btn-cashout"], [class*="-btn-stop"], [class*="-btn-skip"], [class*="-pick-btn"]):not(:disabled):not(.disabled) { animation: czCta 2.2s ease-in-out infinite; }
+:is([class*="-btn-primary"], [class*="-btn-spin"], [class*="-btn-cashout"], [class*="-btn-stop"], [class*="-btn-skip"], [class*="-pick-btn"]):disabled { box-shadow: var(--c-shadow-sm); filter: grayscale(.45); opacity: .55; }
+@media (hover: hover) and (pointer: fine) {
+  :is([class*="-btn-primary"], [class*="-btn-spin"], [class*="-btn-cashout"], [class*="-btn-stop"], [class*="-btn-skip"], [class*="-pick-btn"], .casino-btn, .bj-action):not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--c-ink); filter: none; }
+}
+:is([class*="-btn-primary"], [class*="-btn-spin"], [class*="-btn-cashout"], [class*="-btn-stop"], [class*="-btn-skip"], [class*="-pick-btn"], .casino-btn, .bj-action):not(:disabled):active { transform: translateY(4px) scale(.97); box-shadow: 0 1px 0 var(--c-ink); transition-duration: .06s; animation: none; }
+.casino-btn-gold { background: var(--c-yellow); color: #3a2600; }
+.casino-btn-primary { background: var(--c-accent); color: var(--c-accent-ink); }
+.casino-btn-danger { background: var(--c-red); color: #fff; }
+.casino-btn-ghost { background: var(--c-surface-2); color: var(--c-text); border-color: var(--c-ink); }
+
+/* ── Ergebnis-Banner: Sticker mit Pop-Animation ──────────────────────────── */
+:is([class*="result-banner"], .tw-banner, .ch-banner, .hr-banner, .cr-banner, .dc-banner, .hl-banner) {
+  background: var(--c-yellow);
+  color: #3a2600;
+  border: var(--c-line-lg) solid var(--c-ink);
+  border-radius: var(--c-r);
+  box-shadow: 0 7px 0 var(--c-ink), var(--c-shadow-soft);
+  font-family: var(--c-font-display);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  rotate: -2deg;
+  transition-timing-function: var(--c-ease-bounce);
+}
+:is([class*="result-banner"], .tw-banner, .ch-banner, .hr-banner, .cr-banner, .dc-banner, .hl-banner):is(.danger, .lose, .bust, .loss) { background: var(--c-red); color: #fff; rotate: 2deg; }
+:is([class*="result-banner"], .tw-banner, .ch-banner, .hr-banner, .cr-banner, .dc-banner, .hl-banner):is(.win, .success) { background: var(--c-green); color: #06331c; }
+
+/* ── Kacheln der Feld-Spiele (Mines · Tower · Chicken · Keno-artig) ─────── */
+:is(.mn-tile, .tw-cell) {
+  border: var(--c-line) solid var(--c-ink);
+  box-shadow: 0 4px 0 var(--c-ink);
+  transform-origin: 50% 70%;
+}
+:is(.mn-tile, .tw-cell):not(.revealed):not(.locked):hover { transform: translateY(-3px); box-shadow: 0 7px 0 var(--c-ink); }
+:is(.mn-tile, .tw-cell):not(.revealed):not(.locked):active { transform: translateY(3px) scale(.95); box-shadow: 0 1px 0 var(--c-ink); }
+:is(.mn-tile, .tw-cell).revealed { box-shadow: 0 1px 0 var(--c-ink); transform: translateY(3px); }
+:is(.mn-tile, .tw-cell).revealed.safe, :is(.mn-tile, .tw-cell).safe.revealed { background: var(--c-green); border-color: var(--c-ink); color: #06331c; }
+:is(.mn-tile, .tw-cell).revealed.mine, :is(.mn-tile, .tw-cell).mine.revealed { background: var(--c-red); border-color: var(--c-ink); color: #fff; box-shadow: 0 1px 0 var(--c-ink), 0 0 0 4px color-mix(in srgb, var(--c-red) 45%, transparent); }
+.mn-tile.revealed.mine-end { background: color-mix(in srgb, var(--c-red) 35%, var(--c-bg-2)); border-color: var(--c-ink); }
+.mn-tile.revealed.safe::after { display: none; }
+
+/* ── Spielkarten + Chips mit Outline ─────────────────────────────────────── */
+.casino-card { filter: drop-shadow(0 4px 0 var(--c-ink)); }
+.casino-card-face { outline: 3px solid var(--c-ink); outline-offset: -3px; }
+.hl-card-face, .hl-card-back { border: var(--c-line) solid var(--c-ink); box-shadow: 0 5px 0 var(--c-ink); }
+.hl-card-back { background: var(--c-purple); color: #fff; }
+.hl-mini-card { border: 2.5px solid var(--c-ink); }
+.casino-chip-inner { border: 3px solid var(--c-ink); box-shadow: 0 3px 0 var(--c-ink), inset 0 2px 3px rgba(255,255,255,.35); }
+.casino-chip { transition: transform var(--c-med) var(--c-ease-bounce); }
+@media (hover: hover) and (pointer: fine) { button:hover > .casino-chip, .casino-chip:hover { transform: translateY(-4px) rotate(-6deg); } }
+button:active > .casino-chip { transform: translateY(2px) scale(.92); }
+.bj-chip-btn.active .casino-chip, .ro-chip-btn.active .casino-chip, .bj-chip-btn.selected .casino-chip, .ro-chip-btn.selected .casino-chip { transform: translateY(-6px) scale(1.12); animation: czBob 1.4s ease-in-out infinite; }
+
+/* ── Roulette-Zahlen + Wetten ────────────────────────────────────────────── */
+.ro-num, .ro-outside > *, .ro-col-bet, .ro-cell-zero { border: 2.5px solid var(--c-ink) !important; transition: transform var(--c-med) var(--c-ease-bounce), filter var(--c-fast); }
+@media (hover: hover) and (pointer: fine) { .ro-num:hover, .ro-outside > *:hover, .ro-col-bet:hover, .ro-cell-zero:hover { transform: translateY(-2px) scale(1.04); filter: brightness(1.12); z-index: 2; } }
+.ro-num:active, .ro-outside > *:active, .ro-cell-zero:active { transform: scale(.92); }
+.ro-num.red, .ro-half.red, .ro-last-num.red { background: var(--c-red) !important; }
+.ro-num.black, .ro-half.black, .ro-last-num.black { background: #2b2540 !important; }
+.ro-num.green, .ro-cell-zero, .ro-last-num.green { background: var(--c-green) !important; color: #06331c; }
+.ro-bet-marker { animation: czPop .35s var(--c-ease-bounce); }
+
+/* ── Verlauf / Bestenliste / Lobby ───────────────────────────────────────── */
+.casino-history-item.win .h-result { background: var(--c-green); color: #06331c; }
+.casino-history-item.lose .h-result, .casino-history-item.bust .h-result { background: var(--c-red); color: #fff; }
+.casino-history-item.push .h-result { background: var(--c-orange); color: #3a1600; }
+.casino-history-item.bj .h-result { background: var(--c-yellow); color: #3a2600; }
+.casino-history-item .h-result { border: 2px solid var(--c-ink); }
+.casino-history-item { animation: czPop .4s var(--c-ease-bounce) backwards; }
+.casino-lb-row { border-bottom-color: color-mix(in srgb, var(--c-ink) 55%, transparent); }
+@media (hover: hover) and (pointer: fine) { .casino-lb-row:has([data-profile-id]):hover { background: color-mix(in srgb, var(--c-yellow) 14%, transparent); } }
+.casino-section-label { color: var(--c-muted); font-family: var(--c-font-display); font-size: 14px; letter-spacing: .1em; }
+.casino-bankpot-value { color: var(--c-yellow); font-family: var(--c-font-display); text-shadow: 0 3px 0 var(--c-ink); }
+.casino-bankpot-ico { animation: czBob 2.4s ease-in-out infinite; }
+.casino-cashout-card { border: var(--c-line-lg) solid var(--c-ink); background: var(--c-yellow); color: #3a2600; box-shadow: 0 7px 0 var(--c-ink); }
+
+/* Lobby-Kacheln wie im Hub: farbige Fläche, Outline, federndes Anheben */
+html.c-legacy .casino-tile-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 16px; }
+html.c-legacy .casino-tile {
+  --t1: var(--c-purple); --t2: var(--c-surface-2);
+  min-height: 172px;
+  border: var(--c-line-lg) solid var(--c-ink);
+  border-radius: 24px;
+  background: linear-gradient(150deg, var(--t1) 0%, var(--t2) 100%);
+  box-shadow: 0 7px 0 var(--c-ink), var(--c-shadow-soft);
+  animation: czPop .6s var(--c-ease-bounce) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms + 80ms) !important;
+  transition: transform .35s var(--c-ease-out), margin-top .35s var(--c-ease-out), box-shadow .35s var(--c-ease-out);
+}
+html.c-legacy .casino-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(rgba(255,255,255,.14) 2px, transparent 2.4px); background-size: 20px 20px; }
+html.c-legacy .casino-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 -10px 0 rgba(0,0,0,.12), inset 0 4px 0 rgba(255,255,255,.18); }
+@media (hover: hover) and (pointer: fine) {
+  /* Anheben ohne transform: Unterkante bleibt unter dem Zeiger, sonst wackelt der Hover */
+  html.c-legacy .casino-tile:not(.disabled):hover { transform: none; margin-top: -4px; border-color: var(--c-ink); box-shadow: 0 7px 0 var(--c-ink), var(--c-shadow-soft); }
+  html.c-legacy .casino-tile:not(.disabled):hover .game-icon { animation: czBob .7s ease-in-out infinite; }
+}
+html.c-legacy .casino-tile:not(.disabled):active { transform: translateY(5px) scale(.98); box-shadow: 0 2px 0 var(--c-ink); transition-duration: .07s; }
+html.c-legacy .casino-tile-header { height: 98px; background: none; }
+html.c-legacy .casino-tile-header::before, html.c-legacy .casino-tile-header::after { display: none; }
+html.c-legacy .casino-tile-header .game-icon { width: 62px; height: 62px; padding: 10px; border: var(--c-line) solid var(--c-ink); border-radius: 18px; background: var(--c-paper); color: var(--c-paper-ink); box-shadow: var(--c-shadow-sm); filter: none; }
+html.c-legacy .casino-tile-body { padding: 4px 14px 14px; justify-content: flex-end; }
+html.c-legacy .casino-tile-title { color: #fff; font-family: var(--c-font-display); font-size: 21px; text-shadow: 2px 0 0 var(--c-ink), -2px 0 0 var(--c-ink), 0 2px 0 var(--c-ink), 0 -2px 0 var(--c-ink), 2px 2px 0 var(--c-ink), -2px 2px 0 var(--c-ink), 2px -2px 0 var(--c-ink), -2px -2px 0 var(--c-ink), 0 4px 0 var(--c-ink); }
+html.c-legacy .casino-tag { border: 2.5px solid var(--c-ink); box-shadow: var(--c-shadow-sm); font-family: var(--c-font-display); }
+html.c-legacy .casino-tag-live { background: var(--c-green); color: #06331c; }
+
+/* ── Mitte: Zahlen-Anzeigen (Multiplikator, Summen, Punkte) ──────────────── */
+.cr-mult-display, .hl-mult-display { font-family: var(--c-font-display); text-shadow: 0 5px 0 var(--c-ink); -webkit-text-stroke: 2px var(--c-ink); paint-order: stroke fill; }
+.bj-score, .cr-sum-value, .bj-bet-amount { font-family: var(--c-font-display); }
+.bj-hand-result { border: 3px solid var(--c-ink); box-shadow: var(--c-shadow-sm); animation: czPop .45s var(--c-ease-bounce); }
+.bj-hand-result.win { background: var(--c-green); color: #06331c; }
+.bj-hand-result.lose { background: var(--c-red); color: #fff; }
+.bj-hand-result.push { background: var(--c-orange); color: #3a1600; }
+.bj-hand-result.bj { background: var(--c-yellow); color: #3a2600; }
+.bj-message { font-family: var(--c-font-display); }
+
+/* ── Effekte aus casino-fx.js ────────────────────────────────────────────── */
+.cz-shake { animation: czShake .5s !important; }
+.cz-winpulse { animation: czWinPulse .55s var(--c-ease-bounce); }
+.cz-fx-layer { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+.cz-confetti { position: absolute; width: 11px; height: 15px; border: 2px solid var(--c-ink); border-radius: 3px; animation: czConfetti var(--t, 1.3s) cubic-bezier(.15,.7,.3,1) forwards; }
+.cz-confetti.round { width: 12px; height: 12px; border-radius: 50%; }
+.cz-float { position: absolute; left: 50%; font: 700 clamp(30px, 6vw, 52px)/1 var(--c-font-display); color: var(--c-green); -webkit-text-stroke: 3px var(--c-ink); paint-order: stroke fill; text-shadow: 0 5px 0 var(--c-ink); white-space: nowrap; animation: czFloat 1.5s var(--c-ease-out) forwards; }
+.cz-float.neg { color: var(--c-red); }
+.cz-float.push { color: var(--c-orange); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-confetti, .cz-float { display: none; }
+}
+
+/* ── Blackjack-Tisch ─────────────────────────────────────────────────────── */
+.bj-table::after { background: radial-gradient(ellipse at 50% -20%, rgba(255,255,255,.16), transparent 55%); }
+.bj-table-arc { border-bottom: 3px dashed rgba(255,255,255,.35); }
+.bj-table-label { color: rgba(255,255,255,.55); font-family: var(--c-font-display); }
+.bj-zone-head .zone-title { color: #fff; font-family: var(--c-font-display); text-shadow: 0 2px 0 var(--c-ink); }
+.bj-score { background: var(--c-paper); color: var(--c-paper-ink); border: 2.5px solid var(--c-ink); box-shadow: var(--c-shadow-sm); backdrop-filter: none; }
+.bj-score.bj { background: var(--c-yellow); border-color: var(--c-ink); color: #3a2600; }
+.bj-score.bust { background: var(--c-red); border-color: var(--c-ink); color: #fff; }
+.bj-score.soft { background: var(--c-blue); border-color: var(--c-ink); color: #04213d; }
+.bj-betspot, .bj-betspot-empty { border-color: rgba(255,255,255,.5); }
+
+/* ═════════════════════════════════════════════════════════════════════════
+   Spielspezifische Animationen (an vorhandenen Klassen-Hooks der Spiele)
+   ═════════════════════════════════════════════════════════════════════════ */
+@keyframes czDeal    { 0% { translate: 0 -46px; scale: .55; rotate: -14deg; opacity: 0; } 60% { opacity: 1; } 100% { translate: 0 0; scale: 1; rotate: 0deg; opacity: 1; } }
+@keyframes czTick    { 0%,100% { rotate: 0deg; } 50% { rotate: -14deg; } }
+@keyframes czBinHit  { 0% { translate: 0 0; } 30% { translate: 0 -12px; } 55% { translate: 0 2px; } 100% { translate: 0 0; } }
+@keyframes czRocket  { 0%,100% { translate: -1px 0; } 50% { translate: 1px -2px; } }
+@keyframes czDrop    { 0% { translate: 0 -22px; opacity: 0; } 60% { translate: 0 4px; opacity: 1; } 100% { translate: 0 0; opacity: 1; } }
+@keyframes czWave    { 0%,100% { rotate: -6deg; } 50% { rotate: 8deg; } }
+@keyframes czHop     { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes czRollWob { 0%,100% { rotate: -4deg; } 50% { rotate: 4deg; } }
+@keyframes czGlowRing{ 0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-yellow) 70%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }
+
+/* Blackjack · Karten fliegen beim Austeilen vom Stapel ein */
+.casino-card { animation: czDeal .38s var(--c-ease-bounce) backwards; }
+.bj-fly-chip { filter: drop-shadow(0 4px 0 var(--c-ink)); }
+.bj-betspot-amount { animation: czBump .4s var(--c-ease-bounce); }
+
+/* Roulette · Zeiger tickt, solange das Rad dreht; neue Zahl poppt in der Historie auf */
+.ro-stage.spin-active .ro-pointer { animation: czTick .14s linear infinite; transform-origin: 50% 20%; }
+.ro-last-num { animation: czPop .45s var(--c-ease-bounce) backwards; }
+.ro-last-num:first-child { animation-name: czBump; }
+
+/* Plinko · Fach, in das die Kugel fällt, federt hoch */
+.pl-bin { border: 2.5px solid var(--c-ink); box-shadow: 0 3px 0 var(--c-ink); }
+.pl-bin.hit { animation: czBinHit .55s var(--c-ease-bounce); transform: none; box-shadow: 0 3px 0 var(--c-ink), 0 0 0 4px var(--c-yellow); }
+
+/* Crash · Rakete zittert, Multiplikator wippt / explodiert / jubelt */
+.cr-rocket svg, .cr-rocket i { animation: czRocket .22s linear infinite; display: inline-block; }
+.cr-mult-display.crashed { animation: czShake .6s; }
+.cr-mult-display.cashed { animation: czWinPulse .6s var(--c-ease-bounce); }
+.cr-chip, .ch-chip { border: 2.5px solid var(--c-ink); animation: czPop .4s var(--c-ease-bounce) backwards; }
+
+/* Tower · Zellen der aktuellen Reihe pulsieren */
+.tw-cell.active:not(.revealed):not(.locked) { animation: czGlowRing 1.4s ease-in-out infinite; }
+
+/* Chicken · Huhn wippt, Fahrspur-Multiplikatoren poppen */
+.ch-chicken:not(.hit) { animation-name: czHop; animation-duration: .9s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.ch-lane.passed .ch-mult-cell { animation: czBump .45s var(--c-ease-bounce); }
+
+/* Craps · Würfel wackeln beim Werfen */
+.cr-die { border: 3px solid var(--c-ink); box-shadow: 0 5px 0 var(--c-ink); }
+.cr-sum-value { animation: czPop .4s var(--c-ease-bounce); }
+.cr-np-chip { border: 2px solid var(--c-ink); }
+
+/* Pferderennen · Pferde hüpfen im Lauf, Zielflagge weht, Sieger leuchtet */
+.hr-horse.running .hr-horse-inner, .hr-horse-inner.running { animation: czHop .28s ease-in-out infinite; }
+.hr-finish-flag { transform-origin: 0 100%; animation: czWave 1s ease-in-out infinite; }
+.hr-lane.winner { animation: czWinPulse .8s var(--c-ease-bounce) 2; }
+.hr-lane { border: 2.5px solid color-mix(in srgb, var(--c-ink) 70%, transparent); }
+.hr-horse-pick { border: var(--c-line) solid var(--c-ink); border-radius: var(--c-r-sm); transition: transform var(--c-med) var(--c-ease-bounce); }
+.hr-horse-pick.on, .hr-horse-pick.selected, .hr-horse-pick.active { background: var(--c-accent); color: var(--c-accent-ink); transform: scale(1.03); }
+
+/* HiLo · neue Karte im Verlauf poppt, Wahl-Tasten federn */
+.hl-mini-card { animation: czPop .4s var(--c-ease-bounce) backwards; }
+.hl-card-frame { animation: czHop 3s ease-in-out infinite; }
+
+/* Over/Under · Würfelzahl rollt, Treffer poppt, Marker fällt ein */
+.dc-result.rolling { animation: czRollWob .12s linear infinite; }
+.dc-result.win { animation: czWinPulse .6s var(--c-ease-bounce); }
+.dc-result.lose { animation: czShake .5s; }
+.dc-result-marker.show { animation: czDrop .4s var(--c-ease-bounce); }
+.dc-slider-thumb { border: 3px solid var(--c-ink); }
+
+/* Glücksrad · Zeiger tickt während des Drehens (Spin-Taste gesperrt) */
+.wh-stage:has(.wh-btn-spin:disabled) .wh-pointer { animation: czTick .12s linear infinite; transform-origin: 50% 20%; }
+.wh-dist-chip { border: 2.5px solid var(--c-ink); animation: czPop .45s var(--c-ease-bounce) backwards; }
+
+/* Mines · Aufdecken mit mehr Schwung */
+.mn-tile.revealed.safe { animation: tileReveal .42s var(--c-ease-bounce); }
+
+/* Overlays + Toasts: federnd statt linear */
+.casino-overlay-box { transition-timing-function: var(--c-ease-bounce), ease; }
+.casino-toast { border: var(--c-line) solid var(--c-ink); border-radius: var(--c-r-pill, 999px); background: var(--c-paper); color: var(--c-paper-ink); box-shadow: var(--c-shadow); font-family: var(--c-font-display); transition-timing-function: var(--c-ease-bounce); }
+.casino-toast.success { background: var(--c-green); color: #06331c; }
+.casino-toast.danger { background: var(--c-red); color: #fff; }
+.casino-menu-item { border: var(--c-line) solid var(--c-ink); border-radius: var(--c-r-sm); background: var(--c-surface-2); color: var(--c-text); box-shadow: var(--c-shadow-sm); font-family: var(--c-font-display); }
+.casino-menu-item.gold { background: var(--c-yellow); color: #3a2600; border-color: var(--c-ink); }
+
+.bj-betspot-amount { background: var(--c-paper); color: var(--c-paper-ink); border: 2.5px solid var(--c-ink); border-radius: 999px; font-family: var(--c-font-display); }

@@ -567,12 +567,11 @@ try {
   for (const gamePath of [
     '/games/memory/', '/games/chess/', '/games/battleships/',
     '/games/spioniro/', '/games/uno/', '/games/turborush/', '/games/suika/',
-    '/games/casino/chicken/', '/games/casino/hilo/', '/games/casino/keno/',
+    '/games/casino/chicken/', '/games/casino/hilo/',
   ]) {
     const context = await browser.newContext({
       viewport: gamePath === '/games/turborush/' ? { width: 770, height: 600 } : { width: 1280, height: 800 },
       serviceWorkers: 'block',
-      hasTouch: gamePath === '/games/casino/keno/',
     });
     await context.addInitScript(({ ownId }) => {
       localStorage.setItem('spioniroAccountUsername', 'nico');
@@ -706,15 +705,7 @@ try {
           throw new Error(`/games/casino/hilo/: Kartenlogik inkonsistent: ${JSON.stringify(hilo)}`);
         }
       }
-      if (slug === 'keno') {
-        const firstNumber = page.locator('.kn-cell[data-num="1"]');
-        await firstNumber.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true });
-        if (!(await firstNumber.evaluate(cell => cell.classList.contains('picked') && cell.getAttribute('aria-pressed') === 'true'))) {
-          throw new Error('/games/casino/keno/: Erster Touch wird nicht sofort sichtbar ausgewählt.');
-        }
-      } else {
-        await page.screenshot({ path: fileURLToPath(new URL(`social-${slug}-topbar.png`, artifacts)), fullPage: false });
-      }
+      await page.screenshot({ path: fileURLToPath(new URL(`social-${slug}-topbar.png`, artifacts)), fullPage: false });
     }
     if (gamePath === '/games/chess/') {
       // Schach ist fertig: keine Beta-Warnung und keine Zugangssperre mehr.
