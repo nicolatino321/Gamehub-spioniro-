@@ -703,7 +703,6 @@ window.SpioniroSocial = (function () {
       RewardService.getPending(),
       ProfileService.getProfile(),
     ]).then(([friends, invites, notifications, rewards, profile]) => {
-      const previousUnread = unreadCount(state);
       state = {
         friends: friends || [], invites: invites || [],
         notifications: (notifications || []).filter(note => note.type !== 'game_invite'),
@@ -717,25 +716,70 @@ window.SpioniroSocial = (function () {
       }
       renderUI();
       popupNewInvites();   // Einladungen immer anzeigen – auch wenn der Abruf im Hintergrund lief oder das Realtime-Signal verpasst wurde
-      if (!(options && options.silent) && unreadCount(state) > previousUnread) showNewestToast();
+      toastNewEvents();    // Popups nur für wirklich neue Ereignisse (Wasserlinie je Konto), nie für Altbestand
       emit('update', state);
       return state;
     }).finally(() => { refreshPromise = null; });
     return refreshPromise;
   }
 
+  // Einladungs-Popups: je Einladung nur einmal pro Gerät – auch über Seitenwechsel/Neuladen (jede Spielseite lädt social.js neu). Offene
+  // Einladungen bleiben im Panel und am Zähler sichtbar. In einem versteckten Tab wird nichts „verbraucht“.
+  const INVITES_SHOWN_KEY = 'sp-soc-invites-shown';
+  function readShownInvites() { try { const v = JSON.parse(localStorage.getItem(INVITES_SHOWN_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } }
+  function rememberShownInvite(id) {
+    try {
+      const all = readShownInvites(), cutoff = Date.now() - 24 * 3600 * 1000;
+      all[id] = Date.now();
+      const keep = Object.entries(all).filter(([, at]) => at > cutoff).sort((a, b) => b[1] - a[1]).slice(0, 100);
+      localStorage.setItem(INVITES_SHOWN_KEY, JSON.stringify(Object.fromEntries(keep)));
+    } catch (_) {}
+  }
   function popupNewInvites() {
     const current = new Set((state.invites || []).map(i => String(i.invite_id)));
     shownInvites.forEach(id => { if (!current.has(id)) shownInvites.delete(id); });   // erledigte Einladungen vergessen
-    if (!ui || notificationsMuted) return;
+    // Erledigte/abgelaufene Einladungen auch aus dem Geräte-Speicher entfernen (eine erneute Einladung bekommt ohnehin eine neue ID)
+    const persisted = readShownInvites();
+    const stale = Object.keys(persisted).filter(id => !current.has(id));
+    if (stale.length) { stale.forEach(id => delete persisted[id]); try { localStorage.setItem(INVITES_SHOWN_KEY, JSON.stringify(persisted)); } catch (_) {} }
+    if (!ui || notificationsMuted || document.hidden) return;
     (state.invites || []).forEach(invite => {
       const id = String(invite.invite_id);
-      if (shownInvites.has(id)) return;
+      if (shownInvites.has(id) || persisted[id]) return;
       shownInvites.add(id);
+      rememberShownInvite(id);
       showInvitePopup(invite);
     });
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollInvites(); });
+
+  // Bildschirmtastatur (Touch): Beim Tippen in Suche/Chat/Login-Code verkleinert Safari nur den sichtbaren Bereich (visualViewport) und
+  // schiebt die Seite. Solange ein Feld im Social-Bereich Fokus hat, füllen Panel/Chat genau diesen sichtbaren Bereich – so liegt das
+  // Feld über der Tastatur und die Oberfläche verrutscht nicht (CSS: html.soc-kb in social.css).
+  (function watchSocialKeyboard() {
+    const vv = window.visualViewport, root = document.documentElement;
+    if (!vv || !window.matchMedia) return;
+    const coarse = window.matchMedia('(pointer:coarse)');
+    const inSocialField = () => {
+      const el = document.activeElement;
+      return !!(el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.closest('.soc-panel,.soc-chat') && !el.readOnly);
+    };
+    let timer = 0;
+    const apply = () => {
+      if (!coarse.matches || !inSocialField()) {
+        window.clearInterval(timer); timer = 0;
+        if (root.classList.contains('soc-kb')) { root.classList.remove('soc-kb'); root.style.removeProperty('--soc-vh'); root.style.removeProperty('--soc-vt'); }
+        return;
+      }
+      root.classList.add('soc-kb');
+      root.style.setProperty('--soc-vh', Math.round(vv.height) + 'px');
+      root.style.setProperty('--soc-vt', Math.round(vv.offsetTop) + 'px');
+      if (!timer) timer = window.setInterval(apply, 250);   // fängt verpasste Resize-Ereignisse ab
+    };
+    vv.addEventListener('resize', apply); vv.addEventListener('scroll', apply);
+    document.addEventListener('focusin', () => { apply(); window.setTimeout(apply, 150); });
+    document.addEventListener('focusout', () => window.setTimeout(apply, 80));
+  })();
   async function pollInvites() {
     if (document.hidden || !loggedIn() || !ui) return;
     try {
@@ -821,6 +865,7 @@ window.SpioniroSocial = (function () {
     e2eeIdentityPromise = null;
     e2eeIdentityAccount = null;
     state = { friends: [], invites: [], notifications: [], rewards: [], profile: null };
+    knownRewardIds = null;
     renderUI();
   }
 
@@ -1399,18 +1444,57 @@ window.SpioniroSocial = (function () {
     renderUI();
   }
 
-  // Jede Mitteilung erscheint höchstens einmal als Popup – auch über Seitenwechsel hinweg. Sonst tauchte z. B. eine
-  // alte Freundschaftsanfrage wieder auf, sobald etwas Neues (etwa eine Spieleinladung) ankam.
-  const TOASTED_KEY = 'sp-soc-toasted';
-  function toastedIds() { try { return new Set(JSON.parse(localStorage.getItem(TOASTED_KEY) || '[]').map(String)); } catch (_) { return new Set(); } }
-  function rememberToasted(id) { try { const ids = Array.from(toastedIds()); ids.push(String(id)); localStorage.setItem(TOASTED_KEY, JSON.stringify(ids.slice(-200))); } catch (_) {} }
-  function showNewestToast() {
-    if (notificationsMuted) return;
-    const reward = state.rewards && state.rewards[0];
-    const seen = toastedIds();
-    const note = state.notifications && state.notifications.find(n => !n.read_at && !seen.has(String(n.id)));
-    if (reward) toast('Du hast eine Belohnung: ' + reward.title, 'success');
-    else if (note) { rememberToasted(note.id); toast(`${note.actor_name || 'Spioniro'}: ${notificationText(note.type)}`, 'info'); }
+  // Popups für Mitteilungen/Belohnungen: Ursache der „alten“ Meldungen war, dass bei jeder Zähler-Erhöhung (z. B. neue Einladung) die
+  // erste noch nicht auf DIESEM Gerät gezeigte ungelesene Mitteilung gepoppt ist – also auch uralte „Freundschaft angenommen“-Einträge,
+  // die serverseitig nie als gelesen markiert wurden (anderes Gerät, geleerter Speicher, >200 Einträge). Jetzt gilt:
+  //  • je Konto merkt sich das Gerät eine Wasserlinie (höchste verarbeitete Mitteilungs-ID, IDs wachsen streng);
+  //  • nur Mitteilungen oberhalb der Wasserlinie UND jünger als NOTE_FRESH_MS dürfen als Popup erscheinen;
+  //  • erster Abruf auf einem Gerät/Konto setzt nur die Wasserlinie (Altbestand bleibt im Panel/Zähler, poppt aber nie);
+  //  • stummgeschaltete oder zu alte Mitteilungen werden trotzdem als „verarbeitet“ gezählt, damit sie später nicht nachpoppen.
+  const NOTE_MARK_PREFIX = 'sp-soc-note-mark:';
+  const REWARD_TOASTED_PREFIX = 'sp-soc-reward-toasted:';
+  const NOTE_FRESH_MS = 15 * 60 * 1000;
+  const MAX_NOTE_TOASTS = 3;
+  let knownRewardIds = null;   // Belohnungen, die beim ersten Abruf dieser Sitzung schon da waren
+  function storageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+  function storageSet(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+  function currentUserKey() { try { return String(account().getUserId() || ''); } catch (_) { return ''; } }
+
+  function claimNewNotifications(notes) {
+    const user = currentUserKey();
+    if (!user) return [];
+    const ids = (notes || []).map(n => Number(n.id)).filter(Number.isFinite);
+    const maxId = ids.length ? Math.max(...ids) : 0;
+    const raw = storageGet(NOTE_MARK_PREFIX + user);
+    const mark = raw === null || raw === '' ? null : Number(raw);
+    if (mark === null || !Number.isFinite(mark)) { storageSet(NOTE_MARK_PREFIX + user, String(maxId)); return []; }   // Erstabruf: nur Basislinie
+    if (maxId > mark) storageSet(NOTE_MARK_PREFIX + user, String(maxId));
+    const now = Date.now();
+    return (notes || [])
+      .filter(n => !n.read_at && Number(n.id) > mark && now - Date.parse(n.created_at) < NOTE_FRESH_MS)
+      .sort((a, b) => Number(a.id) - Number(b.id));
+  }
+
+  function claimNewRewards(rewards) {
+    const user = currentUserKey();
+    if (!user) return [];
+    const list = Array.isArray(rewards) ? rewards : [];
+    if (knownRewardIds === null) { knownRewardIds = new Set(list.map(r => String(r.id))); return []; }
+    let done = [];
+    try { done = JSON.parse(storageGet(REWARD_TOASTED_PREFIX + user) || '[]').map(String); } catch (_) {}
+    const fresh = list.filter(r => !knownRewardIds.has(String(r.id)) && !done.includes(String(r.id)));
+    list.forEach(r => knownRewardIds.add(String(r.id)));
+    if (fresh.length) storageSet(REWARD_TOASTED_PREFIX + user, JSON.stringify(done.concat(fresh.map(r => String(r.id))).slice(-100)));
+    return fresh;
+  }
+
+  function toastNewEvents() {
+    const notes = claimNewNotifications(state.notifications);
+    const rewards = claimNewRewards(state.rewards);
+    if (notificationsMuted || !ui) return;
+    if (rewards.length) toast('Du hast eine Belohnung: ' + rewards[0].title, 'success');
+    notes.filter(note => !(note.type === 'message' && ui.chatUser && ui.chatUser.user_id === note.actor_id))   // offener Chat zeigt die Nachricht selbst
+      .slice(-MAX_NOTE_TOASTS).forEach(note => toast(`${note.actor_name || 'Spioniro'}: ${notificationText(note.type)}`, 'info'));
   }
 
   function toast(message, type) {

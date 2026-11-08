@@ -194,3 +194,34 @@
 .soc-rejoin>div{text-align:center}
 .soc-rejoin .soc-popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .soc-rejoin .soc-popup-actions button{min-height:46px;font-size:15px}
+
+/* ── Mobil: kein Auto-Zoom, kein Verrutschen, Fenster passen immer auf den Bildschirm ───────────────────────────────────────────
+   iOS-Safari zoomt beim Fokussieren jedes Eingabefelds unter 16 px in die Seite hinein (Suche, Chat, Login-Code, Einladungslink: 12–15 px)
+   und lässt sie danach verschoben stehen. Dazu: Panel/Chat erlauben nur vertikales Scrollen (kein Pinch/Pan der Oberfläche). */
+@media (pointer:coarse){
+  .soc-search-form input,.soc-chat-form input,.soc-reward-login-form input,.soc-lobby-share-link input{font-size:16px}
+}
+.soc-panel,.soc-chat,.soc-toasts,.soc-lobby-share-backdrop,.soc-popup{touch-action:pan-y}
+.soc-panel button,.soc-chat button,.soc-toasts button,.soc-lobby-share-backdrop button,.soc-popup button{touch-action:manipulation}
+.soc-body,.soc-messages,.soc-lobby-share-card [data-friend-view],.soc-lobby-share-card [data-share-view]{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+/* Tastatur offen (Suche/Chat): Panel und Chat füllen den sichtbaren Bereich über der Tastatur (Werte aus visualViewport, siehe social.js) */
+html.soc-kb .soc-panel{top:var(--soc-vt,0px);bottom:auto;height:var(--soc-vh,100dvh);max-height:none}
+html.soc-kb .soc-chat{top:calc(var(--soc-vt,0px) + 8px);bottom:auto;height:min(500px,calc(var(--soc-vh,100dvh) - 16px))}
+@media(max-width:760px){
+  html.soc-kb .soc-chat{top:var(--soc-vt,0px);height:var(--soc-vh,100dvh)}
+}
+
+/* Einladen-Fenster: Kopfzeile (mit ×) bleibt stehen, nur der Inhalt scrollt; respektiert Safe Areas und kleine Höhen */
+.soc-lobby-share-backdrop{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.soc-lobby-share-card{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.soc-lobby-share-head{flex:none}
+.soc-lobby-share-card [data-friend-view],.soc-lobby-share-card [data-share-view]{flex:1 1 auto;min-height:0;overflow-y:auto}
+.soc-lobby-share-status{flex:none}
+.soc-lobby-share-qr{width:min(220px,100%,42dvh);height:auto;aspect-ratio:1}
+.soc-lobby-share-qr canvas,.soc-lobby-share-qr img{width:auto;max-width:100%;height:auto;max-height:100%}
+@media(max-height:480px){
+  .soc-lobby-share-card{padding:12px 14px}
+  .soc-lobby-share-group{margin-top:10px}
+  .soc-lobby-share-card [data-share-view]>p{margin:10px 0 8px}
+}

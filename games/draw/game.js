@@ -663,16 +663,17 @@
       const tw = showTools && tools.offsetWidth ? tools.offsetWidth + 8 : 0;
       w = Math.min(sw - tw, stage.clientHeight * 4 / 3);
     } else if (stack) {
-      const vh = window.visualViewport?.height || window.innerHeight;
+      const vvp = window.visualViewport, vh = (vvp?.height || window.innerHeight) + (vvp?.offsetTop || 0);   // unterer Rand des sichtbaren Bereichs
       const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       const top = stage.getBoundingClientRect().top;
-      const reserve = window.matchMedia('(max-width:699px)').matches ? 200 : 140;   // Platz für den Chat (auf dem Handy mehr)
+      const kb = document.documentElement.classList.contains('kb-open');
+      const reserve = kb ? 76 : window.matchMedia('(max-width:699px)').matches ? 200 : 140;   // Platz für den Chat (Tastatur offen: nur die Eingabezeile)
       w = Math.min(sw, (vh - top - th - reserve) * 4 / 3);
     } else {
       const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       w = Math.min(sw, (stage.clientHeight - th) * 4 / 3);
     }
-    w = Math.max(200, Math.floor(w));
+    w = Math.max(document.documentElement.classList.contains('kb-open') ? 100 : 200, Math.floor(w));   // Tastatur offen: kleiner erlaubt, damit die ganze Zeichnung sichtbar bleibt
     wrap.style.width = w + 'px';
     tools.style.width = side ? '' : w + 'px';
   }
@@ -1003,28 +1004,31 @@
     const refit = () => requestAnimationFrame(fitCanvas);
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
-    // Tastatur offen (Touch-Geräte): nur der Chat wird über die Tastatur gehoben (fest im sichtbaren Bereich), alles andere bleibt stehen.
-    // Keine Annahmen über innerHeight (iPad-Safari verhält sich je nach Version/Tastatur unterschiedlich): solange das Feld Fokus hat,
-    // gilt der sichtbare Bereich; ein kurzer Takt fängt verpasste Resize-Ereignisse ab.
+    // Tastatur offen (Touch-Geräte): Solange das Antwortfeld Fokus hat, wird der Chatverlauf eingeklappt (nur Eingabezeile bleibt, Text geht nicht
+    // verloren) und die ganze Spielansicht auf den sichtbaren Bereich über der Tastatur gesetzt. So bleibt die Zeichnung vollständig sichtbar und
+    // das Feld direkt über der Tastatur. Keine Annahmen über innerHeight (iPad-/iPhone-Safari verkleinert nur den visualViewport); ein kurzer
+    // Takt fängt verpasste Resize-Ereignisse ab.
     const vv = window.visualViewport, root = document.documentElement;
     const touch = window.matchMedia('(pointer:coarse)');
     let kbTimer = 0;
+    const KB_VARS = ['--kb-top', '--kb-h'];
     const fitKeyboard = () => {
       const typing = document.activeElement?.id === 'chatInput' && touch.matches && screen === 'game';
       const was = root.classList.contains('kb-open');
       if (!typing) {
         clearInterval(kbTimer); kbTimer = 0;
-        if (was) { root.classList.remove('kb-open'); ['--cl', '--ct', '--cw', '--ch'].forEach(k => root.style.removeProperty(k)); }
+        if (was) {
+          root.classList.remove('kb-open'); KB_VARS.forEach(k => root.style.removeProperty(k));
+          const l = $('#chatList'); if (l) l.scrollTop = l.scrollHeight;   // Verlauf ist wieder da – ans Ende
+          requestAnimationFrame(fitCanvas);
+        }
         return;
       }
+      const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0);
+      const changed = !was || root.style.getPropertyValue('--kb-h') !== h + 'px' || root.style.getPropertyValue('--kb-top') !== t + 'px';
       root.classList.add('kb-open');
-      const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0), bottom = t + h - 8;
-      const r = document.querySelector('.g-chat-ph').getBoundingClientRect();   // natürliche Position des Chats
-      const top = Math.max(t + 6, Math.min(Math.round(r.top), bottom - 200));    // möglichst an Ort und Stelle, sonst so weit hoch, dass 200 px Platz sind
-      const v = { '--cl': Math.round(r.left) + 'px', '--cw': Math.round(r.width) + 'px', '--ct': top + 'px', '--ch': Math.max(120, bottom - top) + 'px' };
-      const changed = !was || Object.keys(v).some(k => root.style.getPropertyValue(k) !== v[k]);
-      Object.entries(v).forEach(([k, x]) => root.style.setProperty(k, x));
-      if (changed) { const l = $('#chatList'); l.scrollTop = l.scrollHeight; }
+      root.style.setProperty('--kb-h', h + 'px'); root.style.setProperty('--kb-top', t + 'px');
+      if (changed) requestAnimationFrame(fitCanvas);
       if (!kbTimer) kbTimer = setInterval(fitKeyboard, 200);
     };
     vv?.addEventListener('resize', fitKeyboard); vv?.addEventListener('scroll', fitKeyboard); window.addEventListener('resize', fitKeyboard);

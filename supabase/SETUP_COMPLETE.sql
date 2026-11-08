@@ -1411,6 +1411,11 @@ create index if not exists notifications_unread_idx
   on notifications (user_id, created_at desc) where read_at is null;
 create index if not exists notifications_actor_idx on notifications (actor_id);
 
+-- Alte, nie weggeklickte Hinweise (z. B. „Freundschaftsanfrage angenommen“) nicht mehr als ungelesen führen (idempotent)
+update notifications set read_at = now()
+  where read_at is null and type in ('friend_accepted', 'friend_joined', 'system')
+    and created_at < now() - interval '3 days';
+
 create table if not exists active_game_sessions (
   user_id       uuid primary key references accounts(id) on delete cascade,
   game_id       text not null,
@@ -1769,6 +1774,8 @@ begin
     -- Die eigene offene Anfrage-Mitteilung ist damit erledigt → löschen, damit sie nicht erneut aufpoppt
     delete from notifications where user_id = v_me.id and type = 'friend_request'
       and payload->>'friendship_id' = v_existing.id::text;
+    delete from notifications where user_id = p_target_user_id and type = 'friend_accepted'
+      and actor_id = v_me.id and read_at is null;   -- keine doppelten „angenommen“-Mitteilungen
     insert into notifications (user_id, type, actor_id)
       values (p_target_user_id, 'friend_accepted', v_me.id);
     return v_existing.id;
@@ -1806,6 +1813,8 @@ begin
   delete from notifications where user_id = v_me.id and type = 'friend_request'
     and payload->>'friendship_id' = p_friendship_id::text;
   if p_accept then
+    delete from notifications where user_id = v_friendship.requester_id and type = 'friend_accepted'
+      and actor_id = v_me.id and read_at is null;   -- keine doppelten „angenommen“-Mitteilungen
     insert into notifications (user_id, type, actor_id)
       values (v_friendship.requester_id, 'friend_accepted', v_me.id);
   end if;
@@ -2339,6 +2348,8 @@ begin
   where n.user_id = v_me.id
     and n.read_at is null
     and (n.type <> 'message' or n.created_at > now() - interval '24 hours')
+    -- Reine Hinweise („Freundschaft angenommen“ …) verfallen nach 3 Tagen, auch wenn sie nie weggeklickt wurden
+    and (n.type not in ('friend_accepted', 'friend_joined', 'system') or n.created_at > now() - interval '3 days')
   order by n.created_at desc
   limit greatest(1, least(coalesce(p_limit, 50), 100));
 end $$;
