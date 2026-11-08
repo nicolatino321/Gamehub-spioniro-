@@ -15,7 +15,7 @@
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
   <link rel="stylesheet" href="/social.css?v=10">
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=4">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -75,9 +75,11 @@
         </div>
       </div>
       <h3 class="bb-dlg-h">Einstellungen</h3>
-      <label class="bb-switch"><span><i data-ic="sound"></i> Sound<small>Effekte beim Setzen, Löschen und bei Combos</small></span><input type="checkbox" id="optSound"></label>
-      <label class="bb-switch"><span><i data-ic="phone"></i> Haptik<small>Vibration auf unterstützten Geräten (nicht iPhone/iPad)</small></span><input type="checkbox" id="optHaptics"></label>
-      <label class="bb-switch"><span><i data-ic="sparkle"></i> Animationen reduzieren<small>Weniger Bewegung, keine Partikel</small></span><input type="checkbox" id="optReduced"></label>
+      <div class="bb-opts">
+        <label class="bb-opt"><span class="bb-opt-ic"><i data-ic="sound"></i></span><span class="bb-opt-txt"><b>Sound</b><small>Töne und Effekte</small></span><input type="checkbox" id="optSound"></label>
+        <label class="bb-opt"><span class="bb-opt-ic"><i data-ic="phone"></i></span><span class="bb-opt-txt"><b>Vibration</b><small>Nicht auf iPhone/iPad</small></span><input type="checkbox" id="optHaptics"></label>
+        <label class="bb-opt"><span class="bb-opt-ic"><i data-ic="sparkle"></i></span><span class="bb-opt-txt"><b>Weniger Animationen</b><small>Ruhigere Darstellung</small></span><input type="checkbox" id="optReduced"></label>
+      </div>
       <details class="bb-rules">
         <summary>So wird gezählt</summary>
         <ul>
@@ -89,7 +91,7 @@
           <li>Bestenlisten zählen nur Partien, deren Züge der Server nachgerechnet hat.</li>
         </ul>
       </details>
-      <a class="bb-btn ghost" href="/"><i data-ic="home"></i> Zur Spieleübersicht</a>
+      <a class="bb-btn secondary bb-home" href="/"><i data-ic="home"></i> Zur Spieleübersicht</a>
     </div>
   </section>
 
@@ -144,13 +146,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=15" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=15" defer></script>
   <script src="./logic.js?v=1" defer></script>
   <script src="./store.js?v=1" defer></script>
   <script src="./net.js?v=1" defer></script>
   <script src="./fx.js?v=1" defer></script>
   <script src="./input.js?v=1" defer></script>
-  <script src="./leaderboard.js?v=1" defer></script>
-  <script src="./game.js?v=1" defer></script>
+  <script src="./leaderboard.js?v=4" defer></script>
+  <script src="./game.js?v=2" defer></script>
 </body>
 </html>

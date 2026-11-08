@@ -29,12 +29,11 @@
     menu: $('menu'), game: $('game'),
     modeSeg: $('modeSeg'), localBox: $('localBox'), onlineBox: $('onlineBox'),
     startLocalBtn: $('startLocalBtn'),
-    whiteNameInput: $('whiteNameInput'), blackNameInput: $('blackNameInput'),
     inputCode: $('inputCode'),
     btnCreate: $('btnCreate'), btnJoin: $('btnJoin'),
     boardShell: $('boardShell'), board: $('board'),
     pillTop: $('pillTop'), pillBot: $('pillBot'),
-    nameTop: $('nameTop'), nameBot: $('nameBot'),
+    nameTop: $('nameTop'), nameBot: $('nameBot'), tagTop: $('tagTop'), tagBot: $('tagBot'),
     avTop: $('avTop'), avBot: $('avBot'),
     capTop: $('capTop'), capBot: $('capBot'),
     clockTop: $('clockTop'), clockBot: $('clockBot'),
@@ -89,6 +88,10 @@
   let turnReminderHandledKey = '';
   let playerId = ensurePlayerId();
   let playerName = readName();
+
+  // Bot-Partie: null oder { def (aus bots.js), human:'w|b', color:'w|b' (Farbe des Bots), thinking, token }
+  let botGame = null;
+  let savedLocalTime = null;     // lokale Bedenkzeit, solange eine Bot-Partie (ohne Uhr) läuft
 
   // Promotion-Callback (wird gesetzt, während die Auswahl offen ist)
   let pendingPromo = null;       // { from, to, resolve }
@@ -249,11 +252,16 @@
     const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
     dom.nameBot.textContent = playerLabel(bottomColor);
     dom.nameTop.textContent = playerLabel(topColor);
-    dom.avBot.textContent = P.glyph(bottomColor, 'k');
-    dom.avTop.textContent = P.glyph(topColor, 'k');
+    setAvatar(dom.avBot, bottomColor);
+    setAvatar(dom.avTop, topColor);
 
     dom.pillBot.classList.toggle('active', g.turn === bottomColor && !over);
-    dom.pillTop.classList.toggle('active', mode !== 'online' && g.turn === topColor && !over);
+    dom.pillTop.classList.toggle('active', g.turn === topColor && !over);
+    dom.pillTop.classList.toggle('thinking', !!(botGame && botGame.thinking));
+    // „Am Zug"-Schild auf der Pille (gegen Bot: „Du" / „Denkt …")
+    const tagFor = c => botGame ? (c === botGame.human ? 'Du bist dran' : 'Denkt …') : 'Am Zug';
+    dom.tagBot.textContent = tagFor(bottomColor);
+    dom.tagTop.textContent = tagFor(topColor);
 
     // Geschlagene Figuren + Materialvorteil
     renderCaptured(dom.capBot, bottomColor);
@@ -266,27 +274,31 @@
     // Status-Zeile
     let txt = '', cls = 'status turn';
     if (g.status === 'checkmate') {
-      txt = `Schachmatt – <b>${NAMES[g.winner]}</b> gewinnt.`; cls = 'status check';
+      txt = `Schachmatt – <b>${botGame ? (g.winner === botGame.human ? 'Du' : botGame.def.name) : NAMES[g.winner]}</b> ${botGame && g.winner === botGame.human ? 'gewinnst' : 'gewinnt'}.`; cls = 'status check';
     } else if (g.status === 'stalemate') {
       txt = 'Patt – Remis (unentschieden).';
     } else if (g.status === 'draw') {
       const why = g.drawReason === '50' ? '50-Züge-Regel' : g.drawReason === 'repetition' ? 'Stellungswiederholung' : 'unzureichendes Material';
       txt = `Remis (${why}).`;
     } else if (g.status === 'check') {
-      txt = `<b>${NAMES[g.turn]}</b> steht im Schach!`; cls = 'status check';
+      txt = botGame ? (g.turn === botGame.human ? '<b>Du</b> stehst im Schach!' : `<b>${botGame.def.name}</b> steht im Schach!`) : `<b>${NAMES[g.turn]}</b> steht im Schach!`; cls = 'status check';
+    } else if (botGame) {
+      txt = '';   // „Du bist dran" / „Denkt …" steht im Schild der leuchtenden Pille
     } else {
-      if (mode === 'online' && myColor) {
-        txt = g.turn === myColor ? '' : `<b>${playerLabel(g.turn)}</b> ist am Zug…`;
-      } else {
-        txt = `<b>${NAMES[g.turn]}</b> ist am Zug.`;
-      }
+      txt = '';   // Wer dran ist, zeigt allein die leuchtende Pille (Status-Zeile nur bei Schach/Matt/Remis)
     }
     dom.status.className = cls;
     dom.status.innerHTML = txt;
     syncTurnReminder(over);
   }
 
+  function setAvatar(el, color) {
+    if (botGame && color === botGame.color) { el.innerHTML = window.ChessBots.face(botGame.def.id); el.classList.add('has-face'); }
+    else { el.textContent = P.glyph(color, 'k'); el.classList.remove('has-face'); }
+  }
+
   function playerLabel(color) {
+    if (botGame) return color === botGame.color ? `${botGame.def.name} · ≈ ${botGame.def.rating}` : names[color];
     if (mode === 'online' && room) {
       const pl = (room.state.players || []).find(p => p.color === color);
       return pl ? pl.name : NAMES[color];
@@ -421,6 +433,7 @@
   function canIMove() {
     if (busy) return false;
     if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') return false;
+    if (botGame) return !botGame.thinking && g.turn === botGame.human;   // gegen Bot: nur ich, wenn ich dran bin
     if (mode === 'online') {
       if (oppOffline) return false;
       return myColor === g.turn;
@@ -441,6 +454,7 @@
   // Darf ich eine Figur dieser Farbe bewegen? (lokal: die am Zug; online: meine)
   function isMyPiece(piece) {
     if (!piece || piece.color !== g.turn) return false;
+    if (botGame) return piece.color === botGame.human;
     if (mode === 'online') return piece.color === myColor;
     return true;
   }
@@ -642,7 +656,7 @@
   // ════════════════════════════════════════════════════════════════════════
   //  ZUG AUSFÜHREN (lokal + online)
   // ════════════════════════════════════════════════════════════════════════
-  async function commitMove(from, to) {
+  async function commitMove(from, to, forcedPromo) {
     if (!from) return;
     historyViewPly = null;
     // Promotion nötig?
@@ -650,7 +664,7 @@
     if (!moves.length) { selected = null; legalForSel = []; render(); return; }
     let promo = null;
     if (moves.some(m => m.flags.promotion)) {
-      promo = await askPromotion(g.turn);
+      promo = forcedPromo || await askPromotion(g.turn);
       if (!promo) { selected = null; legalForSel = []; render(); return; } // abgebrochen
     }
 
@@ -684,6 +698,7 @@
       render();
       checkEnd();
       if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') stopClockTimer();
+      else maybeBotMove();
     }
   }
 
@@ -751,6 +766,7 @@
       newOnlineGame();
       return;
     }
+    if (botGame) { startLocal({ bot: botGame.def, human: botGame.human }); return; }
     startLocal();
   }
 
@@ -761,7 +777,13 @@
     let emoji = '🏆', title = '', text = '';
     if (g.status === 'checkmate') {
       const w = g.winner;
-      if (mode === 'online' && myColor) {
+      if (botGame) {
+        const iWon = w === botGame.human;
+        emoji = iWon ? '🏆' : '💀';
+        title = iWon ? 'Schachmatt – du gewinnst!' : 'Schachmatt – verloren';
+        text = iWon ? `Du hast ${botGame.def.name} mattgesetzt.` : `${botGame.def.name} hat dich mattgesetzt.`;
+        if (iWon) rememberBotWin(botGame.def.id);
+      } else if (mode === 'online' && myColor) {
         const iWon = w === myColor;
         emoji = iWon ? '🏆' : '💀';
         title = iWon ? 'Schachmatt – du gewinnst!' : 'Schachmatt – verloren';
@@ -786,22 +808,22 @@
   // ════════════════════════════════════════════════════════════════════════
   //  SPIEL-START: LOKAL
   // ════════════════════════════════════════════════════════════════════════
-  function startLocal() {
+  function startLocal(opts) {
+    const bg = opts && opts.bot ? opts : null;    // (Klick-Ereignisse haben kein .bot)
     clearTurnReminder();
     mode = 'local';
+    if (botGame) botGame.token++;               // laufende Bot-Berechnung verwerfen
+    botGame = bg ? { def: bg.bot, human: bg.human, color: E.other(bg.human), thinking: false, token: (botGame ? botGame.token : 0) + 1 } : null;
     g = E.createGame();
-    flipped = false;
+    flipped = !!bg && bg.human === 'b';
     selected = null; legalForSel = []; lastMove = null; historyViewPly = null; myColor = null;
     busy = false; oppOffline = false;
     teardownOnline();
-    // Spielernamen aus den Eingabefeldern (Default Weiß/Schwarz)
-    names = {
-      w: (dom.whiteNameInput.value || '').trim().slice(0, 14) || 'Weiß',
-      b: (dom.blackNameInput.value || '').trim().slice(0, 14) || 'Schwarz',
-    };
-    try {
-      localStorage.setItem('chessWhiteName', names.w === 'Weiß' ? '' : names.w);
-      localStorage.setItem('chessBlackName', names.b === 'Schwarz' ? '' : names.b);
+    // Lokal ohne Namenseingabe: Weiß/Schwarz
+    names = bg ? { [bg.human]: humanDisplayName(), [E.other(bg.human)]: bg.bot.name } : { w: NAMES.w, b: NAMES.b };
+    if (bg) { if (!savedLocalTime) savedLocalTime = { timeMin, incSec }; timeMin = 0; incSec = 0; }   // Bot-Partien ohne Uhr
+    else if (savedLocalTime) { timeMin = savedLocalTime.timeMin; incSec = savedLocalTime.incSec; savedLocalTime = null; }
+    if (!bg) try {
       localStorage.setItem('chessTimeMin', String(timeMin));
       localStorage.setItem('chessIncSec', String(incSec));
     } catch (_) {}
@@ -818,6 +840,80 @@
     hide(dom.endOverlay);
     buildBoard();
     render();
+    maybeBotMove();                             // Mensch spielt Schwarz → der Bot eröffnet
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  BOTS (Gegner mit Gesicht, gerechnet im Web Worker)
+  // ════════════════════════════════════════════════════════════════════════
+  function humanDisplayName() {
+    try { const A = window.SpioniroAccount; if (A && A.isLoggedIn && A.isLoggedIn() && A.getDisplayName) return String(A.getDisplayName()).slice(0, 14); } catch (_) {}
+    return 'Du';
+  }
+  let botWorker = null, botReq = 0; const botPending = new Map();
+  function loadScript(src) { return new Promise((ok, fail) => { const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = fail; document.head.appendChild(t); }); }
+  function snapshotForBot(game) {
+    return { board: game.board, turn: game.turn, castling: game.castling, ep: game.ep, halfmove: game.halfmove, fullmove: game.fullmove };
+  }
+  async function requestBotMove(game, cfg) {
+    const id = ++botReq, payload = { id, game: snapshotForBot(game), cfg };
+    if (window.Worker && !botWorker && botWorker !== false) {
+      try {
+        botWorker = new Worker('./bot-worker.js?v=1');
+        botWorker.onmessage = e => { const p = botPending.get(e.data.id); if (p) { botPending.delete(e.data.id); e.data.error ? p.reject(new Error(e.data.error)) : p.resolve(e.data.move); } };
+        botWorker.onerror = () => { botWorker = false; botPending.forEach(p => p.reject(new Error('worker'))); botPending.clear(); };
+      } catch (_) { botWorker = false; }
+    }
+    if (botWorker) {
+      try { return await new Promise((resolve, reject) => { botPending.set(id, { resolve, reject }); botWorker.postMessage(payload); }); }
+      catch (_) { /* Fallback unten */ }
+    }
+    if (!window.BotEngine) await loadScript('./bot-engine.js?v=1');
+    await new Promise(r => setTimeout(r, 30));
+    return window.BotEngine.chooseMove(window.BotEngine.fromGame(payload.game), cfg, Math.random);
+  }
+  function maybeBotMove() {
+    if (!botGame || botGame.thinking || freeplay.active) return;
+    if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') return;
+    if (g.turn !== botGame.color) return;
+    const bg = botGame, token = bg.token, t0 = performance.now();
+    bg.thinking = true;
+    renderHud();
+    // Kleine Denkpause, damit Antworten nicht „aus dem Nichts“ springen (schwache Bots wirken sonst hektisch)
+    const minWait = bg.def.rating <= 800 ? 450 + Math.random() * 450 : 350;
+    requestBotMove(g, bg.def.cfg).then(res => {
+      setTimeout(() => {
+        if (botGame !== bg || bg.token !== token) return;     // Partie wurde inzwischen beendet/neu gestartet
+        bg.thinking = false;
+        if (!res) { renderHud(); return; }
+        commitMove(res.from, res.to, res.promo);
+      }, Math.max(0, minWait - (performance.now() - t0)));
+    }).catch(() => { if (botGame === bg && bg.token === token) { bg.thinking = false; toast('Der Bot konnte nicht ziehen.', 'danger'); renderHud(); } });
+  }
+  function rememberBotWin(id) {
+    try { const w = JSON.parse(localStorage.getItem('chessBotWins') || '{}'); w[id] = (w[id] || 0) + 1; localStorage.setItem('chessBotWins', JSON.stringify(w)); } catch (_) {}
+  }
+  function botWins() { try { return JSON.parse(localStorage.getItem('chessBotWins') || '{}') || {}; } catch (_) { return {}; } }
+
+  // Bot-Auswahl (Dialog mit allen acht Bots)
+  let pick = { id: 'otto', color: 'w' };
+  try { const sv = JSON.parse(localStorage.getItem('chessBotPick') || 'null'); if (sv && window.ChessBots.get(sv.id)) pick = { id: sv.id, color: ['w', 'b', 'r'].includes(sv.color) ? sv.color : 'w' }; } catch (_) {}
+  function renderBotPicker() {
+    const wins = botWins();
+    $('botGrid').innerHTML = window.ChessBots.list.map(b => `<button type="button" class="bot-card${b.id === pick.id ? ' on' : ''}" data-bot="${b.id}" aria-pressed="${b.id === pick.id}">` +
+      `<span class="bot-av">${window.ChessBots.face(b.id)}</span><span class="bot-name">${escapeHtml(b.name)}</span>` +
+      `<span class="bot-rating" title="Ungefähre Spielstärke wie bei chess.com">≈ ${b.rating}</span>` +
+      `<span class="bot-tag">${escapeHtml(b.tagline)}</span>${wins[b.id] ? `<span class="bot-won" title="Besiegt (${wins[b.id]}×)">✓ besiegt</span>` : ''}</button>`).join('');
+    const d = window.ChessBots.get(pick.id);
+    $('botIntro').innerHTML = `<b>${escapeHtml(d.name)}</b> · ca. ${d.rating} – ${escapeHtml(d.intro)}`;
+    document.querySelectorAll('#botColor .chip').forEach(c => c.classList.toggle('active', c.dataset.color === pick.color));
+  }
+  function openBotPicker() { renderBotPicker(); show($('botOverlay')); }
+  function startBotFromPicker() {
+    try { localStorage.setItem('chessBotPick', JSON.stringify(pick)); } catch (_) {}
+    const human = pick.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : pick.color;
+    hide($('botOverlay'));
+    startLocal({ bot: window.ChessBots.get(pick.id), human });
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -1298,6 +1394,7 @@
 
   function backToMenu() {
     stopClockTimer();
+    if (botGame) { botGame.token++; botGame = null; }
     if (window.SpioniroSocial && room) {
       window.SpioniroSocial.clearGameContext({ finished: ['over', 'left'].includes(room.state.phase) });
     }
@@ -1365,6 +1462,20 @@
     try { localStorage.setItem('chessMoveHistoryVisible', moveHistoryVisible ? '1' : '0'); } catch (_) {}
   }
 
+  // Kleine Schnittstelle für Browser-Tests (scripts/test-chess-bots-ui.mjs)
+  window.ChessUI = {
+    snapshot: () => (g ? { plies: g.history.length, turn: g.turn, status: g.status, bot: botGame ? botGame.def.id : null, thinking: !!(botGame && botGame.thinking), flipped } : null),
+    backToMenu: () => backToMenu(),
+    move: (from, to) => commitMove(from, to),
+    setPosition(fen) {   // Stellung setzen (nur Figuren, Seite am Zug, Rochaderechte)
+      const [placement, turn, castling] = fen.split(' ');
+      const ng = E.createGame();
+      ng.board = placement.split('/').map(row => { const out = []; for (const ch of row) { if (ch >= '0' && ch <= '9') for (let i = 0; i < +ch; i++) out.push(null); else out.push({ type: ch.toLowerCase(), color: ch === ch.toLowerCase() ? 'b' : 'w' }); } return out; });
+      ng.turn = turn; ng.castling = { wK: (castling || '').includes('K'), wQ: (castling || '').includes('Q'), bK: (castling || '').includes('k'), bQ: (castling || '').includes('q') };
+      g = ng; selected = null; legalForSel = []; lastMove = null; render(); maybeBotMove();
+    },
+  };
+
   // ════════════════════════════════════════════════════════════════════════
   //  EVENT-WIRING
   // ════════════════════════════════════════════════════════════════════════
@@ -1379,7 +1490,15 @@
       dom.startLocalBtn.style.display = m === 'local' ? '' : 'none';
     }));
 
-    dom.startLocalBtn.addEventListener('click', startLocal);
+    dom.startLocalBtn.addEventListener('click', () => startLocal());
+
+    // Bot-Auswahl
+    $('botGrid').addEventListener('click', e => { const c = e.target.closest('[data-bot]'); if (!c) return; pick.id = c.dataset.bot; renderBotPicker(); });
+    document.querySelectorAll('#botColor .chip').forEach(c => c.addEventListener('click', () => { pick.color = c.dataset.color; renderBotPicker(); }));
+    $('botStart').addEventListener('click', startBotFromPicker);
+    $('botClose').addEventListener('click', () => hide($('botOverlay')));
+    $('botOverlay').addEventListener('click', e => { if (e.target.id === 'botOverlay') hide($('botOverlay')); });
+    window.ChessOpenBotPicker = openBotPicker;
 
     // Zeit + Inkrement in der UI spiegeln und das passende Preset markieren.
     function syncTimeUI() {
@@ -1541,10 +1660,8 @@
   if (window.HubOnline && window.HubOnline.mountPill) window.HubOnline.mountPill('hubOnlinePill');
 
   // ── Init ──────────────────────────────────────────────────────────────────
-  // Gespeicherte Spielernamen + Bedenkzeit laden
+  // Gespeicherte Bedenkzeit laden
   try {
-    const wn = localStorage.getItem('chessWhiteName'); if (wn) dom.whiteNameInput.value = wn;
-    const bn = localStorage.getItem('chessBlackName'); if (bn) dom.blackNameInput.value = bn;
     const tm = parseInt(localStorage.getItem('chessTimeMin') || '0', 10);
     if (Number.isFinite(tm) && tm >= 0) timeMin = tm;
     const ic = parseInt(localStorage.getItem('chessIncSec') || '0', 10);

@@ -15,6 +15,7 @@ const required=[
   'supabase/seed/estimation_questions.sql',
   'games/draw/index.html','games/draw/game.js','games/draw/board.js','games/draw/logic.js','games/draw/style.css','supabase/schema/62_draw_guess.sql','supabase/seed/draw_words.sql',
   'games/sudoku/index.html','games/sudoku/game.js','games/sudoku/engine.js','games/sudoku/style.css','supabase/schema/61_sudoku_daily.sql','games/battleships/index.html','games/battleships/game.js','games/suika/game.js',
+  'games/chess/bots.js','games/chess/bot-engine.js','games/chess/bot-worker.js',
   'games/blockboom/index.html','games/blockboom/style.css','games/blockboom/logic.js','games/blockboom/store.js','games/blockboom/net.js','games/blockboom/fx.js','games/blockboom/input.js','games/blockboom/leaderboard.js','games/blockboom/game.js','supabase/schema/65_blockboom.sql'
 ];
 for(const file of required){if(!fs.existsSync(path.join(root,file)))throw new Error(`Pflichtdatei fehlt: ${file}`)}
@@ -29,6 +30,8 @@ for(const file of required.filter(x=>x.endsWith('.js'))){const check=spawnSync(p
 // Zeichnen & Raten: Punkteformel, Antwortvergleich, Zeichen-Ops, Wortliste (≥ 1.000 Begriffe, SQL aktuell)
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-draw-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-stille-post-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+// Schach-Bots: Such-Engine (Perft, Zuglisten = engine.js, Taktik, legale Züge aller Bot-Stufen)
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','test-chess-bot-engine.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 // Block Boom: Regeln, Punkte, Combos, Blockgenerierung, Speicher-Abgleich, Formen = SQL
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-blockboom-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 console.log(`CI-Check: ${required.length} Pflichtdateien, JSON und JavaScript-Syntax OK.`);

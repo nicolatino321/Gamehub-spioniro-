@@ -30,7 +30,7 @@ window.BlockBoomBoard = (function () {
   }
   function identity(row) {
     var P = window.SpioniroPlayerIdentity;
-    return P && P.render ? P.render(row) : esc(row.display_name || row.username || 'Spieler');
+    return P && P.render ? P.render(row, { link: true }) : esc(row.display_name || row.username || 'Spieler');
   }
 
   // ── Statistik ──────────────────────────────────────────────────────────────
@@ -106,11 +106,11 @@ window.BlockBoomBoard = (function () {
     }
 
     function rowHtml(r, pinned) {
+      // Platz 1–3 als farbige Medaille mit hervorgehobener Zeile; kein Datum, keine Partienanzahl
       var cls = 'bb-lb-row' + (r.rank <= 3 ? ' top top' + r.rank : '') + (r.me ? ' me' : '') + (pinned ? ' pinned' : '');
       var rank = r.rank <= 3 ? '<span class="bb-rank medal" title="Platz ' + r.rank + '">' + r.rank + '</span>' : '<span class="bb-rank">' + fmt(r.rank) + '</span>';
-      var sub = [date(r.at), r.games ? fmt(r.games) + (r.games === 1 ? ' Partie' : ' Partien') : ''].filter(Boolean).join(' · ');
       return '<li class="' + cls + '">' + rank + '<span class="bb-lb-who">' + identity(r) + (r.me ? '<em class="bb-you">Du</em>' : '') +
-        '</span><span class="bb-lb-score"><b>' + fmt(r.score) + '</b><small>' + esc(sub) + '</small></span></li>';
+        '</span><span class="bb-lb-score">' + fmt(r.score) + '</span></li>';
     }
 
     function render() {

@@ -176,6 +176,7 @@ window.CasinoLeaderboard = (function () {
   // Liefert HTML mit escaped name + optionalem Verifiziert-Badge.
   function renderName(row) {
     const profile = {
+      user_id: row && row.accountId,
       name: row && row.name,
       display_name: row && row.name,
       avatar: row && row.avatar,
@@ -183,7 +184,7 @@ window.CasinoLeaderboard = (function () {
       role: row && row.role,
     };
     if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.render) {
-      return window.SpioniroPlayerIdentity.render(profile, { avatar: true });
+      return window.SpioniroPlayerIdentity.render(profile, { avatar: true, link: true });
     }
     if (window.SpioniroAccount && window.SpioniroAccount.identityHtml) {
       return window.SpioniroAccount.identityHtml(profile, { avatar: true });

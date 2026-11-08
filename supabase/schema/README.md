@@ -18,6 +18,7 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | `63_room_codes.sql` | Raumcodes für alle Spiele: 6 Zeichen (A–Z ohne I/O, 2–9), Register `private.room_codes` aller je vergebenen Codes → nie doppelt. Ersetzt `game_room_code`, `chess_gen_code`, `_battleships_gen_code`; `room_code_new(p_game)` für UNO/Memory/Turbo Rush. |
 | `64_stille_post.sql` | Bilderpost: Räume `game='stille-post'` (3–20 Spieler), Beiträge in `private.tel_entries`, Stimmen in `private.tel_votes`, serverseitige Zuordnung `order[(i + k) mod N]`, autoritative `tel_*`-RPCs (Zeiten, Entwürfe, Überspringen, Auflösung, Abstimmung). Test: `supabase/tests/stille_post.sql`. |
 | `65_blockboom.sql` | Block Boom: Formen (`private.blockboom_shapes`), Engine `private.blockboom_run` (rechnet Züge 1:1 wie `games/blockboom/logic.js` nach), Spieler/Rekord + Seed der nächsten Partie (`blockboom_players`), Partien mit Zugliste (`blockboom_games`), RPCs `blockboom_state/sync/leaderboard/history`. Parität: `npm run test:blockboom-sql`. |
+| `66_suika_friends.sql` | Suika-Freundeliste: `suika_friends_top` (eigener Rekord + bestätigte Freunde aus `accounts.highscores`, ohne Blockierte). Test: `npm run test:suika-leaderboard`. |
 
 Jede Datei ist **idempotent** (`create … if not exists`, `create or replace`,
 `do $$ … exception when duplicate_object`) und kann **einzeln** im Supabase-SQL-Editor

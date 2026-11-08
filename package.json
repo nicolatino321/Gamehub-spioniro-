@@ -53,7 +53,11 @@
     "test:blockboom-logic": "node scripts/test-blockboom-logic.mjs",
     "test:blockboom-sql": "node scripts/test-blockboom-sql.mjs",
     "test:blockboom-backend": "node scripts/test-blockboom-backend.mjs",
-    "test:blockboom-ui": "node scripts/test-blockboom-ui.mjs"
+    "test:blockboom-ui": "node scripts/test-blockboom-ui.mjs",
+    "test:suika-leaderboard": "node scripts/test-suika-leaderboard.mjs",
+    "test:chess-bot-engine": "node scripts/test-chess-bot-engine.mjs",
+    "test:chess-bots-ui": "node scripts/test-chess-bots-ui.mjs",
+    "calibrate:chess-bots": "node scripts/calibrate-chess-bots.mjs 32 11"
   },
   "engines": {
     "node": ">=18"

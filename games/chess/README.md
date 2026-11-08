@@ -11,7 +11,9 @@ und online (Lobby mit Code).
 - `pieces.js` – SVG-Figuren (Cburnett-Stil) + Unicode-Glyphen.
 - `net.js` – Supabase-Wrapper (Lobby erstellen/beitreten, State-Sync,
   Heartbeat, Aufräumen). Spiegelt das `battleships`-Muster.
-- `game.js` – UI, Rendering (Klick + Drag&Drop), Spielfluss, Online-Steuerung.
+- `game.js` – UI, Rendering (Klick + Drag&Drop), Spielfluss, Online-Steuerung, Bot-Partien.
+- `bots.js` – die acht Bots (Namen, Gesichter, Rating, Stärke-Einstellungen).
+- `bot-engine.js` – Such-Engine der Bots (Alpha-Beta, Quiescence, TT, einstellbare Schwächung); `bot-worker.js` rechnet sie im Web Worker.
 - `index.html` – Markup + CSS (Spy-Game-Design, alle Hub-Themes).
 
 ## Online-Modus aktivieren  ⚠️ EINMALIG NÖTIG

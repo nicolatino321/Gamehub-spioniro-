@@ -230,6 +230,54 @@ servervalidierten Bestenlisten. Backend `supabase/schema/65_blockboom.sql`
   erlaubt Clients weiterhin, beliebige Werte in `accounts.highscores` zu schreiben. Das betrifft nur die
   Profilanzeige, nicht die Block-Boom-Bestenlisten. Vibration gibt es in iOS-Browsern nicht.
 
+### Schach gegen Bots
+
+`games/chess/` (Regeln `engine.js`, Bots `bots.js`, Such-Engine `bot-engine.js`, Worker `bot-worker.js`, Oberfläche `game.js`/`index.html`).
+
+- **Bedienung:** Startmenü → „Gegen Bot spielen“ → Dialog mit acht Bots (Gesicht, Name, ungefähre Spielstärke, Kurzbeschreibung), Farbe Weiß/Schwarz/Zufall,
+  „Partie starten“. Bot-Partien laufen ohne Uhr, mit Revanche; besiegte Bots werden mit „✓ besiegt“ markiert (`localStorage` `chessBotWins`).
+- **Die acht Bots (Rating = Schätzung wie bei den Bots auf chess.com):** Würfel-Willi 0 (reiner Zufall) · Schlafmütze Sven 200 · Mia Murmel 500 · Opa Otto 800 ·
+  Lena Läufer 1100 · Kapitän Kurt 1400 · Professorin Paula 1700 · Rex der Roboter 2000.
+- **Engine:** Eigener 0x88-Suchkern (Negamax, Alpha-Beta, Iterative Deepening, Quiescence, Zobrist-Transpositionstabelle, MVV-LVA/Killer/History, Null-Move, LMR),
+  Bewertung aus Material, Feld-Tabellen (Mittel-/Endspiel), Läuferpaar, Bauernstruktur, Freibauern, offene Linien. Rechnet im Web Worker (Fallback: Hauptthread).
+  Die Regel-Engine `engine.js` bleibt für das Spiel zuständig; der Bot-Kern ist unabhängig und wird per Perft und Zuglisten-Abgleich gegen sie abgesichert.
+- **Stärke einstellen:** Tiefe, Knotenlimit, Bewertungs-Rauschen (`noise`), Anteil Zufallszüge (`pRandom`), Quiescence an/aus, Material-only-Bewertung.
+  Die Stufen 1100–2000 unterscheiden sich vor allem durch die Suchtiefe (3/3/4/5), darunter wirken Rauschen und Zufallszüge. Das Rauschen wirkt zwischen
+  etwa 15 und 25 sehr steil, deshalb nur in kleinen Schritten ändern und danach neu eichen.
+- **Eichen:** `npm run calibrate:chess-bots` lässt alle Bots gegeneinander spielen (parallel, nur Knoten-/Tiefenlimit, Eröffnungszüge zufällig, unfertige Partien
+  nach Material gewertet) und gibt eine Elo-Kette entlang der Nachbar-Paarungen aus. Letzte Messung (Rex = 2000): Paula 1764, Kurt 1466, Lena 1289, Otto 891,
+  Mia 723, Sven 573, Willi 347. Die Abstände sind oben ca. 200–350 Elo, unten enger. **Die Zuordnung zu chess.com-Zahlen ist nicht gemessen**, nur die
+  Reihenfolge und die Abstände der Bots untereinander. Auf langsamen Geräten begrenzt `timeMs` die Suche, dann spielen Paula und Rex etwas schwächer.
+- **Tests:** `npm run test:chess-bot-engine` (auch im CI-Check), `npm run test:chess-bots-ui` (Playwright: Dialog, Partie als Weiß/Schwarz, Matt-Ende, Revanche, Handy/iPad).
+
+### Suika
+
+`games/suika/` (Spiel `game.js` mit eigener Physik, Bestenliste `leaderboard.js`, Oberfläche und Dialoge in `index.html`).
+
+- **Rekorde:** Account-Rekorde liegen in `accounts.highscores->>'suika'`. Eingetragen wird über `account_save` (behält serverseitig den
+  höheren Wert). Am Spielende trägt das Spiel angemeldete Spieler automatisch ein. Die frühere RPC `suika_account_score_submit`
+  existiert im Backend nicht und wird nicht mehr benutzt.
+- **Bestenliste:** Pokal-Dialog und Game-Over-Fenster zeigen dieselbe Komponente mit den Reitern „Alle“ (`account_highscores_top`) und
+  „Freunde“ (`suika_friends_top`, `supabase/schema/66_suika_friends.sql`). Platz 1–3 sind farbige Medaillen, die eigene Zeile ist markiert.
+  Block Boom nutzt dasselbe Zeilen-Design.
+- **Oberfläche:** Kopfzeile wie bei Block Boom (Zurück-Knopf, Logo + „Suika“, runde Knöpfe für Bestenliste/Account/Einstellungen), darunter Rekord · Punkte · nächste Frucht, Glas in Maximalgröße ohne Scrollen, Animationen für
+  Punkte, Verschmelzen, Combos, große Früchte, Rekord und Game Over (respektiert „Animationen reduzieren“).
+- **Menü:** Das Zahnrad öffnet ein Menü wie bei Block Boom: Fortsetzen · Neues Spiel (mit Bestätigung) · Bestenliste, darunter Pillen mit Schalter für
+  Sound, Vibration, Weniger Animationen (und „67-Früchte“, falls freigeschaltet; schreiben die globalen Einstellungen von `SpioniroUI`), „So geht's“ zum
+  Ausklappen und der Weg zur Spieleübersicht. Solange Menü oder Bestenliste offen sind, ist das Spiel pausiert (`SuikaGame.setPaused`). Ab 700 px Breite steht
+  der Titel „Suika“ exakt mittig über dem Glas (3-Spalten-Kopfzeile); auf dem Handy ist neben vier Knöpfen kein Platz dafür.
+- **Früchte:** Die zehn SVGs in `games/suika/assets/` entstehen per `node scripts/build-suika-fruits.mjs` im Cartoon-Stil (flache Farben,
+  Cel-Schatten, Glanzpunkt, Tinten-Kontur an den Blättern, einheitliches Gesicht; keine Stiele – die Blätter sitzen direkt oben, nur die Erdbeere hat
+  einen winzigen Mini-Stiel). Die Geometrie (ViewBox, Körperradius, Mittelpunkt)
+  muss zu `FRUITS` in `game.js` passen; die Körper-Kontur zeichnet `game.js` mit konstanter Pixelbreite. Größen, Hitboxen und Punkte
+  sind unverändert.
+- **Effekte (nur Darstellung, Physik und Punkte bleiben):** Aufprall-Quetschen und Staub, Streckung beim Abwurf, federndes Auftauchen der
+  nächsten Frucht (schaukelt mit der Hand), Aufploppen neuer Früchte, Druckwellen, Aufleuchten, Partikel (Punkte/Quadrate/Sterne) je nach
+  Fruchtstufe, Banner „Neue Frucht!“ beim ersten Erreichen einer Stufe (mit Puls im „Nächste“-Rad), Combo-Banner, Zoom/Wackeln/Blitz bei großen
+  Früchten, Gefahr-Rand am Glas, eigene Töne (Tonhöhe steigt mit Stufe und Combo). Bei Kokosnuss und Wassermelone pausiert die Physik
+  kurz (80/150 ms Hitstop). „Animationen reduzieren“ schaltet alle Bewegungseffekte ab.
+- **Tests:** `npm run test:suika-leaderboard` (live), `node scripts/test-suika-67.mjs <URL>` (Browser).
+
 ## Aufgaben und Entscheidungen
 
 Neue Aufgaben werden als GitHub-Issues oder als Markdown im Repository geführt.

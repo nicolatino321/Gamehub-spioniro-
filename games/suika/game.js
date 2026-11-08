@@ -80,16 +80,16 @@ window.SuikaGame = (function(){
 
     // SVG-Asset-Pfade pro Stufe. Geladen via loadSvgImages().
     assets: [
-      './assets/01-grape.svg?v=3',
-      './assets/02-cherry.svg?v=3',
-      './assets/03-strawberry.svg?v=3',
-      './assets/04-mandarine.svg?v=3',
-      './assets/05-apple.svg?v=3',
-      './assets/06-plum.svg?v=3',
-      './assets/07-peach.svg?v=3',
-      './assets/08-pineapple.svg?v=3',
-      './assets/09-coconut.svg?v=3',
-      './assets/10-watermelon.svg?v=3',
+      './assets/01-grape.svg?v=5',
+      './assets/02-cherry.svg?v=5',
+      './assets/03-strawberry.svg?v=5',
+      './assets/04-mandarine.svg?v=5',
+      './assets/05-apple.svg?v=5',
+      './assets/06-plum.svg?v=5',
+      './assets/07-peach.svg?v=5',
+      './assets/08-pineapple.svg?v=5',
+      './assets/09-coconut.svg?v=5',
+      './assets/10-watermelon.svg?v=5',
     ],
   };
 
@@ -120,16 +120,16 @@ window.SuikaGame = (function(){
   // runde circles → perfekte Kreis-Hitbox). bodyR ist der Radius im SVG
   // in vbox-px, bodyCy der vertikale Body-Mittelpunkt.
   const FRUITS = [
-    { key:'grape',      vbox:220, bodyR: 66, bodyCy:138, visualRadius: 22, popColor:'#9B66E0', scoreMerge:   2 },
-    { key:'cherry',     vbox:220, bodyR: 62, bodyCy:140, visualRadius: 28, popColor:'#F0455B', scoreMerge:   4 },
-    { key:'strawberry', vbox:220, bodyR: 76, bodyCy:130, visualRadius: 35, popColor:'#F25668', scoreMerge:   8 },
-    { key:'mandarine',  vbox:220, bodyR: 78, bodyCy:128, visualRadius: 42, popColor:'#FFA336', scoreMerge:  16 },
-    { key:'apple',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 50, popColor:'#FF584A', scoreMerge:  32 },
-    { key:'plum',       vbox:220, bodyR: 76, bodyCy:128, visualRadius: 60, popColor:'#5B48A0', scoreMerge:  64 },
-    { key:'peach',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 72, popColor:'#FF8A85', scoreMerge: 128 },
-    { key:'pineapple',  vbox:220, bodyR: 76, bodyCy:138, visualRadius: 85, popColor:'#F2A832', scoreMerge: 256 },
-    { key:'coconut',    vbox:220, bodyR: 86, bodyCy:125, visualRadius:100, popColor:'#7E4E28', scoreMerge: 512 },
-    { key:'watermelon', vbox:240, bodyR: 86, bodyCy:125, visualRadius:118, popColor:'#4FA85F', scoreMerge:1024 },
+    { key:'grape',      vbox:220, bodyR: 66, bodyCy:138, visualRadius: 22, popColor:'#b784ff', scoreMerge:   2 },
+    { key:'cherry',     vbox:220, bodyR: 62, bodyCy:140, visualRadius: 28, popColor:'#ff3f6c', scoreMerge:   4 },
+    { key:'strawberry', vbox:220, bodyR: 76, bodyCy:130, visualRadius: 35, popColor:'#ff5b76', scoreMerge:   8 },
+    { key:'mandarine',  vbox:220, bodyR: 78, bodyCy:128, visualRadius: 42, popColor:'#ffa31f', scoreMerge:  16 },
+    { key:'apple',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 50, popColor:'#95e45c', scoreMerge:  32 },
+    { key:'plum',       vbox:220, bodyR: 76, bodyCy:128, visualRadius: 60, popColor:'#6f60e6', scoreMerge:  64 },
+    { key:'peach',      vbox:220, bodyR: 78, bodyCy:132, visualRadius: 72, popColor:'#ff9a8a', scoreMerge: 128 },
+    { key:'pineapple',  vbox:220, bodyR: 76, bodyCy:138, visualRadius: 85, popColor:'#ffd740', scoreMerge: 256 },
+    { key:'coconut',    vbox:220, bodyR: 86, bodyCy:125, visualRadius:100, popColor:'#bd7a42', scoreMerge: 512 },
+    { key:'watermelon', vbox:240, bodyR: 86, bodyCy:125, visualRadius:118, popColor:'#58df8c', scoreMerge:1024 },
   ];
   // hitRadius = visualRadius. Wird in makeBody() automatisch verwendet.
   // → Hitbox === sichtbarer Frucht-Körper, exakt.
@@ -206,20 +206,196 @@ window.SuikaGame = (function(){
   }
 
   // ── Score / Storage ─────────────────────────────────────────────────────
+  // Rekord: Mit Account zählt der Online-Rekord (accounts.highscores.suika), der lokale Stand wird je Account
+  // gemerkt (Gäste: 'suikaBest'). Angezeigt wird immer der höhere Wert, damit der Account-Rekord nicht fehlt.
+  function accountName() {
+    try {
+      const A = window.SpioniroAccount;
+      return A && A.isLoggedIn && A.isLoggedIn() && A.getUsername ? String(A.getUsername()).toLowerCase() : '';
+    } catch (_) { return ''; }
+  }
+  function localBestKey() { const u = accountName(); return u ? 'suikaBest:' + u : 'suikaBest'; }
   function readBest() {
-    try { return parseInt(localStorage.getItem('suikaBest') || '0', 10) || 0; }
-    catch(_) { return 0; }
+    let local = 0, online = 0;
+    try { local = parseInt(localStorage.getItem(localBestKey()) || '0', 10) || 0; } catch (_) {}
+    try { if (accountName()) online = window.SpioniroAccount.onlineHighscore('suika') || 0; } catch (_) {}
+    return Math.max(local, online);
   }
   function writeBest(v) {
-    try { localStorage.setItem('suikaBest', String(v|0)); } catch(_){}
+    try { localStorage.setItem(localBestKey(), String(v|0)); } catch(_){}
+  }
+  // Nach Login/Logout oder wenn der Account-Stand nachgeladen wurde: Rekord neu bestimmen
+  function refreshBest() {
+    const stored = readBest();
+    if (!recordShown) bestAtStart = stored;
+    const nb = Math.max(stored, score);
+    if (nb !== best) {
+      best = nb;
+      hudBest.textContent = best.toLocaleString('de-DE');
+    }
+    if (hudEl) hudEl.classList.toggle('record', bestAtStart > 0 && score > bestAtStart);
+  }
+  function watchAccount() {
+    const hook = A => { refreshBest(); if (A.onChange) A.onChange(refreshBest); };
+    if (window.SpioniroAccount) { hook(window.SpioniroAccount); return; }
+    const iv = setInterval(() => { if (window.SpioniroAccount) { clearInterval(iv); hook(window.SpioniroAccount); } }, 150);
+    setTimeout(() => clearInterval(iv), 15000);
+  }
+  // ── Animationen (Punkte hochzählen, Rekord, Banner, Einblendungen) ──────
+  const UI = () => window.SpioniroUI || null;
+  const reduced = () => { try { return !!(UI() && UI().reducedMotion()); } catch (_) { return false; } };
+  const sfx = (n) => { try { UI() && UI().sfx(n); } catch (_) {} };
+  const buzz = (p) => { try { UI() && UI().buzz(p); } catch (_) {} };
+  const hudEl = document.getElementById('suHud');
+  const fxLayer = document.getElementById('suFx');
+  const bannerEl = document.getElementById('suBanner');
+  const bowlEl = document.querySelector('.bowl');
+  const FRUIT_NAMES = ['Traube', 'Kirsche', 'Erdbeere', 'Mandarine', 'Apfel', 'Pflaume', 'Pfirsich', 'Ananas', 'Kokosnuss', 'Wassermelone'];
+  let shownScore = 0, scoreRaf = 0, bestAtStart = best, recordShown = false;
+  let combo = 0, lastMergeAt = 0, lastPopSfx = 0, overAt = 0;
+  let paused = false, pauseAt = 0;
+  let maxReached = -1, freezeUntil = 0, pendingBornAt = 0, pendTilt = 0, pendPrevX = null, wheelPulse = null, lastThud = 0, dangerOn = false;
+
+  // ── Eigene kleine Synth-Klänge: Tonhöhe steigt mit der Fruchtstufe und mit der Combo ──
+  let actx = null;
+  function ensureAudio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { actx = new AC(); } catch (_) { return null; }
+    return actx;
+  }
+  const soundOn = () => { try { const u = UI(); return !u || u.prefs.sound !== false; } catch (_) { return true; } };
+  const volume = () => { try { const v = UI().prefs.volume; return v == null ? 0.6 : Math.max(0, Math.min(1, +v)); } catch (_) { return 0.6; } };
+  function tone(f0, dur, type, gain, slideTo, delay) {
+    if (!soundOn()) return;
+    const a = ensureAudio(); if (!a) return;
+    const t0 = a.currentTime + (delay || 0) + 0.005, o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * volume()), t0 + Math.min(0.02, dur * 0.3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  const NOTE = i => 262 * Math.pow(2, i * 2 / 12);
+  function mergeSound(idx, cmb) {
+    const f = NOTE(idx) * Math.pow(2, Math.min(Math.max(cmb - 1, 0), 6) / 12);
+    tone(f, 0.17, 'sine', 0.32, f * 1.5);
+    tone(f * 1.5, 0.15, 'triangle', 0.15, null, 0.045);
+    if (idx >= 5) tone(f * 2, 0.22, 'triangle', 0.13, null, 0.09);
+    if (idx >= 8) tone(f * 3, 0.32, 'sine', 0.11, null, 0.14);
+  }
+  function thud(speed) { tone(150, 0.09, 'sine', Math.min(0.3, 0.06 + speed * 0.03), 60); }
+
+  function animateScore() {
+    cancelAnimationFrame(scoreRaf);
+    const target = score;
+    if (reduced()) { shownScore = target; hudScore.textContent = target.toLocaleString('de-DE'); return; }
+    const from = shownScore, t0 = performance.now(), dur = Math.min(650, 220 + (target - from) * 1.5);
+    hudScore.classList.remove('bump'); void hudScore.offsetWidth; hudScore.classList.add('bump');
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      shownScore = Math.round(from + (target - from) * e);
+      hudScore.textContent = shownScore.toLocaleString('de-DE');
+      if (k < 1) scoreRaf = requestAnimationFrame(step);
+    })(t0);
   }
   function addScore(n) {
     score += n;
-    hudScore.textContent = score.toLocaleString('de-DE');
+    animateScore();
     if (score > best) {
       best = score;
       hudBest.textContent  = best.toLocaleString('de-DE');
       writeBest(best);
+    }
+    if (hudEl) hudEl.classList.toggle('record', bestAtStart > 0 && score > bestAtStart);
+    if (!recordShown && bestAtStart > 0 && score > bestAtStart) {
+      recordShown = true;
+      banner('Neuer Rekord!', score.toLocaleString('de-DE') + ' Punkte', 'record');
+      sfx('win'); buzz([30, 40, 30, 40, 60]);
+      if (!reduced() && UI() && UI().confetti) UI().confetti(90);
+    }
+  }
+  // Text über dem Glas an Spielfeld-Koordinaten (0…fieldW / 0…fieldH)
+  function floatText(text, x, y, cls) {
+    if (!fxLayer || (reduced() && !/big/.test(cls))) return;
+    const el = document.createElement('div');
+    el.className = 'su-float ' + (cls || '');
+    el.textContent = text;
+    el.style.left = (x / CFG.fieldW * 100) + '%';
+    el.style.top = (y / CFG.fieldH * 100) + '%';
+    fxLayer.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+  let bannerTimer = 0;
+  function banner(title, sub, cls, imgIdx) {
+    if (!bannerEl) return;
+    bannerEl.className = 'su-banner ' + (cls || '');
+    bannerEl.innerHTML = '';
+    if (imgIdx != null && FRUIT_IMG[imgIdx]) { const im = document.createElement('img'); im.src = FRUIT_IMG[imgIdx].src; im.alt = ''; bannerEl.appendChild(im); }
+    const b = document.createElement('b'); b.textContent = title; bannerEl.appendChild(b);
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; bannerEl.appendChild(s); }
+    void bannerEl.offsetWidth;
+    bannerEl.classList.add('on');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => bannerEl.classList.remove('on'), /long/.test(cls || '') ? 1800 : 1300);
+  }
+  function shake(strong) {
+    if (!bowlEl || reduced()) return;
+    bowlEl.classList.remove('shake', 'shake-big'); void bowlEl.offsetWidth;
+    bowlEl.classList.add(strong ? 'shake-big' : 'shake');
+  }
+  function flashBowl(cls, ms) {
+    if (!bowlEl || reduced()) return;
+    bowlEl.classList.remove(cls); void bowlEl.offsetWidth; bowlEl.classList.add(cls);
+    setTimeout(() => bowlEl.classList.remove(cls), ms);
+  }
+  function screenFlash(color) {
+    if (!fxLayer || reduced()) return;
+    const el = document.createElement('div');
+    el.className = 'su-flash'; el.style.background = color || '#fff';
+    fxLayer.appendChild(el); setTimeout(() => el.remove(), 450);
+  }
+  // Nach jedem Verschmelzen: Punkte einblenden, Combo zählen, neue/große Früchte feiern
+  function onMerge(newIdx, x, y, points) {
+    const now = performance.now();
+    combo = now - lastMergeAt < 900 ? combo + 1 : 1;
+    lastMergeAt = now;
+    const big = newIdx >= 6, f = FRUITS[newIdx];
+    const first = newIdx > maxReached && newIdx >= 3;       // erste Frucht dieser Stufe in dieser Partie
+    if (newIdx > maxReached) maxReached = newIdx;
+    floatText('+' + points.toLocaleString('de-DE'), x, y - f.visualRadius * 0.4, big ? 'big' : (combo >= 2 ? 'combo' : ''));
+    mergeSound(newIdx, combo);
+    if (newIdx >= 4) flashBowl('zoom', 280);
+    if (newIdx === MAX_FRUIT) {
+      banner('Wassermelone!', '+1.000 Bonus', 'melon long', MAX_FRUIT);
+      sfx('win'); buzz([40, 50, 40, 50, 80]);
+      flashBowl('shake-big', 600); screenFlash('#ffe680');
+      if (!reduced()) {
+        freezeUntil = now + 150;
+        for (let k = 0; k < 4; k++) setTimeout(() => emitPopFx(60 + Math.random() * (CFG.fieldW - 120), 160 + Math.random() * 320, '#ffd23f', 9), k * 140);
+        if (UI() && UI().confetti) UI().confetti(130);
+      }
+    } else if (first) {
+      banner(FRUIT_NAMES[newIdx] + '!', 'Neue Frucht', 'milestone long', newIdx);
+      wheelPulse = { idx: newIdx, t0: now };
+      sfx('special'); buzz([20, 30, 24]);
+      if (big) { flashBowl('shake', 420); screenFlash('#ffffff'); }
+      if (!reduced() && newIdx >= 7 && UI() && UI().confetti) UI().confetti(60);
+    } else if (big) {
+      banner(FRUIT_NAMES[newIdx] + '!', '', 'big', newIdx);
+      sfx('special'); buzz([20, 30, 24]);
+      if (newIdx >= 8) { flashBowl('shake-big', 520); screenFlash('#ffffff'); if (!reduced()) freezeUntil = now + 80; }
+      else flashBowl('shake', 400);
+    } else if (combo >= 3) {
+      banner('Combo ×' + combo, combo >= 5 ? 'Unglaublich!' : combo >= 4 ? 'Amazing!' : 'Great!', 'combo c' + Math.min(combo, 6));
+      sfx('special'); buzz([18, 26, 18]);
+      if (combo >= 5) { flashBowl('shake', 400); screenFlash('#ff9bd0'); }
+    } else {
+      buzz(10);
     }
   }
 
@@ -253,7 +429,23 @@ window.SuikaGame = (function(){
       createdAt: now,
       mergeCooldownUntil: mergeCdUntil || 0,
       mergedFlag: 0,
+      sqT: 0, sqA: 0, sqAng: 0,   // Aufprall-Quetschen (nur Darstellung)
     };
+  }
+
+  // Aufprall: Frucht quetscht sich kurz entlang der Aufprallrichtung (nur Optik, ändert die Physik nicht)
+  function noteImpact(b, speed, nx, ny, isFloor) {
+    if (reduced()) return;
+    const now = performance.now();
+    if (now - b.sqT < 140) return;
+    b.sqT = now; b.sqA = Math.min(0.2, speed * 0.035) * (b.vr > 60 ? 0.7 : 1); b.sqAng = Math.atan2(ny, nx);
+    if (isFloor && speed > 2.2) emitDust(b.x, CFG.floorY, speed * 0.8);
+    if (speed > 1.8 && now - lastThud > 70) { lastThud = now; thud(isFloor ? speed : speed * 0.6); }
+  }
+  function squashOf(b, now) {
+    const k = (now - b.sqT) / 340;
+    if (!b.sqT || k >= 1) return null;
+    return { ang: b.sqAng, s: b.sqA * Math.exp(-5 * k) * Math.cos(k * 15) };
   }
 
   // ── Spawn / Drop ────────────────────────────────────────────────────────
@@ -270,21 +462,26 @@ window.SuikaGame = (function(){
   function spawnPending() {
     if (pending) return;
     pending = { idx: nextIdx == null ? pickSpawnIdx() : nextIdx };
+    pendingBornAt = performance.now();
     nextIdx = pickSpawnIdx();
     drawWheel();
   }
 
   function dropPending() {
-    if (!pending || !running) return;
+    if (!pending || !running || paused) return;
     const now = performance.now();
     if (now - lastDropAt < CFG.drop.cooldownMs) return;
     const f = FRUITS[pending.idx];
     // Drop-X innerhalb der Wand-Grenzen halten (visueller Radius + Puffer)
     const margin = f.visualRadius + 2;
     const x = Math.max(margin, Math.min(CFG.fieldW - margin, dropX));
-    bodies.push(makeBody(pending.idx, x, CFG.spawnY, 0, 0, (Math.random() - 0.5) * 0.4, 0, now, 0));
+    const dropped = makeBody(pending.idx, x, CFG.spawnY, 0, 0, (Math.random() - 0.5) * 0.4, 0, now, 0);
+    if (!reduced()) { dropped.sqT = now; dropped.sqA = -0.14; dropped.sqAng = -Math.PI / 2; }   // beim Loslassen kurz gestreckt
+    bodies.push(dropped);
+    emitDrop(x, CFG.spawnY + f.visualRadius * 0.6, f.popColor);
     pending = null;
     lastDropAt = now;
+    tone(520, 0.08, 'sine', 0.16, 260);
     // Pending erscheint erst NACH Cooldown wieder oben – während des
     // Cooldowns ist die Spawn-Zone leer (zeigt visuell den Cooldown an).
     setTimeout(() => { if (running) spawnPending(); }, CFG.drop.cooldownMs);
@@ -325,6 +522,7 @@ window.SuikaGame = (function(){
 
     // Normal-Impuls nur wenn sich Körper in die Wand bewegt
     if (vN < 0) {
+      if (-vN > 1.3) noteImpact(b, -vN, nx, ny, ny === -1);
       const rN = rX * ny - rY * nx;
       const invMassN = b.invMass + rN * rN * b.invInertia;
       // Bounce nur bei spürbarem Aufprall (|vN| > 0.4). Kleine Wackler
@@ -486,6 +684,7 @@ window.SuikaGame = (function(){
                            + rcN * rcN * c.invInertia;
             const jN = -(1 + e) * vRelN / invMassN;
             const ix = jN * nx, iy = jN * ny;
+            if (it === 0 && -vRelN > 1.6) { noteImpact(a, -vRelN, nx, ny, false); noteImpact(c, -vRelN, nx, ny, false); }
             a.vx -= ix * a.invMass; a.vy -= iy * a.invMass;
             c.vx += ix * c.invMass; c.vy += iy * c.invMass;
             a.angularVel -= (raX * iy - raY * ix) * a.invInertia;
@@ -616,10 +815,13 @@ window.SuikaGame = (function(){
         const nAng = (b.angle + partner.angle) * 0.5;
         const nAv  = (b.angularVel + partner.angularVel) * 0.5;
         const now = performance.now();
-        survivors.push(makeBody(newIdx, nx, ny, nvx, nvy, nAng, nAv, now, now + CFG.physics.mergeDelayMs));
-        addScore(f.scoreMerge);
-        emitPopFx(nx, ny, f.popColor);
-        if (newIdx === MAX_FRUIT) addScore(1000);
+        const born = makeBody(newIdx, nx, ny, nvx, nvy, nAng, nAv, now, now + CFG.physics.mergeDelayMs);
+        born.popAt = now;                                   // neue Frucht ploppt auf (siehe draw)
+        survivors.push(born);
+        const pts = f.scoreMerge + (newIdx === MAX_FRUIT ? 1000 : 0);
+        addScore(pts);
+        emitPopFx(nx, ny, f.popColor, newIdx);
+        onMerge(newIdx, nx, ny, pts);
       }
       bodies = bodies.filter(b => !toRemove.has(b.id)).concat(survivors);
     }
@@ -662,33 +864,76 @@ window.SuikaGame = (function(){
     if (!running) return;
     running = false;
     pending = null;
+    overAt = performance.now();
     const fin = score | 0;
-    window.dispatchEvent(new CustomEvent('suika:gameover', { detail: { score: fin } }));
+    sfx('lose'); buzz([60, 60, 90]);
+    flashBowl('shake-big', 600); screenFlash('#ff3050');
+    // Kurz zeigen, wie die Früchte grau werden, dann der Ergebnis-Dialog
+    setTimeout(() => {
+      if (running) return;
+      window.dispatchEvent(new CustomEvent('suika:gameover', { detail: { score: fin, best, record: bestAtStart > 0 && fin > bestAtStart, firstRecord: bestAtStart === 0 && fin > 0, oldBest: bestAtStart } }));
+    }, reduced() ? 0 : 850);
   }
 
-  // ── Pop-FX (kurze Partikel) ─────────────────────────────────────────────
-  const fx = [];
-  function emitPopFx(x, y, color) {
-    for (let i = 0; i < 10; i++) {
+  // ── Effekte: Partikel (Punkte, Quadrate, Sterne), Druckwellen, Aufleuchten, Staub ──
+  const fx = [], rings = [], flashes = [], puffs = [];
+  const STAR_COLORS = ['#ffffff', '#ffd23f', '#ff5fa2', '#3fa7ff'];
+  function emitPopFx(x, y, color, idx) {
+    if (reduced()) return;
+    const lvl = idx == null ? 2 : idx;
+    const n = Math.min(44, Math.round(12 + lvl * 3.6));
+    const sp = 5 + lvl * 0.8;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (0.35 + Math.random() * 0.65) * sp;
+      const kind = i % 5 === 0 ? 'star' : (i % 3 === 0 ? 'sq' : 'dot');
       fx.push({
-        x, y,
-        vx: (Math.random() - 0.5) * 6,
-        vy: (Math.random() - 0.8) * 5,
-        r:  2 + Math.random() * 2.5,
-        color,
-        age: 0,
-        life: 28 + Math.random() * 10,
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.6,
+        r: (2.2 + Math.random() * (2.6 + lvl * 0.4)) * (kind === 'star' ? 1.7 : 1),
+        color: kind === 'star' ? STAR_COLORS[i % STAR_COLORS.length] : (i % 4 === 0 ? '#ffffff' : color),
+        kind, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, age: 0, life: 28 + Math.random() * 16,
       });
     }
+    const r0 = idx == null ? 30 : FRUITS[idx].visualRadius;
+    rings.push({ x, y, r0, color, age: 0, life: 24 });
+    if (lvl >= 4) rings.push({ x, y, r0: r0 * 0.7, color: '#ffffff', age: -5, life: 26 });
+    flashes.push({ x, y, r: r0 * 1.7, age: 0, life: 12 });
+  }
+  function emitDust(x, y, power) {
+    if (reduced()) return;
+    const n = Math.min(7, 3 + (power | 0));
+    for (let i = 0; i < n; i++) puffs.push({ x: x + (Math.random() - 0.5) * 16, y: y - 3, vx: (i % 2 ? 1 : -1) * (0.6 + Math.random() * 1.5), vy: -(0.3 + Math.random() * 0.8), r: 3 + Math.random() * 3.5, age: 0, life: 20 + Math.random() * 10 });
+  }
+  function emitDrop(x, y, color) {
+    if (reduced()) return;
+    for (let i = 0; i < 6; i++) fx.push({ x, y, vx: (i % 2 ? 1 : -1) * (0.8 + Math.random() * 1.6), vy: -(0.2 + Math.random() * 1.2), r: 1.8 + Math.random() * 1.8, color: i % 3 === 0 ? '#ffffff' : color, kind: 'dot', rot: 0, vr: 0, age: 0, life: 16 + Math.random() * 8 });
   }
   function stepFx() {
-    for (const p of fx) {
-      p.x += p.vx;
-      p.y += p.vy;
-      p.vy += 0.25;
-      p.age++;
-    }
+    for (const p of fx) { p.x += p.vx; p.y += p.vy; p.vx *= 0.97; p.vy += 0.25; p.rot += p.vr; p.age++; }
     for (let i = fx.length - 1; i >= 0; i--) if (fx[i].age > fx[i].life) fx.splice(i, 1);
+    for (const r of rings) r.age++;
+    for (let i = rings.length - 1; i >= 0; i--) if (rings[i].age > rings[i].life) rings.splice(i, 1);
+    for (const r of flashes) r.age++;
+    for (let i = flashes.length - 1; i >= 0; i--) if (flashes[i].age > flashes[i].life) flashes.splice(i, 1);
+    for (const p of puffs) { p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.age++; }
+    for (let i = puffs.length - 1; i >= 0; i--) if (puffs[i].age > puffs[i].life) puffs.splice(i, 1);
+  }
+  // Federnde Skalierung (neue Frucht ploppt auf, nächste Frucht erscheint): 0,55 → Überschwinger → 1
+  function elastic(t) { return t >= 1 ? 1 : 1 - 0.45 * Math.pow(1 - t, 3) * Math.cos(t * Math.PI * 2.5); }
+  function popScale(b, now) {
+    if (!b.popAt || reduced()) return 1;
+    const t = (now - b.popAt) / 380;
+    if (t >= 1) { b.popAt = 0; return 1; }
+    return elastic(t);
+  }
+  function wheelScale(i) {
+    if (!wheelPulse || wheelPulse.idx !== i || reduced()) return 1;
+    const k = Math.min(1, (performance.now() - wheelPulse.t0) / 900);
+    return 1 + 0.9 * Math.sin(k * Math.PI) * (1 - 0.25 * k);
+  }
+  function starPath(c, x, y, r, rot) {
+    c.beginPath();
+    for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, rr = i % 2 ? r * 0.38 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    c.closePath();
   }
 
   // ── Theme + Render ──────────────────────────────────────────────────────
@@ -740,7 +985,14 @@ window.SuikaGame = (function(){
       const dropClamped = Math.max(margin, Math.min(CFG.fieldW - margin, dropX));
       const px = scaleX(dropClamped);
       const py = scaleY(CFG.spawnY);
-      drawFruit(px, py, 0, pending.idx, 0.92);
+      const tNow2 = performance.now();
+      const born = reduced() ? 1 : elastic(Math.min(1, (tNow2 - pendingBornAt) / 380));
+      if (pendPrevX == null) pendPrevX = dropClamped;
+      const tgt = Math.max(-0.4, Math.min(0.4, (dropClamped - pendPrevX) * 0.045));
+      pendPrevX = dropClamped;
+      pendTilt += ((reduced() ? 0 : tgt) - pendTilt) * 0.18;
+      const breathe = reduced() ? 1 : 1 + Math.sin(tNow2 / 240) * 0.022;
+      drawFruit(px, py, pendTilt, pending.idx, 0.97, born * breathe);
       // dünne Fall-Linie
       ctx.save();
       ctx.beginPath();
@@ -755,22 +1007,63 @@ window.SuikaGame = (function(){
     }
 
     // Bodies
-    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), b.angle, b.idx, 1);
+    const tNow = performance.now();
+    for (const b of bodies) drawFruit(scaleX(b.x), scaleY(b.y), b.angle, b.idx, 1, popScale(b, tNow), squashOf(b, tNow));
 
-    // FX
-    for (const p of fx) {
-      const a = Math.max(0, 1 - p.age / p.life);
-      ctx.globalAlpha = a;
-      ctx.fillStyle = p.color;
+    // Game Over: Früchte werden nach und nach dunkel/grau
+    if (!running && overAt) {
+      const k = reduced() ? 1 : Math.min(1, (tNow - overAt) / 700);
+      ctx.fillStyle = `rgba(20, 12, 40, ${0.5 * k})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Staub
+    for (const p of puffs) {
+      const k = p.age / p.life;
+      ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(scaleX(p.x), scaleY(p.y), scaleR(p.r * (1 + k * 1.3)), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Aufleuchten bei Verschmelzung
+    for (const fl of flashes) {
+      const k = fl.age / fl.life; if (k < 0 || k >= 1) continue;
+      const gx = scaleX(fl.x), gy = scaleY(fl.y), gr = scaleR(fl.r);
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * (1 - k)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Druckwellen (age < 0 = noch verzögert)
+    for (const r of rings) {
+      if (r.age < 0) continue;
+      const k = r.age / r.life;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 0.8 * (1 - k));
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = scaleR(7 * (1 - k) + 1.5);
       ctx.beginPath();
-      ctx.arc(scaleX(p.x), scaleY(p.y), scaleR(p.r), 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(scaleX(r.x), scaleY(r.y), scaleR(r.r0 * (0.9 + k * 1.0)), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Partikel
+    for (const p of fx) {
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+      ctx.fillStyle = p.color;
+      const px = scaleX(p.x), py = scaleY(p.y), pr = scaleR(p.r);
+      if (p.kind === 'star') { starPath(ctx, px, py, pr, p.rot); ctx.fill(); }
+      else if (p.kind === 'sq') { ctx.save(); ctx.translate(px, py); ctx.rotate(p.rot); ctx.fillRect(-pr * 0.8, -pr * 0.8, pr * 1.6, pr * 1.6); ctx.restore(); }
+      else { ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
 
     // ── Über-der-Linie-Countdown ─────────────────────────────────────────
     // Wenn der Stapel die Danger-Linie überragt, läuft ein Timer (dangerDwellMs).
     // Er soll deutlich sichtbar sein: groß, rot, mittig, mit pulsierendem Shimmer.
+    const wantDanger = !!(dangerSince && running);
+    if (wantDanger !== dangerOn) { dangerOn = wantDanger; if (bowlEl) bowlEl.classList.toggle('danger', wantDanger); }
     if (dangerSince && running) {
       const t = performance.now();
       const remaining = Math.max(0, CFG.dangerDwellMs - (t - dangerSince));
@@ -828,10 +1121,11 @@ window.SuikaGame = (function(){
     target.restore();
   }
 
-  function drawFruit(cx, cy, angle, idx, alpha) {
+  function drawFruit(cx, cy, angle, idx, alpha, scale, sq) {
     const f  = FRUITS[idx];
     const img = FRUIT_IMG[idx];
-    const visR = scaleR(f.visualRadius);
+    const s = scale || 1;
+    const visR = scaleR(f.visualRadius) * s;
     if (!img) {
       // Fallback solange SVG noch lädt: einfacher Kreis
       ctx.save();
@@ -849,11 +1143,12 @@ window.SuikaGame = (function(){
     // offsetY: Body-Center im SVG ist nicht in der ViewBox-Mitte (Stiel
     // braucht Platz oben). Wir schieben das SVG NACH OBEN, damit der
     // Body-Mittelpunkt am Physik-Center sitzt.
-    const vr = scaleR(f.visualRadius);
+    const vr = scaleR(f.visualRadius) * s;
     const drawSize = vr * f._renderScale;       // ganzes SVG in Spielfeld-px
     const offsetY  = vr * f._renderOffsetY;     // negativ = nach oben
     ctx.save();
     ctx.translate(cx, cy);
+    if (sq) { ctx.rotate(sq.ang); ctx.scale(1 - sq.s, 1 + sq.s * 0.85); ctx.rotate(-sq.ang); }
     ctx.rotate(angle);
     // Innerhalb der Rotation: Body-Center ist (0,0); SVG-Center liegt um
     // offsetY DARUNTER (im rotierten Frame zeigt "unten" relativ). Wir
@@ -903,13 +1198,15 @@ window.SuikaGame = (function(){
       const py = cy + Math.sin(ang) * R;
       const f  = FRUITS[i];
       const im = FRUIT_IMG[i];
+      const szi = sz * wheelScale(i);
+      if (szi > sz * 1.05) { ctxW.save(); ctxW.globalAlpha = 0.6; ctxW.strokeStyle = '#ffd23f'; ctxW.lineWidth = sz * 0.35; ctxW.beginPath(); ctxW.arc(px, py, szi * 1.12, 0, Math.PI * 2); ctxW.stroke(); ctxW.restore(); }
       if (im) {
         // Wheel-Slot: Körper-Radius = sz. Gleiche Mathematik wie Stage-Render.
-        const ds = sz * f._renderScale;
-        const oy = sz * f._renderOffsetY;
+        const ds = szi * f._renderScale;
+        const oy = szi * f._renderOffsetY;
         ctxW.drawImage(im, px - ds/2, py - ds/2 - oy, ds, ds);
-        drawBodyOutline(ctxW, px, py, sz, 1);
-        draw67Mark(ctxW, px, py, sz, 1);
+        drawBodyOutline(ctxW, px, py, szi, 1);
+        draw67Mark(ctxW, px, py, szi, 1);
       } else {
         ctxW.fillStyle = 'rgba(255,255,255,0.18)';
         ctxW.beginPath();
@@ -946,9 +1243,10 @@ window.SuikaGame = (function(){
     lastFrameMs = now;
     if (running) {
       const sub = CFG.physics.substeps;
-      for (let i = 0; i < sub; i++) physicsStep(dt / sub);
-      stepFx();
+      if (!paused && now >= freezeUntil) for (let i = 0; i < sub; i++) physicsStep(dt / sub);
     }
+    stepFx();
+    if (wheelPulse) { if (now - wheelPulse.t0 > 900) wheelPulse = null; drawWheel(); }
     draw();
     requestAnimationFrame(loop);
   }
@@ -971,6 +1269,7 @@ window.SuikaGame = (function(){
   canvas.addEventListener('pointerdown', (e) => {
     if (!running) return;
     e.preventDefault();
+    ensureAudio();
     pointerDown = true;
     dropX = pointerToFieldX(e);
     try { canvas.setPointerCapture(e.pointerId); } catch(_){}
@@ -993,7 +1292,7 @@ window.SuikaGame = (function(){
   });
 
   window.addEventListener('keydown', (e) => {
-    if (!running) return;
+    if (!running || paused) return;
     if (e.code === 'ArrowLeft')  { dropX -= 24; e.preventDefault(); }
     else if (e.code === 'ArrowRight') { dropX += 24; e.preventDefault(); }
     else if (e.code === 'Space')      { dropPending(); e.preventDefault(); }
@@ -1011,6 +1310,15 @@ window.SuikaGame = (function(){
     dangerSince = 0;
     running = true;
     fx.length = 0;
+    rings.length = 0; flashes.length = 0; puffs.length = 0;
+    overAt = 0; combo = 0; lastMergeAt = 0;
+    maxReached = -1; freezeUntil = 0; wheelPulse = null; pendPrevX = null; pendTilt = 0; dangerOn = false;
+    if (bowlEl) bowlEl.classList.remove('danger', 'zoom', 'shake', 'shake-big');
+    bestAtStart = best; recordShown = false;
+    cancelAnimationFrame(scoreRaf); shownScore = 0;
+    if (hudEl) hudEl.classList.remove('record');
+    if (bannerEl) bannerEl.classList.remove('on');
+    if (fxLayer) fxLayer.innerHTML = '';
     hudScore.textContent = '0';
     hudBest.textContent  = best.toLocaleString('de-DE');
     spawnPending();
@@ -1034,6 +1342,7 @@ window.SuikaGame = (function(){
   // ── Init ────────────────────────────────────────────────────────────────
   function init() {
     hudBest.textContent = best.toLocaleString('de-DE');
+    watchAccount();
     fitCanvas();
     sizeWheelCanvas();
     window.addEventListener('resize', () => { fitCanvas(); sizeWheelCanvas(); drawWheel(); });
@@ -1058,5 +1367,21 @@ window.SuikaGame = (function(){
 
   init();
 
-  return { restart, onThemeChange, set67Enabled, is67Enabled, _bodies: () => bodies, _cfg: CFG, _fruits: FRUITS };
+  // Pause (Menü/Bestenliste offen): Physik und Zeitgeber stehen still, danach läuft alles nahtlos weiter
+  function setPaused(v) {
+    v = !!v;
+    if (v === paused) return;
+    const now = performance.now();
+    if (v) { paused = true; pauseAt = now; return; }
+    const d = now - pauseAt;
+    paused = false;
+    for (const b of bodies) { b.createdAt += d; if (b.mergeCooldownUntil) b.mergeCooldownUntil += d; if (b.sqT) b.sqT += d; if (b.popAt) b.popAt += d; }
+    if (dangerSince) dangerSince += d;
+    lastDropAt += d; lastMergeAt += d; freezeUntil += d;
+    lastFrameMs = now;
+  }
+  function relayout() { fitCanvas(); sizeWheelCanvas(); drawWheel(); }
+
+  return { restart, onThemeChange, set67Enabled, is67Enabled, relayout, refreshBest, setPaused, get paused() { return paused; }, get score() { return score; }, get running() { return running; },
+    _bodies: () => bodies, _cfg: CFG, _fruits: FRUITS, _addScore: addScore, _merge: onMerge, _gameOver: triggerGameOver };
 })();

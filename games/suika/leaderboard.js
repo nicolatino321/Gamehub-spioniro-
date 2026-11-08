@@ -127,24 +127,49 @@ window.SuikaLeaderboard = (function(){
   const fetchTop = fetchAccountTop;
   const fetchClassicTop = fetchLegacyTop;
 
+  // Rekord eintragen. account_save legt den Wert in accounts.highscores ab und behält serverseitig den höheren
+  // (die frühere RPC suika_account_score_submit gibt es im Backend nicht). Der Wert wird zusätzlich lokal im
+  // Account-Snapshot nachgezogen, damit „Rekord bleibt …“ beim nächsten Mal stimmt.
   async function submitAccount(score) {
     const c = getClient();
     if (!c) throw new Error('supabase-unavailable');
     const acc = window.SpioniroAccount;
     if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) throw new Error('account-required');
     const finalScore = safeScore(score);
-    const { data, error } = await c.rpc('suika_account_score_submit', {
-      p_score: finalScore,
+    const previous = acc.onlineHighscore ? acc.onlineHighscore('suika') : 0;
+    const { error } = await c.rpc('account_save', {
       p_username: acc.getUsername(),
       p_code: acc.getCode(),
+      p_patch: { highscores: { suika: finalScore } },
     });
     if (error) throw error;
-    const row = Array.isArray(data) ? data[0] : data;
-    if (acc.saveHighscore) await acc.saveHighscore('suika', finalScore);
+    if (acc.saveHighscore) { try { await acc.saveHighscore('suika', finalScore); } catch (_) {} }
     return {
-      updated: !!(row && row.updated),
-      best_score: Number(row && row.best_score) || finalScore,
+      updated: finalScore > previous,
+      best_score: Math.max(previous, finalScore),
     };
+  }
+
+  // Freunde: eigener Rekord + bestätigte Freunde (RPC suika_friends_top). Nur mit Account.
+  async function fetchFriendsTop(limit) {
+    const c = getClient();
+    if (!c) throw new Error('supabase-unavailable');
+    const acc = window.SpioniroAccount;
+    if (!acc || !acc.isLoggedIn || !acc.isLoggedIn()) throw new Error('account-required');
+    const { data, error } = await c.rpc('suika_friends_top', {
+      p_username: acc.getUsername(), p_code: acc.getCode(), p_limit: limit || 50,
+    });
+    if (error) throw error;
+    return (data || []).map(r => ({
+      type: 'account',
+      user_id: r.user_id || null,
+      username: r.username || null,
+      display_name: r.display_name || 'Anon',
+      avatar: r.avatar || null,
+      badges: Array.isArray(r.badges) ? r.badges : [],
+      role: r.role || null,
+      score: Number(r.score) || 0,
+    }));
   }
 
   async function submitGuest(name, score) {
@@ -173,7 +198,7 @@ window.SuikaLeaderboard = (function(){
   function renderName(row) {
     if (row && row.type === 'account') {
       if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.render) {
-        return window.SpioniroPlayerIdentity.render(row, { avatar: true });
+        return window.SpioniroPlayerIdentity.render(row, { avatar: true, link: true });
       }
       if (window.SpioniroAccount && window.SpioniroAccount.identityHtml) {
         return window.SpioniroAccount.identityHtml(row, { avatar: true });
@@ -186,7 +211,7 @@ window.SuikaLeaderboard = (function(){
   }
 
   return {
-    fetchTop, fetchAccountTop, fetchGuestTop, fetchLegacyTop, fetchClassicTop,
+    fetchTop, fetchAccountTop, fetchFriendsTop, fetchGuestTop, fetchLegacyTop, fetchClassicTop,
     submit, submitAccount, submitGuest, cleanName, renderName, _badList: BAD
   };
 })();
