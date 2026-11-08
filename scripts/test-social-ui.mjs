@@ -983,6 +983,7 @@ try {
   await host.locator('#waitingPlayers .online-player-row').nth(1).waitFor({ state: 'visible', timeout: 5000 });
 
   await host.locator('#btnBackTop').click();
+  await host.locator('.c-confirm [data-ok]').click();   // Warnung beim Verlassen der Lobby
   await successor.locator('#btnStartOnline').waitFor({ state: 'visible', timeout: 5000 });
   await successor.evaluate(([fn, acc]) => (new Function('return ' + fn)())(acc), [useMemAccount.toString(), MEM_A]);
 

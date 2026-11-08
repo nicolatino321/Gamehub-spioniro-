@@ -47,7 +47,7 @@
     endOverlay: $('endOverlay'), endEmoji: $('endEmoji'), endTitle: $('endTitle'), endText: $('endText'),
     endReview: $('endReview'), endRematch: $('endRematch'), endMenu: $('endMenu'),
     promoOverlay: $('promoOverlay'), promoGrid: $('promoGrid'),
-    waitOverlay: $('waitOverlay'), waitCode: $('waitCode'), waitCancel: $('waitCancel'),
+    waitOverlay: $('waitOverlay'), waitCode: $('waitCode'),
     waitPlayers: $('waitPlayers'), waitStart: $('waitStart'), waitMsg: $('waitMsg'),
     waitPresets: $('waitPresets'), waitTimeWrap: $('waitTimeWrap'),
     discOverlay: $('discOverlay'), discTitle: $('discTitle'), discText: $('discText'),
@@ -1474,8 +1474,7 @@
     dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
     dom.endMenu.addEventListener('click', backToMenu);
 
-    // Warteraum: Lobby verlassen, Spiel starten und Schnellzeit wählen.
-    dom.waitCancel.addEventListener('click', () => { leaveOnline(); backToMenu(); });
+    // Warteraum: Spiel starten und Schnellzeit wählen (verlassen nur über den Pfeil oben links).
     dom.waitStart.addEventListener('click', startOnlineGame);
     dom.waitPresets.querySelectorAll('.preset').forEach(p => p.addEventListener('click', () =>
       setLobbyPreset(parseInt(p.dataset.min, 10) || 0, parseInt(p.dataset.inc, 10) || 0)));
@@ -1507,11 +1506,18 @@
     }));
 
     // Back-Button: online → Bestätigung + leave
-    $('backBtn').addEventListener('click', e => {
-      if (mode === 'online' && room && room.state.phase !== 'over' && room.state.phase !== 'left') {
-        if (!confirm('Online-Spiel wirklich verlassen?')) { e.preventDefault(); return; }
-        leaveOnline();
+    // Pfeil oben links: Startseite → Hub; Warteraum/Online-Partie → nur den Raum verlassen (mit Warnung) → Startseite des Spiels
+    $('backBtn').addEventListener('click', async e => {
+      const waiting = dom.waitOverlay.classList.contains('show');
+      const playing = mode === 'online' && room && dom.game.classList.contains('on');
+      if (!waiting && !playing) { if (dom.game.classList.contains('on')) { e.preventDefault(); backToMenu(); } return; }
+      e.preventDefault();
+      const finished = playing && (room.state.phase === 'over' || room.state.phase === 'left');
+      if (!finished) {
+        const ok = await window.SpioniroUI.confirm({ title: waiting ? 'Lobby verlassen?' : 'Partie verlassen?', text: waiting ? 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.' : 'Wenn du jetzt gehst, gibst du die Partie auf.', ok: 'Verlassen', cancel: waiting ? 'Bleiben' : 'Weiterspielen' });
+        if (!ok) return;
       }
+      leaveOnline(); backToMenu();
     });
 
     // Resize: Drag-Ghost nichts; Board ist responsive via CSS. Nur Re-render.

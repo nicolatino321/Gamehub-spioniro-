@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --check games/casino/hilo/game.js)",
+      "Bash(node -e ' *)",
+      "Bash(git add *)",
+      "Bash(node --check games/skyward-defense/game.js)",
+      "Bash(cd /c/Users/Nico/Downloads && ls -la \"www_bloonswiki_com_List_of_upgrades_in_BTD6_Standard_upgrade.pdf\" 2>&1 | head)",
+      "Read(//c/Users/Nico/Downloads/**)",
+      "PowerShell(git log --oneline -5; Write-Output \"---CHECK EDITS---\"; Select-String -Path games/skyward-defense/game.js -Pattern \"openHeroInfo|spawnPuddle|PROJ_SHAPE|top-stats\" | Select-Object -First 6 | ForEach-Object { $_.LineNumber.ToString\\(\\) + \": \" + $_.Line.Trim\\(\\) })",
+      "PowerShell(Select-String -Path games/skyward-defense/index.html -Pattern \"heroPopover|top-stats|item-dock\" | ForEach-Object { $_.LineNumber.ToString\\(\\) + \": \" + $_.Line.Trim\\(\\) }; Write-Output \"---CSS---\"; Select-String -Path games/skyward-defense/style.css -Pattern \"dock-icon|hero-xpbar|top-stats\" | Select-Object -First 4 | ForEach-Object { $_.LineNumber.ToString\\(\\) + \": \" + $_.Line.Trim\\(\\) })"
+    ]
+  }
+}

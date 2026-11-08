@@ -8,6 +8,11 @@
 .sudoku-shell>.topbar .brand{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:clamp(20px,5vw,26px);white-space:nowrap}
 .sudoku-shell>.topbar .brand .ic{width:26px;height:26px}
 .topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+/* Schwierigkeit + Zeit oben in der Leiste (nur im Spiel) */
+.topbar-meta{display:flex;align-items:center;gap:12px;min-width:0;margin-left:auto}
+.topbar-meta+.topbar-right{margin-left:0}
+.topbar-meta .mode-chip{min-height:38px;white-space:nowrap}
+.topbar-meta .meta{white-space:nowrap}
 .icon-btn,.icon-close{display:grid;place-items:center;flex:none;width:46px;height:46px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font:700 26px/1 var(--c-font-display);box-shadow:0 3px 0 var(--c-ink);cursor:pointer;touch-action:manipulation;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
 .icon-btn .ic{width:24px;height:24px}
 .icon-btn:active,.icon-close:active{transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink)}
@@ -41,12 +46,11 @@
 /* ── Spiel ──────────────────────────────────────────────── */
 .layout{width:min(100%,900px);display:grid;grid-template-columns:minmax(0,560px) minmax(250px,300px);justify-content:center;align-items:start;gap:clamp(16px,3vw,28px)}
 .board-column{min-width:0}
-.game-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:38px}
 .mode-chip{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-yellow);color:#3a2600;font:700 14px var(--c-font-display);box-shadow:0 3px 0 var(--c-ink)}
 .mode-chip[data-kind="daily"]{background:var(--c-accent);color:var(--c-accent-ink)}
 .meta{display:flex;align-items:baseline;gap:6px;color:var(--c-muted);font:700 12px var(--c-font-display);text-transform:uppercase;letter-spacing:.06em}
 .meta strong{color:var(--c-text);font:700 22px var(--c-font-display);letter-spacing:0;font-variant-numeric:tabular-nums}
-.board{width:min(100%,calc(100dvh - 250px));min-width:min(100%,300px);aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(9,1fr);border:4px solid var(--c-ink);border-radius:20px;background:var(--c-ink);box-shadow:0 6px 0 var(--c-ink);overflow:hidden;user-select:none;-webkit-user-select:none}
+.board{width:min(100%,calc(100dvh - 200px));min-width:min(100%,300px);aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(9,1fr);border:4px solid var(--c-ink);border-radius:20px;background:var(--c-ink);box-shadow:0 6px 0 var(--c-ink);overflow:hidden;user-select:none;-webkit-user-select:none}
 .cell{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;padding:0;border:0;border-right:1px solid rgba(21,15,43,.22);border-bottom:1px solid rgba(21,15,43,.22);border-radius:0;background:#fff7ea;color:#5b3fd1;font:700 clamp(18px,5.4vw,32px) var(--c-font-display);cursor:pointer;touch-action:manipulation;transition:background-color .12s}
 .cell:nth-child(3n):not(:nth-child(9n)){border-right:3px solid var(--c-ink)}
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid var(--c-ink)}
@@ -111,7 +115,18 @@
   .number{aspect-ratio:auto;height:52px;font-size:21px;border-radius:12px}
   .side{padding:12px}
 }
-@media(max-width:430px){.sd-screen{padding:12px 8px}.cell{font-size:clamp(17px,6.2vw,26px)}}
+@media(max-width:640px){
+  /* Im Spiel braucht die Leiste den Platz für Schwierigkeit und Zeit */
+  body.in-game .sudoku-shell>.topbar .brand{display:none}
+  body.in-game .sudoku-shell>.topbar{gap:10px}
+  .topbar-meta{flex:1;justify-content:center;gap:10px}
+}
+@media(max-width:430px){
+  .sd-screen{padding:12px 8px}.cell{font-size:clamp(17px,6.2vw,26px)}
+  .sudoku-shell>.topbar{padding-inline:12px}
+  .topbar-meta{gap:8px}.topbar-meta .mode-chip{min-height:34px;padding:0 10px;font-size:13px}
+  .topbar-meta .meta-lbl{display:none}
+}
 @media(max-height:760px) and (min-width:821px){.board{width:min(100%,calc(100dvh - 180px))}}
 @media(prefers-reduced-motion:reduce){
   .sd-screen.view-in,.overlay,.dialog,.cell.selected,.cell.pop,.friend-row,.segments button.active,.dialog-mark{animation:none!important}

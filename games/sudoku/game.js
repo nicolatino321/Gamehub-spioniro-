@@ -96,6 +96,7 @@
     $('#screenMenu').classList.toggle('hidden', v !== 'menu'); $('#screenGame').classList.toggle('hidden', v !== 'game');
     const el = $(v === 'menu' ? '#screenMenu' : '#screenGame'); el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in');
     $('#ctxGame').classList.toggle('hidden', v !== 'game'); $('#ctxMenu').classList.toggle('hidden', v !== 'menu');
+    $('#topMeta').classList.toggle('hidden', v !== 'game'); document.body.classList.toggle('in-game', v === 'game');   // Schwierigkeit + Zeit in der oberen Leiste
   }
   function showMenu() {
     pauseTimer(); persist(); state = null;

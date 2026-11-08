@@ -1418,7 +1418,8 @@
     showScreen(screen);
   }
 
-  function navBack() {
+  const leaveWarning = () => window.SpioniroUI.confirm({ title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
+  async function navBack() {
     if (isRacing) {
       document.getElementById('exitConfirm').style.display = 'flex';
       return;
@@ -1428,17 +1429,13 @@
                           _navStack && _navStack[_navStack.length - 1] === 'lobby';
     // Wenn Stack leer oder nur 'home' → zurück zum Hub. Bei Online-Lobby
     // erst Bestätigung einholen.
-    if (_navStack.length <= 1) {
-      const proceed = inOnlineLobby
-        ? confirm('Möchtest du das Spiel wirklich verlassen?')
-        : true;
-      if (!proceed) return;
+    if (_navStack.length <= 1 && !inOnlineLobby) {
       if (gameMode === 'multi') { MultiplayerManager.leave(); clearSocialTurbo(); }
       window.location.href = '/';
       return;
     }
     if (inOnlineLobby) {
-      const proceed = confirm('Möchtest du die Lobby wirklich verlassen?');
+      const proceed = await leaveWarning();
       if (!proceed) return;
       // Wirklich austreten – sonst bleibt man als „nicht bereit“ in der Lobby
       // stehen und blockiert den Rennstart der anderen.

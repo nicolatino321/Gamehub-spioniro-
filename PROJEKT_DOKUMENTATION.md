@@ -128,6 +128,44 @@ Backend `supabase/schema/62_draw_guess.sql`.
 - **Tests:** `npm run test:draw-logic` (auch im CI-Check), `npm run test:draw-backend` (live, ca. 45 s),
   `npm run test:draw-ui` (Playwright, zwei Browser), SQL: `supabase/tests/draw_guess.sql`.
 
+### Bilderpost
+
+`games/stille-post/` (Client `game.js`, Zeichenfläche/Wiedergabe `canvas.js`, reine Logik `logic.js`, `style.css`),
+Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/20261109000000_stille_post.sql`).
+
+- **Ablauf (Zustandsautomat `state.phase`):** `lobby → write → draw → describe → draw → … → reveal → [vote] → finished`.
+  Private Räume (Code/Link, 3–20 Spieler) auf `game_rooms` mit `game='stille-post'`. Jeder schreibt einen
+  Startsatz und startet damit seine eigene Geschichte; alle Geschichten laufen parallel.
+- **Zuordnung (nur serverseitig):** `tel_start` mischt die aktiven Spieler zu `state.order` (N). Geschichte i
+  gehört `order[i]`, in Schritt k bearbeitet sie `order[(i + k) mod N]`. Jede Phase ist eine Permutation,
+  niemand ist zweimal hintereinander dran, bei höchstens N Schritten trägt jeder je Geschichte höchstens
+  einmal bei. Schritte: Standard „Auto“ = N, manuell 2 … N−1.
+- **Vertraulichkeit:** Inhalte liegen nur in `private.tel_entries` (Geschichte, Schritt, Autor + Name,
+  Text/Bild, Status, Zeitstempel). `tel_get_task` liefert nur den eigenen Auftrag mit dem letzten gültigen
+  Beitrag der eigenen Geschichte; `tel_get_story`/`tel_story_heads` erst ab der Auflösung und dort nur bis
+  zum vom Host enthüllten Beitrag (`state.reveal.rv`). Abgegebene Beiträge sind endgültig.
+- **Zeit, Ausfälle, Überspringen:** Clients speichern Entwürfe (Text nach 1,2 s Tipp-Pause, Zeichnung alle 5 s)
+  und geben 0,9 s vor Ablauf automatisch ab. Sobald alle aktiven Spieler fertig sind, geht es sofort weiter,
+  spätestens bei Ablauf (+2,5 s Kulanz). Mit Zeitlimit kann niemand – auch nicht der Host – die Zeit der
+  anderen verkürzen; nur ohne Zeitlimit kann der Host eine Frist setzen (`tel_force`: alle anderen haben dann
+  noch 30 s). Beim Phasenende wird ein Entwurf übernommen, sonst der Schritt
+  übersprungen (`skipped`); ein fehlender Startsatz wird durch einen Zufallssatz ersetzt (`filler`).
+  Zeichnen bekommt immer den letzten gültigen Satz, Beschreiben die letzte gültige Zeichnung (fehlt sie,
+  wird der letzte Satz neu formuliert). Wer geht/offline ist, behält seinen Platz („freie Zuordnung“):
+  seine Schritte werden übersprungen, keine Geschichte geht verloren, Rückkehr per Code jederzeit.
+- **Auflösung:** Alle Clients folgen `state.reveal` (alle sehen dasselbe). Standard: läuft automatisch durch
+  (serverseitig in `tel_sync`: Sätze 4,5 s, Zeichnungen 7 s, Geschichtsende +2,5 s) und endet von selbst.
+  Einstellung „Präsentationsmodus“: Der Host blättert über `tel_reveal` nur weiter/zurück – keine weiteren
+  Optionen. Danach (Abstimmung/Endstand) sieht sich jeder alle Geschichten selbst an und kann sie als PNG
+  herunterladen. Zeichnungen werden als Malvorgang abgespielt.
+  Optional (Standard aus): Abstimmung „Lustigste Geschichte“ (`tel_vote`, nicht die eigene, Ergebnis erst am Ende).
+- **Zeichnen:** Oben der Satz, darunter die Zeichenfläche im Breitformat 16:10, darunter die Werkzeugleiste mit „Fertig“
+  (PC und Tablet gleich, Tablet kleiner; Handy kompakt mit aufklappbaren Farben/Stärken; Handy quer: rechts). Zeichnungen sind Aktionslisten `{ops:[…]}` (Striche, Fülleimer, Leeren) mit fester Auflösung 1000 × 625;
+  Undo/Redo lokal, gespeichert wird die sichtbare Liste (max. 450 KB, `logic.js → pack`).
+- **Tests:** `npm run test:stille-post-logic`, `npm run test:stille-post-backend` (live, 3/8/20 Spieler mit
+  gleichzeitigen Abgaben, Timer, Abbruch/Wiedereinstieg), `npm run test:stille-post-ui` (Playwright, drei Geräte,
+  synchrone Auflösung), SQL: `supabase/tests/stille_post.sql`.
+
 ### Sudoku
 
 `games/sudoku/` (Engine `engine.js` mit Seeds und Eindeutigkeitsprüfung, Spiel `game.js`, `style.css`).

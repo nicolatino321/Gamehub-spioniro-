@@ -70,7 +70,7 @@
   const OVERLAYS = ['result', 'waiting'];
   function syncInert() {
     const open = ['result', 'waiting', 'inviteModal'].some(n => !$('#' + n).classList.contains('hidden'));
-    $('#app').inert = open;
+    document.querySelectorAll('#app > section').forEach(el => { el.inert = open; });   // Kopfleiste (Pfeil oben links) bleibt bedienbar
   }
   function show(id) {
     const overlay = OVERLAYS.includes(id);
@@ -218,7 +218,8 @@
     $('#boardTitle').classList.toggle('hidden', !o.board); $('#resultBoard').classList.toggle('hidden', !o.board);
     $('#nextBtn').textContent = o.next; $('#nextBtn').disabled = !!o.nextDisabled;
     $('#stopEndlessBtn').classList.toggle('hidden', !o.showStop);
-    $('#backBtn').textContent = mode === 'online' ? 'Lobby verlassen' : 'Zur Auswahl';
+    // Online verlässt man nur über den Pfeil oben links (mit Warnung)
+    $('#backBtn').classList.toggle('hidden', mode === 'online'); $('#closeResult').classList.toggle('hidden', mode === 'online');
     show('result'); $('#nextBtn').focus({ preventScroll: true });
   }
 
@@ -495,7 +496,7 @@
     $('#lobbyCode').onclick = () => navigator.clipboard?.writeText(online?.code || '').then(() => { $('#lobbyHint').textContent = 'Code kopiert'; }).catch(() => {});
     $('#lobbyRounds').onclick = e => { const b = e.target.closest('[data-rounds]'); if (b && !b.disabled) setLobby(b.dataset.rounds === 'endless' ? { endless: true } : { endless: false, total: Number(b.dataset.rounds) }); };
     $('#lobbyTimers').onclick = e => { const b = e.target.closest('[data-seconds]'); if (b && !b.disabled) setLobby({ seconds: Number(b.dataset.seconds) }); };
-    $('#lobbyStart').onclick = startOnline; $('#lobbyLeave').onclick = leave; $('#waitingLeave').onclick = leave;
+    $('#lobbyStart').onclick = startOnline;
     $('#revealNow').onclick = () => { if (online) rpc('estimation_room_reveal', roomArgs()).catch(e => { $('#waitingTimer').textContent = e.message; }); };
     $('#submitBtn').onclick = () => (mode === 'online' ? submitOnline() : submitDaily());
     $('#guess').addEventListener('beforeinput', onGuessBeforeInput);
@@ -509,9 +510,8 @@
     };
     $('#stopEndlessBtn').onclick = () => { if (online?.isHost) rpc('estimation_room_finish', roomArgs()).catch(() => {}); };
     const backToMenu = () => { mode = 'home'; show('home'); };
-    $('#backBtn').onclick = () => (mode === 'online' ? leave() : backToMenu());
+    $('#backBtn').onclick = () => { if (mode !== 'online') backToMenu(); };
     $('#closeResult').onclick = () => $('#backBtn').click();
-    $('#finalBack').onclick = leave;
     $('#finalAgain').onclick = () => { if (online?.isHost) rpc('estimation_room_start', roomArgs()).catch(e => { $('#finalBoard').insertAdjacentHTML('beforeend', `<p class="result-empty">${esc(e.message)}</p>`); }); };
     $('#dailyBack').onclick = backToMenu;
     $('#inviteBtn').onclick = openInvite; $('#inviteClose').onclick = closeInvite; $('#inviteShareToggle').onclick = toggleShare;
@@ -519,9 +519,11 @@
     $('#inviteModal').onclick = e => { if (e.target === $('#inviteModal')) closeInvite(); const b = e.target.closest('[data-invite-user]'); if (b) sendInvite(b); };
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#inviteModal').classList.contains('hidden')) closeInvite(); });
     // Zurück zum Hub: eine laufende Lobby sauber verlassen
-    $('#backLink').addEventListener('click', e => {
+    // Pfeil oben links: auf der Startseite zum Hub; in Lobby/Spiel nur den Raum verlassen (mit Warnung) → Startseite des Spiels
+    $('#backLink').addEventListener('click', async e => {
       if (!online) return; e.preventDefault();
-      Promise.race([leave(), new Promise(r => setTimeout(r, 700))]).finally(() => { location.href = '/'; });
+      const ok = await window.SpioniroUI.confirm({ title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
+      if (ok && online) leave();
     });
     calc = window.EstimationCalculator.init({
       trigger: $('#calcBtn'), overlay: $('#calcOverlay'), inertTargets: [$('#app')],

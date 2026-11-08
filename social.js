@@ -17,11 +17,13 @@ window.SpioniroSocial = (function () {
     turborush: { name: 'Turbo Rush', url: '/games/turborush/' },
     estimation: { name: 'Schätzfragen', url: '/games/estimation/' },
     draw: { name: 'Zeichnen & Raten', url: '/games/draw/' },
+    'stille-post': { name: 'Bilderpost', url: '/games/stille-post/' },
     connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
     poker: { name: 'Poker', url: '/games/casino/poker/' },
   };
   const HEARTBEAT_MS = 15000;
   const REFRESH_MS = 12000;
+  const INVITE_POLL_MS = 4000;   // Einladungen schnell abfragen (Fallback, falls das Realtime-Signal ausbleibt)
   const CHAT_REFRESH_MS = 2000;
   const events = new EventTarget();
 
@@ -29,6 +31,8 @@ window.SpioniroSocial = (function () {
   let socialChannel = null;
   let heartbeatTimer = 0;
   let refreshTimer = 0;
+  let inviteTimer = 0;
+  const shownInvites = new Set();   // Einladungen, für die in dieser Seitensitzung schon ein Fenster kam
   let chatRefreshTimer = 0;
   let refreshPromise = null;
   let startedFor = null;
@@ -712,11 +716,34 @@ window.SpioniroSocial = (function () {
         snap.badges = profile.badges || snap.badges;
       }
       renderUI();
+      popupNewInvites();   // Einladungen immer anzeigen – auch wenn der Abruf im Hintergrund lief oder das Realtime-Signal verpasst wurde
       if (!(options && options.silent) && unreadCount(state) > previousUnread) showNewestToast();
       emit('update', state);
       return state;
     }).finally(() => { refreshPromise = null; });
     return refreshPromise;
+  }
+
+  function popupNewInvites() {
+    const current = new Set((state.invites || []).map(i => String(i.invite_id)));
+    shownInvites.forEach(id => { if (!current.has(id)) shownInvites.delete(id); });   // erledigte Einladungen vergessen
+    if (!ui || notificationsMuted) return;
+    (state.invites || []).forEach(invite => {
+      const id = String(invite.invite_id);
+      if (shownInvites.has(id)) return;
+      shownInvites.add(id);
+      showInvitePopup(invite);
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollInvites(); });
+  async function pollInvites() {
+    if (document.hidden || !loggedIn() || !ui) return;
+    try {
+      const invites = await InviteService.getInvites();
+      const key = list => (list || []).map(i => i.invite_id).join();
+      if (key(invites) !== key(state.invites)) { state = { ...state, invites: invites || [] }; renderUI(); }
+      popupNewInvites();
+    } catch (_) {}
   }
 
   function unreadCount(source) {
@@ -778,12 +805,14 @@ window.SpioniroSocial = (function () {
     await refresh({ silent: true }).catch(error => toast(error.message, 'error'));
     heartbeatTimer = window.setInterval(() => PresenceService.heartbeat().catch(() => {}), HEARTBEAT_MS);
     refreshTimer = window.setInterval(() => refresh({ silent: true }).catch(() => {}), REFRESH_MS);
+    inviteTimer = window.setInterval(pollInvites, INVITE_POLL_MS);
     window.setTimeout(checkRejoin, 1400);
   }
 
   function stop(sendStop) {
     window.clearInterval(heartbeatTimer); heartbeatTimer = 0;
     window.clearInterval(refreshTimer); refreshTimer = 0;
+    window.clearInterval(inviteTimer); inviteTimer = 0;
     stopChatRefresh();
     if (sendStop !== false) PresenceService.stop().catch(() => {});
     if (client && socialChannel) { try { client.removeChannel(socialChannel); } catch (_) {} }
@@ -1370,14 +1399,18 @@ window.SpioniroSocial = (function () {
     renderUI();
   }
 
+  // Jede Mitteilung erscheint höchstens einmal als Popup – auch über Seitenwechsel hinweg. Sonst tauchte z. B. eine
+  // alte Freundschaftsanfrage wieder auf, sobald etwas Neues (etwa eine Spieleinladung) ankam.
+  const TOASTED_KEY = 'sp-soc-toasted';
+  function toastedIds() { try { return new Set(JSON.parse(localStorage.getItem(TOASTED_KEY) || '[]').map(String)); } catch (_) { return new Set(); } }
+  function rememberToasted(id) { try { const ids = Array.from(toastedIds()); ids.push(String(id)); localStorage.setItem(TOASTED_KEY, JSON.stringify(ids.slice(-200))); } catch (_) {} }
   function showNewestToast() {
     if (notificationsMuted) return;
     const reward = state.rewards && state.rewards[0];
-    const invite = state.invites && state.invites[0];
-    const note = state.notifications && state.notifications.find(n => !n.read_at);
+    const seen = toastedIds();
+    const note = state.notifications && state.notifications.find(n => !n.read_at && !seen.has(String(n.id)));
     if (reward) toast('Du hast eine Belohnung: ' + reward.title, 'success');
-    else if (invite) showInvitePopup(invite);
-    else if (note) toast(`${note.actor_name || 'Spioniro'}: ${notificationText(note.type)}`, 'info');
+    else if (note) { rememberToasted(note.id); toast(`${note.actor_name || 'Spioniro'}: ${notificationText(note.type)}`, 'info'); }
   }
 
   function toast(message, type) {
@@ -1397,7 +1430,7 @@ window.SpioniroSocial = (function () {
     card.className = 'soc-toast soc-invite-toast invite';
     card.dataset.inviteId = invite.invite_id;
     card.setAttribute('role', 'status');
-    card.innerHTML = `<div class="soc-invite-copy"><strong>Spieleinladung</strong><span><b>${esc(invite.display_name || invite.username || 'Ein Freund')}</b> lädt dich zu ${esc(gameName(invite.game_id))} ein.</span><div class="soc-invite-actions"><button type="button" data-decline>Ablehnen</button><button class="soc-primary" type="button" data-accept>Annehmen</button></div></div><button class="soc-popup-close" type="button" data-close aria-label="Einladung schließen">&times;</button>`;
+    card.innerHTML = `<span class="soc-invite-ava" aria-hidden="true">${esc(socialAvatar(invite))}</span><div class="soc-invite-copy"><strong>Spieleinladung</strong><span><b>${esc(invite.display_name || invite.username || 'Ein Freund')}</b> lädt dich zu <b>${esc(gameName(invite.game_id))}</b> ein.</span><div class="soc-invite-actions"><button type="button" data-decline>Ablehnen</button><button class="soc-primary" type="button" data-accept>Annehmen</button></div></div><button class="soc-popup-close" type="button" data-close aria-label="Einladung schließen">&times;</button>`;
     ui.root.querySelector('.soc-toasts').appendChild(card);
     card.querySelector('[data-close]').addEventListener('click', () => card.remove());
     card.querySelector('[data-decline]').addEventListener('click', async event => {
@@ -1416,7 +1449,7 @@ window.SpioniroSocial = (function () {
         toast(error.message, 'error');
       }
     });
-    window.setTimeout(() => card.remove(), 15000);
+    window.setTimeout(() => card.remove(), 25000);
   }
 
   function showRejoin(session) {

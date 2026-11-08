@@ -768,6 +768,9 @@ begin
   if found and v_existing.status = 'accepted' then raise exception 'already friends'; end if;
   if found and v_existing.status = 'pending' and v_existing.requester_id = p_target_user_id then
     update friendships set status = 'accepted', updated_at = now() where id = v_existing.id;
+    -- Die eigene offene Anfrage-Mitteilung ist damit erledigt → löschen, damit sie nicht erneut aufpoppt
+    delete from notifications where user_id = v_me.id and type = 'friend_request'
+      and payload->>'friendship_id' = v_existing.id::text;
     insert into notifications (user_id, type, actor_id)
       values (p_target_user_id, 'friend_accepted', v_me.id);
     return v_existing.id;
@@ -801,11 +804,18 @@ begin
   if _social_is_blocked(v_me.id, v_friendship.requester_id) then raise exception 'interaction blocked'; end if;
   update friendships set status = case when p_accept then 'accepted' else 'declined' end,
     updated_at = now() where id = p_friendship_id;
+  -- Beantwortete Anfrage: Mitteilung löschen, damit sie später (z. B. bei einer Einladung) nicht erneut erscheint
+  delete from notifications where user_id = v_me.id and type = 'friend_request'
+    and payload->>'friendship_id' = p_friendship_id::text;
   if p_accept then
     insert into notifications (user_id, type, actor_id)
       values (v_friendship.requester_id, 'friend_accepted', v_me.id);
   end if;
 end $$;
+
+-- Mitteilungen zu bereits beantworteten oder zurückgezogenen Freundschaftsanfragen entfernen (idempotent)
+delete from notifications n where n.type = 'friend_request'
+  and not exists (select 1 from friendships f where f.id::text = n.payload->>'friendship_id' and f.status = 'pending');
 
 create or replace function social_friend_cancel(
   p_username text, p_code text, p_friendship_id uuid

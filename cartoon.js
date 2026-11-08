@@ -254,6 +254,39 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), ms || 2200);
   }
 
+  /* ---------- Warn-/Bestätigungsdialog ----------
+   * SpioniroUI.confirm({ title, text, ok: 'Verlassen', cancel: 'Bleiben', tone: 'danger' | 'primary' }) → Promise<boolean>
+   * Cartoon-Dialog statt window.confirm; Esc/Außenklick = Abbrechen. */
+  let confirmOpen = null;
+  function confirmDialog(o) {
+    o = o || {};
+    if (confirmOpen) return confirmOpen;
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const wrap = document.createElement('div');
+    wrap.className = 'c-confirm';
+    wrap.innerHTML = '<div class="c-confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="cConfirmT"' + (o.text ? ' aria-describedby="cConfirmP"' : '') + '>'
+      + '<h2 id="cConfirmT">' + esc(o.title || 'Wirklich?') + '</h2>'
+      + (o.text ? '<p id="cConfirmP">' + esc(o.text) + '</p>' : '')
+      + '<div class="c-confirm-actions"><button type="button" class="c-btn ' + (o.tone === 'primary' ? 'c-btn--primary' : 'c-btn--red') + '" data-ok>' + esc(o.ok || 'Verlassen') + '</button>'
+      + '<button type="button" class="c-btn c-btn--ghost" data-cancel>' + esc(o.cancel || 'Bleiben') + '</button></div></div>';
+    const prevFocus = document.activeElement;
+    return (confirmOpen = new Promise(resolve => {
+      const done = v => {
+        document.removeEventListener('keydown', onKey, true);
+        wrap.classList.remove('is-on');
+        setTimeout(() => wrap.remove(), 180);
+        confirmOpen = null;
+        try { prevFocus && prevFocus.focus && prevFocus.focus({ preventScroll: true }); } catch (_) {}
+        resolve(v);
+      };
+      const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+      wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-cancel]')) done(false); else if (e.target.closest('[data-ok]')) done(true); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(wrap);
+      requestAnimationFrame(() => { wrap.classList.add('is-on'); const c = wrap.querySelector('[data-cancel]'); if (c) c.focus({ preventScroll: true }); });
+    }));
+  }
+
   /* Klick-Sound für alle Cartoon-Buttons (dezent) */
   document.addEventListener('pointerdown', e => {
     const b = e.target && e.target.closest && e.target.closest('.c-btn,.c-chip,.c-tab,.c-seg button,[data-c-sfx]');
@@ -263,7 +296,7 @@
 
   window.SpioniroUI = {
     get prefs() { return Object.assign({}, prefs); },
-    setPref, reducedMotion, sfx, buzz, confetti, toast,
+    setPref, reducedMotion, sfx, buzz, confetti, toast, confirm: confirmDialog,
     icon: (n, c) => (window.SpioniroIcons ? window.SpioniroIcons.svg(n, c) : ''),
     avatar: (v, c) => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v, c) : ''),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },

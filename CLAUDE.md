@@ -37,7 +37,7 @@ Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION
 
 ```
 /                       Hub + Core-Module + PWA (index.html, sw.js, account*.js, *-guard.js)
-games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika,
+games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post,
                         memory, chess, quoridor, battleships*, skyward-defense†, devarena†)
 games/casino/<spiel>/   14 Casino-Unterspiele + shared/ (bank, cards, chips, online …)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
@@ -67,7 +67,7 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 
 ## Aktive Features (Live im Hub)
 
-Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
+Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
 Casino (13 Spiele) · Suika · Memory · Sudoku (Daily + Zufall). Multiplayer via Supabase Realtime + DB-Tabellen.
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)

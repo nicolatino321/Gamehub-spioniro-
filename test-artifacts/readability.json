@@ -1,0 +1,448 @@
+{
+ "pc|hub": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|spion": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|uno": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|wordle": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|memory": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|turborush": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|suika": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|chess": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-blackjack": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-roulette": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-plinko": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-mines": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-crash": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-tower": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-chicken": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-craps": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-horses": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-overunder": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-poker": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-wheel": {
+  "contrast": [],
+  "header": []
+ },
+ "pc|casino-keno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|hub": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|spion": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|uno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|wordle": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|memory": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|turborush": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|suika": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|chess": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-blackjack": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-roulette": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-plinko": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-mines": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-crash": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-tower": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-chicken": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-craps": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-horses": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-overunder": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-poker": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-wheel": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-hoch|casino-keno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|hub": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|spion": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|uno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|wordle": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|memory": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|turborush": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|suika": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|chess": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-blackjack": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-roulette": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-plinko": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-mines": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-crash": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-tower": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-chicken": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-craps": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-horses": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-overunder": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-poker": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-wheel": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-quer|casino-keno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|hub": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|spion": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|uno": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|wordle": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|memory": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|turborush": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|suika": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|chess": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-blackjack": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-roulette": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-plinko": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-mines": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-crash": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-tower": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-chicken": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-craps": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-horses": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-overunder": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-poker": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-wheel": {
+  "contrast": [],
+  "header": []
+ },
+ "ipad-pro|casino-keno": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|hub": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|spion": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|uno": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|wordle": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|memory": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|turborush": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|suika": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|chess": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-blackjack": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-roulette": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-plinko": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-mines": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-crash": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-tower": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-chicken": {
+  "contrast": [],
+  "header": [
+   {
+    "el": "casino-title",
+    "issue": "Text abgeschnitten",
+    "text": "Chicken Cross BETA"
+   }
+  ]
+ },
+ "handy|casino-craps": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-horses": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-overunder": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-poker": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-wheel": {
+  "contrast": [],
+  "header": []
+ },
+ "handy|casino-keno": {
+  "contrast": [],
+  "header": []
+ }
+}

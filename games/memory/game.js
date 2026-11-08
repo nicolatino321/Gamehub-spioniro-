@@ -1190,10 +1190,12 @@
   // ── Button-Wiring ─────────────────────────────────────────────────────────
 
   // ← Zurück (übernimmt auch Lobby-Verlassen)
-  $('btnBackTop').addEventListener('click', () => {
+  $('btnBackTop').addEventListener('click', async () => {
     if (state.inGame) {
       openOverlay('leaveOverlay');
     } else if (!$('screenWaiting').classList.contains('hidden')) {
+      const ok = await window.SpioniroUI.confirm({ title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
+      if (!ok || $('screenWaiting').classList.contains('hidden')) return;
       broadcastLeave();
       if (state.channel && supabase) supabase.removeChannel(state.channel);
       state.channel = null;

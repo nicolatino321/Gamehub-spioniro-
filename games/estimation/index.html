@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=2">
-  <script src="/cartoon.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
   <script src="/icons.js?v=2"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
@@ -15,8 +15,8 @@
   <link rel="icon" href="/favicon.svg">
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
-  <link rel="stylesheet" href="/social.css?v=7">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="/social.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=5">
 </head>
 <body>
   <main class="shell estimation-shell" id="app">
@@ -62,7 +62,6 @@
         </div>
         <button class="btn hidden" id="lobbyStart" type="button">Spiel starten</button>
         <p class="lobby-wait hidden" id="lobbyWait" role="status">Warte auf den Host …</p>
-        <button class="btn secondary" id="lobbyLeave" type="button">Lobby verlassen</button>
       </div>
     </section>
 
@@ -93,7 +92,7 @@
       </div>
     </section>
 
-    <section id="final" class="est-screen hidden"><div class="est-narrow"><div class="panel"><h2 class="est-h2">Endstand</h2><div class="result-board" id="finalBoard"></div><button class="btn hidden" id="finalAgain" type="button">Neue Partie</button><button class="btn secondary" id="finalBack" type="button">Lobby verlassen</button></div></div></section>
+    <section id="final" class="est-screen hidden"><div class="est-narrow"><div class="panel"><h2 class="est-h2">Endstand</h2><div class="result-board" id="finalBoard"></div><button class="btn hidden" id="finalAgain" type="button">Neue Partie</button></div></div></section>
 
     <section id="dailyDone" class="est-screen hidden"><div class="est-narrow"><div class="panel">
       <h2 class="est-h2">Daily geschafft!</h2><p class="daily-total" id="dailyTotal"></p>
@@ -122,7 +121,7 @@
     </div>
   </section>
 
-  <section id="waiting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="dialog waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Alle Schätzungen bleiben verborgen, bis alle abgegeben haben oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div><button class="btn hidden" id="revealNow" type="button">Jetzt auflösen</button><button class="btn secondary" id="waitingLeave" type="button">Lobby verlassen</button></div></section>
+  <section id="waiting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="dialog waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Alle Schätzungen bleiben verborgen, bis alle abgegeben haben oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div><button class="btn hidden" id="revealNow" type="button">Jetzt auflösen</button></div></section>
 
   <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
     <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
@@ -163,8 +162,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=10" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=12" defer></script>
   <script src="/games/shared/room-net.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=2" defer></script>
-  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=4" defer></script>
+  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=5" defer></script>
 </body>
 </html>

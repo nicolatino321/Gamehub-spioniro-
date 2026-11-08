@@ -74,7 +74,6 @@
     myHand: $('pkMyHand'),
     msg: $('pkMsg'),
     actions: $('pkActions'),
-    btnLeave: $('pkBtnLeave'),
     // Buy-in
     buyinTitle: $('buyinTitle'),
     buyinInput: $('buyinInput'),
@@ -646,41 +645,20 @@
     if (preview) preview.textContent = Bank.fmtShort(stack);
     openOverlay('leaveConfirmOverlay');
   }
-  if (dom.btnLeave) dom.btnLeave.addEventListener('click', confirmLeave);
   const lc = document.getElementById('leaveConfirm');
   const lcc = document.getElementById('leaveCancel');
   if (lc)  lc.addEventListener('click', () => { closeOverlay('leaveConfirmOverlay'); leaveRoom(); });
   if (lcc) lcc.addEventListener('click', () => closeOverlay('leaveConfirmOverlay'));
 
-  // Top-Back-Button: in der Lobby normales Verhalten (Link zum Casino),
-  // im Tisch aber confirm + leaveRoom + dann erst navigieren.
+  // Pfeil oben links: in der Lobby (Startseite) → zurück zum Casino; am Tisch → Warnung, dann nur den Tisch verlassen (zurück zur Poker-Startseite)
   const backBtn = document.getElementById('pkBackBtn');
   if (backBtn) {
     backBtn.addEventListener('click', (e) => {
       if (!room) return;        // keine Lobby aktiv → normalen Link folgen
       e.preventDefault();
-      const me = (room.state.players || []).find(p => p.id === playerId);
-      const stack = me ? me.stack : myStackAtTable;
-      const preview = document.getElementById('leaveStackPreview');
-      if (preview) preview.textContent = Bank.fmtShort(stack);
-      // Confirm-Dialog mit Auto-Navigation nach OK
-      _afterLeaveNavTo = backBtn.getAttribute('href') || '../';
-      openOverlay('leaveConfirmOverlay');
+      confirmLeave();
     });
   }
-  // Wenn Confirm den Tisch verlässt: ggf. zur ursprünglichen Ziel-URL navigieren
-  let _afterLeaveNavTo = null;
-  if (lc) {
-    lc.addEventListener('click', () => {
-      if (_afterLeaveNavTo) {
-        const url = _afterLeaveNavTo;
-        _afterLeaveNavTo = null;
-        // leaveRoom läuft schon (oberer Handler), wir geben ihm einen Moment
-        setTimeout(() => { window.location.href = url; }, 250);
-      }
-    });
-  }
-  if (lcc) lcc.addEventListener('click', () => { _afterLeaveNavTo = null; });
 
   function cleanupRoom() {
     if (unsubRoom) { unsubRoom(); unsubRoom = null; }

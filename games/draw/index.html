@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <link rel="stylesheet" href="/cartoon.css?v=2">
-  <script src="/cartoon.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
   <script src="/icons.js?v=2"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
@@ -16,8 +16,8 @@
   <link rel="icon" href="/favicon.svg">
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
-  <link rel="stylesheet" href="/social.css?v=7">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="/social.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
 </head>
 <body class="draw-page">
   <main class="shell draw-shell" id="app">
@@ -95,10 +95,8 @@
             <p class="lobby-note hidden" id="settingsNote">Nur der Host ändert die Einstellungen.</p>
           </div>
           <div class="lobby-actions">
-            <button type="button" class="btn" id="readyBtn">Ich bin bereit</button>
             <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
             <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
-            <button type="button" class="btn secondary" id="lobbyLeave">Raum verlassen</button>
           </div>
         </div>
       </div>
@@ -109,8 +107,8 @@
       <div class="g-layout" id="gLayout">
         <div class="g-head">
           <button type="button" class="g-leave" id="gLeave" aria-label="Partie verlassen">←</button>
-          <button type="button" class="g-rank-toggle" id="rankToggle" aria-expanded="false" aria-controls="gPlayers"><i data-ic="trophy"></i><span id="myRankLabel">Rangliste</span></button>
           <div class="g-round" id="roundLabel"></div>
+          <button type="button" class="g-rank-toggle" id="rankToggle" aria-expanded="false" aria-controls="gPlayers"><i data-ic="trophy"></i><span id="myRankLabel">Rangliste</span></button>
           <div class="g-word" id="wordLabel" aria-live="polite"></div>
           <div class="g-timer" id="timer" role="timer" aria-live="off"><span id="timerVal">–</span></div>
         </div>
@@ -127,9 +125,10 @@
           </div>
           <div class="g-tools hidden" id="tools" role="toolbar" aria-label="Zeichenwerkzeuge"></div>
         </div>
+        <div class="g-chat-ph" aria-hidden="true"></div>
         <aside class="g-chat" aria-label="Chat und Raten">
           <p class="g-spectator hidden" id="spectatorNote"></p>
-          <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div class="chat-list c-selectable" id="chatList" role="log" aria-live="polite" aria-relevant="additions"></div>
           <form class="chat-form" id="chatForm" autocomplete="off">
             <input id="chatInput" type="text" maxlength="100" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rate hier …" aria-label="Antwort oder Nachricht">
             <button type="submit" class="chat-send" id="chatSend" aria-label="Senden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
@@ -153,7 +152,6 @@
           <button type="button" class="btn hidden" id="againBtn">Noch einmal spielen</button>
           <button type="button" class="btn secondary hidden" id="toLobbyBtn">Zur Lobby</button>
           <p class="lobby-note hidden" id="finalWait">Warte auf den Host …</p>
-          <button type="button" class="btn secondary" id="finalLeave">Raum verlassen</button>
         </div>
       </div>
     </section>
@@ -184,19 +182,10 @@
     <p id="inviteStatus" class="invite-status" role="status"></p>
   </div></section>
 
-  <!-- Verlassen bestätigen -->
-  <section id="leaveDialog" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="leaveTitle">
-    <div class="dialog leave-dialog">
-      <h2 id="leaveTitle">Partie verlassen?</h2>
-      <p>Deine Punkte bleiben in der Rangliste. Über den Code kannst du wieder einsteigen.</p>
-      <div class="dlg-actions"><button type="button" class="btn danger" id="leaveYes">Verlassen</button><button type="button" class="btn secondary" id="leaveNo">Weiterspielen</button></div>
-    </div>
-  </section>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=10" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=12" defer></script>
   <script src="/games/shared/start-menu.js?v=2" defer></script>
-  <script src="./logic.js?v=1" defer></script><script src="./board.js?v=3" defer></script><script src="./game.js?v=3" defer></script>
+  <script src="./logic.js?v=1" defer></script><script src="./board.js?v=3" defer></script><script src="./game.js?v=9" defer></script>
 </body>
 </html>

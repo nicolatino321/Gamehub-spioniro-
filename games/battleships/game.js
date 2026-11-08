@@ -35,7 +35,7 @@
 
     screenWait: $('screenWait'), waitCode: $('waitCode'),
     waitPlayers: $('waitPlayers'), waitMsg: $('waitMsg'),
-    btnLeaveWait: $('btnLeaveWait'), btnGoPlace: $('btnGoPlace'),
+    btnGoPlace: $('btnGoPlace'),
 
     screenPlace: $('screenPlace'), roomCode: $('roomCode'), placeStatus: $('placeStatus'),
     shipPool: $('shipPool'), placeBoard: $('placeBoard'), orientLabel: $('orientLabel'),
@@ -259,10 +259,6 @@
   dom.waitCode.addEventListener('click', () => {
     if (!room) return;
     try { navigator.clipboard.writeText(room.code).then(() => toast('Code kopiert', 'success')).catch(() => toast('Code: ' + room.code)); } catch (_) { toast('Code: ' + room.code); }
-  });
-  dom.btnLeaveWait.addEventListener('click', async () => {
-    if (room) { try { await N.leaveRoom(room.id, playerId); } catch (_) {} }
-    cleanupRoom();
   });
   // „Schiffe platzieren →": lokal in placing wechseln (Phase im State bleibt
   // 'lobby', bis beide platziert haben → place-RPC schaltet auf 'playing').
@@ -1168,7 +1164,13 @@
     e.preventDefault();
     if (mode === 'online' && room) {
       const running = room.state.phase === 'playing' || room.state.phase === 'placing';
-      if (running && !(await bsConfirm('Partie verlassen?', 'Wenn du jetzt gehst, gibst du das Spiel auf.', 'Aufgeben'))) return;
+      const over = room.state.phase === 'won';
+      if (!over) {
+        const ok = await window.SpioniroUI.confirm(running
+          ? { title: 'Partie verlassen?', text: 'Wenn du jetzt gehst, gibst du das Spiel auf.', ok: 'Aufgeben', cancel: 'Weiterspielen' }
+          : { title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
+        if (!ok) return;
+      }
       try { await N.leaveRoom(room.id, playerId); } catch (_) {}
       cleanupRoom();
       return;

@@ -137,6 +137,8 @@
     for(let i=0;i<30;i++){const t=document.createElement('div');t.className='tile';grid.append(t);tiles.push(t)}
   }
   function tileAt(row,col){return tiles[row*5+col]}
+  // „pop" nach dem Ablauf entfernen – sonst blockiert die Klasse später andere Animationen desselben Felds
+  $('#grid').addEventListener('animationend',e=>{if(e.animationName==='w-pop')e.target.classList.remove('pop')});
   function renderGrid(){
     ensureGrid();
     for(let row=0;row<6;row++){
@@ -181,7 +183,7 @@
   function shakeRow(row){
     sfx('error');if(UI&&UI.buzz)UI.buzz(30);
     if(reduced())return;
-    for(let c=0;c<5;c++){const t=tileAt(row,c);if(!t)continue;t.classList.remove('w-row-shake');void t.offsetWidth;t.classList.add('w-row-shake');setTimeout(()=>t.classList.remove('w-row-shake'),480)}
+    for(let c=0;c<5;c++){const t=tileAt(row,c);if(!t)continue;t.classList.remove('pop','w-row-shake');void t.offsetWidth;t.classList.add('w-row-shake');setTimeout(()=>t.classList.remove('w-row-shake'),480)}
   }
   function revealRow(row,done){
     renderGrid();

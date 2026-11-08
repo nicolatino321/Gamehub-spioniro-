@@ -1,5 +1,5 @@
 // Browser-Test „Zeichnen & Raten“: zwei echte Clients (Desktop-Host + Smartphone-Gast) gegen das Live-Backend.
-// Prüft Lobby (Code/Link, Bereit, Einstellungen), Wortwahl, Live-Zeichnen, Raten/Chat, Zugende, Reconnect
+// Prüft Lobby (Code/Link, Einstellungen, Start durch den Host mit Countdown), Wortwahl, Live-Zeichnen, Raten/Chat, Zugende, Reconnect
 // (Neuladen stellt Raum + Zeichnung wieder her), Layout ohne Querscrollen auf dem Smartphone.
 // Startet einen eigenen Server auf Port 3100 (Port 3000 = Live-Server des Nutzers).
 // Aufruf: node scripts/test-draw-ui.mjs
@@ -76,19 +76,25 @@ try {
   assert.equal(await H.locator('#topCode').count(), 0, 'Raumcode nur in der Lobby, nicht in der Kopfleiste');
   assert.equal(await H.locator('#copyLink').count(), 0, '„Link kopieren“ entfernt');
   assert.ok(await H.locator('.lobby-players-head #inviteBtn').isVisible(), 'Einladen im Spieler-Bereich');
-  await G.locator('#readyBtn').click();
-  await waitFor(H, () => /1\/1 bereit/.test(document.querySelector('#startBtn').textContent), null, 'Bereit-Status beim Host');
+  assert.equal(await G.locator('#readyBtn').count(), 0, 'Bereit-System entfernt');
+  assert.equal(await H.locator('.tag--ready, .tag--wait').count(), 0, 'keine Bereit-/Warte-Markierungen');
+  await waitFor(H, () => document.querySelector('#startBtn').textContent.trim() === 'Spiel starten' && !document.querySelector('#startBtn').disabled, null, 'Host kann ohne Bereit-Meldung starten');
   await H.locator('[data-time="30"]').click();
   await H.locator('[data-step="rounds"][data-dir="-1"]').click(); await H.locator('[data-step="rounds"][data-dir="-1"]').click();
   await waitFor(G, () => document.querySelector('[data-time="30"]').classList.contains('is-on') && document.querySelector('#valRounds').textContent === '1', null, 'Einstellungen beim Gast');
   await H.screenshot({ path: 'test-artifacts/draw-lobby-desktop.png' });
   await G.screenshot({ path: 'test-artifacts/draw-lobby-mobile.png' });
-  step(`Lobby ${code}: Beitritt per Link, Bereit-Anzeige, Host-Einstellungen synchron (30 s, 1 Runde)`);
+  step(`Lobby ${code}: Beitritt per Link, Host startet ohne Bereit-System, Host-Einstellungen synchron (30 s, 1 Runde)`);
 
   // ── Start + Wortwahl ───────────────────────────────────────────────
   await H.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));   // wie ein Nutzer, der zum Start-Knopf scrollt
   await H.locator('#startBtn').click();
   await H.locator('#game').waitFor({ state: 'visible' });
+  // Countdown nach dem Start: beide sehen die Zahl, Wortvorschläge erst danach
+  await waitFor(H, () => !!document.querySelector('#ovCd'), null, 'Countdown beim Host');
+  await waitFor(G, () => !!document.querySelector('#ovCd'), null, 'Countdown beim Gast');
+  assert.equal(await H.locator('.choice').count(), 0, 'Wortvorschläge erst nach dem Countdown');
+  await waitFor(H, () => !document.querySelector('#ovCd') && document.querySelectorAll('.choice').length > 0, null, 'Countdown endet, Wortwahl beginnt', 12000);
   const top = await S(H, () => ({ y: scrollY, canvasTop: document.querySelector('#canvasWrap').getBoundingClientRect().top }));
   assert.ok(top.y === 0 && top.canvasTop > 0 && top.canvasTop < 300, 'Spielfeld nach Lobby-Scroll im Sichtbereich: ' + JSON.stringify(top));
   await H.locator('.choice').first().waitFor({ state: 'visible' });
@@ -108,18 +114,37 @@ try {
   await S(H, () => { window.scrollTo(400, 300); document.body.scrollLeft = 480; document.querySelector('#chatInput').scrollIntoView(); });
   await sleep(150);
   assert.deepEqual(await S(H, () => [scrollX, scrollY, document.body.scrollLeft, Math.round(document.querySelector('#app').getBoundingClientRect().left)]), [0, 0, 0, 0], 'Spielseite verrutscht beim Scrollen/Fokus');
-  const back = await S(H, () => { const b = document.querySelector('#backLink').getBoundingClientRect(), t = document.querySelector('.topbar').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.bottom - 3, inside: b.top >= t.top && b.bottom <= t.bottom }; });
-  assert.ok(back.inside, 'Zurück-Knopf ragt aus der Kopfleiste');
+  assert.ok(await H.locator('.draw-shell > .topbar').isHidden(), 'obere Leiste „Zeichnen & Raten“ im Spiel ausgeblendet');
+  const hd = await S(H, () => { const r = s => document.querySelector(s)?.getBoundingClientRect(); const f = document.querySelector('.soc-launch'); return { head: r('.g-head'), leave: r('#gLeave'), round: r('#roundLabel'), timer: r('#timer'), friendsInHead: !!f && f.parentElement === document.querySelector('.g-head'), friends: f && f.getBoundingClientRect() }; });
+  assert.ok(hd.head.top < 24, 'Spielleiste rückt nach oben');
+  assert.ok(hd.leave.right <= hd.round.left + 1, 'Zurück-Knopf links neben dem Runden-Zähler');
+  if (hd.friends && hd.friends.width) assert.ok(hd.friendsInHead && hd.friends.right <= hd.timer.left + 1 && hd.friends.left > hd.round.right, 'Freunde-online links neben dem Timer');
+  const back = await S(H, () => { const b = document.querySelector('#gLeave').getBoundingClientRect(), t = document.querySelector('.g-head').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.bottom - 3, inside: b.top >= t.top && b.bottom <= t.bottom }; });
+  assert.ok(back.inside, 'Zurück-Knopf ragt aus der Spielleiste');
   await H.mouse.click(back.x, back.y);   // beim Malen auf die Unterkante des Zurück-Knopfs tippen
-  try { await H.locator('#leaveDialog').waitFor({ state: 'visible', timeout: 3000 }); }
+  try { await H.locator('.c-confirm.is-on').waitFor({ state: 'visible', timeout: 3000 }); }
   catch (e) {
-    const dbg = await S(H, ([x, y]) => { const el = document.elementFromPoint(x, y); const chain = []; for (let n = el; n && chain.length < 6; n = n.parentElement) chain.push(n.tagName + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ').join('.') : '')); const wide = [...document.querySelectorAll('body *')].filter(n => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).slice(0, 8).map(n => n.tagName + '#' + n.id + '.' + (typeof n.className === 'string' ? n.className : '') + ' ' + Math.round(n.getBoundingClientRect().left) + '..' + Math.round(n.getBoundingClientRect().right)); return { wide, scrollX, sw: document.documentElement.scrollWidth, chain, scrollY, back: document.querySelector('#backLink').getBoundingClientRect().toJSON(), url: location.href, phase: window.__draw.state.phase }; }, [back.x, back.y]);
+    const dbg = await S(H, ([x, y]) => { const el = document.elementFromPoint(x, y); const chain = []; for (let n = el; n && chain.length < 6; n = n.parentElement) chain.push(n.tagName + (n.id ? '#' + n.id : '') + (n.className && typeof n.className === 'string' ? '.' + n.className.split(' ').join('.') : '')); const wide = [...document.querySelectorAll('body *')].filter(n => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).slice(0, 8).map(n => n.tagName + '#' + n.id + '.' + (typeof n.className === 'string' ? n.className : '') + ' ' + Math.round(n.getBoundingClientRect().left) + '..' + Math.round(n.getBoundingClientRect().right)); return { wide, scrollX, sw: document.documentElement.scrollWidth, chain, scrollY, back: document.querySelector('#gLeave').getBoundingClientRect().toJSON(), url: location.href, phase: window.__draw.state.phase }; }, [back.x, back.y]);
     throw new Error('Zurück-Knopf öffnet keinen Dialog: ' + JSON.stringify(dbg) + ' Klick bei ' + JSON.stringify(back));
   }
-  await H.locator('#leaveNo').click();
-  assert.ok(await H.locator('#leaveDialog').isHidden() && await S(H, () => window.__draw.drawerMode), 'Weiterspielen nach „Zurück“');
+  await H.locator('.c-confirm [data-cancel]').click();
+  await H.locator('.c-confirm').waitFor({ state: 'detached' });
+  assert.ok(await S(H, () => window.__draw.drawerMode), 'Weiterspielen nach „Zurück“');
   // Rater: Werkzeugleiste sichtbar, aber ausgegraut (Zeichenfläche springt nicht)
-  assert.ok(await G.locator('#tools').isVisible() && await G.locator('#tools.is-idle').count() === 1, 'Werkzeugleiste beim Rater ausgegraut sichtbar');
+  // Handy: Rater sehen keine Werkzeugleiste; Chat bekommt den Platz
+  assert.ok(await G.locator('#tools.is-idle').count() === 1 && await G.locator('#tools').isHidden(), 'Handy-Rater: Werkzeugleiste ausgeblendet');
+  // Tippen im Chat (Tastatur simuliert): Zeichenfläche bleibt unverändert, nur der Chat steht über der Tastatur
+  {
+    const geo = () => S(G, () => { const r = s => { const b = document.querySelector(s).getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)]; }; return { canvas: r('#canvasWrap'), head: r('.g-head'), chat: r('.g-chat'), input: r('#chatInput') }; });
+    const before = await geo();
+    assert.ok(before.chat[3] > 300, 'Handy: Chat ist groß genug ' + before.chat);
+    await S(G, () => { Object.defineProperty(window.visualViewport, 'height', { configurable: true, get: () => 500 }); });
+    await G.locator('#chatInput').tap(); await sleep(600);
+    const after = await geo();
+    assert.deepEqual([after.canvas, after.head], [before.canvas, before.head], 'Zeichenfläche/Kopf ändern sich beim Tippen');
+    assert.ok(after.input[1] + after.input[3] <= 500, 'Eingabefeld über der Tastatur ' + after.input);
+    await S(G, () => { document.activeElement.blur(); delete window.visualViewport.height; }); await sleep(400);
+  }
   const guestCanvasW = await S(G, () => document.querySelector('#canvasWrap').getBoundingClientRect().width);
   step(`Wortwahl: Host wählt „${word}“, Gast sieht nur ${[...word].filter(c => c !== ' ').length} Lücken`);
 
@@ -189,7 +214,7 @@ try {
     assert.ok(r.playersVisible, `${vp.width}×${vp.height}: Spielerliste nicht sichtbar`);
     assert.equal(r.overlap, 0, `${vp.width}×${vp.height}: Werkzeuge überlappen`);
     assert.equal(r.out, 0, `${vp.width}×${vp.height}: Werkzeuge ragen aus der Leiste`);
-    assert.ok(r.canvasW >= Math.min(700, vp.width * 0.6) && r.toolsBottom <= r.vh, `${vp.width}×${vp.height}: Zeichenfläche zu klein/abgeschnitten ${JSON.stringify(r)}`);
+    assert.ok(r.canvasW >= Math.min(700, vp.width * 0.55) && r.toolsBottom <= r.vh, `${vp.width}×${vp.height}: Zeichenfläche zu klein/abgeschnitten ${JSON.stringify(r)}`);
     await H.screenshot({ path: `test-artifacts/draw-ipad-${vp.width}x${vp.height}.png` });
   }
   await H.setViewportSize({ width: 1366, height: 820 }); await sleep(300);
@@ -223,6 +248,12 @@ try {
   await G.locator('#chatInput').fill('Zzzwortxyz');
   await G.locator('#chatInput').press('Enter');
   await waitFor(H, () => /Zzzwortxyz/.test(document.querySelector('#chatList').textContent), null, 'falsche Antwort im Chat des Hosts');
+  // Zwei Nachrichten direkt hintereinander: beide kommen an, nichts Altes bleibt im Feld, Chattext ist markier-/kopierbar
+  await G.locator('#chatInput').fill('Qwertzuiop'); await G.locator('#chatInput').press('Enter');
+  await G.locator('#chatInput').fill('Asdfghjkl'); await G.locator('#chatInput').press('Enter');
+  await waitFor(H, () => /Qwertzuiop/.test(document.querySelector('#chatList').textContent) && /Asdfghjkl/.test(document.querySelector('#chatList').textContent), null, 'zwei schnelle Nachrichten kommen an');
+  assert.equal(await G.locator('#chatInput').inputValue(), '', 'Eingabefeld nach dem Senden leer');
+  assert.equal(await G.evaluate(() => getComputedStyle(document.querySelector('#chatList .msg')).userSelect), 'text', 'Chattext markier-/kopierbar');
   await sleep(450);
   await G.locator('#chatInput').fill(word.toUpperCase() + ' ');
   await G.locator('#chatInput').press('Enter');

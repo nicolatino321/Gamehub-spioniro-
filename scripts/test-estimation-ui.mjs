@@ -277,7 +277,8 @@ await D.page.screenshot({ path: join(shotDir, 'estimation-online-result-pc.png')
 console.log(`✓ Gegeneinander: Einstellungen, Einladen (QR), gemeinsame Frage, verborgene Schätzungen, gleiche Wertung (${hostOpt.label} / ${guestBaseUnit.label}), Rechenweg erst nach Klick`);
 for (const s of [H, D]) await s.page.locator('#nextBtn').click();
 for (const s of [H, D]) await waitLabel(s.page, /Runde 2/);
-await D.page.evaluate(() => document.getElementById('waitingLeave')?.click());
+await D.page.locator('#backLink').click(); await D.page.locator('.c-confirm [data-ok]').click();   // Pfeil oben links: Lobby verlassen (mit Warnung)
+await D.page.locator('#smCreate').waitFor({ state: 'visible' });
 assert.deepEqual([...H.errors, ...D.errors], [], 'Browserfehler');
 // Reduzierte Bewegung: keine Übergangs-/Einblend-Animationen, Bedienung unverändert
 {

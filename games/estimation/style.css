@@ -4,7 +4,7 @@
 .dialog,.calc-sheet,#resultBoard{scrollbar-width:none}.dialog::-webkit-scrollbar,.calc-sheet::-webkit-scrollbar,#resultBoard::-webkit-scrollbar{display:none}
 /* Kopfzeile über die volle Breite und etwas höher (wie Memory); Inhalt mittig im restlichen Platz */
 .estimation-shell.shell{width:100%;max-width:none;margin:0;padding:0 0 calc(var(--sa-bottom,0px) + 28px)}
-.estimation-shell>.topbar{justify-content:flex-start;gap:14px;margin:0;min-height:76px;padding:calc(var(--sa-top,0px) + 16px) clamp(16px,3vw,32px) 16px}
+.estimation-shell>.topbar{position:relative;z-index:130;justify-content:flex-start;gap:14px;margin:0;min-height:76px;padding:calc(var(--sa-top,0px) + 16px) clamp(16px,3vw,32px) 16px}
 .estimation-shell>.topbar .brand{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:clamp(20px,5vw,26px);white-space:nowrap}
 .estimation-shell>.topbar .brand .ic{width:26px;height:26px}
 .est-screen{min-height:calc(100dvh - 76px - var(--sa-top,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 14px}

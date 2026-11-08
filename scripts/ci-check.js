@@ -27,4 +27,5 @@ for(const file of required.filter(x=>x.endsWith('.js'))){const check=spawnSync(p
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','clean-imposter-words.mjs'),'--check'],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 // Zeichnen & Raten: Punkteformel, Antwortvergleich, Zeichen-Ops, Wortliste (≥ 1.000 Begriffe, SQL aktuell)
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-draw-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','test-stille-post-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 console.log(`CI-Check: ${required.length} Pflichtdateien, JSON und JavaScript-Syntax OK.`);

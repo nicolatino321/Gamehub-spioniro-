@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
+  <script src="/icons.js?v=2"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=2">
+  <meta name="theme-color" content="#2b2152">
+  <meta name="description" content="Bilderpost: Sätze werden zu Zeichnungen, Zeichnungen wieder zu Sätzen – und am Ende lacht ihr gemeinsam über die Ergebnisse. Private Räume für 3 bis 20 Spieler.">
+  <title>Bilderpost · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=4">
+</head>
+<body class="tel-page">
+  <main class="shell tel-shell" id="app">
+    <header class="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand"><i data-ic="pencil"></i> Bilderpost</div>
+    </header>
+
+    <!-- Startmenü (shared/start-menu.js) -->
+    <section id="home" class="tp-screen">
+      <div class="tp-home"><div id="homeMount"></div></div>
+      <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- Lobby -->
+    <section id="lobby" class="tp-screen hidden" aria-labelledby="lobbyTitle">
+      <h2 class="tp-h2" id="lobbyTitle">Lobby</h2>
+      <div class="lobby-grid">
+        <div class="lobby-col">
+          <div class="panel">
+            <div class="panel-title">Raumcode</div>
+            <button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button>
+            <p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Beitreten, solange die Lobby offen ist</p>
+          </div>
+          <div class="panel">
+            <div class="lobby-players-head"><div class="panel-title">Spieler <span id="lobbyCount"></span></div><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></div>
+            <ul class="lobby-list" id="lobbyPlayers" aria-label="Spieler im Raum"></ul>
+            <p class="lobby-note" id="readyNote"></p>
+          </div>
+        </div>
+        <div class="lobby-col">
+          <div class="panel settings" id="settingsPanel">
+            <div class="panel-title">Einstellungen</div>
+            <div class="set-row set-row--wrap">
+              <span class="set-label" id="lblText">Zeit für Texte</span>
+              <div class="chips" id="textChips" role="group" aria-labelledby="lblText">
+                <button type="button" class="chip" data-text="30">30 s</button><button type="button" class="chip" data-text="45">45 s</button><button type="button" class="chip" data-text="60">60 s</button><button type="button" class="chip" data-text="90">90 s</button>
+              </div>
+            </div>
+            <div class="set-row set-row--wrap">
+              <span class="set-label" id="lblDraw">Zeit für Zeichnungen</span>
+              <div class="chips" id="drawChips" role="group" aria-labelledby="lblDraw">
+                <button type="button" class="chip" data-draw="60">60 s</button><button type="button" class="chip" data-draw="90">90 s</button><button type="button" class="chip" data-draw="120">2 min</button><button type="button" class="chip" data-draw="180">3 min</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblNoTimer">Ohne Zeitlimit</span>
+              <button type="button" class="switch" id="setNoTimer" role="switch" aria-checked="false" aria-labelledby="lblNoTimer"><span></span></button>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblSteps">Beiträge pro Geschichte<small id="stepsHint"></small></span>
+              <div class="stepper" role="group" aria-labelledby="lblSteps">
+                <button type="button" data-steps="-1" aria-label="Weniger Beiträge">−</button>
+                <output id="valSteps" aria-live="polite">Auto</output>
+                <button type="button" data-steps="1" aria-label="Mehr Beiträge">+</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblVoting">Abstimmung „Lustigste Geschichte“</span>
+              <button type="button" class="switch" id="setVoting" role="switch" aria-checked="false" aria-labelledby="lblVoting"><span></span></button>
+            </div>
+            <div class="set-row">
+              <span class="set-label" id="lblPresent">Präsentationsmodus<small>Host blättert die Auflösung per Knopf durch – sonst läuft sie automatisch</small></span>
+              <button type="button" class="switch" id="setPresent" role="switch" aria-checked="false" aria-labelledby="lblPresent"><span></span></button>
+            </div>
+            <p class="lobby-note hidden" id="settingsNote">Nur der Host ändert die Einstellungen.</p>
+          </div>
+          <div class="lobby-actions">
+            <button type="button" class="btn secondary hidden" id="readyBtn">Ich bin bereit</button>
+            <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
+            <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spiel: Schreiben / Zeichnen / Beschreiben / Warten -->
+    <section id="play" class="tp-screen hidden" aria-label="Spiel">
+      <div class="p-head">
+        <button type="button" class="g-leave" id="pLeave" aria-label="Partie verlassen">←</button>
+        <div class="p-step"><span id="pPhase"></span><small id="pStep"></small></div>
+        <div class="p-progress" id="pProgress" aria-live="polite"></div>
+        <div class="g-timer" id="timer" role="timer" aria-live="off"><span id="timerVal">–</span></div>
+      </div>
+
+      <div class="p-body">
+        <!-- Startsatz -->
+        <div class="task task-write hidden" id="taskWrite">
+          <div class="t-card">
+            <div class="t-icon" aria-hidden="true"><i data-ic="bulb"></i></div>
+            <h2 class="t-title">Denke dir eine verrückte Situation aus!</h2>
+            <p class="t-sub">Schreibe einen kurzen Satz, den jemand anderes zeichnen soll.</p>
+            <div class="t-field">
+              <textarea id="writeInput" class="t-input" maxlength="200" rows="3" enterkeyhint="done" spellcheck="true" aria-label="Dein Startsatz"></textarea>
+              <div class="t-meta"><button type="button" class="t-idea" id="ideaBtn"><i data-ic="sparkle"></i> Idee</button><span class="t-count" id="writeCount">0/200</span></div>
+            </div>
+            <button type="button" class="btn t-done" id="writeDone">Fertig</button>
+          </div>
+        </div>
+
+        <!-- Zeichnen -->
+        <div class="task task-draw hidden" id="taskDraw">
+          <div class="d-prompt"><span class="d-prompt-lbl">Zeichne, was in diesem Satz passiert!</span><q class="d-prompt-text" id="drawPrompt"></q></div>
+          <div class="d-stage" id="drawStage">
+            <div class="d-canvas" id="padWrap">
+              <canvas id="pad" aria-label="Zeichenfläche" role="img"></canvas>
+              <canvas id="padPreview" aria-hidden="true"></canvas>
+            </div>
+            <div class="d-side">
+              <div class="d-tools" id="tools" role="toolbar" aria-label="Zeichenwerkzeuge"></div>
+              <button type="button" class="btn t-done" id="drawDone">Fertig</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beschreiben -->
+        <div class="task task-describe hidden" id="taskDescribe">
+          <div class="t-card t-card--wide">
+            <h2 class="t-title" id="descTitle">Was glaubst du, ist auf diesem Bild zu sehen?</h2>
+            <div class="v-frame" id="descFrame"><canvas id="descCanvas" aria-label="Zeichnung, die du beschreiben sollst" role="img"></canvas></div>
+            <div class="v-quote hidden" id="descQuote"><p class="t-sub">Die Zeichnung zu diesem Satz fehlt. Formuliere ihn mit eigenen Worten neu:</p><q id="descQuoteText"></q></div>
+            <div class="t-field">
+              <textarea id="descInput" class="t-input" maxlength="200" rows="2" enterkeyhint="done" spellcheck="true" aria-label="Deine Beschreibung" placeholder="Beschreibe das Bild in einem Satz …"></textarea>
+              <div class="t-meta"><span></span><span class="t-count" id="descCount">0/200</span></div>
+            </div>
+            <button type="button" class="btn t-done" id="descDone">Fertig</button>
+          </div>
+        </div>
+
+        <!-- Warten -->
+        <div class="task task-wait hidden" id="taskWait">
+          <div class="t-card w-card">
+            <div class="w-art" aria-hidden="true">
+              <svg viewBox="0 0 220 130"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+                <g class="w-env"><rect x="70" y="44" width="80" height="56" rx="8" fill="#fff7ea"/><path d="M70 50l40 28 40-28" fill="none"/></g>
+                <g class="w-pen"><g transform="translate(46 66) rotate(-30)"><rect x="-7" y="-34" width="14" height="54" rx="3" fill="#3fa7ff"/><path d="M-7 20l7 14 7-14z" fill="#f2c6a0"/><rect x="-7" y="-40" width="14" height="8" rx="2" fill="#ff5fa2"/></g></g>
+                <g class="w-dot w-dot1"><circle cx="170" cy="40" r="7" fill="#ffd23f"/></g><g class="w-dot w-dot2"><circle cx="188" cy="62" r="6" fill="#3ddc84"/></g><g class="w-dot w-dot3"><circle cx="176" cy="86" r="5" fill="#ff5fa2"/></g>
+              </g></svg>
+            </div>
+            <h2 class="t-title" id="waitTitle">Abgegeben!</h2>
+            <p class="t-sub" id="waitSub">Warte auf die anderen …</p>
+            <div class="w-bar" role="progressbar" aria-labelledby="waitCount" id="waitBar"><span id="waitFill"></span></div>
+            <p class="w-count" id="waitCount"></p>
+            <ul class="w-people" id="waitPeople" aria-label="Wer ist fertig?"></ul>
+            <button type="button" class="btn secondary hidden" id="forceBtn">Zeitlimit setzen (30 s)</button>
+            <p class="lobby-note" id="forceNote"></p>
+          </div>
+        </div>
+
+        <!-- Countdown -->
+        <div class="p-countdown hidden" id="countdown" aria-live="polite"><div><p class="ov-sub">Gleich geht’s los!</p><div class="ov-cd" id="cdNum">3</div></div></div>
+      </div>
+    </section>
+
+    <!-- Auflösung -->
+    <section id="reveal" class="tp-screen hidden" aria-labelledby="rvTitle">
+      <div class="rv-head rv-head--plain">
+        <button type="button" class="g-leave" id="rvLeave" aria-label="Raum verlassen">←</button>
+        <div class="rv-title"><div><h2 id="rvTitle">Auflösung</h2><p id="rvSub"></p></div></div>
+      </div>
+      <div class="rv-progress" id="rvDots" aria-label="Fortschritt der Auflösung"></div>
+      <div class="rv-main">
+        <ol class="chain" id="rvFeed" aria-live="polite"></ol>
+      </div>
+      <div class="rv-controls" id="rvControls" role="toolbar" aria-label="Auflösung steuern">
+        <button type="button" class="rc" data-rv="prev" id="rvPrev" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="rc rc-main" data-rv="next" id="rvNext">Weiter</button>
+      </div>
+      <p class="rv-guest hidden" id="rvGuest"></p>
+    </section>
+
+    <!-- Abstimmung -->
+    <section id="vote" class="tp-screen hidden" aria-labelledby="voteTitle">
+      <h2 class="tp-h2" id="voteTitle">Welche Geschichte war die lustigste?</h2>
+      <p class="tp-sub" id="voteSub">Du hast eine Stimme – deine eigene Geschichte kannst du nicht wählen.</p>
+      <div class="story-grid" id="voteGrid"></div>
+      <div class="final-actions">
+        <p class="lobby-note" id="voteStatus" role="status" aria-live="polite"></p>
+        <button type="button" class="btn secondary hidden" id="endVoteBtn">Abstimmung beenden</button>
+      </div>
+    </section>
+
+    <!-- Endstand: alle Geschichten -->
+    <section id="finished" class="tp-screen hidden" aria-labelledby="finTitle">
+      <h2 class="tp-h2" id="finTitle">Alle Geschichten</h2>
+      <div class="award hidden" id="award"></div>
+      <div class="story-grid" id="finGrid"></div>
+      <div class="final-actions">
+        <button type="button" class="btn hidden" id="againBtn">Noch einmal spielen</button>
+        <button type="button" class="btn secondary hidden" id="toLobbyBtn">Zur Lobby</button>
+        <p class="lobby-note hidden" id="finWait">Warte auf den Host …</p>
+        <button type="button" class="btn secondary" id="finLeave">Raum verlassen</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Einzelne Geschichte (Endstand / Abstimmung) -->
+  <section id="storyModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="smTitle">
+    <div class="dialog story-sheet">
+      <div class="dlg-head"><h2 id="smTitle">Geschichte</h2><div class="invite-head-actions"><button type="button" class="rv-dl" id="smDownload" aria-label="Geschichte als Bild herunterladen" title="Als Bild herunterladen"><i data-ic="download"></i></button><button type="button" class="icon-close" id="smClose" aria-label="Schließen">×</button></div></div>
+      <ol class="chain chain--sheet" id="smFeed"></ol>
+    </div>
+  </section>
+
+  <!-- So geht's -->
+  <section id="rules" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="dialog rules-dialog">
+      <div class="dlg-head"><h2 id="rulesTitle">So geht’s</h2><button type="button" class="icon-close" id="rulesClose" aria-label="Schließen">×</button></div>
+      <ol class="rules-list">
+        <li>Alle schreiben gleichzeitig einen verrückten Satz – jeder startet so seine eigene Geschichte.</li>
+        <li>Die Sätze wandern weiter: Du zeichnest den Satz eines anderen.</li>
+        <li>Danach siehst du nur die Zeichnung eines anderen und beschreibst sie in einem Satz.</li>
+        <li>So geht es abwechselnd weiter – du siehst immer nur den letzten Beitrag der Geschichte.</li>
+        <li>Zum Schluss werden alle Geschichten gemeinsam aufgedeckt – automatisch oder im Präsentationsmodus vom Host. Danach kann sich jeder alle Geschichten ansehen.</li>
+      </ol>
+      <h3>Gut zu wissen</h3>
+      <p class="rules-formula">Sobald alle fertig sind, geht es sofort weiter. Läuft die Zeit ab, wird dein aktueller Stand automatisch abgegeben. Wer nichts abgibt, wird übersprungen – die Geschichte läuft mit dem letzten Beitrag weiter.</p>
+      <p class="rules-formula">Jeder trägt zu jeder Geschichte höchstens einmal bei. 3 bis 20 Spieler.</p>
+      <button type="button" class="btn" id="rulesOk">Los geht’s</button>
+    </div>
+  </section>
+
+  <!-- Einladen -->
+  <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
+    <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
+    <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
+    <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zum Raum.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
+    <p id="inviteStatus" class="invite-status" role="status"></p>
+  </div></section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=3" defer></script><script src="/social.js?v=14" defer></script>
+  <script src="/games/shared/start-menu.js?v=2" defer></script>
+  <script src="./logic.js?v=3" defer></script><script src="./canvas.js?v=2" defer></script><script src="./game.js?v=4" defer></script>
+</body>
+</html>

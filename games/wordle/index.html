@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=2">
-  <script src="/cartoon.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
   <script src="/icons.js?v=1"></script>
   <meta name="theme-color" content="#2b2152">
   <title>Wordle · Spioniro</title>
@@ -45,7 +45,8 @@
     .tile.flip-out{animation:w-flip-out .22s ease-in forwards}
     .tile.flip-in{animation:w-flip-in .26s var(--c-ease-out)}
     .tile.jump{animation:w-jump .7s var(--c-ease-bounce) both}
-    .w-row-shake{animation:c-shake .45s ease-in-out}
+    /* Muss nach .tile.pop stehen und gleich spezifisch sein: Das zuletzt getippte Feld trägt noch „pop" und wackelte sonst nicht mit */
+    .tile.w-row-shake{animation:c-shake .45s ease-in-out}
     @keyframes w-pop{50%{transform:scale(1.13)}}
     @keyframes w-flip-out{to{transform:rotateX(90deg)}}
     @keyframes w-flip-in{from{transform:rotateX(-90deg)}to{transform:rotateX(0)}}

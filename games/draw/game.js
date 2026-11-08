@@ -33,7 +33,7 @@
   const tool = { kind: 'brush', color: '#000000', size: 10, hue: 330 };
   let secret = { turn: 0, choices: null, word: null }, secretBusy = false;
   // Chat
-  let chatIds = new Set(), chatLast = 0, solvedLast = 0, solvedSeen = -1, sending = false;
+  let chatIds = new Set(), chatLast = 0, solvedLast = 0, solvedSeen = -1;
   // Anzeige
   let lobbyKnown = null, overlayKey = '', prevMask = '', pendingDeltas = {}, finalShown = 0, settingsPending = null, cfgTimer = 0, customTimer = 0, customLoaded = false, kickArmed = null, socialSig = '';
 
@@ -69,6 +69,8 @@
   const isHost = () => !!room && hostId === me();
   const online = id => { const m = members.find(x => x.player_id === id); return !!m && now() - Date.parse(m.last_seen) < 35000; };
   const settings = () => st.settings || {};
+  const cdLeft = () => Math.max(0, (Number(st.startAt) || 0) - now());   // ms bis zum Start (Countdown nach „Spiel starten“)
+  const counting = () => st.phase === 'choose' && cdLeft() > 0;
   const isDrawerNow = () => st.drawer === me() && (st.phase === 'draw' || st.phase === 'choose');
   const isSpectator = () => PHASES_GAME.includes(st.phase) && !(st.players || []).includes(me());
 
@@ -237,7 +239,7 @@
     if (prev.phase && s.phase !== 'lobby') Object.keys(ns).forEach(id => { const d = (ns[id] || 0) - (ps[id] || 0); if (d > 0 && ps[id] != null) pendingDeltas[id] = (pendingDeltas[id] || 0) + d; });
     if (!prev.phase) return;   // erster Stand nach dem Betreten: keine Ereignismeldungen
     if (s.phase === 'choose' && (prev.turn !== s.turn || prev.phase !== 'choose')) {
-      if (prev.round !== s.round || prev.phase === 'lobby' || prev.phase === 'final') showBanner(`Runde ${s.round} von ${settings().rounds || 3}`);
+      if ((prev.round !== s.round || prev.phase === 'lobby' || prev.phase === 'final') && !(Number(s.startAt) > now())) showBanner(`Runde ${s.round} von ${settings().rounds || 3}`);
       addLocal(s.drawer === meId ? 'Du bist mit Zeichnen dran!' : `${nameOf(s.drawer)} ist mit Zeichnen dran.`, 'msg--turn');
       sfx('whoosh');
     }
@@ -376,9 +378,15 @@
   }
 
   // ── Takt: Timer, Fristen, Vorschau-Aufräumen ────────────────────────
+  let cdWas = false;
   function tick() {
     if (!room) return;
     renderTimer();
+    if (counting()) {
+      cdWas = true;
+      const n = Math.ceil(cdLeft() / 1000), el = $('#ovCd');
+      if (el && el.textContent !== String(n)) { el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); sfx('tick'); }
+    } else if (cdWas) { cdWas = false; renderOverlay(); renderHead(); sfx('whoosh'); }
     const ph = st.phase;
     if (PHASES_GAME.includes(ph)) {
       const t = now(); let due = t >= (Number(st.deadline) || Infinity) + 120;
@@ -393,6 +401,22 @@
   // ════════════════════════════════════════════════════════════════════
   const SCREENS = ['home', 'lobby', 'game', 'final'];
   let screen = 'home';
+  // „Freunde online“ (social.js dockt es in die Seitenleiste) sitzt im Spiel links neben dem Timer, sonst in der Seitenleiste
+  function dockFriends() {
+    const btn = document.querySelector('.soc-launch'); if (!btn) return;
+    const bar = document.querySelector('.draw-shell>.topbar'), head = $('.g-head');
+    if (screen === 'game') {
+      if (btn.parentElement !== head) head.insertBefore(btn, $('#timer'));
+      btn.classList.add('g-friends');
+    } else {
+      btn.classList.remove('g-friends');
+      if (bar && btn.parentElement !== bar) bar.appendChild(btn);
+    }
+  }
+  function watchFriendsDock() {
+    const bar = document.querySelector('.draw-shell>.topbar');
+    if (bar) new MutationObserver(() => { if (screen === 'game') dockFriends(); }).observe(bar, { childList: true });
+  }
   function show(id) {
     SCREENS.forEach(n => $('#' + n).classList.toggle('hidden', n !== id));
     document.body.classList.toggle('in-game', id === 'game');
@@ -401,6 +425,7 @@
       screen = id; window.scrollTo(0, 0);   // z. B. aus der nach unten gescrollten Lobby
       const el = $('#' + id); el.classList.remove('view-in'); void el.offsetWidth; el.classList.add('view-in');
     }
+    dockFriends();
     if (id === 'game') requestAnimationFrame(fitCanvas);
   }
   function renderAll(prev) {
@@ -451,7 +476,7 @@
     const el = $('#timer'), v = $('#timerVal'); if (!el) return;
     const s = st;
     if (!PHASES_GAME.includes(s.phase)) { v.textContent = '–'; el.style.setProperty('--p', 0); el.classList.remove('is-low'); return; }
-    const left = Math.max(0, (Number(s.deadline) || 0) - now()), secs = Math.ceil(left / 1000);
+    const left = Math.max(0, (Number(s.deadline) || 0) - Math.max(now(), s.phase === 'choose' ? Number(s.startAt) || 0 : 0)), secs = Math.ceil(left / 1000);
     const total = s.phase === 'draw' ? (Number(s.drawTime) || settings().drawTime || 80) * 1000 : s.phase === 'choose' ? 10000 : Math.max(1, (Number(s.deadline) || 0) - (Number(s.phaseStart) || 0));
     if (v.textContent !== String(secs)) {
       v.textContent = secs;
@@ -503,12 +528,15 @@
   function renderOverlay() {
     const ov = $('#overlay'), s = st, meId = me();
     let key = s.phase + ':' + s.turn;
-    if (s.phase === 'choose' && s.drawer === meId) key += ':' + (secret.turn === s.turn && secret.choices ? 'c' : 'l');
+    if (counting()) key += ':cd';
+    else if (s.phase === 'choose' && s.drawer === meId) key += ':' + (secret.turn === s.turn && secret.choices ? 'c' : 'l');
     if (s.phase === 'draw') { ov.classList.add('hidden'); overlayKey = key; return; }
     if (key === overlayKey && !ov.classList.contains('hidden')) return;
     overlayKey = key;
     let html = '';
-    if (s.phase === 'choose') {
+    if (counting()) {
+      html = `<div class="ov-card"><p class="ov-sub">Runde ${Math.min(s.round || 1, settings().rounds || 3)} von ${settings().rounds || 3}</p><div class="ov-cd pop" id="ovCd">${Math.ceil(cdLeft() / 1000)}</div><p class="ov-title">Gleich geht’s los!</p></div>`;
+    } else if (s.phase === 'choose') {
       if (s.drawer === meId) {
         const ch = secret.turn === s.turn ? secret.choices : null;
         const LV = { easy: 'leicht', medium: 'mittel', hard: 'schwer', custom: 'eigenes Wort' };
@@ -632,15 +660,16 @@
     const sw = stage.clientWidth;
     let w;
     if (side) {
-      const tw = showTools ? tools.offsetWidth + 8 : 0;
+      const tw = showTools && tools.offsetWidth ? tools.offsetWidth + 8 : 0;
       w = Math.min(sw - tw, stage.clientHeight * 4 / 3);
     } else if (stack) {
       const vh = window.visualViewport?.height || window.innerHeight;
-      const th = showTools ? tools.offsetHeight + 8 : 0;
+      const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       const top = stage.getBoundingClientRect().top;
-      w = Math.min(sw, (vh - top - th - 140) * 4 / 3);
+      const reserve = window.matchMedia('(max-width:699px)').matches ? 200 : 140;   // Platz für den Chat (auf dem Handy mehr)
+      w = Math.min(sw, (vh - top - th - reserve) * 4 / 3);
     } else {
-      const th = showTools ? tools.offsetHeight + 8 : 0;
+      const th = showTools && tools.offsetHeight ? tools.offsetHeight + 8 : 0;
       w = Math.min(sw, (stage.clientHeight - th) * 4 / 3);
     }
     w = Math.max(200, Math.floor(w));
@@ -698,21 +727,29 @@
       (rows || []).forEach(r => { solvedLast = Math.max(solvedLast, r.id); onChatRow({ ...r, kind: 'chat', vis: 'solved' }); });
     } catch (_) {}
   }
-  async function submitChat(e) {
+  // Eingabe wird sofort geleert; Nachrichten gehen nacheinander raus (nichts wird verworfen, nichts bleibt stehen)
+  let sendChain = Promise.resolve();
+  function submitChat(e) {
     e.preventDefault();
     const input = $('#chatInput'), text = input.value.trim();
-    if (!text || sending || !room || isDrawerNow()) return;
-    sending = true; input.value = '';
+    if (!text || !room || isDrawerNow()) return;
+    input.value = '';
+    sendChain = sendChain.then(() => sendGuess(text, input)).catch(() => {});
+  }
+  async function sendGuess(text, input) {
+    const restore = () => { if (!input.value) input.value = text; };   // nur zurück, wenn inzwischen nichts Neues getippt wurde
     try {
-      const r = await rpc('draw_guess', args({ p_text: text }));
+      let r = await rpc('draw_guess', args({ p_text: text }));
+      // Zu schnell hintereinander (Server-Pause 350 ms): kurz warten und erneut senden, statt die Nachricht zu verlieren
+      for (let i = 0; i < 4 && r?.result === 'slow'; i++) { await new Promise(res => setTimeout(res, 380)); r = await rpc('draw_guess', args({ p_text: text })); }
       switch (r?.result) {
         case 'correct':
           sfx('win'); confetti(70);
           myCorrect = { turn: Number(st.turn), points: r.points, place: r.place };
           if (myCorrectEl && Number(myCorrectEl.dataset.turn) === myCorrect.turn) myCorrectEl.textContent = 'Du hast das Wort erraten!' + correctSuffix(myCorrect.turn);
           break;
-        case 'close': addLocal(`„${text}“ ist fast richtig!`, 'msg--close'); sfx('tick'); input.value = text; break;
-        case 'slow': input.value = text; shake(input); break;
+        case 'close': addLocal(`„${text}“ ist fast richtig!`, 'msg--close'); sfx('tick'); break;
+        case 'slow': restore(); shake(input); break;
         case 'spectator': addLocal('Als Zuschauer rätst du erst ab der nächsten Runde mit – deine Antwort wurde nicht gezeigt.', 'msg--info'); break;
         case 'blocked': addLocal('Als Zeichner kannst du gerade nichts schreiben.', 'msg--info'); break;
         case 'late': addLocal('Zu spät – die Zeit war schon um.', 'msg--info'); break;
@@ -720,8 +757,8 @@
         case 'solvedChat': pullSolved(); break;
         default: if (!chanOk) setTimeout(pullChat, 200);
       }
-    } catch (err) { input.value = text; addLocal(errText(err), 'msg--err'); handleAccessError(err); }
-    finally { sending = false; if (!isDrawerNow() && window.matchMedia('(hover:hover) and (pointer:fine)').matches) input.focus(); }
+    } catch (err) { restore(); addLocal(errText(err), 'msg--err'); handleAccessError(err); }
+    finally { if (!isDrawerNow() && window.matchMedia('(hover:hover) and (pointer:fine)').matches) input.focus(); }
   }
   function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 
@@ -731,18 +768,18 @@
     return { rounds: 3, drawTime: 80, choices: 3, hints: true, customOnly: false, customCount: 0, ...settings(), ...(p || {}) };
   }
   function renderLobby() {
-    const host = isHost(), s = shownSettings(), ready = st.ready || {}, meId = me();
+    const host = isHost(), s = shownSettings(), meId = me();
     const list = members.length ? members : [{ player_id: meId, player_name: myName(), last_seen: new Date().toISOString() }];
     $('#lobbyCount').textContent = `(${list.length}/20)`;
     const html = list.map(m => {
-      const id = m.player_id, h = id === hostId, r = ready[id];
-      const tags = (id === meId ? '<span class="tag tag--me">Du</span>' : '') + (h ? '<span class="tag tag--host">Host</span>' : r ? '<span class="tag tag--ready">Bereit</span>' : '<span class="tag tag--wait">wartet</span>');
+      const id = m.player_id, h = id === hostId;
+      const tags = (id === meId ? '<span class="tag tag--me">Du</span>' : '') + (h ? '<span class="tag tag--host">Host</span>' : '');
       const kick = host && id !== meId ? `<button type="button" class="kick${kickArmed === id ? ' is-confirm' : ''}" data-kick="${esc(id)}" aria-label="${esc(nameOf(id))} entfernen">${kickArmed === id ? 'Entfernen?' : '✕'}</button>` : '';
       const isNew = lobbyKnown && !lobbyKnown.has(id);
       return `<li class="lp${online(id) || id === meId ? '' : ' is-off'}${isNew ? ' is-new' : ''}">${avatar(id)}<span class="lp-name">${esc(nameOf(id))}</span>${tags}${kick}</li>`;
     }).join('');
     const ul = $('#lobbyPlayers');
-    const sig = JSON.stringify([list.map(m => [m.player_id, nameOf(m.player_id), prof(m.player_id).a, !!ready[m.player_id], m.player_id === meId || online(m.player_id)]), hostId, kickArmed]);
+    const sig = JSON.stringify([list.map(m => [m.player_id, nameOf(m.player_id), prof(m.player_id).a, m.player_id === meId || online(m.player_id)]), hostId, kickArmed]);
     if (ul.dataset.sig !== sig) { ul.innerHTML = html; ul.dataset.sig = sig; lobbyKnown = new Set(list.map(m => m.player_id)); }
     // Einstellungen
     $('#valRounds').textContent = s.rounds; $('#valChoices').textContent = s.choices;
@@ -758,15 +795,11 @@
     $('#customCount').textContent = s.customCount ? `(${s.customCount})` : (host ? '' : '(keine)');
     if (host && !customLoaded) { customLoaded = true; rpc('draw_get_custom', args()).then(t => { if (document.activeElement !== ta && !ta.value) ta.value = t || ''; }).catch(() => {}); }
     $('#settingsNote').classList.toggle('hidden', host);
-    // Bereit / Start
-    const others = list.filter(m => m.player_id !== hostId), readyN = others.filter(m => ready[m.player_id]).length;
+    // Start (nur der Host; danach läuft ein Countdown)
     const activeN = list.filter(m => m.player_id === meId || online(m.player_id)).length;
-    $('#readyBtn').classList.toggle('hidden', host);
-    $('#readyBtn').textContent = ready[meId] ? 'Doch noch nicht bereit' : 'Ich bin bereit';
-    $('#readyBtn').classList.toggle('secondary', !!ready[meId]);
     const start = $('#startBtn'); start.classList.toggle('hidden', !host);
     start.disabled = activeN < 2;
-    start.textContent = activeN < 2 ? 'Warte auf Mitspieler …' : `Spiel starten · ${readyN}/${others.length} bereit`;
+    start.textContent = activeN < 2 ? 'Warte auf Mitspieler …' : 'Spiel starten';
     const ls = $('#lobbyStatus');
     if (!ls.classList.contains('error')) ls.textContent = host ? (s.customOnly && s.customCount < s.choices ? `Für „Nur eigene Wörter“ brauchst du mindestens ${s.choices} eigene Wörter.` : '') : 'Der Host startet das Spiel.';
   }
@@ -789,10 +822,6 @@
       try { const n = await rpc('draw_set_custom', args({ p_words: $('#customWords').value })); $('#customCount').textContent = n ? `(${n})` : ''; }
       catch (e) { lobbyError(errText(e)); }
     }, 700);
-  }
-  async function toggleReady() {
-    const on = !(st.ready || {})[me()];
-    try { await rpc('draw_ready', args({ p_ready: on })); sfx(on ? 'pop' : 'click'); } catch (e) { lobbyError(errText(e)); }
   }
   async function startGame() {
     const b = $('#startBtn'); b.disabled = true;
@@ -888,9 +917,16 @@
   // ── Rangliste (mobil), Dialoge ──────────────────────────────────────
   function openRank() { $('#gPlayers').classList.add('is-open'); document.body.classList.add('rank-open'); $('#rankToggle').setAttribute('aria-expanded', 'true'); }
   function closeRank() { $('#gPlayers')?.classList.remove('is-open'); document.body.classList.remove('rank-open'); $('#rankToggle')?.setAttribute('aria-expanded', 'false'); }
-  function askLeave() {
-    if (PHASES_GAME.includes(st.phase)) { $('#leaveDialog').classList.remove('hidden'); $('#leaveNo').focus(); }
-    else leaveRoom();
+  // Raum verlassen: immer mit Warnung, danach zurück zur Startseite des Spiels
+  async function askLeave() {
+    if (!room) return;
+    const inGame = PHASES_GAME.includes(st.phase);
+    const ok = await window.SpioniroUI.confirm({
+      title: inGame ? 'Partie verlassen?' : 'Raum verlassen?',
+      text: inGame ? 'Deine Punkte bleiben in der Rangliste. Über den Code kannst du wieder einsteigen.' : 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.',
+      ok: 'Verlassen', cancel: inGame ? 'Weiterspielen' : 'Bleiben',
+    });
+    if (ok && room) leaveRoom();
   }
   function openRules() { $('#rules').classList.remove('hidden'); $('#rulesOk').focus(); }
 
@@ -921,7 +957,7 @@
     $('#setCustomOnly').onclick = () => configure({ customOnly: !shownSettings().customOnly });
     $('#customWords').addEventListener('input', saveCustom);
     $('#customWords').addEventListener('blur', () => { if (isHost()) { clearTimeout(customTimer); customTimer = setTimeout(saveCustom, 0); } });
-    $('#readyBtn').onclick = toggleReady; $('#startBtn').onclick = startGame; $('#lobbyLeave').onclick = leaveRoom;
+    $('#startBtn').onclick = startGame;
     document.addEventListener('click', e => { const k = e.target.closest('[data-kick]'); if (k) { e.preventDefault(); kick(k.dataset.kick); } });
     // Spiel
     $('#chatForm').addEventListener('submit', submitChat);
@@ -941,7 +977,7 @@
     // Wegtippen schließt den Farbregler – die gewählte Farbe bleibt
     document.addEventListener('pointerdown', e => { if (!e.target.closest('#huePop, #hueBtn')) closeHue(); });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { closeRank(); closeInvite(); $('#rules').classList.add('hidden'); $('#leaveDialog').classList.add('hidden'); $('#palettePop')?.classList.remove('is-open'); closeHue(); return; }
+      if (e.key === 'Escape') { closeRank(); closeInvite(); $('#rules').classList.add('hidden'); $('#palettePop')?.classList.remove('is-open'); closeHue(); return; }
       if (!drawerMode || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return;
       const k = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); action(e.shiftKey ? 'r' : 'u'); }
@@ -954,23 +990,48 @@
     // Endstand
     $('#againBtn').onclick = async () => { try { await rpc('draw_start', args()); } catch (e) { $('#finalWait').classList.remove('hidden'); $('#finalWait').textContent = errText(e); } };
     $('#toLobbyBtn').onclick = () => rpc('draw_to_lobby', args()).catch(() => {});
-    $('#finalLeave').onclick = leaveRoom;
     // Verlassen / Regeln
     $('#gLeave').onclick = askLeave;
-    $('#leaveYes').onclick = () => { $('#leaveDialog').classList.add('hidden'); leaveRoom(); };
-    $('#leaveNo').onclick = () => $('#leaveDialog').classList.add('hidden');
     $('#rulesClose').onclick = $('#rulesOk').onclick = () => $('#rules').classList.add('hidden');
     $('#rules').onclick = e => { if (e.target === $('#rules')) $('#rules').classList.add('hidden'); };
     $('#backLink').addEventListener('click', e => {
       if (!room) return;
       e.preventDefault();
-      if (PHASES_GAME.includes(st.phase)) { askLeave(); return; }
-      Promise.race([leaveRoom(), new Promise(r => setTimeout(r, 700))]).finally(() => { location.href = '/'; });
+      askLeave();   // Pfeil oben links: in Lobby/Spiel nur den Raum verlassen (mit Warnung), auf der Startseite geht es zum Hub
     });
     // Größe der Zeichenfläche
     const refit = () => requestAnimationFrame(fitCanvas);
     window.addEventListener('resize', refit);
     window.visualViewport?.addEventListener('resize', refit);
+    // Tastatur offen (Touch-Geräte): nur der Chat wird über die Tastatur gehoben (fest im sichtbaren Bereich), alles andere bleibt stehen.
+    // Keine Annahmen über innerHeight (iPad-Safari verhält sich je nach Version/Tastatur unterschiedlich): solange das Feld Fokus hat,
+    // gilt der sichtbare Bereich; ein kurzer Takt fängt verpasste Resize-Ereignisse ab.
+    const vv = window.visualViewport, root = document.documentElement;
+    const touch = window.matchMedia('(pointer:coarse)');
+    let kbTimer = 0;
+    const fitKeyboard = () => {
+      const typing = document.activeElement?.id === 'chatInput' && touch.matches && screen === 'game';
+      const was = root.classList.contains('kb-open');
+      if (!typing) {
+        clearInterval(kbTimer); kbTimer = 0;
+        if (was) { root.classList.remove('kb-open'); ['--cl', '--ct', '--cw', '--ch'].forEach(k => root.style.removeProperty(k)); }
+        return;
+      }
+      root.classList.add('kb-open');
+      const h = Math.round(vv ? vv.height : window.innerHeight), t = Math.round(vv ? vv.offsetTop : 0), bottom = t + h - 8;
+      const r = document.querySelector('.g-chat-ph').getBoundingClientRect();   // natürliche Position des Chats
+      const top = Math.max(t + 6, Math.min(Math.round(r.top), bottom - 200));    // möglichst an Ort und Stelle, sonst so weit hoch, dass 200 px Platz sind
+      const v = { '--cl': Math.round(r.left) + 'px', '--cw': Math.round(r.width) + 'px', '--ct': top + 'px', '--ch': Math.max(120, bottom - top) + 'px' };
+      const changed = !was || Object.keys(v).some(k => root.style.getPropertyValue(k) !== v[k]);
+      Object.entries(v).forEach(([k, x]) => root.style.setProperty(k, x));
+      if (changed) { const l = $('#chatList'); l.scrollTop = l.scrollHeight; }
+      if (!kbTimer) kbTimer = setInterval(fitKeyboard, 200);
+    };
+    vv?.addEventListener('resize', fitKeyboard); vv?.addEventListener('scroll', fitKeyboard); window.addEventListener('resize', fitKeyboard);
+    document.addEventListener('focusin', () => { fitKeyboard(); setTimeout(fitKeyboard, 120); });
+    document.addEventListener('focusout', () => setTimeout(fitKeyboard, 60));
+    // iOS scrollt/verschiebt die Seite beim Antippen des Felds: Fokus ohne diese Verschiebung setzen
+    $('#chatInput').addEventListener('touchstart', e => { if (document.activeElement !== e.currentTarget && !e.currentTarget.disabled) { e.preventDefault(); e.currentTarget.focus({ preventScroll: true }); } }, { passive: false });
     if (window.ResizeObserver) new ResizeObserver(refit).observe($('#stage'));
     // Im Spiel darf die Seite nie verrutschen (ältere Safari kennen overflow:clip nicht)
     const unshift = () => { if (screen !== 'game') return; if (window.scrollX || window.scrollY) window.scrollTo(0, 0); const bd = document.body; if (bd.scrollLeft || bd.scrollTop) { bd.scrollLeft = 0; bd.scrollTop = 0; } };
@@ -981,7 +1042,7 @@
 
   function boot() {
     board = window.DrawBoard.create({ canvas: $('#board'), preview: $('#preview'), wrap: $('#canvasWrap') });
-    mountMenu(); wire();
+    mountMenu(); wire(); watchFriendsDock();
     const q = new URLSearchParams(location.search), code = (q.get('join') || '').toUpperCase(), sess = loadSession();
     if (/^[A-Z2-9]{6}$/.test(code)) {
       $('#smCode').value = code;

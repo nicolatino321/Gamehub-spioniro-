@@ -73,9 +73,15 @@ for (const w of [320, 390, 768, 1280]) {
   await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
   assert.ok(await overflow(page) <= 1, `Spiel bei ${w}px: horizontaler Überlauf`);
   const b = await page.locator('#board').boundingBox(); assert.ok(b.width >= Math.min(280, w - 20), `Brett bei ${w}px zu klein (${b.width})`);
+  // Schwierigkeit und Zeit stehen oben in der Kopfzeile (nicht mehr über dem Brett), links neben den Einstellungen
+  const bar = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom }; }; return { top: r('.topbar'), chip: r('#modeLabel'), time: r('#timeValue'), gear: r('#settingsBtn'), board: r('#board'), oldMeta: !!document.querySelector('.game-meta') }; });
+  assert.ok(bar.chip && bar.time, `Schwierigkeit/Zeit bei ${w}px nicht sichtbar`);
+  assert.ok(bar.chip.t >= bar.top.t && bar.chip.b <= bar.top.b + 1 && bar.time.t >= bar.top.t && bar.time.b <= bar.top.b + 1, `Schwierigkeit/Zeit bei ${w}px nicht in der Kopfzeile`);
+  assert.ok(bar.chip.r <= bar.time.l + 1 && bar.time.r <= bar.gear.l + 1, `Reihenfolge Schwierigkeit · Zeit · Einstellungen bei ${w}px`);
+  assert.ok(bar.chip.b <= bar.board.t && !bar.oldMeta, 'Schwierigkeit/Zeit stehen noch über dem Brett');
   await ctx.close();
 }
-console.log('✓ Layout: große Kopfzeile, Einstellungen oben rechts, kein Überlauf (320–1280 px), kein „Neues Spiel“ im Spiel');
+console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellungen oben rechts, kein Überlauf (320–1280 px), kein „Neues Spiel“ im Spiel');
 
 // ── Zufallsrätsel + Weiterspielen + Einstellungen ───────────────────────────────────────
 {

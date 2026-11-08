@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=2">
-  <script src="/cartoon.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/cartoon.js?v=3"></script>
   <script src="/icons.js?v=1"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -228,7 +228,7 @@
   </style>
   <link rel="stylesheet" href="/settings.css?v=1">
   <link rel="stylesheet" href="/hub-online.css">
-  <link rel="stylesheet" href="/social.css?v=7">
+  <link rel="stylesheet" href="/social.css?v=9">
   <script src="/theme-guard.js"></script>
 </head>
 <body class="c-body">
@@ -392,6 +392,7 @@
       {id:'spioniro',  name:'Imposter',            category:'party', url:'/games/spioniro/',  icon:'spy', color:['#8a63ff','#3a1f8f'], status:'new',  size:'big',    scene:'spy',     players:'3–12 Spieler'},
       {id:'estimation',name:'Schätzfragen',     category:'party', url:'/games/estimation/',icon:'bulb', color:['#ff7bb5','#b8306f'], status:'new',  size:'normal', scene:'quiz',    players:'Daily · 2–8 Spieler'},
       {id:'draw',      name:'Zeichnen & Raten', category:'party', url:'/games/draw/',     icon:'pencil', color:['#e879f9','#7e22ce'], status:'new',  size:'normal', scene:'draw',    players:'2–20 Spieler'},
+      {id:'stille-post',name:'Bilderpost',   category:'party', url:'/games/stille-post/',icon:'chat', color:['#ffa24c','#c2410c'], status:'new',  size:'normal', scene:'telephone',players:'3–20 Spieler'},
       {id:'uno',       name:'UNO',              category:'cards', url:'/games/uno/',       icon:'cards', color:['#ff5a6e','#a8164a'], status:'new',  size:'wide',   scene:'cards',   players:'2–4 Spieler'},
       {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    icon:'brain', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
       {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], size:'normal', scene:'chess',   players:'2 Spieler'},
@@ -490,6 +491,12 @@
         <g class="an a-wobble" style="--dur:5s"><g transform="translate(98 98) rotate(-5)"><rect x="-56" y="-46" width="112" height="88" rx="10" fill="#fff"/><path d="M-38 20q12-40 26-10t24-24 24 6" fill="none" stroke="#e879f9" stroke-width="6"/><circle cx="28" cy="-22" r="9" fill="#ffd23f"/></g></g>
         <g class="an a-bob" style="--d:-.6s"><g transform="translate(162 96) rotate(32)"><rect x="-9" y="-46" width="18" height="70" rx="4" fill="#3fa7ff"/><path d="M-9 24l9 18 9-18z" fill="#f2c6a0"/><path d="M-3 36l3 6 3-6z" fill="${K}"/><rect x="-9" y="-52" width="18" height="10" rx="3" fill="#ff5fa2"/></g></g>
         ${T(34,42,26,'#3ddc84','?','class="an a-float" style="--d:-1s"')}`),
+      // Bilderpost: Sprechblase → Bild → Sprechblase mit Fragezeichen
+      telephone:()=>wrap(`
+        <g class="an a-bob" style="--d:-.3s"><path d="M22 26h56a9 9 0 0 1 9 9v18a9 9 0 0 1-9 9H48l-11 10V62H22a9 9 0 0 1-9-9V35a9 9 0 0 1 9-9z" fill="#fff7ea"/><path d="M26 40h46M26 50h30" stroke-width="3"/></g>
+        <g class="an a-wobble" style="--dur:5s"><g transform="translate(130 86) rotate(6)"><rect x="-40" y="-34" width="80" height="68" rx="10" fill="#fff"/><circle cx="-14" cy="-8" r="10" fill="#ff5fa2"/><path d="M-28 22q14-24 28-8t28-12" fill="none" stroke="#3fa7ff" stroke-width="5"/></g></g>
+        <path d="M70 76q4 14 20 16" fill="none" stroke-dasharray="5 6"/>
+        <g class="an a-float" style="--d:-1s"><path d="M120 128h48a9 9 0 0 1 9 9v12a9 9 0 0 1-9 9h-30l-10 9v-9h-8a9 9 0 0 1-9-9v-12a9 9 0 0 1 9-9z" fill="#3ddc84"/>${T(144,152,20,'#fff','???','stroke-width="2.5"')}</g>`),
       quiz:()=>wrap(`
         <g class="an a-pulse" style="--d:-.6s"><circle cx="116" cy="110" r="44" fill="#fff"/><circle cx="116" cy="110" r="32" fill="#ff5fa2"/><circle cx="116" cy="110" r="20" fill="#fff"/><circle cx="116" cy="110" r="8" fill="#ffd23f"/></g>
         <g class="an a-dart"><g transform="translate(116 110)"><path d="M6 -6.5L32 -34" stroke-width="7"/><path d="M6 -6.5L32 -34" stroke-width="3" stroke="#ffd23f"/><path d="M0 0L2.6 -10L9.8 -3.2z" fill="#fff7ea"/><path d="M30 -30.4L43.3 -34.3L38.2 -39.1z" fill="#3fa7ff"/><path d="M28.6 -31.8L31.7 -45.3L36.8 -40.5z" fill="#ff4d5e"/></g></g>
@@ -776,7 +783,7 @@
             inject('/account.js?v=4',function(){
               inject('/account-ui.js?v=4',function(){
                   refreshEst();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>refreshEst());
-                inject('/social.js?v=10',function(){
+                inject('/social.js?v=12',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
                 });
                 // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.

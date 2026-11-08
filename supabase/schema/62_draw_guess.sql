@@ -674,6 +674,10 @@ begin
   s := (s - 'last' - 'endReason') || jsonb_build_object('phase', 'lobby', 'players', players, 'spectators', '[]'::jsonb,
     'order', players, 'idx', -1, 'round', 1, 'scores', zero, 'stats', '{}'::jsonb, 'ready', '{}'::jsonb);
   s := private.draw_next_turn(p_room_id, s);
+  -- Countdown vor dem ersten Zug: Wortwahl-Frist beginnt erst nach startAt (5 s)
+  if s->>'phase' = 'choose' then
+    s := s || jsonb_build_object('startAt', (s->>'phaseStart')::bigint + 5000, 'deadline', (s->>'deadline')::bigint + 5000);
+  end if;
   perform private.draw_write(p_room_id, s);
   perform private.draw_sync_scores(p_room_id, s);
   insert into public.draw_chat(room_id, turn_no, kind, body) values (p_room_id, coalesce((s->>'turn')::int, 0), 'system', 'start');

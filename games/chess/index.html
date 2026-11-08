@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=2">
+  <link rel="stylesheet" href="/cartoon.css?v=3">
   <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
-  <script src="/cartoon.js?v=2"></script>
+  <script src="/cartoon.js?v=3"></script>
   <script src="/icons.js?v=1"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#modeSeg [data-mode="online"], #btnCreate, #btnJoin, #smCreate, #smJoin', { inputs: '#inputCode, #smCode' });</script>
@@ -20,7 +20,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=3">
-  <link rel="stylesheet" href="/social.css?v=7">
+  <link rel="stylesheet" href="/social.css?v=9">
   <style>
     :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
       --light:#e9e2d0;--dark:#7d6a52;--sel:#7c5cfc;--lastmove:rgba(124,92,252,.30);--legal:rgba(124,92,252,.55);--check:#ff5c7d;
@@ -41,7 +41,7 @@
     body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-font-smoothing:antialiased;padding-left:var(--sa-left);padding-right:var(--sa-right);}
 
     .wrap{max-width:680px;margin:0 auto;padding:calc(var(--sa-top) + 8px) clamp(10px,2vw,20px) calc(var(--sa-bottom) + 16px);}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:64px;padding:6px 0 12px;}
+    .topbar{position:relative;z-index:95;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:64px;padding:6px 0 12px;}
     .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
     .back-btn:hover{color:var(--ink);border-color:var(--border2);}
     .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
@@ -359,7 +359,7 @@
 <body>
   <div class="wrap">
     <div class="topbar">
-      <a class="back-btn" href="/" id="backBtn">← Hub</a>
+      <a class="back-btn" href="/" id="backBtn" aria-label="Zurück">←</a>
       <div class="title"><i data-ic="pawn"></i> Schach</div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
@@ -571,7 +571,6 @@
 
       <div class="overlay-actions" style="margin-top:14px;">
         <button class="btn btn-primary" id="waitStart" type="button" style="display:none;">Spiel starten →</button>
-        <button class="btn btn-ghost" id="waitCancel" type="button">Lobby verlassen</button>
       </div>
     </div>
   </div>
@@ -690,11 +689,11 @@
   <script src="/player-identity.js?v=1"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=4"></script>
-  <script src="/social.js?v=10"></script>
+  <script src="/social.js?v=12"></script>
   <script src="./pieces.js"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
-  <script src="./game.js?v=3"></script>
+  <script src="./game.js?v=4"></script>
   <script src="/games/shared/start-menu.js?v=1"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
