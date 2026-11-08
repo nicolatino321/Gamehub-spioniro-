@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v162
-const CACHE = 'spy-platform-v175';
+const CACHE = 'spy-platform-v176';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -136,6 +136,7 @@ const PRECACHE = [
   '/games/party/party.js',
   '/manifest.webmanifest',
   '/favicon.svg',
+  '/favicon-mask.svg',
   '/favicon-32.png',
   '/favicon-16.png',
   '/apple-touch-icon.png',
