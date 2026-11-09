@@ -700,7 +700,7 @@ window.MultiplayerManager = (function () {
       teardownLocal();
       bindCallbacks(cbs);
       code       = await genCode();
-      myId       = genId();
+      myId       = window.SpioniroPlayerIdentity?.onlineId(genId()) || genId();
       myName     = name;
       myAvatar   = typeof avatar === 'string' ? avatar : '';
       myColorIdx = clamp(colorIdx | 0, 0, 11);
@@ -735,7 +735,7 @@ window.MultiplayerManager = (function () {
       teardownLocal();
       bindCallbacks(cbs);
       code       = nextCode;
-      myId       = idForCode(code);
+      myId       = window.SpioniroPlayerIdentity?.onlineId(idForCode(code)) || idForCode(code);
       myName     = name;
       myAvatar   = typeof avatar === 'string' ? avatar : '';
       myColorIdx = clamp(colorIdx | 0, 0, 11);

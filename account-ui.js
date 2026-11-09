@@ -41,6 +41,17 @@ window.SpioniroAccountUI = (function () {
         box-shadow:0 8px 0 var(--k),0 24px 48px -16px rgba(8,4,24,.6);padding:20px;overflow-y:auto;
         transform:translateY(16px) scale(.96);transition:transform .45s var(--c-ease-bounce,cubic-bezier(.34,1.56,.64,1))}
       .sa-overlay.visible .sa-box{transform:none}
+      .sa-box.sa-box-dev{max-width:680px}
+      .dev-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+      .dev-stat,.dev-fact{padding:10px;border:2px solid var(--k);border-radius:14px;background:var(--c-bg-2,#211a42);min-width:0}
+      .dev-stat b{display:block;font:700 24px var(--c-font-display)}
+      .dev-stat small,.dev-fact small{display:block;color:var(--c-muted);font-size:12px}
+      .dev-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;font-size:13px}
+      .dev-fact b{overflow-wrap:anywhere}
+      .dev-activity{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:8px}
+      .dev-activity li{padding:10px;border-left:3px solid var(--c-purple,#9b6bff);background:var(--c-bg-2,#211a42);border-radius:0 10px 10px 0;font-size:12px}
+      .dev-acc-row{width:100%;text-align:left;background:transparent;color:inherit;border:0;font:inherit}
+      .dev-acc-row:focus-visible{outline:3px solid var(--c-yellow);outline-offset:-3px}
       .sa-h{font-family:var(--c-font-display,'Fredoka',sans-serif);font-weight:700;font-size:24px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
       .sa-h .ic{width:26px;height:26px}
       .sa-tabs{display:flex;gap:6px;padding:5px;border:3px solid var(--k);border-radius:999px;background:var(--c-bg-2,#211a42);margin-bottom:16px}
@@ -234,6 +245,7 @@ window.SpioniroAccountUI = (function () {
   // ── Auth-Screen: Login + Register als Tabs ──────────────────────────
   function renderAuth(initialTab) {
     const box = overlay.querySelector('#saBox');
+    box.classList.remove('sa-box-dev');
     box.innerHTML = `
       <div class="sa-h">${icon('user')}<span>Konto</span></div>
       <div class="sa-tabs">
@@ -662,7 +674,7 @@ window.SpioniroAccountUI = (function () {
     mount();
     authFlow = null;
     const box = overlay.querySelector('#saBox');
-    box.classList.remove('sa-box-pro', 'sa-box-social');
+    box.classList.remove('sa-box-pro', 'sa-box-social', 'sa-box-dev');
     box.innerHTML = `<div class="sa-h">${icon('pencil')}<span>${kind === 'name' ? 'Name ändern' : 'Avatar ändern'}</span></div><div class="sa-info sa-loading">Lädt …</div>`;
     show();
     let social = window.SpioniroSocial;
@@ -728,7 +740,7 @@ window.SpioniroAccountUI = (function () {
     const choices = (window.SpioniroAvatars ? window.SpioniroAvatars.list : []).filter(a => !known.size || known.has(a.id));
     box.innerHTML = `
       <div class="sa-h">${icon('pencil')}<span>Avatar ändern</span></div>
-      <div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>
+      ${A()?.canDrawAvatar?.() ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>` : '<p class="sa-info">Eigene Profilbilder zeichnen: ab der Rolle Verifiziert. Die Rolle vergibt ein Admin.</p>'}
       <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
         ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
       </div>
@@ -755,7 +767,7 @@ window.SpioniroAccountUI = (function () {
       catch (e) { err.textContent = friendlyError(e); save.disabled = false; save.innerHTML = icon('check') + 'Speichern'; if (window.SpioniroUI) window.SpioniroUI.sfx('error'); }
     };
     const drawBtn = box.querySelector('#peDraw');
-    drawBtn.onclick = async () => {
+    if (drawBtn) drawBtn.onclick = async () => {
       drawBtn.disabled = true;
       try {
         await loadDrawTool();
@@ -784,7 +796,7 @@ window.SpioniroAccountUI = (function () {
     body.innerHTML = `
       <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">@${escapeHtml(user)}</span></div>
       <div class="sa-meta-row"><span class="k">Guthaben</span><span class="v">${icon('coins')}${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
-      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(snap.role.toUpperCase())}</span></div>` : ''}
+      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(devRoleName(snap.role))}</span></div>` : ''}
       ${editCode ? `
       <div class="sa-section">
         <h4>${icon('key')}Code ändern</h4>
@@ -845,7 +857,7 @@ window.SpioniroAccountUI = (function () {
     if (window.SpioniroAvatarDraw) return Promise.resolve();
     if (!drawToolLoading) drawToolLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/avatar-draw.js?v=1';
+      sc.src = '/avatar-draw.js?v=2';
       sc.onload = () => window.SpioniroAvatarDraw ? resolve() : reject(new Error('Zeichenwerkzeug nicht verfügbar.'));
       sc.onerror = () => { drawToolLoading = null; reject(new Error('Zeichenwerkzeug konnte nicht geladen werden.')); };
       document.head.appendChild(sc);
@@ -960,7 +972,20 @@ window.SpioniroAccountUI = (function () {
   });
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
   let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
+  const devRoleName = role => ({ dev: 'Admin / Dev', support: 'Supporter', verified: 'Verifiziert' }[role] || 'Spieler');
+  const devDate = value => value && Number.isFinite(Date.parse(value))
+    ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : 'Noch nicht erfasst';
+  const devPresence = p => p.locked ? 'Gesperrt' : p.is_online
+    ? ({ IN_GAME: 'Im Spiel', IN_LOBBY: 'In Lobby', AWAY: 'Abwesend' }[p.presence_status] || 'Online') : 'Offline';
+  const devFacts = pairs => `<div class="dev-facts">${pairs.map(([k,v]) => `<div class="dev-fact"><small>${escapeHtml(k)}</small><b>${escapeHtml(v)}</b></div>`).join('')}</div>`;
+  function devActivityHtml(p) {
+    return `<div class="sa-label">Aktivitätsphasen · letzte 30 Tage</div>
+      <p class="sa-info">Bis zu 20 Phasen ab der Umstellung. „Bis“ ist der letzte bestätigte Kontakt; Pausen ab 5 Minuten beginnen eine neue Phase. Uhrzeiten: Berlin.</p>
+      <ul class="dev-activity">${(p.activity || []).map(h => `<li><b>${escapeHtml(devDate(h.started_at))}</b><br>bis ${escapeHtml(devDate(h.last_seen_at))}${h.last_game_id ? `<br>Zuletzt: ${escapeHtml(h.last_game_id)}` : ''}</li>`).join('') || '<li>Noch keine Aktivitätsphase erfasst.</li>'}</ul>
+      <details><summary>Letzte Admin-Änderungen</summary><ul class="dev-activity">${(p.audit || []).map(h => `<li>${escapeHtml(devDate(h.created_at))} · @${escapeHtml(h.admin_username)}<br>${escapeHtml(h.action)}</li>`).join('') || '<li>Keine Änderungen erfasst.</li>'}</ul></details>`;
+  }
   function openDevPanel() {
+    if (A()?.getSnapshot?.()?.role !== 'dev') return;
     mount();
     renderDevPanel(false);
     show();
@@ -968,6 +993,7 @@ window.SpioniroAccountUI = (function () {
   function renderDevPanel(unlocked) {
     const box = overlay.querySelector('#saBox');
     box.classList.remove('sa-box-pro', 'sa-box-social');
+    box.classList.add('sa-box-dev');
     if (!unlocked || !_devAuthCode) {
       // Re-Auth-Gate
       box.innerHTML = `
@@ -1008,7 +1034,10 @@ window.SpioniroAccountUI = (function () {
 
     // Freigeschaltetes Dev-Panel
     box.innerHTML = `
-      <div class="sa-h">${icon('wrench')}<span>Dev-Tools</span></div>
+      <div class="sa-h">${icon('wrench')}<span>Admin-Schnellansicht</span></div>
+
+      <div class="dev-stats" id="devStats" aria-live="polite"></div>
+      <a class="sa-btn sa-btn-ghost" href="/admin/" style="margin-bottom:14px">Vollständige Admin-Konsole öffnen</a>
 
       <div class="sa-field">
         <div class="sa-label">Realtime-Status</div>
@@ -1025,10 +1054,11 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-field" style="margin-top:14px;">
         <div class="sa-label">Accounts</div>
         <input class="sa-input" id="devAccSearch" placeholder="Suchen (Name oder @user)…" style="margin-bottom:6px;font-size:14px;">
-        <div style="max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:4px;" id="devAccList">
+        <div class="sa-row" style="margin:8px 0"><select class="sa-input" id="devAccFilter" aria-label="Accounts filtern"><option value="all">Alle Accounts</option><option value="online">Online</option><option value="offline">Offline</option><option value="locked">Gesperrt</option><option value="verified">Verifiziert</option><option value="support">Supporter</option><option value="dev">Admins</option></select><button class="sa-btn sa-btn-ghost" id="devAccRefresh" type="button">Aktualisieren</button></div>
+        <div style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:4px;" id="devAccList">
           <div class="sa-info" style="padding:8px;">Lade Accounts…</div>
         </div>
-        <div class="sa-info" style="margin-top:4px;">Tippe auf einen Account, um Scores, Rolle, Sperre & Code zu bearbeiten.</div>
+        <div class="sa-info" id="devAccUpdated" style="margin-top:4px;">Account öffnen für Aktivitätsphasen, Berechtigungen und Verwaltung. Uhrzeiten: Berlin.</div>
         <div class="sa-error" id="devAccErr"></div>
       </div>
 
@@ -1063,38 +1093,47 @@ window.SpioniroAccountUI = (function () {
     // Account-Liste rendern. Klick auf eine Zeile öffnet das Profil-Detail.
     const listEl = box.querySelector('#devAccList');
     const errAcc = box.querySelector('#devAccErr');
-    const renderAccounts = async () => {
-      errAcc.textContent = '';
-      try {
-        const rows = await A().adminList(_devAuthCode);
-        const now = Date.now();
+    let accountRows = [];
+    const paintAccounts = () => {
         const q = (box.querySelector('#devAccSearch')?.value || '').toLowerCase().trim();
-        const filtered = !q ? rows : rows.filter(r =>
-          (r.username || '').toLowerCase().includes(q) ||
-          (r.display_name || '').toLowerCase().includes(q));
+        const filter = box.querySelector('#devAccFilter').value;
+        const filtered = accountRows.filter(r => (!q || `${r.username} ${r.display_name}`.toLowerCase().includes(q)) &&
+          (filter === 'all' || (filter === 'online' ? r.is_online : filter === 'offline' ? !r.is_online : filter === 'locked' ? r.locked : r.role === filter)));
         listEl.innerHTML = filtered.map(r => {
-          const lastSeen = r.last_seen_at ? Date.parse(r.last_seen_at) : 0;
-          const isOnline = (now - lastSeen) < 5 * 60 * 1000;
+          const isOnline = !!r.is_online;
           const role = r.role || '';
-          const locked = !!r.locked;
-          const identity = (A() && A().identityHtml) ? A().identityHtml(r, { avatar: true, showUsername: true }) : (escapeHtml(r.display_name) + ' <span style="color:var(--muted);font-weight:500;font-size:12px;">@' + escapeHtml(r.username) + '</span>');
-          return `<div class="dev-acc-row" data-open-user="${escapeHtml(r.username)}" style="display:flex;align-items:center;gap:8px;padding:9px 8px;border-bottom:1px solid var(--border);cursor:pointer;">
+          const identity = (A() && A().identityHtml) ? A().identityHtml(r, { avatar: true, showUsername: true, link: false }) : (escapeHtml(r.display_name) + ' <span style="color:var(--muted);font-weight:500;font-size:12px;">@' + escapeHtml(r.username) + '</span>');
+          return `<button type="button" class="dev-acc-row" data-open-user="${escapeHtml(r.username)}" style="display:flex;align-items:center;gap:8px;padding:12px 8px;border-bottom:1px solid var(--border);cursor:pointer;">
             <span style="width:8px;height:8px;border-radius:50%;background:${isOnline ? '#5cf490' : '#666'};flex-shrink:0;"></span>
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${identity}</div>
-              <div class="sa-info" style="margin-top:0;">${role ? '· ' + role.toUpperCase() : ''}${isOnline ? ' · online' : ''}${locked ? ' · <span style="color:#ff5c7d;font-weight:700;">🔒 gesperrt</span>' : ''}</div>
+              <div class="sa-info" style="margin-top:0;">${escapeHtml(devRoleName(role))} · ${escapeHtml(devPresence(r))}${r.game_id ? ' · ' + escapeHtml(r.game_id) : ''}</div>
+              <div class="sa-info" style="margin-top:2px;">Zuletzt aktiv: ${escapeHtml(devDate(r.last_seen_at))}</div>
             </div>
             <span style="color:var(--muted);font-size:18px;flex-shrink:0;">›</span>
-          </div>`;
+          </button>`;
         }).join('') || '<div class="sa-info" style="padding:8px;">Keine Accounts.</div>';
         listEl.querySelectorAll('[data-open-user]').forEach(row => row.addEventListener('click', () => {
           renderDevProfile(row.dataset.openUser);
         }));
+    };
+    const renderAccounts = async () => {
+      errAcc.textContent = '';
+      const button = box.querySelector('#devAccRefresh'); button.disabled = true;
+      try {
+        const overview = await A().adminOverview(_devAuthCode);
+        if (!box.querySelector('#devAccList')) return;
+        accountRows = overview.accounts || [];
+        box.querySelector('#devStats').innerHTML = [['Accounts',accountRows.length],['Online',accountRows.filter(r => r.is_online).length],['Gesperrt',accountRows.filter(r => r.locked).length]].map(([label,n]) => `<div class="dev-stat"><b>${n}</b><small>${label}</small></div>`).join('');
+        box.querySelector('#devAccUpdated').textContent = 'Stand: ' + devDate(overview.generated_at) + ' · Uhrzeiten: Berlin';
+        paintAccounts();
       } catch (e) {
         errAcc.textContent = e.message || String(e);
-      }
+      } finally { button.disabled = false; }
     };
-    box.querySelector('#devAccSearch')?.addEventListener('input', () => { renderAccounts(); });
+    box.querySelector('#devAccSearch')?.addEventListener('input', paintAccounts);
+    box.querySelector('#devAccFilter').addEventListener('change', paintAccounts);
+    box.querySelector('#devAccRefresh').addEventListener('click', renderAccounts);
     renderAccounts();
 
     box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; closeAuth(); });
@@ -1110,7 +1149,7 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-info" style="padding:8px 0;">Lade @${escapeHtml(username)} …</div>`;
     let p;
     try {
-      p = await A().adminGet(username, _devAuthCode);
+      p = await A().adminInspect(username, _devAuthCode);
     } catch (e) {
       box.innerHTML = `<div class="sa-h">${icon('wrench')}<span>Profil</span></div>
         <div class="sa-error">${escapeHtml(e.message || String(e))}</div>
@@ -1128,11 +1167,10 @@ window.SpioniroAccountUI = (function () {
 
     const role = p.role || '';
     const locked = !!p.locked;
-    const identity = (A() && A().identityHtml) ? A().identityHtml(p, { avatar: true }) : escapeHtml(p.display_name);
+    const identity = (A() && A().identityHtml) ? A().identityHtml(p, { avatar: true, link: false }) : escapeHtml(p.display_name);
     const badge = (A() && A().badgeHtml) ? A().badgeHtml(p) : '';
     const hs = (p.highscores && typeof p.highscores === 'object') ? p.highscores : {};
     const hsKeys = Object.keys(hs).sort();
-    const fmtD = s => s ? new Date(s).toLocaleDateString('de-DE') : '—';
 
     const roleBtn = (val, label, bg, col, br) =>
       `<button class="dev-role-btn" data-set-role="${val}" style="flex:1;background:${role === (val || '') ? bg : 'transparent'};border:1px solid ${br};color:${role === (val || '') ? col : 'var(--muted)'};font:inherit;font-size:12px;font-weight:700;padding:7px 6px;border-radius:8px;cursor:pointer;">${label}</button>`;
@@ -1148,17 +1186,21 @@ window.SpioniroAccountUI = (function () {
 
     box.innerHTML = `
       <div class="sa-h">${icon('wrench')}<span>${identity}</span></div>
-      <div class="sa-info" style="margin-top:-8px;margin-bottom:10px;">@${escapeHtml(p.username)} · erstellt ${fmtD(p.created_at)} · zuletzt ${fmtD(p.last_seen_at)}</div>
+      <div class="sa-info" style="margin-top:-8px;margin-bottom:10px;">@${escapeHtml(p.username)} · ${escapeHtml(devPresence(p))} · Uhrzeiten: Berlin</div>
+      ${devFacts([['Zuletzt aktiv',devDate(p.last_seen_at)],['Erstellt',devDate(p.created_at)],['Aktuelles Spiel',p.game_id || 'Kein aktives Spiel'],['Highscores',hsKeys.length],['Name geändert',devDate(p.last_name_change_at)],['Code geändert',devDate(p.last_code_change_at)],['Profilbild zeichnen',p.can_draw_avatar ? 'Erlaubt' : 'Gesperrt'],['Alpha-Spiele',p.can_access_alpha ? 'Erlaubt' : 'Gesperrt']])}
+      ${devActivityHtml(p)}
       <div class="sa-error" id="devPErr"></div>
       <div class="sa-success" id="devPOk"></div>
 
       <div class="sa-field">
         <div class="sa-label">Rolle / Badge</div>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${roleBtn('dev', 'Dev', 'rgba(196,126,255,.18)', '#c47eff', 'rgba(196,126,255,.4)')}
           ${roleBtn('support', 'Support', 'rgba(61,192,136,.18)', '#3dc088', 'rgba(61,192,136,.4)')}
+          ${roleBtn('verified', 'Verifiziert', 'rgba(63,167,255,.18)', '#3fa7ff', 'rgba(63,167,255,.4)')}
           ${roleBtn('', 'Keine', 'var(--surface2)', 'var(--ink)', 'var(--border)')}
         </div>
+        <div class="sa-info">Verifiziert: Profilbilder zeichnen. Supporter: zusätzlich Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins vergeben Rollen.</div>
       </div>
 
       <div class="sa-field" style="margin-top:14px;">

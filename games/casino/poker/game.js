@@ -281,6 +281,7 @@
       toast('Highroller benötigt 100.000 € Casino-Balance.', 'danger'); return;
     }
 
+    playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
     dom.buyinConfirm.disabled = true;
     dom.buyinConfirm.textContent = '…';
     try {
@@ -933,7 +934,7 @@
       const handLabel = (s.hands && s.hands[p.id] && s.phase === 'hand_end') ? `<div style="font-size:10px;color:#5cf490;">${s.hands[p.id].name}</div>` : '';
       el.innerHTML = `
         ${actTag}
-        <div class="pk-seat-head">${posTag}<span>${escapeHtml(p.name)}</span></div>
+        <div class="pk-seat-head">${posTag}<span${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escapeHtml(p.name)}</span>${s.phase === 'waiting' ? (window.SpioniroPlayerIdentity?.friendButton(p) || '') : ''}</div>
         <div class="pk-seat-stack">${Bank.fmtShort(p.stack)}</div>
         ${p.putInRound > 0 ? `<div class="pk-seat-bet">Bet ${Bank.fmtShort(p.putInRound)}</div>` : ''}
         ${handLabel}

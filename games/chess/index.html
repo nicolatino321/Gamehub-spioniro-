@@ -331,6 +331,14 @@
     @media (prefers-reduced-motion:reduce){.pill.thinking .avatar{animation:none}}
     .overlay-box p{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5;}
     .win-emoji{font-size:46px;margin-bottom:6px;}
+    .mate-banner{position:absolute;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;font:700 clamp(30px,8vw,58px)/1 var(--c-font-display);color:var(--c-yellow,#ffd23f);text-shadow:0 4px 0 var(--c-ink,#150f2b),0 0 30px #150f2b;background:radial-gradient(ellipse,rgba(21,15,43,.55),transparent 70%);animation:mate-title 1.45s ease both}
+    .mate-celebration .mated-king .piece{transform-origin:50% 85%;animation:mate-king 1.2s cubic-bezier(.2,.8,.3,1) both}
+    .mate-celebration{animation:mate-glow 1.45s ease both}
+    @keyframes mate-title{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.08)}40%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+    @keyframes mate-king{0%,20%{transform:rotate(0)}35%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%,100%{transform:translateY(8%) rotate(-65deg);filter:brightness(.7)}}
+    @keyframes mate-glow{0%,100%{box-shadow:0 6px 0 var(--c-ink,#150f2b)}40%,70%{box-shadow:0 6px 0 var(--c-ink,#150f2b),0 0 35px rgba(255,210,63,.6)}}
+    html.c-reduce-motion .mate-banner,html.c-reduce-motion .mate-celebration,html.c-reduce-motion .mate-celebration .mated-king .piece{animation:none}
+    @media(prefers-reduced-motion:reduce){.mate-banner,.mate-celebration,.mate-celebration .mated-king .piece{animation:none}}
     .overlay-actions{display:flex;flex-direction:column;gap:8px;}
 
     /* Promotion-Auswahl */
@@ -509,6 +517,7 @@
 
           <!-- Status -->
           <div class="status turn" id="status">Weiß ist am Zug.</div>
+          <button class="btn btn-ghost hidden" id="showResult" type="button">Ergebnis anzeigen</button>
 
           <!-- Eigener Spieler (unten) -->
           <div class="pill" id="pillBot">
@@ -565,7 +574,6 @@
   <div class="overlay" id="botOverlay">
     <div class="overlay-box bot-box" role="dialog" aria-modal="true" aria-labelledby="botTitle">
       <div class="bot-head"><h3 id="botTitle">Gegen Bot spielen</h3><button class="bot-x" id="botClose" type="button" aria-label="Schließen">×</button></div>
-      <p class="bot-sub">Such dir einen Gegner aus. Die Zahl zeigt ungefähr, wie stark der Bot spielt (wie die Bots auf chess.com).</p>
       <div class="bot-grid" id="botGrid"></div>
       <p class="bot-intro" id="botIntro"></p>
       <div class="bot-colors"><span>Du spielst</span>
@@ -576,7 +584,6 @@
         </div>
       </div>
       <button class="btn btn-primary" id="botStart" type="button">Partie starten →</button>
-      <p class="bot-note">Die Ratings sind Schätzwerte: Die Bots wurden im Spiel gegeneinander eingestellt und grob an die chess.com-Bots angelehnt.</p>
     </div>
   </div>
 
@@ -744,7 +751,7 @@
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
   <script src="./bots.js?v=1"></script>
-  <script src="./game.js?v=5"></script>
+  <script src="./game.js?v=6"></script>
   <script src="/games/shared/start-menu.js?v=1"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
@@ -757,7 +764,7 @@
         hide:[$('modeSeg').closest('.card'), '#onlineBox'],
         setup:['#localBox', '#startLocalBtn'],
         localLabel:'Lokal spielen', localIcon:'users',
-        extras:[{ id:'smBot', label:'Gegen Bot spielen', sub:'8 Bots · Rating 0 bis 2000', icon:'robot', cls:'sm-accent', onClick:()=>window.ChessOpenBotPicker && window.ChessOpenBotPicker() }],
+        extras:[{ id:'smBot', label:'Gegen Bots spielen', icon:'robot', cls:'sm-accent', onClick:()=>window.ChessOpenBotPicker && window.ChessOpenBotPicker() }],
         onLocal:()=>tile('local').click(),
         onCreate:()=>{ tile('online').click(); $('btnCreate').click(); },
         onJoin:code=>{ $('inputCode').value=code; tile('online').click(); $('btnJoin').click(); },

@@ -11,6 +11,8 @@
  *
  * Bauen/prüfen: node scripts/build-draw-words.mjs [--check]  →  supabase/seed/draw_words.sql
  */
+import { easy as extraEasy, medium as extraMedium, hard as extraHard } from './words_extra_de.mjs';
+
 const list = s => s.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 
 export const easy = list(`
@@ -48,13 +50,13 @@ Ampel, Brunnen, Bank|Parkbank, Briefkasten, Mülleimer|Mülltonne, Schneeball, S
 Wolle, Schleife, Kleeblatt, Blumentopf, Gießkanne, Schnuller, Windel, Rassel, Kuscheltier|Stofftier,
 Tafel, Kreide, Lineal, Radiergummi, Spitzer, Schulranzen|Ranzen|Schultasche, Heft, Füller|Füllfederhalter, Kleber|Klebstoff,
 Piratenhut, Augenklappe, Schatzkiste|Schatztruhe, Papierflieger, Kreisel, Murmel, Jojo, Seifenblase,
-Puzzle, Domino, Spielkarte, Schach, Schachfigur, Lego|Legostein|Baustein, Bommelmütze|Pudelmütze,
+Puzzle, Domino, Spielkarte, Schach, Schachfigur, Baustein, Bommelmütze|Pudelmütze,
 Apfelbaum, Gartenzwerg, Vogelhaus|Vogelhäuschen, Hundehütte, Katzenklo, Aquarium, Goldfisch, Käfig, Leine|Hundeleine,
 Futternapf|Napf, Maulkorb, Sattel, Hufeisen, Kutsche, Hängebrücke, Steg, Ruderboot, Paddel,
 Rettungsring, Badeente|Quietscheente, Schwimmring, Taucherbrille, Schnorchel, Sonnenbrille, Sonnenschirm, Liegestuhl,
 Sandeimer, Krabbe, Seepferdchen, Wasserball, Surfbrett, Zuckerwatte,
 Lebkuchen, Gummibär|Gummibärchen, Kaugummi, Eiswürfel, Milchshake, Spiegelei, Bratwurst, Spaghetti, Lasagne, Sushi,
-Taco, Döner|Dönerkebab|Kebab, Ketchup, Senf, Salz, Zucker, Mehl, Brotdose|Brotbox, Thermoskanne, Picknickkorb,
+Taco, Döner|Dönerkebab|Kebab, Ketchup, Senf, Salz, Zucker, Mehl, Brotdose|Brotbox, Isolierkanne, Picknickkorb,
 Kochmütze, Nudelholz|Teigrolle, Schneebesen, Kochlöffel, Sieb, Trichter, Korkenzieher, Dosenöffner, Flaschenöffner
 `);
 
@@ -73,9 +75,9 @@ Hexenbesen, Hexenkessel|Kessel, Osterei, Adventskranz, Geburtstagskuchen|Geburts
 Schlittschuh, Snowboard, Eiszapfen, Schneemobil, Skilift|Sessellift,
 Tennis, Tennisschläger, Basketball, Volleyball, Golf, Boxhandschuh, Angel|Angelrute, Reiten, Schwimmen, Tauchen,
 Klettern, Tanzen, Joggen|Laufen|Rennen, Yoga, Bowling, Dart|Darts, Billard, Tischtennis|Pingpong, Surfen, Trampolin,
-Hula-Hoop|Hula-Hoop-Reifen, Seilspringen|Springseil, Fallschirm, Heißluftballon, Zeppelin|Luftschiff, Rollschuh, Inliner,
+Hüftreifen, Seilspringen|Springseil, Fallschirm, Heißluftballon, Zeppelin|Luftschiff, Rollschuh, Inliner,
 Fahrradhelm, Helm, Rüstung|Ritterrüstung, Schwert, Schild, Pfeil und Bogen|Bogen, Kanone, Katapult,
-Staubsauger, Waschmaschine, Mikrowelle, Toaster, Mixer, Bügeleisen, Föhn|Fön|Haartrockner, Wasserkocher,
+Staubsauger, Waschmaschine, Mikrowelle, Toaster, Mixer, Bügeleisen, Haartrockner, Wasserkocher,
 Kaffeemaschine, Spülmaschine|Geschirrspüler, Ventilator, Heizung, Steckdose, Kabel, Fernbedienung, Kopfhörer, Mikrofon,
 Lautsprecher, Tastatur, Bildschirm|Monitor, Drucker, Spielkonsole|Konsole, Joystick, Taschenrechner, Federmäppchen|Mäppchen|Federmappe,
 Büroklammer, Tacker|Hefter, Stempel, Briefumschlag|Umschlag, Briefträger|Postbote|Briefträgerin, Babyflasche|Fläschchen,
@@ -102,7 +104,7 @@ Lockenwickler, Haarbürste, Lippenstift, Nagellack, Parfüm, Schminke|Make-up, S
 Geldbeutel|Portemonnaie|Geldbörse, Kreditkarte, Münze, Geldschein, Diamant, Edelstein, Perle,
 Schatz, Kristall, Goldbarren, Siegertreppchen|Podest, Startschuss, Zielflagge, Stoppuhr, Pfeife|Trillerpfeife,
 Schiedsrichter|Schiri, Torwart|Torhüter, Elfmeter, Fußballschuh, Trikot, Turnschuh|Sneaker, Hantel, Boxsack, Kegel,
-Federball|Badminton, Frisbee, Bumerang, Steinschleuder|Zwille, Wasserpistole, Spielzeugauto, Holzpferd|Schaukelpferd,
+Federball|Badminton, Wurfscheibe, Bumerang, Steinschleuder|Zwille, Wasserpistole, Spielzeugauto, Holzpferd|Schaukelpferd,
 Puppenhaus, Bauklotz|Bauklötze, Malkasten|Farbkasten, Staffelei, Leinwand, Farbpalette, Buntstift, Wachsmalstift,
 Notenblatt|Noten, Mundharmonika, Akkordeon|Ziehharmonika, Harfe, Saxofon|Saxophon, Posaune, Tuba, Xylophon|Xylofon,
 Triangel, Schlagzeug, Banjo, Ukulele, Dirigentenstab|Taktstock, Plattenspieler, Kassettenrekorder, Jukebox, Bühne,
@@ -173,5 +175,9 @@ Dornröschen, Rapunzel, Hänsel und Gretel, Froschkönig, Rumpelstilzchen, Breme
 Frau Holle, Sterntaler, Pinocchio, Robin Hood, Trojanisches Pferd, Medusa, Zyklop, Minotaurus, Phönix, Pegasus,
 Yeti, Werwolf, Frankenstein, Gargoyle|Wasserspeier
 `);
+
+easy.push(...extraEasy);
+medium.push(...extraMedium);
+hard.push(...extraHard);
 
 export default { easy, medium, hard };

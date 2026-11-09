@@ -57,8 +57,10 @@ try {
         await page.evaluate(() => window.SpioniroSocial.openLobbyInvite());
       }
       await page.locator('[data-friends-online] .soc-invite-friend').waitFor({ state: 'visible' });
-      assert.match(await page.locator('[data-friends-online]').innerText(), /🐱.*Sam/s, `${gameId}: Online-Emoji fehlt`);
-      assert.match(await page.locator('[data-friends-offline]').innerText(), /🐶.*Alex/s, `${gameId}: Offline-Emoji fehlt`);
+      assert.match(await page.locator('[data-friends-online]').innerText(), /Sam/s, `${gameId}: Online-Freund fehlt`);
+      assert.match(await page.locator('[data-friends-offline]').innerText(), /Alex/s, `${gameId}: Offline-Freund fehlt`);
+      assert.ok(await page.locator('[data-friends-online] .soc-avatar svg,[data-friends-online] .soc-avatar .c-emo').count(), `${gameId}: Online-Avatar fehlt`);
+      assert.ok(await page.locator('[data-friends-offline] .soc-avatar svg,[data-friends-offline] .soc-avatar .c-emo').count(), `${gameId}: Offline-Avatar fehlt`);
       assert.equal(await page.locator('.soc-lobby-share-card').getByText('Bea').count(), 0);
       await page.locator('[data-invite-user="friend-online"]').click();
       assert.equal((await page.evaluate(() => window.__onlineInviteSent))[0].lobby.gameId, gameId);

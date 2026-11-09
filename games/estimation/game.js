@@ -17,7 +17,7 @@
   const EI = window.EstimationInput;
   const NF = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 6 });
   const NF2 = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
-  const pid = (() => { try { return window.SpioniroPlayerIdentity?.getId?.() || localStorage.getItem('sp-est-id') || (localStorage.setItem('sp-est-id', crypto.randomUUID()), localStorage.getItem('sp-est-id')); } catch (_) { return crypto.randomUUID(); } })();
+  let pid = (() => { try { return window.SpioniroPlayerIdentity?.getId?.() || localStorage.getItem('sp-est-id') || (localStorage.setItem('sp-est-id', crypto.randomUUID()), localStorage.getItem('sp-est-id')); } catch (_) { return crypto.randomUUID(); } })();
   let mode = 'home';          // 'home' | 'daily' | 'online'
   let daily = null;           // letzter Daily-Stand vom Server
   let online = null;          // { roomId, code, isHost, state, people, version }
@@ -38,12 +38,15 @@
     try { const a = window.SpioniroAccount; if (a?.isLoggedIn?.()) return (a.getDisplayName() || a.getUsername() || 'Spieler').slice(0, 18); } catch (_) {}
     try { return (localStorage.getItem('spyUsername') || 'Spieler').slice(0, 18); } catch (_) { return 'Spieler'; }
   }
+  const playerLabel = p => window.SpioniroPlayerIdentity?.render(p,{avatar:false}) || esc(p.player_name || p.name || 'Spieler');
+  const friendAction = p => window.SpioniroPlayerIdentity?.friendButton(p) || '';
   function sfx(n) { try { window.SpioniroUI?.sfx?.(n); } catch (_) {} }
   // Profilbild (Avatar-Key, Emoji oder eigenes Bild „custom:…“) – Darstellung über icons.js
   function myAvatar() { try { const a = window.SpioniroAccount; return a?.isLoggedIn?.() ? String(a.getSnapshot?.()?.avatar || '').slice(0, 80) : ''; } catch (_) { return ''; } }
   function avatarOf(p, cls) {
     const inner = window.SpioniroUI?.avatar ? window.SpioniroUI.avatar(p?.avatar || '', '') : esc(String(p?.player_name || p?.name || '?').slice(0, 1).toUpperCase());
-    return `<span class="${cls || 'est-av'}" aria-hidden="true">${inner}</span>`;
+    const link = window.SpioniroPlayerIdentity?.profileAttrs(p) || '';
+    return `<span class="${cls || 'est-av'}"${link || ' aria-hidden="true"'}>${inner}</span>`;
   }
   const personOf = id => online?.people.find(p => p.player_id === id) || { player_id: id };
   // Anzeigeeinheit einer Frage: die einzige angebotene Einheit bzw. die Basiseinheit (Server-Werte liegen in der Basiseinheit)
@@ -326,12 +329,12 @@
   function onlineError(e) { const el = $('#onlineStatus'); el.textContent = e?.message || 'Verbindung fehlgeschlagen'; el.className = 'status error sm-status'; }
   async function create() {
     const b = $('#smCreate');
-    try { b.disabled = true; const row = await SpioniroRoomNet.create({ game: 'estimation', playerId: pid, playerName: playerName(), state: { phase: 'lobby', round: 0, total: 8, endless: false, seconds: 0, scores: {} }, maxPlayers: 8 }); enter(row, true); }
+    try { b.disabled = true; pid = window.SpioniroPlayerIdentity?.onlineId(pid) || pid; const row = await SpioniroRoomNet.create({ game: 'estimation', playerId: pid, playerName: playerName(), state: { phase: 'lobby', round: 0, total: 8, endless: false, seconds: 0, scores: {} }, maxPlayers: 8 }); enter(row, true); }
     catch (e) { onlineError(e); } finally { b.disabled = false; }
   }
   async function join(code) {
     const b = $('#smJoin');
-    try { b.disabled = true; const row = await SpioniroRoomNet.join({ game: 'estimation', code, playerId: pid, playerName: playerName() }); enter(row, false, code); }
+    try { b.disabled = true; pid = window.SpioniroPlayerIdentity?.onlineId(pid) || pid; const row = await SpioniroRoomNet.join({ game: 'estimation', code, playerId: pid, playerName: playerName() }); enter(row, false, code); }
     catch (e) { onlineError(e); } finally { b.disabled = false; }
   }
   function enter(row, isHost, code) {
@@ -375,7 +378,7 @@
     if (s.phase === 'result' && s.result) {
       const r = s.result, mine = (r.guesses || []).find(g => g.player_id === pid), dd = dispOf(s.units, r.unit);
       const ready = s.ready || {};
-      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${esc(g.name)}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label) + ' · ' + factorText(Number(g.guess), Number(r.answer))}</small>${g.guess == null ? '' : distBar(Number(g.guess), Number(r.answer))}</span><b>${g.points}</b></div>`).join('');
+      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${playerLabel({...personOf(g.player_id),name:g.name})}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label) + ' · ' + factorText(Number(g.guess), Number(r.answer))}</small>${g.guess == null ? '' : distBar(Number(g.guess), Number(r.answer))}</span><b>${g.points}</b></div>`).join('');
       if (prevPhase !== 'result') sfx('reveal');
       showSolution({
         title: `Runde ${s.round} aufgelöst`, guess: mine && mine.guess != null ? Number(mine.guess) : null, answer: Number(r.answer), unit: r.unit,
@@ -392,14 +395,14 @@
   function renderPlayers() {
     if (mode !== 'online' || !online) { $('#players').innerHTML = ''; return; }
     const scores = online.state.scores || {};
-    $('#players').innerHTML = online.people.map(p => `<div class="player">${avatarOf(p)}<span class="player-name">${esc(p.player_name)}${p.player_id === pid ? ' · Du' : ''}</span><b>${scores[p.player_id] || 0}</b></div>`).join('');
+    $('#players').innerHTML = online.people.map(p => `<div class="player">${avatarOf(p)}<span class="player-name">${playerLabel(p)}${p.player_id === pid ? ' · Du' : ''}</span><b>${scores[p.player_id] || 0}</b></div>`).join('');
   }
   function renderLobby() {
     // Eigene Host-Änderung bleibt kurz sichtbar, auch wenn noch ein älterer Raumstand eintrifft
     const pend = online.pending && Date.now() - online.pending.at < 2500 ? online.pending : null;
     const s = pend ? { ...online.state, ...pend } : online.state, total = Number(s.total) || 8, endless = !!s.endless, seconds = Number(s.seconds) || 0;
     const lobbySig = JSON.stringify(online.people.map(p => [p.player_id, p.player_name, p.avatar, p.is_host]));
-    if ($('#lobbyPlayers').dataset.sig !== lobbySig) $('#lobbyPlayers').dataset.sig = lobbySig, $('#lobbyPlayers').innerHTML = online.people.map(p => `<div class="lobby-player">${avatarOf(p, 'lobby-avatar')}<span class="lobby-player-name">${esc(p.player_name)}</span>${p.player_id === pid ? '<small class="host">Du</small>' : ''}${p.is_host ? '<small class="host">Host</small>' : ''}</div>`).join('') || '<div class="notice">Spieler werden geladen …</div>';
+    if ($('#lobbyPlayers').dataset.sig !== lobbySig) $('#lobbyPlayers').dataset.sig = lobbySig, $('#lobbyPlayers').innerHTML = online.people.map(p => `<div class="lobby-player">${avatarOf(p, 'lobby-avatar')}<span class="lobby-player-name">${playerLabel(p)}</span>${p.player_id === pid ? '<small class="host">Du</small>' : ''}${p.is_host ? '<small class="host">Host</small>' : ''}${friendAction(p)}</div>`).join('') || '<div class="notice">Spieler werden geladen …</div>';
     document.querySelectorAll('#lobbyRounds .chip').forEach(b => { const on = b.dataset.rounds === (endless ? 'endless' : String(total)); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !online.isHost; });
     document.querySelectorAll('#lobbyTimers .chip').forEach(b => { const on = Number(b.dataset.seconds) === seconds; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !online.isHost; });
     $('#settingsNote').classList.toggle('hidden', online.isHost);
@@ -409,7 +412,7 @@
   }
   function renderWaiting() {
     const sub = online.state.submitted || [];
-    $('#readyPlayers').innerHTML = online.people.map(p => `<div class="ready-player"><span class="ready-name">${avatarOf(p)}${esc(p.player_name)}</span><b>${sub.includes(p.player_id) ? 'abgegeben' : 'schätzt …'}</b></div>`).join('');
+    $('#readyPlayers').innerHTML = online.people.map(p => `<div class="ready-player"><span class="ready-name">${avatarOf(p)}${playerLabel(p)}</span><b>${sub.includes(p.player_id) ? 'abgegeben' : 'schätzt …'}</b></div>`).join('');
     $('#revealNow').classList.toggle('hidden', !online.isHost);
   }
   function updateTimer() {
@@ -443,7 +446,7 @@
   function renderFinal() {
     const scores = online.state.scores || {};
     const list = online.people.map(p => ({ id: p.player_id, name: p.player_name, avatar: p.avatar, pts: scores[p.player_id] || 0 })).sort((a, b) => b.pts - a.pts);
-    $('#finalBoard').innerHTML = list.map((x, i) => `<div class="result-row${x.id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(x, 'est-av est-av--row')}${esc(x.name)}${x.id === pid ? ' · Du' : ''}</span><b>${x.pts}</b></div>`).join('');
+    $('#finalBoard').innerHTML = list.map((x, i) => `<div class="result-row${x.id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(x, 'est-av est-av--row')}${playerLabel({...personOf(x.id),name:x.name})}${x.id === pid ? ' · Du' : ''}</span><b>${x.pts}</b></div>`).join('');
     $('#finalAgain').classList.toggle('hidden', !online.isHost);
     show('final');
   }

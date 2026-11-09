@@ -1,5 +1,5 @@
-// Spioniro Platform Service Worker - v192
-const CACHE = 'spy-platform-v192';
+// Spioniro Platform Service Worker - v193
+const CACHE = 'spy-platform-v193';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -122,6 +122,7 @@ const PRECACHE = [
   '/games/draw/logic.js',
   '/games/draw/board.js',
   '/games/draw/game.js',
+  '/games/draw/chat-scroll.js',
   '/games/stille-post/',
   '/games/stille-post/index.html',
   '/games/stille-post/style.css',

@@ -43,12 +43,13 @@ begin
 end
 $$;
 
+drop function if exists public.wordle_daily_friends(text,text,date,text);
 create or replace function public.wordle_daily_friends(
   p_username text,
   p_code text,
   p_day date,
   p_language text
-) returns table(display_name text,attempts integer,solved boolean,is_me boolean)
+) returns table(display_name text,attempts integer,solved boolean,is_me boolean,user_id uuid)
 language plpgsql
 security definer
 set search_path=public,extensions
@@ -59,7 +60,7 @@ begin
   v_me := public._social_require_account(p_username,p_code);
   if p_language not in ('de','en') then raise exception 'invalid language'; end if;
   return query
-  select a.display_name,r.attempts,r.solved,(r.user_id=v_me.id)
+  select a.display_name,r.attempts,r.solved,(r.user_id=v_me.id),a.id
   from public.wordle_daily_results r
   join public.accounts a on a.id=r.user_id
   where r.day=p_day

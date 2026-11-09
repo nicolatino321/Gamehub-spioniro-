@@ -79,7 +79,7 @@
   // ── Zeit ────────────────────────────────────────────────────────────────────────────
   function startTimer() {
     clearInterval(timerId);
-    if (!state.completed) state.startedAt = Date.now();
+    if (!state.completed && !state.startedAt) state.startedAt = Date.now();
     timeValue.textContent = formatTime(elapsedOf(state));
     timerId = setInterval(() => { timeValue.textContent = formatTime(elapsedOf(state)); }, 1000);
   }
@@ -137,7 +137,7 @@
     if (res.error) { el.innerHTML = `<p class="friends-note">${esc(res.error)}</p>`; return; }
     const rows = res.rows;
     if (!rows.length) { el.innerHTML = '<p class="friends-note">Heute hat noch niemand das Daily geschafft. Sei der Erste!</p>'; return; }
-    el.innerHTML = rows.map((r, i) => `<div class="friend-row${r.is_me ? ' is-me' : ''}"><span class="rank">${i + 1}.</span><span class="nm">${esc(r.display_name)}${r.is_me ? ' · Du' : ''}</span><b>${formatTime(r.seconds)}</b></div>`).join('')
+    el.innerHTML = rows.map((r, i) => `<div class="friend-row${r.is_me ? ' is-me' : ''}"><span class="rank">${i + 1}.</span><span class="nm"${window.SpioniroPlayerIdentity?.profileAttrs(r) || ''}>${esc(r.display_name)}${r.is_me ? ' · Du' : ''}</span><b>${formatTime(r.seconds)}</b></div>`).join('')
       + (rows.some(r => r.is_me) ? '' : '<p class="friends-note">Deine Zeit erscheint hier, sobald du das Daily geschafft hast.</p>');
   }
   async function loadMenuFriends() {
@@ -147,12 +147,13 @@
     if (view !== 'menu') return;
     renderFriends($('#menuFriends'), friendsMenuRes); refreshMenu();
   }
-  async function loadGameFriends() {
-    if (!state || state.kind !== 'daily') return;
-    const day = state.day; renderFriends($('#gameFriends'), null);
-    const res = await fetchFriends(day);
-    if (state && state.day === day) renderFriends($('#gameFriends'), res);
-    return res;
+  async function loadCompleteFriends() {
+    const s = state;
+    if (!s || s.kind !== 'daily' || !s.completed) return;
+    renderFriends($('#completeFriends'), null);
+    if (!s.submitted) await submitDaily(s);
+    const res = await fetchFriends(s.day);
+    if (state === s && s.completed) renderFriends($('#completeFriends'), res);
   }
   async function submitDaily(s = state) {
     if (!s || s.kind !== 'daily' || !s.completed || s.submitted) return false;
@@ -173,9 +174,7 @@
     state = s; undoStack = [];
     setStatus(s.completed ? 'Geschafft!' : 'Wähle eine Zahl oder aktiviere Notizen.', s.completed ? 'good' : '');
     setView('game'); render();
-    $('#gameFriendsBox').classList.toggle('hidden', s.kind !== 'daily');
-    if (s.kind === 'daily') loadGameFriends();
-    if (s.completed) { boardEl.classList.add('is-done'); timeValue.textContent = formatTime(s.elapsed); showComplete(false); }
+    if (s.completed) { boardEl.classList.add('is-done'); timeValue.textContent = formatTime(s.elapsed); showComplete(); }
     else { boardEl.classList.remove('is-done'); startTimer(); }
   }
   function startRandom(difficulty) { enterGame(createGame('random', randomSeed(), difficulty)); }
@@ -247,9 +246,9 @@
   function removePeerNotes(index, number) { const bit = 1 << (number - 1); PEERS[index].forEach(p => { state.notes[p] &= ~bit; }); }
   function checkComplete() {
     for (let i = 0; i < 81; i++) if (state.entries[i] !== state.solution[i]) return false;
-    state.completed = true; state.elapsed = elapsedOf(state); state.startedAt = 0; clearInterval(timerId);
+    state.elapsed = elapsedOf(state); state.completed = true; state.startedAt = 0; clearInterval(timerId);
     timeValue.textContent = formatTime(state.elapsed); boardEl.classList.add('is-done');
-    setStatus('Geschafft!', 'good'); persist(); render(); showComplete(true);
+    setStatus('Geschafft!', 'good'); persist(); render(); showComplete();
     return true;
   }
   function enterNumber(number) {
@@ -288,7 +287,7 @@
   }
 
   // ── Fertig-Dialog ───────────────────────────────────────────────────────────────────
-  async function showComplete(justNow) {
+  async function showComplete() {
     const daily = state.kind === 'daily';
     $('#completeTitle').textContent = daily ? 'Daily geschafft!' : 'Rätsel gelöst';
     $('#completeText').textContent = (daily ? 'Mittel' : state.difficultyLabel) + ' in ' + formatTime(state.elapsed);
@@ -298,10 +297,7 @@
     $('#completeMenuBtn').classList.toggle('hidden', daily);
     $('#completeOverlay').classList.remove('hidden'); syncInert(); $('#completePrimary').focus({ preventScroll: true });
     if (!daily) return;
-    renderFriends($('#completeFriends'), null);
-    if (justNow || !state.submitted) await submitDaily();
-    const res = await fetchFriends(state.day);
-    renderFriends($('#completeFriends'), res); loadGameFriends();
+    await loadCompleteFriends();
   }
 
   // ── Einstellungen ───────────────────────────────────────────────────────────────────
@@ -320,7 +316,9 @@
   }
   function restart() {
     const s = state; if (!s) return;
-    s.entries = s.puzzle.slice(); s.notes = new Array(81).fill(0); s.elapsed = 0; s.completed = false; s.submitted = false; s.noteMode = false;
+    s.entries = s.puzzle.slice(); s.notes = new Array(81).fill(0);
+    if (s.kind !== 'daily') { s.elapsed = 0; s.startedAt = 0; }
+    s.completed = false; s.submitted = false; s.noteMode = false;
     s.selected = s.puzzle.findIndex(v => v === 0); undoStack = [];
     closeSettings(); boardEl.classList.remove('is-done'); setStatus('Von vorn begonnen.'); render(); persist(); startTimer();
   }
@@ -381,7 +379,7 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(0, -1); } else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(0, 1); }
     });
     // Anmeldung erst nach dem Laden bekannt → Freunde/Menü aktualisieren
-    try { window.SpioniroAccount?.onChange?.(() => { if (view === 'menu') loadMenuFriends(); else if (state) { loadGameFriends(); if (state.completed) submitDaily().then(() => {}); } }); } catch (_) {}
+    try { window.SpioniroAccount?.onChange?.(() => { if (view === 'menu') loadMenuFriends(); else if (state?.completed) loadCompleteFriends(); }); } catch (_) {}
   }
 
   function boot() {

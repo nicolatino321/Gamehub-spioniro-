@@ -20,6 +20,7 @@
   const confetti = n => { try { window.SpioniroUI?.confetti?.(n); } catch (_) {} };
   const SKEY = 'sp-draw-session';
   const PHASES_GAME = ['choose', 'draw', 'turnEnd'];
+  const chatScroll = window.DrawChatScroll.create($('#chatList'));
 
   // ── Zustand ─────────────────────────────────────────────────────────
   let sb = null, board = null, channel = null, chanOk = false, chanRetry = 0;
@@ -64,10 +65,13 @@
   function myAvatar() { try { const s = acc()?.getSnapshot?.(); return String(s?.avatar || '').slice(0, 80); } catch (_) { return ''; } }
   const prof = id => (st.profiles && st.profiles[id]) || {};
   const nameOf = id => prof(id).n || members.find(m => m.player_id === id)?.player_name || 'Spieler';
+  const profileAttrs = id => window.SpioniroPlayerIdentity?.profileAttrs({id}) || '';
+  const friendAction = id => window.SpioniroPlayerIdentity?.friendButton({id}) || '';
   function avatar(id, cls) {
     const a = prof(id).a, n = nameOf(id);
     const inner = window.SpioniroUI?.avatar ? window.SpioniroUI.avatar(a || '', '') : `<span class="av-fallback">${esc(n.slice(0, 1).toUpperCase())}</span>`;
-    return `<span class="av ${cls || ''}" aria-hidden="true">${inner}</span>`;
+    const link = profileAttrs(id);
+    return `<span class="av ${cls || ''}"${link || ' aria-hidden="true"'}>${inner}</span>`;
   }
   const isHost = () => !!room && hostId === me();
   const online = id => { const m = members.find(x => x.player_id === id); return !!m && now() - Date.parse(m.last_seen) < 35000; };
@@ -182,7 +186,7 @@
     cleanup();
     room = r; saveSession(); st = {}; ver = -1; hostId = null; members = []; customLoaded = false;
     lobbyKnown = null; $('#lobbyPlayers').dataset.sig = ''; $('#playerList').dataset.sig = '';
-    chatIds = new Set(); chatLast = 0; solvedLast = 0; solvedSeen = -1; $('#chatList').replaceChildren();
+    chatIds = new Set(); chatLast = 0; solvedLast = 0; solvedSeen = -1; $('#chatList').replaceChildren(); chatScroll.reset();
     $('#lobbyCode').textContent = r.code;
     try { if (new URLSearchParams(location.search).has('join')) history.replaceState(null, '', location.pathname); } catch (_) {}
     connect();
@@ -519,7 +523,7 @@
       const cls = ['pl', isDr ? 'is-drawer' : '', g ? 'is-guessed' : '', p.id === meId ? 'is-me' : '', online(p.id) ? '' : 'is-off', p.spec ? 'is-spec' : ''].join(' ');
       const icon = isDr ? `<span class="pl-icon" title="zeichnet">${ICONS.brush}</span>` : g ? `<span class="pl-icon" title="erraten">${ICONS.check}</span>` : '';
       const kick = isHost() && p.id !== meId ? `<button type="button" class="kick${kickArmed === p.id ? ' is-confirm' : ''}" data-kick="${esc(p.id)}" aria-label="${esc(nameOf(p.id))} entfernen">${kickArmed === p.id ? 'Entfernen?' : '✕'}</button>` : '';
-      return `<li class="${cls}" data-pid="${esc(p.id)}"><span class="pl-rank">${p.spec ? '–' : rank}</span>${avatar(p.id)}<span class="pl-main"><span class="pl-name">${esc(nameOf(p.id))}${p.id === meId ? ' (Du)' : ''}</span><span class="pl-score">${p.pts} Punkte</span></span>${icon}${kick}</li>`;
+      return `<li class="${cls}" data-pid="${esc(p.id)}"><span class="pl-rank">${p.spec ? '–' : rank}</span>${avatar(p.id)}<span class="pl-main"><span class="pl-name"${profileAttrs(p.id)}>${esc(nameOf(p.id))}${p.id === meId ? ' (Du)' : ''}</span><span class="pl-score">${p.pts} Punkte</span></span>${icon}${kick}</li>`;
     }).join('');
     const ol = $('#playerList');
     const sig = JSON.stringify([list.map(p => [p.id, p.pts, p.spec, nameOf(p.id), prof(p.id).a, online(p.id), !!guessed[p.id]]), st.drawer, st.phase, hostId, kickArmed]);
@@ -690,11 +694,7 @@
 
   // ── Chat ────────────────────────────────────────────────────────────
   function appendMsg(node) {
-    const list = $('#chatList');
-    const stick = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
-    list.appendChild(node);
-    while (list.children.length > 160) list.firstChild.remove();
-    if (stick) list.scrollTop = list.scrollHeight;
+    chatScroll.append(node);
   }
   let myCorrect = null, myCorrectEl = null;
   const correctSuffix = turn => (myCorrect && myCorrect.turn === Number(turn) ? ` +${myCorrect.points} Punkte (Platz ${myCorrect.place})` : '');
@@ -787,7 +787,7 @@
       const tags = (id === meId ? '<span class="tag tag--me">Du</span>' : '') + (h ? '<span class="tag tag--host">Host</span>' : '');
       const kick = host && id !== meId ? `<button type="button" class="kick${kickArmed === id ? ' is-confirm' : ''}" data-kick="${esc(id)}" aria-label="${esc(nameOf(id))} entfernen">${kickArmed === id ? 'Entfernen?' : '✕'}</button>` : '';
       const isNew = lobbyKnown && !lobbyKnown.has(id);
-      return `<li class="lp${online(id) || id === meId ? '' : ' is-off'}${isNew ? ' is-new' : ''}">${avatar(id)}<span class="lp-name">${esc(nameOf(id))}</span>${tags}${kick}</li>`;
+      return `<li class="lp${online(id) || id === meId ? '' : ' is-off'}${isNew ? ' is-new' : ''}">${avatar(id)}<span class="lp-name"${profileAttrs(id)}>${esc(nameOf(id))}</span>${tags}${friendAction(id)}${kick}</li>`;
     }).join('');
     const ul = $('#lobbyPlayers');
     const sig = JSON.stringify([list.map(m => [m.player_id, nameOf(m.player_id), prof(m.player_id).a, m.player_id === meId || online(m.player_id)]), hostId, kickArmed]);
@@ -852,12 +852,12 @@
     if (finalShown && $('#final').dataset.sig === sig) { buttonsFinal(); return; }
     $('#final').dataset.sig = sig;
     const top = list.slice(0, 3);
-    $('#podium').innerHTML = top.map((p, i) => `<div class="pod pod--${i + 1}">${avatar(p.id)}<span class="pod-name">${esc(nameOf(p.id))}</span><span class="pod-pts">${p.pts} Punkte</span><div class="pod-step">${i + 1}</div></div>`).join('');
+    $('#podium').innerHTML = top.map((p, i) => `<div class="pod pod--${i + 1}">${avatar(p.id)}<span class="pod-name"${profileAttrs(p.id)}>${esc(nameOf(p.id))}</span><span class="pod-pts">${p.pts} Punkte</span><div class="pod-step">${i + 1}</div></div>`).join('');
     let rank = 0, last = null;
     $('#finalTable tbody').innerHTML = list.map((p, i) => {
       if (p.pts !== last) { rank = i + 1; last = p.pts; }
       const sm = L.summary(stats[p.id]);
-      return `<tr class="${p.id === meId ? 'is-me' : ''}"><td>${rank}</td><td><span class="ft-name">${avatar(p.id)}${esc(nameOf(p.id))}</span></td><td>${p.pts}</td><td>${sm.guessed}</td><td>${sm.avgGuessSec == null ? '–' : String(sm.avgGuessSec).replace('.', ',') + ' s'}</td><td>${sm.drawRate == null ? '–' : sm.drawRate + ' %'}</td></tr>`;
+      return `<tr class="${p.id === meId ? 'is-me' : ''}"><td>${rank}</td><td><span class="ft-name"${profileAttrs(p.id)}>${avatar(p.id)}${esc(nameOf(p.id))}</span></td><td>${p.pts}</td><td>${sm.guessed}</td><td>${sm.avgGuessSec == null ? '–' : String(sm.avgGuessSec).replace('.', ',') + ' s'}</td><td>${sm.drawRate == null ? '–' : sm.drawRate + ' %'}</td></tr>`;
     }).join('');
     if (!finalShown) {
       finalShown = Date.now();
@@ -1025,13 +1025,14 @@
     let kbTimer = 0;
     const KB_VARS = ['--kb-top', '--kb-h', '--cl', '--ct', '--cw', '--ch'];
     const fitKeyboard = () => {
+      chatScroll.beforeLayout();
       const typing = document.activeElement?.id === 'chatInput' && touch.matches && screen === 'game';
       const was = root.classList.contains('kb-open'), wasCompact = root.classList.contains('kb-compact');
       if (!typing) {
         clearInterval(kbTimer); kbTimer = 0;
         if (was) {
           root.classList.remove('kb-open', 'kb-compact'); KB_VARS.forEach(k => root.style.removeProperty(k));
-          if (wasCompact) { const l = $('#chatList'); if (l) l.scrollTop = l.scrollHeight; requestAnimationFrame(fitCanvas); }   // Verlauf ist wieder da – ans Ende
+          if (wasCompact) { chatScroll.afterLayout(); requestAnimationFrame(fitCanvas); }
         }
         return;
       }
@@ -1049,7 +1050,7 @@
         const v = { '--cl': Math.round(r.left) + 'px', '--cw': Math.round(r.width) + 'px', '--ct': top + 'px', '--ch': Math.max(120, bottom - top) + 'px' };
         const changed = !was || wasCompact || Object.keys(v).some(k => root.style.getPropertyValue(k) !== v[k]);
         Object.entries(v).forEach(([k, x]) => root.style.setProperty(k, x));
-        if (changed) { const l = $('#chatList'); l.scrollTop = l.scrollHeight; }
+        if (changed) chatScroll.afterLayout();
       }
       if (!kbTimer) kbTimer = setInterval(fitKeyboard, 200);
     };

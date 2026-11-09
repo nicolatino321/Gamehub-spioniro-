@@ -291,6 +291,7 @@ window.SpioniroAvatarDraw = (function () {
   }
   async function save() {
     if (!A() || !A().isLoggedIn || !A().isLoggedIn()) { msg('Bitte zuerst anmelden.'); return; }
+    if (!A().canDrawAvatar?.()) { msg('Eigene Profilbilder benötigen mindestens die Rolle Verifiziert.'); return; }
     if (!dirty() && !baseImage) { msg('Male zuerst etwas.'); return; }
     const url = exportImage();
     if (!url) { msg('Das Bild ist zu detailreich. Bitte etwas einfacher malen.'); return; }
@@ -315,6 +316,7 @@ window.SpioniroAvatarDraw = (function () {
   function open(o) {
     opts = o || {};
     if (!A() || !A().isLoggedIn || !A().isLoggedIn()) return false;
+    if (!A().canDrawAvatar?.()) return false;
     if (!root) build();
     actions = []; current = null; baseImage = null; bg = BG_DEFAULT; saving = false;
     setColor(COLORS[0]); setMode('brush');

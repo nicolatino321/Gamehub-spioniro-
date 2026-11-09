@@ -54,6 +54,9 @@ declare
   v_avatar text;
 begin
   v_me := public._social_require_account(p_username, p_code);
+  if coalesce(v_me.role,'') not in ('verified','support','dev') then
+    raise exception 'Eigene Profilbilder benötigen mindestens die Rolle Verifiziert';
+  end if;
   -- Data-URL-Präfix tolerieren (data:image/webp;base64,…)
   if v_b64 like 'data:%' then v_b64 := pg_catalog.split_part(v_b64, ',', 2); end if;
   if pg_catalog.length(v_b64) = 0 then raise exception 'Profilbild fehlt'; end if;

@@ -719,6 +719,7 @@ window.SpioniroSocial = (function () {
       popupNewInvites();   // Einladungen immer anzeigen – auch wenn der Abruf im Hintergrund lief oder das Realtime-Signal verpasst wurde
       toastNewEvents();    // Popups nur für wirklich neue Ereignisse (Wasserlinie je Konto), nie für Altbestand
       emit('update', state);
+      document.dispatchEvent(new CustomEvent('spioniro:social-update'));
       return state;
     }).finally(() => { refreshPromise = null; });
     return refreshPromise;
@@ -1243,6 +1244,9 @@ window.SpioniroSocial = (function () {
   function profileActionsHtml(profile) {
     const friend = (state.friends || []).find(f => f.user_id === profile.user_id);
     const canJoin = friend && LobbyJoinService.canJoin(friend);
+    if (friend?.relationship === 'pending') return friend.direction === 'incoming'
+      ? `<div class="soc-profile-actions"><button class="soc-primary" type="button" data-soc-action="accept-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(profile.user_id)}">Freundschaftsanfrage annehmen</button><button type="button" data-soc-action="decline-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(profile.user_id)}">Ablehnen</button></div>`
+      : '<div class="soc-profile-actions"><button type="button" disabled>Freundschaftsanfrage gesendet</button></div>';
     if (profile.is_friend) return `<div class="soc-profile-actions">${canJoin ? `<button class="soc-primary" type="button" data-soc-action="join" data-user-id="${attr(profile.user_id)}">Spiel beitreten</button>` : ''}<button type="button" data-soc-action="chat" data-user-id="${attr(profile.user_id)}">Nachricht</button><button type="button" data-soc-action="remove-friend" data-user-id="${attr(profile.user_id)}">Entfernen</button></div>`;
     return `<div class="soc-profile-actions"><button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(profile.user_id)}">Freund hinzufügen</button></div>`;
   }

@@ -15,6 +15,7 @@ begin
   select count(*) into n from sudoku_daily_friends('qa_sd_a','AAAA', today);
   assert n = 2, 'A sieht sich + Freund B, nicht C (gesehen: ' || n || ')';
   select * into r from sudoku_daily_friends('qa_sd_a','AAAA', today) where is_me;
+  assert r.user_id = ida, 'Profil-ID fehlt oder gehört zum falschen Account';
   assert r.seconds = 140, 'erste Zeit bleibt (' || r.seconds || ')';
   assert (select display_name from sudoku_daily_friends('qa_sd_a','AAAA', today) order by seconds limit 1) = 'QA B', 'Sortierung nach Zeit';
   select count(*) into n from sudoku_daily_friends('qa_sd_c','CCCC', today); assert n = 1, 'C sieht nur sich';

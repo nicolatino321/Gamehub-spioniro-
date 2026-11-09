@@ -66,7 +66,8 @@
   function avatar(id, cls) {
     const a = prof(id).a, n = nameOf(id);
     const inner = window.SpioniroUI?.avatar ? window.SpioniroUI.avatar(a || '', '') : `<span class="av-fallback">${esc(n.slice(0, 1).toUpperCase())}</span>`;
-    return `<span class="av ${cls || ''}" aria-hidden="true">${inner}</span>`;
+    const link = window.SpioniroPlayerIdentity?.profileAttrs({id}) || '';
+    return `<span class="av ${cls || ''}"${link || ' aria-hidden="true"'}>${inner}</span>`;
   }
   const isHost = () => !!room && hostId === me();
   const online = id => { const m = members.find(x => x.player_id === id); return !!m && now() - Date.parse(m.last_seen) < 35000; };
@@ -270,7 +271,7 @@
         + (h ? '' : rd ? '<span class="tag tag--ready">Bereit</span>' : '<span class="tag tag--wait">Wartet</span>');
       const kick = host && id !== meId ? `<button type="button" class="kick${kickArmed === id ? ' is-confirm' : ''}" data-kick="${esc(id)}" aria-label="${esc(nameOf(id))} entfernen">${kickArmed === id ? 'Entfernen?' : '✕'}</button>` : '';
       const isNew = lobbyKnown && !lobbyKnown.has(id);
-      return `<li class="lp${online(id) || id === meId ? '' : ' is-off'}${isNew ? ' is-new' : ''}">${avatar(id)}<span class="lp-name">${esc(nameOf(id))}</span>${tags}${kick}</li>`;
+      return `<li class="lp${online(id) || id === meId ? '' : ' is-off'}${isNew ? ' is-new' : ''}">${avatar(id)}<span class="lp-name"${window.SpioniroPlayerIdentity?.profileAttrs({id}) || ''}>${esc(nameOf(id))}</span>${tags}${window.SpioniroPlayerIdentity?.friendButton({id}) || ''}${kick}</li>`;
     }).join('');
     const ul = $('#lobbyPlayers');
     const sig = JSON.stringify([list.map(m => [m.player_id, nameOf(m.player_id), prof(m.player_id).a, m.player_id === meId || online(m.player_id), !!ready[m.player_id]]), hostId, kickArmed]);
@@ -407,7 +408,7 @@
     const sig = JSON.stringify(ord.map(id => [id, !!done[id], online(id), nameOf(id), prof(id).a]));
     if (ul.dataset.sig !== sig) {
       ul.dataset.sig = sig;
-      ul.innerHTML = ord.map(id => `<li class="w-p${done[id] ? ' is-done' : ''}${online(id) || id === me() ? '' : ' is-off'}" title="${esc(nameOf(id))}${done[id] ? ' – fertig' : ''}">${avatar(id)}<span>${esc(nameOf(id))}</span></li>`).join('');
+      ul.innerHTML = ord.map(id => `<li class="w-p${done[id] ? ' is-done' : ''}${online(id) || id === me() ? '' : ' is-off'}" title="${esc(nameOf(id))}${done[id] ? ' – fertig' : ''}">${avatar(id)}<span${window.SpioniroPlayerIdentity?.profileAttrs({id}) || ''}>${esc(nameOf(id))}</span></li>`).join('');
     }
     updateEditBtn(view, spectator);
     // Mit Zeitlimit kann niemand die Zeit der anderen verkürzen. Ohne Zeitlimit darf der Host eine 30-s-Frist setzen.
@@ -677,7 +678,7 @@
     const li = document.createElement('li');
     li.className = 'c-item' + (opts.isNew ? ' is-new' : '');
     li.dataset.step = e.step;
-    const by = tag => `<div class="c-by">${avatar(e.author)}<span>${byLabel(e.step)} <b>${esc(e.name || nameOf(e.author))}</b>${tag || ''}</span></div>`;
+    const by = tag => `<div class="c-by">${avatar(e.author)}<span>${byLabel(e.step)} <b${window.SpioniroPlayerIdentity?.profileAttrs({id:e.author}) || ''}>${esc(e.name || nameOf(e.author))}</b>${tag || ''}</span></div>`;
     if (e.status === 'skipped') {
       li.innerHTML = `<div class="c-card c-skip">${esc(e.name || nameOf(e.author))} hat ${e.step % 2 === 1 ? 'nichts gezeichnet' : 'nichts geschrieben'} – dieser Schritt wurde übersprungen.</div>`;
     } else if (e.kind === 'text') {
@@ -752,7 +753,7 @@
     const first = upto > 0 ? `<p class="s-line">„${esc(h.first || '')}“</p>` : '<p class="s-line is-last">Noch nicht aufgedeckt</p>';
     const last = h.last && h.last.text ? `<span class="s-arrow">↓ … wurde zu …</span><p class="s-line is-last">„${esc(h.last.text)}“</p>` : '';
     const meta = `<div class="s-meta"><span>${h.drawings || 0} ${Number(h.drawings) === 1 ? 'Zeichnung' : 'Zeichnungen'}</span>${h.skipped ? `<span>· ${h.skipped} übersprungen</span>` : ''}${opts.votes != null ? `<span class="s-votes">· ${opts.votes} ${opts.votes === 1 ? 'Stimme' : 'Stimmen'}</span>` : ''}</div>`;
-    return `<div class="s-owner">${avatar(owner)}<span>Geschichte von ${esc(nameOf(owner))}</span></div>${first}${last}${meta}`;
+    return `<div class="s-owner">${avatar(owner)}<span${window.SpioniroPlayerIdentity?.profileAttrs({id:owner}) || ''}>Geschichte von ${esc(nameOf(owner))}</span></div>${first}${last}${meta}`;
   }
   async function revealAction(action) {
     if (!isHost() || !settings().present) return;

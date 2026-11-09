@@ -92,6 +92,8 @@
   // Bot-Partie: null oder { def (aus bots.js), human:'w|b', color:'w|b' (Farbe des Bots), thinking, token }
   let botGame = null;
   let savedLocalTime = null;     // lokale Bedenkzeit, solange eine Bot-Partie (ohne Uhr) läuft
+  let endingKey = '', endingTimer = 0, endingGeneration = 0;
+  let endingReviewed = false, mateAnimating = false;
 
   // Promotion-Callback (wird gesetzt, während die Auswahl offen ist)
   let pendingPromo = null;       // { from, to, resolve }
@@ -252,6 +254,12 @@
     const over = g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw';
     dom.nameBot.textContent = playerLabel(bottomColor);
     dom.nameTop.textContent = playerLabel(topColor);
+    const identityFor = color => mode === 'online' ? (room?.state?.players || []).find(p => p.color === color)
+      : botGame && color === botGame.human ? window.SpioniroAccount?.getSnapshot?.() : null;
+    window.SpioniroPlayerIdentity?.decorate(dom.nameBot, identityFor(bottomColor));
+    window.SpioniroPlayerIdentity?.decorate(dom.nameTop, identityFor(topColor));
+    window.SpioniroPlayerIdentity?.decorate(dom.avBot, identityFor(bottomColor));
+    window.SpioniroPlayerIdentity?.decorate(dom.avTop, identityFor(topColor));
     setAvatar(dom.avBot, bottomColor);
     setAvatar(dom.avTop, topColor);
 
@@ -705,6 +713,8 @@
   function checkEnd() {
     if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') {
       showEnd();
+    } else if (endingKey) {
+      resetEnding();
     }
   }
 
@@ -732,6 +742,7 @@
   function undo() {
     if (mode === 'online') { toast('Im Online-Spiel kein Zurück.', 'danger'); return; }
     if (!g.history.length) return;
+    resetEnding();
     const hist = g.history.slice(0, -1);
     rebuildFromHistory(hist);
     historyViewPly = null;
@@ -773,7 +784,39 @@
   // ════════════════════════════════════════════════════════════════════════
   //  END-OVERLAY
   // ════════════════════════════════════════════════════════════════════════
+  function resetEnding() {
+    ++endingGeneration; clearTimeout(endingTimer); endingTimer = 0;
+    endingKey = ''; endingReviewed = false; mateAnimating = false;
+    dom.boardShell.classList.remove('mate-celebration');
+    $('mateBanner')?.remove();
+    $('showResult').classList.add('hidden');
+    hide(dom.endOverlay);
+  }
+
   function showEnd() {
+    const key = JSON.stringify([room?.id || 'local', g.status, g.winner, !!g.timeout, g.history.length, g.board]);
+    if (endingKey === key) return;
+    resetEnding(); endingKey = key;
+    if (botGame && g.status === 'checkmate' && g.winner === botGame.human) rememberBotWin(botGame.def.id);
+    if (g.status !== 'checkmate' || g.timeout) { presentEnd(); return; }
+    mateAnimating = true;
+    const reduced = document.documentElement.classList.contains('c-reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const banner = document.createElement('div'); banner.id = 'mateBanner'; banner.className = 'mate-banner';
+    banner.setAttribute('role', 'status'); banner.textContent = 'Schachmatt!';
+    dom.boardShell.appendChild(banner);
+    dom.boardShell.classList.add('mate-celebration');
+    const king = E.findKing(g.board, g.turn);
+    if (king) dom.board.querySelector(`[data-r="${king[0]}"][data-c="${king[1]}"]`)?.classList.add('mated-king');
+    const generation = endingGeneration;
+    endingTimer = setTimeout(() => {
+      if (generation !== endingGeneration || endingReviewed || !dom.game.classList.contains('on')) return;
+      mateAnimating = false; dom.boardShell.classList.remove('mate-celebration'); banner.remove();
+      presentEnd();
+    }, reduced ? 250 : 1450);
+  }
+
+  function presentEnd() {
+    $('showResult').classList.add('hidden');
     let emoji = '🏆', title = '', text = '';
     if (g.status === 'checkmate') {
       const w = g.winner;
@@ -782,7 +825,6 @@
         emoji = iWon ? '🏆' : '💀';
         title = iWon ? 'Schachmatt – du gewinnst!' : 'Schachmatt – verloren';
         text = iWon ? `Du hast ${botGame.def.name} mattgesetzt.` : `${botGame.def.name} hat dich mattgesetzt.`;
-        if (iWon) rememberBotWin(botGame.def.id);
       } else if (mode === 'online' && myColor) {
         const iWon = w === myColor;
         emoji = iWon ? '🏆' : '💀';
@@ -809,6 +851,7 @@
   //  SPIEL-START: LOKAL
   // ════════════════════════════════════════════════════════════════════════
   function startLocal(opts) {
+    resetEnding();
     const bg = opts && opts.bot ? opts : null;    // (Klick-Ereignisse haben kein .bot)
     clearTurnReminder();
     mode = 'local';
@@ -920,6 +963,7 @@
   //  FREEPLAY (freies Brett)
   // ════════════════════════════════════════════════════════════════════════
   function startFreeplay() {
+    resetEnding();
     if (dom.game.classList.contains('on') && !freeplay.active) {
       toast('Freeplay ist während einer laufenden Partie nicht verfügbar.');
       return;
@@ -1048,6 +1092,7 @@
   }
 
   async function createOnline() {
+    playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
     if (!NET || !NET.available()) { toast('Online nicht verfügbar', 'danger'); return; }
     const name = getName(); if (!name) return;
     try {
@@ -1059,6 +1104,7 @@
   }
 
   async function joinOnline(code) {
+    playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
     if (!NET || !NET.available()) { toast('Online nicht verfügbar', 'danger'); return; }
     const name = getName(); if (!name) return;
     code = (code || '').trim().toUpperCase();
@@ -1071,6 +1117,7 @@
   }
 
   async function enterRoom(roomId, code, isHost) {
+    resetEnding();
     mode = 'online';
     const row = await NET.fetchRoom(roomId);
     if (!row) { toast('Raum nicht gefunden', 'danger'); return; }
@@ -1147,6 +1194,7 @@
 
   function onRoomUpdate(newRow) {
     if (!newRow) {
+      if (endingKey) return;
       // Raum gelöscht (Gegner hat verlassen & Cleanup)
       if (mode === 'online') showDisconnect('Der Raum wurde geschlossen.');
       return;
@@ -1159,7 +1207,8 @@
 
     // Gegner hat verlassen?
     const opp = (room.state.players || []).find(p => p.id !== playerId);
-    if (room.state.phase === 'left' || (opp && opp.left)) {
+    if (endingKey && (room.state.phase === 'left' || (opp && opp.left))) return;
+    if ((room.state.phase === 'left' || (opp && opp.left)) && !endingKey && !['checkmate','stalemate','draw'].includes(g?.status)) {
       showDisconnect(`${opp ? opp.name : 'Dein Gegner'} hat das Spiel verlassen.`);
       return;
     }
@@ -1185,7 +1234,7 @@
       selected = null;
       legalForSel = [];
     }
-    render();
+    if (!mateAnimating || positionChanged) render();
     updateWaitOverlay(prevPhase);
     checkEnd();
     oppOffline = false;
@@ -1264,7 +1313,8 @@
     let html = '';
     for (const p of players.slice(0, 2)) {
       html += `<div class="player-row">
-        <span class="wp-name">${escapeHtml(p.name)}</span>
+        <span class="wp-name"${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escapeHtml(p.name)}</span>
+        ${window.SpioniroPlayerIdentity?.friendButton(p) || ''}
       </div>`;
     }
     if (players.length < 2) {
@@ -1393,6 +1443,7 @@
   }
 
   function backToMenu() {
+    resetEnding();
     stopClockTimer();
     if (botGame) { botGame.token++; botGame = null; }
     if (window.SpioniroSocial && room) {
@@ -1585,11 +1636,18 @@
     dom.waitCode.addEventListener('click', () => room && copyCode(room.code));
 
     // End-Overlay
-    dom.endReview.addEventListener('click', () => {
+    dom.endReview.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      endingReviewed = true;
+      clearTimeout(endingTimer);
       historyViewPly = null;
       hide(dom.endOverlay);
+      hide(dom.discOverlay); hide(dom.waitOverlay);
+      dom.menu.classList.remove('on'); dom.game.classList.add('on');
+      $('showResult').classList.remove('hidden');
       render();
     });
+    $('showResult').addEventListener('click', presentEnd);
     dom.endRematch.addEventListener('click', () => { hide(dom.endOverlay); restart(); });
     dom.endMenu.addEventListener('click', backToMenu);
 

@@ -403,7 +403,7 @@
       }
       box.innerHTML = rows.map((r, i) => {
         const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-        return `<div class="casino-lb-row ${cls}"><div class="casino-lb-pos">${i+1}</div><div class="casino-lb-name">${escapeHtml(r.name)}</div><div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div></div>`;
+        return `<div class="casino-lb-row ${cls}"><div class="casino-lb-pos">${i+1}</div><div class="casino-lb-name">${LB.renderName(r)}</div><div class="casino-lb-balance">${Bank.fmtShort(r.balance)}</div></div>`;
       }).join('');
     } catch (e) {
       box.innerHTML = '<div class="casino-lb-empty">Leaderboard gerade nicht erreichbar.</div>';

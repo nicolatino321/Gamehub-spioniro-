@@ -226,7 +226,7 @@
       const data=await SpioniroRoomNet.rpc('wordle_daily_friends',{p_username:account.getUsername(),p_code:account.getCode(),p_day:day(),p_language:lang});
       const entries=Array.isArray(data)?data:(data?[data]:[]);
       entries.sort((a,b)=>Number(b.solved)-Number(a.solved)||Number(a.attempts)-Number(b.attempts)||String(a.display_name).localeCompare(String(b.display_name),'de'));
-      list.innerHTML=entries.length?entries.map((item,index)=>'<div class="friend-result"><span class="friend-rank">'+(index+1)+'.</span><span class="friend-name">'+escapeHtml(item.display_name)+(item.is_me?' · Du':'')+'</span><b>'+(item.solved?item.attempts+'/6':'–')+'</b><span class="friend-crown" aria-label="'+(index===0&&item.solved?'Erster Platz':'')+'">'+(index===0&&item.solved?'👑':'')+'</span></div>').join(''):'<div class="notice">Noch kein Freund hat heute gespielt.</div>';
+      list.innerHTML=entries.length?entries.map((item,index)=>'<div class="friend-result"><span class="friend-rank">'+(index+1)+'.</span><span class="friend-name"'+(window.SpioniroPlayerIdentity?.profileAttrs(item)||'')+'>'+escapeHtml(item.display_name)+(item.is_me?' · Du':'')+'</span><b>'+(item.solved?item.attempts+'/6':'–')+'</b><span class="friend-crown" aria-label="'+(index===0&&item.solved?'Erster Platz':'')+'">'+(index===0&&item.solved?'👑':'')+'</span></div>').join(''):'<div class="notice">Noch kein Freund hat heute gespielt.</div>';
     }catch(_){list.innerHTML='<div class="notice">Freundesergebnisse sind nach dem Datenbank-Update verfügbar.</div>'}
   }
   function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}

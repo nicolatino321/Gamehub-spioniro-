@@ -135,31 +135,59 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   console.log('✓ Zufallsrätsel: Schwierigkeit, Weiterspielen nach Verlassen/Neuladen, Einstellungen (Zum Menü, Von vorn, Aufgeben, Fehler markieren)');
 }
 
-// ── Daily: gleiche Karte für alle, Freunde-Zeiten, Ergebnis ──────────────────────────────
+// ── Daily: gleiche Karte für alle, Zeit beim Neustart behalten, Freunde erst im Menü/Ergebnis ──
 {
   const { ctx, page } = await newPage(390, 844, true);
   await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
+  await page.clock.install();
   await fakeBackend(page, [{ display_name: 'Alex', seconds: 95, is_me: false }, { display_name: 'Bea', seconds: 240, is_me: false }]);
   await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
   const puz = await page.evaluate(() => window.__sudoku.state.puzzle);
   assert.deepEqual(puz, dailyPuzzle.puzzle, 'Daily-Rätsel ist nicht das Rätsel des Tages (Seed)');
   assert.match(await page.locator('#modeLabel').textContent(), /Daily/);
-  await page.locator('#gameFriends .friend-row').first().waitFor();
-  assert.deepEqual(await page.locator('#gameFriends .nm').allTextContents(), ['Alex', 'Bea'], 'Freunde im Spiel fehlen');
-  assert.match(await page.locator('#gameFriends .friend-row b').first().textContent(), /01:35/);
+  assert.equal(await page.locator('#screenGame .friends').count(), 0, 'Bestenliste ist während des Lösens sichtbar');
+  assert.equal(await page.locator('#completeFriendsBox').isVisible(), false, 'Ergebnis-Bestenliste ist vor dem Lösen sichtbar');
+  assert.equal(await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_friends').length), 0, 'Bestenliste wird beim Spielstart geladen');
+  // Eintragen, Notizen setzen und nach über einer Minute neu beginnen: die Zeit läuft ohne Unterbrechung weiter.
+  await solve(page, 1);
+  await page.locator('#notesBtn').click();
+  const lastEmpty = await page.evaluate(() => window.__sudoku.state.entries.findIndex(v => !v));
+  await page.locator('.cell').nth(lastEmpty).click(); await page.keyboard.press('1');
+  await page.clock.fastForward(65250);
+  const startedAt = await page.evaluate(() => window.__sudoku.state.startedAt);
+  await page.locator('#settingsBtn').click(); await page.locator('#setRestart').click(); await page.locator('#setRestart').click();
+  const restarted = await page.evaluate(() => ({
+    entries: window.__sudoku.state.entries, notes: window.__sudoku.state.notes,
+    startedAt: window.__sudoku.state.startedAt, noteMode: window.__sudoku.state.noteMode,
+    completed: window.__sudoku.state.completed, time: document.querySelector('#timeValue').textContent,
+  }));
+  assert.deepEqual(restarted.entries, puz, 'Daily-Neustart leert die Eingaben nicht');
+  assert.ok(restarted.notes.every(n => n === 0) && !restarted.noteMode, 'Daily-Neustart löscht die Notizen nicht');
+  assert.equal(restarted.startedAt, startedAt, 'Daily-Neustart startet die Uhr neu');
+  assert.equal(restarted.completed, false);
+  const secondsOf = text => text.split(':').reduce((m, s) => m * 60 + Number(s), 0);
+  assert.ok(secondsOf(restarted.time) >= 65, 'Daily-Neustart setzt die bisherige Zeit zurück');
+  await page.clock.fastForward(5000);
+  assert.ok(secondsOf(await page.locator('#timeValue').textContent()) >= secondsOf(restarted.time) + 5, 'Daily-Zeit läuft nach Neustart nicht weiter');
   // fast fertig lösen, über die Einstellungen ins Menü, Daily fortsetzen, dann die letzte Zahl
   await solve(page, 1);
   await page.locator('#settingsBtn').click(); await page.locator('#setMenu').click(); await page.locator('#screenMenu:not(.hidden)').waitFor();
   assert.match(await page.locator('#smDaily').textContent(), /Daily fortsetzen/);
   await page.locator('#menuFriends .friend-row').first().waitFor();
   assert.match(await page.locator('#menuFriendsBox').textContent(), /Alex[\s\S]*01:35/, 'Freunde im Menü fehlen');
+  await page.reload(); await page.locator('.sm-card').waitFor();
+  await fakeBackend(page, [{ display_name: 'Alex', seconds: 95, is_me: false }, { display_name: 'Bea', seconds: 240, is_me: false }]);
+  assert.ok(await page.evaluate(() => window.__sudoku.store.daily.elapsed >= 70), 'Daily-Zeit nach Neustart/Neuladen verloren');
   await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
+  await page.clock.fastForward(5000);
   await solve(page);
   await page.locator('#completeOverlay:not(.hidden)').waitFor();
   assert.match(await page.locator('#completeTitle').textContent(), /Daily geschafft/);
   await page.locator('#completeFriends .friend-row.is-me').waitFor();
   const calls = await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_submit'));
-  assert.equal(calls.length, 1, 'Zeit wurde nicht genau einmal gemeldet'); assert.equal(calls[0].args.p_day, berlin); assert.ok(calls[0].args.p_seconds >= 20);
+  assert.equal(calls.length, 1, 'Zeit wurde nicht genau einmal gemeldet'); assert.equal(calls[0].args.p_day, berlin);
+  assert.ok(calls[0].args.p_seconds >= 75, 'Endzeit enthält die Zeit vor Neustart/Neuladen und die letzten laufenden Sekunden nicht');
+  assert.equal(calls[0].args.p_seconds, await page.evaluate(() => window.__sudoku.state.elapsed), 'Gemeldete Zeit stimmt nicht mit der Endzeit überein');
   const names = await page.locator('#completeFriends .nm').allTextContents();
   assert.ok(names.includes('Alex') && names.includes('Bea') && names.some(n => /Du/.test(n)), 'Fertig-Dialog zeigt die Freunde-Zeiten nicht: ' + names);
   await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/sudoku-daily-done.png' : '/dev/null' }).catch(() => {});
@@ -170,7 +198,7 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   await page.locator('#smDaily').click(); await page.locator('#completeOverlay:not(.hidden)').waitFor();
   assert.equal((await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_submit').length)), 1, 'Ergebnis wurde doppelt gemeldet');
   await ctx.close();
-  console.log('✓ Daily: Rätsel des Tages (Seed), Freunde-Zeiten im Menü/Spiel/Ergebnis, Zeit einmal gemeldet, Ergebnis ansehen');
+  console.log('✓ Daily: Zeit läuft bei Neustart weiter und bleibt nach Neuladen erhalten, Bestenliste nur im Menü/Ergebnis, vollständige Endzeit einmal gemeldet');
 }
 // Gast: Daily spielbar, aber keine Meldung – stattdessen Hinweis zum Anmelden
 {
@@ -178,8 +206,9 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   await page.goto(base + '/games/sudoku/'); await page.locator('.sm-card').waitFor();
   await page.evaluate(() => { window.__calls = []; window.SpioniroRoomNet.rpc = async name => { window.__calls.push(name); return []; }; });
   await page.locator('#smDaily').click(); await page.locator('#screenGame:not(.hidden)').waitFor();
-  assert.ok(await page.locator('#gameFriends [data-login]').count(), 'Gast sieht keinen Anmelde-Hinweis');
+  assert.equal(await page.locator('#screenGame .friends').count(), 0, 'Gast sieht während des Lösens die Bestenliste');
   await solve(page); await page.locator('#completeOverlay:not(.hidden)').waitFor();
+  assert.ok(await page.locator('#completeFriends [data-login]').count(), 'Gast sieht nach dem Lösen keinen Anmelde-Hinweis');
   assert.equal((await page.evaluate(() => window.__calls.filter(n => n === 'sudoku_daily_submit').length)), 0, 'Gast meldet eine Zeit');
   await ctx.close();
   console.log('✓ Gast: Daily spielbar, keine Zeitmeldung, Hinweis zum Anmelden');

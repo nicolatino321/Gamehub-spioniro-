@@ -132,7 +132,7 @@
         <div class="g-chat-ph" aria-hidden="true"></div>
         <aside class="g-chat" aria-label="Chat und Raten">
           <p class="g-spectator hidden" id="spectatorNote"></p>
-          <div class="chat-list c-selectable" id="chatList" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <div class="chat-list c-selectable" id="chatList" tabindex="0" role="log" aria-label="Chatverlauf" aria-live="polite" aria-relevant="additions"></div>
           <form class="chat-form" id="chatForm" autocomplete="off">
             <input id="chatInput" type="text" maxlength="100" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Rate hier …" aria-label="Antwort oder Nachricht">
             <button type="submit" class="chat-send" id="chatSend" aria-label="Senden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
@@ -190,6 +190,6 @@
   <script src="/env.js" defer></script>
   <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=14" defer></script>
   <script src="/games/shared/start-menu.js?v=2" defer></script>
-  <script src="./logic.js?v=1" defer></script><script src="./board.js?v=3" defer></script><script src="./game.js?v=12" defer></script>
+  <script src="./logic.js?v=1" defer></script><script src="./board.js?v=3" defer></script><script src="./chat-scroll.js?v=1" defer></script><script src="./game.js?v=13" defer></script>
 </body>
 </html>

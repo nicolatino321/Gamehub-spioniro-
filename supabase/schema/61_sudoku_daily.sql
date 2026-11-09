@@ -33,14 +33,15 @@ begin
     on conflict (day, user_id) do nothing;      -- erste Zeit des Tages bleibt
 end $$;
 
+drop function if exists public.sudoku_daily_friends(text,text,date);
 create or replace function public.sudoku_daily_friends(p_username text, p_code text, p_day date)
-returns table(display_name text, seconds integer, is_me boolean)
+returns table(display_name text, seconds integer, is_me boolean,user_id uuid)
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_me public.accounts%rowtype;
 begin
   v_me := public._social_require_account(p_username, p_code);
   return query
-  select a.display_name, r.seconds, (r.user_id = v_me.id)
+  select a.display_name, r.seconds, (r.user_id = v_me.id),a.id
   from public.sudoku_daily_results r
   join public.accounts a on a.id = r.user_id
   where r.day = p_day

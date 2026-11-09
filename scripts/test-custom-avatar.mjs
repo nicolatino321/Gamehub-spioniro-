@@ -20,12 +20,13 @@ async function testContext(options) {
 async function setup(page) {
   await page.waitForFunction(() => !!window.SpioniroAccountUI && !!window.SpioniroAvatars, null, { timeout: 15000 });
   await page.evaluate(id => {
-    const snap = { user_id: id, display_name: 'Maler', username: 'maler', avatar: '🦊' };
+    const snap = { user_id: id, display_name: 'Maler', username: 'maler', avatar: '🦊', role: 'verified' };
     const listeners = new Set();
     window.__saved = [];
     window.SpioniroAccount = Object.assign({}, window.SpioniroAccount || {}, {
       isLoggedIn: () => true, getSnapshot: () => snap, getUsername: () => 'maler', getCode: () => 'AB12', getUserId: () => id,
       getDisplayName: () => snap.display_name, getAvatar: () => snap.avatar, badgeHtml: () => '',
+      canDrawAvatar: () => true,
       onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); },
       saveCustomAvatar: async url => {
         window.__saved.push(url);
@@ -53,8 +54,8 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   await page.goto(baseUrl + '/games/uno/', { waitUntil: 'domcontentloaded' });
   await setup(page);
   await page.evaluate(() => window.SpioniroAccountUI.openSettings('profil'));
-  await page.locator('#saSettings .sa-avatar-picker summary').click();
-  await page.locator('#saDrawAvatar').click();
+  await page.locator('#saSettings [data-sa-edit="avatar"]').click();
+  await page.locator('#peDraw').click();
   const stage = page.locator('.sad-stage canvas');
   await stage.waitFor({ state: 'visible' });
   const box = await stage.boundingBox();
@@ -130,7 +131,7 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   await page.waitForFunction(() => !!window.SpioniroAccountUI);
   await page.evaluate(() => window.SpioniroAccountUI.openSettings('profil'));
   await page.locator('#hubOverlay [data-sa-login]').waitFor({ state: 'visible' });
-  assert.equal(await page.locator('#saDrawAvatar').count(), 0, 'Gast sieht Mal-Button');
+  assert.equal(await page.locator('#peDraw').count(), 0, 'Gast sieht Mal-Button');
   // Gäste behalten SVG-Avatare
   assert.equal(await page.locator('#hubOverlay [data-sa-head-ava] svg.c-av').count(), 1);
   await ctx.close();

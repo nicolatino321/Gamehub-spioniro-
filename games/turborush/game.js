@@ -791,10 +791,10 @@
       ? '<div class="tt-empty">Noch keine Geist-Zeit für diese Strecke.</div>'
       : '<div class="tt-empty">Noch keine Zeiten.</div>';
     return rows.slice(0, 10).map((row, index) => {
-      const name = `${timeTrialAvatar(row)} ${esc(row.display_name || row.username || 'Fahrer')}`;
+      const name = window.SpioniroPlayerIdentity?.render(row,{avatar:true}) || `${timeTrialAvatar(row)} ${esc(row.display_name || row.username || 'Fahrer')}`;
       const selectable = interactive && validTimeTrialGhost(row);
       const driver = interactive
-        ? `<button class="tt-ghost-select${selectedTimeTrialGhostIndex === index ? ' selected' : ''}" type="button" data-tt-ghost-index="${index}"${selectable ? '' : ' disabled'} title="${selectable ? 'Geist anzeigen' : 'Kein Geist verfügbar'}">${name}</button>`
+        ? `<div style="display:flex;align-items:center;gap:6px;min-width:0">${name}<button class="tt-ghost-select${selectedTimeTrialGhostIndex === index ? ' selected' : ''}" type="button" data-tt-ghost-index="${index}"${selectable ? '' : ' disabled'} title="${selectable ? 'Geist anzeigen' : 'Kein Geist verfügbar'}" aria-label="Geist von ${esc(row.display_name || row.username || 'Fahrer')} anzeigen">${window.SpioniroIcons?.svg('ghost') || '◉'}</button></div>`
         : `<strong>${name}</strong>`;
       return `
       <div class="tt-row">
@@ -1155,7 +1155,7 @@
     document.getElementById('resultsList').innerHTML = results.map((r, i) => `
       <div class="result-item">
         <div class="result-rank ${rClass[i]||''}">${medals[i]||i+1}</div>
-        <div style="flex:1;font-weight:600;border-left:3px solid ${COLS[r.colorIdx%6]};padding-left:8px">${esc(r.name)}</div>
+        <div style="flex:1;font-weight:600;border-left:3px solid ${COLS[r.colorIdx%6]};padding-left:8px">${window.SpioniroPlayerIdentity?.render(r,{avatar:false})||esc(r.name)}</div>
         <div style="font-size:13px;color:var(--muted);font-family:'Syne',sans-serif">${r.finished ? r.time + 's' : '—'}</div>
       </div>`).join('');
     if (gameMode === 'timeTrial') {
@@ -1244,10 +1244,11 @@
       return `
       <div class="online-player-row"${clickable}>
         <div class="avatar" aria-hidden="true" style="background:${col}22;border-color:${col}">${timeTrialAvatar(p)}</div>
-        <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${offline}</div>
+        <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${window.SpioniroPlayerIdentity?.render(p,{avatar:false})||esc(p.name)}${offline}</div>
         ${p.isMe ? '<span class="you-chip">Du</span>' : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}
         ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">Bereit</span>' : ''}
+        ${window.SpioniroPlayerIdentity?.friendButton(p)||''}
         ${kickBtn}
       </div>`;
     }).join('');

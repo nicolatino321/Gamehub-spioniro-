@@ -67,6 +67,7 @@ try {
   await G.goto(`${base}/games/draw/?join=${code}`, { waitUntil: 'domcontentloaded' });
   await G.locator('#lobby').waitFor({ state: 'visible' });
   await waitFor(H, () => document.querySelectorAll('#lobbyPlayers .lp').length === 2, null, 'zwei Spieler in der Host-Lobby');
+  await waitFor(H, () => Object.keys(window.__draw?.state?.profiles || {}).length === 2, null, 'Profile beider Spieler vollständig synchronisiert');
   assert.ok(await G.locator('#settingsNote').isVisible(), 'Gast sieht Hinweis „Nur der Host …“');
   assert.ok(await G.locator('[data-time="80"]').isDisabled(), 'Gast kann Einstellungen nicht ändern');
   // Spielerliste baut sich nicht ständig neu auf (Abfragen laufen im Hintergrund weiter)

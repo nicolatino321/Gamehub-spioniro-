@@ -1178,7 +1178,7 @@ function buildOpponentSeat(player,active,pos,opts={}){
   if(isSpec&&player.rank>0)badge=`<span class="opp-badge win">🏆 ${player.rank}.</span>`;
   else if(isSpec)badge=`<span class="opp-badge spec">Zuschauer</span>`;
   else if(opts.next&&!active)badge='<span class="opp-badge next">Als Nächstes</span>';
-  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}" data-pid="${escAttr(player.id)}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span class="opp-ava">${em}</span><span class="opp-player-name">${escHtml(nm)}</span><span class="opp-count" title="Karten">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
+  return`<div class="opp-seat ${isSpec?'spectator':''}" data-pos="${pos}" data-pid="${escAttr(player.id)}"><div class="opp-nameplate ${active?'active':''} ${isWarn?'uno-warn':''}"><div class="opp-turn-dot"></div><span class="opp-ava">${em}</span><span class="opp-player-name"${window.SpioniroPlayerIdentity?.profileAttrs(player)||''}>${escHtml(nm)}</span><span class="opp-count" title="Karten">${hand.length}</span>${badge}</div>${isSpec?'':buildFan(hand.length,'top')}</div>`;
 }
 function handStyle(i,total){const c=(total-1)/2,d=i-c,rot=d*Math.min(3.2,28/Math.max(1,total)),lift=Math.min(Math.abs(d)*1.3,6);return`transform:rotate(${rot}deg) translateY(${lift}px);z-index:${i+1}`}
 
@@ -1521,6 +1521,7 @@ function render(){
   if(g.winnerId){
     // Endgame – zeige Sieger + Platzierungen
     const w=g.winners?.[0]||g.players.find(p=>p.id===g.winnerId);
+    window.SpioniroPlayerIdentity?.decorate(document.getElementById('winnerName'),w);
     document.getElementById('winnerName').textContent=`${getEmoji(w?.id)} ${w?.name||'–'} gewinnt!`;
     const ranks=(g.winners||[]).map(x=>`${x.rank}. ${x.name}`).join(' · ');
     document.getElementById('winnerSub').textContent=ranks||`${w?.name||'–'} hat alle Karten abgelegt! 🎉`;
@@ -1728,6 +1729,7 @@ async function createRoom(){
     if(!state.supabase)return showNotice('Fehler','Keine Verbindung zu Supabase. Bitte Seite neu laden.');
   }
   const identity=syncAccountIdentity();
+  state.myPlayerId=window.SpioniroPlayerIdentity?.onlineId(state.myPlayerId)||state.myPlayerId;
   let code;try{code=await newRoomCode()}catch(e){return showNotice('Fehler','Lobby konnte nicht erstellt werden: '+e.message)}
   const name=(state.myOnlineName||settings.localPlayers[0]||'Spieler').slice(0,18);
   // Eigenes Emoji in DB-Player schreiben, damit andere Clients es sofort sehen.
@@ -1746,6 +1748,7 @@ async function joinRoom(code){
     if(!state.supabase)return showNotice('Fehler','Keine Verbindung zu Supabase. Bitte Seite neu laden.');
   }
   const identity=syncAccountIdentity();
+  state.myPlayerId=window.SpioniroPlayerIdentity?.onlineId(state.myPlayerId)||state.myPlayerId;
   code=(code||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase().trim();
   if(code.length!==6)return showNotice('Ungültiger Code','Bitte gib den 6-stelligen Code ein.');
   const name=(state.myOnlineName||settings.localPlayers[0]||'Spieler').slice(0,18);
@@ -1833,6 +1836,7 @@ function renderLobbyPlayers(){
       kb.onclick=()=>{if(confirm('Diesen Spieler aus der Lobby entfernen?'))kickUnoPlayer(p.id)};
       row.appendChild(kb);
     }
+    window.SpioniroPlayerIdentity?.decorateLobby(row,p,info,av);
     l.appendChild(row);
   });
 }

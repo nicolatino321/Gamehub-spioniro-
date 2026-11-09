@@ -466,7 +466,7 @@
     $('playersBar').innerHTML = state.players.map((p, i) => `
       <div class="mem-player-chip${i === state.currentPlayer ? ' active' : ''}" style="--p-color:${p.color}">
         <div class="chip-dot" style="background:${p.color}"></div>
-        <span class="chip-name">${escHtml(p.name)}</span>
+        <span class="chip-name"${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escHtml(p.name)}</span>
         <span class="chip-score">${p.score}</span>
       </div>
     `).join('');
@@ -648,7 +648,7 @@
       <div class="rank-row">
         <div class="rank-pos">${medals[i] || (i+1)}</div>
         <div class="rank-dot" style="background:${p.color}"></div>
-        <div class="rank-name">${escHtml(p.name)}</div>
+        <div class="rank-name"${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escHtml(p.name)}</div>
         <div class="rank-score">${p.score} Paare</div>
       </div>
     `).join('');
@@ -1009,6 +1009,7 @@
       row.append(avatar, info);
       if (isMe) { const yc = document.createElement('span'); yc.className = 'you-chip'; yc.textContent = 'Du'; row.appendChild(yc); }
       if (p.host) { const hc = document.createElement('span'); hc.className = 'host-chip'; hc.textContent = 'Host'; row.appendChild(hc); }
+      window.SpioniroPlayerIdentity?.decorateLobby(row,p,info,avatar);
       container.appendChild(row);
     });
   }

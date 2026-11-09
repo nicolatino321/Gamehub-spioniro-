@@ -117,7 +117,7 @@ window.SpioniroAccount = (function () {
     const out = new Set(arr.map(b => String(b || '').toLowerCase().trim()).filter(Boolean));
     const role = payload.role ? String(payload.role).toLowerCase().trim() : '';
     if (role === 'dev') { out.add('developer'); out.add('verified'); }
-    else if (role === 'support') out.add('verified');
+    else if (role === 'support' || role === 'verified') out.add('verified');
     return Array.from(out);
   }
   function getBadges() {
@@ -547,10 +547,14 @@ window.SpioniroAccount = (function () {
     return { ...data, signed_url: signedUrl };
   }
   // ── Eigenes Profilbild (selbst gemalt) ─────────────────────────────
+  function canDrawAvatar() {
+    return isLoggedIn() && ['verified', 'support', 'dev'].includes(getSnapshot()?.role);
+  }
   // Speichert ein WebP/PNG (Data-URL oder Base64, max. 64 KB). accounts.avatar
   // wird serverseitig auf "custom:<account_id>:<version>" gesetzt.
   async function saveCustomAvatar(imageDataUrl) {
     if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    if (!canDrawAvatar()) throw new Error('Eigene Profilbilder benötigen mindestens die Rolle Verifiziert');
     const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
     const { data, error } = await c.rpc('social_custom_avatar_set', {
       p_username: getUsername(), p_code: getCode(), p_image_base64: String(imageDataUrl || ''),
@@ -610,7 +614,7 @@ window.SpioniroAccount = (function () {
 
   /**
    * adminSetRole(target, role, adminCode) – setzt die Rolle eines anderen
-   * Nutzers (z.B. Supporter ernennen). role ∈ {'dev','support', null/''}.
+   * Nutzers. role ∈ {'dev','support','verified', null/''}.
    */
   async function adminSetRole(targetUsername, role, adminCode) {
     const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
@@ -639,6 +643,24 @@ window.SpioniroAccount = (function () {
     });
     if (error) throw error;
     return data || [];
+  }
+
+  async function adminOverview(adminCode) {
+    const c = getSupabase(); if (!c || !isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const { data, error } = await c.rpc('account_admin_overview', {
+      p_admin_username: getUsername(), p_admin_code: adminCode || getCode(),
+    });
+    if (error) throw error;
+    return data;
+  }
+  async function adminInspect(targetUsername, adminCode) {
+    const c = getSupabase(); if (!c || !isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const { data, error } = await c.rpc('account_admin_inspect', {
+      p_admin_username: getUsername(), p_admin_code: adminCode || getCode(),
+      p_target_username: String(targetUsername || '').toLowerCase().trim(),
+    });
+    if (error) throw error;
+    return data;
   }
 
   /**
@@ -934,8 +956,8 @@ window.SpioniroAccount = (function () {
     onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
     normalizeSecretCode, getSecretRewards, redeemSecretCode, getSecretAssetUrl, hasEntitlement,
-    saveCustomAvatar, deleteCustomAvatar, fetchCustomAvatars,
-    adminSetCode, adminSetRole, adminList, adminSetRealtimeOverloaded,
+    canDrawAvatar, saveCustomAvatar, deleteCustomAvatar, fetchCustomAvatars,
+    adminSetCode, adminSetRole, adminList, adminOverview, adminInspect, adminSetRealtimeOverloaded,
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,
     verifyOwnCode, getRealtimeOverloaded,
     isValidCode, normalizeCode,

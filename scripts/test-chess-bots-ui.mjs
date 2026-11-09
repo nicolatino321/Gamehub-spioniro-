@@ -36,6 +36,8 @@ async function boardState(page) { return page.evaluate(() => ChessUI.snapshot())
 
 try {
   const { ctx, page } = await open({ viewport: { width: 1280, height: 860 } });
+  assert.equal((await page.locator('#smBot').textContent()).trim(),'Gegen Bots spielen');
+  assert.equal(await page.locator('#smBot small,#botOverlay .bot-sub,#botOverlay .bot-note').count(),0,'Zusatztexte bei den Bots sind noch sichtbar');
   await page.click('#smBot');
   await page.waitForSelector('#botOverlay.show');
   const cards = await page.locator('#botGrid .bot-card').evaluateAll(els => els.map(e => ({ name: e.querySelector('.bot-name').textContent, rating: e.querySelector('.bot-rating').textContent, face: !!e.querySelector('svg.bot-face') })));
@@ -91,11 +93,25 @@ try {
   await page.evaluate(() => ChessUI.setPosition('6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1'));
   const a1 = await cellCenter(page, 7, 0), a8 = await cellCenter(page, 0, 0);
   await page.mouse.click(a1.x, a1.y); await page.mouse.click(a8.x, a8.y);
+  await page.locator('#mateBanner').waitFor({state:'visible'});
+  assert.equal(await page.locator('#endOverlay').evaluate(e=>e.classList.contains('show')),false,'Ergebnis kommt vor der Matt-Animation');
+  assert.equal(await page.locator('.mated-king').count(),1,'Matt-König wird nicht animiert');
   await page.waitForSelector('#endOverlay.show', { timeout: 8000 });
   assert.match(await page.locator('#endTitle').innerText(), /Schachmatt – du gewinnst/);
   assert.match(await page.locator('#endText').innerText(), /Würfel-Willi/);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('chessBotWins')).willi), 1, 'Sieg wird gemerkt');
   step('Ende: Schachmatt – „du gewinnst“, Sieg gegen Würfel-Willi gemerkt');
+  await page.locator('#endReview').click();
+  await page.waitForTimeout(1800);
+  assert.equal(await page.locator('#game.on').count(),1,'Spielfeld ansehen führt aus der Partie');
+  assert.equal(await page.locator('#menu.on').count(),0,'Spielfeld ansehen öffnet das Menü');
+  assert.equal(await page.locator('#endOverlay.show').count(),0,'Ergebnis öffnet sich während der Ansicht erneut');
+  assert.equal((await boardState(page)).status,'checkmate','Matt-Stellung beim Ansehen verloren');
+  await page.locator('#showResult').click();
+  assert.equal(await page.locator('#endOverlay.show').count(),1);
+  assert.equal(await page.locator('#mateBanner').count(),0,'Ergebnis ansehen startet erneut die Matt-Animation');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('chessBotWins')).willi),1,'Sieg beim Ansehen doppelt gezählt');
+  step('Matt-Animation vor Ergebnis; Spielfeld ansehen bleibt stabil, Ergebnis erneut aufrufbar');
   await page.click('#endRematch'); await page.waitForTimeout(300);
   assert.equal((await boardState(page)).plies, 0, 'Revanche startet frisch'); assert.match(await page.locator('#nameTop').innerText(), /Würfel-Willi/);
   step('Revanche: neue Partie gegen denselben Bot');

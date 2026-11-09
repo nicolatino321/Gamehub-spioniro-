@@ -1,4 +1,11 @@
 /* Zentrale Freunde-, Profil-, Chat- und Notification-Oberflaeche. */
+/* Profile bleiben auch über Spiel-Lobbys und Ergebnisdialogen bedienbar. */
+#spioniroSocialRoot .soc-scrim{z-index:9800}
+#spioniroSocialRoot .soc-panel{z-index:9801}
+#spioniroSocialRoot .soc-chat{z-index:9802}
+#spioniroSocialRoot .soc-toasts{z-index:9900}
+body .soc-popup{z-index:9901}
+body .soc-lobby-share-backdrop{z-index:9902}
 #spioniroSocialRoot{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink,#f3f3ff);letter-spacing:0}
 #spioniroSocialRoot *,#spioniroSocialRoot,.soc-launch,.soc-launch *{box-sizing:border-box;letter-spacing:0}
 .soc-launch{display:none;z-index:390;width:96px;height:42px;min-width:96px;padding:0 9px;border:1px solid var(--border,#303043);border-radius:12px;background:var(--surface,#15151f);color:var(--ink,#f3f3ff);box-shadow:none;font:inherit;place-items:center;grid-template-columns:20px minmax(0,1fr);gap:6px;cursor:pointer;position:relative}

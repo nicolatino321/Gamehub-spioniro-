@@ -211,7 +211,7 @@ body.in-game .draw-shell>.topbar{display:none}
 /* Chat */
 .g-chat{grid-area:chat;min-height:0;display:flex;flex-direction:column;border:3px solid var(--c-ink);border-radius:20px;background:var(--c-surface);box-shadow:0 4px 0 var(--c-ink);overflow:hidden}
 .g-spectator{margin:8px 8px 0;padding:8px 10px;border:2px solid var(--c-ink);border-radius:12px;background:var(--c-blue);color:#04203d;font-weight:800;font-size:13px}
-.chat-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:8px}
+.chat-list{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;padding:8px}
 .chat-list,.msg{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .msg{padding:4px 9px;border-radius:10px;font-size:14px;line-height:1.35;overflow-wrap:anywhere;animation:msgIn .22s ease-out both}
 .msg:nth-child(odd){background:color-mix(in srgb,var(--c-surface-2) 55%,transparent)}

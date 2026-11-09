@@ -106,6 +106,7 @@
   // kleinen 🤖-Button in der Topbar (startLocalSetup).
 
   dom.btnCreate.addEventListener('click', async () => {
+    playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
     if (!N || !N.available()) { toast('Online nicht verfügbar', 'danger'); return; }
     try {
       const { roomId, code } = await N.createRoom({ isPublic: false, playerId, playerName });
@@ -118,6 +119,7 @@
     joinByCode(code);
   });
   async function joinByCode(code) {
+    playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
     if (!N || !N.available()) { toast('Online nicht verfügbar', 'danger'); return; }
     try {
       const { roomId } = await N.joinRoom({ code: (code || '').toUpperCase(), playerId, playerName });
@@ -223,8 +225,9 @@
       if (players.indexOf(p) === 0) tags.push('<span class="you-chip host">Host</span>');
       html += `<div class="player-row">
         <span class="avatar" aria-hidden="true">${avatarHtml()}</span>
-        <input class="wp-name-input" data-pid="${escapeHtml(p.id)}" value="${escapeHtml(p.name)}" maxlength="14" aria-label="${isMe ? 'Dein Name' : 'Name'}" ${isMe ? '' : 'disabled'}>
+        ${isMe ? `<input class="wp-name-input" data-pid="${escapeHtml(p.id)}" value="${escapeHtml(p.name)}" maxlength="14" aria-label="Dein Name">` : `<span class="wp-name-input"${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escapeHtml(p.name)}</span>`}
         ${tags.join('')}
+        ${window.SpioniroPlayerIdentity?.friendButton(p) || ''}
       </div>`;
     }
     if (players.length < 2) {
@@ -1009,7 +1012,7 @@
     dom.gameCode.textContent = room.code;
     dom.gameCode.parentElement.classList.remove('is-bot');
     const opp = opponent();
-    if (opp) dom.opponentInfo.textContent = 'Gegner: ' + opp.name;
+    if (opp) { dom.opponentInfo.textContent = 'Gegner: ' + opp.name; window.SpioniroPlayerIdentity?.decorate(dom.opponentInfo,opp); }
     renderBattle();
   }
 
@@ -1039,7 +1042,7 @@
     const opp = opponent();
     dom.gameCode.textContent = room.code;
     dom.gameCode.parentElement.classList.remove('is-bot');
-    if (opp) dom.opponentInfo.textContent = 'Gegner: ' + opp.name;
+    if (opp) { dom.opponentInfo.textContent = 'Gegner: ' + opp.name; window.SpioniroPlayerIdentity?.decorate(dom.opponentInfo,opp); }
     renderBattle();
     if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext({ finished: true });
   }
@@ -1085,7 +1088,7 @@
     hide(dom.screenPlace); show(dom.screenGame);
     dom.gameCode.textContent = '';
     dom.gameCode.parentElement.classList.add('is-bot');
-    dom.opponentInfo.textContent = 'Gegner: Computer';
+    dom.opponentInfo.textContent = 'Gegner: Computer'; window.SpioniroPlayerIdentity?.decorate(dom.opponentInfo,null);
     renderLocal();
     if (local.turn === 'bot') setTimeout(botMove, 1100);
   }

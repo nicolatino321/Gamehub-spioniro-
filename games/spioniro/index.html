@@ -995,7 +995,7 @@ function showSummary(isOnline=false){
     const isSpy=isOnline?(spiesSet.has(m.id)||m.isSpy):m.isSpy;
     const row=document.createElement('div');row.className='player-row';
     const av=document.createElement('div');av.className='avatar';av.textContent=m.emoji||(m.id===online.meId&&window.SpioniroAccount?.isLoggedIn?.()?'⚙':'');
-    const n=document.createElement('div');n.className='player-name';n.textContent=m.name||'';
+    const n=document.createElement('div');n.className='player-name';n.textContent=m.name||'';window.SpioniroPlayerIdentity?.decorate(n,m);
     const b=document.createElement('span');b.className='summary-badge '+(isSpy?'badge-spy':'badge-player');b.textContent=isSpy?'🕵️ Imposter':'Spieler';
     row.append(av,n,b);list.appendChild(row);
   });
@@ -1480,6 +1480,7 @@ function renderOnlinePlayers(){
         try{await spyRpc('spy_kick',{...me3(),p_target:m.id});online.members=online.members.filter(x=>x.id!==m.id);lastPlayersSig='';renderOnlinePlayers()}catch(e){toast(errText(e),2600)}
       },()=>{},{ok:'Entfernen',cancel:'Abbrechen'});
     };row.appendChild(k)}
+    window.SpioniroPlayerIdentity?.decorateLobby(row,m,info,av);
     l.appendChild(row);
   });
 }
@@ -1574,7 +1575,7 @@ function renderOnlineVoteGrid(){
     const cnt=_voteMap[m.id]||0;const row=document.createElement('div');const isLeading=cnt===maxV&&maxV>0;
     row.className='vote-row'+(myOnlineVote===m.id?' voted-by-me selected':'')+(isLeading?' leading':'');
     const av=document.createElement('div');av.className='vote-avatar';av.textContent=m.emoji||'';
-    const nm=document.createElement('div');nm.className='vote-name';nm.textContent=m.name||'Spieler';
+    const nm=document.createElement('div');nm.className='vote-name';nm.textContent=m.name||'Spieler';window.SpioniroPlayerIdentity?.decorate(nm,m);
     const bw=document.createElement('div');bw.className='vote-bar-wrap';const bar=document.createElement('div');bar.className='vote-bar';bar.style.width=(maxV>0?(cnt/maxV*100):0)+'%';bw.appendChild(bar);
     const ct=document.createElement('div');ct.className='vote-count';ct.textContent=cnt;
     const mark=document.createElement('span');mark.className='vote-my-mark';mark.textContent='✓ Du';

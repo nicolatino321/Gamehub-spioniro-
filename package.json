@@ -22,6 +22,8 @@
     "test:uno-ui": "node scripts/test-uno-ui.mjs",
     "test:secret-code-ui": "node scripts/test-secret-code-ui.mjs",
     "test:admin-session": "node scripts/test-admin-session.mjs",
+    "test:admin-accounts-ui": "node scripts/test-admin-accounts-ui.mjs",
+    "test:admin-accounts-sql": "node scripts/test-admin-accounts-sql.mjs",
     "test:suika-67": "node scripts/test-suika-67.mjs",
     "test:rewards-ui": "node scripts/test-rewards-ui.mjs",
     "test:new-games": "node scripts/test-new-games.mjs",
@@ -44,6 +46,7 @@
     "test:battleships-online": "node scripts/test-battleships-online.mjs",
     "db:draw-words": "node scripts/build-draw-words.mjs",
     "test:draw-logic": "node scripts/test-draw-logic.mjs",
+    "test:draw-chat-scroll": "node scripts/test-draw-chat-scroll.mjs",
     "test:draw-backend": "node scripts/test-draw-backend.mjs",
     "test:draw-ui": "node scripts/test-draw-ui.mjs",
     "test:stille-post-logic": "node scripts/test-stille-post-logic.mjs",
@@ -57,6 +60,7 @@
     "test:suika-leaderboard": "node scripts/test-suika-leaderboard.mjs",
     "test:chess-bot-engine": "node scripts/test-chess-bot-engine.mjs",
     "test:chess-bots-ui": "node scripts/test-chess-bots-ui.mjs",
+    "test:player-profiles": "node scripts/test-player-profiles.mjs",
     "calibrate:chess-bots": "node scripts/calibrate-chess-bots.mjs 32 11"
   },
   "engines": {

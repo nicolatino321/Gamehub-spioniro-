@@ -321,7 +321,8 @@
     .tt-leaderboard{border-top:1px solid var(--border);padding-top:8px}
     .tt-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:7px;min-height:32px;border-bottom:1px solid var(--border);font-size:12px}
     .tt-row:last-child{border-bottom:0}.tt-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-row time{font-family:'Syne',sans-serif;color:var(--green);font-weight:700}
-    .tt-ghost-select{display:block;width:100%;min-width:0;padding:5px 7px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:700 12px inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+    .tt-ghost-select{display:inline-grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-width:0;padding:5px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:700 12px inherit;cursor:pointer}
+    .tt-ghost-select svg{width:20px;height:20px}
     .tt-ghost-select:hover:not(:disabled){background:var(--surface2);border-color:var(--border2)}
     .tt-ghost-select.selected{background:color-mix(in srgb,var(--accent) 18%,transparent);border-color:var(--accent)}
     .tt-ghost-select:disabled{cursor:default;color:var(--muted);opacity:.62}
