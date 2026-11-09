@@ -5,6 +5,7 @@ const {spawnSync}=require('node:child_process');
 
 const root=path.resolve(__dirname,'..');
 const required=[
+  'pencil-hint.js','pencil-hint.css',
   'games/solitaire/index.html','games/solitaire/style.css','games/solitaire/engine.js','games/solitaire/store.js','games/solitaire/net.js','games/solitaire/game.js','supabase/schema/68_solitaire.sql',
   'index.html','manifest.webmanifest','sw.js',
   'games/connect-four/index.html','games/connect-four/game.js',

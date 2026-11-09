@@ -429,6 +429,7 @@ window.SpioniroAccountUI = (function () {
           <section class="set-pane" data-pane="profil">
             <h3>Profil</h3>
             ${headHtml()}
+            <label class="set-row ph-pref"><div><strong>Apple-Pencil-Hinweis</strong><small class="set-hint">Tastatur-Tipp in Lobbys nach Stiftnutzung auf dem iPad.</small></div><span class="c-switch"><input type="checkbox" data-pencil-hints checked><span class="c-switch-track"></span></span></label>
             <div data-sa-host="profil"></div>
             <div class="set-actions"><button class="c-btn c-btn--ghost" type="button" data-sa-friends>${icon('users')} Freunde öffnen</button></div>
           </section>

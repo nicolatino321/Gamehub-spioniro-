@@ -31,7 +31,7 @@
   if (window.SpioniroUI) return;
 
   const KEY = 'spCartoonPrefs';
-  const DEFAULTS = { motion: 'system', sound: true, volume: 0.6, pattern: true, haptics: true };
+  const DEFAULTS = { motion: 'system', sound: true, volume: 0.6, pattern: true, haptics: true, pencilHints: true };
   const root = document.documentElement;
   const listeners = new Set();
 
@@ -301,4 +301,10 @@
     avatar: (v, c) => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v, c) : ''),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
+  // Gemeinsamer, nicht blockierender Stift-Hinweis; merkt Nutzung auch auf der Startseite.
+  if (!document.querySelector('script[src*="pencil-hint.js"]')) {
+    ensureLink('/pencil-hint.css?v=1', 'data-pencil-hint-css');
+    const hint = document.createElement('script'); hint.src = '/pencil-hint.js?v=1';
+    (document.head || root).appendChild(hint);
+  }
 })();

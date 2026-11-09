@@ -1,6 +1,8 @@
-// Spioniro Platform Service Worker - v196
-const CACHE = 'spy-platform-v196';
+// Spioniro Platform Service Worker - v197
+const CACHE = 'spy-platform-v197';
 const PRECACHE = [
+  '/pencil-hint.js',
+  '/pencil-hint.css',
   '/beta-guard.js',
   '/games/solitaire/',
   '/games/solitaire/index.html',

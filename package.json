@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "description": "Multi-game platform – Spioniro party game hub",
   "scripts": {
+    "test:pencil-hint": "node scripts/test-pencil-hint.mjs",
     "test:solitaire": "node scripts/test-solitaire.mjs",
     "test:solitaire-ui": "node scripts/test-solitaire-ui.mjs",
     "test:solitaire-sql": "node scripts/test-solitaire-sql.mjs",

@@ -23,6 +23,32 @@ liest externe persönliche Notizdateien.
 den PWA-Cache; `manifest.webmanifest` beschreibt die installierbare Anwendung.
 Für lokale Entwicklung: `npm run serve` (Port 3000).
 
+### iPad-Stift- und Tastatur-Hinweis
+
+`pencil-hint.js` und `pencil-hint.css` werden über `cartoon.js` eingebunden und
+im Service Worker vorgehalten. Auf iPads (einschließlich Desktop-Browserkennung)
+wird ein Stift erst durch `pointerType="pen"` oder den iOS-Touch-Fallback
+`touchType="stylus"` erkannt. Die Nutzung wird ausschließlich in der aktuellen
+Browser-Sitzung gespeichert. Verbindung, Pencil-Modell und Kritzeln-Einstellung
+lassen sich daraus nicht ablesen und werden im Hinweis nicht behauptet.
+
+Nach erkannter Nutzung erscheint in vorhandenen Spielmenüs/Wartelobbys ein
+nicht modaler Tastatur-Tipp. Er empfiehlt „Einstellungen → Apple Pencil →
+Kritzeln ausschalten“, erklärt den möglichen Einfluss auf die Tastatur und
+bietet eine kurze animierte Illustration sowie einen Link zur Apple-Anleitung.
+Der Hinweis verhindert keine Eingabe, verschiebt keinen Fokus und verschwindet
+bei Spielbeginn. „Verstanden“ oder das Kreuz schließt ihn für die Sitzung.
+Reduzierte Animationen aus System und Spioniro werden berücksichtigt.
+
+`SpioniroUI.prefs.pencilHints` nutzt den bestehenden Einstellungsspeicher
+`spCartoonPrefs`. Schalter: Hub-Einstellungen → Aussehen; in den gemeinsamen
+Spieleinstellungen unter Profil. Es gibt keine Änderung der nativen Tastatur
+oder der iPad-Systemeinstellungen. Die Lobby-Erkennung beobachtet nur die
+relevanten Screen-Elemente/Eltern und den bestehenden Social-Kontext, nicht
+laufende Zeichenaktionen oder einzelne Karten. Browserprüfung:
+`npm run test:pencil-hint` (synthetische Stift-Ereignisse, iPad-Profile,
+Sitzung/Einstellungen, Bildschirmwechsel, Animationen, Desktop-Ausschluss).
+
 ## Online und Offline
 
 Lokale Spielmodi laufen clientseitig. Online-Modi verwenden die vorhandenen
