@@ -5,6 +5,7 @@ const {spawnSync}=require('node:child_process');
 
 const root=path.resolve(__dirname,'..');
 const required=[
+  'games/solitaire/index.html','games/solitaire/style.css','games/solitaire/engine.js','games/solitaire/store.js','games/solitaire/net.js','games/solitaire/game.js','supabase/schema/68_solitaire.sql',
   'index.html','manifest.webmanifest','sw.js',
   'games/connect-four/index.html','games/connect-four/game.js',
   'games/estimation/index.html','games/estimation/game.js','games/estimation/estimation-input.js','games/estimation/calculator.js','games/estimation/style.css',
@@ -35,3 +36,4 @@ for(const file of required.filter(x=>x.endsWith('.js'))){const check=spawnSync(p
 // Block Boom: Regeln, Punkte, Combos, Blockgenerierung, Speicher-Abgleich, Formen = SQL
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-blockboom-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 console.log(`CI-Check: ${required.length} Pflichtdateien, JSON und JavaScript-Syntax OK.`);
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','test-solitaire.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}

@@ -184,6 +184,58 @@ Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/202
 - **Einstellungen** (oben rechts): Zum Menü, Von vorn beginnen, Rätsel aufgeben (je mit Bestätigung), Fehler markieren.
   Im Spiel gibt es kein „Neues Spiel“ mehr.
 
+### Solitär
+
+`games/solitaire/` ist ein Klondike-Spiel in Entwicklung für Maus, Touch und Tastatur.
+**In Bearbeitung:** öffentliche, deaktivierte Kachel unter „Karten & Brett“.
+Spielbarer Testzugang im internen Alpha-/Beta-Bereich `games/devarena/`,
+mit `beta-guard.js` für Dev-/Support-Konten; keine öffentliche Sitemap-URL.
+Eigene Kartenillustrationen und ein vorbereitetes SVG-Motiv für die spätere Hub-Kachel.
+Es nutzt `cartoon.css`, `SpioniroUI` (Bestätigung, globale Ton-/Bewegungseinstellungen,
+Kartensounds, Konfetti), Kontoanmeldung und Social-Navigation der Plattform.
+
+- `engine.js`: DOM-freie Regeln, Fisher-Yates mit reproduzierbarem MINSTD-Seed,
+  Draw 1/3, unbegrenzte Vorratsdurchläufe, komplette Folgen, Undo-Replay,
+  priorisierte legale Tipps und vorab vollständig simulierter Auto-Finish-Plan.
+- `game.js`: Pointer Capture für Maus/Touch ohne Scrollen beim Ziehen,
+  Antippen/Enter, Hervorhebung legaler Ziele, FLIP-/Aufdeckanimationen,
+  responsive Kartenabstände und native Dialoge mit Fokusführung.
+- Punkte: +5 je freigelegter verdeckter Karte, +10 je aktuell auf einem Zielstapel
+  liegender Karte, einmalig +500 beim Sieg. Zurücklegen zieht die 10 Punkte ab.
+  Undo stellt Zustand und Punkte zurück; Tipps sind kostenlos.
+- `store.js`: `solitaire:v1:<username|guest>`; vollständiges Ereignisprotokoll
+  einschließlich Undo, Seed, Modus, aktive Zeit und Pause. Nach jedem Zug sofort
+  lokal gespeichert, Wiederherstellung durch validiertes Replay. Beschädigte
+  Spielstände und bei Konflikten ersetzte Verläufe werden lokal gesichert.
+- `net.js`: bestehende PostgREST-/Kontoanbindung. Offizielle Partien erhalten ID
+  und Seed vom Server. `solitaire_sync` überträgt nur neue Ereignisse; Sperren je
+  Account verhindern paralleles Überschreiben, identische Wiederholungen sind
+  idempotent. Offline-Züge derselben Partie werden später nachgeschickt.
+  Unterschiedliche Verläufe öffnen einen Konfliktdialog; „Lokal behalten“ setzt
+  die lokale Partie ohne Ranglistenwertung fort und bewahrt den Serverstand.
+- `supabase/schema/68_solitaire.sql`: private SQL-Engine mit denselben Regeln,
+  `solitaire_state/new/sync/leaderboard/stats`. RLS aktiv, Tabellen und interne
+  Funktionen ohne Zugriff für `anon`/`authenticated`. Öffentliche RPCs prüfen
+  mit `_social_require_account` Eigentümer und Code. Nur gewonnene, vollständig
+  serverseitig nachgespielte Partien zählen; pro Modus getrennte Listen für
+  Punkte, Zeit und Züge. Je Account steht der beste passende Sieg in der Liste.
+- Zeit: pausiert in Dialogen, bei Hintergrundwechsel und expliziter Pause.
+  Für Ranglisten wird mindestens die beobachtete Serverzeit und eine Untergrenze
+  von 80 ms pro Ereignis berücksichtigt; die Gewinnzeit bleibt anschließend fest.
+  Ein unbeobachtetes Intervall wird serverseitig auf 15 s begrenzt. Das verhindert
+  frei erfundene Siege/Punktzahlen, ist aber kein Schutz gegen Bots oder vorberechnete
+  Lösungen. Zufallsverteilungen werden nicht als garantiert lösbar bezeichnet.
+- Persönliche Statistiken verbinden serverseitige und lokale Ergebnisse anhand
+  der Partie-ID. Neue Offline-/Gastpartien zählen ausschließlich persönlich.
+  Keine neuen Pakete und kein Build erforderlich. Assets sind im Service Worker
+  enthalten, Routen in `netlify.toml`.
+- Tests: `test:solitaire` (auch CI), `test:solitaire-sql` (JS/SQL mit Rollback),
+  `test:solitaire-backend` (temporäre Konten, komplette echte Siegpartie, Rechte,
+  Wiederholungen, Manipulation), `test:solitaire-ui` (sechs Layouts, echte Maus/Touch,
+  Reload, Pause, Modi, Auto-Finish) und `test:solitaire-account-ui` (Desktop/iPad,
+  Offline-Konflikt, Neustart). Alle Browserprüfungen laufen gegen Port 3000.
+  Playwright-Geräteprofile ersetzen keine Prüfung auf physischer iPad-/iPhone-Hardware.
+
 ### Block Boom
 
 `games/blockboom/` – Block-Puzzle 8 × 8 für eine Person, mit Account-Speicherstand, Statistik und
@@ -225,6 +277,10 @@ servervalidierten Bestenlisten. Backend `supabase/schema/65_blockboom.sql`
   Transaktion mit Rollback, psql über `BLOCKBOOM_PSQL`), `npm run test:blockboom-backend` (live, legt
   Test-Accounts an und löscht sie), `npm run test:blockboom-ui` (Playwright gegen Port 3100: Touch,
   Maus, Tastatur, Layouts, Reload, zwei Geräte, Konflikt).
+- **Ziehsteuerung:** dokumentweite Pointer-Capture-Listener als Fallback bei
+  fehlgeschlagenem `setPointerCapture`, gemeinsamer Cleanup für Pointer/Frame/
+  Abschluss-Timer und Rücksetzen beim Dialog-/Partiewechsel. Regression:
+  `npm run test:blockboom-input`; Details: [Freeze-Diagnose](docs/blockboom-freeze-diagnose.md).
 - **Bekannte Grenzen:** Weil die Blockfolge offline berechenbar sein muss, kennt der Client sie im Voraus.
   Bots oder Vorausrechnen lassen sich nicht verhindern, gefälschte Punktzahlen schon. `account_save`
   erlaubt Clients weiterhin, beliebige Werte in `accounts.highscores` zu schreiben. Das betrifft nur die

@@ -21,6 +21,7 @@ window.SpioniroSocial = (function () {
     connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
     poker: { name: 'Poker', url: '/games/casino/poker/' },
     blockboom: { name: 'Block Boom', url: '/games/blockboom/' },
+    solitaire: { name: 'Solitär', url: '/games/solitaire/' },
   };
   const HEARTBEAT_MS = 15000;
   const REFRESH_MS = 12000;

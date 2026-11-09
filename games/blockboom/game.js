@@ -588,6 +588,7 @@
 
   // ── Partie anzeigen / starten ──────────────────────────────────────────────
   function showGame(fresh) {
+    Input.cancel();
     clearTimeout(overTimer);
     closeDialog('overDialog');
     cellEls.forEach(function (el) { el.classList.remove('dead', 'pop', 'pv', 'pv-bad', 'pv-line'); el.style.transitionDelay = ''; el._c = -1; });
@@ -714,6 +715,7 @@
   // ── Dialoge ────────────────────────────────────────────────────────────────
   var openStack = [];
   function openDialog(id) {
+    Input.cancel();
     var el = $(id);
     if (el.classList.contains('on')) return;
     el.classList.remove('hidden');

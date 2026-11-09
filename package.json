@@ -3,6 +3,13 @@
   "version": "2.0.0",
   "description": "Multi-game platform – Spioniro party game hub",
   "scripts": {
+    "test:solitaire": "node scripts/test-solitaire.mjs",
+    "test:solitaire-ui": "node scripts/test-solitaire-ui.mjs",
+    "test:solitaire-sql": "node scripts/test-solitaire-sql.mjs",
+    "test:solitaire-backend": "node scripts/test-solitaire-backend.mjs",
+    "test:solitaire-account-ui": "node scripts/test-solitaire-account-ui.mjs",
+    "test:solitaire-beta": "node scripts/test-solitaire-beta.mjs",
+    "test:blockboom-input": "node scripts/test-blockboom-input.mjs",
     "ci:check": "node scripts/ci-check.js",
     "lint:html": "echo 'HTML validation: add html-validate if needed'",
     "serve": "node scripts/serve-local.mjs",

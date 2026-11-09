@@ -403,6 +403,7 @@
       {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], size:'normal', scene:'chess',   players:'2 Spieler'},
       {id:'connect4',  name:'4 Gewinnt',        category:'cards', url:'/games/connect-four/',icon:'connect',color:['#4f8cff','#1f3f9f'], status:'new',  size:'normal', scene:'connect', players:'2 Spieler'},
       {id:'battleships',name:'Schiffe versenken',category:'cards',url:'/games/battleships/',icon:'ship', color:['#2ee6c9','#137a8f'], status:'wip',  size:'normal', scene:'ships'},
+      {id:'solitaire',name:'Solitär',category:'cards',url:'/games/solitaire/',icon:'solitaire',color:['#ae86e8','#513481'],status:'wip',statusLabel:'IN BEARBEITUNG',size:'normal',scene:'solitaire',players:'1 Spieler',desc:'Klassisches Klondike – in Bearbeitung.'},
       {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', icon:'car', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
       {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     icon:'cherry', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
       {id:'wordle',    name:'Wordle',           category:'brain', url:'/games/wordle/',    icon:'letters', color:['#3ddc84','#16804a'], status:'new',  size:'wide',   scene:'letters'},
@@ -440,6 +441,7 @@
         <g transform="translate(96 118) rotate(-10)">${card('#3ddc84','⇄','#16804a')}</g>
         <g transform="translate(124 116) rotate(4)">${card('#3fa7ff','2')}</g>
 `),
+      solitaire:()=>wrap(`<g transform="translate(74 83) rotate(-20)"><rect x="-33" y="-47" width="66" height="94" rx="10" fill="#9b6bce" stroke="${K}" stroke-width="3"/><rect x="-27" y="-41" width="54" height="82" rx="6" fill="none" stroke="#e6d2ff" stroke-width="1.5"/><path d="m0-24 19 24L0 24-19 0Z" fill="none" stroke="#e6d2ff" stroke-width="2"/></g><g transform="translate(125 91) rotate(13)"><rect x="-34" y="-48" width="68" height="96" rx="11" fill="#fff7ea" stroke="${K}" stroke-width="3"/><text x="-24" y="-26" font-size="18" font-weight="800" fill="${K}" stroke="none">A</text><path d="M0-23C-7-12-21-4-16 6c3 7 12 6 16-1-1 10-7 17-7 17H7S1 15 0 5c4 7 13 8 16 1 5-10-9-18-16-29Z" fill="#633bb5" stroke="none"/></g>`),
       race:()=>wrap(`
         <circle cx="160" cy="34" r="16" fill="#ffd23f" class="an a-pulse"/>
         <path d="M-460 120h680v60h-680z" fill="#4a4560"/>
@@ -540,7 +542,7 @@
       return `<${tag} class="tile tile--${g.size||'normal'}${off?' is-off':''}" ${attrs} style="--t1:${g.color[0]};--t2:${g.color[1]};--i:${i}" data-game="${g.id}">
         <span class="tile-scene">${(SCENES[g.scene]||SCENES.quiz)(g)}</span>
         <span class="tile-ico" aria-hidden="true">${ic(g.icon)}</span>
-        ${badge?`<span class="c-badge c-badge--${badge[1]} tile-badge">${badge[0]}</span>`:''}
+        ${badge?`<span class="c-badge c-badge--${badge[1]} tile-badge">${g.statusLabel||badge[0]}</span>`:''}
         <span class="tile-name">${g.name}</span>
       </${tag}>`;
     }

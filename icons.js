@@ -67,6 +67,7 @@
     calculator: '<rect class="f" x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7v3.5h-7z"/><circle class="d" cx="9" cy="14" r=".9"/><circle class="d" cx="12" cy="14" r=".9"/><circle class="d" cx="15" cy="14" r=".9"/><circle class="d" cx="9" cy="17.5" r=".9"/><circle class="d" cx="12" cy="17.5" r=".9"/><circle class="d" cx="15" cy="17.5" r=".9"/>',
     party: '<path class="f" d="M4 20l4.5-12 7.5 7.5z"/><path d="M13 3.5v2.5M17.5 6.5L16 8M20.5 11H18M10.5 9.5c1-2.5 0-4-1-5M14.5 13.5c2.5-1 4-.5 5 .5"/>',
     cards: '<rect class="f" x="3.5" y="5" width="10" height="14.5" rx="2" transform="rotate(-10 8.5 12)"/><rect class="f" x="10" y="4" width="10" height="14.5" rx="2" transform="rotate(8 15 11)"/>',
+    solitaire: '<rect class="f" x="5" y="2" width="14" height="20" rx="3" transform="rotate(-8 12 12)"/><path class="d" d="M12 7c-2 3-5 4-4 7 1 2 3 1 4 0l-1 3h2l-1-3c1 1 3 2 4 0 1-3-2-4-4-7z"/>',
     spy: '<path class="f" d="M5.5 11.5L7.3 5c.3-.9 1.1-1.3 2-1l2.7.9 2.7-.9c.9-.3 1.7.1 2 1l1.8 6.5z"/><path d="M3 11.5h18M11 17h2"/><circle class="f" cx="8" cy="17" r="3"/><circle class="f" cx="16" cy="17" r="3"/>',
     sun: '<circle class="f" cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     moon: '<path class="f" d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',

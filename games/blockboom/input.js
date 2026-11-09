@@ -11,7 +11,7 @@ window.BlockBoomInput = (function () {
   'use strict';
   var L = window.BlockBoomLogic;
   var o = null, drag = null, raf = 0, snapping = false, selected = -1, cursor = null, hoverPos = null;
-  var ghost, ghostInner;
+  var ghost, ghostInner, settling = null, settleTimer = 0, settleGuard = 0, snapAt = 0;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function shapeOf(slot) { var id = o.getHand()[slot]; return id >= 0 ? L.SHAPES[id] : null; }
@@ -45,55 +45,70 @@ window.BlockBoomInput = (function () {
   // ── Ziehen ─────────────────────────────────────────────────────────────────
   function onDown(e) {
     var slotEl = e.target.closest('[data-slot]');
-    if (!slotEl) return;
+    if (!slotEl || e.isPrimary === false || e.button !== 0) return;
+    // Ein neuer primärer Druck derselben Eingabeart beendet einen verlorenen Vorgänger.
+    // Einen tatsächlich noch gehaltenen Block niemals wegen einer Ruhezeit abbrechen.
+    if (drag && drag.pointerType === e.pointerType) abortDrag(true);
     unstick(); sweep();
     if (drag || snapping || o.isLocked()) return;
     var slot = +slotEl.getAttribute('data-slot');
     var sh = shapeOf(slot);
     if (!sh) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
-    try { slotEl.setPointerCapture(e.pointerId); } catch (_) {}
     var pieceEl = o.trayPieceEl(slot);
     var rect = pieceEl.getBoundingClientRect();
     var m = o.metrics();
     var gw = sh.w * m.cell + (sh.w - 1) * m.gap, gh = sh.h * m.cell + (sh.h - 1) * m.gap;
     var touch = e.pointerType !== 'mouse';
     var fx = clamp((e.clientX - rect.left) / rect.width, 0, 1), fy = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-    drag = lastD = {
-      slot: slot, sh: sh, id: sh.id, pointerId: e.pointerId, el: slotEl, pieceEl: pieceEl,
+    var d = drag = {
+      slot: slot, sh: sh, id: sh.id, pointerId: e.pointerId, pointerType: e.pointerType, el: slotEl, pieceEl: pieceEl,
       x0: e.clientX, y0: e.clientY, t0: performance.now(), tl: performance.now(), x: e.clientX, y: e.clientY,
       offX: touch ? -gw / 2 : -fx * gw,
       offY: touch ? -gh - m.cell * 0.95 : -fy * gh,
       gw: gw, gh: gh, rect: rect, moved: false, pos: null, valid: false, touch: touch,
     };
-    if (selected >= 0) select(-1);
-    o.renderGhost(sh.id);
-    ghost.classList.remove('hidden', 'good', 'bad');
-    setGhost(rect.left, rect.top, rect.width / gw, 0);
-    pieceEl.classList.add('lifting');
-    void ghost.offsetWidth;
-    ghost.classList.add('lifted');
-    setGhost(e.clientX + drag.offX, e.clientY + drag.offY, 1, o.reduced() ? 0 : 120);
-    setTimeout(function () { if (drag && drag.slot === slot) ghost.style.transition = 'none'; }, 130);
-    try { o.onPick && o.onPick(slot); } catch (_) {}
-    slotEl.addEventListener('pointermove', onMove);
-    slotEl.addEventListener('pointerup', onUp);
-    slotEl.addEventListener('pointercancel', onCancel);
+    // Dokument-Listener sichern Bewegung und Loslassen auch ohne Pointer Capture.
+    // Capture-Phase: Ein Overlay darf den Abschluss nicht durch stopPropagation verschlucken.
+    document.addEventListener('pointermove', onMove, { capture: true, passive: false });
+    document.addEventListener('pointerup', onUp, true);
+    document.addEventListener('pointercancel', onCancel, true);
     slotEl.addEventListener('lostpointercapture', onLost);
+    try { slotEl.setPointerCapture(e.pointerId); } catch (_) { /* Dokument-Listener bleiben aktiv. */ }
+    try {
+      if (selected >= 0) select(-1);
+      o.renderGhost(sh.id);
+      ghost.classList.remove('hidden', 'good', 'bad');
+      setGhost(rect.left, rect.top, rect.width / gw, 0);
+      pieceEl.classList.add('lifting');
+      void ghost.offsetWidth;
+      ghost.classList.add('lifted');
+      setGhost(e.clientX + d.offX, e.clientY + d.offY, 1, o.reduced() ? 0 : 120);
+      setTimeout(function () { if (drag === d) ghost.style.transition = 'none'; }, 130);
+      try { o.onPick && o.onPick(slot); } catch (_) {}
+    } catch (err) {
+      finishDrag(d);
+      console.warn('[BlockBoom] Ziehen abgebrochen', err);
+    }
   }
   function onMove(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
-    e.preventDefault();
-    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    // Verlorenes pointerup: Hover mit nicht mehr gedrückter Maustaste räumt sofort auf.
+    if ((drag.pointerType === 'mouse' || drag.pointerType === 'pen') && e.buttons === 0) { abortDrag(true); return; }
+    if (e.cancelable) e.preventDefault();
+    var evs = null;
+    try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch (_) {}
     var last = evs && evs.length ? evs[evs.length - 1] : e;
     drag.x = last.clientX; drag.y = last.clientY; drag.tl = performance.now();
     if (!drag.moved && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 7) drag.moved = true;
-    if (!raf) raf = requestAnimationFrame(update);
+    if (!raf) raf = requestAnimationFrame(function () {
+      try { update(); } catch (err) { abortDrag(true); console.warn('[BlockBoom] Ziehen abgebrochen', err); }
+    });
   }
   function update() {
     raf = 0;
     if (!drag) return;
+    if (o.getHand()[drag.slot] !== drag.id) { abortDrag(true); return; }
     var gx = drag.x + drag.offX, gy = drag.y + drag.offY;
     setGhost(gx, gy, null, 0);
     var pos = gridPos(gx, gy, drag.sh);
@@ -107,18 +122,22 @@ window.BlockBoomInput = (function () {
     }
   }
   function detach(d) {
-    d.el.removeEventListener('pointermove', onMove);
-    d.el.removeEventListener('pointerup', onUp);
-    d.el.removeEventListener('pointercancel', onCancel);
+    document.removeEventListener('pointermove', onMove, true);
+    document.removeEventListener('pointerup', onUp, true);
+    document.removeEventListener('pointercancel', onCancel, true);
     d.el.removeEventListener('lostpointercapture', onLost);
     try { d.el.releasePointerCapture(d.pointerId); } catch (_) {}
   }
   function onUp(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
-    e.preventDefault();
-    var d = drag; drag = null; detach(d);
+    if (e.cancelable) e.preventDefault();
+    var d = drag;
+    d.x = e.clientX; d.y = e.clientY;
+    if (Math.hypot(d.x - d.x0, d.y - d.y0) > 7) d.moved = true;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    drag = d; try { update(); } catch (_) {} drag = null;           // letzte Position auswerten
+    try { update(); } catch (_) { abortDrag(true); return; }
+    if (drag !== d) return;
+    drag = null; detach(d);
     var tap = !d.moved && performance.now() - d.t0 < 380;
     if (tap) { goBack(d, true); select(d.slot); return; }
     if (d.pos && d.valid) { snapTo(d); return; }
@@ -127,49 +146,76 @@ window.BlockBoomInput = (function () {
   }
   function onCancel(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
-    var d = drag; drag = null; detach(d);
-    goBack(d);
+    abortDrag(false);
   }
   function onLost(e) {
+    if (drag && drag.el.hasPointerCapture && drag.el.hasPointerCapture(e.pointerId)) return;
     if (drag && e.pointerId === drag.pointerId) onCancel(e);
   }
   function finishDrag(d) {
-    try { hideGhost(); } catch (_) {}
+    if (!d || d.finished) return;
+    d.finished = true;
     try { d.pieceEl.classList.remove('lifting'); } catch (_) {}
+    // Ein verspäteter Abschluss darf keinen neu begonnenen Ziehvorgang aufräumen.
+    if ((drag && drag !== d) || (settling && settling !== d)) return;
+    if (drag === d) drag = null;
+    if (settling === d) settling = null;
+    clearTimeout(settleTimer); clearTimeout(settleGuard);
+    settleTimer = 0; settleGuard = 0;
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    try { detach(d); } catch (_) {}
+    try { o.preview(null); } catch (_) {}
+    try { hideGhost(); } catch (_) {}
     snapping = false; snapAt = 0;
   }
+  function settle(d, ms, commit) {
+    settling = d; snapping = true; snapAt = performance.now();
+    clearTimeout(settleTimer); clearTimeout(settleGuard);
+    settleGuard = setTimeout(function () { if (settling === d) finishDrag(d); }, 1200);
+    settleTimer = setTimeout(function () {
+      if (settling !== d || d.finished) return;
+      try { if (commit) commit(); }
+      finally { finishDrag(d); }
+    }, ms);
+  }
+  function abortDrag(immediate) {
+    if (drag) {
+      var d = drag; drag = null;
+      try { detach(d); } catch (_) {}
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (immediate) finishDrag(d); else goBack(d, true);
+    }
+    if (immediate && settling) finishDrag(settling);
+  }
   function snapTo(d) {
-    var m = o.metrics();
-    snapping = true; snapAt = performance.now();
-    var ms = o.reduced() ? 0 : 85;
-    ghost.classList.remove('bad'); ghost.classList.add('good');
-    setGhost(m.originX + d.pos.col * m.pitch, m.originY + d.pos.row * m.pitch, 1, ms, 'cubic-bezier(.2,.9,.3,1)');
-    setTimeout(function () {
-      var ok = false;
-      try { ok = o.commit(d.slot, d.pos.row, d.pos.col); }
-      catch (err) { try { console.warn('[BlockBoom] Zug-Darstellung fehlgeschlagen', err); } catch (_) {} ok = true; }
-      try { o.preview(null); } catch (_) {}
-      finishDrag(d);
-      if (!ok) { try { o.refreshTray && o.refreshTray(); } catch (_) {} }
-    }, ms + 5);
+    try {
+      var m = o.metrics();
+      var ms = o.reduced() ? 0 : 85;
+      ghost.classList.remove('bad'); ghost.classList.add('good');
+      setGhost(m.originX + d.pos.col * m.pitch, m.originY + d.pos.row * m.pitch, 1, ms, 'cubic-bezier(.2,.9,.3,1)');
+      settle(d, ms + 5, function () {
+        var ok = false;
+        try { ok = !o.isLocked() && o.getHand()[d.slot] === d.id && o.commit(d.slot, d.pos.row, d.pos.col); }
+        catch (err) { try { console.warn('[BlockBoom] Zug-Darstellung fehlgeschlagen', err); } catch (_) {} ok = true; }
+        if (!ok) { try { o.refreshTray && o.refreshTray(); } catch (_) {} }
+      });
+    } catch (_) { finishDrag(d); }
   }
   function goBack(d, quick) {
-    try { o.preview(null); } catch (_) {}
-    var r = d.pieceEl.getBoundingClientRect();
-    var ms = o.reduced() ? 0 : quick ? 120 : 230;
-    ghost.classList.remove('good', 'bad', 'lifted');
-    setGhost(r.left || d.rect.left, r.top || d.rect.top, (r.width || d.rect.width) / d.gw, ms, 'cubic-bezier(.3,1.25,.5,1)');
-    snapping = true; snapAt = performance.now();
-    setTimeout(function () { finishDrag(d); }, ms + 10);
+    try {
+      try { o.preview(null); } catch (_) {}
+      var r = d.pieceEl.getBoundingClientRect();
+      var ms = o.reduced() ? 0 : quick ? 120 : 230;
+      ghost.classList.remove('good', 'bad', 'lifted');
+      setGhost(r.left || d.rect.left, r.top || d.rect.top, (r.width || d.rect.width) / d.gw, ms, 'cubic-bezier(.3,1.25,.5,1)');
+      settle(d, ms + 10);
+    } catch (_) { finishDrag(d); }
   }
-  var snapAt = 0;
-  // Notbremse: bleibt ein Zug (>1,2 s) oder ein Ziehen (>2 s ohne Bewegung) hängen, wird die Eingabe freigegeben
+  // Notbremse nur für Abschlüsse, nicht für einen bewusst gehaltenen Block.
   function unstick() {
     var now = performance.now();
-    if (snapping && snapAt && now - snapAt > 1200 && lastD) { finishDrag(lastD); }
-    if (drag && now - (drag.tl || drag.t0) > 2000) { var d = drag; drag = null; try { detach(d); } catch (_) {} try { o.preview(null); } catch (_) {} finishDrag(d); }
+    if (snapping && snapAt && now - snapAt > 1200 && settling) finishDrag(settling);
   }
-  var lastD = null;
   // Aufräumen: nichts darf „in der Hand“ ausgeblendet oder als Geist sichtbar zurückbleiben
   function sweep() {
     if (drag || snapping) return;
@@ -192,6 +238,7 @@ window.BlockBoomInput = (function () {
     return r >= 0 && r < 8 && c >= 0 && c < 8 ? { r: r, c: c } : null;
   }
   function onBoardDown(e) {
+    unstick(); sweep();
     if (selected < 0 || drag || snapping || o.isLocked()) return;
     var cell = cellAt(e), sh = shapeOf(selected);
     if (!cell || !sh) return;
@@ -218,6 +265,9 @@ window.BlockBoomInput = (function () {
 
   // ── Tastatur ───────────────────────────────────────────────────────────────
   function onKey(e) {
+    unstick();
+    if (e.key === 'Escape' && (drag || snapping)) { abortDrag(true); select(-1); e.preventDefault(); return; }
+    if (drag || snapping) return;
     if (!o.keysEnabled() || e.altKey || e.ctrlKey || e.metaKey) return;
     var k = e.key;
     if (k === '1' || k === '2' || k === '3') {
@@ -256,8 +306,10 @@ window.BlockBoomInput = (function () {
     opts.board.addEventListener('pointermove', onBoardHover);
     opts.board.addEventListener('pointerleave', function () { if (hoverPos) { hoverPos = null; o.preview(null); } });
     document.addEventListener('keydown', onKey);
-    var abort = function () { if (drag) { var d = drag; drag = null; try { detach(d); } catch (_) {} goBack(d, true); } };
+    var abort = function () { abortDrag(true); };
     window.addEventListener('blur', abort);
+    window.addEventListener('pagehide', abort);
+    window.addEventListener('pageshow', abort);
     document.addEventListener('visibilitychange', function () { if (document.hidden) abort(); });
     document.addEventListener('contextmenu', function (e) { if (drag) { e.preventDefault(); abort(); } });
     // Kein Scrollen/Zoomen/Markieren während des Spiels (iOS ignoriert touch-action teilweise)
@@ -271,6 +323,6 @@ window.BlockBoomInput = (function () {
     select: select,
     get selected() { return selected; },
     get busy() { return !!drag || snapping; },
-    cancel: function () { if (drag) { var d = drag; drag = null; detach(d); goBack(d, true); } select(-1); },
+    cancel: function () { abortDrag(true); select(-1); },
   };
 })();

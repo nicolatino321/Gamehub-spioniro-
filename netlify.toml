@@ -1,6 +1,16 @@
 [build]
   publish = "."
 
+[[redirects]]
+  from = "/games/solitaire"
+  to = "/games/solitaire/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/solitaire/"
+  to = "/games/solitaire/index.html"
+  status = 200
+
 [[headers]]
   for = "/*.html"
   [headers.values]

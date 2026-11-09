@@ -1,6 +1,14 @@
-// Spioniro Platform Service Worker - v193
-const CACHE = 'spy-platform-v193';
+// Spioniro Platform Service Worker - v196
+const CACHE = 'spy-platform-v196';
 const PRECACHE = [
+  '/beta-guard.js',
+  '/games/solitaire/',
+  '/games/solitaire/index.html',
+  '/games/solitaire/style.css',
+  '/games/solitaire/engine.js',
+  '/games/solitaire/store.js',
+  '/games/solitaire/net.js',
+  '/games/solitaire/game.js',
   '/',
   '/index.html',
   '/theme-guard.js',
