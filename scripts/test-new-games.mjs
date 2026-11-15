@@ -5,10 +5,7 @@ const base=(process.argv[2]||process.env.SPIONIRO_TEST_URL||'http://127.0.0.1:30
 const browser=await chromium.launch({headless:true});
 const widths=[320,375,414,768];
 const fakeWordList=Array.from({length:700},(_,n)=>{let x=n,s='';for(let i=0;i<5;i++){s=String.fromCharCode(65+x%26)+s;x=Math.floor(x/26)}return s});
-const fakeWords=fakeWordList.join('\n');
-const fakeGermanSql=fakeWordList.map(word=>'insert into words values (default, "'+word+'", "NURSE ist nur Beschreibung");').join('\n');
-const fakeGermanSolutions='const WORDLIST = [\n'+fakeWordList.map(word=>'  "'+word+'",').join('\n')+'\n];';
-function hash(value){let h=2166136261;for(const c of value)h=Math.imul(h^c.charCodeAt(0),16777619);return h}
+const fixtureAnswer=day=>fakeWordList[Math.floor(Date.parse(day+'T00:00:00Z')/86400000)%fakeWordList.length];
 const displayNames=new Intl.DisplayNames(['de'],{type:'region',fallback:'code'});
 const countryCodes=Array.from({length:676},(_,index)=>String.fromCharCode(65+Math.floor(index/26),65+index%26)).filter(code=>displayNames.of(code)!==code).slice(0,120);
 const indicatorRows=code=>countryCodes.map(id=>({country:{id},countryiso3code:'T'+id,date:'2023',value:1000000}));
@@ -16,7 +13,7 @@ async function mockExternal(page){
   await page.route('https://fonts.googleapis.com/**',route=>route.abort());
   await page.route('https://fonts.gstatic.com/**',route=>route.abort());
   await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'text/javascript',body:'window.supabase={createClient:()=>({})};'}));
-  await page.route('https://raw.githubusercontent.com/**',route=>route.fulfill({contentType:'text/plain',body:route.request().url().includes('mysql_words.txt')?fakeGermanSql:route.request().url().includes('Wordlist.ts')?fakeGermanSolutions:fakeWords}));
+  await page.route('**/games/wordle/data/words.de.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({schema:1,language:'de',allowed:fakeWordList,answers:fakeWordList})}));
   await page.route('**/api/estimation-data',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({rows:{'SP.POP.TOTL':indicatorRows('SP.POP.TOTL'),'AG.SRF.TOTL.K2':indicatorRows('AG.SRF.TOTL.K2')}})}));
   await page.route('https://api.worldbank.org/**',route=>{const code=route.request().url().includes('SP.POP.TOTL')?'SP.POP.TOTL':'AG.SRF.TOTL.K2';return route.fulfill({contentType:'application/json',body:JSON.stringify([{page:1,pages:1},indicatorRows(code)])})});
 }
@@ -110,14 +107,14 @@ try{
   }
   await page.setViewportSize({width:390,height:844});
   assert.match(await page.locator('#dailyState').textContent(),/Noch offen/);
-  // Wort des Tages: Deutsch ODER Englisch geschafft = fertig (nicht beides nötig)
-  const utc=await page.evaluate(()=>new Date().toISOString().slice(0,10));
-  for(const [played,chosen] of [['en','de'],['de','en']]){
-    await page.evaluate(([p,c,d])=>{localStorage.setItem('sp-wordle-lang',c);localStorage.setItem('sp-wordle-daily:'+p+':'+d,JSON.stringify({answer:'NURSE',guesses:['CRANE','NURSE'],ended:true,solved:true}));dispatchEvent(new Event('pageshow'));location.reload()},[played,chosen,utc]);
-    await page.waitForLoadState('domcontentloaded');
-    assert.match(await page.locator('#dailyState').textContent(),/geschafft/,'Wordle ('+played+' gespielt, '+chosen+' gewählt) gilt nicht als erledigt');
-    await page.evaluate(([p,d])=>{localStorage.removeItem('sp-wordle-daily:'+p+':'+d);localStorage.removeItem('sp-wordle-lang')},[played,utc]);
-  }
+  // Old English preferences/results are ignored; only the German daily counts.
+  const berlin=await page.evaluate(()=>WordleDaily.day());
+  await page.evaluate(d=>{localStorage.setItem('sp-wordle-lang','en');localStorage.setItem('sp-wordle-daily:en:'+d,JSON.stringify({sourceVersion:2,answer:'NURSE',guesses:['NURSE'],ended:true,solved:true}));location.reload()},berlin);
+  await page.waitForLoadState('domcontentloaded');
+  assert.match(await page.locator('#dailyState').textContent(),/Noch offen/);
+  await page.evaluate(d=>{WordleDaily.write('de',d,{sourceVersion:2,answer:'APFEL',guesses:['BLUME','APFEL'],ended:true,solved:true});dispatchEvent(new Event('pageshow'))},berlin);
+  assert.match(await page.locator('#dailyState').textContent(),/geschafft/);
+  await page.evaluate(d=>{localStorage.removeItem('sp-wordle-daily:de:'+d);localStorage.removeItem('sp-wordle-daily:en:'+d)},berlin);
   await page.reload();await page.waitForLoadState('domcontentloaded');
   const today=await page.evaluate(()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date()));
   await page.evaluate(d=>{localStorage.setItem('sp-est-daily',JSON.stringify({day:d,answered:1,total:3,points:80}));dispatchEvent(new Event('pageshow'))},today);
@@ -245,15 +242,15 @@ try{
   assert.equal(await page.locator('script[src^="/no-zoom.js"]').count(),1);
   assert.equal(await page.locator('#backToDailyBtn').count(),0);
   await page.getByRole('button',{name:'Wordle-Einstellungen'}).click();
-  assert.equal(await page.locator('#language').inputValue(),'de');
-  assert.equal(await page.getByRole('button',{name:'Random Wort'}).isVisible(),true);
+  assert.equal(await page.locator('#language').count(),0);
+  assert.equal(await page.getByRole('button',{name:'Zufallswort'}).isVisible(),true);
   assert.equal(await page.locator('#settingsPanel').isVisible(),true);
   await page.locator('#closeSettings').click();
   for(const letter of 'NURSE')await page.locator('#keyboard button[aria-label="'+letter+'"]').click();
   await page.locator('#keyboard button[aria-label="ENTER"]').click();
-  assert.match(await page.locator('#status').innerText(),/nicht in der Datenbank/);
+  assert.match(await page.locator('#status').innerText(),/nicht in der deutschen Wortliste/);
   for(let index=0;index<5;index++)await page.locator('#keyboard button[aria-label="BACK"]').click();
-  const dailyAnswer=fakeWordList[Math.abs(hash(new Date().toISOString().slice(0,10)+'de'))%fakeWordList.length];
+  const dailyAnswer=fixtureAnswer(await page.evaluate(()=>WordleDaily.day()));
   for(const letter of dailyAnswer)await page.locator('#keyboard button[aria-label="'+letter+'"]').click();
   await page.locator('#keyboard button[aria-label="ENTER"]').click();
   // Das Aufdecken ist animiert (Flip je Buchstabe) – auf das Ergebnis warten.
@@ -261,10 +258,10 @@ try{
   await page.locator('#friendsPanel').waitFor({state:'visible'});
   assert.equal(await page.locator('#freeplayBtn').isVisible(),true);
   const blockWordSource=route=>route.abort();
-  await page.route('https://raw.githubusercontent.com/**',blockWordSource);
+  await page.route('**/games/wordle/data/words.de.json',blockWordSource);
   await page.reload({waitUntil:'domcontentloaded'});
   await page.locator('#friendsPanel').waitFor({state:'visible'});
-  await page.unroute('https://raw.githubusercontent.com/**',blockWordSource);
+  await page.unroute('**/games/wordle/data/words.de.json',blockWordSource);
   await page.locator('#freeplayBtn').click();
   assert.equal(await page.locator('#modeBadge').count(),0);
   assert.equal(await page.locator('#dailyModeBtn').isVisible(),false);
@@ -282,11 +279,6 @@ try{
   assert.match(await page.locator('#friendsList .friend-result').first().innerText(),/👑/);
   await page.locator('#closeResults').click();
   await page.locator('#settingsBtn').click();
-  await page.locator('#language').selectOption('en');
-  assert.equal(await page.locator('#settingsPanel').isVisible(),false);
-  assert.equal(await page.locator('#language').inputValue(),'en');
-  assert.equal(await page.locator('#friendsPanel').isVisible(),false);
-  await page.locator('#settingsBtn').click();
   await page.locator('#practiceModeBtn').click();
   assert.equal(await page.locator('#modeBadge').count(),0);
   assert.equal(await page.locator('#dailyModeBtn').isVisible(),false);
@@ -295,11 +287,14 @@ try{
   await page.locator('#dailyModeBtn').click();
   assert.equal(await page.locator('#modeBadge').count(),0);
   await page.evaluate(()=>{
-    localStorage.removeItem('sp-wordle-daily:de:'+new Date().toISOString().slice(0,10));
+    localStorage.removeItem(WordleDaily.key('de'));
     window.SpioniroRoomNet.rpc=async name=>name==='wordle_daily_friends'?[{display_name:'Nico',attempts:3,solved:true,is_me:true}]:null;
   });
+  await page.locator('#closeResults').click();
   await page.locator('#settingsBtn').click();
-  await page.locator('#language').selectOption('de');
+  await page.locator('#practiceModeBtn').click();
+  await page.locator('#settingsBtn').click();
+  await page.locator('#dailyModeBtn').click();
   await page.locator('#friendsPanel').waitFor({state:'visible'});
   assert.match(await page.locator('#dailyResultSummary').innerText(),/Heute geschafft in 3/);
   assert.match(await page.locator('#status').innerText(),/bereits gespielt/);
@@ -312,7 +307,7 @@ try{
   await mockExternal(lossPage);
   await lossPage.goto(base+'/games/wordle/',{waitUntil:'domcontentloaded'});
   await lossPage.waitForFunction(()=>document.querySelector('#status').textContent==='');
-  const lossAnswer=fakeWordList[Math.abs(hash(new Date().toISOString().slice(0,10)+'de'))%fakeWordList.length];
+  const lossAnswer=fixtureAnswer(await lossPage.evaluate(()=>WordleDaily.day()));
   for(const guess of fakeWordList.filter(word=>word!==lossAnswer).slice(0,6)){
     for(const letter of guess)await lossPage.locator('#keyboard button[aria-label="'+letter+'"]').click();
     await lossPage.locator('#keyboard button[aria-label="ENTER"]').click();

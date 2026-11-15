@@ -1,6 +1,44 @@
-// Spioniro Platform Service Worker - v197
-const CACHE = 'spy-platform-v197';
+// Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
+const CACHE = 'spy-platform-v225';
+let offlineAllowed = false;
+let allowedUntil = 0;
+let revoked = false;
+function readPermission() {
+  offlineAllowed = false;
+  allowedUntil = 0;
+  return new Promise(resolve => {
+    const request = indexedDB.open('spioniro-privacy', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('choices');
+    request.onerror = () => resolve(false);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('choices', 'readonly');
+      const get = tx.objectStore('choices').get('offline');
+      get.onsuccess = () => {
+        const value = get.result;
+        allowedUntil = Number(value?.until) || 0;
+        offlineAllowed = !revoked && value?.offline === true && allowedUntil > Date.now();
+        resolve(offlineAllowed);
+      };
+      get.onerror = () => resolve(false);
+      tx.oncomplete = tx.onabort = () => db.close();
+    };
+  }).catch(() => false);
+}
+let permissionReady = readPermission();
+let precachePromise = Promise.resolve();
+const allowed = () => offlineAllowed && allowedUntil > Date.now();
+const store = (cache, request, response) => allowed() ? cache.put(request, response) : Promise.resolve();
 const PRECACHE = [
+  '/privacy.js',
+  '/imprint.html',
+  '/datenschutz.html',
+  '/nutzungsbedingungen.html',
+  '/kontakt.html',
+  '/legal.css',
+  '/legal-nav.js',
+  '/legal-config.js',
+  '/legal-page.js',
   '/pencil-hint.js',
   '/pencil-hint.css',
   '/beta-guard.js',
@@ -28,6 +66,7 @@ const PRECACHE = [
   '/hub-online.js',
   '/player-identity.js',
   '/account.js',
+  '/ban-ui.js',
   '/account-ui.js',
   '/settings.css',
   '/avatar-draw.js',
@@ -113,6 +152,9 @@ const PRECACHE = [
   '/games/chess/bot-engine.js',
   '/games/chess/bot-worker.js',
   '/games/chess/game.js',
+  '/games/chess/review.js',
+  '/games/chess/review.css',
+  '/games/chess/local-analysis.js',
   '/games/shared/game-shell.css',
   '/games/shared/room-net.js',
   '/games/shared/start-menu.js',
@@ -154,6 +196,25 @@ const PRECACHE = [
   '/games/blockboom/input.js',
   '/games/blockboom/leaderboard.js',
   '/games/blockboom/game.js',
+  '/games/2048/',
+  '/games/2048/index.html',
+  '/games/2048/style.css',
+  '/games/2048/logic.js',
+  '/games/2048/store.js',
+  '/games/2048/net.js',
+  '/games/2048/leaderboard.js',
+  '/games/2048/game.js',
+  '/games/geo/',
+  '/games/geo/index.html',
+  '/games/geo/style.css',
+  '/games/geo/logic.js',
+  '/games/geo/locations.js',
+  '/games/geo/net.js',
+  '/games/geo/provider.js',
+  '/games/geo/leaderboard.js',
+  '/games/geo/online.js',
+  '/games/geo/lobby.css',
+  '/games/geo/game.js',
   '/games/wordle/',
   '/games/wordle/index.html',
   '/games/wordle/game.js',
@@ -174,113 +235,65 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(PRECACHE.map(url => new Request(url, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-      .catch(err => console.warn('[SW] precache failed:', err))
-  );
+  precachePromise =
+    permissionReady.then(async () => {
+      if (!allowed()) { await self.registration.unregister(); return null; }
+      return caches.open(CACHE);
+    })
+      .then(c => c ? c.addAll(PRECACHE.map(url => new Request(url, { cache: 'reload' }))) : null)
+      .then(() => allowed() ? self.skipWaiting() : caches.delete(CACHE))
+      .catch(err => console.warn('[SW] precache failed:', err));
+  e.waitUntil(precachePromise);
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
+    await permissionReady;
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
-    await self.clients.claim();
+    await Promise.all(keys.filter(k => k.startsWith('spy-platform-') && (k !== CACHE || !allowed())).map(k => caches.delete(k)));
+    if (allowed()) await self.clients.claim(); else await self.registration.unregister();
   })());
 });
 
 self.addEventListener('message', e => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();
+  if (e.data === 'PRIVACY_ENABLE_OFFLINE') { revoked = false; permissionReady = readPermission(); e.waitUntil(permissionReady); }
+  if (e.data === 'PRIVACY_DISABLE_OFFLINE') {
+    offlineAllowed = false;
+    revoked = true;
+    e.waitUntil(precachePromise.then(() => caches.keys()).then(keys => Promise.all(keys.filter(key => key.startsWith('spy-platform-')).map(key => caches.delete(key)))));
+  }
 });
 
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-
-  // Only handle same-origin requests
-  if (url.origin !== self.location.origin) return;
-
-  // Always network-first for HTML (instant updates).
-  // WICHTIG für Casino-Subseiten (/games/casino/blackjack/ etc.): bei einem
-  // Cache-Miss NICHT auf '/index.html' fallbacken (das verursachte den
-  // beobachteten "Hub-Loop"-Bug, weil der Casino-Hub ohne Pleite-Check sofort
-  // auf die Wurzel verweist). Erst index.html der jeweiligen URL versuchen,
-  // dann den dazugehörigen Ordner (z.B. /games/casino/), und nur im
-  // allerletzten Notfall die Root – aber nur wenn nichts anderes greift.
-  if (e.request.mode === 'navigate' || e.request.destination === 'document') {
-    e.respondWith(
-      fetch(e.request)
-        .then(r => { const c = r.clone(); caches.open(CACHE).then(cache => cache.put(e.request, c)); return r; })
-        .catch(async () => {
-          const cache = await caches.open(CACHE);
-          const cached = await cache.match(e.request);
-          if (cached) return cached;
-          // Versuche: gleiche URL + 'index.html'
-          const pathWithIndex = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
-          const idx = await cache.match(pathWithIndex);
-          if (idx) return idx;
-          // Eltern-Ordner-Index versuchen (z.B. /games/casino/blackjack → /games/casino/)
-          const parentMatch = url.pathname.match(/^(.*\/)[^/]+\/?$/);
-          if (parentMatch) {
-            const parentIdx = await cache.match(parentMatch[1]);
-            if (parentIdx) return parentIdx;
-          }
-          // Letzter Notfall: Root
-          return cache.match('/index.html');
-        })
-    );
-    return;
-  }
-
-  // env.js: always network
-  if (url.pathname.endsWith('/env.js')) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-    return;
-  }
-
-  // Manifest: network-first (so icon updates go live)
-  if (url.pathname.endsWith('/manifest.webmanifest')) {
-    e.respondWith(
-      fetch(e.request)
-        .then(r => { const c = r.clone(); caches.open(CACHE).then(cache => cache.put(e.request, c)); return r; })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-
-  // Icons / images: cache-first, fallback network
-  if (/\.(png|svg|ico|jpg|jpeg|webp)$/i.test(url.pathname)) {
-    e.respondWith(
-      caches.match(e.request).then(r => r || fetch(e.request).then(resp => {
-        const c = resp.clone();
-        caches.open(CACHE).then(cache => cache.put(e.request, c));
-        return resp;
-      }).catch(() => r))
-    );
-    return;
-  }
-
-  // words.json: network-first (neue Inhalte gehen sofort live)
-  if (url.pathname.endsWith('/words.json')) {
-    e.respondWith(
-      fetch(e.request)
-        .then(r => { const c = r.clone(); caches.open(CACHE).then(cache => cache.put(e.request, c)); return r; })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-
-  // Default: network-first, Antwort für Offline mitcachen. Fallback ignoriert
-  // die Query (?v=…), damit versionierte Assets offline auf den Precache treffen.
-  e.respondWith(
-    fetch(e.request)
-      .then(r => {
-        if (e.request.method === 'GET' && r.status === 200) {
-          const c = r.clone();
-          caches.open(CACHE).then(cache => cache.put(e.request, c)).catch(() => {});
-        }
-        return r;
-      })
-      .catch(() => caches.match(e.request).then(r => r || caches.match(e.request, { ignoreSearch: true })))
-  );
+// Auch nach einem Worker-Neustart gilt die gespeicherte, befristete Auswahl.
+self.addEventListener('fetch', event => {
+  if (new URL(event.request.url).origin !== self.location.origin) return;
+  event.respondWith(permissionReady.then(() => allowed() ? offlineResponse(event.request) : fetch(event.request)));
 });
+
+async function offlineResponse(request) {
+  if (request.method !== 'GET') return fetch(request);
+  const url = new URL(request.url);
+  const navigate = request.mode === 'navigate' || request.destination === 'document';
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  // Bilder bleiben cache-first; HTML und alle anderen Dateien network-first.
+  if (/\.(png|svg|ico|jpg|jpeg|webp)$/i.test(url.pathname) && cached) return cached;
+  try {
+    const response = await fetch(request);
+    if (response.status === 200 && !url.pathname.endsWith('/env.js')) await store(cache, request, response.clone());
+    return response;
+  } catch (error) {
+    if (cached && allowed()) return cached;
+    if (navigate && allowed()) {
+      const pathWithIndex = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+      const index = await cache.match(pathWithIndex);
+      if (index) return index;
+      const parent = url.pathname.match(/^(.*\/)[^/]+\/?$/);
+      if (parent) { const entry = await cache.match(parent[1]); if (entry) return entry; }
+      const home = await cache.match('/index.html');
+      if (home) return home;
+    }
+    throw error;
+  }
+}

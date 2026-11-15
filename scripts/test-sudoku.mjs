@@ -173,8 +173,8 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   await solve(page, 1);
   await page.locator('#settingsBtn').click(); await page.locator('#setMenu').click(); await page.locator('#screenMenu:not(.hidden)').waitFor();
   assert.match(await page.locator('#smDaily').textContent(), /Daily fortsetzen/);
-  await page.locator('#menuFriends .friend-row').first().waitFor();
-  assert.match(await page.locator('#menuFriendsBox').textContent(), /Alex[\s\S]*01:35/, 'Freunde im Menü fehlen');
+  assert.equal(await page.locator('#menuFriendsBox').count(), 0, 'Bestenliste darf nicht im Startmenue stehen');
+  assert.equal(await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_friends').length), 0, 'Bestenliste wird vor dem Ende abgefragt');
   await page.reload(); await page.locator('.sm-card').waitFor();
   await fakeBackend(page, [{ display_name: 'Alex', seconds: 95, is_me: false }, { display_name: 'Bea', seconds: 240, is_me: false }]);
   assert.ok(await page.evaluate(() => window.__sudoku.store.daily.elapsed >= 70), 'Daily-Zeit nach Neustart/Neuladen verloren');
@@ -182,7 +182,7 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   await page.clock.fastForward(5000);
   await solve(page);
   await page.locator('#completeOverlay:not(.hidden)').waitFor();
-  assert.match(await page.locator('#completeTitle').textContent(), /Daily geschafft/);
+  assert.match(await page.locator('#completeTitle').textContent(), /Daily-Ergebnis/);
   await page.locator('#completeFriends .friend-row.is-me').waitFor();
   const calls = await page.evaluate(() => window.__calls.filter(c => c.name === 'sudoku_daily_submit'));
   assert.equal(calls.length, 1, 'Zeit wurde nicht genau einmal gemeldet'); assert.equal(calls[0].args.p_day, berlin);
@@ -190,8 +190,16 @@ console.log('✓ Layout: große Kopfzeile mit Schwierigkeit und Zeit, Einstellun
   assert.equal(calls[0].args.p_seconds, await page.evaluate(() => window.__sudoku.state.elapsed), 'Gemeldete Zeit stimmt nicht mit der Endzeit überein');
   const names = await page.locator('#completeFriends .nm').allTextContents();
   assert.ok(names.includes('Alex') && names.includes('Bea') && names.some(n => /Du/.test(n)), 'Fertig-Dialog zeigt die Freunde-Zeiten nicht: ' + names);
-  await page.screenshot({ path: process.env.SHOT_DIR ? process.env.SHOT_DIR + '/sudoku-daily-done.png' : '/dev/null' }).catch(() => {});
-  await page.locator('#completeMenuBtn, #completePrimary').first().click();
+  assert.equal(await page.locator('#completeFriends .friend-crown').first().textContent(), '👑');
+  await page.screenshot({ path: 'test-artifacts/sudoku-daily-result-mobile.png', animations: 'disabled' });
+  assert.equal(await page.locator('#completeOverlay .dialog').evaluate(el => getComputedStyle(el).opacity), '1');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({ path: 'test-artifacts/sudoku-daily-result-desktop.png', animations: 'disabled' });
+  await page.locator('#closeCompleteBtn').click();
+  assert.equal(await page.locator('#completeOverlay').isVisible(), false);
+  await page.locator('#showResultsBtn').click();
+  await page.locator('#completeOverlay:not(.hidden)').waitFor();
+  await page.locator('#completeMenuBtn').click();
   await page.locator('#screenMenu:not(.hidden)').waitFor();
   assert.match(await page.locator('#smDaily').textContent(), /Daily geschafft/); assert.equal(await page.locator('#smDaily.sm-green').count(), 1);
   // erneut öffnen zeigt das Ergebnis, meldet aber nichts doppelt

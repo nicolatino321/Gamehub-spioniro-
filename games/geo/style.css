@@ -1,0 +1,539 @@
+/* =====================================================================
+   GeoGuessr – Cartoon-Design (Tokens aus /cartoon.css, Präfix gg-)
+   Layouts: breit (Desktop/iPad: Karte als Overlay unten rechts, wächst bei Hover / per Knopf),
+   schmal (Handy: Karte als aufklappbares Blatt von unten). Ergebnis: Karte füllt die Bühne.
+   ===================================================================== */
+html,body.gg-body{height:100%;overflow:hidden;overscroll-behavior:none}
+body.gg-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.hidden{display:none!important}
+.sm-hidden{display:none!important}
+.gg-app{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 8px) calc(env(safe-area-inset-left,0px) + 12px)}
+
+/* ── Kopfzeile ─────────────────────────────────────────────────────── */
+.gg-topbar{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:8px;width:min(100%,1400px);margin-inline:auto}
+.gg-brand{display:flex;align-items:center;gap:8px;font:700 clamp(19px,5vw,24px)/1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink);white-space:nowrap}
+.gg-brand .ic{width:26px;height:26px}
+.gg-top-actions{display:flex;align-items:center;gap:8px;margin-left:0}
+.gg-top-meta{display:flex;align-items:center;gap:10px;min-width:0;margin-left:auto}
+.gg-top-meta+.gg-top-actions{margin-left:0}
+.gg-chip{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-yellow);color:#3a2600;font:700 13px var(--c-font-display);box-shadow:0 3px 0 var(--c-ink);white-space:nowrap}
+.gg-chip[data-kind="daily"]{background:var(--c-accent);color:var(--c-accent-ink)}
+.gg-chip[data-official="no"]{background:var(--c-surface-2);color:var(--c-muted)}
+.gg-meta{display:flex;align-items:baseline;gap:5px;color:var(--c-muted);font:700 11px var(--c-font-display);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.gg-meta strong{color:var(--c-text);font:700 20px var(--c-font-display);letter-spacing:0;font-variant-numeric:tabular-nums}
+.gg-meta strong.bump{animation:gg-bump .35s var(--c-ease-bounce)}
+.gg-icon-btn{display:grid;place-items:center;width:44px;height:44px;border:3px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:var(--c-shadow-sm);cursor:pointer;transition:transform var(--c-med) var(--c-ease-bounce)}
+.gg-icon-btn svg{width:22px;height:22px}
+.gg-icon-btn:hover{transform:translateY(-2px) rotate(-3deg)}
+.gg-icon-btn:active{transform:translateY(3px);box-shadow:none}
+.gg-icon-btn:focus-visible,.gg-btn:focus-visible,.gg-mini-btn:focus-visible,.gg-lb-tabs button:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px}
+
+/* ── Screens ───────────────────────────────────────────────────────── */
+.gg-screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.gg-screen-menu{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-items:center;padding:6px 4px 20px}
+.gg-menu{width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.gg-menu .sm-card{margin:0}
+/* Startmenü mittig (waagerecht und senkrecht); margin:auto statt justify-content, damit nichts oben abgeschnitten wird, wenn der Inhalt höher als der Bildschirm ist */
+#screenMenu .gg-menu{margin-block:auto;padding-bottom:clamp(0px,6vh,56px)}
+.gg-rules{margin:0;padding:0;border:3px solid var(--c-ink);border-radius:24px;background:var(--c-surface);box-shadow:0 5px 0 var(--c-ink)}
+.gg-rules summary{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 18px;cursor:pointer;font:700 16px var(--c-font-display);list-style:none}
+.gg-rules summary::-webkit-details-marker{display:none}
+.gg-rules summary .ic{width:20px;height:20px;color:var(--c-yellow)}
+.gg-rules summary::after{content:"+";margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);font:700 18px/1 var(--c-font-display)}
+.gg-rules[open] summary::after{content:"–"}
+.gg-rules ul{margin:0;padding:0 18px 16px 34px;color:var(--c-text);font-size:13px;font-weight:700;line-height:1.55}
+.gg-rules li+li{margin-top:6px}
+.gg-attrib{margin:0;color:var(--c-muted);font-size:11px;font-weight:700;text-align:center;line-height:1.4}
+.gg-attrib:empty{display:none}
+.gg-attrib-game{margin-top:4px}
+
+/* ── Bühne (Straßenansicht + Karte) ────────────────────────────────── */
+.gg-screen-game{position:relative}
+.gg-stage{position:relative;flex:1;min-height:0;width:min(100%,1400px);margin-inline:auto;border:3px solid var(--c-ink);border-radius:22px;overflow:hidden;background:#0f1424;box-shadow:0 5px 0 var(--c-ink)}
+.gg-pano{position:absolute;inset:0;background:#0f1424}
+.gg-pano>div{border-radius:0}
+.gg-cover{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(21,15,43,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);transition:opacity .2s}
+.gg-cover.hidden{display:none!important}
+.gg-cover-box{display:grid;justify-items:center;gap:14px;width:min(100%,420px);padding:22px 20px;border:3px solid var(--c-ink);border-radius:24px;background:var(--c-surface);box-shadow:0 6px 0 var(--c-ink);text-align:center}
+.gg-cover-text{margin:0;font:700 16px/1.4 var(--c-font-display);color:var(--c-text)}
+.gg-cover[data-state="error"] .gg-loading{display:none}
+.gg-cover[data-state="error"] .gg-cover-text{color:var(--c-pink-2)}
+.gg-cover-actions{display:grid;gap:8px;width:100%}
+.gg-loading,.gg-lb-loading{display:flex;justify-content:center;gap:8px}
+.gg-loading span,.gg-lb-loading span{width:12px;height:12px;border:2.5px solid var(--c-ink);border-radius:4px;background:var(--c-yellow);animation:gg-bounce .9s ease-in-out infinite}
+.gg-loading span:nth-child(2),.gg-lb-loading span:nth-child(2){background:var(--c-pink);animation-delay:.12s}
+.gg-loading span:nth-child(3),.gg-lb-loading span:nth-child(3){background:var(--c-blue);animation-delay:.24s}
+
+/* Kartenpanel (breit): unten rechts als Overlay */
+.gg-mappanel{position:absolute;right:12px;bottom:12px;z-index:6;display:flex;flex-direction:column;width:var(--mw,300px);height:var(--mh,250px);max-width:calc(100% - 24px);max-height:calc(100% - 24px);
+  border:3px solid var(--c-ink);border-radius:20px;background:var(--c-surface);box-shadow:0 5px 0 var(--c-ink),0 18px 34px -12px rgba(8,4,24,.55);overflow:hidden;
+  transition:width .16s ease,height .16s ease}
+.gg-mappanel[data-size="m"]{--mw:460px;--mh:360px}
+.gg-mappanel[data-size="l"]{--mw:min(72%,900px);--mh:min(72%,640px)}
+.gg-map-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:4px 6px 4px 12px;border-bottom:3px solid var(--c-ink);background:var(--c-surface-2)}
+.gg-map-title{display:flex;align-items:center;gap:6px;font:700 14px var(--c-font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gg-map-title .ic{width:18px;height:18px;color:var(--c-pink)}
+.gg-map-tools{display:flex;gap:4px}
+.gg-mini-btn{display:grid;place-items:center;width:32px;height:32px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);font:700 18px/1 var(--c-font-display);box-shadow:0 2px 0 var(--c-ink);cursor:pointer}
+.gg-mini-btn:active{transform:translateY(2px);box-shadow:none}
+#mapClose{display:none}
+.gg-map{flex:1;min-height:0;position:relative;background:#9ad0f5;cursor:crosshair}
+.gg-map>div{border-radius:0}
+.gg-map-foot{display:grid;gap:6px;padding:8px 10px 10px;border-top:3px solid var(--c-ink);background:var(--c-surface)}
+.gg-app[data-phase="result"] .gg-guess{display:none}
+.gg-app[data-phase="result"] .gg-map{cursor:default}
+.gg-guess{width:100%}
+/* Ergebnis: Panel füllt die Bühne, Karte zeigt Tipp + Ziel */
+.gg-app[data-phase="result"] .gg-mappanel{inset:10px;width:auto;height:auto;max-width:none;max-height:none;--mw:auto;--mh:auto}
+.gg-app[data-phase="result"] #mapSize{display:none}
+.gg-result{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"pts info btn" "rank rank rank";align-items:center;gap:8px 14px;padding:2px 4px}
+.gg-result .gg-result-points{grid-area:pts}.gg-result .gg-result-info{grid-area:info}.gg-result #btnNext{grid-area:btn}.gg-result .gg-daily-rank{grid-area:rank}
+.gg-result-points{display:grid;justify-items:center;line-height:1}
+.gg-result-points b{font:700 clamp(30px,5vw,44px)/1 var(--c-font-display);color:var(--c-yellow);text-shadow:0 3px 0 var(--c-ink);font-variant-numeric:tabular-nums}
+.gg-result-points small{color:var(--c-muted);font:800 11px/1.3 var(--c-font);text-transform:uppercase;letter-spacing:.06em}
+.gg-result-info{display:grid;gap:4px;min-width:0}
+.gg-result-dist{display:flex;align-items:center;gap:6px;font:700 clamp(16px,2.6vw,22px) var(--c-font-display)}
+.gg-result-dist .ic{width:20px;height:20px;color:var(--c-green)}
+.gg-result-place{color:var(--c-muted);font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-result .gg-btn{width:auto;padding:0 22px}
+.gg-pin{transform:translateY(2px);filter:drop-shadow(0 3px 0 rgba(21,15,43,.35))}
+
+/* Karte öffnen (nur Handy) */
+.gg-btn.gg-map-toggle{display:none;position:absolute;left:50%;bottom:14px;z-index:7;width:auto;transform:translateX(-50%);padding:0 22px}
+.gg-map-toggle.has-guess{background:var(--c-green);color:#06331c}
+
+/* ── Knöpfe ────────────────────────────────────────────────────────── */
+.gg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:0 18px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-accent);color:var(--c-accent-ink);font:700 16px var(--c-font-display);box-shadow:0 4px 0 var(--c-ink);cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
+.gg-btn svg{width:20px;height:20px;flex:none}
+.gg-btn:hover{transform:translateY(-2px)}
+.gg-btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--c-ink);transition-duration:.06s}
+.gg-btn:disabled{opacity:.55;cursor:default;transform:none}
+.gg-btn.secondary{background:var(--c-paper);color:var(--c-paper-ink)}
+.gg-btn.danger{background:var(--c-red);color:#fff}
+.gg-btn.is-confirm{background:var(--c-red);color:#fff;animation:c-shake .35s ease}
+.gg-link{padding:0;border:0;background:none;color:var(--c-yellow);font:inherit;font-weight:900;text-decoration:underline;cursor:pointer}
+.gg-menu-actions{display:grid;gap:10px}
+.gg-menu-actions .gg-btn{flex-direction:column;gap:0;min-height:56px;line-height:1.15}
+.gg-menu-actions .gg-btn small{font:700 12px var(--c-font);opacity:.75}
+.gg-home{margin-top:12px}
+.gg-note{margin:10px 0 0;color:var(--c-muted);font-size:12px;font-weight:700;line-height:1.45}
+.gg-note:empty{display:none}
+
+/* ── Dialoge ───────────────────────────────────────────────────────── */
+.gg-overlay{position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 14px) calc(env(safe-area-inset-bottom,0px) + 14px) calc(env(safe-area-inset-left,0px) + 14px);
+  background:rgba(10,6,24,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);opacity:0;transition:opacity .2s ease;touch-action:pan-y}
+.gg-overlay.on{opacity:1}
+.gg-dialog{position:relative;width:min(100%,440px);max-height:100%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  background:var(--c-surface);border:3px solid var(--c-ink);border-radius:26px;box-shadow:0 8px 0 var(--c-ink);padding:16px 18px 18px;color:var(--c-text);
+  transform:translateY(18px) scale(.96);transition:transform .28s var(--c-ease-bounce);-webkit-user-select:text;user-select:text}
+.gg-overlay.on .gg-dialog{transform:none}
+.gg-dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.gg-dlg-head h2{display:flex;align-items:center;gap:8px;margin:0;font:700 22px/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink)}
+.gg-dlg-head h2 svg{width:24px;height:24px}
+.gg-dlg-sub{margin:0 0 12px;color:var(--c-muted);font-weight:800;font-size:14px;line-height:1.4}
+.gg-dlg-sub:empty{display:none}
+.gg-x{display:grid;place-items:center;width:38px;height:38px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);font:700 22px/1 var(--c-font-display);box-shadow:0 2px 0 var(--c-ink);cursor:pointer;flex:0 0 auto}
+
+/* Gesamtübersicht */
+.gg-summary{width:min(100%,520px)}
+.gg-summary-score{display:grid;justify-items:center;margin:2px 0 6px}
+.gg-summary-score b{font:700 clamp(44px,12vw,64px)/1 var(--c-font-display);color:var(--c-yellow);text-shadow:0 5px 0 var(--c-ink);font-variant-numeric:tabular-nums}
+.gg-summary-score small{color:var(--c-muted);font-weight:800;font-size:13px}
+.gg-summary-note{min-height:0;margin:0 0 10px;text-align:center;color:var(--c-text);font-weight:800;font-size:13px;line-height:1.4}
+.gg-summary-note:empty{display:none}
+.gg-summary-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.gg-summary-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 8px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+.gg-summary-row .n{display:grid;place-items:center;width:26px;height:26px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);font:700 13px/1 var(--c-font-display)}
+.gg-summary-row .place{display:grid;min-width:0}
+.gg-summary-row .place b{font:700 15px/1.2 var(--c-font-display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-summary-row .place small{color:var(--c-muted);font-weight:800;font-size:12px}
+.gg-summary-row .pts{display:grid;justify-items:end;line-height:1.1}
+.gg-summary-row .pts b{font:700 18px var(--c-font-display);color:var(--c-yellow);font-variant-numeric:tabular-nums}
+.gg-summary-row .pts small{color:var(--c-muted);font-weight:800;font-size:11px}
+.gg-summary-actions{display:grid;gap:8px}
+
+/* ── Bestenliste (Zeilen-Design von Block Boom) ────────────────────── */
+.gg-lb{display:flex;flex-direction:column;min-height:0;flex:1}
+.gg-lb-tabs{display:flex;gap:4px;padding:4px;margin-bottom:10px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-bg-2);overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.gg-lb-tabs::-webkit-scrollbar{display:none}
+.gg-lb-tabs button{flex:1 0 auto;min-height:36px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--c-muted);font:700 14px var(--c-font-display);cursor:pointer;white-space:nowrap}
+.gg-lb-tabs button.on{background:var(--c-accent);color:var(--c-accent-ink);box-shadow:0 0 0 2.5px var(--c-ink)}
+.gg-lb-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;touch-action:pan-y}
+.gg-lb-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gg-lb-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:52px;padding:6px 14px 6px 6px;border:3px solid var(--c-ink);border-radius:18px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+.gg-lb-row.me{background:color-mix(in srgb,var(--c-blue) 30%,var(--c-surface-2));box-shadow:0 0 0 2px var(--c-blue),0 3px 0 var(--c-ink)}
+.gg-lb-row.top1{background:linear-gradient(100deg,color-mix(in srgb,#ffd23f 40%,var(--c-surface-2)),var(--c-surface-2) 72%)}
+.gg-lb-row.top2{background:linear-gradient(100deg,color-mix(in srgb,#cfd8e6 32%,var(--c-surface-2)),var(--c-surface-2) 72%)}
+.gg-lb-row.top3{background:linear-gradient(100deg,color-mix(in srgb,#e39a5b 36%,var(--c-surface-2)),var(--c-surface-2) 72%)}
+.gg-lb-row.top.me{box-shadow:0 0 0 2px var(--c-blue),0 3px 0 var(--c-ink)}
+.gg-rank{display:grid;place-items:center;font:700 16px var(--c-font-display);color:var(--c-muted);font-variant-numeric:tabular-nums}
+.gg-rank.medal{width:34px;height:34px;justify-self:center;border:2.5px solid var(--c-ink);border-radius:50%;box-shadow:0 2px 0 var(--c-ink),inset 0 -4px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.45);color:#2a1b00}
+.top1 .gg-rank.medal{background:#ffd23f}.top2 .gg-rank.medal{background:#d6dde8}.top3 .gg-rank.medal{background:#e39a5b}
+.gg-lb-who{display:flex;align-items:center;gap:6px;min-width:0;font-weight:800;font-size:15px;color:var(--c-text)}
+.gg-lb-who .spi-identity{min-width:0}
+.gg-lb-who .spi-avatar svg,.gg-lb-who .spi-avatar .c-emo{width:28px;height:28px}
+.gg-you{flex:none;padding:0 7px;border:2px solid var(--c-ink);border-radius:999px;background:var(--c-blue);color:#fff;font:700 10px/1.5 var(--c-font-display);font-style:normal}
+.gg-lb-score{display:grid;justify-items:end;line-height:1.1;text-align:right;white-space:nowrap}
+.gg-lb-score b{font:700 18px var(--c-font-display);color:var(--c-yellow);font-variant-numeric:tabular-nums}
+.gg-lb-score small{color:var(--c-muted);font-weight:800;font-size:11px}
+.gg-lb-mine{position:sticky;bottom:-6px;padding:8px 0 4px;background:linear-gradient(transparent,var(--c-surface) 30%)}
+.gg-lb-empty{display:grid;justify-items:center;gap:8px;padding:28px 10px;text-align:center;color:var(--c-muted);font-weight:800}
+.gg-lb-empty svg{width:40px;height:40px}
+.gg-lb-empty .gg-btn{width:auto}
+.gg-lb-loading{padding:36px 0}
+.gg-more{margin-top:8px}
+
+/* ── Mock-Anbieter (nur Tests) ─────────────────────────────────────── */
+.geo-mock-pano{position:absolute;inset:0;overflow:hidden;background:#6fb3e8;cursor:grab}
+.geo-mock-sky{position:absolute;inset:0 0 45%;background:linear-gradient(#4a8fd6,#bfe3ff)}
+.geo-mock-road{position:absolute;inset:55% 0 0;background:linear-gradient(#6b6b78,#3a3a46)}
+.geo-mock-road::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:repeating-linear-gradient(#ffd23f 0 30px,transparent 30px 60px)}
+.geo-mock-sign{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:8px 16px;border:3px solid #150f2b;border-radius:14px;background:#fff7ea;color:#24183f;font:700 16px var(--c-font-display)}
+.geo-mock-heading{position:absolute;left:50%;top:48%;width:60px;height:60px;margin:-30px 0 0 -30px;border:4px solid #150f2b;border-radius:50%;background:#ffd23f;transform:rotate(var(--h,0deg))}
+.geo-mock-heading::after{content:"";position:absolute;left:50%;top:-8px;width:0;height:0;margin-left:-8px;border:8px solid transparent;border-bottom:16px solid #150f2b}
+.geo-mock-map{position:absolute;inset:0;overflow:hidden;background:#9ad0f5;cursor:crosshair}
+.geo-mock-world{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0 24%,#bfe3a0 24% 40%,transparent 40% 52%,#bfe3a0 52% 70%,transparent 70% 78%,#bfe3a0 78% 86%,transparent 86%),linear-gradient(#9ad0f5,#9ad0f5)}
+.geo-mock-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.geo-mock-line.on{display:block}
+.geo-mock-line line{stroke:#150f2b;stroke-width:3;stroke-dasharray:8 6}
+.geo-mock-pin{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+
+/* ── Handy: Karte als Blatt von unten ──────────────────────────────── */
+@media (max-width:759px){
+  .gg-app{padding-left:calc(env(safe-area-inset-left,0px) + 8px);padding-right:calc(env(safe-area-inset-right,0px) + 8px)}
+  .gg-brand span{display:none}
+  .gg-app[data-view="menu"] .gg-brand span{display:inline}
+  /* Runde + Punkte in einer zweiten Zeile unter der Kopfzeile (neben drei Knöpfen ist kein Platz) */
+  .gg-topbar{flex-wrap:wrap;row-gap:6px}
+  .gg-top-meta{order:9;flex-basis:100%;justify-content:center;gap:12px;margin-left:0}
+  .gg-top-meta+.gg-top-actions{margin-left:auto}
+  .gg-meta strong{font-size:17px}
+  .gg-chip{min-height:30px;padding:0 9px;font-size:12px}
+  .gg-stage{border-radius:18px}
+  .gg-btn.gg-map-toggle{display:inline-flex}
+  .gg-app[data-phase="result"] .gg-map-toggle,.gg-app.map-open .gg-map-toggle{display:none}
+  .gg-mappanel{left:0;right:0;bottom:0;top:auto;width:auto;height:66%;max-width:none;max-height:none;border-width:3px 0 0;border-radius:18px 18px 0 0;box-shadow:0 -8px 24px rgba(8,4,24,.4);
+    transform:translateY(104%);transition:transform .26s var(--c-ease-bounce),height .22s ease}
+  .gg-app.map-open .gg-mappanel,.gg-app[data-phase="result"] .gg-mappanel{transform:none}
+  .gg-app[data-phase="result"] .gg-mappanel{inset:0;height:auto;border-radius:0;border-width:0}
+  .gg-mappanel[data-size]{--mw:auto;--mh:auto}
+  #mapSize{display:none}
+  #mapClose{display:grid}
+  .gg-app[data-phase="result"] #mapClose{display:none}
+  .gg-result{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pts info" "btn btn" "rank rank";gap:10px}
+  .gg-result .gg-btn{width:100%}
+  .gg-dialog{padding:14px 14px 16px}
+}
+@media (max-width:420px){
+  .gg-icon-btn{width:40px;height:40px}
+  .gg-lb-row{grid-template-columns:36px minmax(0,1fr) auto;gap:6px;padding:6px 12px 6px 6px}
+  .gg-summary-row{grid-template-columns:26px minmax(0,1fr) auto}
+}
+@media (max-height:520px){
+  .gg-topbar{min-height:40px;margin-bottom:4px}
+  .gg-icon-btn{width:38px;height:38px}
+  .gg-mappanel[data-size="s"]{--mh:200px}
+}
+
+/* ── Animationen ───────────────────────────────────────────────────── */
+@keyframes gg-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes gg-bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.gg-mappanel,.gg-overlay,.gg-dialog,.gg-btn{transition:none}.gg-loading span,.gg-lb-loading span,.gg-meta strong.bump,.gg-btn.is-confirm{animation:none}}
+html.c-reduce-motion .gg-mappanel,html.c-reduce-motion .gg-overlay,html.c-reduce-motion .gg-dialog{transition:none}
+
+/* ── Vollbild: Spiel füllt den ganzen Bildschirm, Kopfzeile schwebt über der Straßenansicht ── */
+.gg-app[data-view="game"]{padding:0}
+.gg-app[data-view="game"] .gg-topbar{position:absolute;left:0;right:0;top:0;z-index:9;width:auto;margin:0;padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 10px) 0 calc(env(safe-area-inset-left,0px) + 10px);pointer-events:none}
+.gg-app[data-view="game"] .gg-topbar>*{pointer-events:auto}
+.gg-app[data-view="game"] .gg-brand{display:none}
+.gg-app[data-view="game"] .gg-top-meta{padding:4px 6px;border-radius:999px;background:rgba(21,15,43,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.gg-app[data-view="game"] .gg-stage{width:100%;border:0;border-radius:0;box-shadow:none}
+.gg-app[data-view="game"] .gg-screen-game{position:absolute;inset:0}
+.gg-app[data-view="game"] .gg-attrib-game{display:none} /* Google zeigt Logo + Quellen selbst in der Straßenansicht/Karte */
+.gg-app[data-view="game"] .gg-mappanel{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+.gg-app[data-view="game"][data-phase="result"] .gg-mappanel{inset:calc(env(safe-area-inset-top,0px) + 62px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.gg-icon-btn.on{background:var(--c-yellow);color:#3a2600}
+.gg-timer strong{color:var(--c-yellow)}
+.gg-timer.low strong{color:var(--c-red);animation:gg-bump .6s ease-in-out infinite}
+.gg-lives strong{color:var(--c-pink);letter-spacing:.04em}
+
+/* ── Online: Warten + Auswertung ───────────────────────────────────── */
+.gg-wait{display:flex;justify-content:center}
+.gg-wait p{display:inline-flex;align-items:center;gap:6px;margin:0;padding:8px 14px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-surface-2);font:700 14px var(--c-font-display)}
+.gg-wait svg{width:18px;height:18px;color:var(--c-green)}
+.gg-online-res{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pts place" "rank rank" "btn btn";gap:6px 14px;align-items:center}
+.gg-online-res .gg-result-points{grid-area:pts}
+.gg-online-place{grid-area:place;display:flex;align-items:center;gap:6px;font:700 16px var(--c-font-display)}
+.gg-online-place svg{width:18px;height:18px;color:var(--c-green)}
+.gg-online-rank{grid-area:rank;list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:min(30dvh,190px);overflow:auto}
+.gg-online-rank li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto auto;align-items:center;gap:8px;min-height:38px;padding:2px 10px 2px 6px;border:2.5px solid var(--c-ink);border-left:7px solid var(--pc,var(--c-ink));border-radius:12px;background:var(--c-surface-2);font-size:13px;font-weight:800}
+.gg-online-rank .av{width:26px;height:26px;border-width:2px}
+.gg-online-rank li.me{background:color-mix(in srgb,var(--c-blue) 30%,var(--c-surface-2))}
+.gg-online-rank li.lost .lv{color:var(--c-red)}
+.gg-online-rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-online-rank .d{color:var(--c-muted);font-size:12px}
+.gg-online-rank b{color:var(--c-yellow);font:700 15px var(--c-font-display);font-variant-numeric:tabular-nums}
+.gg-online-rank .lv{color:var(--c-pink);font-size:12px}
+.gg-online-res>.gg-btn,.gg-online-res>.gg-note{grid-area:btn;margin:0;text-align:center}
+.gg-summary-row.out{opacity:.6}
+.gg-summary-row.me{box-shadow:0 0 0 2px var(--c-blue),0 3px 0 var(--c-ink)}
+.gg-summary-row .place .spi-identity{max-width:100%}
+.geo-mock-multi{position:absolute;inset:0;pointer-events:none}
+.geo-mock-multi .geo-mock-line{position:absolute;inset:0;width:100%;height:100%;display:block}
+.geo-mock-multi-pin{display:grid;place-items:center;width:30px;height:30px;border:3px solid #150f2b;border-radius:50% 50% 50% 0;background:var(--pc,#ff5fa2);transform:translate(-50%,-100%) rotate(-45deg);font:700 11px var(--c-font-display);color:#150f2b}
+.geo-mock-multi-pin span{transform:rotate(45deg)}
+.geo-mock-multi-pin.me{width:36px;height:36px}
+@media (max-width:759px){
+  .gg-app[data-view="game"] .gg-topbar{row-gap:4px}
+  .gg-app[data-view="game"] .gg-top-meta{order:9;flex-basis:100%;justify-content:center;padding:3px 8px}
+  .gg-app[data-view="game"] .gg-mappanel{right:0;bottom:0}
+  .gg-app[data-view="game"][data-phase="result"] .gg-mappanel{inset:0;border-radius:0}
+  .gg-online-res{grid-template-columns:auto minmax(0,1fr)}
+  .gg-set{grid-template-columns:64px minmax(0,1fr)}
+  .gg-lobby-row{grid-template-columns:1fr}
+}
+/* Feinschliff Handy-Vollbild: HUD-Pille umbrechen, Ergebniskarte unter der Kopfzeile beginnen */
+.gg-online-res .gg-result-points small{text-transform:none;letter-spacing:0}
+@media (max-width:759px){
+  .gg-app[data-view="game"] .gg-top-meta{flex-wrap:wrap;gap:4px 10px;padding:4px 10px;border-radius:18px}
+  .gg-app[data-view="game"] .gg-chip{min-height:26px;padding:0 8px;font-size:11px}
+  .gg-app[data-view="game"] .gg-meta strong{font-size:16px}
+  .gg-app[data-view="game"][data-phase="result"] .gg-mappanel{inset:calc(env(safe-area-inset-top,0px) + 108px) 0 0;border-radius:18px 18px 0 0;border-width:3px 0 0}
+}
+
+/* ── Abschluss: Bestenliste eingebettet, "So geht's" in den Einstellungen ── */
+.gg-summary-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.gg-summary-side{min-width:0}
+.gg-summary-board{display:flex;flex-direction:column;height:min(34dvh,280px);min-height:170px;margin:0 0 14px}
+.gg-summary-board.hidden{display:none}
+.gg-summary-board .gg-lb-tabs{margin-bottom:8px}
+.gg-dialog .gg-rules{margin:12px 0 0;border:3px solid var(--c-ink);border-radius:26px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink)}
+.gg-dialog .gg-rules summary{min-height:48px}
+.gg-daily-rank{max-height:min(26dvh,170px)}
+
+@media (min-width:760px){
+  .gg-summary{width:min(100%,880px)}
+  .gg-summary-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:18px;align-items:start}
+  .gg-summary-score{grid-column:1;grid-row:1}
+  .gg-summary-note{grid-column:1;grid-row:2}
+  .gg-summary-list{grid-column:1;grid-row:3;margin-bottom:12px}
+  .gg-summary-side{grid-column:2;grid-row:1/span 3}
+  .gg-summary-board{height:min(58dvh,470px);margin-bottom:0}
+  .gg-summary-actions{grid-column:1/-1;grid-row:4;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media (min-width:760px){
+  .gg-summary.no-board{width:min(100%,520px)}
+  .gg-summary.no-board .gg-summary-grid{grid-template-columns:minmax(0,1fr)}
+  .gg-summary.no-board .gg-summary-side{display:none}
+  .gg-summary.no-board .gg-summary-list,.gg-summary.no-board .gg-summary-actions{grid-column:1}
+}
+
+/* Kopfzeile: Knöpfe links neben dem Zurück-Pfeil, Titel nur in der Menükarte */
+.gg-brand{display:none}
+.gg-topbar .gg-top-meta{margin-left:auto}
+
+/* ── Online-Spiel: Countdown, Spielerleiste ────────────────────────── */
+.gg-countdown{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:rgba(21,15,43,.9);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.gg-countdown.hidden{display:none}
+.gg-countdown-box{display:grid;justify-items:center;gap:4px;padding:18px 34px;border:4px solid var(--c-ink);border-radius:28px;background:var(--c-surface);box-shadow:0 7px 0 var(--c-ink);text-align:center}
+.gg-countdown-box small{font:700 15px var(--c-font-display);color:var(--c-muted);letter-spacing:.08em;text-transform:uppercase}
+.gg-countdown-box b{font:700 clamp(72px,18vw,128px)/1 var(--c-font-display);color:var(--c-yellow);text-shadow:0 6px 0 var(--c-ink);animation:gg-bump .5s var(--c-ease-bounce)}
+.gg-countdown-box span{font:700 16px var(--c-font-display)}
+.gg-roster{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:7;display:grid;gap:5px;margin:0;padding:0;list-style:none;width:min(230px,52vw);max-height:calc(100% - 150px);overflow:auto;pointer-events:none}
+.gg-roster.hidden{display:none}
+.gg-roster li{display:flex;align-items:center;gap:6px;min-height:34px;padding:2px 10px 2px 4px;border:2.5px solid var(--c-ink);border-left:6px solid var(--pc,var(--c-ink));border-radius:14px;background:rgba(61,47,115,.88);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-size:12px;font-weight:800;box-shadow:0 2px 0 var(--c-ink)}
+.gg-roster li.is-me{background:rgba(63,167,255,.55)}
+.gg-roster li.is-out{opacity:.55}.gg-roster li.is-off{opacity:.7}
+.gg-roster .av{width:24px;height:24px;border-width:2px}
+.gg-roster .rs-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-roster .rs-lives{color:var(--c-pink);letter-spacing:.04em}
+.gg-roster .rs-pts{color:var(--c-yellow);font-family:var(--c-font-display);font-variant-numeric:tabular-nums}
+.gg-roster .rs-ok{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--c-green);color:#06331c}
+.gg-roster .rs-ok svg{width:12px;height:12px}
+@media (max-width:759px){
+  .gg-roster{top:calc(env(safe-area-inset-top,0px) + 108px);width:min(190px,48vw)}
+  .gg-roster .rs-name{max-width:70px}
+}
+#lobby,#final{width:min(100%,980px);margin:0 auto}
+.gg-screen-menu #lobby,.gg-screen-menu #final{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+
+/* Auflösung: Ranking steht im Ergebnis – Spielerleiste und Warte-Hinweis ausblenden */
+.gg-app[data-phase="result"] .gg-roster,.gg-app[data-phase="result"] #onlineWait{display:none}
+
+/* ═══ Duell: Punkteanzeige, Leben (HP), Schadensanzeige, Teams ═══════════════════════════════════════ */
+/* Punkteanzeige: große Zahl, Einordnung, Balken von 0 bis 5.000 */
+.gg-pm{display:grid;gap:6px;min-width:0}
+.gg-pm-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.gg-pm-head b{font:700 clamp(36px,6vw,56px)/1 var(--c-font-display);color:var(--c-yellow);text-shadow:0 4px 0 var(--c-ink);font-variant-numeric:tabular-nums;animation:gg-pop .55s var(--c-ease-bounce) both}
+.gg-pm-of{color:var(--c-muted);font:700 14px var(--c-font-display)}
+.gg-pm-label{margin-left:auto;align-self:center;padding:2px 12px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-surface-2);font:700 14px var(--c-font-display);font-style:normal;white-space:nowrap}
+.gg-pm-label.lvl-5{background:#ffd23f;color:#3a2600}.gg-pm-label.lvl-4{background:var(--c-green);color:#06331c}.gg-pm-label.lvl-3{background:var(--c-teal);color:#04302a}
+.gg-pm-label.lvl-2{background:var(--c-orange);color:#3a1700}.gg-pm-label.lvl-1{background:var(--c-pink);color:#2a0d1f}.gg-pm-label.lvl-0{background:var(--c-red);color:#fff}
+.gg-pm-bar{height:16px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-bg-2);overflow:hidden}
+.gg-pm-bar i{display:block;height:100%;width:var(--w,0%);border-radius:0 999px 999px 0;background:var(--c-yellow);animation:gg-fill .9s .1s cubic-bezier(.2,.8,.2,1) both}
+.gg-pm-bar.lvl-5 i{background:#ffd23f}.gg-pm-bar.lvl-4 i{background:var(--c-green)}.gg-pm-bar.lvl-3 i{background:var(--c-teal)}.gg-pm-bar.lvl-2 i{background:var(--c-orange)}.gg-pm-bar.lvl-1 i{background:var(--c-pink)}.gg-pm-bar.lvl-0 i{background:var(--c-red)}
+.gg-res-sub{color:var(--c-muted);font-weight:800;font-size:13px}.gg-res-sub b{color:var(--c-yellow)}
+.gg-res-me{display:grid;gap:4px}
+@keyframes gg-fill{from{width:0}to{width:var(--w,0%)}}
+@keyframes gg-pop{0%{transform:scale(.55)}60%{transform:scale(1.14)}100%{transform:scale(1)}}
+.gg-mini{display:block;width:56px;height:9px;border:2px solid var(--c-ink);border-radius:999px;background:var(--c-bg-2);overflow:hidden}
+.gg-mini i{display:block;height:100%;width:var(--w,0%);background:var(--pc,var(--c-yellow));animation:gg-fill .8s .1s ease-out both}
+.gg-online-rank li{grid-template-columns:26px minmax(0,1fr) auto 56px auto}
+.gg-online-rank li.counts{box-shadow:0 0 0 2px var(--c-yellow)}
+
+/* Leben (HP): Balken wie bei GeoGuessr-Duellen, der Schadensabschnitt blitzt auf */
+.gg-hp{position:relative;height:22px;min-width:90px;flex:1;border:3px solid var(--c-ink);border-radius:999px;background:#1a1330;overflow:hidden}
+.gg-hp .bar{position:absolute;top:0;bottom:0;left:0;width:var(--hp1,100%);background:var(--hpc,#3ddc84);animation:gg-hp-drop .9s .45s cubic-bezier(.3,.7,.2,1) both}
+.gg-hp .chunk{position:absolute;top:0;bottom:0;left:var(--hp1,100%);width:calc(var(--hp0,100%) - var(--hp1,100%));background:#fff;animation:gg-chunk 1.2s .15s ease-out both}
+.gg-hp .num{position:relative;z-index:2;display:block;text-align:center;font:700 12px/16px var(--c-font-display);color:#fff;text-shadow:0 1px 0 var(--c-ink),1px 0 0 var(--c-ink),-1px 0 0 var(--c-ink),0 -1px 0 var(--c-ink);font-variant-numeric:tabular-nums}
+.gg-hp.hp-ok{--hpc:#3ddc84}.gg-hp.hp-mid{--hpc:#ffd23f}.gg-hp.hp-low{--hpc:#ff4d5e}
+.gg-hp.mini{height:16px;min-width:70px}.gg-hp.mini .num{font-size:10px;line-height:10px}
+@keyframes gg-hp-drop{from{width:var(--hp0,100%)}to{width:var(--hp1,100%)}}
+@keyframes gg-chunk{0%{opacity:1;background:#fff}35%{background:#ff4d5e}100%{opacity:0;background:#ff4d5e}}
+/* Schadensanzeige nach der Runde */
+.gg-dmg{display:grid;gap:8px;padding:8px 10px 10px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2)}
+.gg-dmg-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--c-muted);font:700 12px var(--c-font-display);letter-spacing:.06em;text-transform:uppercase}
+.gg-mult-badge{padding:1px 11px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-orange);color:#3a1700;font:700 15px var(--c-font-display);letter-spacing:0;text-transform:none;animation:gg-pop .6s .3s var(--c-ease-bounce) both}
+.gg-dmg ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.gg-dmg li{display:grid;grid-template-columns:auto minmax(0,84px) minmax(96px,1fr) auto;align-items:center;gap:8px;padding:3px 8px 3px 6px;border-left:6px solid var(--pc,var(--c-ink));border-radius:10px;font-weight:800;font-size:13px}
+.gg-dmg li.me{background:rgba(63,167,255,.22)}
+.gg-dmg li.ko .nm{opacity:.6;text-decoration:line-through}
+.gg-dmg .av{width:26px;height:26px;border-width:2px}
+.gg-dmg .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gg-dmg .dmg{min-width:76px;text-align:right;font:700 18px var(--c-font-display);font-variant-numeric:tabular-nums}
+.gg-dmg .dmg.hit{color:#ff7b88;animation:gg-dmg-pop .8s .55s var(--c-ease-bounce) both}
+.gg-dmg .dmg.best{color:var(--c-green);font-size:13px}
+.gg-dmg li.ko .dmg{padding:0 10px;border-radius:8px;background:var(--c-red);color:#fff}
+@keyframes gg-dmg-pop{0%{opacity:0;transform:translateY(10px) scale(.5)}55%{opacity:1;transform:translateY(-5px) scale(1.3)}100%{opacity:1;transform:none}}
+.av-stack{display:inline-flex}.av-stack .av{width:26px;height:26px;margin-left:-10px;border-width:2px}.av-stack .av:first-child{margin-left:0}
+/* Treffer-Blitz: rot = Schaden bekommen, grün = bester Tipp */
+.gg-hurt{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0}
+.gg-hurt.is-hit{animation:gg-hit 1.1s ease-out}
+.gg-hurt.is-best{animation:gg-best 1.2s ease-out}
+@keyframes gg-hit{0%{opacity:1;box-shadow:inset 0 0 170px 60px rgba(255,77,94,.95)}100%{opacity:0;box-shadow:inset 0 0 170px 60px rgba(255,77,94,0)}}
+@keyframes gg-best{0%{opacity:1;box-shadow:inset 0 0 150px 40px rgba(61,220,132,.8)}100%{opacity:0;box-shadow:inset 0 0 150px 40px rgba(61,220,132,0)}}
+.gg-stage.shake{animation:gg-shake .5s}
+@keyframes gg-shake{0%,100%{transform:none}18%{transform:translate(-7px,3px)}36%{transform:translate(7px,-3px)}54%{transform:translate(-5px,2px)}72%{transform:translate(3px,-1px)}}
+/* HUD */
+.gg-multi strong{color:var(--c-orange)}
+.gg-lives.low strong{color:var(--c-red);animation:gg-bump .8s ease-in-out infinite}
+.gg-timer.rush strong,.gg-timer.rush small{color:var(--c-red)}
+/* Spielerleiste: Leben-Balken, Teams */
+.gg-roster li.rs-row{display:flex}.gg-roster .rs-main{display:grid;gap:2px;flex:1;min-width:0}
+.gg-roster li.rs-unit{display:grid;gap:4px;padding:4px 8px 5px 6px;min-height:0}
+.gg-roster .rs-unit-head{display:flex;align-items:center;gap:8px}.gg-roster .rs-unit-name{font:700 12px var(--c-font-display)}
+.gg-roster .rs-unit-head .gg-hp{flex:1}
+.gg-roster .rs-mems{display:flex;flex-wrap:wrap;gap:4px}
+.gg-roster .rs-mem{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:1px 6px 1px 1px;border-radius:999px;background:rgba(21,15,43,.45)}
+.gg-roster .rs-mem.is-out{opacity:.5}.gg-roster .rs-mem.is-me{background:rgba(63,167,255,.45)}
+.gg-roster .rs-mem .rs-name{max-width:72px;flex:none}
+.gg-roster .gg-hp{min-width:0}
+/* Lobby: Teams */
+.lobby-head-actions{display:flex;gap:6px;align-items:center}
+.team-pick{flex:none;min-width:58px;min-height:34px;padding:0 10px;border:2.5px solid var(--c-ink);border-radius:999px;box-shadow:0 2px 0 var(--c-ink);font:700 13px var(--c-font-display);cursor:pointer;touch-action:manipulation}
+.team-pick[data-team="0"]{background:#ff4d5e;color:#fff}.team-pick[data-team="1"]{background:#3fa7ff;color:#04203d}
+.team-pick:disabled{cursor:default}
+.lp--t0{border-left:7px solid #ff4d5e}.lp--t1{border-left:7px solid #3fa7ff}
+.final-table tr[style*="--pc"] td:first-child{border-left:6px solid var(--pc)}
+.final-table small{color:var(--c-muted);font-weight:700}
+/* Auflösung: breit = Karte links, Ergebnis rechts; schmal = Ergebnis scrollt unter der Karte */
+.gg-online-res{grid-template-columns:minmax(0,1fr);grid-template-areas:none;gap:10px}
+.gg-online-res>*,.gg-online-res>.gg-btn,.gg-online-res>.gg-note{grid-area:auto}
+.gg-online-rank{max-height:none}
+.gg-result .gg-pm{grid-area:pts}
+@media (min-width:900px){
+  .gg-app[data-view="game"][data-phase="result"] .gg-mappanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,410px);grid-template-rows:auto minmax(0,1fr)}
+  .gg-app[data-phase="result"] .gg-map-head{grid-column:1/-1}
+  .gg-app[data-phase="result"] .gg-map{grid-column:1;grid-row:2}
+  .gg-app[data-phase="result"] .gg-map-foot{grid-column:2;grid-row:2;border-top:0;border-left:3px solid var(--c-ink);overflow:auto;align-content:start}
+  .gg-result{grid-template-columns:minmax(0,1fr);grid-template-areas:"pts" "info" "rank" "btn"}
+  .gg-result .gg-btn{width:100%}
+}
+@media (max-width:899px){
+  .gg-app[data-phase="result"] .gg-map-foot{max-height:50%;overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){.gg-pm-head b,.gg-pm-bar i,.gg-mini i,.gg-hp .bar,.gg-hp .chunk,.gg-mult-badge,.gg-dmg .dmg.hit,.gg-hurt,.gg-stage.shake,.gg-lives.low strong{animation:none!important}}
+html.c-reduce-motion .gg-pm-head b,html.c-reduce-motion .gg-pm-bar i,html.c-reduce-motion .gg-hp .bar,html.c-reduce-motion .gg-hp .chunk,html.c-reduce-motion .gg-dmg .dmg.hit,html.c-reduce-motion .gg-hurt,html.c-reduce-motion .gg-stage.shake{animation:none!important}
+
+/* Fehlerzustand (z. B. Google-Abrechnung fehlt): Karte ausblenden, Meldung gut lesbar */
+.gg-app[data-phase="error"] .gg-mappanel,.gg-app[data-phase="error"] .gg-btn.gg-map-toggle,.gg-app[data-phase="error"] .gg-roster{display:none!important}
+.gg-cover-box{width:min(100%,520px)}
+.gg-cover[data-state="error"] .gg-cover-text{font-size:15px;line-height:1.5}
+.gg-cover[data-state="error"] .gg-cover-box::before{content:"Einrichtung";justify-self:center;padding:2px 12px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-orange);color:#3a1700;font:700 12px var(--c-font-display);letter-spacing:.06em;text-transform:uppercase}
+
+/* ═══ GeoGuessr-Tipp-Oberfläche ═══════════════════════════════════════════════════════════════════ */
+/* Tipp-Knopf: erst grau „Pin setzen“, dann grün „Tipp abgeben“ */
+.gg-guess.is-place{background:var(--c-surface-3);color:var(--c-muted)}
+.gg-guess.is-place:disabled{opacity:1}
+.gg-guess.is-go{background:var(--c-green);color:#06331c}
+/* Avatar-Pins auf der Karte (Emoji statt Namenskürzel) */
+.geo-av-pin{position:relative;width:48px;height:58px;display:grid;justify-items:center;align-content:start;filter:drop-shadow(0 3px 0 rgba(21,15,43,.4));pointer-events:none}
+.geo-av-face{display:grid;place-items:center;width:44px;height:44px;border:4px solid var(--pc,#ff5fa2);border-radius:50%;background:#fff7ea;box-shadow:0 0 0 2.5px #150f2b;overflow:hidden;font:700 18px var(--c-font-display);color:#24183f}
+.geo-av-face svg,.geo-av-face .c-emo{width:100%;height:100%}
+.geo-av-pin::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-top:13px solid var(--pc,#ff5fa2)}
+.geo-av-pin.me{transform:scale(1.18);transform-origin:50% 100%}
+.geo-mock-pin.geo-av-pin{position:absolute;transform:translate(-50%,-100%)}
+.geo-mock-pin.geo-av-pin.me{transform:translate(-50%,-100%) scale(1.18);transform-origin:50% 100%}
+/* Zum Start (Straßenansicht zurücksetzen) */
+.gg-btn.gg-panostart{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:6;width:auto;min-height:40px;padding:0 16px;font-size:14px}
+.gg-btn.gg-panostart.hidden{display:none}
+.gg-btn.gg-panostart{background:var(--c-paper);color:var(--c-paper-ink)}
+@media (max-width:759px){.gg-btn.gg-panostart{left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);min-height:36px}}
+/* Leben-Leiste (Duell, zwei Seiten) – oben in der Mitte */
+.gg-vs{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:7;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px;width:min(660px,calc(100% - 24px));pointer-events:none}
+.gg-vs.hidden{display:none}
+.gg-app[data-phase="result"] .gg-vs{display:none}
+.vs-side{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 10px 6px 6px;border:3px solid var(--c-ink);border-left:7px solid var(--pc,var(--c-ink));border-radius:18px;background:rgba(61,47,115,.9);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);box-shadow:0 3px 0 var(--c-ink)}
+.vs-side.right{flex-direction:row-reverse;border-left-width:3px;border-right:7px solid var(--pc,var(--c-ink));padding:6px 6px 6px 10px}
+.vs-side.me{background:rgba(63,167,255,.55)}
+.vs-side.ko{opacity:.6}
+.vs-faces{display:flex;flex:none}
+.vs-face{position:relative;display:block;margin-left:-8px}.vs-face:first-child{margin-left:0}
+.vs-face .av{width:34px;height:34px;border-width:2.5px}
+.vs-face.out{opacity:.45}
+.vs-face i{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:17px;height:17px;border:2px solid var(--c-ink);border-radius:50%;background:var(--c-green);color:#06331c}
+.vs-face i svg{width:11px;height:11px}
+.vs-main{display:grid;gap:3px;min-width:0;flex:1}
+.vs-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px var(--c-font-display)}
+.vs-side.right .vs-name{text-align:right}
+.gg-hp.big{height:24px}.gg-hp.big .num{font-size:13px;line-height:18px}
+.vs-side.right .gg-hp .bar{left:auto;right:0}
+.vs-side.right .gg-hp .chunk{left:auto;right:var(--hp1,100%)}
+.vs-mid{display:grid;justify-items:center;align-content:center;gap:2px;padding:4px 12px;border:3px solid var(--c-ink);border-radius:18px;background:rgba(61,47,115,.92);box-shadow:0 3px 0 var(--c-ink)}
+.vs-mid small{color:var(--c-muted);font:700 10px var(--c-font-display);letter-spacing:.08em;text-transform:uppercase}
+.vs-mid b{font:700 20px/1 var(--c-font-display);font-variant-numeric:tabular-nums}
+.vs-mid .gg-mult-badge{animation:none;font-size:13px;padding:0 9px}
+@media (max-width:759px){
+  .gg-vs{top:calc(env(safe-area-inset-top,0px) + 112px);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px;width:calc(100% - 16px)}
+  .vs-side,.vs-side.right{padding:4px 6px;gap:5px}
+  .vs-face .av{width:26px;height:26px}.vs-name{font-size:11px}.gg-hp.big{height:20px}
+  .vs-mid{padding:3px 8px}.vs-mid b{font-size:16px}
+}
+/* Karte unten rechts wie bei GeoGuessr: klein, wächst beim Überfahren (nur Maus), lässt sich festhalten */
+@media (min-width:760px){
+  .gg-app[data-view="game"] .gg-mappanel{transition:none;border-radius:18px}
+  .gg-app[data-phase="guess"] .gg-mappanel[data-size="s"]{--mw:320px;--mh:250px}
+  .gg-app[data-phase="guess"] .gg-mappanel.is-hover,.gg-app[data-phase="guess"] .gg-mappanel.is-pinned{--mw:min(66%,900px);--mh:min(76%,640px)}
+  .gg-app[data-phase="guess"] .gg-map-head{position:absolute;z-index:4;left:0;right:0;top:0;min-height:0;padding:6px;border:0;background:transparent;pointer-events:none;justify-content:flex-end}
+  .gg-app[data-phase="guess"] .gg-map-title{display:none}
+  .gg-app[data-phase="guess"] .gg-map-tools{pointer-events:auto;opacity:0}
+  .gg-app[data-phase="guess"] .gg-mappanel:hover .gg-map-tools,.gg-app[data-phase="guess"] .gg-mappanel.is-pinned .gg-map-tools,.gg-app[data-phase="guess"] .gg-mappanel:focus-within .gg-map-tools{opacity:1}
+}
+@media (hover:none){.gg-app[data-phase="guess"] .gg-map-tools{opacity:1!important}}
+.gg-mini-btn.on{background:var(--c-yellow);color:#3a2600}
+.gg-mini-btn svg{width:16px;height:16px}
+#mapPin{display:grid}
+@media (max-width:759px){#mapPin{display:none}}
+.gg-app:not([data-phase="guess"]) #mapPin{display:none}
+
+/* NMPZ: Straßenansicht ganz gesperrt (kein Drehen, Zoomen, Laufen) */
+.gg-pano-lock{pointer-events:none}
+/* Eigene Multiplikatoren */
+.vs-um{align-self:center;flex:none;padding:0 8px;border:2.5px solid var(--c-ink);border-radius:999px;background:var(--c-orange);color:#3a1700;font:700 13px/20px var(--c-font-display)}
+.gg-dmg .um{flex:none;padding:0 7px;border:2px solid var(--c-ink);border-radius:999px;background:var(--c-orange);color:#3a1700;font:700 12px/17px var(--c-font-display)}
+
+/* Abschluss nach normalem Spiel: nur „Nochmal“, kleiner und mittig */
+.gg-summary-actions.single{justify-items:center}
+.gg-summary-actions.single .gg-btn{width:auto;min-width:170px;max-width:100%;min-height:48px;padding-inline:28px}

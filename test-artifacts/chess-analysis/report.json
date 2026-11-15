@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "engine": "Stockfish 19",
+  "model": "Spioniro Review 1 (WDL)",
+  "profile": "quick",
+  "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "result": "0-1",
+  "rows": [
+    {
+      "ply": 1,
+      "moveNumber": 1,
+      "color": "w",
+      "san": "f3",
+      "uci": "f2f3",
+      "beforeFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+      "kind": "inaccuracy",
+      "label": "Ungenauigkeit",
+      "best": {
+        "san": "e4",
+        "uci": "e2e4",
+        "line": [
+          {
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+          },
+          {
+            "uci": "e7e5",
+            "san": "e5",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+          }
+        ]
+      },
+      "evaluation": {
+        "cp": -53,
+        "mate": null,
+        "winner": null
+      },
+      "beforeEvaluation": {
+        "cp": 28,
+        "mate": null,
+        "winner": null
+      },
+      "loss": 0.0905,
+      "depth": 14,
+      "forced": false,
+      "explanation": "Du gibst deinem Gegner zusätzliche Chancen. Besser war e4."
+    },
+    {
+      "ply": 2,
+      "moveNumber": 1,
+      "color": "b",
+      "san": "e5",
+      "uci": "e7e5",
+      "beforeFen": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+      "kind": "best",
+      "label": "Bester Zug",
+      "best": {
+        "san": "e5",
+        "uci": "e7e5",
+        "line": [
+          {
+            "uci": "e7e5",
+            "san": "e5",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2"
+          },
+          {
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5P2/PPPP2PP/RNBQKBNR b KQkq - 0 2"
+          },
+          {
+            "uci": "d7d5",
+            "san": "d5",
+            "fen": "rnbqkbnr/ppp2ppp/8/3pp3/4P3/5P2/PPPP2PP/RNBQKBNR w KQkq - 0 3"
+          },
+          {
+            "uci": "d2d4",
+            "san": "d4",
+            "fen": "rnbqkbnr/ppp2ppp/8/3pp3/3PP3/5P2/PPP3PP/RNBQKBNR b KQkq - 0 3"
+          },
+          {
+            "uci": "e5d4",
+            "san": "exd4",
+            "fen": "rnbqkbnr/ppp2ppp/8/3p4/3pP3/5P2/PPP3PP/RNBQKBNR w KQkq - 0 4"
+          },
+          {
+            "uci": "d1d4",
+            "san": "Qxd4",
+            "fen": "rnbqkbnr/ppp2ppp/8/3p4/3QP3/5P2/PPP3PP/RNB1KBNR b KQkq - 0 4"
+          },
+          {
+            "uci": "d5e4",
+            "san": "dxe4",
+            "fen": "rnbqkbnr/ppp2ppp/8/8/3Qp3/5P2/PPP3PP/RNB1KBNR w KQkq - 0 5"
+          },
+          {
+            "uci": "d4d8",
+            "san": "Qxd8+",
+            "fen": "rnbQkbnr/ppp2ppp/8/8/4p3/5P2/PPP3PP/RNB1KBNR b KQkq - 0 5"
+          }
+        ]
+      },
+      "evaluation": {
+        "cp": -52,
+        "mate": null,
+        "winner": null
+      },
+      "beforeEvaluation": {
+        "cp": -52,
+        "mate": null,
+        "winner": null
+      },
+      "loss": 0,
+      "depth": 11,
+      "forced": false,
+      "explanation": "Du hast den besten Zug der Serveranalyse gefunden."
+    },
+    {
+      "ply": 3,
+      "moveNumber": 2,
+      "color": "w",
+      "san": "g4",
+      "uci": "g2g4",
+      "beforeFen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+      "kind": "blunder",
+      "label": "Patzer",
+      "best": {
+        "san": "Nc3",
+        "uci": "b1c3",
+        "line": [
+          {
+            "uci": "b1c3",
+            "san": "Nc3",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/2N2P2/PPPPP1PP/R1BQKBNR b KQkq - 1 2"
+          },
+          {
+            "uci": "b8c6",
+            "san": "Nc6",
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/8/2N2P2/PPPPP1PP/R1BQKBNR w KQkq - 2 3"
+          },
+          {
+            "uci": "e2e4",
+            "san": "e4",
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2P2/PPPP2PP/R1BQKBNR b KQkq - 0 3"
+          },
+          {
+            "uci": "g8e7",
+            "san": "Nge7",
+            "fen": "r1bqkb1r/ppppnppp/2n5/4p3/4P3/2N2P2/PPPP2PP/R1BQKBNR w KQkq - 1 4"
+          },
+          {
+            "uci": "f1c4",
+            "san": "Bc4",
+            "fen": "r1bqkb1r/ppppnppp/2n5/4p3/2B1P3/2N2P2/PPPP2PP/R1BQK1NR b KQkq - 2 4"
+          },
+          {
+            "uci": "e7g6",
+            "san": "Ng6",
+            "fen": "r1bqkb1r/pppp1ppp/2n3n1/4p3/2B1P3/2N2P2/PPPP2PP/R1BQK1NR w KQkq - 3 5"
+          },
+          {
+            "uci": "g2g3",
+            "san": "g3",
+            "fen": "r1bqkb1r/pppp1ppp/2n3n1/4p3/2B1P3/2N2PP1/PPPP3P/R1BQK1NR b KQkq - 0 5"
+          },
+          {
+            "uci": "f8c5",
+            "san": "Bc5",
+            "fen": "r1bqk2r/pppp1ppp/2n3n1/2b1p3/2B1P3/2N2PP1/PPPP3P/R1BQK1NR w KQkq - 1 6"
+          }
+        ]
+      },
+      "evaluation": {
+        "cp": null,
+        "mate": -1,
+        "winner": null
+      },
+      "beforeEvaluation": {
+        "cp": -63,
+        "mate": null,
+        "winner": null
+      },
+      "loss": 0.408,
+      "depth": 16,
+      "forced": false,
+      "explanation": "Nach diesem Zug kann dein Gegner Matt erzwingen. Besser war Nc3."
+    },
+    {
+      "ply": 4,
+      "moveNumber": 2,
+      "color": "b",
+      "san": "Qh4#",
+      "uci": "d8h4",
+      "beforeFen": "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2",
+      "fen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3",
+      "kind": "best",
+      "label": "Bester Zug",
+      "best": {
+        "san": "Qh4#",
+        "uci": "d8h4",
+        "line": [
+          {
+            "uci": "d8h4",
+            "san": "Qh4#",
+            "fen": "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"
+          }
+        ]
+      },
+      "evaluation": {
+        "cp": null,
+        "mate": 0,
+        "winner": "b"
+      },
+      "beforeEvaluation": {
+        "cp": null,
+        "mate": -1,
+        "winner": null
+      },
+      "loss": 0,
+      "depth": 16,
+      "forced": false,
+      "explanation": "Du setzt den gegnerischen König schachmatt."
+    }
+  ],
+  "summary": {
+    "w": {
+      "name": "Test Weiß",
+      "accuracy": 44.6,
+      "counts": {
+        "inaccuracy": 1,
+        "blunder": 1
+      }
+    },
+    "b": {
+      "name": "Test Schwarz",
+      "accuracy": 100,
+      "counts": {
+        "best": 2
+      }
+    }
+  },
+  "seconds": 1
+}

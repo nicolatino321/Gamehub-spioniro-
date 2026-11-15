@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=3"></script>
+  <script src="/icons.js?v=4"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#modeSeg [data-mode="online"], #btnCreate, #btnJoin, #smCreate, #smJoin', { inputs: '#inputCode, #smCode' });</script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
+  <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Schach + Partieanalyse – DevArena</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9">
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/no-zoom.js?v=2"></script>
+  <script src="/env.js"></script>
+  <script src="./lab-prefs.js?v=1"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/hub-online.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=10">
+  <style>
+    :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
+      --light:#e9e2d0;--dark:#7d6a52;--sel:#7c5cfc;--lastmove:rgba(124,92,252,.30);--legal:rgba(124,92,252,.55);--check:#ff5c7d;
+      --sa-top:env(safe-area-inset-top,0px);--sa-bottom:env(safe-area-inset-bottom,0px);--sa-left:env(safe-area-inset-left,0px);--sa-right:env(safe-area-inset-right,0px);}
+    [data-theme="light"]{--bg:#f4f4f8;--surface:#ffffff;--surface2:#eeeef5;--border:rgba(0,0,0,.08);--border2:rgba(0,0,0,.14);--ink:#18181f;--muted:#6060a0;--accent:#6d3ff5;--accent2:#e0386a;--accent3:#18a87a;--light:#eef0f4;--dark:#9aa3b8;}
+    [data-theme="pastel"]{--bg:#fdf4fb;--surface:#fff8fe;--surface2:#f3e8f8;--border:rgba(160,80,200,.1);--border2:rgba(160,80,200,.18);--ink:#2e1a3a;--muted:#9070b0;--accent:#c47eff;--accent2:#ff87c0;--accent3:#72e8c0;--light:#f6ecfb;--dark:#cda8e0;--sel:#c47eff;--lastmove:rgba(196,126,255,.30);--legal:rgba(196,126,255,.55);}
+    [data-theme="pastel-dark"]{--bg:#1a1326;--surface:#241a33;--surface2:#2e2040;--border:rgba(196,126,255,.12);--border2:rgba(196,126,255,.22);--ink:#f3e8ff;--muted:#b098d0;--accent:#c47eff;--light:#3a2b4f;--dark:#241a33;--sel:#c47eff;--lastmove:rgba(196,126,255,.32);--legal:rgba(196,126,255,.55);}
+    [data-theme="mint"]{--bg:#effaf4;--surface:#ffffff;--surface2:#dbf3e5;--border:rgba(40,140,100,.1);--border2:rgba(40,140,100,.2);--ink:#143a2a;--muted:#4a8870;--accent:#3dc088;--accent2:#f59e5b;--accent3:#5cc0d4;--light:#e3f4ea;--dark:#9ccab2;--sel:#3dc088;--lastmove:rgba(61,192,136,.30);--legal:rgba(61,192,136,.55);}
+    [data-theme="mint-dark"]{--bg:#0f2018;--surface:#162b21;--surface2:#1f3a2c;--border:rgba(61,192,136,.15);--border2:rgba(61,192,136,.25);--ink:#e4f5ed;--muted:#8db8a3;--accent:#3dc088;--light:#28453a;--dark:#162b21;--sel:#3dc088;--lastmove:rgba(61,192,136,.32);--legal:rgba(61,192,136,.55);}
+    [data-theme="peach"]{--bg:#fff5f0;--surface:#fffaf7;--surface2:#ffe7dc;--border:rgba(210,100,60,.1);--border2:rgba(210,100,60,.2);--ink:#402118;--muted:#9e6a55;--accent:#ff8a65;--accent2:#f06292;--accent3:#ffb74d;--light:#ffeee6;--dark:#e6b59e;--sel:#ff8a65;--lastmove:rgba(255,138,101,.30);--legal:rgba(255,138,101,.55);}
+    [data-theme="peach-dark"]{--bg:#1e1410;--surface:#2a1c16;--surface2:#3a2820;--border:rgba(255,138,101,.15);--border2:rgba(255,138,101,.25);--ink:#ffe7dc;--muted:#c69480;--accent:#ff8a65;--light:#4a3328;--dark:#2a1c16;--sel:#ff8a65;--lastmove:rgba(255,138,101,.32);--legal:rgba(255,138,101,.55);}
+    [data-theme="sky"]{--bg:#eff6fd;--surface:#ffffff;--surface2:#dbe9f7;--border:rgba(50,110,200,.1);--border2:rgba(50,110,200,.2);--ink:#132945;--muted:#5a7aa0;--accent:#4a90e2;--accent2:#a878e0;--accent3:#6cc8b5;--light:#e3edf8;--dark:#9cb6d8;--sel:#4a90e2;--lastmove:rgba(74,144,226,.30);--legal:rgba(74,144,226,.55);}
+    [data-theme="sky-dark"]{--bg:#0d1722;--surface:#152233;--surface2:#1e2f45;--border:rgba(74,144,226,.15);--border2:rgba(74,144,226,.25);--ink:#e4edfa;--muted:#8fa8c8;--accent:#4a90e2;--light:#2a4263;--dark:#152233;--sel:#4a90e2;--lastmove:rgba(74,144,226,.32);--legal:rgba(74,144,226,.55);}
+
+    *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+    *{scrollbar-width:none}*::-webkit-scrollbar{display:none}
+    html{background:var(--bg);transition:background .25s}
+    body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;overscroll-behavior:contain;touch-action:manipulation;-webkit-font-smoothing:antialiased;padding-left:var(--sa-left);padding-right:var(--sa-right);}
+
+    .wrap{max-width:680px;margin:0 auto;padding:calc(var(--sa-top) + 8px) clamp(10px,2vw,20px) calc(var(--sa-bottom) + 16px);}
+    .topbar{position:relative;z-index:95;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;min-height:64px;padding:6px 0 12px;}
+    .back-btn{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:13px;padding:9px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);transition:all .15s;}
+    .back-btn:hover{color:var(--ink);border-color:var(--border2);}
+    .title{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
+    .topbar-right{display:flex;gap:8px;align-items:center;}
+    /* Während der Partie so breit wie das Spielfeld (Brett + Seitenleiste) */
+    @media(min-width:900px){.wrap:has(#game.on){max-width:1100px}}
+    /* Schmale Geräte: Kopfzeile darf nicht über den Rand ragen (Handy hoch). */
+    .topbar{min-width:0}
+    .topbar .back-btn{white-space:nowrap;flex:0 0 auto}
+    .topbar .title{min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topbar-right{flex:0 0 auto;min-width:0}
+    @media(max-width:560px){
+      .topbar{gap:6px}
+      .topbar .back-btn{padding:0 10px;font-size:14px}
+      .topbar .title{font-size:16px;gap:5px}
+      .topbar-right{gap:6px}
+      .topbar-right #hubOnlinePill{display:none}
+    }
+    /* Sehr schmal (≤ 360 px): Titel weg, Knöpfe etwas kompakter – alles bleibt in der Leiste. */
+    @media(max-width:360px){.topbar .title{display:none}.topbar{justify-content:space-between}
+      .topbar-right{gap:5px}.topbar-right>.icon-btn,.topbar-right>.soc-launch{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}}
+    .icon-btn{width:42px;height:42px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+    .icon-btn:hover{color:var(--ink);background:var(--surface2);}
+
+    .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 18px;border:none;border-radius:10px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;transition:filter .15s,transform .1s;}
+    .btn:hover{filter:brightness(1.08);} .btn:active{transform:scale(.97);}
+    .btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+    .btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+    .btn-danger{background:rgba(255,92,125,.16);color:var(--accent2);border:1px solid rgba(255,92,125,.3);}
+    .btn-sm{padding:10px 14px;font-size:13px;width:auto;border-radius:12px;min-height:40px;}
+    /* In der Lobby (Memory-Look) sind die großen Buttons Pillen mit Glow. */
+    .menu .btn{border-radius:999px;padding:14px 20px;min-height:48px;font-size:15px;font-weight:600;}
+    .menu .btn-primary{box-shadow:0 8px 24px rgba(124,92,252,.3);}
+    .menu .btn-sm{border-radius:12px;padding:10px 14px;min-height:40px;font-size:13px;font-weight:700;}
+
+    /* ── MENÜ ─────────────────────────────────────────────── */
+    /* ── MENÜ / LOBBY (Memory-Design) ───────────────────────── */
+    .menu{display:none;}
+    .menu.on{display:block;}
+    .menu .inner{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding:8px 0;}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:16px;transition:background .25s,border-color .25s;}
+    .card-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;}
+
+    /* zwei große Modus-Kacheln (Offline/Online) wie bei Memory */
+    .mode-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .mode-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:22px;cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--muted);text-align:center;}
+    .mode-tile:hover{border-color:var(--border2);color:var(--ink);}
+    .mode-tile.active{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent);color:var(--ink);}
+    .mode-tile .tile-ico{font-size:32px;line-height:1;}
+    .mode-tile .tile-sub{font-size:11px;color:var(--muted);font-weight:500;font-family:'DM Sans',sans-serif;}
+    .mode-tile.active .tile-sub{color:color-mix(in srgb,var(--accent) 70%,var(--muted));}
+    #localBox.hidden,#onlineBox.hidden{display:none!important;}
+    #onlineBox{display:flex;flex-direction:column;gap:14px;}
+
+    /* Spieler-Zeilen (wie Memory) */
+    .player-list{display:flex;flex-direction:column;gap:8px;}
+    .player-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;}
+    .player-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+
+    /* Zeit-Chips dürfen umbrechen */
+    #timeChips{gap:7px;}
+
+    .input{width:100%;padding:14px 16px;min-height:48px;background:var(--surface2);border:1px solid var(--border);border-radius:14px;color:var(--ink);font-family:inherit;font-size:16px;font-weight:600;outline:none;transition:border-color .15s,background .25s;}
+    .input:focus{border-color:var(--accent);}
+    .input::placeholder{color:var(--muted);}
+    .row{display:flex;gap:8px;}
+    .row .btn{flex:1;}
+
+    .pub-list{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;}
+    .pub-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;cursor:pointer;}
+    .pub-item:hover{background:rgba(124,92,252,.08);}
+    .pub-item .code{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);}
+    .pub-item .info{flex:1;font-size:12px;color:var(--muted);}
+    .pub-empty{text-align:center;padding:14px;color:var(--muted);font-size:13px;}
+
+    /* ── SPIEL ────────────────────────────────────────────── */
+    .game{display:none;width:100%;}
+    .game.on{display:block;}
+
+    /* Brett links, Info-Panel rechts. Auf schmalen Bildschirmen gestapelt
+       (Panel unter dem Brett), ab 820px nebeneinander – passt gut aufs iPad. */
+    .play-area{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:700px;margin:0 auto;}
+    .board-col{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+    .side-panel{display:flex;flex-direction:column;gap:10px;width:100%;max-width:var(--bsize,460px);}
+
+    @media (min-width:820px){
+      .play-area{--gameboard-size:min(calc(100vw - 320px - 18px - 40px),calc(100dvh - 120px),760px);flex-direction:row;align-items:flex-start;justify-content:center;gap:18px;max-width:1100px;}
+      .board-col{width:auto;flex:0 0 auto;min-width:0;}
+      .side-panel{width:320px;height:var(--gameboard-size);max-height:var(--gameboard-size);flex:0 0 320px;align-self:flex-start;overflow:visible;}
+      .side-panel .moves-card{flex:1;min-height:0;overflow:hidden;}
+      .side-panel .moves-body{max-height:none;flex:1;overflow-y:auto;}
+      /* HINWEIS: Die Brett-Größe (--bsize) für diesen Breakpoint wird NACH der
+         .board-shell-Basisregel gesetzt (weiter unten), sonst überschreibt der
+         Default dort den Media-Query und das Brett läuft links aus dem Bild. */
+    }
+
+    /* Spieler-Pillen (Uhr rechts, geschlagene Figuren unter dem Namen) */
+    .pill{position:relative;width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);transition:border-color .2s,box-shadow .2s,opacity .2s,background .2s;min-width:0;}
+    /* Wer nicht dran ist, tritt leicht zurück; wer dran ist, leuchtet – ohne dass sich die Größe der Pille ändert */
+    .side-panel .pill:not(.active){opacity:.72;}
+    .pill.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:0 0 0 2px var(--accent) inset,0 0 22px color-mix(in srgb,var(--accent) 55%,transparent);animation:pillGlow 1.8s ease-in-out infinite;}
+    @keyframes pillGlow{50%{box-shadow:0 0 0 2px var(--accent) inset,0 0 32px color-mix(in srgb,var(--accent) 80%,transparent);}}
+    .pill.active .pname{color:var(--ink);text-shadow:0 0 12px color-mix(in srgb,var(--accent) 55%,transparent);}
+    /* „Am Zug"-Schild sitzt auf der Oberkante der Pille (absolut → kein Platz, keine Größenänderung) */
+    .turn-tag{position:absolute;top:-9px;left:14px;z-index:2;padding:2px 9px;border-radius:999px;background:var(--c-accent,var(--accent));color:var(--c-accent-ink,#fff);border:2px solid var(--c-ink,transparent);font:800 10.5px/1.3 'Syne',sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .2s,transform .2s;}
+    .pill.active .turn-tag{opacity:1;transform:none;}
+    /* Cartoon-Design (cartoon-legacy.css setzt .pill mit höherer Spezifität): aktive Pille deutlich hell + Leuchtring, die andere gedimmt */
+    html.c-legacy .side-panel .pill{transition:background .2s,box-shadow .2s,opacity .2s,filter .2s;}
+    html.c-legacy .side-panel .pill.active{background:var(--c-yellow,#ffd23f);color:#3a2600;box-shadow:0 0 0 4px var(--c-accent,#ff5fa2),0 0 28px color-mix(in srgb,var(--c-accent,#ff5fa2) 75%,transparent),0 2px 0 var(--c-ink,#150f2b);animation:pillGlowC 1.8s ease-in-out infinite;}
+    html.c-legacy .side-panel .pill.active .pname{color:#3a2600;text-shadow:none;}
+    html.c-legacy .side-panel .pill:not(.active){opacity:.6;filter:saturate(.6);}
+    @keyframes pillGlowC{50%{box-shadow:0 0 0 4px var(--c-accent,#ff5fa2),0 0 42px color-mix(in srgb,var(--c-accent,#ff5fa2) 95%,transparent),0 2px 0 var(--c-ink,#150f2b);}}
+    @media (prefers-reduced-motion:reduce){.pill.active,html.c-legacy .side-panel .pill.active{animation:none;}}
+    .pill .avatar{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);border:1px solid var(--border);}
+    .pill .pinfo{min-width:0;flex:1;}
+    .pill .pname{font-family:'Syne',sans-serif;font-weight:800;font-size:14px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .pill .psub{font-size:11px;color:var(--muted);font-weight:600;}
+    /* geschlagene Figuren neben dem Namen */
+    .pill .captured{display:flex;flex-wrap:wrap;align-items:center;gap:0;line-height:1;margin-top:1px;min-height:17px;opacity:.9;}
+    .pill .captured span{display:inline-flex;width:17px;height:17px;margin-right:-2px;}
+    .pill .captured svg{display:block;width:17px;height:17px;}
+    .pill .captured .adv{display:inline-flex;width:auto;height:auto;margin-left:3px;margin-right:0;font-size:11px;font-weight:700;color:var(--muted);}
+    /* Schachuhr */
+    .clock{margin-left:auto;flex:0 0 auto;font-family:'Syne',monospace;font-weight:800;font-size:18px;letter-spacing:.02em;color:var(--ink);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:6px 11px;min-width:62px;text-align:center;transition:background .2s,color .2s,border-color .2s;}
+    .clock.infinite{font-size:20px;color:var(--muted);}
+    .pill.active .clock{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,var(--surface2));}
+    .clock.low{color:#fff;background:var(--accent2);border-color:var(--accent2);animation:clockPulse 1s infinite;}
+    @keyframes clockPulse{50%{opacity:.55;}}
+
+    /* ── BRETT-THEMEN (unabhängig vom Hub-Theme, per data-board) ──────────
+       Jedes Thema definiert helles Feld (--bl), dunkles Feld (--bd),
+       Zug-Hervorhebung hell/dunkel (--mh/--md) und Auswahl-Rahmen (--bsel). */
+    .board-shell{
+      --bl:#e9e2d0;--bd:#7d6a52;--mh:#cdb4ff;--md:#9a7fe0;--bsel:#c9a8ff;--bcheck:#ff5c5c;
+      --bsize:min(98vw, calc(100dvh - 150px), 680px);position:relative;width:var(--bsize);max-width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25);touch-action:none;
+      /* Long-Press auf Touch darf KEIN iOS-Callout / keine Textauswahl auslösen –
+         sonst „springt"/zittert die Figur oder die Auswahl wird abgebrochen. */
+      -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+    }
+    /* Nebeneinander-Layout (≥820px): Brett darf nie breiter werden als der
+       Platz neben dem 320px-Panel (320 + 18 Gap + ~40 Außenabstand). MUSS nach
+       der .board-shell-Basisregel stehen, um deren --bsize-Default zu schlagen. */
+    @media (min-width:820px){
+      .board-shell{--bsize:var(--gameboard-size);}
+    }
+    @media (min-width:1180px){
+      .play-area{--gameboard-size:min(calc(100dvh - 120px),760px);}
+    }
+    .board-shell[data-board="green"]{--bl:#eeeed2;--bd:#769656;--mh:#f6f683;--md:#bbcb46;--bsel:#f6f683;}
+    .board-shell[data-board="wood"] {--bl:#f0d9b5;--bd:#b58863;--mh:#f6eb72;--md:#dac431;--bsel:#f7ec74;}
+    .board-shell[data-board="blue"] {--bl:#dee3e6;--bd:#5b89b0;--mh:#f4f57c;--md:#a9bd4b;--bsel:#f4f57c;}
+    .board-shell[data-board="gray"] {--bl:#dcdcdc;--bd:#8f8f8f;--mh:#f5f57a;--md:#b6b84a;--bsel:#f5f57a;}
+    .board-shell[data-board="neutral"]{--bl:#e9e2d0;--bd:#7d6a52;--mh:#cdb4ff;--md:#9a7fe0;--bsel:#c9a8ff;}
+
+    .board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);}
+    .sqr{position:relative;display:flex;align-items:center;justify-content:center;user-select:none;}
+    .sqr.lt{background:var(--bl);} .sqr.dk{background:var(--bd);}
+    .sqr .coord{position:absolute;font-size:9px;font-weight:700;opacity:.85;pointer-events:none;}
+    .sqr .coord.file{right:3px;bottom:1px;} .sqr .coord.rank{left:3px;top:1px;}
+    .sqr.lt .coord{color:var(--bd);} .sqr.dk .coord{color:var(--bl);}
+    .sqr.sel{box-shadow:inset 0 0 0 4px var(--bsel);}
+    .sqr.last.lt{background:var(--mh);}
+    .sqr.last.dk{background:var(--md);}
+    .sqr.check::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,var(--bcheck) 0%,rgba(255,92,92,.4) 38%,transparent 72%);pointer-events:none;}
+    .piece{width:88%;height:88%;display:flex;align-items:center;justify-content:center;font-size:0;pointer-events:none;z-index:2;transition:transform .12s;}
+    .piece svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));}
+    /* Figurenfarben über data-pieces am <html> (damit auch die schwebende
+       Drag-Figur in #dragLayer sie erbt). Standard = "classic". */
+    :root{--pw-fill:#f7f5ef;--pw-line:#272727;--pw-eye:#272727;--pb-fill:#3b3b40;--pb-line:#0a0a0c;--pb-eye:#e8e8ee;}
+    :root[data-pieces="classic"]{--pw-fill:#f7f5ef;--pw-line:#272727;--pw-eye:#272727;--pb-fill:#3b3b40;--pb-line:#000;--pb-eye:#e8e8ee;}
+    :root[data-pieces="wood"]   {--pw-fill:#f3e2c4;--pw-line:#6b4423;--pw-eye:#6b4423;--pb-fill:#4a3526;--pb-line:#1e140c;--pb-eye:#e8d8c4;}
+    :root[data-pieces="neo"]    {--pw-fill:#ffffff;--pw-line:#5a5a6a;--pw-eye:#5a5a6a;--pb-fill:#4b4b58;--pb-line:#23232c;--pb-eye:#f0f0f5;}
+    :root[data-pieces="ice"]    {--pw-fill:#eaf6ff;--pw-line:#3a6ea5;--pw-eye:#3a6ea5;--pb-fill:#2e4a6b;--pb-line:#16263b;--pb-eye:#dcebfb;}
+    svg.pc-w .pc-fill{fill:var(--pw-fill);stroke:var(--pw-line);}
+    svg.pc-w .pc-line{stroke:var(--pw-line);}
+    svg.pc-w .pc-eye{fill:var(--pw-eye);}
+    svg.pc-b .pc-fill{fill:var(--pb-fill);stroke:var(--pb-line);}
+    svg.pc-b .pc-line{stroke:var(--pb-line);}
+    svg.pc-b .pc-eye{fill:var(--pb-eye);}
+    .sqr.drag .piece{opacity:.25;}
+    /* Zughinweise im Chess.com-Stil: dezenter dunkler Punkt bzw. Ring beim Schlagen. */
+    .hint-dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(20,20,30,.28);z-index:1;pointer-events:none;}
+    .hint-ring{position:absolute;inset:5%;border-radius:50%;border:7px solid rgba(20,20,30,.26);z-index:1;pointer-events:none;box-sizing:border-box;}
+    /* schwebende Drag-Figur – per transform (GPU) bewegt, kein Reflow → kein Zittern */
+    #dragLayer{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:80;}
+    #dragLayer .piece{position:absolute;left:0;top:0;transition:none;will-change:transform;}
+
+    .status{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;text-align:center;font-size:13px;color:var(--muted);font-weight:600;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
+    .status:empty{display:none;}
+    .status.turn{color:var(--ink);}
+    .status.check{color:var(--accent2);font-weight:800;}
+    .status b{color:var(--ink);}
+
+    .controls{display:flex;gap:8px;width:100%;}
+    .controls .btn{flex:1;padding:11px 8px;font-size:13px;}
+
+    /* ── Freeplay-Werkzeugleiste ───────────────────────────── */
+    .freeplay-bar{width:100%;max-width:var(--bsize,460px);display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;}
+    .freeplay-bar.hidden{display:none;}
+    .fp-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+    .fp-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);flex:0 0 auto;}
+    .fp-palette{display:flex;flex-wrap:wrap;gap:4px;flex:1;}
+    .fp-pc{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:3px;transition:all .12s;}
+    .fp-pc svg{width:100%;height:100%;}
+    .fp-pc.erase{font-size:18px;color:var(--accent2);}
+    .fp-pc.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:color-mix(in srgb,var(--accent) 12%,var(--surface2));}
+    .fp-actions{gap:6px;}
+    .fp-btn{flex:1;min-width:84px;padding:9px 8px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;transition:all .12s;white-space:nowrap;}
+    .fp-btn:hover{border-color:var(--border2);}
+    .fp-btn[data-on="1"]{background:var(--accent);color:#fff;border-color:transparent;}
+    .fp-btn.fp-exit{background:rgba(255,92,125,.14);color:var(--accent2);border-color:rgba(255,92,125,.3);flex:0 0 auto;}
+
+    /* Zugverlauf */
+    .moves-card{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+    .moves-head{padding:8px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+    .moves-meta{display:flex;align-items:center;gap:8px;}
+    .moves-nav{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:6px;margin-top:auto;padding:8px;border-top:1px solid var(--border);background:var(--surface);flex:0 0 auto;}
+    .moves-nav button{width:100%;height:42px;padding:0 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--ink);font:800 22px/1 'DM Sans',sans-serif;cursor:pointer;}
+    .moves-nav button[data-live]{font-size:12px;}
+    .moves-nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
+    .moves-nav button:disabled{opacity:.35;cursor:default;}
+    .moves-body{display:grid;grid-template-columns:30px 1fr 1fr;grid-auto-rows:max-content;align-content:start;gap:0;max-height:120px;min-height:0;overflow-y:auto;font-size:13px;}
+    .moves-body .mn{padding:5px 6px;color:var(--muted);font-weight:600;background:var(--surface2);text-align:center;}
+    .moves-body .mv{display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:center;padding:5px 8px;border:0;background:transparent;text-align:left;font-weight:600;color:var(--ink);font-family:'DM Sans',monospace;cursor:pointer;}
+    .moves-body .mv:empty{cursor:default;}
+    .moves-body .mv.cur{background:var(--lastmove);border-radius:6px;}
+    .mv-san{font-weight:800;line-height:1.15;}
+    .mv-capture{display:inline-flex;align-items:center;gap:2px;margin-top:2px;color:var(--accent2);font-size:9px;font-weight:900;line-height:1;}
+    .mv-capture svg{width:16px;height:16px;flex:0 0 16px;}
+    .moves-card.moves-list-hidden .moves-head,.moves-card.moves-list-hidden .moves-body{display:none;}
+    .moves-card.moves-list-hidden{background:transparent;border-color:transparent;}
+    .moves-card.moves-list-hidden .moves-nav{border:1px solid var(--border);border-radius:12px;}
+    .moves-empty{grid-column:1/4;padding:12px;text-align:center;color:var(--muted);font-size:12px;}
+
+    /* Lobby-Code-Badge (Warteraum) */
+    .code-badge{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px 20px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 7%,transparent);font-family:'Syne',monospace;font-size:26px;font-weight:800;letter-spacing:6px;color:var(--accent);cursor:pointer;transition:background .15s,border-color .15s;user-select:none;}
+    .code-badge:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);}
+    .code-badge:active{transform:scale(.98);}
+    /* Spielerzeilen im Warteraum */
+    #waitPlayers .player-row{padding:9px 12px;}
+    #waitPlayers .wp-name{flex:1;font-weight:600;font-size:14px;}
+    #waitPlayers .wp-tag{font-size:10px;padding:3px 8px;border-radius:999px;font-weight:700;white-space:nowrap;}
+    #waitPlayers .wp-tag.you{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);}
+    #waitPlayers .wp-tag.host{background:rgba(255,200,0,.1);color:#e0a800;border:1px solid rgba(255,200,0,.25);}
+    #waitPresets.locked{opacity:.55;pointer-events:none;}
+
+    /* ── OVERLAYS ─────────────────────────────────────────── */
+    .overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;}
+    .overlay.show{opacity:1;pointer-events:auto;}
+    .overlay-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:24px;max-width:360px;width:100%;text-align:center;transform:scale(.94);transition:transform .25s;}
+    .overlay.show .overlay-box{transform:scale(1);}
+    /* Vollwertiger Lobby-Screen (kein „kleines Fenster"): oben ausgerichtet,
+       breit wie das Menü, scrollbar. Nutzt dieselbe show/hide-Logik. */
+    .overlay.lobby-screen{align-items:flex-start;background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;padding:0;overflow-y:auto;}
+    .overlay.lobby-screen .overlay-box{max-width:520px;border:none;background:transparent;padding:20px 16px 40px;text-align:left;transform:none;margin:0 auto;}
+    .overlay.lobby-screen .lobby-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+    .overlay.lobby-screen h3{text-align:center;font-size:24px;margin:6px 0 16px;}
+    .overlay-box h3{font-family:'Syne',sans-serif;font-size:22px;margin-bottom:8px;}
+    /* Bots: Auswahl-Dialog + Gesichter in der Spielerleiste */
+    #botOverlay{z-index:800}   /* über der Kopfleiste und dem Freunde-Knopf */
+    .bot-box{max-width:760px;max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;text-align:left;padding:18px 18px 16px}
+    .bot-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+    .bot-head h3{margin:0}
+    .bot-x{display:grid;place-items:center;width:38px;height:38px;padding:0;border:2.5px solid var(--c-ink,#150f2b);border-radius:50%;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);font:700 22px/1 var(--c-font-display,inherit);box-shadow:0 2px 0 var(--c-ink,#150f2b);cursor:pointer}
+    .bot-sub{margin:0 0 12px !important;font-size:13px !important}
+    .bot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+    .bot-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border:3px solid var(--c-ink,#150f2b);border-radius:20px;background:var(--surface2);color:var(--ink);font-family:inherit;cursor:pointer;box-shadow:0 4px 0 var(--c-ink,#150f2b);transition:transform .2s cubic-bezier(.34,1.56,.64,1),background .15s}
+    .bot-card:hover{transform:translateY(-2px)}
+    .bot-card.on{background:color-mix(in srgb,var(--accent) 28%,var(--surface2));box-shadow:0 0 0 3px var(--accent),0 4px 0 var(--c-ink,#150f2b)}
+    .bot-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    .bot-av{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#4c3c8a;border:3px solid var(--c-ink,#150f2b);overflow:hidden}
+    .bot-av svg,.pill .avatar.has-face svg{width:100%;height:100%;display:block}
+    .bot-name{font:700 14px/1.15 var(--c-font-display,inherit);text-align:center}
+    .bot-rating{padding:2px 10px;border:2px solid var(--c-ink,#150f2b);border-radius:999px;background:var(--c-yellow,#ffd23f);color:#3a2600;font:700 13px/1.4 var(--c-font-display,inherit)}
+    .bot-tag{font-size:11px;line-height:1.3;color:var(--muted);text-align:center;font-weight:700}
+    .bot-won{position:absolute;top:6px;right:6px;padding:1px 7px;border:2px solid var(--c-ink,#150f2b);border-radius:999px;background:var(--c-green,#3ddc84);color:#0d3a22;font:700 10px/1.5 var(--c-font-display,inherit)}
+    .bot-intro{margin:0 0 12px !important;padding:10px 12px;border:2.5px solid var(--c-ink,#150f2b);border-radius:14px;background:var(--surface2);font-size:13px !important;color:var(--ink) !important}
+    .bot-colors{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .bot-colors>span{font-weight:800;font-size:13px;color:var(--muted)}
+    .bot-note{margin:12px 0 0 !important;font-size:11px !important;text-align:center}
+    .pill .avatar.has-face{padding:0;overflow:hidden;background:#4c3c8a;border:2px solid var(--c-ink,#150f2b);border-radius:50%}
+    .pill.thinking .avatar{animation:bot-think .9s ease-in-out infinite}
+    @keyframes bot-think{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-3px) rotate(-6deg)}70%{transform:translateY(0) rotate(6deg)}}
+    @media (max-width:640px){.bot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bot-av{width:56px;height:56px}}
+    @media (prefers-reduced-motion:reduce){.pill.thinking .avatar{animation:none}}
+    .overlay-box p{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5;}
+    .win-emoji{font-size:46px;margin-bottom:6px;}
+    .mate-banner{position:absolute;inset:0;z-index:10;display:grid;place-items:center;pointer-events:none;font:700 clamp(30px,8vw,58px)/1 var(--c-font-display);color:var(--c-yellow,#ffd23f);text-shadow:0 4px 0 var(--c-ink,#150f2b),0 0 30px #150f2b;background:radial-gradient(ellipse,rgba(21,15,43,.55),transparent 70%);animation:mate-title 1.45s ease both}
+    .mate-celebration .mated-king .piece{transform-origin:50% 85%;animation:mate-king 1.2s cubic-bezier(.2,.8,.3,1) both}
+    .mate-celebration{animation:mate-glow 1.45s ease both}
+    @keyframes mate-title{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.08)}40%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+    @keyframes mate-king{0%,20%{transform:rotate(0)}35%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%,100%{transform:translateY(8%) rotate(-65deg);filter:brightness(.7)}}
+    @keyframes mate-glow{0%,100%{box-shadow:0 6px 0 var(--c-ink,#150f2b)}40%,70%{box-shadow:0 6px 0 var(--c-ink,#150f2b),0 0 35px rgba(255,210,63,.6)}}
+    html.c-reduce-motion .mate-banner,html.c-reduce-motion .mate-celebration,html.c-reduce-motion .mate-celebration .mated-king .piece{animation:none}
+    @media(prefers-reduced-motion:reduce){.mate-banner,.mate-celebration,.mate-celebration .mated-king .piece{animation:none}}
+    .overlay-actions{display:flex;flex-direction:column;gap:8px;}
+
+    /* Promotion-Auswahl */
+    .promo-grid{display:flex;gap:8px;justify-content:center;margin-bottom:8px;}
+    .promo-grid button{width:62px;height:62px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:6px;}
+    .promo-grid button:hover{border-color:var(--accent);background:rgba(124,92,252,.1);}
+    .promo-grid button svg{width:100%;height:100%;}
+
+    /* Settings-Tabs */
+    .set-tabs{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:4px;margin:14px 0 4px;}
+    .set-tab{flex:1;border:none;background:transparent;color:var(--muted);font-family:inherit;font-weight:700;font-size:13px;padding:10px 8px;border-radius:9px;cursor:pointer;transition:all .18s;min-height:42px;}
+    .set-tab.active{background:var(--accent);color:#fff;}
+    .set-pane{display:none;}
+    .set-pane.active{display:block;}
+    .settings-label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--muted);margin:10px 0 8px;text-align:left;}
+    .setting-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;}
+    .setting-switch input{position:absolute;opacity:0;pointer-events:none;}
+    .switch-track{position:relative;width:42px;height:24px;flex:0 0 42px;border-radius:12px;background:var(--border2);transition:background .18s;}
+    .switch-track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .18s,background .18s;}
+    .setting-switch input:checked+.switch-track{background:var(--accent);}
+    .setting-switch input:checked+.switch-track::after{transform:translateX(18px);background:#fff;}
+    .setting-switch input:focus-visible+.switch-track{outline:2px solid var(--ink);outline-offset:2px;}
+    .mode-toggle{display:flex;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;}
+    .mode-toggle button{flex:1;border:none;background:transparent;color:var(--muted);border-radius:999px;padding:9px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;min-height:40px;}
+    .mode-toggle button.on{background:var(--accent);color:#fff;}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;border-radius:999px;border:2px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;min-height:40px;}
+    .chip.active{border-color:var(--accent);}
+    /* Schnellwahl-Kacheln (klassische Modi) */
+    .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+    .preset{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:11px 6px;border-radius:14px;border:2px solid var(--border);background:var(--surface2);color:var(--ink);font-family:inherit;cursor:pointer;min-height:56px;transition:border-color .15s,background .15s;}
+    .preset:hover{border-color:var(--border2);}
+    .preset.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface2));}
+    .preset b{font-family:'Syne',sans-serif;font-weight:800;font-size:13px;}
+    .preset span{font-size:12px;color:var(--muted);font-weight:600;}
+    .chip .cdot{width:13px;height:13px;border-radius:50%;}
+    /* Mini-Vorschau für Brett (diagonale 2-Farben) und Figuren (Kreis-Duo) */
+    .chip .board-swatch{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%);border:1px solid var(--border2);}
+    .chip .piece-swatch{width:16px;height:16px;border-radius:50%;background:linear-gradient(90deg,var(--a) 0 50%,var(--b) 50% 100%);border:1px solid var(--border2);}
+    /* Settings-Overlay scrollbar machen, da mehr Inhalt */
+    #settingsOverlay .overlay-box{max-height:calc(100dvh - 40px);overflow-y:auto;}
+    .rules{text-align:left;font-size:13px;color:var(--muted);line-height:1.6;}
+    .rules li{margin-left:16px;margin-bottom:5px;}
+    .rules b{color:var(--ink);}
+
+    .toast{position:fixed;left:50%;bottom:calc(20px + var(--sa-bottom));transform:translateX(-50%);background:#1c1c28;color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;font-size:13px;z-index:9999;opacity:0;transition:opacity .2s;box-shadow:0 8px 20px rgba(0,0,0,.4);pointer-events:none;max-width:90vw;text-align:center;}
+    .toast.show{opacity:1;}
+    .toast.danger{background:rgba(255,92,125,.95);}
+    .toast.success{background:rgba(92,244,144,.95);color:#062a16;}
+
+    /* Online-Banner (Code teilen, Verbindungsstatus) */
+    .net-bar{width:100%;max-width:var(--bsize,460px);margin:0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:13px;}
+    .net-bar .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;}
+    .net-bar .code{font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:16px;letter-spacing:.1em;}
+    .net-bar .copy{margin-left:auto;background:none;border:none;color:var(--accent);cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;padding:4px 6px;}
+    .net-bar.disconnected{border-color:rgba(255,92,125,.4);background:rgba(255,92,125,.08);}
+    .conn-dot{width:8px;height:8px;border-radius:50%;background:#5cf490;flex:0 0 auto;}
+    .conn-dot.off{background:var(--accent2);animation:pulse 1s infinite;}
+    @keyframes pulse{50%{opacity:.35;}}
+
+    .hidden{display:none !important;}
+    .spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+  </style>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+<link rel="stylesheet" href="./lab.css?v=6">
+</head>
+<body>
+<section id="labGate" class="lab-gate"><h1>Schach-Labor</h1><p>Diese Spielkopie mit Partieanalyse ist nur für Dev- und Support-Konten freigeschaltet.</p><button id="labLogin" class="btn btn-primary">Anmelden</button><a href="/games/devarena/">Zur DevArena</a></section>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="back-btn" href="/games/devarena/" id="backBtn" aria-label="Zurück">←</a>
+      <div class="title"><i data-ic="pawn"></i> Schach <span class="lab-badge">DEV</span></div>
+      <div class="topbar-right">
+        <div id="hubOnlinePill"></div>
+        <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button>
+      </div>
+    </div>
+
+    <!-- ───────────────── MENÜ / LOBBY (Memory-Stil) ───────────────── -->
+    <div class="menu on" id="menu">
+      <div class="inner">
+
+        <!-- 1. Spielmodus oben -->
+        <div class="card">
+          <div class="card-title">Spielmodus</div>
+          <div class="mode-tiles" id="modeSeg">
+            <button class="mode-tile active" data-mode="local" type="button">
+              <span class="tile-ico"><i data-ic="users"></i></span>
+              <span>Lokal</span>
+              <span class="tile-sub">Ein Gerät</span>
+            </button>
+            <button class="mode-tile" data-mode="online" type="button">
+              <span class="tile-ico"><i data-ic="globe"></i></span>
+              <span>Online</span>
+              <span class="tile-sub">Lobby mit Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2a. Lokal -->
+        <div id="localBox">
+          <!-- Schnellwahl: klassische Modi (setzt Zeit + Inkrement zugleich) -->
+          <div class="card">
+            <div class="card-title">Schnellwahl</div>
+            <div class="presets" id="timePresets">
+              <button class="preset active" type="button" data-min="0" data-inc="0"><b>Ohne Uhr</b><span>∞</span></button>
+              <button class="preset" type="button" data-min="3" data-inc="2"><b>Blitz</b><span>3+2</span></button>
+              <button class="preset" type="button" data-min="5" data-inc="0"><b>Blitz</b><span>5+0</span></button>
+              <button class="preset" type="button" data-min="10" data-inc="0"><b>Rapid</b><span>10+0</span></button>
+              <button class="preset" type="button" data-min="15" data-inc="10"><b>Rapid</b><span>15+10</span></button>
+              <button class="preset" type="button" data-min="30" data-inc="0"><b>Lang</b><span>30+0</span></button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 2b. Online -->
+        <div id="onlineBox" class="hidden">
+          <div class="card">
+            <button class="btn btn-primary" id="btnCreate" type="button">Lobby erstellen</button>
+            <div style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0;">— oder —</div>
+            <div style="display:flex;gap:8px;">
+              <input class="input code" id="inputCode" type="text" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" style="flex:1;min-width:0;text-align:center;font-family:Syne,sans-serif;font-weight:800;font-size:18px;letter-spacing:.12em;text-transform:uppercase;">
+              <button class="btn btn-secondary btn-sm" id="btnJoin" type="button" style="flex-shrink:0;">Beitreten</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Großer Start-Button (nur Lokal) -->
+        <button class="btn btn-primary" id="startLocalBtn" type="button">Runde starten →</button>
+
+      </div>
+    </div>
+
+    <!-- ───────────────── SPIEL ───────────────── -->
+    <div class="game" id="game">
+      <div class="play-area" id="playArea">
+
+        <!-- Linke Spalte: nur das Brett -->
+        <div class="board-col">
+          <div class="board-shell" id="boardShell">
+            <div class="board" id="board"></div>
+          </div>
+
+          <!-- Freeplay-Werkzeugleiste (nur im Freeplay-Modus sichtbar) -->
+          <div class="freeplay-bar hidden" id="freeplayBar">
+            <div class="fp-row">
+              <span class="fp-label">Setzen</span>
+              <div class="fp-palette" id="fpPalette"></div>
+            </div>
+            <div class="fp-row fp-actions">
+              <button class="fp-btn" id="fpRulesToggle" type="button" data-on="0">Regeln: aus</button>
+              <button class="fp-btn" id="fpTurnBtn" type="button">Am Zug: Weiß</button>
+              <button class="fp-btn" id="fpClearBtn" type="button">Leeren</button>
+              <button class="fp-btn" id="fpStartBtn" type="button">Grundstellung</button>
+              <button class="fp-btn fp-exit" id="fpExitBtn" type="button">Beenden</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rechte Spalte: Uhren, Spieler, Vorteil, Zugverlauf, Steuerung -->
+        <div class="side-panel" id="sidePanel">
+
+          <!-- Gegner (oben) -->
+          <div class="pill" id="pillTop">
+            <span class="turn-tag" id="tagTop" aria-hidden="true">Am Zug</span>
+            <div class="avatar" id="avTop">♚</div>
+            <div class="pinfo">
+              <div class="pname" id="nameTop">Schwarz</div>
+              <div class="captured" id="capTop"></div>
+            </div>
+            <div class="clock" id="clockTop">∞</div>
+          </div>
+
+          <!-- Status -->
+          <div class="status turn" id="status">Weiß ist am Zug.</div>
+          <button class="btn btn-ghost hidden" id="showResult" type="button">Ergebnis anzeigen</button>
+
+          <!-- Eigener Spieler (unten) -->
+          <div class="pill" id="pillBot">
+            <span class="turn-tag" id="tagBot" aria-hidden="true">Am Zug</span>
+            <div class="avatar" id="avBot">♔</div>
+            <div class="pinfo">
+              <div class="pname" id="nameBot">Weiß</div>
+              <div class="captured" id="capBot"></div>
+            </div>
+            <div class="clock" id="clockBot">∞</div>
+          </div>
+
+          <!-- Zugverlauf -->
+          <div class="moves-card" id="moveHistoryCard">
+            <div class="moves-head">
+              <span>Zugverlauf</span>
+              <div class="moves-meta"><span id="moveCount"></span></div>
+            </div>
+            <div class="moves-body" id="movesBody"><div class="moves-empty">Noch keine Züge.</div></div>
+            <div class="moves-nav">
+              <button id="movePrev" type="button" title="Einen Zug zurück" aria-label="Einen Zug zurück">‹</button>
+              <button id="moveLive" data-live type="button" title="Zur aktuellen Stellung" aria-label="Zur aktuellen Stellung">Aktueller Zug</button>
+              <button id="moveNext" type="button" title="Einen Zug vor" aria-label="Einen Zug vor">›</button>
+            </div>
+          </div>
+
+          <!-- Steuerung -->
+          <div class="controls" id="controls">
+            <button class="btn btn-ghost" id="undoBtn"><i data-ic="back"></i> Zurück</button>
+            <button class="btn btn-ghost" id="flipBtn">⟳ Drehen</button>
+            <button class="btn btn-danger" id="restartBtn">⟲ Neu</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- WIN / ENDE -->
+  <div class="overlay" id="endOverlay">
+    <div class="overlay-box">
+      <div class="win-emoji" id="endEmoji"><i data-ic="trophy"></i></div>
+      <h3 id="endTitle">Schachmatt!</h3>
+      <p id="endText">Weiß gewinnt.</p>
+      <div class="overlay-actions">
+        <button class="btn btn-primary" id="endAnalyse" type="button">Partieanalyse</button>
+        <button class="btn btn-ghost" id="endReview">Spielfeld ansehen</button>
+        <button class="btn btn-ghost" id="endRematch">Neues Spiel</button>
+        <button class="btn btn-ghost" id="endMenu">Zum Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOT-AUSWAHL -->
+  <div class="overlay" id="botOverlay">
+    <div class="overlay-box bot-box" role="dialog" aria-modal="true" aria-labelledby="botTitle">
+      <div class="bot-head"><h3 id="botTitle">Gegen Bot spielen</h3><button class="bot-x" id="botClose" type="button" aria-label="Schließen">×</button></div>
+      <div class="bot-grid" id="botGrid"></div>
+      <p class="bot-intro" id="botIntro"></p>
+      <div class="bot-colors"><span>Du spielst</span>
+        <div class="chips" id="botColor" role="group" aria-label="Farbe">
+          <button class="chip" type="button" data-color="w">Weiß</button>
+          <button class="chip" type="button" data-color="b">Schwarz</button>
+          <button class="chip" type="button" data-color="r">Zufall</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="botStart" type="button">Partie starten →</button>
+    </div>
+  </div>
+
+  <!-- PROMOTION -->
+  <div class="overlay" id="promoOverlay">
+    <div class="overlay-box">
+      <h3>Umwandeln in…</h3>
+      <p>Wähle die neue Figur für deinen Bauern.</p>
+      <div class="promo-grid" id="promoGrid"></div>
+    </div>
+  </div>
+
+  <!-- WARTERAUM / LOBBY (online) – vollwertiger Screen, kein kleines Fenster -->
+  <div class="overlay lobby-screen" id="waitOverlay">
+    <div class="overlay-box">
+      <h3>Lobby</h3>
+
+      <div class="lobby-card" style="text-align:center;">
+        <button class="code-badge" id="waitCode" type="button" style="margin-bottom:6px;">####</button>
+        <p style="font-size:12px;color:var(--muted);">Tippen zum Kopieren · Code teilen</p>
+      </div>
+
+      <div class="lobby-card">
+        <div class="settings-label" style="margin-top:0;">Spieler</div>
+        <div id="waitPlayers" class="player-list"></div>
+      </div>
+
+      <!-- Dieselbe Schnellwahl wie im lokalen Modus; nur der Host kann ändern. -->
+      <div class="lobby-card" id="waitTimeWrap">
+        <div class="settings-label" style="margin-top:0;">Schnellwahl</div>
+        <div class="presets" id="waitPresets">
+          <button class="preset active" type="button" data-min="0" data-inc="0"><b>Ohne Uhr</b><span>∞</span></button>
+          <button class="preset" type="button" data-min="3" data-inc="2"><b>Blitz</b><span>3+2</span></button>
+          <button class="preset" type="button" data-min="5" data-inc="0"><b>Blitz</b><span>5+0</span></button>
+          <button class="preset" type="button" data-min="10" data-inc="0"><b>Rapid</b><span>10+0</span></button>
+          <button class="preset" type="button" data-min="15" data-inc="10"><b>Rapid</b><span>15+10</span></button>
+          <button class="preset" type="button" data-min="30" data-inc="0"><b>Lang</b><span>30+0</span></button>
+        </div>
+      </div>
+
+      <p id="waitMsg" style="text-align:center;font-size:13px;color:var(--muted);margin-top:4px;"></p>
+
+      <div class="overlay-actions" style="margin-top:14px;">
+        <button class="btn btn-primary" id="waitStart" type="button" style="display:none;">Spiel starten →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VERBINDUNG VERLOREN (online) -->
+  <div class="overlay" id="discOverlay">
+    <div class="overlay-box">
+      <div class="win-emoji"><i data-ic="globe"></i></div>
+      <h3 id="discTitle">Verbindung verloren</h3>
+      <p id="discText">Dein Gegner ist nicht mehr erreichbar.</p>
+      <div class="overlay-actions">
+        <button class="btn btn-primary" id="discNew">Neues Online-Spiel</button>
+        <button class="btn btn-ghost" id="discMenu">Zum Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="overlay-box" style="text-align:left;">
+      <h3 style="text-align:center;">Einstellungen</h3>
+
+      <!-- Tabs -->
+      <div class="set-tabs" id="setTabs">
+        <button class="set-tab active" data-tab="general" type="button">Allgemein</button>
+        <button class="set-tab" data-tab="game" type="button">Spieleinstellungen</button>
+      </div>
+
+      <!-- Tab: Allgemein -->
+      <div class="set-pane active" data-pane="general">
+        <div class="settings-label">Modus</div>
+        <div class="mode-toggle" id="modeToggle">
+          <button data-mode="light"><i data-ic="sun"></i> Hell</button>
+          <button data-mode="dark"><i data-ic="moon"></i> Dunkel</button>
+        </div>
+        <div class="settings-label">App-Farbe</div>
+        <div class="chips" id="themeChips">
+          <button class="chip" data-family="neutral"><span class="cdot" style="background:#7c5cfc"></span>Neutral</button>
+          <button class="chip" data-family="pastel"><span class="cdot" style="background:#c47eff"></span>Pastell</button>
+          <button class="chip" data-family="mint"><span class="cdot" style="background:#3dc088"></span>Mint</button>
+          <button class="chip" data-family="peach"><span class="cdot" style="background:#ff8a65"></span>Peach</button>
+          <button class="chip" data-family="sky"><span class="cdot" style="background:#4a90e2"></span>Sky</button>
+        </div>
+      </div>
+
+      <!-- Tab: Spieleinstellungen (Brett & Figuren) -->
+      <div class="set-pane" data-pane="game">
+        <div class="settings-label">Schachbrett</div>
+        <div class="chips" id="boardChips">
+          <button class="chip" data-board="neutral"><span class="board-swatch" style="--a:#e9e2d0;--b:#7d6a52"></span>Klassik</button>
+          <button class="chip" data-board="wood"><span class="board-swatch" style="--a:#f0d9b5;--b:#b58863"></span>Holz</button>
+          <button class="chip" data-board="green"><span class="board-swatch" style="--a:#eeeed2;--b:#769656"></span>Grün</button>
+          <button class="chip" data-board="blue"><span class="board-swatch" style="--a:#dee3e6;--b:#5b89b0"></span>Blau</button>
+          <button class="chip" data-board="gray"><span class="board-swatch" style="--a:#dcdcdc;--b:#8f8f8f"></span>Grau</button>
+        </div>
+
+        <div class="settings-label">Figuren</div>
+        <div class="chips" id="pieceChips">
+          <button class="chip" data-pieces="classic"><span class="piece-swatch" style="--a:#f7f5ef;--b:#3b3b40"></span>Classic</button>
+          <button class="chip" data-pieces="wood"><span class="piece-swatch" style="--a:#f3e2c4;--b:#4a3526"></span>Holz</button>
+          <button class="chip" data-pieces="neo"><span class="piece-swatch" style="--a:#ffffff;--b:#4b4b58"></span>Neo</button>
+          <button class="chip" data-pieces="ice"><span class="piece-swatch" style="--a:#eaf6ff;--b:#2e4a6b"></span>Eis</button>
+        </div>
+
+        <div class="settings-label">Zugverlauf</div>
+        <label class="setting-switch" for="moveHistoryToggle">
+          <span>Zugliste anzeigen</span>
+          <input id="moveHistoryToggle" type="checkbox" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+
+        <div id="freeplaySettings">
+          <div class="settings-label">Freeplay</div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:0 2px 10px;">Brett frei aufbauen: Figuren beliebig setzen, entfernen, schieben. Mit Schalter „Regeln" spielst du normal weiter oder schiebst völlig frei.</p>
+          <button class="btn btn-primary" id="freeplayBtn" type="button"><i data-ic="puzzle"></i> Freeplay starten</button>
+        </div>
+      </div>
+
+      <div class="overlay-actions" style="margin-top:18px;">
+        <button class="btn btn-ghost" id="settingsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES -->
+  <div class="overlay" id="rulesOverlay">
+    <div class="overlay-box" style="text-align:left;max-width:420px;">
+      <h3 style="text-align:center;"><i data-ic="pawn"></i> Schach-Regeln</h3>
+      <ul class="rules">
+        <li><b>Ziel:</b> Setze den gegnerischen König <b>schachmatt</b> – er wird angegriffen und kann nicht entkommen.</li>
+        <li>Weiß beginnt. Es wird abwechselnd gezogen.</li>
+        <li>Jede Figur zieht anders: Turm gerade, Läufer diagonal, Dame beides, Springer im L, König ein Feld.</li>
+        <li><b>Rochade:</b> König + Turm ziehen gemeinsam, wenn beide noch nie bewegt wurden und keine Felder bedroht sind.</li>
+        <li><b>En Passant:</b> Ein Bauer schlägt einen Gegner-Bauern „im Vorbeigehen", direkt nachdem dieser ein Doppelschritt gemacht hat.</li>
+        <li><b>Umwandlung:</b> Erreicht ein Bauer die letzte Reihe, wird er zur Dame, Turm, Läufer oder Springer.</li>
+        <li><b>Patt:</b> Wer am Zug ist, aber keinen legalen Zug hat und <b>nicht</b> im Schach steht → Remis.</li>
+      </ul>
+      <div class="overlay-actions" style="margin-top:18px;">
+        <button class="btn btn-primary" id="rulesClose">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dragLayer"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Theme früh anwenden -->
+  <script>
+    (function(){
+      const M={'neutral:dark':'dark','neutral:light':'light','pastel:light':'pastel','pastel:dark':'pastel-dark','mint:light':'mint','mint:dark':'mint-dark','peach:light':'peach','peach:dark':'peach-dark','sky:light':'sky','sky:dark':'sky-dark'};
+      try{const m=localStorage.getItem('lab:spyMode')||'dark';const f=localStorage.getItem('lab:spyFamily')||'neutral';document.documentElement.setAttribute('data-theme',M[f+':'+m]||'dark');}catch(_){}
+    })();
+  </script>
+
+  <script src="/hub-online.js?v=4"></script>
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=2"></script>
+  <script src="/account-ui.js?v=6"></script>
+  <script src="/social.js?v=14"></script>
+  <script src="./pieces.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./net.js"></script>
+  <script src="./bots.js?v=1"></script>
+  <script src="./bot-progress.js?v=1"></script>
+  <script src="./game.js?v=9"></script>
+  <script src="/games/shared/start-menu.js?v=1"></script>
+  <script>
+    // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
+    (function(){
+      const $=id=>document.getElementById(id);
+      const tile=m=>document.querySelector('#modeSeg [data-mode="'+m+'"]');
+      SpioniroStartMenu.mount({
+        into:'#menu .inner', title:'Schach-Labor', sub:'Dein Schachspiel mit Serveranalyse', online:false,
+        art:'<svg viewBox="0 0 200 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="sm-bob"><path d="M58 18v14M51 25h14" fill="none"/><path d="M58 34c-12 0-18 8-16 18l4 26h24l4-26c2-10-4-18-16-18z" fill="#fff7ea"/><path d="M40 80h36l4 12H36z" fill="#fff7ea"/><rect x="30" y="92" width="56" height="12" rx="5" fill="#fff7ea"/></g><g class="sm-bob2"><circle cx="142" cy="44" r="13" fill="#4c3c8a"/><path d="M132 58h20l6 28h-32z" fill="#4c3c8a"/><path d="M124 86h36l4 6h-44z" fill="#4c3c8a"/><rect x="114" y="92" width="56" height="12" rx="5" fill="#4c3c8a"/></g></g></svg>',
+        hide:[$('modeSeg').closest('.card'), '#onlineBox'],
+        setup:['#localBox', '#startLocalBtn'],
+        localLabel:'Lokal spielen', localIcon:'users',
+        extras:[{ id:'smBot', label:'Gegen Bots spielen', icon:'robot', cls:'sm-accent', onClick:()=>window.ChessOpenBotPicker && window.ChessOpenBotPicker() }],
+        onLocal:()=>tile('local').click(),
+        onCreate:()=>{ tile('online').click(); $('btnCreate').click(); },
+        onJoin:code=>{ $('inputCode').value=code; tile('online').click(); $('btnJoin').click(); },
+        codeMax:6, codeNumeric:false, codePlaceholder:'6-stelliger Code',
+      });
+    })();
+  </script>
+<script src="./local-analysis.js?v=1"></script>
+<script src="./lab-review.js?v=8"></script>
+</body>
+</html>

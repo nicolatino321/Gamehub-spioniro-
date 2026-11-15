@@ -329,11 +329,57 @@ begin
            max(a.player_name), sum(a.points)::int, (a.account_id = v_acc)
     from public.estimation_daily_answers a
     where a.day = v_day and a.account_id is not null
+      and not exists (select 1 from public.accounts b where b.id = a.account_id and (coalesce(b.ban_leaderboard, false) or coalesce(b.locked, false)))
     group by a.account_id
     having count(*) = 3
     order by sum(a.points) desc, max(a.created_at)
     limit 50;
 end $$;
+
+-- Tagesbestenliste nur mit Freunden (und mir): wie die Geo-Daily-Bestenliste. Nur Spieler mit Account, die alle drei Fragen beantwortet haben.
+-- Ohne gültige Anmeldung kommt { login: true } zurück (Freunde gibt es nur mit Account).
+create or replace function private.estimation_friend_row(p_user uuid, p_rank bigint, p_points int, p_per jsonb, p_at timestamptz, p_me uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'rank', p_rank, 'user_id', a.id, 'username', a.username, 'display_name', a.display_name,
+    'avatar', coalesce(av.value, nullif(a.avatar, '')),
+    'badges', coalesce((select pg_catalog.jsonb_agg(b.badge_type order by b.badge_type) from public.user_badges b where b.user_id = a.id), '[]'::jsonb),
+    'points', p_points, 'per', p_per, 'at', p_at, 'me', a.id = p_me)
+  from public.accounts a left join public.avatars av on av.id = a.avatar_id
+  where a.id = p_user
+$$;
+
+create or replace function public.estimation_daily_friends(p_username text default null, p_code text default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_day date := public.estimation_berlin_today(); v_me uuid; v_rows jsonb; v_mine jsonb; v_total int;
+begin
+  v_me := private.estimation_account(p_username, p_code);
+  if v_me is null then
+    return pg_catalog.jsonb_build_object('login', true, 'rows', '[]'::jsonb, 'me', null, 'total', 0, 'day', v_day);
+  end if;
+  with s as (
+    select a.account_id as uid, sum(a.points)::int as pts, max(a.created_at) as at, pg_catalog.jsonb_agg(a.points order by a.slot) as per
+    from public.estimation_daily_answers a
+    where a.day = v_day and a.account_id is not null
+      and (a.account_id = v_me or (public._social_are_friends(v_me, a.account_id) and not public._social_is_blocked(v_me, a.account_id)))
+    group by a.account_id
+    having count(*) = 3
+  ), r as (
+    select s.*, rank() over (order by s.pts desc) as rnk, row_number() over (order by s.pts desc, s.at, s.uid) as pos
+    from s join public.accounts ac on ac.id = s.uid
+    where not coalesce(ac.locked, false) and (s.uid = v_me or not coalesce(ac.ban_leaderboard, false))
+  )
+  select
+    (select coalesce(pg_catalog.jsonb_agg(private.estimation_friend_row(r.uid, r.rnk, r.pts, r.per, r.at, v_me) order by r.pos), '[]'::jsonb) from r where r.pos <= 50),
+    (select private.estimation_friend_row(r.uid, r.rnk, r.pts, r.per, r.at, v_me) from r where r.uid = v_me),
+    (select count(*)::int from r)
+  into v_rows, v_mine, v_total;
+  return pg_catalog.jsonb_build_object('login', false, 'rows', v_rows, 'me', v_mine, 'total', v_total, 'day', v_day);
+end $$;
+
+revoke execute on function private.estimation_friend_row(uuid, bigint, int, jsonb, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function public.estimation_daily_friends(text, text) from public;
+grant execute on function public.estimation_daily_friends(text, text) to anon, authenticated;
 
 -- ── Gegeneinander (Online-Räume) ─────────────────────────────────────────────
 create or replace function private.estimation_room_member(p_room uuid, p_player text, p_token uuid, p_need_host boolean default false)
@@ -432,7 +478,8 @@ declare r public.game_rooms;
 begin
   r := private.estimation_room_member(p_room_id, p_player_id, p_member_token, true);
   if coalesce(r.state->>'phase', 'lobby') not in ('lobby', 'final') then raise exception 'Spiel läuft bereits'; end if;
-  if (select count(*) from public.game_room_members where room_id = p_room_id) < 2 then raise exception 'Mindestens 2 Spieler'; end if;
+  -- Solo-Raum (state.solo, vom Client beim Erstellen gesetzt): „Alleine spielen“ braucht keinen zweiten Spieler
+  if (select count(*) from public.game_room_members where room_id = p_room_id) < 2 and not coalesce((r.state->>'solo')::boolean, false) then raise exception 'Mindestens 2 Spieler'; end if;
   delete from private.estimation_room_rounds where room_id = p_room_id;
   perform private.estimation_room_write(p_room_id, r.state || jsonb_build_object('phase', 'lobby', 'round', 0, 'scores', '{}'::jsonb));
   return private.estimation_room_advance(p_room_id);
@@ -463,7 +510,7 @@ begin
   return (select version from public.game_rooms where id = p_room_id);
 end $$;
 
--- Auflösen: Host jederzeit, alle anderen erst nach Ablauf der Zeit.
+-- Auflösen: nur nach Ablauf der Zeit (kein Überspringen durch den Host); sind alle fertig, löst estimation_room_submit automatisch auf.
 create or replace function public.estimation_room_reveal(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
 language plpgsql security definer set search_path='' as $$
 declare r public.game_rooms; v_dead bigint; v_host boolean;
@@ -472,7 +519,8 @@ begin
   if r.state->>'phase' <> 'guess' then return r.version; end if;
   v_dead := coalesce((r.state->>'deadline')::bigint, 0);
   select m.is_host into v_host from public.game_room_members m where m.room_id = p_room_id and m.player_id = p_player_id;
-  if not coalesce(v_host, false) and (v_dead = 0 or private.estimation_now_ms() < v_dead) then raise exception 'Noch nicht alle haben geschätzt'; end if;
+  -- Niemand (auch nicht der Host) löst vorzeitig auf: erst wenn alle geschätzt haben (dann löst submit selbst auf) oder die Zeit abgelaufen ist
+  if v_dead = 0 or private.estimation_now_ms() < v_dead then raise exception 'Noch nicht alle haben geschätzt'; end if;
   return private.estimation_room_resolve(p_room_id);
 end $$;
 

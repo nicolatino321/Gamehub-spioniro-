@@ -1,3 +1,4 @@
+import { createTestAccount,removeTestAccounts } from './live-test-accounts.mjs';
 // Browser-Test „Bilder-Stille-Post“: drei echte Clients (Desktop-Host, Smartphone, Tablet) gegen das Live-Backend.
 // Prüft Lobby (Link-Beitritt, Bereitschaft, Host-Einstellungen), Startsatz → Zeichnen → Beschreiben mit echten
 // Eingaben, Sichtbarkeit (nur der letzte Beitrag), Reconnect beim Zeichnen (Neuladen stellt den Entwurf wieder her),
@@ -22,12 +23,12 @@ const NAMES = { host: 'QA Host', phone: 'QA Handy', tablet: 'QA Tablet' };
 
 async function makeClient(browser, who, opts) {
   const context = await browser.newContext({ serviceWorkers: 'block', ...opts });
-  const uid = `00000000-0000-4000-8000-${run.padStart(10, '0').slice(-10)}${{ host: '01', phone: '02', tablet: '03' }[who]}`;
-  await context.addInitScript(([u, name]) => {
-    localStorage.setItem('spioniroAccountUsername', 'qa_tel_' + u.slice(-4));
-    localStorage.setItem('spioniroAccountCode', 'AB12');
-    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: u, username: 'qa_tel', display_name: name, avatar: '', highscores: {} }));
-  }, [uid, NAMES[who]]);
+  const account=await createTestAccount('tel',NAMES[who]);
+  await context.addInitScript(a=>{
+    localStorage.setItem('spioniroAccountUsername',a.username);
+    localStorage.setItem('spioniroAccountCode',a.code);
+    localStorage.setItem('spioniroAccountSnapshot',JSON.stringify(a.snapshot));
+  },account);
   await context.route('**/rest/v1/rpc/account_login', r => r.abort());
   await context.route('**/rest/v1/rpc/social_*', r => r.abort());
   await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '[class*="toast"]{display:none!important}'; document.head.appendChild(st); }));
@@ -316,4 +317,5 @@ try {
   for (const c of clients) { try { await S(c.page, () => window.__tel?.room && window.__tel.rpc('tel_leave', {})); } catch (_) {} }
   await browser.close();
   server.kill();
+  await removeTestAccounts();
 }

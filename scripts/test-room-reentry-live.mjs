@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { roomReentrySchema } from './room-reentry-schema.mjs';
+const schema=roomReentrySchema();
+const tests=readFileSync(new URL('../supabase/tests/room_reentry.sql',import.meta.url),'utf8');
+const sql='begin;set local client_min_messages=warning;\n'+schema+'\n'+tests+'\nrollback;';
+const r=spawnSync('ssh',['-o','BatchMode=yes','-o','ConnectTimeout=8','spioniro-pi','docker','exec','-i','supabase-db','psql','-v','ON_ERROR_STOP=1','-U','postgres','-d','postgres','-X'],{input:sql,encoding:'utf8',timeout:60000});
+assert.equal(r.status,0,r.error?.message||r.stderr||r.stdout);assert.ok(r.stdout.includes('ROLLBACK'));
+console.log('Pi: authenticated device takeover, same seat/host/score/role, old-token denial, capacity and approval tested for Spioniro, Draw and Stille Post. ROLLBACK confirmed.');

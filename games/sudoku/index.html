@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <script src="/no-zoom.js?v=2"></script>
   <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=2"></script>
+  <script src="/icons.js?v=4"></script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
   <meta name="theme-color" content="#0a0a0f">
   <title>Sudoku · Spioniro</title>
@@ -47,10 +48,6 @@
           </div>
           <button class="btn" id="startGameBtn" type="button">Start</button>
         </div>
-        <section class="panel friends" id="menuFriendsBox" aria-label="Freunde heute">
-          <h2 class="friends-h">Freunde beim Daily</h2>
-          <div class="friends-list" id="menuFriends"></div>
-        </section>
       </div>
     </section>
 
@@ -70,6 +67,7 @@
             <button class="tool-btn" id="notesBtn" type="button" aria-pressed="false"><span class="symbol"><i data-ic="pencil"></i></span><span>Notizen</span></button>
           </div>
           <div class="status" id="status" aria-live="polite">Wähle ein freies Feld.</div>
+          <button class="btn hidden" id="showResultsBtn" type="button"><i data-ic="trophy"></i> Tagesergebnis</button>
         </aside>
       </div>
     </section>
@@ -95,24 +93,24 @@
   <!-- Rätsel gelöst -->
   <section class="overlay hidden" id="completeOverlay" role="dialog" aria-modal="true" aria-labelledby="completeTitle">
     <div class="dialog">
-      <div class="dialog-mark" aria-hidden="true"><i data-ic="check"></i></div>
-      <h2 id="completeTitle">Rätsel gelöst</h2>
+      <div class="dlg-head"><h2 id="completeTitle">Rätsel gelöst</h2><button class="icon-close" id="closeCompleteBtn" type="button" aria-label="Ergebnis schließen">×</button></div>
       <p class="dlg-text" id="completeText"></p>
       <section class="friends hidden" id="completeFriendsBox" aria-label="Freunde heute">
-        <h2 class="friends-h">So schnell waren deine Freunde</h2>
+        <h3 class="friends-h">Freunde · Zeit</h3>
         <div class="friends-list" id="completeFriends"></div>
       </section>
       <div class="dlg-actions">
         <button class="btn" id="completePrimary" type="button">Neues Rätsel</button>
-        <div class="dlg-row"><button class="btn secondary" id="closeCompleteBtn" type="button">Ansehen</button><button class="btn secondary" id="completeMenuBtn" type="button">Zum Menü</button></div>
+        <button class="btn secondary" id="completeMenuBtn" type="button">Zum Menü</button>
       </div>
     </div>
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=14" defer></script>
+  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=6" defer></script><script src="/social.js?v=14" defer></script>
   <script src="/games/shared/room-net.js" defer></script><script src="/games/shared/start-menu.js?v=3" defer></script>
-  <script src="./engine.js?v=1" defer></script><script src="./game.js?v=4" defer></script>
+  <script src="/games/shared/account-game-sync.js?v=1" defer></script>
+  <script src="./engine.js?v=1" defer></script><script src="./sync.js?v=1" defer></script><script src="./game.js?v=6" defer></script>
 </body>
 </html>

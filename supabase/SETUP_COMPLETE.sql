@@ -28,6 +28,15 @@
 --   • schema/66_suika_friends.sql
 --   • schema/67_admin_account_activity.sql
 --   • schema/68_solitaire.sql
+--   • schema/69_wordle_progress.sql
+--   • schema/70_chess_bot_progress.sql
+--   • schema/71_account_game_state.sql
+--   • schema/72_room_reentry.sql
+--   • schema/73_geoguessr.sql
+--   • schema/74_geo_rooms.sql
+--   • schema/75_more_avatars.sql
+--   • schema/76_g2048.sql
+--   • schema/77_account_bans.sql
 --
 -- Änderungen IMMER in den Einzeldateien machen, dann neu bauen. So bleibt
 -- diese Datei automatisch aktuell (siehe supabase/schema/README.md).
@@ -123,6 +132,15 @@ alter table accounts add column if not exists avatar text not null default '';
 alter table accounts alter column avatar set default '';
 alter table accounts alter column balance_cents set default 100000;
 alter table accounts add column if not exists locked boolean not null default false;
+-- Bann-System (siehe schema/77_account_bans.sql): locked = komplett gesperrt, ban_name = Name unzulässig
+-- (Name wurde zu „Player12345“, Account unbenutzbar bis zur Namensänderung), ban_leaderboard = aus allen
+-- Bestenlisten ausgeschlossen (Rekorde gelöscht). ban_reason wird dem Spieler angezeigt.
+alter table accounts add column if not exists ban_name boolean not null default false;
+alter table accounts add column if not exists ban_name_prev text;
+alter table accounts add column if not exists ban_leaderboard boolean not null default false;
+alter table accounts add column if not exists ban_reason text;
+alter table accounts add column if not exists banned_at timestamptz;
+alter table accounts add column if not exists banned_by text;
 create unique index if not exists accounts_id_uidx on accounts (id);
 
 create table if not exists account_admin_audit (
@@ -478,21 +496,27 @@ drop function if exists account_login(text, text);
 create or replace function account_login(p_username text, p_code text)
 returns table (
   user_id uuid, username text, display_name text, avatar text, balance_cents bigint, highscores jsonb,
-  role text, last_name_change_at timestamptz, last_code_change_at timestamptz
+  role text, last_name_change_at timestamptz, last_code_change_at timestamptz,
+  ban_name boolean, ban_name_prev text, ban_leaderboard boolean, ban_reason text
 )
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_user text := lower(trim(p_username)); v_code text := upper(trim(p_code)); v_acc record;
 begin
   select * into v_acc from accounts where accounts.username = v_user;
   if not found then raise exception 'Benutzername unbekannt'; end if;
-  if coalesce(v_acc.locked, false) then raise exception 'Account gesperrt'; end if;
   if v_acc.code_hash is null or not (v_acc.code_hash = crypt(v_code, v_acc.code_hash)) then
     raise exception 'Code falsch';
   end if;
+  -- Gesperrt: erst nach richtigem Code melden (der Grund geht nur an den Besitzer), Grund steht im DETAIL
+  if coalesce(v_acc.locked, false) then
+    raise exception 'Account gesperrt' using detail = coalesce(v_acc.ban_reason, '');
+  end if;
   update accounts set last_seen_at = now() where accounts.username = v_user;
+  -- ban_name: Login klappt bewusst, damit der Spieler seinen Namen ändern kann (Rest ist gesperrt)
   return query select v_acc.id, v_acc.username, v_acc.display_name, nullif(v_acc.avatar, ''),
     coalesce(v_acc.balance_cents, 0)::bigint, coalesce(v_acc.highscores, '{}'::jsonb),
-    v_acc.role, v_acc.last_name_change_at, v_acc.last_code_change_at;
+    v_acc.role, v_acc.last_name_change_at, v_acc.last_code_change_at,
+    coalesce(v_acc.ban_name, false), v_acc.ban_name_prev, coalesce(v_acc.ban_leaderboard, false), v_acc.ban_reason;
 end$$;
 grant execute on function account_login(text, text) to anon, authenticated;
 
@@ -512,6 +536,7 @@ begin
   if coalesce(v_a.locked, false) then raise exception 'account locked'; end if;
   if v_a.locked_until is not null and v_a.locked_until > now() then raise exception 'account locked'; end if;
   if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if coalesce(v_a.ban_name, false) then raise exception 'name ban: Bitte zuerst deinen Namen ändern'; end if;
   v_new_highscores := coalesce(v_a.highscores, '{}'::jsonb);
   if p_patch ? 'highscores' and jsonb_typeof(p_patch->'highscores') = 'object' then
     for v_key in select * from jsonb_object_keys(p_patch->'highscores') loop
@@ -549,10 +574,26 @@ begin
   select * into v_a from accounts where username = v_username for update;
   if not found then raise exception 'account not found'; end if;
   if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
-  if v_a.last_name_change_at is not null and v_a.last_name_change_at > now() - interval '7 days' then
-    raise exception 'name can only be changed every 7 days';
+  if coalesce(v_a.ban_name, false) then
+    -- Namensbann: keine Wartezeit, aber es muss ein wirklich anderer Name sein (nicht der gebannte,
+    -- nicht wieder „Player12345“, nicht derselbe Name mit anderen Ziffern/Zeichen).
+    if v_new ~* '^player[0-9]*$'
+       or lower(v_new) = lower(v_a.display_name)
+       or regexp_replace(lower(v_new), '[^a-zäöüß]', '', 'g') = regexp_replace(lower(coalesce(v_a.ban_name_prev, '')), '[^a-zäöüß]', '', 'g')
+       or lower(v_new) = lower(coalesce(v_a.ban_name_prev, '')) then
+      raise exception 'Dieser Name ist nicht zulässig – bitte wähle einen anderen Namen.';
+    end if;
+    update accounts set display_name = v_new, last_name_change_at = now(), ban_name = false, ban_name_prev = null,
+      ban_reason = case when coalesce(locked, false) or coalesce(ban_leaderboard, false) then ban_reason else null end
+    where username = v_username;
+    insert into account_admin_audit (admin_username, target_username, action)
+      values ('system', v_username, 'name_ban:erledigt');
+  else
+    if v_a.last_name_change_at is not null and v_a.last_name_change_at > now() - interval '7 days' then
+      raise exception 'name can only be changed every 7 days';
+    end if;
+    update accounts set display_name = v_new, last_name_change_at = now() where username = v_username;
   end if;
-  update accounts set display_name = v_new, last_name_change_at = now() where username = v_username;
   update casino_scores
   set name = left(v_new, 14)
   where account_verified = true
@@ -1482,6 +1523,8 @@ begin
      or v_account.code_hash <> crypt(upper(trim(coalesce(p_code, ''))), v_account.code_hash) then
     raise exception 'wrong code';
   end if;
+  -- Namensbann: Account unbenutzbar, bis der Name geändert ist (account_login/account_change_name gehen weiter)
+  if coalesce(v_account.ban_name, false) then raise exception 'name ban: Bitte zuerst deinen Namen ändern'; end if;
   return v_account;
 end $$;
 
@@ -3184,7 +3227,7 @@ language sql stable security definer set search_path = public, extensions as $$
            s.period_key, s.seed, a.id as user_id, a.username, a.display_name,
            coalesce(av.value, nullif(a.avatar, '')) as avatar, s.time_ms, s.ghost_data
     from turborush_time_trial_scores s
-    join accounts a on a.id = s.account_id
+    join accounts a on a.id = s.account_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
     left join avatars av on av.id = a.avatar_id
     join current_challenge c
       on c.period_type = s.period_type and c.period_key = s.period_key and c.seed = s.seed
@@ -3520,8 +3563,11 @@ begin
   select * into v_t from public.turborush_tournaments where id = p_tournament_id for update;
   if not found then raise exception 'Turnier nicht gefunden'; end if;
   if v_t.ends_at > pg_catalog.now() then raise exception 'Turnier läuft noch'; end if;
-  select account_id into v_winner from public.turborush_tournament_scores
-  where tournament_id = p_tournament_id order by time_ms, updated_at, account_id limit 1;
+  -- Bestenlisten-Gebannte und Gesperrte können kein Turnier gewinnen
+  select s.account_id into v_winner from public.turborush_tournament_scores s
+  join public.accounts a on a.id = s.account_id
+  where s.tournament_id = p_tournament_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
+  order by s.time_ms, s.updated_at, s.account_id limit 1;
   update public.turborush_tournaments set status = 'resolved', winner_account_id = v_winner, resolved_at = pg_catalog.now()
   where id = p_tournament_id;
   insert into public.account_admin_audit(admin_username, target_username, action)
@@ -3558,7 +3604,7 @@ language sql stable security definer set search_path = '' as $$
   select row_number() over(order by s.time_ms, s.updated_at, s.account_id), a.id, a.username,
     a.display_name, nullif(a.avatar, ''), s.time_ms, s.ghost_data
   from public.turborush_tournament_scores s join public.accounts a on a.id = s.account_id
-  where s.tournament_id = p_tournament_id
+  where s.tournament_id = p_tournament_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
   order by s.time_ms, s.updated_at, s.account_id
   limit greatest(1, least(coalesce(p_limit, 20), 100));
 $$;
@@ -4741,6 +4787,9 @@ create or replace function public.game_room_join(p_game text,p_code text,p_playe
 returns table(room_id uuid,room_code text,member_token uuid,version int) language plpgsql security definer set search_path='' as $$
 declare r public.game_rooms; tok uuid; n int;
 begin
+  -- Secret-role games use their own token-checked joins. Never return their token
+  -- through the generic room endpoint.
+  if p_game is null or p_game not in ('connect4','estimation','party-spy','party-fake') then raise exception 'Für dieses Spiel bitte den eigenen Raumbeitritt verwenden.'; end if;
   select * into r from public.game_rooms where code=upper(trim(p_code)) and game=p_game for update;
   if r.id is null then raise exception 'Raum nicht gefunden'; end if;
   select count(*) into n from public.game_room_members where game_room_members.room_id=r.id;
@@ -4933,6 +4982,7 @@ begin
       )
     )
     and not public._social_is_blocked(v_me.id,r.user_id)
+    and (a.id=v_me.id or not coalesce(a.ban_leaderboard,false))
   order by (r.user_id=v_me.id) desc,r.solved desc,r.attempts,a.display_name;
 end
 $$;
@@ -5964,11 +6014,57 @@ begin
            max(a.player_name), sum(a.points)::int, (a.account_id = v_acc)
     from public.estimation_daily_answers a
     where a.day = v_day and a.account_id is not null
+      and not exists (select 1 from public.accounts b where b.id = a.account_id and (coalesce(b.ban_leaderboard, false) or coalesce(b.locked, false)))
     group by a.account_id
     having count(*) = 3
     order by sum(a.points) desc, max(a.created_at)
     limit 50;
 end $$;
+
+-- Tagesbestenliste nur mit Freunden (und mir): wie die Geo-Daily-Bestenliste. Nur Spieler mit Account, die alle drei Fragen beantwortet haben.
+-- Ohne gültige Anmeldung kommt { login: true } zurück (Freunde gibt es nur mit Account).
+create or replace function private.estimation_friend_row(p_user uuid, p_rank bigint, p_points int, p_per jsonb, p_at timestamptz, p_me uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'rank', p_rank, 'user_id', a.id, 'username', a.username, 'display_name', a.display_name,
+    'avatar', coalesce(av.value, nullif(a.avatar, '')),
+    'badges', coalesce((select pg_catalog.jsonb_agg(b.badge_type order by b.badge_type) from public.user_badges b where b.user_id = a.id), '[]'::jsonb),
+    'points', p_points, 'per', p_per, 'at', p_at, 'me', a.id = p_me)
+  from public.accounts a left join public.avatars av on av.id = a.avatar_id
+  where a.id = p_user
+$$;
+
+create or replace function public.estimation_daily_friends(p_username text default null, p_code text default null)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_day date := public.estimation_berlin_today(); v_me uuid; v_rows jsonb; v_mine jsonb; v_total int;
+begin
+  v_me := private.estimation_account(p_username, p_code);
+  if v_me is null then
+    return pg_catalog.jsonb_build_object('login', true, 'rows', '[]'::jsonb, 'me', null, 'total', 0, 'day', v_day);
+  end if;
+  with s as (
+    select a.account_id as uid, sum(a.points)::int as pts, max(a.created_at) as at, pg_catalog.jsonb_agg(a.points order by a.slot) as per
+    from public.estimation_daily_answers a
+    where a.day = v_day and a.account_id is not null
+      and (a.account_id = v_me or (public._social_are_friends(v_me, a.account_id) and not public._social_is_blocked(v_me, a.account_id)))
+    group by a.account_id
+    having count(*) = 3
+  ), r as (
+    select s.*, rank() over (order by s.pts desc) as rnk, row_number() over (order by s.pts desc, s.at, s.uid) as pos
+    from s join public.accounts ac on ac.id = s.uid
+    where not coalesce(ac.locked, false) and (s.uid = v_me or not coalesce(ac.ban_leaderboard, false))
+  )
+  select
+    (select coalesce(pg_catalog.jsonb_agg(private.estimation_friend_row(r.uid, r.rnk, r.pts, r.per, r.at, v_me) order by r.pos), '[]'::jsonb) from r where r.pos <= 50),
+    (select private.estimation_friend_row(r.uid, r.rnk, r.pts, r.per, r.at, v_me) from r where r.uid = v_me),
+    (select count(*)::int from r)
+  into v_rows, v_mine, v_total;
+  return pg_catalog.jsonb_build_object('login', false, 'rows', v_rows, 'me', v_mine, 'total', v_total, 'day', v_day);
+end $$;
+
+revoke execute on function private.estimation_friend_row(uuid, bigint, int, jsonb, timestamptz, uuid) from public, anon, authenticated;
+revoke execute on function public.estimation_daily_friends(text, text) from public;
+grant execute on function public.estimation_daily_friends(text, text) to anon, authenticated;
 
 -- ── Gegeneinander (Online-Räume) ─────────────────────────────────────────────
 create or replace function private.estimation_room_member(p_room uuid, p_player text, p_token uuid, p_need_host boolean default false)
@@ -6067,7 +6163,8 @@ declare r public.game_rooms;
 begin
   r := private.estimation_room_member(p_room_id, p_player_id, p_member_token, true);
   if coalesce(r.state->>'phase', 'lobby') not in ('lobby', 'final') then raise exception 'Spiel läuft bereits'; end if;
-  if (select count(*) from public.game_room_members where room_id = p_room_id) < 2 then raise exception 'Mindestens 2 Spieler'; end if;
+  -- Solo-Raum (state.solo, vom Client beim Erstellen gesetzt): „Alleine spielen“ braucht keinen zweiten Spieler
+  if (select count(*) from public.game_room_members where room_id = p_room_id) < 2 and not coalesce((r.state->>'solo')::boolean, false) then raise exception 'Mindestens 2 Spieler'; end if;
   delete from private.estimation_room_rounds where room_id = p_room_id;
   perform private.estimation_room_write(p_room_id, r.state || jsonb_build_object('phase', 'lobby', 'round', 0, 'scores', '{}'::jsonb));
   return private.estimation_room_advance(p_room_id);
@@ -6098,7 +6195,7 @@ begin
   return (select version from public.game_rooms where id = p_room_id);
 end $$;
 
--- Auflösen: Host jederzeit, alle anderen erst nach Ablauf der Zeit.
+-- Auflösen: nur nach Ablauf der Zeit (kein Überspringen durch den Host); sind alle fertig, löst estimation_room_submit automatisch auf.
 create or replace function public.estimation_room_reveal(p_room_id uuid, p_player_id text, p_member_token uuid) returns int
 language plpgsql security definer set search_path='' as $$
 declare r public.game_rooms; v_dead bigint; v_host boolean;
@@ -6107,7 +6204,8 @@ begin
   if r.state->>'phase' <> 'guess' then return r.version; end if;
   v_dead := coalesce((r.state->>'deadline')::bigint, 0);
   select m.is_host into v_host from public.game_room_members m where m.room_id = p_room_id and m.player_id = p_player_id;
-  if not coalesce(v_host, false) and (v_dead = 0 or private.estimation_now_ms() < v_dead) then raise exception 'Noch nicht alle haben geschätzt'; end if;
+  -- Niemand (auch nicht der Host) löst vorzeitig auf: erst wenn alle geschätzt haben (dann löst submit selbst auf) oder die Zeit abgelaufen ist
+  if v_dead = 0 or private.estimation_now_ms() < v_dead then raise exception 'Noch nicht alle haben geschätzt'; end if;
   return private.estimation_room_resolve(p_room_id);
 end $$;
 
@@ -6237,6 +6335,7 @@ begin
       )
     )
     and not public._social_is_blocked(v_me.id, r.user_id)
+    and (a.id = v_me.id or not coalesce(a.ban_leaderboard, false))
   order by r.seconds, a.display_name;
 end $$;
 
@@ -6769,6 +6868,9 @@ begin
   select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
   if m.room_id is not null then
     if m.member_token <> p_member_token then
+      if p_player_id like 'u:%' or p_player_id like 'account:%' then
+        raise exception 'Bitte tritt mit deinem angemeldeten Konto erneut bei.';
+      end if;
       if m.last_seen > pg_catalog.now() - interval '30 seconds' then
         raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
       end if;
@@ -7682,6 +7784,9 @@ begin
   select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
   if m.room_id is not null then
     if m.member_token <> p_member_token then
+      if p_player_id like 'u:%' or p_player_id like 'account:%' then
+        raise exception 'Bitte tritt mit deinem angemeldeten Konto erneut bei.';
+      end if;
       if m.last_seen > pg_catalog.now() - interval '30 seconds' then
         raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
       end if;
@@ -8377,9 +8482,9 @@ returns jsonb language sql stable set search_path = '' as $$
     'next_game_id', p.next_game_id, 'next_seed', p.next_seed,
     'rank', case when p.best_score > 0 then 1 + (
       select pg_catalog.count(*) from public.blockboom_players o join public.accounts a on a.id = o.user_id
-      where o.best_score > p.best_score and not coalesce(a.locked, false)) end,
+      where o.best_score > p.best_score and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)) end,
     'players', (select pg_catalog.count(*) from public.blockboom_players o join public.accounts a on a.id = o.user_id
-                where o.best_score > 0 and not coalesce(a.locked, false)),
+                where o.best_score > 0 and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)),
     'stats', (
       select pg_catalog.jsonb_build_object(
         'games', pg_catalog.count(*) filter (where g.status <> 'active' and g.version > 0),
@@ -8622,7 +8727,7 @@ begin
            rank() over (order by s.score desc) as rnk,
            row_number() over (order by s.score desc, s.at asc, s.user_id) as pos
     from scores s join public.accounts a on a.id = s.user_id
-    where not coalesce(a.locked, false)
+    where not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
   )
   select
     (select coalesce(jsonb_agg(private.blockboom_row_json(r.user_id, r.rnk, r.score, r.at, v_me) order by r.pos), '[]'::jsonb)
@@ -8806,6 +8911,8 @@ returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'user_id',a.id, 'username',a.username, 'display_name',a.display_name, 'avatar',a.avatar,
     'role',a.role, 'locked',coalesce(a.locked,false) or coalesce(a.locked_until > now(),false), 'locked_until',a.locked_until,
+    'ban_name',coalesce(a.ban_name,false), 'ban_leaderboard',coalesce(a.ban_leaderboard,false), 'ban_reason',a.ban_reason,
+    'banned_at',a.banned_at, 'banned_by',a.banned_by,
     'created_at',a.created_at, 'last_seen_at',a.last_seen_at,
     'is_online',a.last_seen_at > now() - interval '90 seconds',
     'presence_status',case when a.last_seen_at <= now() - interval '90 seconds' then 'OFFLINE' else coalesce(p.status,'ONLINE') end,
@@ -9087,7 +9194,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(r)-'user_id'),'[]'::jsonb) from (
     select q.username,q.score,q.elapsed,q.moves from (
       select distinct on (g.user_id) g.user_id,a.username,g.score,g.elapsed,g.moves
-      from public.solitaire_games g join public.accounts a on a.id=g.user_id where g.mode=p_mode and g.status='won'
+      from public.solitaire_games g join public.accounts a on a.id=g.user_id where g.mode=p_mode and g.status='won' and not coalesce(a.ban_leaderboard,false) and not coalesce(a.locked,false)
       order by g.user_id,case when p_sort='time' then g.elapsed when p_sort='moves' then g.moves else -g.score end,g.elapsed,g.moves
     ) q order by case when p_sort='time' then q.elapsed when p_sort='moves' then q.moves else -q.score end,q.elapsed,q.username limit 25
   ) r
@@ -9117,3 +9224,2127 @@ revoke all on function public.solitaire_sync(text,text,uuid,integer,jsonb,bigint
 revoke all on function public.solitaire_leaderboard(integer,text,text,text) from public;
 revoke all on function public.solitaire_stats(text,text,integer) from public;
 grant execute on function public.solitaire_state(text,text), public.solitaire_new(text,text,integer,uuid), public.solitaire_sync(text,text,uuid,integer,jsonb,bigint,boolean), public.solitaire_leaderboard(integer,text,text,text), public.solitaire_stats(text,text,integer) to anon,authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/69_wordle_progress.sql
+-- #############################################################################
+
+-- Own-account Wordle words. Access follows the existing custom account/code authentication.
+-- No direct Data API access: the RPC checks credentials before reading or locking a row.
+create table if not exists public.wordle_daily_progress (
+  user_id uuid not null references public.accounts(id) on delete cascade,
+  day date not null,
+  language text not null check (language in ('de','en')),
+  state jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, day, language)
+);
+alter table public.wordle_daily_progress enable row level security;
+revoke all on public.wordle_daily_progress from public, anon, authenticated;
+
+create or replace function public.wordle_daily_sync(
+  p_username text, p_code text, p_day date, p_language text, p_state jsonb default null
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_me public.accounts%rowtype;
+  v_old jsonb;
+  v_state jsonb;
+  v_guesses jsonb;
+  v_count integer;
+  v_solved boolean;
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  if p_language is null or p_language not in ('de','en') then raise exception 'invalid language'; end if;
+  if p_day is null or p_day not in (v_today, v_today-1) then raise exception 'invalid day'; end if;
+  if p_state is null then
+    select state into v_old from public.wordle_daily_progress where user_id=v_me.id and day=p_day and language=p_language;
+    return v_old;
+  end if;
+  if pg_catalog.jsonb_typeof(p_state) <> 'object' or pg_catalog.octet_length(p_state::text)>2048
+    or coalesce(p_state->>'answer','') !~ '^[A-Z]{5}$'
+    or p_state->>'sourceVersion' is distinct from '2'
+    or pg_catalog.jsonb_typeof(p_state->'guesses') is distinct from 'array' then raise exception 'invalid state'; end if;
+  v_guesses := p_state->'guesses';
+  v_count := pg_catalog.jsonb_array_length(v_guesses);
+  if v_count>6 or exists(select 1 from pg_catalog.jsonb_array_elements(v_guesses) g where pg_catalog.jsonb_typeof(g) <> 'string' or (g #>> '{}') !~ '^[A-Z]{5}$')
+    or exists(select 1 from pg_catalog.jsonb_array_elements_text(v_guesses) with ordinality g(word,n) where word=p_state->>'answer' and n<v_count)
+    then raise exception 'invalid guesses'; end if;
+  v_solved := coalesce(v_guesses->>(v_count-1)=p_state->>'answer',false);
+  v_state := pg_catalog.jsonb_build_object('sourceVersion',2,'answer',p_state->>'answer','guesses',v_guesses,'ended',v_solved or v_count=6,'solved',v_solved);
+
+  -- Import an old local board only when it matches the already submitted first result.
+  if exists(select 1 from public.wordle_daily_results where user_id=v_me.id and day=p_day and language=p_language
+      and (not (v_solved or v_count=6) or solved<>v_solved or attempts<>case when v_solved then v_count else 7 end))
+    and not exists(select 1 from public.wordle_daily_progress where user_id=v_me.id and day=p_day and language=p_language) then return null; end if;
+  insert into public.wordle_daily_progress(user_id,day,language,state) values(v_me.id,p_day,p_language,v_state)
+    on conflict(user_id,day,language) do nothing;
+  select state into v_old from public.wordle_daily_progress where user_id=v_me.id and day=p_day and language=p_language for update;
+  -- Only append to the same history. A stale device cannot erase words or restart a completed day.
+  if not (v_old->>'ended')::boolean and v_old->>'answer'=v_state->>'answer'
+    and pg_catalog.jsonb_array_length(v_old->'guesses')<=v_count
+    and not exists(select 1 from pg_catalog.jsonb_array_elements(v_old->'guesses') with ordinality g(word,n) where word is distinct from v_guesses->(n::integer-1)) then
+    update public.wordle_daily_progress set state=v_state,updated_at=pg_catalog.now() where user_id=v_me.id and day=p_day and language=p_language;
+    v_old := v_state;
+  end if;
+  if (v_old->>'ended')::boolean then
+    insert into public.wordle_daily_results(user_id,day,language,attempts,solved)
+      values(v_me.id,p_day,p_language,case when (v_old->>'solved')::boolean then pg_catalog.jsonb_array_length(v_old->'guesses') else 7 end,(v_old->>'solved')::boolean)
+      on conflict(user_id,day,language) do nothing;
+  end if;
+  return v_old;
+end $$;
+revoke all on function public.wordle_daily_sync(text,text,date,text,jsonb) from public;
+grant execute on function public.wordle_daily_sync(text,text,date,text,jsonb) to anon,authenticated;
+
+-- Keep the legacy submission endpoint aligned with the browser's Berlin day.
+create or replace function public.wordle_daily_submit(p_username text,p_code text,p_day date,p_language text,p_attempts integer,p_solved boolean)
+returns void language plpgsql security definer set search_path='' as $$
+declare v_me public.accounts%rowtype; v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+begin
+  v_me := public._social_require_account(p_username,p_code);
+  if p_language is null or p_language not in ('de','en') then raise exception 'invalid language'; end if;
+  if p_day is null or p_day not in (v_today,v_today-1) then raise exception 'invalid day'; end if;
+  if p_solved is null or p_attempts is null or p_attempts not between 1 and 7 then raise exception 'invalid result'; end if;
+  insert into public.wordle_daily_results(user_id,day,language,attempts,solved)
+    values(v_me.id,p_day,p_language,case when p_solved then least(p_attempts,6) else 7 end,p_solved)
+    on conflict(user_id,day,language) do nothing;
+end $$;
+revoke all on function public.wordle_daily_submit(text,text,date,text,integer,boolean) from public;
+grant execute on function public.wordle_daily_submit(text,text,date,text,integer,boolean) to anon,authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/70_chess_bot_progress.sql
+-- #############################################################################
+
+-- Custom account authentication is checked by the only public RPC. No direct table access.
+create table if not exists public.chess_bot_legacy_wins (
+  user_id uuid not null references public.accounts(id) on delete cascade,
+  bot_id text not null check (bot_id in ('willi','sven','mia','otto','lena','kurt','paula','rex')),
+  wins integer not null check (wins between 0 and 1000000),
+  primary key (user_id,bot_id)
+);
+create table if not exists public.chess_bot_device_wins (
+  user_id uuid not null references public.accounts(id) on delete cascade,
+  device_id text not null check (device_id ~ '^[a-zA-Z0-9_-]{8,80}$'),
+  bot_id text not null check (bot_id in ('willi','sven','mia','otto','lena','kurt','paula','rex')),
+  wins integer not null check (wins between 0 and 1000000),
+  primary key (user_id,device_id,bot_id)
+);
+alter table public.chess_bot_legacy_wins enable row level security;
+alter table public.chess_bot_device_wins enable row level security;
+revoke all on public.chess_bot_legacy_wins,public.chess_bot_device_wins from public,anon,authenticated;
+
+create or replace function public.chess_bot_progress_sync(
+  p_username text,p_code text,p_device_id text,p_counts jsonb default '{}',p_legacy jsonb default '{}'
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  v_me public.accounts%rowtype; v_input jsonb; v_row record;
+  v_wins jsonb; v_own jsonb; v_legacy jsonb;
+begin
+  v_me := public._social_require_account(p_username,p_code);
+  if p_device_id is null or p_device_id !~ '^[a-zA-Z0-9_-]{8,80}$' then raise exception 'invalid device'; end if;
+  foreach v_input in array array[p_counts,p_legacy] loop
+    if v_input is null or pg_catalog.jsonb_typeof(v_input)<>'object' or pg_catalog.octet_length(v_input::text)>1024 then raise exception 'invalid counters'; end if;
+    for v_row in select * from pg_catalog.jsonb_each(v_input) loop
+      if v_row.key not in ('willi','sven','mia','otto','lena','kurt','paula','rex')
+        or pg_catalog.jsonb_typeof(v_row.value)<>'number' or v_row.value::text !~ '^[0-9]{1,7}$' then raise exception 'invalid counter'; end if;
+      if (v_row.value::text)::integer>1000000 then raise exception 'invalid counter'; end if;
+    end loop;
+  end loop;
+  -- Historical browser-only counts have no event IDs: import their maximum once,
+  -- rather than repeatedly adding them on every device. New wins use per-device counters.
+  insert into public.chess_bot_legacy_wins(user_id,bot_id,wins)
+    select v_me.id,key,value::integer from pg_catalog.jsonb_each_text(p_legacy)
+    on conflict(user_id,bot_id) do update set wins=greatest(chess_bot_legacy_wins.wins,excluded.wins);
+  insert into public.chess_bot_device_wins(user_id,device_id,bot_id,wins)
+    select v_me.id,p_device_id,key,value::integer from pg_catalog.jsonb_each_text(p_counts)
+    on conflict(user_id,device_id,bot_id) do update set wins=greatest(chess_bot_device_wins.wins,excluded.wins);
+  select coalesce(pg_catalog.jsonb_object_agg(bot_id,total),'{}'::jsonb) into v_wins from (
+    select bot_id,sum(wins)::bigint as total from (
+      select bot_id,wins from public.chess_bot_legacy_wins where user_id=v_me.id
+      union all select bot_id,wins from public.chess_bot_device_wins where user_id=v_me.id
+    ) counters group by bot_id
+  ) totals;
+  select coalesce(pg_catalog.jsonb_object_agg(bot_id,wins),'{}'::jsonb) into v_own from public.chess_bot_device_wins where user_id=v_me.id and device_id=p_device_id;
+  select coalesce(pg_catalog.jsonb_object_agg(bot_id,wins),'{}'::jsonb) into v_legacy from public.chess_bot_legacy_wins where user_id=v_me.id;
+  return pg_catalog.jsonb_build_object('wins',v_wins,'own',v_own,'legacy',v_legacy);
+end $$;
+revoke all on function public.chess_bot_progress_sync(text,text,text,jsonb,jsonb) from public;
+grant execute on function public.chess_bot_progress_sync(text,text,text,jsonb,jsonb) to anon,authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/71_account_game_state.sql
+-- #############################################################################
+
+-- Full Sudoku boards and personal Imposter libraries. Only the credential-checked RPC is exposed.
+create table if not exists public.account_game_states (
+  user_id uuid not null references public.accounts(id) on delete cascade,
+  game text not null check (game in ('sudoku','spioniro')),
+  revision bigint not null default 0 check (revision>=0),
+  state jsonb,
+  updated_at timestamptz not null default now(),
+  primary key(user_id,game)
+);
+alter table public.account_game_states enable row level security;
+revoke all on public.account_game_states from public,anon,authenticated;
+
+create or replace function private.account_game_state_valid(p_game text,p_state jsonb)
+returns boolean language plpgsql immutable set search_path='' as $$
+declare s jsonb; r record; a jsonb; n integer; i integer;
+begin
+  if p_state is null or pg_catalog.jsonb_typeof(p_state)<>'object' or pg_catalog.octet_length(p_state::text)>524288 then return false; end if;
+  if p_game='sudoku' then
+    if exists(select from pg_catalog.jsonb_object_keys(p_state) k where k not in ('daily','random','prefs','difficulty')) then return false; end if;
+    if pg_catalog.jsonb_typeof(p_state->'prefs') is distinct from 'object' or pg_catalog.jsonb_typeof(p_state->'prefs'->'errors') is distinct from 'boolean' then return false; end if;
+    if p_state->>'difficulty' is null or p_state->>'difficulty' not in ('easy','medium','hard','expert') then return false; end if;
+    foreach s in array array[p_state->'daily',p_state->'random'] loop
+      if s is null or s='null'::jsonb then continue; end if;
+      if pg_catalog.jsonb_typeof(s)<>'object' or coalesce(s->>'id','')='' or length(s->>'id')>80
+        or coalesce(s->>'seed','') !~ '^[a-zA-Z0-9_-]{1,32}$' or s->>'difficulty' is null or s->>'difficulty' not in ('easy','medium','hard','expert')
+        or coalesce(s->>'elapsed','') !~ '^[0-9]{1,8}$' or (s->>'elapsed')::integer>31536000 then return false; end if;
+      foreach a in array array[s->'entries',s->'puzzle',s->'solution',s->'notes'] loop
+        if pg_catalog.jsonb_typeof(a) is distinct from 'array' then return false; end if;
+        if pg_catalog.jsonb_array_length(a)<>81 then return false; end if;
+      end loop;
+      for i in 0..80 loop
+        if coalesce(s->'entries'->>i,'') !~ '^[0-9]$' or coalesce(s->'puzzle'->>i,'') !~ '^[0-9]$'
+          or coalesce(s->'solution'->>i,'') !~ '^[1-9]$' or coalesce(s->'notes'->>i,'') !~ '^[0-9]{1,3}$' then return false; end if;
+        if (s->'notes'->>i)::integer>511 then return false; end if;
+        if s->'puzzle'->>i<>'0' and (s->'entries'->>i is distinct from s->'puzzle'->>i or s->'puzzle'->>i is distinct from s->'solution'->>i) then return false; end if;
+      end loop;
+      if s->'completed'='true'::jsonb and s->'entries'<>s->'solution' then return false; end if;
+      if s ? 'undo' and (pg_catalog.jsonb_typeof(s->'undo')<>'array' or pg_catalog.jsonb_array_length(s->'undo')>40) then return false; end if;
+    end loop;
+  elsif p_game='spioniro' then
+    if exists(select from pg_catalog.jsonb_object_keys(p_state) k where k not in ('categories','selectedCats','players','spyCount','minutes','hint','voting','spyPresets','timePresets')) then return false; end if;
+    if pg_catalog.jsonb_typeof(p_state->'categories') is distinct from 'object' then return false; end if;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'categories') loop
+      n:=n+1;if n>300 or length(r.key) not between 1 and 100 or pg_catalog.jsonb_typeof(r.value)<>'array' then return false; end if;
+      if pg_catalog.jsonb_array_length(r.value)>10000 or exists(select from pg_catalog.jsonb_array_elements(r.value) w where pg_catalog.jsonb_typeof(w)<>'string' or length(w #>> '{}') not between 1 and 160) then return false; end if;
+    end loop;
+    foreach a in array array[p_state->'selectedCats',p_state->'players',p_state->'spyPresets',p_state->'timePresets'] loop
+      if pg_catalog.jsonb_typeof(a) is distinct from 'array' then return false; end if;
+      if pg_catalog.jsonb_array_length(a)>300 then return false; end if;
+    end loop;
+    if exists(select from pg_catalog.jsonb_array_elements(p_state->'players') w where pg_catalog.jsonb_typeof(w)<>'string' or length(w #>> '{}') not between 1 and 80) then return false; end if;
+    if coalesce(p_state->>'spyCount','') !~ '^[0-9]{1,2}$' or (p_state->>'spyCount')::integer not between 1 and 10
+      or pg_catalog.jsonb_typeof(p_state->'hint') is distinct from 'boolean' or pg_catalog.jsonb_typeof(p_state->'voting') is distinct from 'boolean' then return false; end if;
+    if p_state->>'minutes' is null or not (p_state->>'minutes'='∞' or (p_state->>'minutes' ~ '^[0-9]{1,3}$' and (p_state->>'minutes')::integer between 1 and 120)) then return false; end if;
+  else return false; end if;
+  return true;
+exception when others then return false;
+end $$;
+revoke all on function private.account_game_state_valid(text,jsonb) from public,anon,authenticated;
+
+create or replace function public.account_game_state_sync(p_username text,p_code text,p_game text,p_revision bigint default null,p_state jsonb default null)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare v_me public.accounts%rowtype; v_row public.account_game_states%rowtype;
+begin
+  v_me:=public._social_require_account(p_username,p_code);
+  if p_game is null or p_game not in ('sudoku','spioniro') then raise exception 'invalid game'; end if;
+  if p_state is null then
+    select * into v_row from public.account_game_states where user_id=v_me.id and game=p_game;
+    return pg_catalog.jsonb_build_object('state',v_row.state,'revision',coalesce(v_row.revision,0),'conflict',false);
+  end if;
+  if p_revision is null or p_revision<0 or not private.account_game_state_valid(p_game,p_state) then raise exception 'invalid game state'; end if;
+  insert into public.account_game_states(user_id,game) values(v_me.id,p_game) on conflict(user_id,game) do nothing;
+  select * into v_row from public.account_game_states where user_id=v_me.id and game=p_game for update;
+  if v_row.revision<>p_revision then
+    return pg_catalog.jsonb_build_object('state',v_row.state,'revision',v_row.revision,'conflict',true);
+  end if;
+  update public.account_game_states set state=p_state,revision=revision+1,updated_at=pg_catalog.now() where user_id=v_me.id and game=p_game returning * into v_row;
+  return pg_catalog.jsonb_build_object('state',v_row.state,'revision',v_row.revision,'conflict',false);
+end $$;
+revoke all on function public.account_game_state_sync(text,text,text,bigint,jsonb) from public;
+grant execute on function public.account_game_state_sync(text,text,text,bigint,jsonb) to anon,authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/72_room_reentry.sql
+-- #############################################################################
+
+-- Move an existing seat to a new device only after verifying account ownership.
+-- Existing role/score/host flags and hidden round data stay attached to player_id.
+-- Legacy token-only joins keep their original signatures for older clients.
+create or replace function public.game_room_enter(
+  p_game text,p_room_code text,p_player_id text,p_player_name text,p_avatar text,
+  p_member_token uuid,p_username text,p_account_code text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare me public.accounts; r public.game_rooms; result jsonb;
+begin
+  me:=public._social_require_account(p_username,p_account_code);
+  if p_player_id is distinct from (case when p_game='spioniro' then 'account:' else 'u:' end)||me.id::text or p_member_token is null then
+    raise exception 'Dieser Platz gehört nicht zu deinem Konto.';
+  end if;
+  if p_game not in ('spioniro','draw','stille-post','geo') or p_game is null then raise exception 'Unbekanntes Spiel.'; end if;
+  select * into r from public.game_rooms where game=p_game and code=upper(trim(p_room_code)) for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+
+  -- The room lock serializes simultaneous entries, including pending join requests.
+  -- Never disclose the previous device's token or add a second member row.
+  update public.game_room_members set member_token=p_member_token
+    where room_id=r.id and player_id=p_player_id and member_token<>p_member_token;
+  if p_game='spioniro' then
+    update private.spy_join_requests set member_token=p_member_token
+      where room_id=r.id and player_id=p_player_id and member_token<>p_member_token;
+    select to_jsonb(j) into result from public.spy_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  elsif p_game='draw' then
+    select to_jsonb(j) into result from public.draw_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  elsif p_game='geo' then
+    select to_jsonb(j) into result from public.geo_room_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  else
+    select to_jsonb(j) into result from public.tel_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  end if;
+  return result;
+end $$;
+revoke all on function public.game_room_enter(text,text,text,text,text,uuid,text,text) from public;
+grant execute on function public.game_room_enter(text,text,text,text,text,uuid,text,text) to anon,authenticated;
+
+notify pgrst,'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/73_geoguessr.sql
+-- #############################################################################
+
+-- =============================================================================
+-- GEOGUESSR – Straßenansicht ansehen, Ort auf der Weltkarte tippen (5 Runden, max. 25.000 Punkte)
+-- =============================================================================
+-- Ablauf (Details: PROJEKT_DOKUMENTATION.md → „GeoGuessr“):
+--   • Ortspool public.geo_locations (Seed: supabase/seed/geo_locations.sql aus games/geo/locations.js).
+--   • Jede gewertete Partie (free/daily) legt der Server an und vergibt 10 Kandidaten in fester
+--     Reihenfolge (plan). Der Client prüft je Kandidat die Street-View-Abdeckung und spielt die ersten
+--     fünf verfügbaren; übersprungene Kandidaten merkt der Server (skipped), die Reihenfolge ist bindend.
+--   • Daily: ein Plan je Tag (Europe/Berlin) für alle (geo_daily_plans), genau eine Partie je Account
+--     und Tag (Unique-Index). Tipps sind endgültig, Fortschritt liegt serverseitig.
+--   • geo_guess rechnet Entfernung (Haversine) und Punkte (5000 · e^(−km/1500), ≤ 25 m = 5000) selbst
+--     aus – der Client sendet nur seinen Tipp. Formel identisch zu games/geo/logic.js.
+--   • Bestenliste: beste abgeschlossene Partie je Account (global / Freunde) und Daily des Tages.
+--     Gleiche Punkte → geringere Gesamtentfernung gewinnt; gleich + gleich → gleicher Rang (rank()).
+--
+-- Tabellen (RLS an, kein Direktzugriff – nur über die RPCs):
+--   public.geo_locations     Ortspool (id, name, country, region, lat, lng, active)
+--   public.geo_daily_plans   Kandidatenliste je Tag
+--   public.geo_games         Partien (plan, rounds als JSON, Punkte, Entfernung, Status)
+--
+-- Idempotent: mehrfach ausführbar.
+-- =============================================================================
+
+create schema if not exists private;
+
+create table if not exists public.geo_locations (
+  id      integer primary key,
+  name    text not null,
+  country text not null,
+  region  text not null,
+  lat     double precision not null check (lat between -90 and 90),
+  lng     double precision not null check (lng between -180 and 180),
+  active  boolean not null default true
+);
+alter table public.geo_locations enable row level security;
+revoke all on public.geo_locations from public, anon, authenticated;
+
+create table if not exists public.geo_daily_plans (
+  day          date primary key,
+  location_ids integer[] not null,
+  created_at   timestamptz not null default now()
+);
+alter table public.geo_daily_plans enable row level security;
+revoke all on public.geo_daily_plans from public, anon, authenticated;
+
+create table if not exists public.geo_games (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references public.accounts(id) on delete cascade,
+  mode        text not null check (mode in ('free', 'daily')),
+  day         date,
+  plan        integer[] not null,
+  rounds      jsonb not null default '[]'::jsonb,
+  skipped     integer[] not null default '{}'::integer[],
+  score       integer not null default 0 check (score between 0 and 25000),
+  distance_m  double precision not null default 0,
+  status      text not null default 'active' check (status in ('active', 'finished', 'abandoned')),
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  updated_at  timestamptz not null default now(),
+  constraint geo_games_daily_day check ((mode = 'daily') = (day is not null))
+);
+create unique index if not exists geo_games_daily_once on public.geo_games(user_id, day) where mode = 'daily';
+create index if not exists geo_games_user_idx on public.geo_games(user_id, status, started_at desc);
+create index if not exists geo_games_best_idx on public.geo_games(user_id, score desc, distance_m) where status = 'finished';
+create index if not exists geo_games_daily_idx on public.geo_games(day, score desc, distance_m) where mode = 'daily' and status = 'finished';
+alter table public.geo_games enable row level security;
+revoke all on public.geo_games from public, anon, authenticated;
+
+-- ── Rechnen (identisch zu games/geo/logic.js) ─────────────────────────────────
+create or replace function private.geo_distance_m(p_lat1 double precision, p_lng1 double precision, p_lat2 double precision, p_lng2 double precision)
+returns double precision language sql immutable set search_path = '' as $$
+  select 2 * 6371.0088 * 1000 * pg_catalog.atan2(pg_catalog.sqrt(a), pg_catalog.sqrt(1 - a)) from (
+    select pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_lat2 - p_lat1) / 2), 2)
+         + pg_catalog.cos(pg_catalog.radians(p_lat1)) * pg_catalog.cos(pg_catalog.radians(p_lat2))
+         * pg_catalog.power(pg_catalog.sin(pg_catalog.radians(p_lng2 - p_lng1) / 2), 2) as a
+  ) x
+$$;
+
+create or replace function private.geo_points(p_dist_m double precision)
+returns integer language sql immutable set search_path = '' as $$
+  select case when p_dist_m <= 25 then 5000
+              else least(5000, greatest(0, pg_catalog.round(5000 * pg_catalog.exp(-(p_dist_m / 1000) / 1500))::integer)) end
+$$;
+
+create or replace function private.geo_plan_json(p_ids integer[])
+returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'lat', l.lat, 'lng', l.lng) order by o.ord), '[]'::jsonb)
+  from pg_catalog.unnest(p_ids) with ordinality as o(id, ord)
+  join public.geo_locations l on l.id = o.id
+$$;
+
+create or replace function private.geo_game_json(g public.geo_games)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'id', g.id, 'mode', g.mode, 'day', g.day, 'plan', private.geo_plan_json(g.plan), 'rounds', g.rounds,
+    'skipped', pg_catalog.to_jsonb(g.skipped), 'score', g.score, 'distance_m', pg_catalog.round(g.distance_m::numeric)::integer,
+    'status', g.status, 'started_at', g.started_at, 'finished_at', g.finished_at)
+$$;
+
+-- Tagesplan: 10 Kandidaten, Reihenfolge aus md5(Tag:Ort) – einmal gespeichert, danach fix.
+create or replace function private.geo_daily_plan(p_day date)
+returns integer[] language plpgsql set search_path = '' as $$
+declare v_ids integer[];
+begin
+  select location_ids into v_ids from public.geo_daily_plans where day = p_day;
+  if v_ids is not null then return v_ids; end if;
+  v_ids := array(select id from public.geo_locations where active order by pg_catalog.md5(p_day::text || ':' || id::text) limit 10);
+  if coalesce(pg_catalog.array_length(v_ids, 1), 0) < 5 then raise exception 'geo: zu wenige Orte im Pool'; end if;
+  insert into public.geo_daily_plans(day, location_ids) values (p_day, v_ids) on conflict (day) do nothing;
+  select location_ids into v_ids from public.geo_daily_plans where day = p_day;
+  return v_ids;
+end $$;
+
+-- Zufallsplan: 10 Orte aus 10 verschiedenen Ländern.
+create or replace function private.geo_random_plan()
+returns integer[] language sql volatile set search_path = '' as $$
+  select array(select x.id from (select distinct on (country) id, country, pg_catalog.random() as r from public.geo_locations where active order by country, r) x order by pg_catalog.random() limit 10)
+$$;
+
+create or replace function private.geo_row_json(p_user uuid, p_rank bigint, p_score integer, p_distance double precision, p_at timestamptz, p_me uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'rank', p_rank, 'user_id', a.id, 'username', a.username, 'display_name', a.display_name,
+    'avatar', coalesce(av.value, nullif(a.avatar, '')),
+    'badges', coalesce((select pg_catalog.jsonb_agg(b.badge_type order by b.badge_type) from public.user_badges b where b.user_id = a.id), '[]'::jsonb),
+    'score', p_score, 'distance_m', pg_catalog.round(p_distance::numeric)::integer, 'at', p_at, 'me', a.id = p_me)
+  from public.accounts a left join public.avatars av on av.id = a.avatar_id
+  where a.id = p_user
+$$;
+
+revoke execute on function private.geo_distance_m(double precision, double precision, double precision, double precision) from public, anon, authenticated;
+revoke execute on function private.geo_points(double precision) from public, anon, authenticated;
+revoke execute on function private.geo_plan_json(integer[]) from public, anon, authenticated;
+revoke execute on function private.geo_game_json(public.geo_games) from public, anon, authenticated;
+revoke execute on function private.geo_daily_plan(date) from public, anon, authenticated;
+revoke execute on function private.geo_random_plan() from public, anon, authenticated;
+revoke execute on function private.geo_row_json(uuid, bigint, integer, double precision, timestamptz, uuid) from public, anon, authenticated;
+
+-- ── RPC: Stand laden (legt die Daily-Partie des Tages an, liefert laufende freie Partie + Rekord) ──
+create or replace function public.geo_state(p_username text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me public.accounts%rowtype;
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+  v_daily public.geo_games%rowtype; v_free public.geo_games%rowtype; v_best jsonb;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  insert into public.geo_games(user_id, mode, day, plan) values (v_me.id, 'daily', v_today, private.geo_daily_plan(v_today))
+    on conflict (user_id, day) where mode = 'daily' do nothing;
+  select * into v_daily from public.geo_games where user_id = v_me.id and mode = 'daily' and day = v_today;
+  select * into v_free from public.geo_games where user_id = v_me.id and mode = 'free' and status = 'active' order by started_at desc limit 1;
+  select jsonb_build_object('score', g.score, 'distance_m', round(g.distance_m::numeric)::integer, 'at', g.finished_at) into v_best
+    from public.geo_games g where g.user_id = v_me.id and g.status = 'finished' order by g.score desc, g.distance_m asc, g.finished_at asc limit 1;
+  return jsonb_build_object('day', v_today, 'daily', private.geo_game_json(v_daily),
+    'free', case when v_free.id is null then null else private.geo_game_json(v_free) end, 'best', v_best);
+end $$;
+
+-- ── RPC: neue freie Partie (bricht eine laufende freie Partie ab) ─────────────
+create or replace function public.geo_game_start(p_username text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_me public.accounts%rowtype; v_g public.geo_games%rowtype;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  update public.geo_games set status = 'abandoned', updated_at = now() where user_id = v_me.id and mode = 'free' and status = 'active';
+  insert into public.geo_games(user_id, mode, plan) values (v_me.id, 'free', private.geo_random_plan()) returning * into v_g;
+  if coalesce(array_length(v_g.plan, 1), 0) < 5 then raise exception 'geo: zu wenige Orte im Pool'; end if;
+  return private.geo_game_json(v_g);
+end $$;
+
+-- ── RPC: freie Partie abbrechen (Daily-Partien lassen sich nicht abbrechen) ────
+create or replace function public.geo_game_abandon(p_username text, p_code text, p_game_id uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_me public.accounts%rowtype; v_n integer;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  update public.geo_games set status = 'abandoned', updated_at = now()
+    where id = p_game_id and user_id = v_me.id and mode = 'free' and status = 'active';
+  get diagnostics v_n = row_count;
+  return jsonb_build_object('status', case when v_n > 0 then 'ok' else 'noop' end);
+end $$;
+
+-- ── RPC: Tipp abgeben ─────────────────────────────────────────────────────────
+-- p_round = Rundennummer (1–5), p_location_id = gespielter Kandidat, p_lat/p_lng = Tipp,
+-- p_pano_lat/p_pano_lng = gefundene Panorama-Position (zählt nur, wenn ≤ 1,5 km vom Ort entfernt).
+-- Idempotent: dieselbe Runde mit demselben Ort noch einmal → unverändertes Ergebnis.
+create or replace function public.geo_guess(
+  p_username text, p_code text, p_game_id uuid, p_round integer, p_location_id integer,
+  p_lat double precision, p_lng double precision, p_pano_lat double precision default null, p_pano_lng double precision default null
+) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me public.accounts%rowtype; v_g public.geo_games%rowtype; v_loc public.geo_locations%rowtype;
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+  v_n integer; v_idx integer; v_last integer := 0; v_i integer; v_existing jsonb;
+  v_tlat double precision; v_tlng double precision; v_dist double precision; v_points integer; v_round jsonb; v_skip integer[] := '{}';
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  select * into v_g from public.geo_games where id = p_game_id and user_id = v_me.id for update;
+  if not found then raise exception 'geo: Partie nicht gefunden'; end if;
+  v_n := jsonb_array_length(v_g.rounds);
+  if p_round is null or p_round < 1 or p_round > 5 then raise exception 'geo: ungültige Runde'; end if;
+  if p_round <= v_n then
+    v_existing := v_g.rounds -> (p_round - 1);
+    if (v_existing ->> 'loc')::integer = p_location_id then
+      return jsonb_build_object('status', 'ok', 'repeat', true, 'round', v_existing, 'game', private.geo_game_json(v_g));
+    end if;
+    raise exception 'geo: Runde bereits abgegeben';
+  end if;
+  if v_g.status <> 'active' then raise exception 'geo: Partie ist beendet'; end if;
+  if v_g.mode = 'daily' and v_g.day not in (v_today, v_today - 1) then raise exception 'geo: Daily abgelaufen'; end if;
+  if p_round <> v_n + 1 then raise exception 'geo: falsche Runde'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'geo: ungültiger Tipp'; end if;
+  v_idx := array_position(v_g.plan, p_location_id);
+  if v_idx is null then raise exception 'geo: Ort gehört nicht zur Partie'; end if;
+  for v_i in 1..coalesce(array_length(v_g.plan, 1), 0) loop
+    if v_g.plan[v_i] = any(v_g.skipped) or exists (select 1 from jsonb_array_elements(v_g.rounds) r where (r ->> 'loc')::integer = v_g.plan[v_i]) then v_last := v_i; end if;
+  end loop;
+  if v_idx <= v_last then raise exception 'geo: Reihenfolge der Orte verletzt'; end if;
+  for v_i in (v_last + 1)..(v_idx - 1) loop v_skip := v_skip || v_g.plan[v_i]; end loop;   -- übersprungene Kandidaten (keine Abdeckung)
+  select * into v_loc from public.geo_locations where id = p_location_id;
+  if not found then raise exception 'geo: Ort unbekannt'; end if;
+  v_tlat := v_loc.lat; v_tlng := v_loc.lng;
+  if p_pano_lat is not null and p_pano_lng is not null and p_pano_lat between -90 and 90 and p_pano_lng between -180 and 180
+     and private.geo_distance_m(v_loc.lat, v_loc.lng, p_pano_lat, p_pano_lng) <= 1500 then
+    v_tlat := p_pano_lat; v_tlng := p_pano_lng;
+  end if;
+  v_dist := private.geo_distance_m(v_tlat, v_tlng, p_lat, p_lng);
+  v_points := private.geo_points(v_dist);
+  v_round := jsonb_build_object('n', v_n + 1, 'loc', v_loc.id, 'lat', v_tlat, 'lng', v_tlng, 'glat', p_lat, 'glng', p_lng,
+    'dist_m', round(v_dist::numeric)::integer, 'points', v_points, 'at', now(), 'name', v_loc.name, 'country', v_loc.country);
+  update public.geo_games set
+    rounds = rounds || v_round, skipped = skipped || v_skip, score = score + v_points, distance_m = distance_m + round(v_dist::numeric),
+    status = case when v_n + 1 >= 5 then 'finished' else 'active' end, finished_at = case when v_n + 1 >= 5 then now() else null end, updated_at = now()
+    where id = v_g.id returning * into v_g;
+  return jsonb_build_object('status', 'ok', 'repeat', false, 'round', v_round, 'game', private.geo_game_json(v_g));
+end $$;
+
+-- ── RPC: Bestenliste (global = beste Partie je Account, friends = eigene + bestätigte Freunde,
+--    daily = Daily heute, daily_friends = Daily heute nur Freunde + ich) ──
+create or replace function public.geo_leaderboard(
+  p_username text, p_code text, p_scope text default 'global', p_limit integer default 25, p_offset integer default 0
+) returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  v_me uuid;
+  v_scope text := lower(coalesce(p_scope, 'global'));
+  v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 100);
+  v_offset integer := least(greatest(coalesce(p_offset, 0), 0), 100000);
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+  v_rows jsonb; v_mine jsonb; v_total integer;
+begin
+  if coalesce(p_username, '') <> '' then v_me := (public._social_require_account(p_username, p_code)).id; end if;
+  if v_scope not in ('global', 'friends', 'daily', 'daily_friends') then raise exception 'geo: unbekannte Ansicht'; end if;
+  if v_scope in ('friends', 'daily_friends') and v_me is null then raise exception 'geo: Anmeldung nötig'; end if;
+
+  with scores as (
+    select x.user_id, x.score, x.distance_m, x.at from (
+      select distinct on (g.user_id) g.user_id, g.score, g.distance_m, g.finished_at as at
+      from public.geo_games g
+      where v_scope in ('global', 'friends') and g.status = 'finished'
+        and (v_scope = 'global' or g.user_id = v_me
+             or (public._social_are_friends(v_me, g.user_id) and not public._social_is_blocked(v_me, g.user_id)))
+      order by g.user_id, g.score desc, g.distance_m asc, g.finished_at asc
+    ) x
+    union all
+    select g.user_id, g.score, g.distance_m, g.finished_at
+      from public.geo_games g
+      where v_scope in ('daily', 'daily_friends') and g.mode = 'daily' and g.day = v_today and g.status = 'finished'
+        and (v_scope = 'daily' or g.user_id = v_me
+             or (public._social_are_friends(v_me, g.user_id) and not public._social_is_blocked(v_me, g.user_id)))
+  ), ranked as (
+    select s.user_id, s.score, s.distance_m, s.at,
+           rank() over (order by s.score desc, s.distance_m asc) as rnk,
+           row_number() over (order by s.score desc, s.distance_m asc, s.at asc, s.user_id) as pos
+    from scores s join public.accounts a on a.id = s.user_id
+    where not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
+  )
+  select
+    (select coalesce(jsonb_agg(private.geo_row_json(r.user_id, r.rnk, r.score, r.distance_m, r.at, v_me) order by r.pos), '[]'::jsonb)
+       from ranked r where r.pos > v_offset and r.pos <= v_offset + v_limit),
+    (select private.geo_row_json(r.user_id, r.rnk, r.score, r.distance_m, r.at, v_me) from ranked r where r.user_id = v_me),
+    (select count(*)::integer from ranked)
+  into v_rows, v_mine, v_total;
+
+  return jsonb_build_object('scope', v_scope, 'rows', v_rows, 'me', v_mine, 'total', v_total,
+                            'offset', v_offset, 'limit', v_limit, 'day', v_today);
+end $$;
+
+revoke execute on function public.geo_state(text, text) from public;
+revoke execute on function public.geo_game_start(text, text) from public;
+revoke execute on function public.geo_game_abandon(text, text, uuid) from public;
+revoke execute on function public.geo_guess(text, text, uuid, integer, integer, double precision, double precision, double precision, double precision) from public;
+revoke execute on function public.geo_leaderboard(text, text, text, integer, integer) from public;
+grant execute on function public.geo_state(text, text) to anon, authenticated;
+grant execute on function public.geo_game_start(text, text) to anon, authenticated;
+grant execute on function public.geo_game_abandon(text, text, uuid) to anon, authenticated;
+grant execute on function public.geo_guess(text, text, uuid, integer, integer, double precision, double precision, double precision, double precision) to anon, authenticated;
+grant execute on function public.geo_leaderboard(text, text, text, integer, integer) to anon, authenticated;
+
+-- ── RPC: Daily – Ergebnisse der Freunde für eine Runde ────────────────────────
+-- Erst nach dem eigenen Tipp dieser Runde (kein Spoiler). Liefert bestätigte, nicht blockierte Freunde, die diese
+-- Runde des heutigen Dailys schon gespielt haben (Tipp, Entfernung, Punkte), nächste zuerst.
+create or replace function public.geo_daily_round(p_username text, p_code text, p_round integer)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  v_me public.accounts%rowtype;
+  v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
+  v_mine public.geo_games%rowtype;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  if p_round is null or p_round not between 1 and 5 then raise exception 'geo: ungültige Runde'; end if;
+  select * into v_mine from public.geo_games where user_id = v_me.id and mode = 'daily' and day = v_today;
+  if not found or jsonb_array_length(v_mine.rounds) < p_round then raise exception 'geo: erst nach deinem Tipp'; end if;
+  return jsonb_build_object('round', p_round, 'rows', coalesce((
+    select jsonb_agg(private.geo_row_json(g.user_id, null, g.score, g.distance_m, g.updated_at, v_me.id)
+                     || jsonb_build_object('round', g.rounds -> (p_round - 1))
+                     order by (g.rounds -> (p_round - 1) ->> 'dist_m')::integer, g.user_id)
+    from public.geo_games g join public.accounts a on a.id = g.user_id
+    where g.mode = 'daily' and g.day = v_today and g.user_id <> v_me.id and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
+      and jsonb_array_length(g.rounds) >= p_round
+      and public._social_are_friends(v_me.id, g.user_id) and not public._social_is_blocked(v_me.id, g.user_id)
+  ), '[]'::jsonb));
+end $$;
+
+revoke execute on function public.geo_daily_round(text, text, integer) from public;
+grant execute on function public.geo_daily_round(text, text, integer) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/74_geo_rooms.sql
+-- #############################################################################
+
+-- =============================================================================
+-- GEOGUESSR ONLINE – Lobbys gegen andere (game_rooms mit game = 'geo'), serverseitig autoritativ
+-- =============================================================================
+-- Gleiches System wie Zeichnen & Raten (62_draw_guess.sql): Raumcode, Host, Einstellungen, Countdown,
+-- Kick, Host-Übergabe, Wiedereintritt, Zuschauer (ausgeschiedene Spieler). Ablauf je Runde:
+--   round  (Countdown bis startAt, dann Tippen bis deadline oder bis alle aktiven Spieler getippt haben)
+--   → reveal (Auflösung aller Tipps, 20 s oder Host drückt „Weiter“) → nächste Runde … → final.
+--
+-- Vertraulichkeit/Autorität:
+--   • Der Plan (Orte, Panorama, Zielkoordinate) liegt nur in private.geo_room_plan. Im Raumzustand steht nur
+--     die Panorama-ID der laufenden Runde; Ort, Land und Koordinate kommen erst mit der Auflösung.
+--   • Tipps liegen bis zur Auflösung nur in private.geo_room_guesses – niemand sieht die Tipps der anderen.
+--   • Entfernung und Punkte rechnet der Server (private.geo_distance_m / geo_points aus 73_geoguessr.sql).
+--   • Zeitgesteuerte Übergänge führt geo_room_sync aus (jeder Client ruft es regelmäßig auf, idempotent).
+--   • Ein Trigger sperrt Geo-Räume für die generischen RPCs (game_room_set_state/-join/-create).
+--   • Der Host prüft die Street-View-Abdeckung im Browser (Server kennt keinen Google-Zugang) und übergibt
+--     den Plan an geo_room_start; die Kandidaten wählt der Server (geo_room_candidates, 12 verschiedene Länder).
+--
+-- Modi (wie bei GeoGuessr-Duellen):
+--   • Punkte: feste Rundenzahl, Summe der Rundenpunkte entscheidet.
+--   • Duell (Leben/HP): jede Seite startet mit 3.000/6.000/10.000 Leben. Nach jeder Runde verlieren alle, die nicht
+--     den besten Tipp hatten, Leben = (bester Rundenwert − eigener Wert) × Multiplikator. Der Multiplikator steigt
+--     alle zwei Runden um 0,5 (Runde 1–2 ×1, 3–4 ×1,5, 5–6 ×2 …). Bei 0 Leben scheidet die Seite aus; es gewinnt die
+--     letzte Seite, nach der Maximalzahl Runden die mit den meisten Leben.
+--   • Teams (optional, 2 Teams Rot/Blau): Ein Team zählt mit dem besten Tipp seiner Mitglieder und teilt sich die Leben.
+--   • Eile-Timer (optional): Nach dem ersten Tipp bleiben den anderen höchstens rushSec Sekunden (5–120).
+--   • Einstellungen wie GeoGuessr: Bewegung (move/nomove/nmpz), Leben 1.000–50.000, Rundenzeit, Zeit nach dem ersten Tipp,
+--     Schadensmultiplikator (off/slow/fast/rapid), individuelle Multiplikatoren (nur der Rundensieger erhöht seinen eigenen)
+--     und Rundenlimit; im Duell 0 = unbegrenzt (bis eine Seite 0 Leben hat, Plan wird per geo_room_extend nachgelegt, max. 50).
+-- Keine Bestenlisten-Wertung (nur Freundesrunden).
+--
+-- Setzt 62_draw_guess.sql (private.draw_int/draw_bool), 63_room_codes.sql und 73_geoguessr.sql voraus.
+-- Idempotent: mehrfach ausführbar.
+-- =============================================================================
+
+create schema if not exists private;
+
+alter table public.game_rooms drop constraint if exists game_rooms_game_check;
+alter table public.game_rooms add constraint game_rooms_game_check
+  check (game in ('connect4','estimation','party-spy','party-fake','spioniro','draw','stille-post','geo'));
+
+-- ── Tabellen (kein Zugriff von außen) ─────────────────────────────────────────
+create table if not exists private.geo_room_plan (
+  room_id     uuid not null references public.game_rooms(id) on delete cascade,
+  round_no    integer not null,
+  location_id integer not null,
+  pano        text not null,
+  tlat        double precision not null,
+  tlng        double precision not null,
+  primary key (room_id, round_no)
+);
+create table if not exists private.geo_room_guesses (
+  room_id   uuid not null references public.game_rooms(id) on delete cascade,
+  round_no  integer not null,
+  player_id text not null,
+  lat       double precision not null,
+  lng       double precision not null,
+  at        timestamptz not null default now(),
+  primary key (room_id, round_no, player_id)
+);
+revoke all on private.geo_room_plan, private.geo_room_guesses from public, anon, authenticated;
+
+-- ── Schutz-Trigger: Geo-Räume nur über geo_room_*-RPCs ────────────────────────
+create or replace function private.geo_guard_room() returns trigger language plpgsql set search_path='' as $$
+begin
+  if ((tg_op = 'INSERT' and new.game = 'geo') or (tg_op = 'UPDATE' and old.game = 'geo'))
+     and coalesce(pg_catalog.current_setting('spioniro.geo_rpc', true), '') <> '1' then
+    raise exception 'GeoGuessr-Räume nur über geo_room_*-RPCs';
+  end if;
+  return new;
+end $$;
+drop trigger if exists geo_guard_room on public.game_rooms;
+create trigger geo_guard_room before insert or update on public.game_rooms
+  for each row execute function private.geo_guard_room();
+
+create or replace function private.geo_guard_member() returns trigger language plpgsql set search_path='' as $$
+begin
+  if coalesce(pg_catalog.current_setting('spioniro.geo_rpc', true), '') <> '1'
+     and exists (select 1 from public.game_rooms r where r.id = new.room_id and r.game = 'geo') then
+    raise exception 'Beitritt nur über geo_room_join';
+  end if;
+  return new;
+end $$;
+drop trigger if exists geo_guard_member on public.game_room_members;
+create trigger geo_guard_member before insert on public.game_room_members
+  for each row execute function private.geo_guard_member();
+
+-- ── Hilfsfunktionen ───────────────────────────────────────────────────────────
+create or replace function private.geo_ms() returns bigint language sql volatile set search_path='' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint $$;
+
+create or replace function private.geo_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare t int; hp int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
+  m text; tm int; rd int; mm text; rs int; mu text;
+begin
+  t := private.draw_int(i->'time', private.draw_int(o->'time', 60));
+  if t <> 0 and t not between 10 and 600 then t := private.draw_int(o->'time', 60); end if;
+  if t <> 0 and t not between 10 and 600 then t := 60; end if;
+  hp := private.draw_int(i->'hp', private.draw_int(o->'hp', 6000));
+  if hp not between 1000 and 50000 then hp := private.draw_int(o->'hp', 6000); end if;
+  if hp not between 1000 and 50000 then hp := 6000; end if;
+  m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'points');
+  if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'points'); end if;
+  if m not in ('points', 'duel') then m := 'points'; end if;
+  tm := private.draw_int(i->'teams', private.draw_int(o->'teams', 0));
+  if tm not in (0, 2) then tm := private.draw_int(o->'teams', 0); end if;
+  if tm not in (0, 2) then tm := 0; end if;
+  -- Runden: 3–10; 0 = unbegrenzt (nur im Duell: gespielt wird, bis eine Seite 0 Leben hat)
+  rd := private.draw_int(i->'rounds', private.draw_int(o->'rounds', 5));
+  if rd = 0 and m = 'duel' then rd := 0; else rd := greatest(3, least(10, case when rd = 0 then 5 else rd end)); end if;
+  -- Bewegung wie bei GeoGuessr: move (Bewegen, Drehen, Zoomen), nomove (nur Drehen und Zoomen), nmpz (alles gesperrt)
+  mm := nullif(i->>'mm', '');
+  if mm not in ('move', 'nomove', 'nmpz') then mm := null; end if;
+  mm := coalesce(mm,
+    case when i ? 'move' then (case when private.draw_bool(i->'move', true) then 'move' else 'nomove' end) end,
+    nullif(o->>'mm', ''),
+    case when o ? 'move' then (case when private.draw_bool(o->'move', true) then 'move' else 'nomove' end) end, 'move');
+  if mm not in ('move', 'nomove', 'nmpz') then mm := 'move'; end if;
+  -- Zeit nach dem ersten Tipp in Sekunden (0 = aus)
+  rs := case
+    when i ? 'rushSec' then private.draw_int(i->'rushSec', 15)
+    when i ? 'rush' then (case when private.draw_bool(i->'rush', true) then coalesce(nullif(private.draw_int(o->'rushSec', 15), 0), 15) else 0 end)
+    when o ? 'rushSec' then private.draw_int(o->'rushSec', 15)
+    when o ? 'rush' then (case when private.draw_bool(o->'rush', true) then 15 else 0 end)
+    else 15 end;
+  if rs <> 0 and rs not between 5 and 120 then rs := 15; end if;
+  -- Schadensmultiplikator: off ×1 fest, slow +0,5 alle 2 Runden, fast +0,5 je Runde, rapid +1 je Runde
+  mu := coalesce(nullif(i->>'multMode', ''), o->>'multMode', 'slow');
+  if mu not in ('off', 'slow', 'fast', 'rapid') then mu := coalesce(nullif(o->>'multMode', ''), 'slow'); end if;
+  if mu not in ('off', 'slow', 'fast', 'rapid') then mu := 'slow'; end if;
+  return jsonb_build_object(
+    'rounds', rd, 'time', t,
+    'move', mm = 'move', 'mm', mm,
+    'mode', m, 'hp', hp, 'teams', tm,
+    'rush', rs > 0, 'rushSec', rs,
+    'multMode', mu, 'indiv', private.draw_bool(i->'indiv', private.draw_bool(o->'indiv', false)));
+end $$;
+
+-- Mitglied prüfen, Raum sperren, Heartbeat. Setzt das RPC-Flag für die Schutz-Trigger.
+create or replace function private.geo_member(p_room uuid, p_player text, p_token uuid) returns public.game_rooms
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  select * into r from public.game_rooms where id = p_room and game = 'geo' for update;
+  if r.id is null then raise exception 'Raum nicht gefunden.'; end if;
+  if p_token is null or not exists (select 1 from public.game_room_members m
+      where m.room_id = p_room and m.player_id = p_player and m.member_token = p_token) then
+    raise exception 'Kein Zugriff auf diesen Raum.';
+  end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  update public.game_room_members set last_seen = pg_catalog.now() where room_id = p_room and player_id = p_player;
+  return r;
+end $$;
+
+create or replace function private.geo_write(p_room uuid, p_state jsonb) returns int
+language sql security definer set search_path='' as $$
+  update public.game_rooms set state = p_state, version = version + 1, updated_at = pg_catalog.now()
+  where id = p_room returning version $$;
+
+create or replace function private.geo_is_active(p_room uuid, p_player text, p_secs int default 30) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = p_player
+    and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs)) $$;
+
+create or replace function private.geo_active(p_room uuid, p_secs int default 30) returns text[]
+language sql stable security definer set search_path='' as $$
+  select coalesce(array_agg(m.player_id order by m.joined_at, m.player_id), '{}') from public.game_room_members m
+  where m.room_id = p_room and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs) $$;
+
+-- Mitspieler der laufenden Partie, die noch nicht ausgeschieden sind (Reihenfolge wie beim Start)
+create or replace function private.geo_alive(s jsonb) returns text[]
+language sql immutable set search_path='' as $$
+  select coalesce(array_agg(t.p #>> '{}' order by t.ord), '{}')
+  from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) with ordinality as t(p, ord)
+  where not (coalesce(s->'out', '{}'::jsonb) ? (t.p #>> '{}')) $$;
+
+-- „Seite“ eines Spielers: bei Teams 'T0'/'T1', sonst die Spieler-ID
+create or replace function private.geo_unit(s jsonb, p_player text) returns text
+language sql immutable set search_path='' as $$
+  select case when coalesce((s#>>'{settings,teams}')::int, 0) = 2 then 'T' || coalesce(s#>>array['teams', p_player], '0') else p_player end $$;
+
+-- Seiten, die noch mindestens einen Spieler im Spiel haben
+create or replace function private.geo_alive_units(s jsonb) returns text[]
+language sql immutable set search_path='' as $$
+  select coalesce(array_agg(distinct private.geo_unit(s, p)), '{}') from unnest(private.geo_alive(s)) p $$;
+
+-- Schadensmultiplikator je Runde (wie GeoGuessr-Duelle): 1, 1, 1,5, 1,5, 2, 2, 2,5 …
+drop function if exists private.geo_mult(int);
+create or replace function private.geo_mult(p_round int, p_mode text default 'slow') returns numeric
+language sql immutable set search_path='' as $$
+  select case coalesce(p_mode, 'slow')
+    when 'off' then 1::numeric
+    when 'fast' then 1 + 0.5 * (greatest(p_round, 1) - 1)
+    when 'rapid' then 1 + 1.0 * (greatest(p_round, 1) - 1)
+    else 1 + 0.5 * ((greatest(p_round, 1) - 1) / 2) end $$;
+-- Zuwachs des eigenen Multiplikators je gewonnener Runde (individuelle Multiplikatoren)
+create or replace function private.geo_mult_step(p_mode text) returns numeric
+language sql immutable set search_path='' as $$
+  select case coalesce(p_mode, 'slow') when 'off' then 0::numeric when 'rapid' then 1::numeric else 0.5 end $$;
+
+-- Teamzuordnung: Mitglieder ohne gültiges Team kommen ins kleinere Team
+create or replace function private.geo_fill_teams(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare tm jsonb := coalesce(s->'teams', '{}'::jsonb); v_p text; n0 int := 0; n1 int := 0; tv text;
+begin
+  for v_p in select m.player_id from public.game_room_members m where m.room_id = p_room order by m.joined_at, m.player_id loop
+    tv := tm->>v_p;
+    if tv = '0' then n0 := n0 + 1; elsif tv = '1' then n1 := n1 + 1; end if;
+  end loop;
+  for v_p in select m.player_id from public.game_room_members m where m.room_id = p_room order by m.joined_at, m.player_id loop
+    if coalesce(tm->>v_p, '') not in ('0', '1') then
+      if n0 <= n1 then tm := tm || jsonb_build_object(v_p, 0); n0 := n0 + 1; else tm := tm || jsonb_build_object(v_p, 1); n1 := n1 + 1; end if;
+    end if;
+  end loop;
+  return jsonb_set(s, '{teams}', tm);
+end $$;
+
+create or replace function private.geo_sync_scores(p_room uuid, s jsonb) returns void
+language sql security definer set search_path='' as $$
+  update public.game_room_members m set score = coalesce((s#>>array['scores', m.player_id])::int, 0)
+  where m.room_id = p_room and m.score is distinct from coalesce((s#>>array['scores', m.player_id])::int, 0) $$;
+
+create or replace function private.geo_fix_host(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; next_host text;
+begin
+  select * into r from public.game_rooms where id = p_room;
+  if r.id is null or private.geo_is_active(p_room, r.host_player_id, 30) then return; end if;
+  select m.player_id into next_host from public.game_room_members m where m.room_id = p_room
+    order by (m.last_seen > pg_catalog.now() - interval '30 seconds') desc, m.joined_at, m.player_id limit 1;
+  if next_host is null or next_host = r.host_player_id then return; end if;
+  update public.game_room_members set is_host = (player_id = next_host) where room_id = p_room;
+  update public.game_rooms set host_player_id = next_host, version = version + 1, updated_at = pg_catalog.now() where id = p_room;
+end $$;
+
+create or replace function private.geo_need_host(r public.game_rooms, p_player text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if r.host_player_id <> p_player then raise exception 'Nur der Host kann das.'; end if;
+end $$;
+
+-- Runde n beginnen: Countdown (p_lead_ms), danach Tippzeit. Der Raumzustand enthält nur die Panorama-ID.
+create or replace function private.geo_start_round(p_room uuid, s jsonb, p_n int, p_lead_ms int) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare pl private.geo_room_plan; now_ms bigint := private.geo_ms(); t int := coalesce((s#>>'{settings,time}')::int, 0); st bigint;
+begin
+  select * into pl from private.geo_room_plan where room_id = p_room and round_no = p_n;
+  if pl.room_id is null then raise exception 'Plan unvollständig.'; end if;
+  st := now_ms + p_lead_ms;
+  return s || jsonb_build_object('phase', 'round', 'round', p_n, 'pano', pl.pano, 'guessed', '{}'::jsonb, 'rush', false,
+    'mult', private.geo_mult(p_n, s#>>'{settings,multMode}'),
+    'phaseStart', now_ms, 'startAt', st, 'deadline', case when t > 0 then st + t * 1000 else 0 end);
+end $$;
+
+-- Runde auswerten: Entfernungen und Punkte, Leben, Auflösung (ab jetzt sind Ort und Tipps öffentlich)
+create or replace function private.geo_resolve(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare rn int := (s->>'round')::int; pl private.geo_room_plan; loc public.geo_locations; alive text[]; v_pid text; v_u text; au text[];
+  g private.geo_room_guesses; d double precision; pts int; plr jsonb := '{}'::jsonb; upts jsonb := '{}'::jsonb; unitsj jsonb := '{}'::jsonb;
+  duel boolean := coalesce(s#>>'{settings,mode}', 'points') = 'duel'; mult numeric := coalesce((s->>'mult')::numeric, 1);
+  indiv boolean := coalesce(s#>>'{settings,mode}', 'points') = 'duel' and coalesce((s#>>'{settings,indiv}')::boolean, false);
+  step numeric := private.geo_mult_step(s#>>'{settings,multMode}');
+  best int := 0; up int; dmg int; hp_old int; hp_new int; removed jsonb := '[]'::jsonb;
+begin
+  select * into pl from private.geo_room_plan where room_id = p_room and round_no = rn;
+  select * into loc from public.geo_locations where id = pl.location_id;
+  alive := private.geo_alive(s);
+  au := private.geo_alive_units(s);
+  foreach v_pid in array alive loop
+    select * into g from private.geo_room_guesses where room_id = p_room and round_no = rn and player_id = v_pid;
+    if g.room_id is not null then
+      d := pg_catalog.round(private.geo_distance_m(pl.tlat, pl.tlng, g.lat, g.lng));
+      pts := private.geo_points(d);
+      plr := plr || jsonb_build_object(v_pid, jsonb_build_object('lat', g.lat, 'lng', g.lng, 'dist', d::bigint, 'pts', pts));
+    else
+      d := 20015000; pts := 0;
+      plr := plr || jsonb_build_object(v_pid, jsonb_build_object('lat', null, 'lng', null, 'dist', d::bigint, 'pts', 0));
+    end if;
+    s := jsonb_set(s, array['scores', v_pid], to_jsonb(coalesce((s#>>array['scores', v_pid])::int, 0) + pts), true);
+    s := jsonb_set(s, array['dist', v_pid], to_jsonb(coalesce((s#>>array['dist', v_pid])::bigint, 0) + d::bigint), true);
+    v_u := private.geo_unit(s, v_pid);
+    upts := jsonb_set(upts, array[v_u], to_jsonb(greatest(coalesce((upts->>v_u)::int, 0), pts)), true);   -- Team zählt mit dem besten Tipp
+  end loop;
+  foreach v_u in array au loop best := greatest(best, coalesce((upts->>v_u)::int, 0)); end loop;
+  -- Individuelle Multiplikatoren: Schaden richtet sich nach dem eigenen Multiplikator des Rundensiegers
+  if indiv then
+    mult := 1;
+    foreach v_u in array au loop
+      if best > 0 and coalesce((upts->>v_u)::int, 0) = best then mult := greatest(mult, coalesce((s#>>array['umult', v_u])::numeric, 1)); end if;
+    end loop;
+  end if;
+  foreach v_u in array au loop
+    up := coalesce((upts->>v_u)::int, 0);
+    s := jsonb_set(s, array['uscore', v_u], to_jsonb(coalesce((s#>>array['uscore', v_u])::int, 0) + up), true);
+    if duel then
+      dmg := pg_catalog.round((best - up) * mult)::int;
+      hp_old := coalesce((s#>>array['hp', v_u])::int, 0);
+      hp_new := greatest(0, hp_old - dmg);
+      s := jsonb_set(s, array['hp', v_u], to_jsonb(hp_new), true);
+      unitsj := unitsj || jsonb_build_object(v_u, jsonb_build_object('pts', up, 'dmg', dmg, 'hp0', hp_old, 'hp', hp_new, 'best', up = best and best > 0));
+      if hp_new = 0 then
+        foreach v_pid in array alive loop
+          if private.geo_unit(s, v_pid) = v_u then s := jsonb_set(s, array['out', v_pid], 'true'::jsonb, true); end if;
+        end loop;
+        removed := removed || to_jsonb(v_u);
+      end if;
+    else
+      unitsj := unitsj || jsonb_build_object(v_u, jsonb_build_object('pts', up, 'best', up = best and best > 0));
+    end if;
+  end loop;
+  -- Nur der Gewinner der Runde (bei Gleichstand alle Besten) erhöht seinen eigenen Multiplikator
+  if indiv and best > 0 then
+    foreach v_u in array au loop
+      if coalesce((upts->>v_u)::int, 0) = best then
+        s := jsonb_set(s, array['umult', v_u], to_jsonb(coalesce((s#>>array['umult', v_u])::numeric, 1) + step), true);
+      end if;
+    end loop;
+  end if;
+  if indiv then
+    foreach v_u in array au loop
+      unitsj := jsonb_set(unitsj, array[v_u, 'um'], to_jsonb(coalesce((s#>>array['umult', v_u])::numeric, 1)), true);
+    end loop;
+  end if;
+  s := jsonb_set(s, '{results}', coalesce(s->'results', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+    'n', rn, 'loc', loc.id, 'name', loc.name, 'country', loc.country, 'lat', pl.tlat, 'lng', pl.tlng, 'players', plr,
+    'units', unitsj, 'best', best, 'mult', mult, 'ko', removed)));
+  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 20000);
+end $$;
+
+create or replace function private.geo_over(s jsonb) returns boolean
+language sql immutable set search_path='' as $$
+  select (coalesce((s->>'total')::int, 0) > 0 and (s->>'round')::int >= (s->>'total')::int)
+      or (s->>'round')::int >= coalesce((s->>'planned')::int, (s->>'total')::int, (s#>>'{settings,rounds}')::int)
+      or coalesce(array_length(private.geo_alive_units(s), 1), 0) <= 1 $$;
+
+-- Nach der Auflösung: Endstand oder nächste Runde (Countdown 3 s)
+create or replace function private.geo_after_reveal(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+  if private.geo_over(s) then return s || jsonb_build_object('phase', 'final', 'deadline', 0); end if;
+  return private.geo_start_round(p_room, s, (s->>'round')::int + 1, 3000);
+end $$;
+
+-- Plan-Einträge [{id, pano, lat, lng}] als Runden p_first … einfügen (Ort aus dem Pool, kein Ort doppelt;
+-- Koordinate vom Host zählt nur, wenn ≤ 1,5 km vom Ort entfernt)
+create or replace function private.geo_plan_add(p_room uuid, p_first int, p_plan jsonb) returns int
+language plpgsql security definer set search_path='' as $$
+declare i int; item jsonb; loc public.geo_locations; seen int[]; v_pano text; plat double precision; plng double precision; tl double precision; tg double precision;
+  n int := jsonb_array_length(p_plan);
+begin
+  select coalesce(array_agg(location_id), '{}') into seen from private.geo_room_plan where room_id = p_room;
+  for i in 0 .. n - 1 loop
+    item := p_plan -> i;
+    select * into loc from public.geo_locations where id = private.draw_int(item->'id', -1) and active;
+    if loc.id is null then raise exception 'Unbekannter Ort im Plan.'; end if;
+    if loc.id = any(seen) then raise exception 'Doppelter Ort im Plan.'; end if;
+    seen := seen || loc.id;
+    v_pano := item->>'pano';
+    if v_pano is null or v_pano !~ '^[A-Za-z0-9_.,:-]{4,255}$' then raise exception 'Ungültiges Panorama im Plan.'; end if;
+    plat := case when jsonb_typeof(item->'lat') = 'number' then (item->>'lat')::double precision end;
+    plng := case when jsonb_typeof(item->'lng') = 'number' then (item->>'lng')::double precision end;
+    tl := loc.lat; tg := loc.lng;
+    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 1500 then
+      tl := plat; tg := plng;
+    end if;
+    insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room, p_first + i, loc.id, v_pano, tl, tg);
+  end loop;
+  return n;
+end $$;
+
+-- Zeitgesteuerte Übergänge (idempotent, unter Zeilensperre aufgerufen)
+create or replace function private.geo_advance(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare now_ms bigint; ph text; guard int := 0; pend int; act int; dl bigint;
+begin
+  loop
+    guard := guard + 1; exit when guard > 6;
+    ph := s->>'phase'; now_ms := private.geo_ms();
+    if ph = 'round' then
+      dl := coalesce((s->>'deadline')::bigint, 0);
+      if dl > 0 and now_ms >= dl then s := private.geo_resolve(p_room, s); continue; end if;
+      if now_ms >= (s->>'startAt')::bigint then
+        select count(*) filter (where not (coalesce(s->'guessed', '{}'::jsonb) ? m.player_id)), count(*) into pend, act
+          from public.game_room_members m
+          where m.room_id = p_room and m.player_id = any(private.geo_alive(s))
+            and m.last_seen > pg_catalog.now() - interval '30 seconds';
+        if act > 0 and pend = 0 then s := private.geo_resolve(p_room, s); continue; end if;
+      end if;
+      exit;
+    elsif ph = 'reveal' then
+      if now_ms >= (s->>'deadline')::bigint then s := private.geo_after_reveal(p_room, s); continue; end if;
+      exit;
+    else
+      exit;
+    end if;
+  end loop;
+  return s;
+end $$;
+
+-- ── Öffentliche RPCs ──────────────────────────────────────────────────────────
+create or replace function public.geo_room_create(p_player_id text, p_player_name text, p_avatar text, p_member_token uuid, p_settings jsonb default '{}'::jsonb)
+returns table(room_id uuid, room_code text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare rid uuid; v_code text; tries int := 0; v_name text := left(coalesce(nullif(trim(p_player_name), ''), 'Host'), 24);
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  delete from public.game_rooms g where g.game = 'geo' and g.updated_at < pg_catalog.now() - interval '6 hours'
+    and not exists (select 1 from public.game_room_members m where m.room_id = g.id and m.last_seen > pg_catalog.now() - interval '10 minutes');
+  loop
+    tries := tries + 1; v_code := public.game_room_code();
+    begin
+      insert into public.game_rooms(code, game, host_player_id, max_players, state)
+      values (v_code, 'geo', p_player_id, 8, jsonb_build_object('v', 1, 'phase', 'lobby', 'round', 0, 'total', 0,
+        'settings', private.geo_settings(p_settings),
+        'profiles', jsonb_build_object(p_player_id, jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80))),
+        'scores', '{}'::jsonb, 'dist', '{}'::jsonb, 'uscore', '{}'::jsonb, 'hp', '{}'::jsonb, 'units', '[]'::jsonb, 'teams', '{}'::jsonb, 'mult', 1, 'rush', false,
+        'out', '{}'::jsonb, 'guessed', '{}'::jsonb,
+        'results', '[]'::jsonb, 'players', '[]'::jsonb, 'spectators', '[]'::jsonb, 'kicked', '[]'::jsonb))
+      returning id into rid;
+      exit;
+    exception when unique_violation then if tries > 12 then raise; end if;
+    end;
+  end loop;
+  insert into public.game_room_members(room_id, player_id, player_name, is_host, member_token)
+  values (rid, p_player_id, v_name, true, p_member_token);
+  return query select rid, v_code;
+end $$;
+
+-- status: 'player' | 'spectator'. Neue Spieler nur in Lobby/Endstand; während der Partie nur Wiedereinstieg.
+create or replace function public.geo_room_join(p_code text, p_player_id text, p_player_name text, p_avatar text, p_member_token uuid)
+returns table(room_id uuid, room_code text, status text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; m public.game_room_members; n int; v_name text; s jsonb; ph text;
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  v_name := left(coalesce(nullif(trim(p_player_name), ''), 'Gast'), 24);
+  select * into r from public.game_rooms where code = upper(trim(p_code)) and game = 'geo' for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  s := r.state; ph := coalesce(s->>'phase', 'lobby');
+  if coalesce(s->'kicked', '[]'::jsonb) ? p_player_id then raise exception 'Der Host hat dich aus diesem Raum entfernt.'; end if;
+  select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
+  if m.room_id is not null then
+    if m.member_token <> p_member_token then
+      if p_player_id like 'u:%' or p_player_id like 'account:%' then
+        raise exception 'Bitte tritt mit deinem angemeldeten Konto erneut bei.';
+      end if;
+      if m.last_seen > pg_catalog.now() - interval '30 seconds' then
+        raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
+      end if;
+      update public.game_room_members gm set member_token = p_member_token where gm.room_id = r.id and gm.player_id = p_player_id;
+    end if;
+    update public.game_room_members gm set player_name = v_name, last_seen = pg_catalog.now() where gm.room_id = r.id and gm.player_id = p_player_id;
+  else
+    if ph not in ('lobby', 'final') then raise exception 'Die Partie läuft gerade – beitreten kannst du, sobald sie vorbei ist.'; end if;
+    select count(*) into n from public.game_room_members gm where gm.room_id = r.id;
+    if n >= r.max_players then raise exception 'Der Raum ist voll (max. 8 Spieler).'; end if;
+    insert into public.game_room_members(room_id, player_id, player_name, member_token) values (r.id, p_player_id, v_name, p_member_token);
+  end if;
+  s := jsonb_set(s, array['profiles', p_player_id], jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80)), true);
+  if ph in ('lobby', 'final') then s := private.geo_fill_teams(r.id, s); end if;
+  perform private.geo_write(r.id, s);
+  return query select r.id, r.code,
+    case when ph in ('lobby', 'final') or coalesce(s->'players', '[]'::jsonb) ? p_player_id then 'player' else 'spectator' end;
+end $$;
+
+-- Heartbeat + zeitgesteuerte Übergänge. Liefert die Serverzeit (Uhrenabgleich).
+create or replace function public.geo_room_sync(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  s := private.geo_advance(p_room_id, r.state);
+  if s is distinct from r.state then perform private.geo_write(p_room_id, s); perform private.geo_sync_scores(p_room_id, s); end if;
+  perform private.geo_fix_host(p_room_id);
+  return jsonb_build_object('now', private.geo_ms());
+end $$;
+
+create or replace function public.geo_room_leave(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_player_id;
+  if not exists (select 1 from public.game_room_members where room_id = p_room_id) then
+    delete from public.game_rooms where id = p_room_id; return;
+  end if;
+  s := r.state;
+  if s->>'phase' in ('lobby', 'final') then
+    s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_player_id), '[]'::jsonb));
+  elsif coalesce(s->'players', '[]'::jsonb) ? p_player_id then
+    s := jsonb_set(s, array['out', p_player_id], 'true'::jsonb, true);        -- wer geht, zählt nicht mehr mit
+  end if;
+  s := private.geo_advance(p_room_id, s);
+  perform private.geo_write(p_room_id, s);
+  if r.host_player_id = p_player_id then
+    update public.game_room_members set is_host = false where room_id = p_room_id;
+    perform private.geo_fix_host(p_room_id);
+  end if;
+end $$;
+
+create or replace function public.geo_room_configure(p_room_id uuid, p_player_id text, p_member_token uuid, p_settings jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Einstellungen nur vor dem Spiel.'; end if;
+  s := jsonb_set(r.state, '{settings}', private.geo_settings(p_settings, r.state->'settings'));
+  if (s#>>'{settings,teams}')::int = 2 then s := private.geo_fill_teams(p_room_id, s); end if;
+  perform private.geo_write(p_room_id, s);
+end $$;
+
+create or replace function public.geo_room_kick(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if p_target = p_player_id then raise exception 'Du kannst dich nicht selbst entfernen.'; end if;
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_target;
+  s := jsonb_set(r.state, '{kicked}', coalesce(r.state->'kicked', '[]'::jsonb) || to_jsonb(p_target));
+  if s->>'phase' in ('lobby', 'final') then
+    s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_target), '[]'::jsonb));
+  elsif coalesce(s->'players', '[]'::jsonb) ? p_target then
+    s := jsonb_set(s, array['out', p_target], 'true'::jsonb, true);
+  end if;
+  s := private.geo_advance(p_room_id, s);
+  perform private.geo_write(p_room_id, s);
+end $$;
+
+-- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern in zufälliger Reihenfolge.
+-- Der Host prüft im Browser die Street-View-Abdeckung und übergibt die ersten verfügbaren an geo_room_start.
+create or replace function public.geo_room_candidates(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; running boolean;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  running := r.state->>'phase' in ('round', 'reveal');
+  if r.state->>'phase' not in ('lobby', 'final') and not (running and coalesce((r.state#>>'{settings,rounds}')::int, 5) = 0) then
+    raise exception 'Die Partie läuft bereits.';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng) order by x.r2)
+    from (select y.id, y.lat, y.lng, pg_catalog.random() as r2 from (
+            select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
+            from public.geo_locations
+            where active and (not running or id not in (select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id))
+            order by country, r1) y
+          order by r2 limit 12) x), '[]'::jsonb);
+end $$;
+
+-- Host: Plan einer unbegrenzten Partie nachlegen (max. 8 Orte je Aufruf, insgesamt höchstens 50 Runden)
+create or replace function public.geo_room_extend(p_room_id uuid, p_player_id text, p_member_token uuid, p_plan jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; n int; planned int;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  s := r.state;
+  if s->>'phase' not in ('round', 'reveal') or coalesce((s#>>'{settings,rounds}')::int, 5) <> 0 then raise exception 'Keine Verlängerung nötig.'; end if;
+  if p_plan is null or jsonb_typeof(p_plan) <> 'array' then raise exception 'Ungültiger Plan.'; end if;
+  n := jsonb_array_length(p_plan); planned := coalesce((s->>'planned')::int, 0);
+  if n < 1 or n > 8 or planned + n > 50 then raise exception 'Ungültiger Plan.'; end if;
+  perform private.geo_plan_add(p_room_id, planned + 1, p_plan);
+  perform private.geo_write(p_room_id, s || jsonb_build_object('planned', planned + n));
+end $$;
+
+-- Partie starten (aus Lobby oder nach dem Endstand). p_plan = [{id, pano, lat, lng}] – id aus dem Ortspool,
+-- pano/lat/lng vom Host geprüft (Koordinate zählt nur, wenn ≤ 1,5 km vom Ort entfernt).
+create or replace function public.geo_room_start(p_room_id uuid, p_player_id text, p_member_token uuid, p_plan jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; act text[]; n int; rcfg int; rmax int; zero jsonb; hpj jsonb := '{}'::jsonb; umj jsonb;
+  teams boolean; duel boolean; tm jsonb := '{}'::jsonb; v_p text; tv text; n0 int := 0; n1 int := 0; units jsonb; zerou jsonb; hp int; u text;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft bereits.'; end if;
+  act := private.geo_active(p_room_id, 30);
+  if coalesce(array_length(act, 1), 0) < 2 then raise exception 'Mindestens 2 Spieler nötig.'; end if;
+  teams := (r.state#>>'{settings,teams}')::int = 2; duel := r.state#>>'{settings,mode}' = 'duel';
+  rcfg := coalesce((r.state#>>'{settings,rounds}')::int, 5);
+  s := r.state;
+  if teams then
+    s := private.geo_fill_teams(p_room_id, s);
+    foreach v_p in array act loop
+      tv := s#>>array['teams', v_p];
+      tm := tm || jsonb_build_object(v_p, tv::int);
+      if tv = '0' then n0 := n0 + 1; else n1 := n1 + 1; end if;
+    end loop;
+    if n0 < 1 or n1 < 1 then raise exception 'Jedes Team braucht mindestens einen Spieler.'; end if;
+  end if;
+  if p_plan is null or jsonb_typeof(p_plan) <> 'array' then raise exception 'Ungültiger Plan.'; end if;
+  n := jsonb_array_length(p_plan);
+  rmax := case when rcfg = 0 then 10 else rcfg end;
+  if n < 3 or n > rmax then raise exception 'Ungültiger Plan.'; end if;
+  delete from private.geo_room_plan where room_id = p_room_id;
+  delete from private.geo_room_guesses where room_id = p_room_id;
+  perform private.geo_plan_add(p_room_id, 1, p_plan);
+  select coalesce(jsonb_object_agg(x, 0), '{}'::jsonb) into zero from unnest(act) x;
+  units := case when teams then '["T0","T1"]'::jsonb else to_jsonb(act) end;
+  select coalesce(jsonb_object_agg(x #>> '{}', 0), '{}'::jsonb) into zerou from jsonb_array_elements(units) x;
+  select coalesce(jsonb_object_agg(x #>> '{}', 1), '{}'::jsonb) into umj from jsonb_array_elements(units) x;
+  if duel then
+    hp := (s#>>'{settings,hp}')::int;
+    select coalesce(jsonb_object_agg(x #>> '{}', hp), '{}'::jsonb) into hpj from jsonb_array_elements(units) x;
+  end if;
+  s := (s - 'pano') || jsonb_build_object('players', to_jsonb(act), 'spectators', '[]'::jsonb, 'scores', zero, 'dist', zero,
+    'uscore', zerou, 'hp', hpj, 'units', units, 'teams', case when teams then tm else coalesce(s->'teams', '{}'::jsonb) end,
+    'out', '{}'::jsonb, 'guessed', '{}'::jsonb, 'results', '[]'::jsonb, 'total', case when rcfg = 0 then 0 else n end, 'planned', n,
+    'umult', umj, 'round', 0, 'rush', false, 'mult', 1);
+  s := private.geo_start_round(p_room_id, s, 1, 5000);
+  perform private.geo_write(p_room_id, s);
+  perform private.geo_sync_scores(p_room_id, s);
+end $$;
+
+-- Tipp abgeben (endgültig). Erst ab dem Ende des Countdowns, bis zur Frist (+1,5 s Kulanz).
+create or replace function public.geo_room_guess(p_room_id uuid, p_player_id text, p_member_token uuid, p_round int, p_lat double precision, p_lng double precision) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; now_ms bigint; dl bigint; n int; dl2 bigint; rs int;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  s := r.state; now_ms := private.geo_ms();
+  rs := coalesce((s#>>'{settings,rushSec}')::int, case when coalesce((s#>>'{settings,rush}')::boolean, false) then 15 else 0 end);
+  if s->>'phase' <> 'round' or (s->>'round')::int is distinct from p_round then raise exception 'Diese Runde ist schon vorbei.'; end if;
+  if not (coalesce(s->'players', '[]'::jsonb) ? p_player_id) or (coalesce(s->'out', '{}'::jsonb) ? p_player_id) then raise exception 'Du schaust in dieser Partie zu.'; end if;
+  if now_ms < (s->>'startAt')::bigint - 300 then raise exception 'Die Runde hat noch nicht begonnen.'; end if;
+  dl := coalesce((s->>'deadline')::bigint, 0);
+  if dl > 0 and now_ms > dl + 1500 then raise exception 'Die Zeit ist abgelaufen.'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'Ungültiger Tipp.'; end if;
+  insert into private.geo_room_guesses(room_id, round_no, player_id, lat, lng) values (p_room_id, p_round, p_player_id, p_lat, p_lng)
+    on conflict (room_id, round_no, player_id) do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then
+    s := jsonb_set(s, array['guessed', p_player_id], 'true'::jsonb, true);
+    -- Eile-Timer: nach dem ersten Tipp bleiben den anderen höchstens rushSec Sekunden (nur bei mindestens zwei Seiten)
+    if rs > 0 and not coalesce((s->>'rush')::boolean, false)
+       and coalesce(array_length(private.geo_alive_units(s), 1), 0) >= 2 then
+      dl2 := now_ms + rs * 1000;
+      if dl = 0 or dl2 < dl then s := s || jsonb_build_object('deadline', dl2); end if;
+      s := s || jsonb_build_object('rush', true, 'rushAt', now_ms);
+    end if;
+  end if;
+  s := private.geo_advance(p_room_id, s);
+  if s is distinct from r.state then perform private.geo_write(p_room_id, s); perform private.geo_sync_scores(p_room_id, s); end if;
+  return jsonb_build_object('status', 'ok', 'repeat', n = 0);
+end $$;
+
+-- Host: Auflösung überspringen (nächste Runde bzw. Endstand)
+create or replace function public.geo_room_next(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' <> 'reveal' then return; end if;
+  s := private.geo_after_reveal(p_room_id, r.state);
+  perform private.geo_write(p_room_id, s);
+end $$;
+
+-- Zurück in die Lobby (nach dem Endstand), z. B. um Einstellungen zu ändern
+create or replace function public.geo_room_to_lobby(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' <> 'final' then return; end if;
+  perform private.geo_write(p_room_id, (r.state - 'pano') || jsonb_build_object('phase', 'lobby', 'round', 0, 'guessed', '{}'::jsonb));
+end $$;
+
+-- Team wechseln (nur Lobby/Endstand): man selbst, der Host auch andere
+create or replace function public.geo_room_team(p_room_id uuid, p_player_id text, p_member_token uuid, p_team int, p_target text default null) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; v_t text := coalesce(nullif(p_target, ''), p_player_id);
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Teams ändern geht nur vor dem Spiel.'; end if;
+  if v_t <> p_player_id then perform private.geo_need_host(r, p_player_id); end if;
+  if p_team not in (0, 1) then raise exception 'Ungültiges Team.'; end if;
+  if not exists (select 1 from public.game_room_members m where m.room_id = p_room_id and m.player_id = v_t) then raise exception 'Spieler nicht im Raum.'; end if;
+  perform private.geo_write(p_room_id, jsonb_set(r.state, array['teams', v_t], to_jsonb(p_team), true));
+end $$;
+
+-- Host: Teams zufällig und ausgeglichen verteilen
+create or replace function public.geo_room_shuffle(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; tm jsonb := '{}'::jsonb; v_p text; k int := 0; flip int := floor(random() * 2)::int;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Teams mischen geht nur vor dem Spiel.'; end if;
+  for v_p in select m.player_id from public.game_room_members m where m.room_id = p_room_id order by pg_catalog.random() loop
+    tm := tm || jsonb_build_object(v_p, (k + flip) % 2); k := k + 1;
+  end loop;
+  perform private.geo_write(p_room_id, jsonb_set(r.state, '{teams}', tm));
+end $$;
+
+-- ── Rechte ────────────────────────────────────────────────────────────────────
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'private' and p.proname like 'geo_%' loop
+    execute 'revoke execute on function ' || f.sig || ' from public, anon, authenticated';
+  end loop;
+end $$;
+revoke all on function public.geo_room_create(text, text, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_join(text, text, text, text, uuid) from public;
+revoke all on function public.geo_room_sync(uuid, text, uuid) from public;
+revoke all on function public.geo_room_leave(uuid, text, uuid) from public;
+revoke all on function public.geo_room_configure(uuid, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_kick(uuid, text, uuid, text) from public;
+revoke all on function public.geo_room_candidates(uuid, text, uuid) from public;
+revoke all on function public.geo_room_start(uuid, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_extend(uuid, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_guess(uuid, text, uuid, int, double precision, double precision) from public;
+revoke all on function public.geo_room_next(uuid, text, uuid) from public;
+revoke all on function public.geo_room_to_lobby(uuid, text, uuid) from public;
+revoke all on function public.geo_room_team(uuid, text, uuid, int, text) from public;
+revoke all on function public.geo_room_shuffle(uuid, text, uuid) from public;
+grant execute on function public.geo_room_create(text, text, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_join(text, text, text, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_sync(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_leave(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_configure(uuid, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_kick(uuid, text, uuid, text) to anon, authenticated;
+grant execute on function public.geo_room_candidates(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_start(uuid, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_extend(uuid, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_guess(uuid, text, uuid, int, double precision, double precision) to anon, authenticated;
+grant execute on function public.geo_room_next(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_to_lobby(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_team(uuid, text, uuid, int, text) to anon, authenticated;
+grant execute on function public.geo_room_shuffle(uuid, text, uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/75_more_avatars.sql
+-- #############################################################################
+
+-- =============================================================================
+-- WEITERE PROFILBILDER (Tiere, Figuren, Essen, Natur) – Auswahl im Profil
+-- =============================================================================
+-- Die Zeichnungen liegen in icons.js (window.SpioniroAvatars). Der Server akzeptiert beim Profil-Update nur IDs aus der
+-- Tabelle avatars (social_update_profile → "avatar not found"), deshalb stehen die neuen IDs hier mit ihrem Stellvertreter-Emoji.
+-- Bereits vorhandene IDs bleiben unverändert. Setzt 05_social.sql voraus. Idempotent.
+-- =============================================================================
+
+insert into public.avatars (id, type, value, name) values
+  ('animal-cow', 'emoji', '🐮', 'Kuh'),
+  ('animal-pig', 'emoji', '🐷', 'Schwein'),
+  ('animal-horse', 'emoji', '🐴', 'Pferd'),
+  ('animal-chicken', 'emoji', '🐔', 'Huhn'),
+  ('animal-chick', 'emoji', '🐥', 'Küken'),
+  ('animal-duck', 'emoji', '🦆', 'Ente'),
+  ('animal-sheep', 'emoji', '🐑', 'Schaf'),
+  ('animal-hedgehog', 'emoji', '🦔', 'Igel'),
+  ('animal-giraffe', 'emoji', '🦒', 'Giraffe'),
+  ('animal-elephant', 'emoji', '🐘', 'Elefant'),
+  ('animal-zebra', 'emoji', '🦓', 'Zebra'),
+  ('animal-sloth', 'emoji', '🦥', 'Faultier'),
+  ('animal-hamster', 'emoji', '🐹', 'Hamster'),
+  ('animal-raccoon', 'emoji', '🦝', 'Waschbär'),
+  ('animal-hippo', 'emoji', '🦛', 'Nilpferd'),
+  ('animal-rhino', 'emoji', '🦏', 'Nashorn'),
+  ('animal-boar', 'emoji', '🐗', 'Wildschwein'),
+  ('animal-deer', 'emoji', '🦌', 'Hirsch'),
+  ('animal-parrot', 'emoji', '🦜', 'Papagei'),
+  ('animal-flamingo', 'emoji', '🦩', 'Flamingo'),
+  ('animal-whale', 'emoji', '🐳', 'Wal'),
+  ('animal-crab', 'emoji', '🦀', 'Krabbe'),
+  ('animal-ladybug', 'emoji', '🐞', 'Marienkäfer'),
+  ('animal-butterfly', 'emoji', '🦋', 'Schmetterling'),
+  ('animal-snake', 'emoji', '🐍', 'Schlange'),
+  ('animal-trex', 'emoji', '🦖', 'Dino'),
+  ('char-wizard', 'emoji', '🧙', 'Zauberer'),
+  ('char-ninja', 'emoji', '🥷', 'Ninja'),
+  ('char-astronaut', 'emoji', '🧑‍🚀', 'Astronaut'),
+  ('char-vampire', 'emoji', '🧛', 'Vampir'),
+  ('char-zombie', 'emoji', '🧟', 'Zombie'),
+  ('char-pirate', 'emoji', '🏴‍☠', 'Pirat'),
+  ('char-knight', 'emoji', '🛡', 'Ritter'),
+  ('char-clown', 'emoji', '🤡', 'Clown'),
+  ('char-mermaid', 'emoji', '🧜', 'Meerjungfrau'),
+  ('food-pizza', 'emoji', '🍕', 'Pizza'),
+  ('food-burger', 'emoji', '🍔', 'Burger'),
+  ('food-donut', 'emoji', '🍩', 'Donut'),
+  ('food-cupcake', 'emoji', '🧁', 'Cupcake'),
+  ('food-icecream', 'emoji', '🍦', 'Eis'),
+  ('food-watermelon', 'emoji', '🍉', 'Wassermelone'),
+  ('food-strawberry', 'emoji', '🍓', 'Erdbeere'),
+  ('food-cookie', 'emoji', '🍪', 'Keks'),
+  ('food-avocado', 'emoji', '🥑', 'Avocado'),
+  ('food-taco', 'emoji', '🌮', 'Taco'),
+  ('food-cherry', 'emoji', '🍒', 'Kirschen'),
+  ('food-mushroom', 'emoji', '🍄', 'Pilz'),
+  ('nature-sun', 'emoji', '☀', 'Sonne'),
+  ('nature-moon', 'emoji', '🌙', 'Mond'),
+  ('nature-cloud', 'emoji', '☁', 'Wolke'),
+  ('travel-rainbow', 'emoji', '🌈', 'Regenbogen'),
+  ('object-fire', 'emoji', '🔥', 'Feuer'),
+  ('object-lightning', 'emoji', '⚡', 'Blitz'),
+  ('object-diamond', 'emoji', '💎', 'Diamant'),
+  ('object-crown', 'emoji', '👑', 'Krone'),
+  ('nature-cactus', 'emoji', '🌵', 'Kaktus'),
+  ('nature-flower', 'emoji', '🌸', 'Blume'),
+  ('nature-snowman', 'emoji', '⛄', 'Schneemann'),
+  ('nature-pumpkin', 'emoji', '🎃', 'Kürbis'),
+  ('animal-dolphin', 'emoji', '🐬', 'Delfin'),
+  ('animal-shark', 'emoji', '🦈', 'Hai'),
+  ('animal-turtle', 'emoji', '🐢', 'Schildkröte')
+on conflict (id) do nothing;
+
+notify pgrst, 'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/76_g2048.sql
+-- #############################################################################
+
+-- =============================================================================
+-- 2048 – Schiebe-Puzzle 4×4 mit serverseitig nachgerechneten Punktzahlen
+-- =============================================================================
+-- Gleiches Bestenlisten-System wie Block Boom (65_blockboom.sql):
+--   • Der Server vergibt je Spieler den Seed der nächsten Partie (g2048_players.next_seed /
+--     next_game_id). Der Client kennt ihn vorab und kann sofort (auch offline) starten.
+--   • Der Client schickt nur Züge (smallint: 0 = hoch, 1 = rechts, 2 = runter, 3 = links).
+--     private.g2048_run spielt sie mit denselben Regeln wie games/2048/logic.js nach:
+--     Schieben, Verschmelzen, Punkte, neue Kachel (MINSTD-Zufall), Spielende.
+--     Eine Punktzahl kann der Client nicht senden.
+--   • Version = Anzahl angewendeter Züge. g2048_sync ist idempotent; abweichende Zugfolgen
+--     (zweites Gerät) werden nicht überschrieben, sondern als Konflikt beantwortet.
+--   • Nur bestätigte Züge zählen für Rekorde und Bestenlisten (Global, Freunde, Woche, Monat).
+--
+-- Tabellen (RLS an, kein Direktzugriff – nur über die RPCs):
+--   public.g2048_players   je Account: Rekord, Seed/ID der nächsten Partie
+--   public.g2048_games     aktive + abgeschlossene Partien inkl. Zugliste und geprüftem Zustand
+--
+-- Idempotent: mehrfach ausführbar.
+-- =============================================================================
+
+create schema if not exists private;
+
+-- ── Engine ─────────────────────────────────────────────────────────────────────
+create or replace function private.g2048_new_seed()
+returns bigint language sql volatile set search_path = '' as $$
+  select 1 + pg_catalog.floor(pg_catalog.random() * 2147483646)::bigint
+$$;
+
+-- Spielt Züge ab (p_state = null → neue Partie aus p_seed). Ergebnis: geprüfter Zustand als jsonb.
+-- Ungültiger Zug → Ausnahme „g2048: …“. Regeln identisch zu games/2048/logic.js:
+--   Feld = 16 Exponenten (0 leer), Zeile für Zeile. Linien in Bewegungsrichtung, [1] am Zielrand.
+--   Gleiche Nachbarn verschmelzen einmal; Punkte = Wert der neuen Kachel. Zug ohne Änderung ist ungültig.
+--   Neue Kachel: k-tes freies Feld mit k = Zufall(freie Felder), Wert 4 bei Zufall(10) = 0, sonst 2.
+create or replace function private.g2048_run(p_seed bigint, p_state jsonb, p_moves smallint[])
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare
+  c_m constant bigint := 2147483647;
+  v_b integer[]; v_n integer[]; v_rng bigint;
+  v_score bigint; v_moves integer; v_merges integer; v_max integer; v_over boolean;
+  v_i integer := 0;
+  v_total integer := coalesce(pg_catalog.array_length(p_moves, 1), 0);
+  v_dir integer; v_line integer; v_j integer; v_t integer; v_pos integer; v_e integer;
+  v_idx integer[]; v_vals integer[]; v_cnt integer; v_free integer; v_k integer; v_changed boolean;
+  v_spawned integer;
+begin
+  if p_state is null then
+    v_rng := (abs(coalesce(p_seed, 0)) % 2147483646) + 1;
+    v_b := array_fill(0, array[16]);
+    v_score := 0; v_moves := 0; v_merges := 0; v_max := 0; v_over := false;
+    v_spawned := 0;
+  else
+    v_b := array(select t.e::integer from pg_catalog.jsonb_array_elements_text(p_state->'board') with ordinality t(e, i) order by t.i);
+    v_rng := (p_state->>'rng')::bigint;
+    v_score := (p_state->>'score')::bigint; v_moves := (p_state->>'moves')::integer;
+    v_merges := (p_state->>'merges')::integer; v_max := (p_state->>'maxTile')::integer;
+    v_over := (p_state->>'over')::boolean;
+    v_spawned := 2;
+  end if;
+
+  loop
+    -- Zu Beginn zwei Kacheln, danach eine je gültigem Zug (v_spawned < 0 = Zug angewendet, Kachel fehlt)
+    while v_spawned < 2 or v_spawned = -1 loop
+      v_free := 0;
+      for v_j in 1 .. 16 loop if v_b[v_j] = 0 then v_free := v_free + 1; end if; end loop;
+      exit when v_free = 0;
+      v_rng := (v_rng * 48271) % c_m;
+      v_k := ((v_rng - 1) * v_free) / (c_m - 1);
+      for v_j in 1 .. 16 loop
+        if v_b[v_j] = 0 then
+          if v_k = 0 then
+            v_rng := (v_rng * 48271) % c_m;
+            v_e := case when ((v_rng - 1) * 10) / (c_m - 1) = 0 then 2 else 1 end;
+            v_b[v_j] := v_e;
+            if v_e > v_max then v_max := v_e; end if;
+            exit;
+          end if;
+          v_k := v_k - 1;
+        end if;
+      end loop;
+      if v_spawned = -1 then v_spawned := 2; else v_spawned := v_spawned + 1; end if;
+    end loop;
+
+    -- Spielende: kein freies Feld und keine gleichen Nachbarn
+    if not v_over then
+      v_over := true;
+      for v_j in 0 .. 15 loop
+        if v_b[v_j + 1] = 0
+           or (v_j % 4 < 3 and v_b[v_j + 1] = v_b[v_j + 2])
+           or (v_j < 12 and v_b[v_j + 1] = v_b[v_j + 5]) then
+          v_over := false; exit;
+        end if;
+      end loop;
+    end if;
+
+    exit when v_i >= v_total;
+    v_i := v_i + 1;
+    v_dir := p_moves[v_i];
+    if v_over then raise exception 'g2048: Zug % nach Spielende', v_i; end if;
+    if v_dir is null or v_dir < 0 or v_dir > 3 then raise exception 'g2048: Zug % hat ein ungültiges Format', v_i; end if;
+
+    v_n := v_b;
+    for v_line in 0 .. 3 loop
+      v_idx := '{}';
+      for v_j in 0 .. 3 loop
+        v_idx := v_idx || (case v_dir when 0 then v_j * 4 + v_line
+                                      when 1 then v_line * 4 + (3 - v_j)
+                                      when 2 then (3 - v_j) * 4 + v_line
+                                      else v_line * 4 + v_j end);
+      end loop;
+      v_vals := '{}';
+      for v_j in 1 .. 4 loop
+        if v_b[v_idx[v_j] + 1] <> 0 then v_vals := v_vals || v_b[v_idx[v_j] + 1]; end if;
+      end loop;
+      v_cnt := coalesce(pg_catalog.array_length(v_vals, 1), 0);
+      v_pos := 1; v_t := 1;
+      while v_t <= v_cnt loop
+        if v_t < v_cnt and v_vals[v_t] = v_vals[v_t + 1] then
+          v_e := v_vals[v_t] + 1;
+          v_n[v_idx[v_pos] + 1] := v_e;
+          v_score := v_score + (1::bigint << v_e);
+          v_merges := v_merges + 1;
+          if v_e > v_max then v_max := v_e; end if;
+          v_t := v_t + 2;
+        else
+          v_n[v_idx[v_pos] + 1] := v_vals[v_t];
+          v_t := v_t + 1;
+        end if;
+        v_pos := v_pos + 1;
+      end loop;
+      while v_pos <= 4 loop v_n[v_idx[v_pos] + 1] := 0; v_pos := v_pos + 1; end loop;
+    end loop;
+
+    v_changed := v_n is distinct from v_b;
+    if not v_changed then raise exception 'g2048: Zug % verschiebt nichts', v_i; end if;
+    v_b := v_n;
+    v_moves := v_moves + 1;
+    v_spawned := -1;
+  end loop;
+
+  return pg_catalog.jsonb_build_object(
+    'v', 1, 'board', pg_catalog.to_jsonb(v_b), 'rng', v_rng, 'score', v_score, 'moves', v_moves,
+    'merges', v_merges, 'maxTile', v_max, 'over', v_over);
+end $$;
+
+-- ── Tabellen ───────────────────────────────────────────────────────────────────
+create table if not exists public.g2048_players (
+  user_id      uuid primary key references public.accounts(id) on delete cascade,
+  best_score   integer not null default 0 check (best_score >= 0),
+  best_tile    smallint not null default 0,
+  best_at      timestamptz,
+  best_game_id uuid,
+  next_game_id uuid not null default pg_catalog.gen_random_uuid(),
+  next_seed    bigint not null default private.g2048_new_seed(),
+  created_at   timestamptz not null default pg_catalog.now(),
+  updated_at   timestamptz not null default pg_catalog.now()
+);
+create index if not exists g2048_players_best_idx on public.g2048_players (best_score desc, best_at);
+
+create table if not exists public.g2048_games (
+  id         uuid primary key,
+  user_id    uuid not null references public.accounts(id) on delete cascade,
+  seed       bigint not null,
+  rules      smallint not null default 1,
+  status     text not null default 'active' check (status in ('active', 'over', 'abandoned')),
+  version    integer not null default 0 check (version >= 0),
+  moves      smallint[] not null default '{}',
+  state      jsonb not null,
+  score      integer not null default 0,
+  max_tile   smallint not null default 0,
+  merges     integer not null default 0,
+  play_ms    bigint not null default 0,
+  validated  boolean not null default true,      -- jede gespeicherte Zugfolge ist vom Server nachgerechnet
+  forced     smallint not null default 0,        -- wie oft per Konfliktauflösung ersetzt
+  started_at timestamptz not null default pg_catalog.now(),
+  updated_at timestamptz not null default pg_catalog.now(),
+  score_at   timestamptz not null default pg_catalog.now(),   -- Zeitpunkt der letzten Punktänderung (Woche/Monat)
+  ended_at   timestamptz
+);
+create unique index if not exists g2048_games_one_active on public.g2048_games (user_id) where status = 'active';
+create index if not exists g2048_games_user_idx on public.g2048_games (user_id, updated_at desc);
+create index if not exists g2048_games_period_idx on public.g2048_games (score_at, score desc) where version > 0;
+
+alter table public.g2048_players enable row level security;
+alter table public.g2048_games enable row level security;
+revoke all on table public.g2048_players from public, anon, authenticated;
+revoke all on table public.g2048_games from public, anon, authenticated;
+
+-- ── JSON-Bausteine ─────────────────────────────────────────────────────────────
+create or replace function private.g2048_game_json(p_id uuid, p_with_moves boolean)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'id', g.id, 'seed', g.seed, 'status', g.status, 'version', g.version, 'score', g.score,
+    'max_tile', g.max_tile, 'merges', g.merges, 'play_ms', g.play_ms,
+    'started_at', g.started_at, 'updated_at', g.updated_at, 'ended_at', g.ended_at,
+    'moves', case when p_with_moves then pg_catalog.to_jsonb(g.moves) end)
+  from public.g2048_games g where g.id = p_id
+$$;
+
+create or replace function private.g2048_player_json(p_user uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'best', p.best_score, 'best_tile', p.best_tile, 'best_at', p.best_at,
+    'next_game_id', p.next_game_id, 'next_seed', p.next_seed,
+    'rank', case when p.best_score > 0 then 1 + (
+      select pg_catalog.count(*) from public.g2048_players o join public.accounts a on a.id = o.user_id
+      where o.best_score > p.best_score and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)) end,
+    'players', (select pg_catalog.count(*) from public.g2048_players o join public.accounts a on a.id = o.user_id
+                where o.best_score > 0 and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)),
+    'stats', (
+      select pg_catalog.jsonb_build_object(
+        'games', pg_catalog.count(*) filter (where g.status <> 'active' and g.version > 0),
+        'avg_score', coalesce(pg_catalog.round(pg_catalog.avg(g.score) filter (where g.status <> 'active' and g.version > 0)), 0),
+        'total_score', coalesce(pg_catalog.sum(g.score), 0),
+        'max_tile', coalesce(pg_catalog.max(g.max_tile), 0),
+        'wins', pg_catalog.count(*) filter (where g.max_tile >= 11),
+        'merges', coalesce(pg_catalog.sum(g.merges), 0),
+        'play_ms', coalesce(pg_catalog.sum(g.play_ms), 0),
+        'moves', coalesce(pg_catalog.sum(g.version), 0))
+      from public.g2048_games g where g.user_id = p.user_id))
+  from public.g2048_players p where p.user_id = p_user
+$$;
+
+create or replace function private.g2048_reply(p_user uuid, p_status text, p_reason text, p_game_id uuid,
+  p_with_moves boolean, p_record boolean default false)
+returns jsonb language plpgsql stable set search_path = '' as $$
+declare v_cur uuid;
+begin
+  select g.id into v_cur from public.g2048_games g where g.user_id = p_user and g.status = 'active';
+  if v_cur is null then
+    select g.id into v_cur from public.g2048_games g where g.user_id = p_user order by g.updated_at desc limit 1;
+  end if;
+  return pg_catalog.jsonb_build_object(
+    'status', p_status, 'reason', p_reason, 'record', p_record,
+    'game', case when p_game_id is not null then private.g2048_game_json(p_game_id, p_with_moves) end,
+    'current', case when v_cur is not null then private.g2048_game_json(v_cur, p_with_moves or v_cur is distinct from p_game_id) end,
+    'player', private.g2048_player_json(p_user),
+    'server_time', pg_catalog.now());
+end $$;
+
+create or replace function private.g2048_row_json(p_user uuid, p_rank bigint, p_score integer, p_tile integer, p_at timestamptz, p_me uuid)
+returns jsonb language sql stable set search_path = '' as $$
+  select pg_catalog.jsonb_build_object(
+    'rank', p_rank, 'user_id', a.id, 'username', a.username, 'display_name', a.display_name,
+    'avatar', coalesce(av.value, nullif(a.avatar, '')),
+    'badges', coalesce((select pg_catalog.jsonb_agg(b.badge_type order by b.badge_type) from public.user_badges b where b.user_id = a.id), '[]'::jsonb),
+    'score', p_score, 'tile', p_tile, 'at', p_at, 'me', a.id = p_me,
+    'games', (select pg_catalog.count(*) from public.g2048_games g where g.user_id = a.id and g.version > 0))
+  from public.accounts a left join public.avatars av on av.id = a.avatar_id
+  where a.id = p_user
+$$;
+
+revoke execute on function private.g2048_new_seed() from public, anon, authenticated;
+revoke execute on function private.g2048_run(bigint, jsonb, smallint[]) from public, anon, authenticated;
+revoke execute on function private.g2048_game_json(uuid, boolean) from public, anon, authenticated;
+revoke execute on function private.g2048_player_json(uuid) from public, anon, authenticated;
+revoke execute on function private.g2048_reply(uuid, text, text, uuid, boolean, boolean) from public, anon, authenticated;
+revoke execute on function private.g2048_row_json(uuid, bigint, integer, integer, timestamptz, uuid) from public, anon, authenticated;
+
+-- ── RPC: Stand laden ───────────────────────────────────────────────────────────
+create or replace function public.g2048_state(p_username text, p_code text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare v_me public.accounts%rowtype;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  insert into public.g2048_players (user_id) values (v_me.id) on conflict (user_id) do nothing;
+  return private.g2048_reply(v_me.id, 'ok', null, null, true);
+end $$;
+
+-- ── RPC: Züge synchronisieren ──────────────────────────────────────────────────
+-- p_base   = Version, die der Client für den Server annimmt; p_moves = alle Züge ab p_base.
+-- p_play_ms = gesamte aktive Spielzeit dieser Partie laut Client (nur Statistik, gedeckelt).
+-- p_force  = Konfliktauflösung „lokalen Stand behalten“: p_base = 0 und vollständige Zugliste.
+-- Antwort status: ok | mismatch (Serverstand weicht ab, Client gleicht ab) | invalid (Zug regelwidrig).
+create or replace function public.g2048_sync(
+  p_username text, p_code text, p_game_id uuid, p_base integer, p_moves smallint[],
+  p_play_ms bigint default 0, p_force boolean default false
+) returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_me public.accounts%rowtype;
+  v_p public.g2048_players%rowtype;
+  v_g public.g2048_games%rowtype;
+  v_moves smallint[] := coalesce(p_moves, '{}');
+  v_len integer := coalesce(array_length(p_moves, 1), 0);
+  v_base integer := coalesce(p_base, 0);
+  v_overlap integer; v_new smallint[]; v_all smallint[]; v_state jsonb; v_status text; v_score integer; v_tile integer;
+  v_record boolean := false; v_seed bigint;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  if p_game_id is null then raise exception 'g2048: Partie fehlt'; end if;
+  if v_len > 5000 then raise exception 'g2048: zu viele Züge in einer Anfrage'; end if;
+  if v_base < 0 then raise exception 'g2048: ungültige Version'; end if;
+
+  insert into public.g2048_players (user_id) values (v_me.id) on conflict (user_id) do nothing;
+  -- Zeilensperre je Spieler: gleichzeitige Anfragen (zwei Tabs/Geräte, Wiederholungen) laufen nacheinander.
+  select * into v_p from public.g2048_players where user_id = v_me.id for update;
+  select * into v_g from public.g2048_games where id = p_game_id for update;
+  if found and v_g.user_id <> v_me.id then raise exception 'g2048: unbekannte Partie'; end if;
+
+  if not found then
+    -- Neue Partie: nur mit der vom Server vergebenen ID/Seed
+    if p_game_id <> v_p.next_game_id then
+      return private.g2048_reply(v_me.id, 'mismatch', 'unknown', null, true);
+    end if;
+    if v_base <> 0 then
+      return private.g2048_reply(v_me.id, 'mismatch', 'ahead', null, true);
+    end if;
+    v_seed := v_p.next_seed;
+    begin
+      v_state := private.g2048_run(v_seed, null, v_moves);
+    exception when raise_exception then
+      if sqlerrm like 'g2048:%' then return private.g2048_reply(v_me.id, 'invalid', sqlerrm, null, true); end if;
+      raise;
+    end;
+    update public.g2048_games set status = 'abandoned', ended_at = now(), updated_at = now()
+      where user_id = v_me.id and status = 'active';
+    v_score := (v_state->>'score')::integer;
+    v_tile := (v_state->>'maxTile')::integer;
+    v_status := case when (v_state->>'over')::boolean then 'over' else 'active' end;
+    insert into public.g2048_games (id, user_id, seed, status, version, moves, state, score, max_tile, merges, play_ms, ended_at)
+    values (p_game_id, v_me.id, v_seed, v_status, v_len, v_moves, v_state, v_score, v_tile, (v_state->>'merges')::integer,
+            least(greatest(coalesce(p_play_ms, 0), 0), v_len::bigint * 300000),
+            case when v_status = 'over' then now() end);
+    update public.g2048_players set next_game_id = gen_random_uuid(), next_seed = private.g2048_new_seed(), updated_at = now()
+      where user_id = v_me.id;
+  else
+    if p_force then
+      -- Konfliktauflösung: vollständige Zugliste ersetzt den Serverstand (nicht bei beendeten Partien).
+      if v_g.status = 'over' then
+        return private.g2048_reply(v_me.id, 'mismatch', 'over', v_g.id, true);
+      end if;
+      if v_base <> 0 then raise exception 'g2048: Ersetzen braucht die vollständige Zugliste'; end if;
+      perform public._social_rate_limit_check(v_me.id, 'g2048_force', 10, interval '1 day');
+      begin
+        v_state := private.g2048_run(v_g.seed, null, v_moves);
+      exception when raise_exception then
+        if sqlerrm like 'g2048:%' then return private.g2048_reply(v_me.id, 'invalid', sqlerrm, v_g.id, true); end if;
+        raise;
+      end;
+      update public.g2048_games set status = 'abandoned', ended_at = now(), updated_at = now()
+        where user_id = v_me.id and status = 'active' and id <> v_g.id;
+      v_all := v_moves;
+      update public.g2048_games set forced = least(forced + 1, 32000) where id = v_g.id;
+    else
+      if v_g.status = 'abandoned' then
+        return private.g2048_reply(v_me.id, 'mismatch', 'replaced', v_g.id, true);
+      end if;
+      if v_base > v_g.version then
+        return private.g2048_reply(v_me.id, 'mismatch', 'ahead', v_g.id, true);
+      end if;
+      v_overlap := v_g.version - v_base;
+      if v_overlap > 0 and (v_len < v_overlap or v_g.moves[v_base + 1 : v_g.version] is distinct from v_moves[1 : v_overlap]) then
+        return private.g2048_reply(v_me.id, 'mismatch',
+          case when v_len <= v_overlap and v_g.moves[v_base + 1 : v_base + v_len] = v_moves then 'behind' else 'diverged' end,
+          v_g.id, true);
+      end if;
+      v_new := v_moves[v_overlap + 1 : v_len];
+      if coalesce(array_length(v_new, 1), 0) = 0 then
+        update public.g2048_games
+          set play_ms = greatest(play_ms, least(greatest(coalesce(p_play_ms, 0), 0), version::bigint * 300000))
+          where id = v_g.id;
+        return private.g2048_reply(v_me.id, 'ok', null, v_g.id, false);
+      end if;
+      if v_g.status = 'over' then
+        return private.g2048_reply(v_me.id, 'mismatch', 'over', v_g.id, true);
+      end if;
+      begin
+        v_state := private.g2048_run(v_g.seed, v_g.state, v_new);
+      exception when raise_exception then
+        if sqlerrm like 'g2048:%' then return private.g2048_reply(v_me.id, 'invalid', sqlerrm, v_g.id, true); end if;
+        raise;
+      end;
+      v_all := v_g.moves[1 : v_g.version] || v_new;
+    end if;
+
+    v_score := (v_state->>'score')::integer;
+    v_tile := (v_state->>'maxTile')::integer;
+    v_status := case when (v_state->>'over')::boolean then 'over' else 'active' end;
+    update public.g2048_games set
+      status = v_status,
+      version = coalesce(array_length(v_all, 1), 0),
+      moves = v_all,
+      state = v_state,
+      score = v_score,
+      max_tile = v_tile,
+      merges = (v_state->>'merges')::integer,
+      play_ms = greatest(play_ms, least(greatest(coalesce(p_play_ms, 0), 0), coalesce(array_length(v_all, 1), 0)::bigint * 300000)),
+      updated_at = now(),
+      score_at = case when v_score <> score then now() else score_at end,
+      ended_at = case when v_status = 'over' then coalesce(ended_at, now()) else null end
+    where id = v_g.id;
+  end if;
+
+  -- Rekord (nur aus nachgerechneten Zügen) + Profil-Highscore
+  if v_score > v_p.best_score then
+    update public.g2048_players set best_score = v_score, best_tile = v_tile, best_at = now(), best_game_id = p_game_id, updated_at = now()
+      where user_id = v_me.id;
+    update public.accounts
+      set highscores = jsonb_set(coalesce(highscores, '{}'::jsonb), '{g2048}', to_jsonb(v_score))
+      where id = v_me.id and coalesce((highscores->>'g2048')::bigint, 0) < v_score;
+    v_record := true;
+  end if;
+
+  return private.g2048_reply(v_me.id, 'ok', null, p_game_id, false, v_record);
+end $$;
+
+-- ── RPC: Bestenliste ───────────────────────────────────────────────────────────
+-- p_scope: global (Rekorde) | friends (Rekorde von mir + bestätigten Freunden) | week | month
+-- (beste Partie im laufenden Kalender-Zeitraum, Europe/Berlin). Ohne Login: global/week/month ohne „me“.
+create or replace function public.g2048_leaderboard(
+  p_username text, p_code text, p_scope text default 'global', p_limit integer default 25, p_offset integer default 0
+) returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare
+  v_me uuid;
+  v_scope text := lower(coalesce(p_scope, 'global'));
+  v_limit integer := least(greatest(coalesce(p_limit, 25), 1), 100);
+  v_offset integer := least(greatest(coalesce(p_offset, 0), 0), 100000);
+  v_local timestamp := now() at time zone 'Europe/Berlin';
+  v_from timestamptz;
+  v_rows jsonb; v_mine jsonb; v_total integer;
+begin
+  if coalesce(p_username, '') <> '' then
+    v_me := (public._social_require_account(p_username, p_code)).id;
+  end if;
+  if v_scope not in ('global', 'friends', 'week', 'month') then raise exception 'g2048: unbekannte Ansicht'; end if;
+  if v_scope = 'friends' and v_me is null then raise exception 'g2048: Anmeldung nötig'; end if;
+  v_from := case v_scope
+    when 'week' then date_trunc('week', v_local) at time zone 'Europe/Berlin'
+    when 'month' then date_trunc('month', v_local) at time zone 'Europe/Berlin' end;
+
+  with scores as (
+    select p.user_id, p.best_score as score, p.best_tile::integer as tile, p.best_at as at
+    from public.g2048_players p
+    where v_scope in ('global', 'friends') and p.best_score > 0
+      and (v_scope = 'global' or p.user_id = v_me
+           or (public._social_are_friends(v_me, p.user_id) and not public._social_is_blocked(v_me, p.user_id)))
+    union all
+    select x.user_id, x.score, x.tile, x.at from (
+      select distinct on (g.user_id) g.user_id, g.score, g.max_tile::integer as tile, g.score_at as at
+      from public.g2048_games g
+      where v_scope in ('week', 'month') and g.version > 0 and g.score > 0 and g.score_at >= v_from
+      order by g.user_id, g.score desc, g.score_at asc
+    ) x
+  ), ranked as (
+    select s.user_id, s.score, s.tile, s.at,
+           rank() over (order by s.score desc) as rnk,
+           row_number() over (order by s.score desc, s.at asc, s.user_id) as pos
+    from scores s join public.accounts a on a.id = s.user_id
+    where not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
+  )
+  select
+    (select coalesce(jsonb_agg(private.g2048_row_json(r.user_id, r.rnk, r.score, r.tile, r.at, v_me) order by r.pos), '[]'::jsonb)
+       from ranked r where r.pos > v_offset and r.pos <= v_offset + v_limit),
+    (select private.g2048_row_json(r.user_id, r.rnk, r.score, r.tile, r.at, v_me) from ranked r where r.user_id = v_me),
+    (select count(*)::integer from ranked)
+  into v_rows, v_mine, v_total;
+
+  return jsonb_build_object('scope', v_scope, 'rows', v_rows, 'me', v_mine, 'total', v_total,
+                            'offset', v_offset, 'limit', v_limit, 'from', v_from);
+end $$;
+
+-- ── RPC: eigene beste Partien ──────────────────────────────────────────────────
+create or replace function public.g2048_history(p_username text, p_code text, p_limit integer default 10)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare v_me public.accounts%rowtype;
+begin
+  v_me := public._social_require_account(p_username, p_code);
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', g.id, 'score', g.score, 'max_tile', g.max_tile, 'merges', g.merges,
+             'moves', g.version, 'status', g.status, 'started_at', g.started_at,
+             'score_at', g.score_at, 'ended_at', g.ended_at) order by g.score desc, g.score_at)
+    from (select * from public.g2048_games
+          where user_id = v_me.id and version > 0
+          order by score desc, score_at limit least(greatest(coalesce(p_limit, 10), 1), 50)) g
+  ), '[]'::jsonb);
+end $$;
+
+revoke execute on function public.g2048_state(text, text) from public;
+revoke execute on function public.g2048_sync(text, text, uuid, integer, smallint[], bigint, boolean) from public;
+revoke execute on function public.g2048_leaderboard(text, text, text, integer, integer) from public;
+revoke execute on function public.g2048_history(text, text, integer) from public;
+grant execute on function public.g2048_state(text, text) to anon, authenticated;
+grant execute on function public.g2048_sync(text, text, uuid, integer, smallint[], bigint, boolean) to anon, authenticated;
+grant execute on function public.g2048_leaderboard(text, text, text, integer, integer) to anon, authenticated;
+grant execute on function public.g2048_history(text, text, integer) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/77_account_bans.sql
+-- #############################################################################
+
+-- =============================================================================
+-- BANN-SYSTEM – Namensbann, Bestenlisten-Bann, komplette Sperre
+-- =============================================================================
+-- Drei Arten (accounts.locked / ban_name / ban_leaderboard, Spalten in schema/00_core.sql):
+--   • lock         komplett gesperrt: Login und alle RPCs scheitern („Account gesperrt“, Grund im DETAIL).
+--   • name         Name unzulässig: display_name wird zu „Player“ + 5 Zufallsziffern, der alte Name steht in
+--                  ban_name_prev. Der Spieler kann sich noch anmelden, aber sonst nichts nutzen
+--                  (_social_require_account / account_save lehnen ab), bis er über account_change_name einen
+--                  anderen Namen wählt (ohne 7-Tage-Wartezeit; nicht der alte, nicht „Player…“, nicht ähnlich).
+--                  Hebt der Admin den Bann auf, kommt der alte Name zurück.
+--   • leaderboard  Bestenlisten-Bann: alle Rekorde werden gelöscht (private.purge_account_records) und der
+--                  Account taucht in keiner Bestenliste mehr auf. accounts.highscores bleibt leer (Trigger).
+--                  Spielen bleibt möglich, neue Ergebnisse zählen nicht.
+-- Dev-Accounts können nicht gebannt werden. Jede Aktion landet in account_admin_audit.
+-- Bedienung: Admin-Konsole (admin_console_set_account_ban) und Admin-Code-Variante (account_admin_set_ban).
+--
+-- Die Bestenlisten selbst filtern über accounts.ban_leaderboard (Blockboom, 2048, Geo, Schätzfragen, Wordle,
+-- Sudoku, Solitär, Turbo Rush, Turnier-Gewinner); Rekorde im Profil/Casino/Suika laufen über accounts.highscores.
+--
+-- Idempotent: mehrfach ausführbar.
+-- =============================================================================
+
+create schema if not exists private;
+
+-- ── Zufallsname für den Namensbann ─────────────────────────────────────────────
+create or replace function private.ban_alias_name()
+returns text language sql volatile set search_path = '' as $$
+  select 'Player' || (10000 + floor(random() * 90000))::integer::text
+$$;
+
+-- ── Bestenlisten-Bann: Profil-Rekorde bleiben leer ────────────────────────────
+create or replace function private.accounts_lb_ban_guard()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if coalesce(new.ban_leaderboard, false) and new.highscores is distinct from '{}'::jsonb then
+    new.highscores := '{}'::jsonb;
+  end if;
+  return new;
+end $$;
+drop trigger if exists accounts_lb_ban_guard on public.accounts;
+create trigger accounts_lb_ban_guard before update on public.accounts
+  for each row execute function private.accounts_lb_ban_guard();
+
+-- ── Name an den Stellen aktualisieren, die ihn kopiert speichern ───────────────
+create or replace function private.ban_sync_display_name(p_id uuid, p_username text, p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.casino_scores set name = left(p_name, 14)
+    where account_verified = true and (account_id = p_id or account_username = p_username);
+  update public.estimation_daily_answers set player_name = left(p_name, 24) where account_id = p_id;
+end $$;
+
+-- ── Alle Rekorde eines Accounts löschen ────────────────────────────────────────
+-- Laufende Partien bleiben (sonst bricht der Spielstand weg); sie zählen nicht mehr, weil die Bestenlisten
+-- Bestenlisten-Gebannte ausblenden. Ergebnis: Anzahl gelöschter Einträge je Bereich.
+create or replace function private.purge_account_records(p_id uuid, p_username text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r jsonb := '{}'::jsonb; n bigint;
+begin
+  update public.accounts set highscores = '{}'::jsonb where id = p_id;
+  delete from public.casino_scores where account_verified = true and (account_id = p_id or account_username = p_username);
+  get diagnostics n = row_count; r := r || jsonb_build_object('casino', n);
+  delete from public.turborush_time_trial_scores where account_id = p_id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('turborush_zeiten', n);
+  delete from public.turborush_tournament_scores where account_id = p_id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('turniere', n);
+  update public.blockboom_players set best_score = 0, best_at = null, best_game_id = null, updated_at = now() where user_id = p_id and best_score > 0;
+  get diagnostics n = row_count; r := r || jsonb_build_object('blockboom_rekord', n);
+  delete from public.blockboom_games where user_id = p_id and status <> 'active';
+  get diagnostics n = row_count; r := r || jsonb_build_object('blockboom_partien', n);
+  update public.g2048_players set best_score = 0, best_tile = 0, best_at = null, best_game_id = null, updated_at = now() where user_id = p_id and best_score > 0;
+  get diagnostics n = row_count; r := r || jsonb_build_object('g2048_rekord', n);
+  delete from public.g2048_games where user_id = p_id and status <> 'active';
+  get diagnostics n = row_count; r := r || jsonb_build_object('g2048_partien', n);
+  delete from public.geo_games where user_id = p_id and status = 'finished';
+  get diagnostics n = row_count; r := r || jsonb_build_object('geo', n);
+  delete from public.solitaire_games where user_id = p_id and status = 'won';
+  get diagnostics n = row_count; r := r || jsonb_build_object('solitaer', n);
+  delete from public.estimation_daily_answers where account_id = p_id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('schaetzfragen_daily', n);
+  delete from public.wordle_daily_results where user_id = p_id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('wordle_daily', n);
+  delete from public.sudoku_daily_results where user_id = p_id;
+  get diagnostics n = row_count; r := r || jsonb_build_object('sudoku_daily', n);
+  return r;
+end $$;
+
+-- ── Kern: Bann setzen oder aufheben ────────────────────────────────────────────
+-- p_kind: lock | name | leaderboard · p_on: true = bannen, false = aufheben · p_reason: optional (max. 200 Zeichen),
+-- wird dem Spieler angezeigt. Wird nur von den Admin-RPCs unten aufgerufen.
+create or replace function private.admin_set_ban(p_actor text, p_target text, p_kind text, p_on boolean, p_reason text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_t public.accounts%rowtype;
+  v_kind text := lower(btrim(coalesce(p_kind, '')));
+  v_on boolean := coalesce(p_on, false);
+  v_reason text := nullif(left(btrim(coalesce(p_reason, '')), 200), '');
+  v_alias text;
+  v_deleted jsonb := '{}'::jsonb;
+  v_name text;
+begin
+  if v_kind not in ('lock', 'name', 'leaderboard') then raise exception 'Unbekannte Bann-Art'; end if;
+  select * into v_t from public.accounts where username = lower(btrim(coalesce(p_target, ''))) for update;
+  if not found then raise exception 'Account nicht gefunden'; end if;
+  if v_on and v_t.role = 'dev' then raise exception 'Dev-Accounts können nicht gebannt werden'; end if;
+
+  if v_kind = 'lock' then
+    update public.accounts set
+      locked = v_on,
+      ban_reason = case when v_on then coalesce(v_reason, ban_reason)
+                        when ban_name or ban_leaderboard then ban_reason else null end,
+      banned_at = case when v_on then now() else banned_at end,
+      banned_by = case when v_on then p_actor else banned_by end
+    where id = v_t.id;
+
+  elsif v_kind = 'name' then
+    if v_on and not coalesce(v_t.ban_name, false) then
+      v_alias := private.ban_alias_name();
+      update public.accounts set
+        ban_name = true, ban_name_prev = display_name, display_name = v_alias,
+        ban_reason = coalesce(v_reason, ban_reason), banned_at = now(), banned_by = p_actor
+      where id = v_t.id;
+      perform private.ban_sync_display_name(v_t.id, v_t.username, v_alias);
+    elsif v_on then
+      update public.accounts set ban_reason = coalesce(v_reason, ban_reason) where id = v_t.id;   -- schon gebannt: nur Grund
+    elsif coalesce(v_t.ban_name, false) then
+      -- Aufheben: der alte Name kommt zurück
+      v_name := coalesce(nullif(v_t.ban_name_prev, ''), v_t.display_name);
+      update public.accounts set
+        display_name = v_name, ban_name = false, ban_name_prev = null,
+        ban_reason = case when locked or ban_leaderboard then ban_reason else null end
+      where id = v_t.id;
+      perform private.ban_sync_display_name(v_t.id, v_t.username, v_name);
+    end if;
+
+  else
+    if v_on then
+      update public.accounts set
+        ban_leaderboard = true, ban_reason = coalesce(v_reason, ban_reason), banned_at = now(), banned_by = p_actor
+      where id = v_t.id;
+      v_deleted := private.purge_account_records(v_t.id, v_t.username);
+    else
+      update public.accounts set
+        ban_leaderboard = false,
+        ban_reason = case when locked or ban_name then ban_reason else null end
+      where id = v_t.id;
+    end if;
+  end if;
+
+  insert into public.account_admin_audit (admin_username, target_username, action)
+  values (p_actor, v_t.username,
+          (case when v_on then 'ban:' else 'unban:' end) || v_kind || coalesce(' – ' || left(v_reason, 80), ''));
+
+  select * into v_t from public.accounts where id = v_t.id;
+  return jsonb_build_object('ok', true, 'kind', v_kind, 'on', v_on, 'deleted', v_deleted,
+    'display_name', v_t.display_name, 'locked', coalesce(v_t.locked, false),
+    'ban_name', coalesce(v_t.ban_name, false), 'ban_leaderboard', coalesce(v_t.ban_leaderboard, false));
+end $$;
+
+-- ── RPC: Admin-Konsole (Sitzungstoken) ─────────────────────────────────────────
+create or replace function public.admin_console_set_account_ban(
+  p_token text, p_target_username text, p_kind text, p_on boolean, p_reason text default null
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_actor text;
+begin
+  v_actor := private.admin_console_actor(p_token);
+  return private.admin_set_ban(v_actor, p_target_username, p_kind, p_on, p_reason);
+end $$;
+
+-- ── RPC: Dev-Account mit Account-Code (wie account_admin_set_lock) ─────────────
+create or replace function public.account_admin_set_ban(
+  p_admin_username text, p_admin_code text, p_target_username text, p_kind text, p_on boolean, p_reason text default null
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_me public.accounts%rowtype;
+begin
+  v_me := public._social_require_account(p_admin_username, p_admin_code);
+  if v_me.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
+  return private.admin_set_ban(v_me.username, p_target_username, p_kind, p_on, p_reason);
+end $$;
+
+revoke execute on function private.ban_alias_name() from public, anon, authenticated;
+revoke execute on function private.accounts_lb_ban_guard() from public, anon, authenticated;
+revoke execute on function private.ban_sync_display_name(uuid, text, text) from public, anon, authenticated;
+revoke execute on function private.purge_account_records(uuid, text) from public, anon, authenticated;
+revoke execute on function private.admin_set_ban(text, text, text, boolean, text) from public, anon, authenticated;
+revoke execute on function public.admin_console_set_account_ban(text, text, text, boolean, text) from public;
+revoke execute on function public.account_admin_set_ban(text, text, text, text, boolean, text) from public;
+grant execute on function public.admin_console_set_account_ban(text, text, text, boolean, text) to anon, authenticated;
+grant execute on function public.account_admin_set_ban(text, text, text, text, boolean, text) to anon, authenticated;

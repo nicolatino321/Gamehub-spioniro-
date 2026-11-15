@@ -17,7 +17,7 @@ Ein Hub (`index.html`) verlinkt eigenständige Spiele unter `games/<name>/`.
 
 - **Hub** `index.html` — Startseite, Theming, Online-Counter, Account-Overlay.
 - **Spiele** `games/<name>/` — eigenständig, binden geteilte Core-Module bei Bedarf ein.
-- **Core-Module (Repo-Root):** `account.js`, `account-ui.js`, `hub-online.js`,
+- **Core-Module (Repo-Root):** `account.js`, `account-ui.js`, `ban-ui.js` (Bann-Bildschirme, wird von `account.js` bei Bedarf nachgeladen), `hub-online.js`,
   `theme-guard.js`, `beta-guard.js`, `update-notify.js`, `no-zoom.js`, `sw.js`,
   `cartoon.css` + `cartoon.js` (Cartoon-Design-System, `--c-*`-Tokens, `window.SpioniroUI`;
   synchron im `<head>` jeder Seite), `icons.js` (eigene SVG-Icons/-Avatare +
@@ -37,7 +37,7 @@ Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION
 
 ```
 /                       Hub + Core-Module + PWA (index.html, sw.js, account*.js, *-guard.js)
-games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom,
+games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom, 2048,
                         memory, chess, quoridor, battleships*, skyward-defense†, devarena†)
 games/casino/<spiel>/   12 Casino-Unterspiele + shared/ (bank, cards, chips, casino-cartoon.css, casino-fx.js …); poker/ ruht (im Hub „in Bearbeitung“, nicht im Casino verlinkt)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
@@ -68,7 +68,7 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 ## Aktive Features (Live im Hub)
 
 Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
-Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste). Multiplayer via Supabase Realtime + DB-Tabellen.
+Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom). Multiplayer via Supabase Realtime + DB-Tabellen.
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 

@@ -1,53 +1,25 @@
 (function(){
   'use strict';
   const $=s=>document.querySelector(s);
-  const SOURCES={
-    de:[{url:'https://raw.githubusercontent.com/darwinbecker/wordle/master/src/config/database/mysql_words.txt',format:'sql',solutionsUrl:'https://raw.githubusercontent.com/darwinbecker/wordle/master/src/config/Wordlist.ts'}],
-    en:[{url:'https://raw.githubusercontent.com/tabatkins/wordle-list/main/words',format:'lines'}]
-  };
-  const rows={de:['QWERTZUIOP','ASDFGHJKL','YXCVBNM'],en:['QWERTYUIOP','ASDFGHJKL','ZXCVBNM']};
-  let lang=localStorage.getItem('sp-wordle-lang')==='en'?'en':'de';
-  let mode='daily',words=[],solutions=[],answer='',guesses=[],current='',ended=false,resultSent=false,revealing=false,revealed=0;
+  const lang='de';
+  const rows=['QWERTZUIOP','ASDFGHJKL','YXCVBNM'];
+  try{localStorage.removeItem('sp-wordle-lang')}catch(_){}
+  let mode='daily',words=new Set(),solutions=[],answer='',guesses=[],current='',ended=false,resultSent=false,revealing=false,revealed=0;
   const UI=window.SpioniroUI||null;const sfx=n=>{try{UI&&UI.sfx(n)}catch(_){}};const reduced=()=>!!(UI&&UI.reducedMotion&&UI.reducedMotion());
-  function progressKey(){return 'sp-wordle-daily:'+lang+':'+day()}
-  function saveProgress(){if(mode!=='daily')return;try{localStorage.setItem(progressKey(),JSON.stringify({sourceVersion:2,answer:answer,guesses:guesses,ended:ended,solved:ended&&guesses.at(-1)===answer}))}catch(_){}}
-  function currentSource(saved){return lang!=='de'||saved?.sourceVersion===2}
-  function completedProgress(){if(mode!=='daily')return null;try{const saved=JSON.parse(localStorage.getItem(progressKey())||'null');if(!currentSource(saved)||!saved?.ended||typeof saved.answer!=='string'||!/^[A-Z]{5}$/.test(saved.answer)||!Array.isArray(saved.guesses)||saved.guesses.length<1||saved.guesses.length>6||!saved.guesses.every(guess=>typeof guess==='string'&&/^[A-Z]{5}$/.test(guess)))return null;return saved}catch(_){return null}}
-  function restoreProgress(){if(mode!=='daily')return false;try{const saved=JSON.parse(localStorage.getItem(progressKey())||'null');if(!currentSource(saved)||!saved||!Array.isArray(saved.guesses))return false;const valid=saved.guesses.length<=6&&saved.guesses.every(guess=>typeof guess==='string'&&/^[A-Z]{5}$/.test(guess)&&words.includes(guess));if(!valid)return false;guesses=saved.guesses;ended=!!saved.ended;return !!saved.solved&&ended&&guesses.at(-1)===answer}catch(_){return false}}
+  const Daily=window.WordleDaily;
+  let gameDay=Daily.day(),loadId=0,loading=false,priorRecord=null;
+  function saveProgress(){if(mode!=='daily')return;Daily.write(lang,gameDay,{sourceVersion:2,answer,guesses:[...guesses],ended,solved:ended&&guesses.at(-1)===answer});Daily.sync(lang,gameDay)}
+  function restoreProgress(){if(mode!=='daily')return false;const saved=Daily.read(lang,gameDay);if(!saved)return false;answer=saved.answer;guesses=[...saved.guesses];ended=guesses.at(-1)===answer||guesses.length===6||!!saved.ended;return ended&&guesses.at(-1)===answer}
 
   function normalize(value){
-    return String(value||'').trim().toLocaleUpperCase(lang==='de'?'de-DE':'en-US')
+    return String(value||'').trim().toLocaleUpperCase('de-DE')
       .replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U').replace(/ẞ|ß/g,'SS');
   }
-  function hash(value){let h=2166136261;for(const c of value)h=Math.imul(h^c.charCodeAt(0),16777619);return h}
-  function day(){return new Date().toISOString().slice(0,10)}
+  function day(){return gameDay}
   async function fetchWords(){
-    let lastError;
-    for(const source of SOURCES[lang]){
-      try{
-        const response=await fetch(source.url,{cache:'force-cache'});
-        if(!response.ok)throw Error('HTTP '+response.status);
-        const text=await response.text();
-        const entries=source.format==='sql'?[...text.matchAll(/^insert into words values \(default, "([^"]+)"/gm)].map(match=>match[1]):text.split(/\r?\n/);
-        const list=[...new Set(entries.map(normalize).filter(word=>/^[A-Z]{5}$/.test(word)))];
-        if(list.length<500)throw Error('Zu wenige Wörter');
-        let answerList=list;
-        if(source.solutionsUrl){
-          try{
-            const solutionResponse=await fetch(source.solutionsUrl,{cache:'force-cache'});
-            if(!solutionResponse.ok)throw Error('HTTP '+solutionResponse.status);
-            const solutionText=await solutionResponse.text();
-            const block=solutionText.match(/const WORDLIST\s*=\s*\[([\s\S]*?)\]/);
-            if(!block)throw Error('Ungültige Lösungsliste');
-            const validWords=new Set(list);
-            const curated=[...new Set([...block[1].matchAll(/^\s*['"]([^'"]+)['"]\s*,?\s*$/gm)].map(match=>normalize(match[1])).filter(word=>validWords.has(word)))];
-            if(curated.length>=500)answerList=curated;
-          }catch(_){/* The full external German dictionary remains usable if this source is unavailable. */}
-        }
-        return {list,answerList};
-      }catch(error){lastError=error}
-    }
-    throw lastError||Error('Wortdatenbank nicht erreichbar');
+    const result=await WordleWords.load();
+    const count=$('#wordCount');if(count)count.textContent=result.allowed.size.toLocaleString('de-DE')+' deutsche Wörter';
+    return result;
   }
   async function priorDailyResult(){
     const account=window.SpioniroAccount;
@@ -58,6 +30,7 @@
     }catch(_){return null}
   }
   async function load(){
+    const id=++loadId;loading=true;gameDay=Daily.day();priorRecord=null;
     ended=false;resultSent=false;guesses=[];current='';answer='';revealing=false;revealed=0;inputQueue=[];revealingRow=-1;
     const badge=$('#modeBadge');if(badge){badge.textContent=mode==='daily'?'Daily':'Freeplay';badge.classList.toggle('practice',mode!=='daily')}
     $('#newBtn').classList.add('hidden');
@@ -65,24 +38,26 @@
     $('#dailyModeBtn').classList.toggle('hidden',mode==='daily');
     $('#practiceModeBtn').classList.toggle('hidden',mode==='practice');
     say('Wort wird geladen…');
-    $('#language').value=lang;
     $('#friendsPanel').classList.add('hidden');
     render();
-    const cached=completedProgress();
-    if(cached){answer=cached.answer;guesses=cached.guesses;ended=true;revealed=guesses.length;const solved=guesses.at(-1)===answer;say(solved?'Geschafft in '+guesses.length+'/6!':'Gesucht war '+answer+'.',solved?'win':'');render();showDailyResult(solved);submitDailyResult(solved);return}
+    if(mode==='daily')await Daily.sync(lang,gameDay);
+    if(id!==loadId)return;
+    const cached=mode==='daily'?Daily.read(lang,gameDay):null;
+    if(cached?.ended){answer=cached.answer;guesses=cached.guesses;ended=true;loading=false;revealed=guesses.length;const solved=guesses.at(-1)===answer;say(solved?'Geschafft in '+guesses.length+'/6!':'Gesucht war '+answer+'.',solved?'win':'');render();showDailyResult(solved);submitDailyResult(solved);return}
     try{
       const [wordData,priorResult]=await Promise.all([fetchWords(),priorDailyResult()]);
-      ({list:words,answerList:solutions}=wordData);
-      const seed=mode==='daily'?hash(day()+lang):Math.floor(Math.random()*2147483647);
-      answer=solutions[Math.abs(seed)%solutions.length];
+      if(id!==loadId)return;loading=false;
+      words=wordData.allowed;solutions=wordData.answers;
+      answer=mode==='daily'?WordleWords.answerForDay(wordData.data,gameDay):solutions[Math.floor(Math.random()*solutions.length)];
       const dailySolved=restoreProgress();
       revealed=guesses.length;
-      if(priorResult&&!ended){ended=true;guesses=[];revealed=0;say('Daily heute bereits gespielt.');render();showDailyResult(!!priorResult.solved,priorResult);return}
+      if(priorResult&&!ended){ended=true;priorRecord=priorResult;say('Daily heute bereits gespielt.');render();showDailyResult(!!priorResult.solved,priorResult);return}
       say(ended?(dailySolved?'Geschafft in '+guesses.length+'/6!':'Gesucht war '+answer+'.'):'',dailySolved?'win':'');
       if(mode==='daily'&&ended){showDailyResult(dailySolved);submitDailyResult(dailySolved)}
       render();
     }catch(_){
-      say('Die externe Wortdatenbank ist gerade nicht erreichbar.','error');
+      if(id!==loadId)return;loading=false;
+      say('Die deutsche Wortliste ist gerade nicht erreichbar.','error');
       $('#newBtn').textContent='Erneut laden';$('#newBtn').classList.remove('hidden');
     }
   }
@@ -93,9 +68,9 @@
     return out;
   }
   function submit(){
-    if(ended||!answer||revealing)return;
-    if(current.length!==5){shakeRow(guesses.length);return say(lang==='de'?'Bitte fünf Buchstaben eingeben.':'Enter five letters.','error',1600)}
-    if(!words.includes(current)){shakeRow(guesses.length);return say(lang==='de'?'Wort ist nicht in der Datenbank.':'Word is not in the database.','error',1800)}
+    if(loading||ended||!answer||revealing)return;
+    if(current.length!==5){shakeRow(guesses.length);return say('Bitte fünf Buchstaben eingeben.','error',1600)}
+    if(!words.has(current)&&current!==answer){shakeRow(guesses.length);return say('Wort ist nicht in der deutschen Wortliste.','error',1800)}
     guesses.push(current);
     const won=current===answer,row=guesses.length-1;current='';
     if(won)ended=true;
@@ -104,11 +79,11 @@
     say('');
     revealRow(row,()=>{
       revealed=guesses.length;renderKeyboard(true);
-      if(won){say(lang==='de'?'Geschafft in '+guesses.length+'/6!':'Solved in '+guesses.length+'/6!','win');bounceRow(row);sfx('win');if(UI&&UI.confetti)UI.confetti(90);if(UI&&UI.buzz)UI.buzz([20,40,20])}
-      else if(guesses.length===6){say((lang==='de'?'Gesucht war ':'The word was ')+answer+'.','error');sfx('lose')}
+      if(won){say('Geschafft in '+guesses.length+'/6!','win');bounceRow(row);sfx('win');if(UI&&UI.confetti)UI.confetti(90);if(UI&&UI.buzz)UI.buzz([20,40,20])}
+      else if(guesses.length===6){say('Gesucht war '+answer+'.','error');sfx('lose')}
       if(ended){
-        if(mode==='practice'){$('#newBtn').textContent='🎲 Neues Random Wort';$('#newBtn').classList.remove('hidden')}
-        else{submitDailyResult(won);setTimeout(()=>showDailyResult(won),reduced()?0:(won?1700:1100))}
+        if(mode==='practice'){$('#newBtn').textContent='🎲 Neues Zufallswort';$('#newBtn').classList.remove('hidden')}
+        else{submitDailyResult(won);const id=loadId;setTimeout(()=>{if(id===loadId&&mode==='daily'&&ended)showDailyResult(won)},reduced()?0:(won?1700:1100))}
       }
     });
   }
@@ -116,6 +91,7 @@
   function input(key){
     // Buchstaben/Löschen werden IMMER sofort angenommen – auch während eine
     // Reihe aufgedeckt wird. Nur ENTER wartet, bis die Animation fertig ist.
+    if(mode==='daily'&&gameDay!==Daily.day()){load();return}if(loading)return;
     pressKey(key);
     // Ist bereits ein ENTER vorgemerkt, alles danach geordnet einreihen (Reihenfolge bleibt erhalten).
     if(revealing&&inputQueue.length){if(inputQueue.length<60)inputQueue.push(key);return}
@@ -159,7 +135,7 @@
     const keyboard=$('#keyboard');
     const prev={};keyboard.querySelectorAll('.key[data-key]').forEach(b=>{prev[b.dataset.key]=b.dataset.state||''});
     keyboard.innerHTML='';
-    rows[lang].forEach((row,index)=>{
+    rows.forEach((row,index)=>{
       const line=document.createElement('div');line.className='key-row';
       const keys=index===2?['ENTER',...row,'BACK']:[...row];
       keys.forEach(key=>{
@@ -168,8 +144,8 @@
         button.className='key '+(key.length>1?'wide ':'')+(key==='ENTER'?'enter ':'')+st;
         if(highlight&&st&&prev[key]!==st&&!reduced())button.classList.add('just');
         button.dataset.key=key;button.dataset.state=st;
-        button.textContent=key==='BACK'?'⌫':key==='ENTER'?(lang==='de'?'OK':'ENTER'):key;
-        button.setAttribute('aria-label',key);button.title=key==='BACK'?(lang==='de'?'Löschen':'Delete'):key==='ENTER'?(lang==='de'?'Eingabe':'Enter'):'';
+        button.textContent=key==='BACK'?'⌫':key==='ENTER'?'OK':key;
+        button.setAttribute('aria-label',key);button.title=key==='BACK'?'Löschen':key==='ENTER'?'Eingabe':'';
         button.type='button';button.tabIndex=-1;
         button.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();button._pd=true;input(key)});
         button.addEventListener('click',()=>{if(button._pd){button._pd=false;return}input(key)});
@@ -186,6 +162,7 @@
     for(let c=0;c<5;c++){const t=tileAt(row,c);if(!t)continue;t.classList.remove('pop','w-row-shake');void t.offsetWidth;t.classList.add('w-row-shake');setTimeout(()=>t.classList.remove('w-row-shake'),480)}
   }
   function revealRow(row,done){
+    const id=loadId;
     renderGrid();
     if(reduced()){revealed=row+1;renderGrid();done();return}
     const result=feedback(guesses[row]);
@@ -194,32 +171,38 @@
     for(let c=0;c<5;c++){
       const t=tileAt(row,c);
       setTimeout(()=>{
+        if(id!==loadId)return;
         t.classList.add('flip-out');sfx('flip');
-        setTimeout(()=>{t.classList.remove('flip-out');t.classList.add(result[c],'flip-in');setTimeout(()=>t.classList.remove('flip-in'),280)},220);
+        setTimeout(()=>{if(id!==loadId)return;t.classList.remove('flip-out');t.classList.add(result[c],'flip-in');setTimeout(()=>{if(id===loadId)t.classList.remove('flip-in')},280)},220);
       },c*step);
     }
-    setTimeout(()=>{revealing=false;revealingRow=-1;revealed=row+1;renderGrid();done();const q=inputQueue.splice(0);q.forEach(k=>input(k))},4*step+520);
+    setTimeout(()=>{if(id!==loadId)return;revealing=false;revealingRow=-1;revealed=row+1;renderGrid();done();const q=inputQueue.splice(0);q.forEach(k=>input(k))},4*step+520);
   }
   function bounceRow(row){
     if(reduced())return;
     for(let c=0;c<5;c++){const t=tileAt(row,c);setTimeout(()=>{t.classList.add('jump');setTimeout(()=>t.classList.remove('jump'),720)},c*110)}
   }
   function showDailyResult(solved,recorded){
+    if(mode!=='daily'||!ended)return;
     $('#dailyResultSummary').textContent=recorded?(solved?'Heute geschafft in '+recorded.attempts+' von 6 Versuchen.':'Heute nicht gelöst.'):(solved?'Geschafft in '+guesses.length+' von 6 Versuchen.':'Nicht gelöst · '+answer+' war das Wort.');
     $('#friendsList').innerHTML='<div class="notice">Freundesergebnisse werden geladen…</div>';
     $('#friendsPanel').classList.remove('hidden');$('#showResultsBtn').classList.remove('hidden');
     loadFriends();$('#closeResults').focus();
   }
   async function submitDailyResult(solved){
-    if(resultSent)return;resultSent=true;
+    if(resultSent||mode!=='daily'||!ended||!guesses.length)return;
     const account=window.SpioniroAccount;
     if(!account?.getUsername?.()||!account?.getCode?.())return;
+    const id=loadId,language=lang,date=gameDay,attempts=solved?guesses.length:7,username=account.getUsername(),code=account.getCode();
+    resultSent=true;
     try{
-      await SpioniroRoomNet.rpc('wordle_daily_submit',{p_username:account.getUsername(),p_code:account.getCode(),p_day:day(),p_language:lang,p_attempts:solved?guesses.length:7,p_solved:solved});
-      await loadFriends();
-    }catch(_){}
+      await Daily.sync(language,date);
+      await SpioniroRoomNet.rpc('wordle_daily_submit',{p_username:username,p_code:code,p_day:date,p_language:language,p_attempts:attempts,p_solved:solved});
+      if(id===loadId)await loadFriends();
+    }catch(_){if(id===loadId)resultSent=false}
   }
   async function loadFriends(){
+    if(mode!=='daily'||!ended)return;
     const list=$('#friendsList'),account=window.SpioniroAccount;
     if(!account?.getUsername?.()||!account?.getCode?.()){list.innerHTML='<div class="notice">Melde dich an, um die Versuche deiner Freunde zu sehen.</div>';return}
     try{
@@ -246,11 +229,25 @@
   $('#settingsCloseBtn').onclick=closeSettings;
   $('#settingsPanel').onclick=event=>{if(event.target===$('#settingsPanel'))closeSettings()};
   $('#closeResults').onclick=closeResults;
-  $('#showResultsBtn').onclick=()=>{$('#friendsPanel').classList.remove('hidden');loadFriends();$('#closeResults').focus()};
+  $('#showResultsBtn').onclick=()=>showDailyResult(priorRecord?!!priorRecord.solved:guesses.at(-1)===answer,priorRecord);
   $('#freeplayBtn').onclick=()=>{mode='practice';load()};
-  $('#language').onchange=event=>{lang=event.target.value==='en'?'en':'de';localStorage.setItem('sp-wordle-lang',lang);mode='daily';closeSettings();load()};
   $('#practiceModeBtn').onclick=()=>{mode='practice';closeSettings();load()};
   $('#dailyModeBtn').onclick=()=>{mode='daily';closeSettings();load()};
   $('#newBtn').onclick=load;
+  async function refreshDaily(){
+    if(mode!=='daily'||loading||revealing)return;
+    if(gameDay!==Daily.day())return load();
+    const id=loadId,signature=JSON.stringify([answer,guesses,ended]);
+    const saved=await Daily.sync(lang,gameDay);
+    if(id!==loadId||revealing||signature!==JSON.stringify([answer,guesses,ended]))return;
+    if(saved&&JSON.stringify([saved.answer,saved.guesses,!!saved.ended])!==signature)return load();
+    if(ended&&!priorRecord)submitDailyResult(guesses.at(-1)===answer);
+  }
+  window.addEventListener('online',refreshDaily);window.addEventListener('focus',refreshDaily);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDaily()});
+  window.addEventListener('storage',e=>{if(e.key?.startsWith('sp-wordle-daily:'))refreshDaily()});
+  let lastOwner=window.SpioniroAccount?.getUsername?.()||'';
+  window.SpioniroAccount?.onChange?.(()=>{const next=window.SpioniroAccount?.getUsername?.()||'';if(next!==lastOwner){lastOwner=next;load()}else refreshDaily()});
+  setInterval(refreshDaily,15000);
   render();load();
 })();

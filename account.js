@@ -45,6 +45,8 @@ window.SpioniroAccount = (function () {
   let supa = null;
   let snapshot = null;
   let secretRewardsCache = null;
+  let lockedInfo = null;          // { reason } – Account wurde komplett gesperrt (Login scheitert mit „Account gesperrt“)
+  let banUiRequested = false;
   const listeners = new Set();
 
   function getSupabase() {
@@ -131,6 +133,34 @@ window.SpioniroAccount = (function () {
   }
   function emit() {
     listeners.forEach(fn => { try { fn(snapshot); } catch (_) {} });
+    if (lockedInfo || (snapshot && (snapshot.ban_name || snapshot.ban_leaderboard))) loadBanUi();
+  }
+
+  // ── Bann-System (Server: supabase/schema/77_account_bans.sql, Oberfläche: ban-ui.js) ──
+  //   locked      komplett gesperrt → Sperrbildschirm
+  //   name        Name unzulässig → Sperrbildschirm „Name ändern“, bis der Name geändert ist
+  //   leaderboard aus den Bestenlisten ausgeschlossen → nur ein Hinweis
+  // ban-ui.js wird erst bei Bedarf nachgeladen (normale Spieler laden nichts zusätzlich).
+  function getBan() {
+    const s = snapshot || {};
+    return {
+      locked: !!lockedInfo,
+      name: !!s.ban_name,
+      namePrev: s.ban_name_prev || '',
+      leaderboard: !!s.ban_leaderboard,
+      reason: (lockedInfo && lockedInfo.reason) || s.ban_reason || '',
+      displayName: s.display_name || getUsername() || '',
+      blocked: !!lockedInfo || !!s.ban_name,      // Seite ist nicht benutzbar
+    };
+  }
+  function loadBanUi() {
+    if (banUiRequested || window.SpioniroBanUI || typeof document === 'undefined') return;
+    banUiRequested = true;
+    const s = document.createElement('script');
+    s.src = '/ban-ui.js?v=1';
+    s.async = true;
+    s.onerror = () => { banUiRequested = false; };
+    (document.head || document.documentElement).appendChild(s);
   }
 
   // ── Register ──────────────────────────────────────────────────────────
@@ -172,6 +202,7 @@ window.SpioniroAccount = (function () {
     if (!row) throw new Error('Login fehlgeschlagen');
     setCreds(u, k);
     snapshot = row;
+    lockedInfo = null;
     secretRewardsCache = null;
     writeCachedSnapshot(row);
     emit();
@@ -184,6 +215,7 @@ window.SpioniroAccount = (function () {
   function logout() {
     setCreds(null, null);
     snapshot = null;
+    lockedInfo = null;
     secretRewardsCache = null;
     writeCachedSnapshot(null);
     emit();
@@ -437,7 +469,12 @@ window.SpioniroAccount = (function () {
       p_username: getUsername(), p_code: getCode(), p_new_display: newDisplay,
     });
     if (error) throw error;
-    if (snapshot) { snapshot.display_name = newDisplay; snapshot.last_name_change_at = new Date().toISOString(); writeCachedSnapshot(snapshot); emit(); }
+    if (snapshot) {
+      snapshot.display_name = newDisplay; snapshot.last_name_change_at = new Date().toISOString();
+      // Der Server hebt einen Namensbann mit der Änderung auf
+      if (snapshot.ban_name) { snapshot.ban_name = false; snapshot.ban_name_prev = null; if (!snapshot.ban_leaderboard) snapshot.ban_reason = null; }
+      writeCachedSnapshot(snapshot); emit();
+    }
   }
   /**
    * changeCode(newCode?) – Code ändern.
@@ -889,6 +926,12 @@ window.SpioniroAccount = (function () {
         await login(u, k);
         return;                       // Erfolg
       } catch (e) {
+        // Komplett gesperrt: kein Wiederholen, Sperrbildschirm zeigen (Anmeldedaten bleiben, bis „Abmelden“)
+        if (/gesperrt/i.test((e && e.message) || '')) {
+          lockedInfo = { reason: (e && e.details) || '' };
+          emit();
+          return;
+        }
         if (isDefiniteAuthError(e)) {
           console.warn('[Account.autoInit] Echter Auth-Fehler, Creds gelöscht:', e.message);
           logout();
@@ -908,8 +951,9 @@ window.SpioniroAccount = (function () {
     // eingeloggt sein sollten, der Server-Snapshot aber fehlt → still neu
     // verbinden. Fängt den Fall ab, dass der erste autoInit transient scheiterte.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && getUsername() && getCode() && !snapshot) {
-        autoInit();
+      if (document.visibilityState === 'visible' && getUsername() && getCode()
+          && (!snapshot || lockedInfo || snapshot.ban_name)) {
+        autoInit();             // auch nach einem Bann neu prüfen (Bann kann inzwischen aufgehoben sein)
       }
     });
   }
@@ -949,7 +993,7 @@ window.SpioniroAccount = (function () {
   }
 
   return {
-    isLoggedIn, getUserId, getUsername, getCode, getSnapshot, getDisplayName, getAvatar, getBadges, onChange,
+    isLoggedIn, getUserId, getUsername, getCode, getSnapshot, getDisplayName, getAvatar, getBadges, onChange, getBan,
     register, login, logout,
     save, saveImmediate, saveBeacon, saveHighscore, topHighscores,
     rememberRecord, registerUploader, getPendingRecord, flushPending,

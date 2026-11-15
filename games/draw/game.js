@@ -111,7 +111,7 @@
   }
   function handleAccessError(e) {
     const m = errText(e);
-    if (/Kein Zugriff/.test(m)) { if ((st.kicked || []).includes(me())) kicked(); else goneHome('Du bist nicht mehr in diesem Raum.'); return true; }
+    if (/Kein Zugriff/.test(m)) { if ((st.kicked || []).includes(me())) kicked(); else goneHome('Diese Raumsitzung ist beendet. Wenn du auf einem anderen Gerät weitergespielt hast, ist der Raum dort aktiv.'); return true; }
     if (/Raum nicht gefunden/.test(m)) { goneHome('Der Raum existiert nicht mehr.'); return true; }
     return false;
   }
@@ -176,7 +176,7 @@
       const token = keep?.token || (s && s.code === code && s.pid === pid ? s.token : uuid());
       // Beim Wiedereinstieg ist der Account evtl. noch nicht geladen → Name/Avatar aus der Sitzung behalten
       const name = !acc() && keep?.name ? keep.name : myName(), av = !acc() && keep ? keep.avatar || '' : myAvatar();
-      const r = one(await rpc('draw_join', { p_code: code, p_player_id: pid, p_player_name: name, p_avatar: av, p_member_token: token }));
+      const r = one(await SpioniroRoomSession.join(rpc, 'draw', { p_code: code, p_player_id: pid, p_player_name: name, p_avatar: av, p_member_token: token }));
       await enter({ id: r.room_id, code: r.room_code, pid, token, name, avatar: av }, r.status);
       homeStatus('');
     } catch (e) { if (keep) clearSession(); homeStatus(errText(e), true); }

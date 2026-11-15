@@ -2,6 +2,16 @@
   publish = "."
 
 [[redirects]]
+  from = "/impressum"
+  to = "/imprint.html"
+  status = 200
+
+[[redirects]]
+  from = "/impressum/"
+  to = "/imprint.html"
+  status = 200
+
+[[redirects]]
   from = "/games/solitaire"
   to = "/games/solitaire/index.html"
   status = 200
@@ -47,6 +57,16 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
     Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/games/chess/stockfish/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/games/chess-lab/stockfish/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
 
 [[headers]]
   for = "/manifest.webmanifest"

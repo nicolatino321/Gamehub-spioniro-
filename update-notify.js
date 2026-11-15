@@ -12,8 +12,7 @@
  *   register() überhaupt registriert – Casino & Co. verließen sich darauf,
  *   dass der Hub vorher besucht wurde. Wer direkt auf einen Casino-Link ging,
  *   bekam nie ein Update geprüft. Dieses Skript:
- *     1. registriert den SW auf JEDER Seite (idempotent – mehrfaches
- *        register('/sw.js') liefert dieselbe Registrierung zurück),
+ *     1. beobachtet den von privacy.js nach Offline-Auswahl registrierten SW,
  *     2. erkennt eine wartende neue Version (updatefound / waiting),
  *     3. zeigt ein Banner und aktiviert beim Klick die neue Version
  *        (postMessage 'SKIP_WAITING') + lädt die Seite neu.
@@ -165,12 +164,19 @@
     });
   }
 
-  navigator.serviceWorker.register('/sw.js').then((reg) => {
+  // Die Registrierung gehört privacy.js und erfolgt erst nach Offline-Auswahl.
+  const watched = new WeakSet();
+  function watch(reg) {
+    if (!window.SpioniroPrivacy?.allows('offline') || !reg || watched.has(reg)) return;
+    watched.add(reg);
     listenForWaiting(reg);
-    // Beim Seitenstart aktiv nach einer neuen Version suchen (deckt den Fall ab,
-    // dass man direkt einen Casino-Link öffnet und der Tab lange offen war).
     reg.update().catch(() => {});
-  }).catch((e) => console.warn('[update-notify] SW register fehlgeschlagen:', e));
+  }
+  document.addEventListener('spioniro:offline-ready', event => watch(event.detail));
+  document.addEventListener('spioniro:privacy-change', () => {
+    if (!window.SpioniroPrivacy?.allows('offline')) hideBanner();
+  });
+  if (window.SpioniroPrivacy?.allows('offline')) navigator.serviceWorker.getRegistration('/').then(watch).catch(() => {});
 
   // Wenn der neue SW die Kontrolle übernimmt → einmalig neu laden.
   // Nur bei einem echten Update (es gab schon einen Controller). Bei der
@@ -178,6 +184,6 @@
   // Reload würde neue Besucher mitten in der Benutzung unterbrechen.
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) reloadOnce();
+    if (hadController && window.SpioniroPrivacy?.allows('offline')) reloadOnce();
   });
 })();

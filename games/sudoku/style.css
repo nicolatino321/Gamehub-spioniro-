@@ -35,7 +35,10 @@
 .friends{padding:14px 16px;border-radius:22px}
 .friends-h{margin:0 0 8px;font:700 15px var(--c-font-display);color:var(--c-text)}
 .friends-list{display:grid;gap:6px}
-.friend-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:42px;padding:6px 10px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);font-weight:800;font-size:14px;animation:sdIn .2s ease-out both}
+.friend-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto 24px;gap:8px;align-items:center;min-height:50px;padding:8px 12px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-surface-2);font-weight:800;font-size:14px;animation:sdIn .2s ease-out both}
+.friend-row:first-child{background:color-mix(in srgb,var(--c-yellow) 35%,var(--c-surface-2))}
+.friend-crown{justify-self:end;font-size:20px}
+#completeText{padding:12px 14px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-paper);color:var(--c-paper-ink);font:700 16px var(--c-font-display);box-shadow:var(--c-shadow-sm)}
 .friend-row.is-me{background:color-mix(in srgb,var(--c-yellow) 26%,var(--c-surface-2))}
 .friend-row .rank{font:700 15px var(--c-font-display);color:var(--c-yellow)}
 .friend-row .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

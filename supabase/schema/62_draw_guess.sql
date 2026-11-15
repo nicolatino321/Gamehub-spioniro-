@@ -517,6 +517,9 @@ begin
   select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
   if m.room_id is not null then
     if m.member_token <> p_member_token then
+      if p_player_id like 'u:%' or p_player_id like 'account:%' then
+        raise exception 'Bitte tritt mit deinem angemeldeten Konto erneut bei.';
+      end if;
       if m.last_seen > pg_catalog.now() - interval '30 seconds' then
         raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
       end if;

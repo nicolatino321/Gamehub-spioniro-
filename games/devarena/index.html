@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <link rel="stylesheet" href="/cartoon.css?v=3">
   <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=4"></script>
   <meta name="theme-color" content="#0a0a0f" id="metaThemeColor">
   <title>Alpha · Spielehub</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9">
@@ -78,6 +79,11 @@
     </div>
 
     <div class="grid" id="grid">
+      <a class="card" href="/games/chess-lab/">
+        <div class="ico"><i data-ic="chess"></i></div>
+        <div class="card-title">Schach + Partieanalyse <span class="badge">Test</span></div>
+        <div class="card-desc">Kopie deines Schachspiels: lokal oder gegen Bots spielen und die Partie direkt mit Stockfish auswerten. Nur hier testen.</div>
+      </a>
       <a class="card" href="/games/solitaire/">
         <div class="ico"><i data-ic="solitaire"></i></div>
         <div class="card-title">Solitär <span class="badge">Beta</span></div>
@@ -110,7 +116,7 @@
   <script src="/env.js"></script>
   <script src="/player-identity.js?v=2"></script>
   <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=5"></script>
+  <script src="/account-ui.js?v=6"></script>
   <script>
     (function(){
       function refresh() {

@@ -84,6 +84,15 @@ alter table accounts add column if not exists avatar text not null default '';
 alter table accounts alter column avatar set default '';
 alter table accounts alter column balance_cents set default 100000;
 alter table accounts add column if not exists locked boolean not null default false;
+-- Bann-System (siehe schema/77_account_bans.sql): locked = komplett gesperrt, ban_name = Name unzulässig
+-- (Name wurde zu „Player12345“, Account unbenutzbar bis zur Namensänderung), ban_leaderboard = aus allen
+-- Bestenlisten ausgeschlossen (Rekorde gelöscht). ban_reason wird dem Spieler angezeigt.
+alter table accounts add column if not exists ban_name boolean not null default false;
+alter table accounts add column if not exists ban_name_prev text;
+alter table accounts add column if not exists ban_leaderboard boolean not null default false;
+alter table accounts add column if not exists ban_reason text;
+alter table accounts add column if not exists banned_at timestamptz;
+alter table accounts add column if not exists banned_by text;
 create unique index if not exists accounts_id_uidx on accounts (id);
 
 create table if not exists account_admin_audit (
@@ -439,21 +448,27 @@ drop function if exists account_login(text, text);
 create or replace function account_login(p_username text, p_code text)
 returns table (
   user_id uuid, username text, display_name text, avatar text, balance_cents bigint, highscores jsonb,
-  role text, last_name_change_at timestamptz, last_code_change_at timestamptz
+  role text, last_name_change_at timestamptz, last_code_change_at timestamptz,
+  ban_name boolean, ban_name_prev text, ban_leaderboard boolean, ban_reason text
 )
 language plpgsql security definer set search_path = public, extensions as $$
 declare v_user text := lower(trim(p_username)); v_code text := upper(trim(p_code)); v_acc record;
 begin
   select * into v_acc from accounts where accounts.username = v_user;
   if not found then raise exception 'Benutzername unbekannt'; end if;
-  if coalesce(v_acc.locked, false) then raise exception 'Account gesperrt'; end if;
   if v_acc.code_hash is null or not (v_acc.code_hash = crypt(v_code, v_acc.code_hash)) then
     raise exception 'Code falsch';
   end if;
+  -- Gesperrt: erst nach richtigem Code melden (der Grund geht nur an den Besitzer), Grund steht im DETAIL
+  if coalesce(v_acc.locked, false) then
+    raise exception 'Account gesperrt' using detail = coalesce(v_acc.ban_reason, '');
+  end if;
   update accounts set last_seen_at = now() where accounts.username = v_user;
+  -- ban_name: Login klappt bewusst, damit der Spieler seinen Namen ändern kann (Rest ist gesperrt)
   return query select v_acc.id, v_acc.username, v_acc.display_name, nullif(v_acc.avatar, ''),
     coalesce(v_acc.balance_cents, 0)::bigint, coalesce(v_acc.highscores, '{}'::jsonb),
-    v_acc.role, v_acc.last_name_change_at, v_acc.last_code_change_at;
+    v_acc.role, v_acc.last_name_change_at, v_acc.last_code_change_at,
+    coalesce(v_acc.ban_name, false), v_acc.ban_name_prev, coalesce(v_acc.ban_leaderboard, false), v_acc.ban_reason;
 end$$;
 grant execute on function account_login(text, text) to anon, authenticated;
 
@@ -473,6 +488,7 @@ begin
   if coalesce(v_a.locked, false) then raise exception 'account locked'; end if;
   if v_a.locked_until is not null and v_a.locked_until > now() then raise exception 'account locked'; end if;
   if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if coalesce(v_a.ban_name, false) then raise exception 'name ban: Bitte zuerst deinen Namen ändern'; end if;
   v_new_highscores := coalesce(v_a.highscores, '{}'::jsonb);
   if p_patch ? 'highscores' and jsonb_typeof(p_patch->'highscores') = 'object' then
     for v_key in select * from jsonb_object_keys(p_patch->'highscores') loop
@@ -510,10 +526,26 @@ begin
   select * into v_a from accounts where username = v_username for update;
   if not found then raise exception 'account not found'; end if;
   if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
-  if v_a.last_name_change_at is not null and v_a.last_name_change_at > now() - interval '7 days' then
-    raise exception 'name can only be changed every 7 days';
+  if coalesce(v_a.ban_name, false) then
+    -- Namensbann: keine Wartezeit, aber es muss ein wirklich anderer Name sein (nicht der gebannte,
+    -- nicht wieder „Player12345“, nicht derselbe Name mit anderen Ziffern/Zeichen).
+    if v_new ~* '^player[0-9]*$'
+       or lower(v_new) = lower(v_a.display_name)
+       or regexp_replace(lower(v_new), '[^a-zäöüß]', '', 'g') = regexp_replace(lower(coalesce(v_a.ban_name_prev, '')), '[^a-zäöüß]', '', 'g')
+       or lower(v_new) = lower(coalesce(v_a.ban_name_prev, '')) then
+      raise exception 'Dieser Name ist nicht zulässig – bitte wähle einen anderen Namen.';
+    end if;
+    update accounts set display_name = v_new, last_name_change_at = now(), ban_name = false, ban_name_prev = null,
+      ban_reason = case when coalesce(locked, false) or coalesce(ban_leaderboard, false) then ban_reason else null end
+    where username = v_username;
+    insert into account_admin_audit (admin_username, target_username, action)
+      values ('system', v_username, 'name_ban:erledigt');
+  else
+    if v_a.last_name_change_at is not null and v_a.last_name_change_at > now() - interval '7 days' then
+      raise exception 'name can only be changed every 7 days';
+    end if;
+    update accounts set display_name = v_new, last_name_change_at = now() where username = v_username;
   end if;
-  update accounts set display_name = v_new, last_name_change_at = now() where username = v_username;
   update casino_scores
   set name = left(v_new, 14)
   where account_verified = true

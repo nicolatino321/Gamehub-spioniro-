@@ -176,7 +176,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(to_jsonb(r)-'user_id'),'[]'::jsonb) from (
     select q.username,q.score,q.elapsed,q.moves from (
       select distinct on (g.user_id) g.user_id,a.username,g.score,g.elapsed,g.moves
-      from public.solitaire_games g join public.accounts a on a.id=g.user_id where g.mode=p_mode and g.status='won'
+      from public.solitaire_games g join public.accounts a on a.id=g.user_id where g.mode=p_mode and g.status='won' and not coalesce(a.ban_leaderboard,false) and not coalesce(a.locked,false)
       order by g.user_id,case when p_sort='time' then g.elapsed when p_sort='moves' then g.moves else -g.score end,g.elapsed,g.moves
     ) q order by case when p_sort='time' then q.elapsed when p_sort='moves' then q.moves else -q.score end,q.elapsed,q.username limit 25
   ) r

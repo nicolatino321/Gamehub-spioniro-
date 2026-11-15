@@ -102,6 +102,8 @@ returns jsonb language sql stable set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'user_id',a.id, 'username',a.username, 'display_name',a.display_name, 'avatar',a.avatar,
     'role',a.role, 'locked',coalesce(a.locked,false) or coalesce(a.locked_until > now(),false), 'locked_until',a.locked_until,
+    'ban_name',coalesce(a.ban_name,false), 'ban_leaderboard',coalesce(a.ban_leaderboard,false), 'ban_reason',a.ban_reason,
+    'banned_at',a.banned_at, 'banned_by',a.banned_by,
     'created_at',a.created_at, 'last_seen_at',a.last_seen_at,
     'is_online',a.last_seen_at > now() - interval '90 seconds',
     'presence_status',case when a.last_seen_at <= now() - interval '90 seconds' then 'OFFLINE' else coalesce(p.status,'ONLINE') end,

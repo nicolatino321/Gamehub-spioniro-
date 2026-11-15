@@ -87,7 +87,7 @@
   else ensureNoZoom();
   // Eigene SVG-Icons/Avatare + Emoji-Ersetzer
   if (!window.SpioniroIcons && !document.querySelector('script[src*="icons.js"]')) {
-    const s = document.createElement('script'); s.src = '/icons.js?v=1'; (document.head || root).appendChild(s);
+    const s = document.createElement('script'); s.src = '/icons.js?v=4'; (document.head || root).appendChild(s);
   }
 
   /* ---------- Übergang Hub → Spiel ----------
@@ -301,6 +301,8 @@
     avatar: (v, c) => (window.SpioniroAvatars ? window.SpioniroAvatars.svg(v, c) : ''),
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
+  // Rechtslinks stehen im Hub-Footer und in den Konto-Einstellungen.
+  ensureLink('/legal.css?v=2', 'data-legal-css');
   // Gemeinsamer, nicht blockierender Stift-Hinweis; merkt Nutzung auch auf der Startseite.
   if (!document.querySelector('script[src*="pencil-hint.js"]')) {
     ensureLink('/pencil-hint.css?v=1', 'data-pencil-hint-css');

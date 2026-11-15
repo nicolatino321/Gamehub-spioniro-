@@ -55,6 +55,7 @@ begin
       )
     )
     and not public._social_is_blocked(v_me.id, r.user_id)
+    and (a.id = v_me.id or not coalesce(a.ban_leaderboard, false))
   order by r.seconds, a.display_name;
 end $$;
 

@@ -100,16 +100,18 @@ window.SpioniroPlayerIdentity = (function () {
     const friend = window.SpioniroSocial?.getState?.()?.friends?.find(f => f.user_id === id);
     return friend?.relationship || (requests.has(requestKey(id)) ? 'pending' : 'none');
   }
-  function friendIcon(name) {
-    if (name !== 'add') return window.SpioniroIcons?.svg?.(name === 'accepted' ? 'check' : 'clock') || '✓';
+  function friendIcon() {
     return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 7v8M15 11h8"/></svg>';
   }
   function friendButton(user) {
     const id = profileId(user), self = window.SpioniroAccount?.getUserId?.();
     if (!id || id === self) return '';
     const status = friendStatus(id), busy = sending.has(requestKey(id));
-    const label = status === 'accepted' ? 'Bereits befreundet' : status === 'pending' ? 'Freundschaftsanfrage offen' : busy ? 'Anfrage wird gesendet' : 'Freund hinzufügen';
-    return `<button class="spi-add-friend" type="button" data-add-friend-id="${escapeHtml(id)}" title="${label}" aria-label="${label}"${busy || status !== 'none' ? ' disabled' : ''}>${friendIcon(status === 'none' ? 'add' : status)}</button>`;
+    // Keep a hidden anchor so removing a friendship can restore the action without
+    // waiting for the game to rerender its lobby. It takes up no space.
+    if (status !== 'none') return `<button class="spi-add-friend" type="button" data-add-friend-id="${escapeHtml(id)}" hidden disabled></button>`;
+    const label = busy ? 'Anfrage wird gesendet' : 'Freund hinzufügen';
+    return `<button class="spi-add-friend" type="button" data-add-friend-id="${escapeHtml(id)}" title="${label}" aria-label="${label}"${busy ? ' disabled' : ''}>${friendIcon()}</button>`;
   }
   function decorateLobby(row,user,nameEl,avatarEl) {
     decorate(nameEl,user); decorate(avatarEl,user);
@@ -144,6 +146,7 @@ window.SpioniroPlayerIdentity = (function () {
       [data-profile-id]:focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:3px;border-radius:5px}
       .spi-add-friend{flex:0 0 36px!important;display:inline-grid!important;place-items:center;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:6px!important;border:2px solid var(--c-ink,#150f2b)!important;border-radius:50%!important;background:var(--c-paper,#fff7ea)!important;color:var(--c-paper-ink,#24183f)!important;cursor:pointer;touch-action:manipulation}
       .spi-add-friend svg{width:20px;height:20px}.spi-add-friend:disabled{opacity:.55;cursor:default}
+      .spi-add-friend[hidden]{display:none!important}
       .spi-add-friend:focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:2px}
       html.soc-lazy .soc-launch{display:none!important}
     `;
@@ -192,7 +195,7 @@ window.SpioniroPlayerIdentity = (function () {
       if (button.dataset.addFriendId !== id) return;
       const tmp = document.createElement('template'); tmp.innerHTML = friendButton({user_id:id});
       const next = tmp.content.firstElementChild;
-      if (next) { button.innerHTML = next.innerHTML; button.disabled = next.disabled; button.title = next.title; button.setAttribute('aria-label',next.getAttribute('aria-label')); }
+      if (next) { button.innerHTML = next.innerHTML; button.hidden = next.hidden; button.disabled = next.disabled; button.title = next.title; if(next.hasAttribute('aria-label'))button.setAttribute('aria-label',next.getAttribute('aria-label'));else button.removeAttribute('aria-label'); }
     });
   }
   async function addFriend(id) {

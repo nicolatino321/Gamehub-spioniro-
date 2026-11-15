@@ -311,9 +311,9 @@ returns jsonb language sql stable set search_path = '' as $$
     'next_game_id', p.next_game_id, 'next_seed', p.next_seed,
     'rank', case when p.best_score > 0 then 1 + (
       select pg_catalog.count(*) from public.blockboom_players o join public.accounts a on a.id = o.user_id
-      where o.best_score > p.best_score and not coalesce(a.locked, false)) end,
+      where o.best_score > p.best_score and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)) end,
     'players', (select pg_catalog.count(*) from public.blockboom_players o join public.accounts a on a.id = o.user_id
-                where o.best_score > 0 and not coalesce(a.locked, false)),
+                where o.best_score > 0 and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)),
     'stats', (
       select pg_catalog.jsonb_build_object(
         'games', pg_catalog.count(*) filter (where g.status <> 'active' and g.version > 0),
@@ -556,7 +556,7 @@ begin
            rank() over (order by s.score desc) as rnk,
            row_number() over (order by s.score desc, s.at asc, s.user_id) as pos
     from scores s join public.accounts a on a.id = s.user_id
-    where not coalesce(a.locked, false)
+    where not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
   )
   select
     (select coalesce(jsonb_agg(private.blockboom_row_json(r.user_id, r.rnk, r.score, r.at, v_me) order by r.pos), '[]'::jsonb)

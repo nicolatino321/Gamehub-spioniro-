@@ -17,12 +17,11 @@ const step = m => console.log('✓ ' + m);
 const L = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', words = [];
 for (let i = 0; i < 600; i++) { let n = i * 7919 + 12345, w = ''; for (let k = 0; k < 5; k++) { w += L[n % 26]; n = Math.floor(n / 26) + k * 3 + 1; } words.push(w); }
 assert.equal(new Set(words).size, 600);
-const sql = words.map(w => `insert into words values (default, "${w.toLowerCase()}", 1)`).join('\n');
 
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 820, height: 1000 } });
-  await ctx.route('**/darwinbecker/**', r => r.request().url().includes('Wordlist') ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/plain', body: sql }));
+  await ctx.route('**/games/wordle/data/words.de.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({schema:1,language:'de',allowed:words,answers:words}) }));
   await ctx.route('https://fonts.*/**', r => r.abort());
   await ctx.addInitScript(() => { Math.random = () => 0; localStorage.setItem('sp-wordle-lang', 'de'); });
   const p = await ctx.newPage(); p.on('pageerror', e => console.error('Seitenfehler:', e.message));

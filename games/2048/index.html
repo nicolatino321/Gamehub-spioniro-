@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=3"></script>
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="2048: Schiebe gleiche Zahlen zusammen, erreiche die 2048 und knacke den Highscore!">
+  <title>2048 · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+</head>
+<body class="g2-body">
+  <main class="g2-app" id="app">
+    <header class="g2-topbar" id="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand g2-brand"><span class="g2-logo" aria-hidden="true">2048</span>2048</div>
+      <div class="g2-top-actions">
+        <button class="g2-icon-btn" id="btnBoard" type="button" aria-label="Bestenliste"><i data-ic="trophy"></i></button>
+        <button class="g2-icon-btn" id="btnMenu" type="button" aria-label="Menü und Regeln" aria-haspopup="dialog"><i data-ic="menu"></i></button>
+      </div>
+    </header>
+
+    <section class="g2-play" id="play" aria-label="Spiel">
+      <!-- Punkte + Rekord wie bei Block Boom/Suika: große Zahl, darunter die Rekord-Pille -->
+      <div class="g2-hud" id="hud">
+        <div class="g2-hud-l">
+          <div class="g2-score" id="scoreValue" aria-label="Punktzahl">0</div>
+          <div class="g2-best" title="Persönlicher Rekord"><i data-ic="crown"></i><small>Rekord</small><span id="bestValue">0</span></div>
+          <span class="g2-save" id="saveStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="g2-hud-r">
+          <span class="g2-gain" id="gain" aria-hidden="true"></span>
+          <span class="g2-tag hidden" id="unofficialTag" title="Diese Partie wurde ohne Server-Seed gestartet und zählt nicht für die Bestenliste">nicht gewertet</span>
+        </div>
+      </div>
+
+      <div class="g2-stage" id="stage">
+        <div class="g2-board" id="board" role="grid" aria-label="Spielfeld 4 × 4">
+          <div class="g2-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="g2-tiles" id="tiles"></div>
+          <div class="g2-banner" id="banner" aria-live="polite"></div>
+          <div class="g2-loading" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+      <p class="g2-hint" id="hint">Wischen oder Pfeiltasten · gleiche Zahlen verschmelzen</p>
+      <button class="g2-btn g2-over-bar" id="overReopen" type="button"><i data-ic="trophy"></i> Ergebnis &amp; neue Partie</button>
+    </section>
+  </main>
+
+  <!-- Menü -->
+  <section class="g2-overlay hidden" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="g2-dialog">
+      <div class="g2-dlg-head"><h2 id="menuTitle">2048</h2><button class="g2-x" type="button" data-close="menuDialog" aria-label="Schließen">×</button></div>
+      <p class="g2-dlg-sub" id="menuInfo"></p>
+      <div class="g2-menu">
+        <button class="g2-btn" id="menuResume" type="button" data-autofocus><i data-ic="play"></i> Fortsetzen</button>
+        <button class="g2-btn secondary" id="menuNew" type="button"><i data-ic="refresh"></i> Neues Spiel</button>
+        <div class="g2-row">
+          <button class="g2-btn secondary" id="menuBoard" type="button"><i data-ic="trophy"></i> Bestenliste</button>
+          <button class="g2-btn secondary" id="menuStats" type="button"><i data-ic="chart"></i> Statistik</button>
+        </div>
+      </div>
+      <details class="g2-rules" open>
+        <summary>So wird gespielt</summary>
+        <ul>
+          <li>Wische (oder Pfeiltasten / WASD): <b>alle Kacheln</b> rutschen in diese Richtung.</li>
+          <li>Zwei gleiche Zahlen, die zusammenstoßen, verschmelzen zu ihrer Summe – und die gibt <b>Punkte</b> (2 + 2 → <b>+4</b>).</li>
+          <li>Nach jedem Zug erscheint eine neue <b>2</b> (selten eine <b>4</b>).</li>
+          <li>Ziel: die <b>2048</b>-Kachel. Danach darfst du weiterspielen.</li>
+          <li>Kein Zug mehr möglich → Partie vorbei. Rückgängig gibt es nicht.</li>
+          <li>Bestenlisten zählen nur Partien, deren Züge der Server nachgerechnet hat.</li>
+        </ul>
+      </details>
+      <a class="g2-btn secondary g2-home" href="/"><i data-ic="home"></i> Zur Spieleübersicht</a>
+    </div>
+  </section>
+
+  <!-- Bestenliste -->
+  <section class="g2-overlay sheet hidden" id="boardDialog" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="g2-dialog g2-dialog--board">
+      <div class="g2-dlg-head"><h2 id="boardTitle"><i data-ic="trophy"></i> Bestenliste</h2><button class="g2-x" type="button" data-close="boardDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="sheetBoard"></div>
+    </div>
+  </section>
+
+  <!-- Statistik -->
+  <section class="g2-overlay hidden" id="statsDialog" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="g2-dialog">
+      <div class="g2-dlg-head"><h2 id="statsTitle"><i data-ic="chart"></i> Statistik</h2><button class="g2-x" type="button" data-close="statsDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="statsBody"></div>
+    </div>
+  </section>
+
+  <!-- Spielende -->
+  <section class="g2-overlay hidden" id="overDialog" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="g2-dialog g2-over" id="overCard">
+      <h2 id="overTitle">Keine Züge mehr</h2>
+      <div class="g2-over-score" id="overScore">0</div>
+      <p class="g2-over-best" id="overBest"></p>
+      <p class="g2-over-rank" id="overRank" role="status"></p>
+      <div class="g2-over-lb" id="overBoardList" aria-label="Bestenliste"></div>
+      <div class="g2-row">
+        <button class="g2-btn secondary" id="overView" type="button"><i data-ic="eye"></i> Feld ansehen</button>
+        <button class="g2-btn" id="overNew" type="button" data-autofocus><i data-ic="play"></i> Neue Partie</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Konflikt: zwei unterschiedliche Spielstände -->
+  <section class="g2-overlay hidden" id="conflictDialog" role="alertdialog" aria-modal="true" aria-labelledby="conflictTitle" aria-describedby="conflictText">
+    <div class="g2-dialog">
+      <div class="g2-dlg-head"><h2 id="conflictTitle"><i data-ic="warning"></i> Zwei Spielstände</h2></div>
+      <p class="g2-dlg-sub" id="conflictText"></p>
+      <div class="g2-conflict">
+        <div class="g2-conflict-card" id="conflictLocal"></div>
+        <div class="g2-conflict-card" id="conflictServer"></div>
+      </div>
+      <div class="g2-row">
+        <button class="g2-btn secondary" id="conflictKeepLocal" type="button">Diesen behalten</button>
+        <button class="g2-btn" id="conflictUseServer" type="button">Online-Stand laden</button>
+      </div>
+      <p class="g2-note">Der nicht gewählte Stand dieser Partie wird verworfen. Dein Rekord bleibt erhalten.</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=6" defer></script><script src="/social.js?v=16" defer></script>
+  <script src="./logic.js?v=1" defer></script>
+  <script src="./store.js?v=1" defer></script>
+  <script src="./net.js?v=1" defer></script>
+  <script src="./leaderboard.js?v=2" defer></script>
+  <script src="./game.js?v=2" defer></script>
+</body>
+</html>

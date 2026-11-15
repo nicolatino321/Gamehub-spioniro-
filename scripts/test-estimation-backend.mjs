@@ -73,6 +73,10 @@ await rpc('estimation_room_submit', { p_room_id: room, p_player_id: A, p_member_
 s = (await state()).state;
 assert.deepEqual(s.submitted, [A], 'Abgabe nicht vermerkt');
 assert.ok(!JSON.stringify(s).includes('500'), 'Schätzung vor der Auflösung im Raum sichtbar');
+// Der Host kann nicht überspringen: vorzeitiges Auflösen ist für alle gesperrt (auch ohne Zeitlimit)
+await assert.rejects(rpc('estimation_room_reveal', { p_room_id: room, p_player_id: A, p_member_token: tA }), /Noch nicht alle/, 'Host darf vorzeitig auflösen');
+await assert.rejects(rpc('estimation_room_reveal', { p_room_id: room, p_player_id: B, p_member_token: tB }), /Noch nicht alle/, 'Gast darf vorzeitig auflösen');
+assert.equal((await state()).state.phase, 'guess', 'Runde wurde trotz gesperrtem Auflösen beendet');
 await rpc('estimation_room_submit', { p_room_id: room, p_player_id: B, p_member_token: tB, p_guess: 50000 });
 s = (await state()).state;
 assert.equal(s.phase, 'result', 'keine Auflösung, obwohl alle abgegeben haben');
@@ -100,3 +104,32 @@ await rpc('game_room_leave', { p_room_id: room, p_player_id: B, p_member_token: 
 await rpc('game_room_leave', { p_room_id: room, p_player_id: A, p_member_token: tA });
 console.log('✓ Gegeneinander: Host-Rechte, verborgene Schätzungen, gemeinsame Auflösung, Punkte, Rundenende');
 console.log('Test-IDs:', A, B, '· Raum', host.room_code);
+
+// ── Alleine spielen (Solo-Raum): ein Spieler darf starten, Fragen/Wertung vom Server, nie dieselbe Frage doppelt ──
+{
+  const S = 'qa-est-solo-' + run;
+  const mk = async state => one(await rpc('game_room_create', { p_game: 'estimation', p_player_id: S, p_player_name: 'QA Solo', p_state: state, p_max_players: 1 }));
+  // Ohne Solo-Kennzeichen braucht der Host weiterhin einen Mitspieler
+  const plain = await mk({ phase: 'lobby' });
+  await assert.rejects(rpc('estimation_room_start', { p_room_id: plain.room_id, p_player_id: S, p_member_token: plain.member_token }), /Mindestens 2/, 'ohne solo darf ein Spieler nicht starten');
+  await rpc('game_room_leave', { p_room_id: plain.room_id, p_player_id: S, p_member_token: plain.member_token });
+  const sr = await mk({ phase: 'lobby', round: 0, total: 3, endless: false, seconds: 0, scores: {}, solo: true });
+  const a = { p_room_id: sr.room_id, p_player_id: S, p_member_token: sr.member_token };
+  const st = async () => { const r = await fetch(`${URL_}/rest/v1/game_rooms?id=eq.${sr.room_id}&select=state`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } }); return (await r.json())[0].state; };
+  await rpc('estimation_room_configure', { ...a, p_total: 3, p_endless: false, p_seconds: 0 });
+  await rpc('estimation_room_start', a);
+  const seen = new Set(); let total = 0;
+  for (let n = 1; n <= 3; n++) {
+    let s = await st();
+    assert.equal(s.phase, 'guess'); assert.equal(s.round, n); assert.ok(s.question && !seen.has(s.question), 'Frage doppelt oder fehlt'); seen.add(s.question);
+    await assert.rejects(rpc('estimation_room_reveal', a), /Noch nicht alle/, 'Solo: vorzeitig auflösen gesperrt');
+    await rpc('estimation_room_submit', { ...a, p_guess: 1000 });                       // allein: löst sofort auf
+    s = await st(); assert.equal(s.phase, 'result', 'Solo: keine sofortige Auflösung'); assert.ok(s.result.answer > 0 && s.result.guesses.length === 1);
+    total += s.result.guesses[0].points; assert.equal(s.scores[S], total, 'Punktestand stimmt nicht');
+    await rpc('estimation_room_ready', a);
+  }
+  const fin = await st(); assert.equal(fin.phase, 'final', 'Solo endet nach der eingestellten Rundenzahl');
+  await rpc('estimation_room_start', a); assert.equal((await st()).round, 1, 'Nochmal spielen startet neu'); assert.deepEqual((await st()).scores, {});
+  await rpc('game_room_leave', { p_room_id: sr.room_id, p_player_id: S, p_member_token: sr.member_token });
+  console.log('✓ Alleine spielen: Solo-Raum startet mit einem Spieler, 3 verschiedene Fragen, sofortige Auflösung, Punktestand, Endstand, Nochmal');
+}

@@ -15,6 +15,32 @@ und online (Lobby mit Code).
 - `bots.js` – die acht Bots (Namen, Gesichter, Rating, Stärke-Einstellungen).
 - `bot-engine.js` – Such-Engine der Bots (Alpha-Beta, Quiescence, TT, einstellbare Schwächung); `bot-worker.js` rechnet sie im Web Worker.
 - `index.html` – Markup + CSS (Spy-Game-Design, alle Hub-Themes).
+- `review.js` + `review.css` – Spielende-Popup und Partieanalyse (nur verifizierte Konten, s. u.).
+- `local-analysis.js` + `stockfish/` – Stockfish 19 Lite als WebAssembly im Web Worker (GPL-3.0, `stockfish/NOTICE.md`).
+
+## Partieanalyse (nur verifizierte Konten)
+
+Freigeschaltet für angemeldete Konten mit der Rolle **Verifiziert**, **Supporter** oder **Dev**
+(`review.js`, `gate()`). Alle anderen sehen keinen Analyseknopf und am Spielende den bisherigen
+Ergebnisdialog; Stockfish wird dann gar nicht geladen.
+
+- **Spielende:** Popup wie bei Chess.com – Ergebnis aus deiner Sicht (Bot und online: „Du hast
+  gewonnen!“/„Du hast verloren“, lokal zu zweit: „Weiß gewinnt!“) mit Grund, beide Spieler mit
+  Genauigkeit und die **Schnellanalyse** mit Symbolen. Aktionen: Analyse, Revanche, Zur Lobby.
+  ×/Esc/Klick daneben zeigt das Brett mit „Zurück ins Menü“ und „Auswertung“.
+- **Analyse:** startet erst auf Klick; Brett mit Bewertungsbalken, Zugfolge mit Symbolen,
+  grüner Pfeil zum besseren Zug, „Nächster“ springt durch die wichtigsten Momente. Während
+  einer laufenden Partie gibt es keine Analyse.
+- **Rechnen:** im Browser (`local-analysis.js`, Bewertungsmodell wie `server/chess-analysis/analysis.py`).
+  Nur Dev-/Support-Konten fallen auf den Pi-Analyseserver zurück, falls der Browser kein
+  WebAssembly kann. Berichte bleiben pro Konto im Speicher (max. 12, beim Abmelden gelöscht).
+- **Offline:** `review.js`, `review.css` und `local-analysis.js` sind im Service-Worker-Precache;
+  die Engine (≈ 1,9 MB) wird erst bei der ersten Analyse geladen und danach zwischengespeichert.
+- **Test:** `npm run test:chess-review -- http://127.0.0.1:3100` (verifiziertes und normales
+  Testkonto, Desktop/iPad/Handy, Zeitmessung einer Partie mit 80 Halbzügen).
+
+Die Dev-Kopie `games/chess-lab/` (DevArena) enthält denselben Stand und kann entfallen,
+sobald die Analyse im echten Spiel bestätigt ist.
 
 ## Online-Modus aktivieren  ⚠️ EINMALIG NÖTIG
 Die DB-Tabelle + RPCs müssen einmal in Supabase angelegt werden. Im

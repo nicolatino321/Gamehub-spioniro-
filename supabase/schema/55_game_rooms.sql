@@ -83,6 +83,9 @@ create or replace function public.game_room_join(p_game text,p_code text,p_playe
 returns table(room_id uuid,room_code text,member_token uuid,version int) language plpgsql security definer set search_path='' as $$
 declare r public.game_rooms; tok uuid; n int;
 begin
+  -- Secret-role games use their own token-checked joins. Never return their token
+  -- through the generic room endpoint.
+  if p_game is null or p_game not in ('connect4','estimation','party-spy','party-fake') then raise exception 'Für dieses Spiel bitte den eigenen Raumbeitritt verwenden.'; end if;
   select * into r from public.game_rooms where code=upper(trim(p_code)) and game=p_game for update;
   if r.id is null then raise exception 'Raum nicht gefunden'; end if;
   select count(*) into n from public.game_room_members where game_room_members.room_id=r.id;

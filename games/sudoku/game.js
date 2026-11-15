@@ -19,8 +19,9 @@
   const cells = [];
   let store = { random: null, daily: null };       // gespeicherte Spiele
   let state = null;                                 // laufendes Spiel (Verweis auf store[kind])
-  let undoStack = [], timerId = null, selectedDifficulty = 'medium', menu = null, view = 'menu', friendsMenuRes = null;
+  let undoStack = [], timerId = null, selectedDifficulty = 'medium', menu = null, view = 'menu';
   let prefs = { errors: true };
+  let cloud = null;
 
   // ── Hilfen ───────────────────────────────────────────────────────────────────────────
   const PEERS = Array.from({ length: 81 }, (_, i) => {
@@ -52,14 +53,18 @@
   function sanitize(saved, kind) {
     if (!saved || typeof saved !== 'object') return null;
     if (![saved.puzzle, saved.solution, saved.entries, saved.notes].every(a => Array.isArray(a) && a.length === 81)) return null;
+    if(![saved.puzzle,saved.entries].every(a=>a.every(v=>Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=9)))return null;
     if (!Engine.isValidSolution(saved.solution.map(Number))) return null;
+    if(saved.puzzle.some((v,i)=>Number(v)!==0&&(Number(v)!==Number(saved.solution[i])||Number(v)!==Number(saved.entries[i]))))return null;
     const difficulty = Engine.normalizeDifficulty(saved.difficulty);
     return {
       kind, id: String(saved.id || ''), seed: Engine.normalizeSeed(saved.seed), difficulty, difficultyLabel: Engine.profiles[difficulty].label,
       day: kind === 'daily' ? String(saved.day || '') : '', submitted: !!saved.submitted,
       puzzle: saved.puzzle.map(Number), solution: saved.solution.map(Number), entries: saved.entries.map(Number), notes: saved.notes.map(v => Number(v) & 0x1ff),
       elapsed: Math.max(0, Number(saved.elapsed) || 0), selected: Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < 81 ? saved.selected : -1,
-      noteMode: !!saved.noteMode, completed: !!saved.completed, startedAt: 0,
+      noteMode: !!saved.noteMode, completed: !!saved.completed && saved.entries.every((v,i)=>Number(v)===Number(saved.solution[i])), startedAt: 0,
+      undo: Array.isArray(saved.undo) ? saved.undo.filter(u=>[u.entries,u.notes].every(a=>Array.isArray(a)&&a.length===81)).slice(-40) : [],
+      restart:typeof saved.restart==='string'?saved.restart.slice(0,80):'',
     };
   }
   function loadStore() {
@@ -70,11 +75,25 @@
     if (store.daily && store.daily.day !== berlinDay()) store.daily = null;                    // altes Daily verfällt
     try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY)) || {}); } catch (_) {}
   }
-  const ser = s => s && ({ id: s.id, seed: s.seed, difficulty: s.difficulty, day: s.day, submitted: s.submitted, puzzle: s.puzzle, solution: s.solution, entries: s.entries, notes: s.notes, elapsed: elapsedOf(s), selected: s.selected, noteMode: s.noteMode, completed: s.completed });
+  const ser = s => s && ({ id: s.id, seed: s.seed, difficulty: s.difficulty, day: s.day, submitted: s.submitted, puzzle: s.puzzle, solution: s.solution, entries: s.entries, notes: s.notes, elapsed: elapsedOf(s), selected: s.selected, noteMode: s.noteMode, completed: s.completed, undo:s.undo||[],restart:s.restart||'' });
+  function documentState() { if(state)state.undo=undoStack.slice(-40);return {random:ser(store.random),daily:ser(store.daily),prefs:{errors:!!prefs.errors},difficulty:selectedDifficulty}; }
   function persist() {
+    if(state)state.undo=undoStack.slice(-40);
     try { localStorage.setItem(KEY, JSON.stringify({ random: ser(store.random), daily: ser(store.daily) })); } catch (_) {}
+    cloud?.change(documentState());
   }
-  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} }
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} cloud?.change(documentState()); }
+  function applyDocument(doc) {
+    const old=state,kind=old?.kind,playing=view==='game';pauseTimer();
+    store={random:sanitize(doc.random,'random'),daily:sanitize(doc.daily,'daily')};
+    if(store.daily&&store.daily.day!==berlinDay())store.daily=null;
+    prefs={errors:doc.prefs?.errors!==false};selectedDifficulty=Engine.normalizeDifficulty(doc.difficulty);
+    state=playing?store[kind]:null;undoStack=state?.undo?.slice()||[];
+    if(playing&&state){render();boardEl.classList.toggle('is-done',state.completed);timeValue.textContent=formatTime(state.elapsed);if(state.completed){if(!old?.completed||old.id!==state.id)showComplete();}else if(!document.hidden)startTimer();}
+    else if(playing){$('#completeOverlay').classList.add('hidden');syncInert();setView('menu');}
+    $('#optErrors').checked=prefs.errors;refreshMenu();
+    try{localStorage.setItem(KEY,JSON.stringify({random:ser(store.random),daily:ser(store.daily)}));localStorage.setItem(PREF_KEY,JSON.stringify(prefs));}catch(_){}
+  }
 
   // ── Zeit ────────────────────────────────────────────────────────────────────────────
   function startTimer() {
@@ -102,26 +121,20 @@
     pauseTimer(); persist(); state = null;
     $('#completeOverlay').classList.add('hidden'); syncInert();
     if (menu) menu.reset();
-    $('#menuFriendsBox').classList.remove('hidden');
-    setView('menu'); refreshMenu(); loadMenuFriends();
+    setView('menu'); refreshMenu();
   }
   function syncInert() { $('#app').inert = ['settingsOverlay', 'completeOverlay'].some(n => !$('#' + n).classList.contains('hidden')); }
 
   function refreshMenu() {
     if (!menu) return;
     const d = store.daily, r = store.random;
-    if (!d) menu.update('smDaily', { label: 'Daily-Rätsel', sub: friendsSub() || 'Heute für alle gleich · Mittel', cls: 'sm-accent' });
+    if (!d) menu.update('smDaily', { label: 'Daily-Rätsel', sub: 'Heute für alle gleich · Mittel', cls: 'sm-accent' });
     else if (d.completed) menu.update('smDaily', { label: 'Daily geschafft', sub: `${formatTime(d.elapsed)} · Ergebnis & Freunde ansehen`, cls: 'sm-green' });
     else menu.update('smDaily', { label: 'Daily fortsetzen', sub: `${formatTime(elapsedOf(d))} · ${filled(d)} von ${emptyCount(d)} Feldern`, cls: 'sm-accent' });
     const showResume = !!r && !r.completed;
     menu.update('smResume', { hidden: !showResume, label: 'Zufallsrätsel fortsetzen', sub: r ? `${r.difficultyLabel} · ${formatTime(elapsedOf(r))} · ${filled(r)} von ${emptyCount(r)} Feldern` : '' });
     menu.update('smLocal', { label: 'Neues Zufallsrätsel', sub: 'Leicht bis Experte', hidden: showResume });   // läuft schon eins, muss es erst beendet/aufgegeben werden
     renderDifficulty();
-  }
-  function friendsSub() {
-    const rows = friendsMenuRes && friendsMenuRes.rows; if (!rows) return '';
-    const n = rows.filter(x => !x.is_me).length;
-    return n ? `${n} Freund${n === 1 ? '' : 'e'} schon fertig · Heute für alle gleich` : '';
   }
 
   // ── Freunde (Daily) ─────────────────────────────────────────────────────────────────
@@ -135,17 +148,10 @@
     if (!res) { el.innerHTML = '<p class="friends-note">Wird geladen …</p>'; return; }
     if (res.login) { el.innerHTML = '<p class="friends-note">Mit Account siehst du, wie schnell deine Freunde beim Daily waren – und deine Zeit zählt mit.<br><button type="button" class="btn secondary" data-login>Anmelden</button></p>'; return; }
     if (res.error) { el.innerHTML = `<p class="friends-note">${esc(res.error)}</p>`; return; }
-    const rows = res.rows;
+    const rows = res.rows.slice().sort((a,b) => a.seconds-b.seconds || String(a.display_name).localeCompare(String(b.display_name),'de'));
     if (!rows.length) { el.innerHTML = '<p class="friends-note">Heute hat noch niemand das Daily geschafft. Sei der Erste!</p>'; return; }
-    el.innerHTML = rows.map((r, i) => `<div class="friend-row${r.is_me ? ' is-me' : ''}"><span class="rank">${i + 1}.</span><span class="nm"${window.SpioniroPlayerIdentity?.profileAttrs(r) || ''}>${esc(r.display_name)}${r.is_me ? ' · Du' : ''}</span><b>${formatTime(r.seconds)}</b></div>`).join('')
+    el.innerHTML = rows.map((r, i) => `<div class="friend-row${r.is_me ? ' is-me' : ''}"><span class="rank">${i + 1}.</span><span class="nm"${window.SpioniroPlayerIdentity?.profileAttrs(r) || ''}>${esc(r.display_name)}${r.is_me ? ' · Du' : ''}</span><b>${formatTime(r.seconds)}</b><span class="friend-crown" aria-label="${i===0?'Erster Platz':''}">${i===0?'👑':''}</span></div>`).join('')
       + (rows.some(r => r.is_me) ? '' : '<p class="friends-note">Deine Zeit erscheint hier, sobald du das Daily geschafft hast.</p>');
-  }
-  async function loadMenuFriends() {
-    renderFriends($('#menuFriends'), friendsMenuRes);
-    if (store.daily && store.daily.completed && !store.daily.submitted) await submitDaily(store.daily);   // Ergebnis nachreichen (z. B. erst nach dem Login)
-    friendsMenuRes = await fetchFriends(store.daily?.day || berlinDay());
-    if (view !== 'menu') return;
-    renderFriends($('#menuFriends'), friendsMenuRes); refreshMenu();
   }
   async function loadCompleteFriends() {
     const s = state;
@@ -171,7 +177,7 @@
     return s;
   }
   function enterGame(s) {
-    state = s; undoStack = [];
+    state = s; undoStack = s.undo?.slice() || [];
     setStatus(s.completed ? 'Geschafft!' : 'Wähle eine Zahl oder aktiviere Notizen.', s.completed ? 'good' : '');
     setView('game'); render();
     if (s.completed) { boardEl.classList.add('is-done'); timeValue.textContent = formatTime(s.elapsed); showComplete(); }
@@ -233,10 +239,11 @@
     notesBtn.classList.toggle('active', state.noteMode); notesBtn.setAttribute('aria-pressed', state.noteMode ? 'true' : 'false');
     undoBtn.disabled = undoStack.length === 0 || state.completed;
     $('#eraseBtn').disabled = state.completed;
+    $('#showResultsBtn').classList.toggle('hidden', !state.completed);
   }
 
   // ── Eingabe ─────────────────────────────────────────────────────────────────────────
-  function snapshot() { undoStack.push({ entries: state.entries.slice(), notes: state.notes.slice(), selected: state.selected }); if (undoStack.length > 120) undoStack.shift(); }
+  function snapshot() { undoStack.push({ entries: state.entries.slice(), notes: state.notes.slice(), selected: state.selected }); if (undoStack.length > 40) undoStack.shift(); }
   function onCellClick(e) {
     if (!state) return;
     state.selected = Number(e.currentTarget.dataset.index);
@@ -289,12 +296,12 @@
   // ── Fertig-Dialog ───────────────────────────────────────────────────────────────────
   async function showComplete() {
     const daily = state.kind === 'daily';
-    $('#completeTitle').textContent = daily ? 'Daily geschafft!' : 'Rätsel gelöst';
+    $('#completeTitle').textContent = daily ? 'Daily-Ergebnis' : 'Rätsel gelöst';
     $('#completeText').textContent = (daily ? 'Mittel' : state.difficultyLabel) + ' in ' + formatTime(state.elapsed);
     $('#completeFriendsBox').classList.toggle('hidden', !daily);
-    $('#completePrimary').textContent = daily ? 'Zum Menü' : 'Neues Rätsel';
-    $('#completePrimary').dataset.act = daily ? 'menu' : 'again';
-    $('#completeMenuBtn').classList.toggle('hidden', daily);
+    $('#completePrimary').textContent = daily ? (store.random&&!store.random.completed?'Zufallsrätsel fortsetzen':'Zufallsrätsel starten') : 'Neues Rätsel';
+    $('#completePrimary').dataset.act = 'again';
+    $('#completeMenuBtn').classList.remove('hidden');
     $('#completeOverlay').classList.remove('hidden'); syncInert(); $('#completePrimary').focus({ preventScroll: true });
     if (!daily) return;
     await loadCompleteFriends();
@@ -316,6 +323,7 @@
   }
   function restart() {
     const s = state; if (!s) return;
+    s.restart=crypto.randomUUID();
     s.entries = s.puzzle.slice(); s.notes = new Array(81).fill(0);
     if (s.kind !== 'daily') { s.elapsed = 0; s.startedAt = 0; }
     s.completed = false; s.submitted = false; s.noteMode = false;
@@ -342,16 +350,17 @@
         { id: 'smResume', label: 'Zufallsrätsel fortsetzen', sub: '', icon: 'play', order: 1, onClick: resumeRandom },
       ],
       localLabel: 'Neues Zufallsrätsel', localSub: 'Leicht bis Experte', localIcon: 'puzzle',
-      setup: ['#setupPanel'], onLocal: () => $('#menuFriendsBox').classList.add('hidden'), onBack: () => $('#menuFriendsBox').classList.remove('hidden'),
+      setup: ['#setupPanel'],
     });
   }
   function wire() {
-    $('#difficultyPicker').addEventListener('click', e => { const b = e.target.closest('[data-difficulty]'); if (!b) return; selectedDifficulty = Engine.normalizeDifficulty(b.dataset.difficulty); renderDifficulty(); });
+    $('#difficultyPicker').addEventListener('click', e => { const b = e.target.closest('[data-difficulty]'); if (!b) return; selectedDifficulty = Engine.normalizeDifficulty(b.dataset.difficulty); renderDifficulty(); persist(); });
     $('#startGameBtn').addEventListener('click', () => startRandom(selectedDifficulty));
     $('#numberPad').addEventListener('click', e => { const b = e.target.closest('[data-number]'); if (b) enterNumber(b.dataset.number); });
     $('#eraseBtn').addEventListener('click', eraseSelected); undoBtn.addEventListener('click', undo);
     notesBtn.addEventListener('click', () => { if (!state || state.completed) return; state.noteMode = !state.noteMode; setStatus(state.noteMode ? 'Notizmodus ist aktiv.' : 'Notizmodus ist aus.'); render(); persist(); });
     $('#settingsBtn').addEventListener('click', openSettings); $('#settingsClose').addEventListener('click', closeSettings);
+    $('#showResultsBtn').addEventListener('click', () => { if (state?.completed) showComplete(); });
     $('#settingsOverlay').addEventListener('click', e => { if (e.target === $('#settingsOverlay')) closeSettings(); });
     $('#optErrors').addEventListener('change', e => { prefs.errors = e.target.checked; savePrefs(); if (state) render(); });
     $('#setMenu').addEventListener('click', () => { closeSettings(); showMenu(); });
@@ -360,7 +369,7 @@
     $('#setClearAll').addEventListener('click', e => confirmTap(e.currentTarget, clearAll));
     $('#closeCompleteBtn').addEventListener('click', () => { $('#completeOverlay').classList.add('hidden'); syncInert(); });
     $('#completeMenuBtn').addEventListener('click', () => { $('#completeOverlay').classList.add('hidden'); showMenu(); });
-    $('#completePrimary').addEventListener('click', e => { $('#completeOverlay').classList.add('hidden'); syncInert(); if (e.currentTarget.dataset.act === 'again') startRandom(state ? state.difficulty : selectedDifficulty); else showMenu(); });
+    $('#completePrimary').addEventListener('click', e => { $('#completeOverlay').classList.add('hidden'); syncInert(); if(state?.kind==='daily'&&store.random&&!store.random.completed)resumeRandom();else if (e.currentTarget.dataset.act === 'again') startRandom(state ? state.difficulty : selectedDifficulty); else showMenu(); });
     document.addEventListener('click', e => { if (e.target.closest('[data-login]')) { const ui = window.SpioniroAccountUI; try { if (ui?.requireAccount) ui.requireAccount({}); else ui?.openLogin?.({}); } catch (_) {} } });
     const leave = () => { if (state) { pauseTimer(); persist(); } };
     window.addEventListener('pagehide', leave); window.addEventListener('beforeunload', leave);
@@ -369,7 +378,7 @@
       else if (state && !state.completed && view === 'game') startTimer();
     });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { if (!$('#settingsOverlay').classList.contains('hidden')) closeSettings(); return; }
+      if (e.key === 'Escape') { if (!$('#settingsOverlay').classList.contains('hidden')) closeSettings(); else if (!$('#completeOverlay').classList.contains('hidden')) $('#closeCompleteBtn').click(); return; }
       if (!state || view !== 'game' || e.ctrlKey || e.metaKey || e.altKey || !$('#settingsOverlay').classList.contains('hidden') || !$('#completeOverlay').classList.contains('hidden')) return;
       if (/^[1-9]$/.test(e.key)) { e.preventDefault(); enterNumber(Number(e.key)); return; }
       if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); eraseSelected(); return; }
@@ -379,7 +388,7 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); moveSelection(0, -1); } else if (e.key === 'ArrowRight') { e.preventDefault(); moveSelection(0, 1); }
     });
     // Anmeldung erst nach dem Laden bekannt → Freunde/Menü aktualisieren
-    try { window.SpioniroAccount?.onChange?.(() => { if (view === 'menu') loadMenuFriends(); else if (state?.completed) loadCompleteFriends(); }); } catch (_) {}
+    try { window.SpioniroAccount?.onChange?.(() => { if (state?.completed) loadCompleteFriends(); }); } catch (_) {}
   }
 
   function boot() {
@@ -389,8 +398,10 @@
     else if (store.random) selectedDifficulty = store.random.difficulty;
     history.replaceState(null, '', location.pathname);
     $('#ctxGame').classList.add('hidden');
-    if (p.get('daily') === '1') openDaily(); else { setView('menu'); refreshMenu(); loadMenuFriends(); }
+    if (p.get('daily') === '1') openDaily(); else { setView('menu'); refreshMenu(); }
     window.__sudoku = { get state() { return state; }, get store() { return store; }, get view() { return view; } };   // für Tests
+    cloud=window.SudokuCloud.mount({defaults:{random:null,daily:null,prefs:{errors:true},difficulty:'medium'},initial:documentState(),capture:documentState,apply:applyDocument,historyMount:'#settingsOverlay .dialog',notice:message=>window.SpioniroUI?.toast?.(message),beforeSwitch:()=>{pauseTimer();persist();state=null;$('#completeOverlay').classList.add('hidden');syncInert();setView('menu');}});
+    window.__sudoku.sync=()=>cloud.sync();
   }
   boot();
 })();

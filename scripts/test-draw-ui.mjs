@@ -1,3 +1,4 @@
+import { createTestAccount,removeTestAccounts } from './live-test-accounts.mjs';
 // Browser-Test „Zeichnen & Raten“: zwei echte Clients (Desktop-Host + Smartphone-Gast) gegen das Live-Backend.
 // Prüft Lobby (Code/Link, Einstellungen, Start durch den Host mit Countdown), Wortwahl, Live-Zeichnen, Raten/Chat, Zugende, Reconnect
 // (Neuladen stellt Raum + Zeichnung wieder her), Layout ohne Querscrollen auf dem Smartphone.
@@ -19,16 +20,15 @@ const run = Date.now().toString(36);
 
 async function makeClient(browser, who, opts) {
   const context = await browser.newContext({ serviceWorkers: 'block', ...opts });
-  const uid = `00000000-0000-4000-8000-${run.padStart(10, '0').slice(-10)}${who === 'host' ? '01' : '02'}`;
-  await context.addInitScript(([u, name]) => {
-    localStorage.setItem('spioniroAccountUsername', 'qa_draw_' + u.slice(-4));
-    localStorage.setItem('spioniroAccountCode', 'AB12');
-    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: u, username: 'qa_draw', display_name: name, avatar: name === 'QA Host' ? '🦊' : '🐼', highscores: {} }));
-  }, [uid, who === 'host' ? 'QA Host' : 'QA Gast']);
-  // Test-Account: Re-Login abbrechen (gilt als vorübergehender Fehler → Login aus dem Cache bleibt)
+  const account=await createTestAccount('draw',who==='host'?'QA Host':'QA Gast');
+  await context.addInitScript(a=>{
+    localStorage.setItem('spioniroAccountUsername',a.username);
+    localStorage.setItem('spioniroAccountCode',a.code);
+    localStorage.setItem('spioniroAccountSnapshot',JSON.stringify(a.snapshot));
+  },account);
   await context.route('**/rest/v1/rpc/account_login', r => r.abort());
-  await context.route('**/rest/v1/rpc/social_*', r => r.abort());   // Social-Funktionen kennen den Test-Account nicht
-  // Fehler-Toasts der Social-Schicht (Test-Account) verdecken sonst die Screenshots
+  await context.route('**/rest/v1/rpc/social_*', r => r.abort());   // Social-Funktionen sind nicht Teil dieses Tests.
+  // Fehler-Toasts blockierter Social-Abrufe verdecken sonst die Screenshots.
   await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '[class*="toast"]{display:none!important}'; document.head.appendChild(st); }));
   await context.route('https://fonts.googleapis.com/**', r => r.abort());
   await context.route('https://fonts.gstatic.com/**', r => r.abort());
@@ -307,5 +307,6 @@ try {
   for (const c of [guest, host]) { try { await c?.page.evaluate(() => window.__draw?.rpc('draw_leave')); } catch (_) {} }
   await browser.close();
   server.kill();
+  await removeTestAccounts();
 }
 console.log('✓ Zeichnen & Raten: UI-Test bestanden');

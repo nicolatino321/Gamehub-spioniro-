@@ -27,6 +27,8 @@ window.HubOnline = (function () {
   const DEBOUNCE_RISE_MS = 5000;    // 5s warten bei Anstieg
 
   let started = false;
+  let requested = false;
+  const counterAllowed = () => !!window.SpioniroPrivacy?.allows('onlineCounter');
   let client  = null;
   let channel = null;
   let onUpdate = () => {};
@@ -78,11 +80,12 @@ window.HubOnline = (function () {
 
   // Cached value sofort verfügbar machen
   try {
-    const cached = parseInt(sessionStorage.getItem(CACHE_KEY) || '0', 10);
+    const cached = counterAllowed() ? parseInt(sessionStorage.getItem(CACHE_KEY) || '0', 10) : 0;
     if (Number.isFinite(cached) && cached > 0) lastCount = cached;
   } catch (_) {}
 
   function emit(n) {
+    if (!counterAllowed()) return;
     if (n === lastCount && started) return;
     lastCount = n;
     try { sessionStorage.setItem(CACHE_KEY, String(n)); } catch (_) {}
@@ -137,25 +140,30 @@ window.HubOnline = (function () {
   }
 
   function start(cb) {
+    requested = true;
     if (typeof cb === 'function') onUpdate = cb;
+    if (!counterAllowed()) { stop(); return; }
     if (started) { emit(lastCount); return; }
     started = true;
 
     client = getSupabase();
-    if (!client) { emit(Math.max(1, lastCount)); return; }
+    if (!client) { started = false; return; }
 
     const id = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     channel = client.channel('spielehub-online', {
       config: { presence: { key: id } },
     });
 
+    const activeChannel = channel;
     channel.on('presence', { event: 'sync' }, () => {
+      if (!counterAllowed() || channel !== activeChannel) return;
       const stateMap = channel.presenceState();
       const count = Object.keys(stateMap || {}).length;
       applyCount(count);
     });
 
     channel.subscribe(async (status) => {
+      if (!counterAllowed() || channel !== activeChannel) return;
       if (status === 'SUBSCRIBED') {
         try { await channel.track({ id, at: Date.now() }); } catch (_) {}
         // Alte Lobbys/Räume im Hintergrund aufräumen (fire & forget)
@@ -173,6 +181,21 @@ window.HubOnline = (function () {
       try { client && channel && client.removeChannel(channel); } catch (_) {}
     });
   }
+
+  function stop() {
+    started = false;
+    clearTimeout(riseTimer); riseTimer = 0; pendingRise = 0; lastCount = 0;
+    const oldChannel = channel, oldClient = client;
+    channel = null; client = null;
+    try { Promise.resolve(oldChannel?.untrack?.()).catch(() => {}); } catch (_) {}
+    try { Promise.resolve(oldClient?.removeChannel?.(oldChannel)).catch(() => {}); } catch (_) {}
+    try { oldClient?.realtime?.disconnect?.(); } catch (_) {}
+    try { sessionStorage.removeItem(CACHE_KEY); } catch (_) {}
+    mounts.forEach(el => { el.textContent = '–'; });
+  }
+  document.addEventListener('spioniro:privacy-change', () => {
+    if (counterAllowed()) { if (requested) start(); } else stop();
+  });
 
   function isHubPage() {
     const path = String(window.location.pathname || '/').replace(/\/index\.html$/i, '/');

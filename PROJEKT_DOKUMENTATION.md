@@ -262,6 +262,129 @@ Kartensounds, Konfetti), Kontoanmeldung und Social-Navigation der Plattform.
   Offline-Konflikt, Neustart). Alle Browserprüfungen laufen gegen Port 3000.
   Playwright-Geräteprofile ersetzen keine Prüfung auf physischer iPad-/iPhone-Hardware.
 
+### GeoGuessr
+
+`games/geo/` – Straßenansicht ansehen, Ort auf der Weltkarte tippen; 5 Runden, bis zu 25.000 Punkte, Daily
+Challenge und Bestenliste. Backend `supabase/schema/73_geoguessr.sql` (Migration
+`supabase/migrations/20261114120000_geoguessr.sql`, Ortspool `supabase/seed/geo_locations.sql`).
+
+- **Module:** `logic.js` (ohne DOM: Haversine-Entfernung, Punkte `5000 · e^(−km/1500)` mit voller Punktzahl bis
+  25 m, Kandidatenauswahl ohne Dopplungen, Partie-Datenmodell, Formatierung), `locations.js` (Ortspool, Quelle
+  der Wahrheit – `npm run db:geo` baut die SQL), `provider.js` (Anbieter-Anbindung), `net.js` (RPCs per fetch),
+  `leaderboard.js` (Bestenliste im Zeilen-Design von Block Boom), `game.js` (Menü, Runden, Dialoge, Speichern).
+- **Anbieter:** Google Maps Platform (Maps JavaScript API: Street View + Karte; die Nutzungsbedingungen
+  verlangen die Google-Karte neben Street-View-Bildern, Google rendert Logo und Quellenangaben selbst).
+  Zugangsdaten in `env.js`: `GOOGLE_MAPS_API_KEY` (Browser-Schlüssel, per HTTP-Referrer auf `spioniro.de`
+  beschränken, API „Maps JavaScript API“ aktivieren) und optional `GOOGLE_MAPS_MAP_ID` (Standard
+  `DEMO_MAP_ID`, nötig für erweiterte Marker). Ohne Schlüssel zeigt das Spiel beim Start einer Runde eine
+  klare Meldung; Menü und Bestenliste funktionieren trotzdem. Für Tests gibt es einen Mock
+  (`?mock=1` nur auf localhost oder `ENV.GEO_MOCK`): Panorama ohne Ortshinweise, Plattkarte mit Klick.
+- **Orte und Abdeckung:** Jede Partie bekommt 10 Kandidaten (Server: `private.geo_random_plan` wählt 10
+  verschiedene Länder; Gäste: `Logic.pickCandidates`). Vor jeder Runde prüft `findPanorama` (Street View
+  Service, 500 m, dann 1,5 km, nur Outdoor) die Abdeckung; ohne Treffer rückt der nächste Kandidat nach, der
+  Server merkt sich übersprungene Orte und erzwingt die Planreihenfolge. Keine Koordinaten, Adressen oder
+  Straßennamen in der Oberfläche (`addressControl`, `showRoadLabels` aus). Freie Partien erlauben Bewegung,
+  das Daily nur Drehen und Zoomen (`DAILY_MOVE` in `game.js`).
+- **Wertung:** Gewertete Partien (mit Account) laufen über `geo_guess`: der Server kennt die Zielkoordinate,
+  übernimmt die gefundene Panorama-Position nur, wenn sie ≤ 1,5 km vom Ort entfernt ist, und rechnet
+  Entfernung und Punkte selbst. Doppeltes Abgeben ist idempotent (gleiche Runde + Ort → gleiches Ergebnis),
+  die Rundenzahl muss exakt passen, Daily-Tipps zählen nur für heute/gestern (Berliner Zeit). Gäste und
+  offline gestartete Partien rechnen lokal und sind „nicht gewertet“.
+- **Daily:** `geo_state` legt beim Öffnen die Daily-Partie des Tages an (ein Plan je Tag für alle,
+  `geo_daily_plans`, Reihenfolge aus `md5(Tag:Ort)`), genau eine Partie je Account und Tag (Unique-Index).
+  Tipps sind endgültig; es gibt keinen Neustart. Gäste müssen sich anmelden (`requireAccount`).
+  Nach jedem Tipp zeigt die Auswertung, wie bestätigte Freunde diese Runde schon gespielt haben (Liste mit
+  Entfernung/Punkten plus ihre Tipps auf der Karte). `geo_daily_round(p_round)` liefert das erst, wenn die eigene
+  Partie diese Runde schon enthält (kein Spoiler), nur für Freunde, die sie gespielt haben.
+- **Speichern/Fortsetzen:** Nach jeder Runde, nach jedem Marker und nach jeder Panorama-Wahl wird lokal
+  gespeichert (`geo:save:v1:<user|guest>`); mit Account ist der Server die Quelle der Wahrheit
+  (`geo_state` beim Start und bei Kontowechsel). Lokale Entwürfe (aktuelles Panorama, Marker) bleiben beim
+  Neuladen erhalten, abgegebene Tipps kommen vom Server.
+- **Bestenliste:** Kein eigener Menüpunkt – sie erscheint im Abschluss einer Partie. Nach einer freien Partie
+  „Alle“ (beste abgeschlossene Partie je Spieler) und „Freunde“ (eigene + bestätigte Freunde), nach dem Daily
+  dieselben Ansichten für das heutige Daily (`daily`, `daily_friends`). Sortierung Punkte absteigend, dann
+  Gesamtentfernung aufsteigend; `rank()` vergibt bei Gleichstand denselben Rang. Eigener Eintrag hervorgehoben
+  bzw. unten angeheftet. Breit zweispaltig (Ergebnis links, Bestenliste rechts), Handy untereinander.
+- **Oberfläche:** Breit (Desktop/iPad): Straßenansicht füllt die Bühne, Karte unten rechts (S/M/L per Knopf,
+  Größe ändert sich nie von selbst – kein Hover-Wachsen, keine Hinweiszeile, die den ersten Tipp stören könnte). Handy: Karte als Blatt von unten („Karte öffnen“), Tipp-Knopf im Blatt. Ergebnis: Karte
+  füllt die Bühne mit Tipp, Ziel, gestrichelter Linie, Entfernung, Punkten und „Nächste Runde“. Lade- und
+  Fehlerzustände mit „Erneut versuchen“, „Anderen Ort laden“ (nur ohne Tipp) und „Zum Menü“. Einstellungen
+  (Zahnrad) wie bei Sudoku: Zum Menü, Neu starten / Aufgeben mit „Wirklich? Nochmal tippen“ (nicht im Daily),
+  dazu „So geht's“ und „Hub“. Das Menü hat nur Daily, Spielen, Lobby erstellen und Code eingeben; „Spielen“
+  setzt eine laufende freie Partie fort („Weiter spielen“), es gibt keinen eigenen Fortsetzen-Knopf.
+- **Online-Lobby (`online.js`, `lobby.css`, Schema `74_geo_rooms.sql`):** Dasselbe Lobbysystem wie Zeichnen & Raten und
+  Bilderpost, gleiches Design (Raumcode antippen = kopieren, Spielerliste mit Avatar, Host-/Du-Markierung, Freundes-Knopf,
+  Kick mit zwei Tipps, „Einladen“-Fenster mit Freundesliste online/offline, Teilen per Link und QR-Code, Endstand mit Podium
+  und Tabellen). 2–8 Spieler auf `game_rooms` mit `game='geo'`; Erstellen/Beitreten nur mit Account (`online-gate.js`),
+  Einladungslink `?join=CODE`, Social-Kontext (Freunde können beitreten), Wiedereintritt nach Neuladen über die gespeicherte
+  Sitzung (`sp-geo-session`) und mit Konto auch von einem anderen Gerät (`game_room_enter`).
+  Server-autoritativ wie Draw: `geo_room_create/join/sync/leave/configure/kick/candidates/start/extend/guess/next/to_lobby/team/shuffle`.
+- **Modi (wie GeoGuessr-Duelle):** *Punkte* – feste Rundenzahl, Summe der Rundenpunkte entscheidet. *Duell* – jede Seite
+  startet mit einstellbaren **Leben** (Chips 3.000/6.000/10.000/20.000, Server 1.000–50.000). Nach jeder Runde verlieren
+  alle, die nicht den besten Tipp hatten, Leben = (bester Rundenwert − eigener Wert) × **Multiplikator**. Bei 0 Leben
+  scheidet die Seite aus (Zuschauer); es gewinnt die letzte Seite, nach der Maximalzahl Runden die mit den meisten Leben.
+  *Teams* (optional, Rot/Blau, 1–4 je Team): ein Team zählt mit dem besten Tipp seiner Mitglieder und teilt sich die
+  Leben; Spieler wechseln selbst, der Host verschiebt andere oder mischt; Start nur mit Spielern in beiden Teams.
+- **Einstellungen (Host, wie bei GeoGuessr):**
+  - *Bewegung* (`mm`): **Bewegen** (Laufen, Drehen, Zoomen), **Ohne Bewegen** (nur Drehen und Zoomen), **NMPZ** (alles
+    gesperrt: Google-Bedienelemente aus, Straßenansicht per `pointer-events:none` gesperrt, `.gg-pano-lock`). Der alte
+    Schalter `move` bleibt als abgeleiteter Wert im Zustand.
+  - *Startleben*, *Rundenzeit* (∞ oder 10–600 s, Chips ∞/30/60/90/120/180), *Zeit nach dem ersten Tipp* (`rushSec`, Aus oder
+    5–120 s, Chips Aus/5/10/15/30/60; vorher fest 15 s, Anzeige „Letzte Chance“).
+  - *Schadensmultiplikator* (`multMode`, nur Duell): **Aus** ×1 fest · **Langsam** (Standard) +0,5 alle 2 Runden · **Schnell**
+    +0,5 je Runde · **Sehr schnell** +1 je Runde (`private.geo_mult(runde, modus)` = `logic.js → multiplier`).
+  - *Eigene Multiplikatoren* (`indiv`, nur Duell): jede Seite hat einen eigenen Multiplikator (Start ×1, `state.umult`). Er
+    steigt nur beim Sieg einer Runde (bei Gleichstand bei allen Besten) um den Zuwachs des Modus (0,5 bzw. 1; Aus = 0);
+    der Schaden der Verlierer nutzt den Multiplikator des Rundensiegers (`results[].units[u].um` zeigt den neuen Wert).
+  - *Rundenlimit*: 3–10 oder **∞** (nur im Duell; im Punkte-Modus wird daraus 5). Bei ∞ wird gespielt, bis nur noch eine
+    Seite Leben hat. Der Host legt den Plan in Etappen nach: Start mit 8 geprüften Orten, danach holt der Host-Browser bei
+    höchstens 4 verbleibenden Runden neue Kandidaten (`geo_room_candidates` ohne bereits verplante Orte), prüft die
+    Street-View-Abdeckung und sendet sie mit `geo_room_extend` (max. 8 je Aufruf, insgesamt höchstens 50 Runden;
+    `state.planned` = Planlänge, `state.total` = 0). Ist der Plan trotzdem leer (Host offline), endet die Partie
+    ordentlich im Endstand.
+  - Im Spiel steht kein Raumcode und kein „Solo“-Chip mehr in der Kopfzeile; nur die Teamfarbe (bei Teams) bzw. „Daily“.
+- **Anzeige:** Punkte je Runde groß mit Einordnung (Volltreffer / Super / Gut / Geht so / Weit weg / Daneben) und Balken von
+  0 bis 5.000 (auch im Solo-Spiel und im Daily); die Punkte-Skala steht in „So geht's“. Duell: Leben im HUD (zusammen mit dem
+  Schadensmultiplikator), Leben-Balken je Spieler/Team in der Spielerleiste, nach der Runde die **Schadensanzeige**: je Seite
+  ein Leben-Balken, dessen verlorener Abschnitt aufblitzt, mit „−Schaden“, „Bester Tipp“ bzw. „KO“; bei Treffer ein roter
+  Blitz mit Wackeln, beim besten Tipp ein grüner. Breit steht die Auflösung rechts neben der Karte, schmal scrollt sie darunter.
+- **Start:** Der Server wählt 12 Kandidaten aus verschiedenen Ländern, der Host-Browser prüft die Street-View-Abdeckung und
+  übergibt den Plan; dann 5-s-Countdown (ab Runde 2 3 s), währenddessen ist das Bild verdeckt und Tippen gesperrt.
+  *Vertraulichkeit:* Ort, Land und Zielkoordinate liegen privat in `private.geo_room_plan`, im Raumzustand steht nur die
+  Panorama-ID der laufenden Runde. Tipps liegen bis zur Auflösung privat in `private.geo_room_guesses` (endgültig, kein
+  Einsehen fremder Tipps); wer schon getippt hat, steht im Zustand (Haken in der Spielerleiste). Der Host kennt die Kandidaten
+  und damit die Orte – das ist bei dieser Bauart nicht vermeidbar (Street View braucht Koordinaten im Browser).
+  *Auflösung:* sobald alle aktiven Spieler getippt haben oder die Frist abgelaufen ist (`geo_room_sync`, jeder Client ruft es
+  alle 4 s und sofort bei Fälligkeit auf); der Server rechnet Entfernung/Punkte mit denselben Formeln wie im Solo-Spiel.
+  Danach 20 s Auflösung, der Host kann mit „Weiter“ überspringen. Rangliste im Duell: Überlebende vor Ausgeschiedenen, dann
+  Leben bzw. spätere Niederlage, dann Punkte; im Punkte-Modus Punkte, dann Entfernung. Verlässt der Host den Raum oder ist er
+  30 s weg, geht die Hostrolle automatisch weiter. Neue Spieler können nur in Lobby und Endstand beitreten; wer geht oder
+  entfernt wird, zählt in laufenden Runden nicht mehr mit. Keine Bestenlisten-Wertung.
+- **Tipp-Oberfläche (wie GeoGuessr):** Die Karte sitzt unten rechts, ist zunächst klein und wächst auf Geräten mit Maus beim
+  Überfahren (ohne Animation, danach sofort neu vermessen); mit dem Pin-Knopf lässt sie sich groß festhalten, auf Touch
+  bleibt sie als mittlere Fläche bzw. Blatt (iPhone). Der Tipp-Knopf ist erst grau „Pin auf der Karte setzen“ und wird nach
+  dem Setzen grün „Tipp abgeben“. „Zum Start“ setzt die Straßenansicht auf Ausgangspunkt und -blick zurück (nur mit
+  Bewegen). Im Duell 1 gegen 1 (auch Team gegen Team) steht oben mittig die Leben-Leiste: du links, Gegner rechts,
+  in der Mitte Runde und Schadensfaktor; dann entfallen Leben/Faktor im HUD und die Spielerleiste. Auf allen Karten
+  (Auflösung, Daily-Freunde) zeigen die Marker den Avatar der Spielerin bzw. des Spielers statt des Namenskürzels.
+- **Startseite und Bestenliste (Stand 2026-11-15):** Auf dem Hub steht GeoGuessr als eigene Karte mittig unter den beiden Daily-Karten (zeigt den lokalen Stand der heutigen Daily-Runde). Die Bestenliste erscheint nur noch nach dem Daily, nur mit dem Tab „Freunde · Daily heute“, nie nach dem freien Spiel.
+- **Schätzfragen online (Stand 2026-11-15):** Der Host kann eine Runde nicht mehr vorzeitig auflösen (`estimation_room_reveal` verlangt für alle den Ablauf der Zeit; sind alle fertig, löst `estimation_room_submit` selbst auf; „Jetzt auflösen“ entfällt). Auflösung mit hochzählenden Punkten/Lösung, gestaffelter Rangliste und Konfetti ab 90 Punkten; Endstand mit Podium (Krone, Platz 1–3, gleiche Punkte = gleicher Platz), hochzählenden Punkten, Konfetti für die Top 3, vollständiger Rangliste und „Zur Startseite“. Das Daily-Ergebnis zählt ebenfalls hoch. Test: `npm run test:estimation-final-ui` (Vorschau-Hook `previewFinal`, nur localhost).
+- **Schätzfragen: Punkte, × daneben, Freunde-Liste (Stand 2026-11-15):** Die Auflösung zeigt die Punkte groß (zählen hoch) mit Balken und Einordnung (Volltreffer / Super / Gut / Geht so / Weit weg / Daneben) und darunter „3,2× zu hoch“ bzw. „zu niedrig“ / „genau richtig“ samt Wertungshinweis (2× = 85, 10× = 50, 100× = 0). In den Ranglisten jeder Runde und im Daily-Ergebnis steht neben den Punkten ein Chip mit dem ×-Wert. Das Daily-Ergebnis zeigt als Bestenliste nur Du + bestätigte Freunde (`estimation_daily_friends`, Zeilen-Design wie bei GeoGuessr: Medaillen, Du-Marke, Punkte je Frage; ohne Account ein Anmelden-Knopf; erst mit allen 3 Antworten in der Liste). Die alte Gesamtliste `estimation_daily_ranking` bleibt im Backend, wird aber nicht mehr angezeigt. Tests: `npm run test:estimation-friends-backend` (live), `npm run test:estimation-final-ui`.
+- **Schätzfragen alleine (Stand 2026-11-15):** Im Startmenü gibt es „Alleine spielen“ (ohne Account, ohne Mitspieler). Technisch ein privater Ein-Personen-Raum (`state.solo`, `estimation_room_start` erlaubt dann einen Spieler; Fragen ohne Wiederholung, Wertung und Lösung weiter vom Server, vorzeitiges Auflösen gesperrt). Lobby ohne Raumcode und Spielerliste (Fragen 8/15/20/Endlos, Zeit pro Frage), Kopfzeile „Frage n von N · Punkte“, nach jeder Frage Auflösung mit Punkten und × daneben, am Ende Gesamtpunkte, Schnitt und jede Frage mit Punkten und ×-Chip, „Nochmal spielen“ und „Zur Startseite“. Der Raum erscheint nicht im Social-Kontext (Freunde können nicht beitreten). Tests: `npm run test:estimation-backend` (Solo-Block), `npm run test:estimation-solo-ui`.
+- **Profilbilder (Stand 2026-11-15):** Zusätzlich zu den 26 bisherigen gibt es 62 weitere selbst gezeichnete Avatare (insgesamt 88): Tiere (Kuh, Schwein, Pferd, Huhn, Igel, Giraffe, Elefant, Zebra, Faultier, Waschbär, Hirsch, Papagei, Flamingo, Wal, Krabbe, Marienkäfer, Schmetterling, Schlange, Dino, Delfin, Hai, Schildkröte …), Figuren (Zauberer, Ninja, Astronaut, Vampir, Zombie, Pirat, Ritter, Clown, Meerjungfrau), Essen (Pizza, Burger, Donut, Cupcake, Eis, Wassermelone, Erdbeere, Keks, Avocado, Taco, Kirschen, Pilz) und Natur/Dinge (Sonne, Mond, Wolke, Regenbogen, Feuer, Blitz, Diamant, Krone, Kaktus, Blume, Schneemann, Kürbis). Zeichnungen: `icons.js` (Block „Weitere Avatare“, Bausteine `P/Ci/El/Rc`), Server-IDs: `supabase/schema/75_more_avatars.sql` (nur IDs aus der Tabelle `avatars` werden beim Profil-Update akzeptiert). Jeder Avatar hat ein eigenes Stellvertreter-Emoji; alte Emoji-Avatare (z. B. 🐮) zeigen jetzt den passenden neuen Avatar statt eines zufälligen. Die Auswahl im Profil scrollt für sich, „Speichern“ bleibt sichtbar.
+- **Vollbild:** Im Spiel entfällt der Rahmen, die Straßenansicht füllt das Fenster, Kopfzeile und HUD schweben
+  darüber; ⤢ nutzt die Fullscreen-API (auf iOS nicht verfügbar, dort PWA/Standalone).
+- **Google-Konto:** Der Schlüssel allein reicht nicht – ohne aktivierte Abrechnung im Google-Cloud-Projekt zeigt
+  Google „For development purposes only“ und blockiert Klicks auf die Karte. Die Quellenangabe des
+  Bildanbieters (z. B. ein Fotografenname) blendet Google selbst ein und ist Pflicht.
+- **Tests:** `npm run test:geo-logic` (auch im CI-Check: Formeln, Rundenfolge, Ortspool, Seed aktuell),
+  `npm run test:geo-backend` (live, Test-Accounts: Daily einmalig, Idempotenz, Reihenfolge, Manipulation,
+  Bestenliste), `npm run test:geo-room-backend` (live, ca. 50 s: Lobby erstellen/beitreten/Kick/Host-Übergabe,
+  Einstellungen (Bewegung, Multiplikator-Modi, eigene Multiplikatoren, ∞ Runden mit Plan-Nachlegen), Plan-Prüfung, Countdown, private Tipps, Punkte = JS, Duell mit Schaden/Multiplikator/KO, Teams, einstellbare Zeit nach dem ersten Tipp,
+  Zeitablauf, gesperrte generische RPCs), `npm run test:geo-ui` (Playwright mit Mock-Anbieter gegen Port 3100: ganze Partie, Reload,
+  Doppelklick, Handy-Blatt, fehlende Abdeckung, Daily-Anmeldung, Account/zweites Gerät, Online-Lobby mit zwei
+  Accounts: Einstellungen, Teams, Duell mit Schadensanzeige, Eile-Timer, Rangliste, Wiedereintritt).
+
 ### Block Boom
 
 `games/blockboom/` – Block-Puzzle 8 × 8 für eine Person, mit Account-Speicherstand, Statistik und
@@ -311,6 +434,62 @@ servervalidierten Bestenlisten. Backend `supabase/schema/65_blockboom.sql`
   Bots oder Vorausrechnen lassen sich nicht verhindern, gefälschte Punktzahlen schon. `account_save`
   erlaubt Clients weiterhin, beliebige Werte in `accounts.highscores` zu schreiben. Das betrifft nur die
   Profilanzeige, nicht die Block-Boom-Bestenlisten. Vibration gibt es in iOS-Browsern nicht.
+
+### 2048
+
+`games/2048/` – Schiebe-Puzzle 4 × 4 für eine Person mit **demselben Bestenlisten-System wie Block Boom**
+(Server-Seed, Zugliste, Nachrechnen in SQL, Konfliktabgleich, Rekord + Profil-Highscore `highscores.g2048`).
+Backend `supabase/schema/76_g2048.sql` (Migration `supabase/migrations/20261115130000_g2048.sql`).
+
+- **Module:** `logic.js` (Regeln ohne DOM: Schieben, Verschmelzen, neue Kachel, Spielende, Replay),
+  `store.js` + `net.js` (von Block Boom übernommen, nur Präfix `g2048`: Speicherformat, `reconcile`,
+  Synchronisierung, RPCs), x,
+  `game.js` (Kacheln mit Gleit-/Verschmelz-Animation, Wischen + Pfeiltasten/WASD, Dialoge, Speichern).
+  Punkte + Rekord-Pille wie Block Boom/Suika. Das Feld skaliert rein per CSS (`--board` = min(Breite, Höhe, 560 px)), ohne Scrollen.
+- **Regeln:** Feld = 16 Exponenten (0 leer). Züge 0–3 (hoch, rechts, runter, links); gleiche Nachbarn
+  verschmelzen einmal pro Zug, Punkte = Wert der neuen Kachel. Ein Zug ohne Wirkung ist ungültig.
+  Neue Kachel: k-tes freies Feld (k = Zufall(freie Felder)), 4 bei Zufall(10) = 0, sonst 2; zu Beginn zwei.
+  Zufall MINSTD wie Block Boom. 2048 beendet die Partie nicht (Banner + Konfetti, weiterspielen).
+- **Fälschungsschutz/Speichern:** wie Block Boom (`g2048_players.next_seed/next_game_id`, `g2048_sync`
+  idempotent, `p_force` max. 10/Tag, Tabellen ohne Direktzugriff, `localStorage` `g2048:save:v1:<user|guest>`).
+- **Tests:** `npm run test:2048-logic` (auch im CI-Check), `npm run test:2048-sql` (JS ↔ SQL inkl.
+  regelwidriger Züge, Rollback, psql über `G2048_PSQL`), `npm run test:2048-backend` (live, legt
+  Test-Accounts an und löscht sie). Bot für Tests: `scripts/g2048-bot.mjs`.
+
+### Bann-System
+
+Drei Arten, gesetzt in der Admin-Konsole (Accounts → Details → „Sperren & Bann“, RPC `admin_console_set_account_ban`;
+mit Account-Code als Dev: `account_admin_set_ban`). Backend `supabase/schema/77_account_bans.sql`, Spalten in
+`accounts` (`schema/00_core.sql`), Migration `supabase/migrations/20261115210000_account_bans.sql`. Optionaler Grund
+(max. 200 Zeichen) wird dem Spieler angezeigt. Dev-Accounts sind geschützt. Jede Aktion steht in `account_admin_audit`.
+
+- **Namensbann (`ban_name`):** `display_name` wird zu „Player“ + 5 Zufallsziffern, der alte Name steht in `ban_name_prev`
+  (auch in `casino_scores` und den Tagesantworten der Schätzfragen angepasst). Anmelden geht weiter, sonst ist der Account
+  unbenutzbar: `_social_require_account` (damit fast alle RPCs) und `account_save` lehnen mit „name ban“ ab. Im Browser
+  zeigt `ban-ui.js` ein Vollbild **„Name ändern“** (Seite dahinter `inert`). `account_change_name` hebt den Bann auf, ohne
+  7-Tage-Wartezeit, lehnt aber den alten Namen, „Player…“ und denselben Namen mit anderen Ziffern/Zeichen ab. Danach gilt die
+  Wartezeit wieder. Hebt der Admin den Bann auf, kommt der alte Name zurück.
+- **Bestenlisten-Bann (`ban_leaderboard`):** `private.purge_account_records` löscht alle Rekorde: Profil-Highscores
+  (Casino, Suika …), Casino-Eintrag, Turbo-Rush-Zeiten und Turnier-Einträge, Block-Boom-/2048-Rekord und beendete Partien,
+  beendete Geo-Partien, gewonnene Solitär-Partien sowie die Daily-Ergebnisse von Schätzfragen, Wordle und Sudoku.
+  Laufende Partien bleiben. Danach blenden alle Bestenlisten den Account aus (Filter auf `ban_leaderboard` in
+  Block Boom, 2048, Geo, Schätzfragen, Wordle, Sudoku, Solitär, Turbo Rush; Gebannte können kein Turnier gewinnen).
+  `accounts.highscores` bleibt per Trigger leer. Spielen bleibt möglich, der Spieler sieht nur einen wegklickbaren Hinweis.
+  Beim Aufheben kommen gelöschte Rekorde nicht zurück.
+- **Sperre (`locked`):** kein Login, keine RPCs. `account_login` meldet „Account gesperrt“ mit dem Grund im `DETAIL`,
+  aber erst nach richtigem Code. `ban-ui.js` zeigt ein Vollbild mit Grund, „Erneut prüfen“ und „Abmelden“.
+- **Browser:** `account.js` hält den Zustand (`SpioniroAccount.getBan()`) und lädt `ban-ui.js` erst bei einem Bann nach.
+  Die Sperre erzwingt immer der Server, der Bildschirm erklärt sie nur.
+- **Tests:** `npm run test:account-bans-sql` (alle drei Arten, Löschen, Ausschluss aus Listen, Namensregeln, Audit;
+  Transaktion mit Rollback, `--with-migration` für den Trockenlauf), `npm run test:account-bans-ui` (Playwright,
+  Server simuliert: Bildschirme, Admin-Konsole).
+
+### Schach: Partieanalyse (verifizierte Konten)
+
+Im echten Spiel `games/chess/` erhalten Konten mit der Rolle Verifiziert, Supporter oder Dev nach dem Spielende ein
+Popup wie bei Chess.com (Ergebnis, Genauigkeit, Schnellanalyse mit Symbolen, Analyse/Revanche/Zur Lobby) und auf Klick die
+ausführliche Analyse. Gerechnet wird mit Stockfish 19 Lite direkt im Browser (`local-analysis.js`, `stockfish/`); andere
+Konten sehen den bisherigen Ergebnisdialog ohne Analyse. Details: `games/chess/README.md`, Test `test:chess-review`.
 
 ### Schach gegen Bots
 
@@ -378,11 +557,19 @@ aktuellen Testergebnisse.
 
 ## Prüfungen
 
+- Schach-Spielkopie mit direkt integrierter Auswertung unter `/games/chess-lab/`, verlinkt in der DevArena. Lokale Partien und dieselben Bots wie im Original; Auswertung auf demselben Brett mit Stockfish 19 Lite direkt im Browser (WebAssembly, `local-analysis.js`); der Pi-Dienst dient nur noch als Rückfall. Nach Spielende erscheint ein Popup wie bei Chess.com (Ergebnis aus Spielersicht, Genauigkeit, Schnellanalyse mit Symbolen, Profil „quick“) mit Analyse / Revanche / Zur Lobby; Schließen zeigt das Brett; die ausführliche Analyse („standard“) startet erst auf Klick, Berichte werden pro Konto wiederverwendet. Produktionsräume, Bot-Siege und Spieloptionen sind getrennt. `test:chess-lab` prüft Spielende → Kurzauswertung → Brett ansehen / Analyse, „Nächster“, Desktop-/iPad-/Handy-Layout, Kontotrennung und unveränderte Originaldateien. Details: `games/chess-lab/README.md`.
+- Schach-Partieanalyse als DevArena-Test unter `/games/chess-analysis/`: eigene Oberfläche, serverseitig Stockfish 19 mit python-chess 1.11.2 auf dem Pi. Das normale Schachspiel bleibt unverändert. `test:chess-analysis-backend` und `test:chess-analysis-ui` prüfen echte Analysen, Rollen, Varianten, Mobilansicht und Wiederherstellung im selben Konto. Architektur, Bewertungsgrenzen, Lizenzen und Betrieb: `server/chess-analysis/README.md`. Der isolierte Backenddienst ist aktiv; Frontend-Dateien sind lokal vorbereitet.
+- Lobby-Freundschaftssymbole und kontogebundener Raum-Wiedereinstieg: `test:player-profiles` prüft ausgeblendete Freundschafts-/Anfragesymbole in neun Spielen. Spioniro, Zeichnen & Raten und Bilderpost übernehmen beim erneuten Beitritt den bestehenden eigenen Platz; das alte Gerät verliert den Raumzugriff. `test:room-reentry` prüft getrennte Browser, Neuladen und Browser-Zurück gegen das Pi-Backend mit temporären Konten; `test:room-reentry-live` prüft die SQL-Rechte und volle/laufende Räume mit ROLLBACK. Schema `72_room_reentry.sql` ist auf dem Pi aktiv; die Website-Dateien sind lokal vorbereitet.
+- Geräteübergreifende Speicherung, neu ergänzte Schachbot-Siege und verbleibende lokale Spielstände/Einstellungen: [Synchronisierungsübersicht](docs/SYNCHRONISIERUNG.md).
+- Vollständige Sudoku-Bretter mit Zahlen, Notizen, Zeit und Rückgängig sowie persönliche Spioniro-Wortlisten, Spieler und Vorgaben: gemeinsamer Konto-Abgleich in `games/shared/account-game-sync.js`, Schema `71_account_game_state.sql` auf dem Pi aktiv. `test:personal-sync` prüft zwei Browser gegen einen lokalen Server (URL als Argument), `test:personal-sync-live` die SQL-Rechte mit ROLLBACK und `test:personal-sync-backend` die öffentliche API mit temporären Konten.
+
+- Rechtstexte, öffentliche Betreiberkonfiguration und offene rechtliche/technische Punkte: [Rechtliche Freigabeliste](docs/RECHTLICHE_FREIGABE.md). Die Seiten sind bis zum Ergänzen und Prüfen der Angaben ausdrücklich Entwürfe. `npm run legal:render` übernimmt Angaben statisch, `npm run legal:check` prüft den Ausfüllstatus; `npm run test:legal` prüft Darstellung und Navigation lokal auf Port 3000.
 - `npm run ci:check`: Pflichtdateien, JSON und JavaScript-Syntax.
 - `npm run security:check`: öffentliche Konfiguration und getrackte Texte.
 - `npm run db:check`: Konsistenz des generierten SQL-Setups.
 - Spielbezogene Browserprüfungen stehen als `test:*`-Skripte in `package.json`.
   Eine lokale Test-URL kann als Argument übergeben werden.
+- Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst 8.655 Eingabewörter und 2.203 Lösungen (Stand 12.11.2026); Herkunft, Filter und Update-Anleitung stehen in `games/wordle/data/README.md`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind lokal vorbereitet und noch nicht auf Netlify veröffentlicht.
 
 Die Untersuchung und Bereinigung der früheren Dokumentationskopplung ist in
 [OBSIDIAN_ENTKOPPLUNG.md](OBSIDIAN_ENTKOPPLUNG.md) dokumentiert.

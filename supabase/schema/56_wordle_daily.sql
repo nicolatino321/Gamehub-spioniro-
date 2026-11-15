@@ -75,6 +75,7 @@ begin
       )
     )
     and not public._social_is_blocked(v_me.id,r.user_id)
+    and (a.id=v_me.id or not coalesce(a.ban_leaderboard,false))
   order by (r.user_id=v_me.id) desc,r.solved desc,r.attempts,a.display_name;
 end
 $$;

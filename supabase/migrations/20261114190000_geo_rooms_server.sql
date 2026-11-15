@@ -1,0 +1,582 @@
+-- =============================================================================
+-- GEOGUESSR ONLINE – Lobbys gegen andere (game_rooms mit game = 'geo'), serverseitig autoritativ
+-- =============================================================================
+-- Gleiches System wie Zeichnen & Raten (62_draw_guess.sql): Raumcode, Host, Einstellungen, Countdown,
+-- Kick, Host-Übergabe, Wiedereintritt, Zuschauer (ausgeschiedene Spieler). Ablauf je Runde:
+--   round  (Countdown bis startAt, dann Tippen bis deadline oder bis alle aktiven Spieler getippt haben)
+--   → reveal (Auflösung aller Tipps, 20 s oder Host drückt „Weiter“) → nächste Runde … → final.
+--
+-- Vertraulichkeit/Autorität:
+--   • Der Plan (Orte, Panorama, Zielkoordinate) liegt nur in private.geo_room_plan. Im Raumzustand steht nur
+--     die Panorama-ID der laufenden Runde; Ort, Land und Koordinate kommen erst mit der Auflösung.
+--   • Tipps liegen bis zur Auflösung nur in private.geo_room_guesses – niemand sieht die Tipps der anderen.
+--   • Entfernung und Punkte rechnet der Server (private.geo_distance_m / geo_points aus 73_geoguessr.sql).
+--   • Zeitgesteuerte Übergänge führt geo_room_sync aus (jeder Client ruft es regelmäßig auf, idempotent).
+--   • Ein Trigger sperrt Geo-Räume für die generischen RPCs (game_room_set_state/-join/-create).
+--   • Der Host prüft die Street-View-Abdeckung im Browser (Server kennt keinen Google-Zugang) und übergibt
+--     den Plan an geo_room_start; die Kandidaten wählt der Server (geo_room_candidates, 12 verschiedene Länder).
+--
+-- Leben (Battle-Royale): Wer in einer Runde am weitesten danebenliegt (kein Tipp = halber Erdumfang), verliert
+-- ein Leben; ohne Leben scheidet man aus und schaut zu. Letzter Überlebender oder meiste Punkte gewinnt.
+-- Keine Bestenlisten-Wertung (nur Freundesrunden).
+--
+-- Setzt 62_draw_guess.sql (private.draw_int/draw_bool), 63_room_codes.sql und 73_geoguessr.sql voraus.
+-- Idempotent: mehrfach ausführbar.
+-- =============================================================================
+
+create schema if not exists private;
+
+alter table public.game_rooms drop constraint if exists game_rooms_game_check;
+alter table public.game_rooms add constraint game_rooms_game_check
+  check (game in ('connect4','estimation','party-spy','party-fake','spioniro','draw','stille-post','geo'));
+
+-- ── Tabellen (kein Zugriff von außen) ─────────────────────────────────────────
+create table if not exists private.geo_room_plan (
+  room_id     uuid not null references public.game_rooms(id) on delete cascade,
+  round_no    integer not null,
+  location_id integer not null,
+  pano        text not null,
+  tlat        double precision not null,
+  tlng        double precision not null,
+  primary key (room_id, round_no)
+);
+create table if not exists private.geo_room_guesses (
+  room_id   uuid not null references public.game_rooms(id) on delete cascade,
+  round_no  integer not null,
+  player_id text not null,
+  lat       double precision not null,
+  lng       double precision not null,
+  at        timestamptz not null default now(),
+  primary key (room_id, round_no, player_id)
+);
+revoke all on private.geo_room_plan, private.geo_room_guesses from public, anon, authenticated;
+
+-- ── Schutz-Trigger: Geo-Räume nur über geo_room_*-RPCs ────────────────────────
+create or replace function private.geo_guard_room() returns trigger language plpgsql set search_path='' as $$
+begin
+  if ((tg_op = 'INSERT' and new.game = 'geo') or (tg_op = 'UPDATE' and old.game = 'geo'))
+     and coalesce(pg_catalog.current_setting('spioniro.geo_rpc', true), '') <> '1' then
+    raise exception 'GeoGuessr-Räume nur über geo_room_*-RPCs';
+  end if;
+  return new;
+end $$;
+drop trigger if exists geo_guard_room on public.game_rooms;
+create trigger geo_guard_room before insert or update on public.game_rooms
+  for each row execute function private.geo_guard_room();
+
+create or replace function private.geo_guard_member() returns trigger language plpgsql set search_path='' as $$
+begin
+  if coalesce(pg_catalog.current_setting('spioniro.geo_rpc', true), '') <> '1'
+     and exists (select 1 from public.game_rooms r where r.id = new.room_id and r.game = 'geo') then
+    raise exception 'Beitritt nur über geo_room_join';
+  end if;
+  return new;
+end $$;
+drop trigger if exists geo_guard_member on public.game_room_members;
+create trigger geo_guard_member before insert on public.game_room_members
+  for each row execute function private.geo_guard_member();
+
+-- ── Hilfsfunktionen ───────────────────────────────────────────────────────────
+create or replace function private.geo_ms() returns bigint language sql volatile set search_path='' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint $$;
+
+create or replace function private.geo_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare t int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
+begin
+  t := private.draw_int(i->'time', private.draw_int(o->'time', 60));
+  if t not in (0, 30, 60, 90, 120) then t := private.draw_int(o->'time', 60); end if;
+  if t not in (0, 30, 60, 90, 120) then t := 60; end if;
+  return jsonb_build_object(
+    'rounds', greatest(3, least(10, private.draw_int(i->'rounds', private.draw_int(o->'rounds', 5)))),
+    'time', t,
+    'move', private.draw_bool(i->'move', private.draw_bool(o->'move', true)),
+    'lives', greatest(0, least(3, private.draw_int(i->'lives', private.draw_int(o->'lives', 0)))));
+end $$;
+
+-- Mitglied prüfen, Raum sperren, Heartbeat. Setzt das RPC-Flag für die Schutz-Trigger.
+create or replace function private.geo_member(p_room uuid, p_player text, p_token uuid) returns public.game_rooms
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  select * into r from public.game_rooms where id = p_room and game = 'geo' for update;
+  if r.id is null then raise exception 'Raum nicht gefunden.'; end if;
+  if p_token is null or not exists (select 1 from public.game_room_members m
+      where m.room_id = p_room and m.player_id = p_player and m.member_token = p_token) then
+    raise exception 'Kein Zugriff auf diesen Raum.';
+  end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  update public.game_room_members set last_seen = pg_catalog.now() where room_id = p_room and player_id = p_player;
+  return r;
+end $$;
+
+create or replace function private.geo_write(p_room uuid, p_state jsonb) returns int
+language sql security definer set search_path='' as $$
+  update public.game_rooms set state = p_state, version = version + 1, updated_at = pg_catalog.now()
+  where id = p_room returning version $$;
+
+create or replace function private.geo_is_active(p_room uuid, p_player text, p_secs int default 30) returns boolean
+language sql stable security definer set search_path='' as $$
+  select exists (select 1 from public.game_room_members m where m.room_id = p_room and m.player_id = p_player
+    and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs)) $$;
+
+create or replace function private.geo_active(p_room uuid, p_secs int default 30) returns text[]
+language sql stable security definer set search_path='' as $$
+  select coalesce(array_agg(m.player_id order by m.joined_at, m.player_id), '{}') from public.game_room_members m
+  where m.room_id = p_room and m.last_seen > pg_catalog.now() - pg_catalog.make_interval(secs => p_secs) $$;
+
+-- Mitspieler der laufenden Partie, die noch nicht ausgeschieden sind (Reihenfolge wie beim Start)
+create or replace function private.geo_alive(s jsonb) returns text[]
+language sql immutable set search_path='' as $$
+  select coalesce(array_agg(t.p #>> '{}' order by t.ord), '{}')
+  from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) with ordinality as t(p, ord)
+  where not (coalesce(s->'out', '{}'::jsonb) ? (t.p #>> '{}')) $$;
+
+create or replace function private.geo_sync_scores(p_room uuid, s jsonb) returns void
+language sql security definer set search_path='' as $$
+  update public.game_room_members m set score = coalesce((s#>>array['scores', m.player_id])::int, 0)
+  where m.room_id = p_room and m.score is distinct from coalesce((s#>>array['scores', m.player_id])::int, 0) $$;
+
+create or replace function private.geo_fix_host(p_room uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; next_host text;
+begin
+  select * into r from public.game_rooms where id = p_room;
+  if r.id is null or private.geo_is_active(p_room, r.host_player_id, 30) then return; end if;
+  select m.player_id into next_host from public.game_room_members m where m.room_id = p_room
+    order by (m.last_seen > pg_catalog.now() - interval '30 seconds') desc, m.joined_at, m.player_id limit 1;
+  if next_host is null or next_host = r.host_player_id then return; end if;
+  update public.game_room_members set is_host = (player_id = next_host) where room_id = p_room;
+  update public.game_rooms set host_player_id = next_host, version = version + 1, updated_at = pg_catalog.now() where id = p_room;
+end $$;
+
+create or replace function private.geo_need_host(r public.game_rooms, p_player text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+  if r.host_player_id <> p_player then raise exception 'Nur der Host kann das.'; end if;
+end $$;
+
+-- Runde n beginnen: Countdown (p_lead_ms), danach Tippzeit. Der Raumzustand enthält nur die Panorama-ID.
+create or replace function private.geo_start_round(p_room uuid, s jsonb, p_n int, p_lead_ms int) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare pl private.geo_room_plan; now_ms bigint := private.geo_ms(); t int := coalesce((s#>>'{settings,time}')::int, 0); st bigint;
+begin
+  select * into pl from private.geo_room_plan where room_id = p_room and round_no = p_n;
+  if pl.room_id is null then raise exception 'Plan unvollständig.'; end if;
+  st := now_ms + p_lead_ms;
+  return s || jsonb_build_object('phase', 'round', 'round', p_n, 'pano', pl.pano, 'guessed', '{}'::jsonb,
+    'phaseStart', now_ms, 'startAt', st, 'deadline', case when t > 0 then st + t * 1000 else 0 end);
+end $$;
+
+-- Runde auswerten: Entfernungen und Punkte, Leben, Auflösung (ab jetzt sind Ort und Tipps öffentlich)
+create or replace function private.geo_resolve(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare rn int := (s->>'round')::int; pl private.geo_room_plan; loc public.geo_locations; alive text[]; v_pid text;
+  g private.geo_room_guesses; d double precision; pts int; worst double precision := -1; any_guess boolean := false;
+  plr jsonb := '{}'::jsonb; lost jsonb := '[]'::jsonb; lives int := coalesce((s#>>'{settings,lives}')::int, 0);
+begin
+  select * into pl from private.geo_room_plan where room_id = p_room and round_no = rn;
+  select * into loc from public.geo_locations where id = pl.location_id;
+  alive := private.geo_alive(s);
+  foreach v_pid in array alive loop
+    select * into g from private.geo_room_guesses where room_id = p_room and round_no = rn and player_id = v_pid;
+    if g.room_id is not null then
+      any_guess := true;
+      d := pg_catalog.round(private.geo_distance_m(pl.tlat, pl.tlng, g.lat, g.lng));
+      pts := private.geo_points(d);
+      plr := plr || jsonb_build_object(v_pid, jsonb_build_object('lat', g.lat, 'lng', g.lng, 'dist', d::bigint, 'pts', pts));
+    else
+      d := 20015000; pts := 0;
+      plr := plr || jsonb_build_object(v_pid, jsonb_build_object('lat', null, 'lng', null, 'dist', d::bigint, 'pts', 0));
+    end if;
+    s := jsonb_set(s, array['scores', v_pid], to_jsonb(coalesce((s#>>array['scores', v_pid])::int, 0) + pts), true);
+    s := jsonb_set(s, array['dist', v_pid], to_jsonb(coalesce((s#>>array['dist', v_pid])::bigint, 0) + d::bigint), true);
+    if d > worst then worst := d; end if;
+  end loop;
+  if lives > 0 and any_guess and coalesce(array_length(alive, 1), 0) >= 2 then
+    foreach v_pid in array alive loop
+      if (plr->v_pid->>'dist')::bigint = worst::bigint then
+        lost := lost || to_jsonb(v_pid);
+        s := jsonb_set(s, array['lives', v_pid], to_jsonb(greatest(0, coalesce((s#>>array['lives', v_pid])::int, lives) - 1)), true);
+        if (s#>>array['lives', v_pid])::int = 0 then s := jsonb_set(s, array['out', v_pid], 'true'::jsonb, true); end if;
+      end if;
+    end loop;
+  end if;
+  s := jsonb_set(s, '{results}', coalesce(s->'results', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+    'n', rn, 'loc', loc.id, 'name', loc.name, 'country', loc.country, 'lat', pl.tlat, 'lng', pl.tlng, 'players', plr, 'lost', lost)));
+  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 20000);
+end $$;
+
+create or replace function private.geo_over(s jsonb) returns boolean
+language sql immutable set search_path='' as $$
+  select (s->>'round')::int >= coalesce((s->>'total')::int, (s#>>'{settings,rounds}')::int)
+      or (coalesce((s#>>'{settings,lives}')::int, 0) > 0 and coalesce(array_length(private.geo_alive(s), 1), 0) <= 1) $$;
+
+create or replace function private.geo_after_reveal(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+  if private.geo_over(s) then return s || jsonb_build_object('phase', 'final', 'deadline', 0); end if;
+  return private.geo_start_round(p_room, s, (s->>'round')::int + 1, 3000);
+end $$;
+
+-- Zeitgesteuerte Übergänge (idempotent, unter Zeilensperre aufgerufen)
+create or replace function private.geo_advance(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare now_ms bigint; ph text; guard int := 0; pend int; act int; dl bigint;
+begin
+  loop
+    guard := guard + 1; exit when guard > 6;
+    ph := s->>'phase'; now_ms := private.geo_ms();
+    if ph = 'round' then
+      dl := coalesce((s->>'deadline')::bigint, 0);
+      if dl > 0 and now_ms >= dl then s := private.geo_resolve(p_room, s); continue; end if;
+      if now_ms >= (s->>'startAt')::bigint then
+        select count(*) filter (where not (coalesce(s->'guessed', '{}'::jsonb) ? m.player_id)), count(*) into pend, act
+          from public.game_room_members m
+          where m.room_id = p_room and m.player_id = any(private.geo_alive(s))
+            and m.last_seen > pg_catalog.now() - interval '30 seconds';
+        if act > 0 and pend = 0 then s := private.geo_resolve(p_room, s); continue; end if;
+      end if;
+      exit;
+    elsif ph = 'reveal' then
+      if now_ms >= (s->>'deadline')::bigint then s := private.geo_after_reveal(p_room, s); continue; end if;
+      exit;
+    else
+      exit;
+    end if;
+  end loop;
+  return s;
+end $$;
+
+-- ── Öffentliche RPCs ──────────────────────────────────────────────────────────
+create or replace function public.geo_room_create(p_player_id text, p_player_name text, p_avatar text, p_member_token uuid, p_settings jsonb default '{}'::jsonb)
+returns table(room_id uuid, room_code text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare rid uuid; v_code text; tries int := 0; v_name text := left(coalesce(nullif(trim(p_player_name), ''), 'Host'), 24);
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  delete from public.game_rooms g where g.game = 'geo' and g.updated_at < pg_catalog.now() - interval '6 hours'
+    and not exists (select 1 from public.game_room_members m where m.room_id = g.id and m.last_seen > pg_catalog.now() - interval '10 minutes');
+  loop
+    tries := tries + 1; v_code := public.game_room_code();
+    begin
+      insert into public.game_rooms(code, game, host_player_id, max_players, state)
+      values (v_code, 'geo', p_player_id, 8, jsonb_build_object('v', 1, 'phase', 'lobby', 'round', 0, 'total', 0,
+        'settings', private.geo_settings(p_settings),
+        'profiles', jsonb_build_object(p_player_id, jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80))),
+        'scores', '{}'::jsonb, 'dist', '{}'::jsonb, 'lives', '{}'::jsonb, 'out', '{}'::jsonb, 'guessed', '{}'::jsonb,
+        'results', '[]'::jsonb, 'players', '[]'::jsonb, 'spectators', '[]'::jsonb, 'kicked', '[]'::jsonb))
+      returning id into rid;
+      exit;
+    exception when unique_violation then if tries > 12 then raise; end if;
+    end;
+  end loop;
+  insert into public.game_room_members(room_id, player_id, player_name, is_host, member_token)
+  values (rid, p_player_id, v_name, true, p_member_token);
+  return query select rid, v_code;
+end $$;
+
+-- status: 'player' | 'spectator'. Neue Spieler nur in Lobby/Endstand; während der Partie nur Wiedereinstieg.
+create or replace function public.geo_room_join(p_code text, p_player_id text, p_player_name text, p_avatar text, p_member_token uuid)
+returns table(room_id uuid, room_code text, status text)
+language plpgsql security definer set search_path='' as $$
+#variable_conflict use_column
+declare r public.game_rooms; m public.game_room_members; n int; v_name text; s jsonb; ph text;
+begin
+  if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
+  v_name := left(coalesce(nullif(trim(p_player_name), ''), 'Gast'), 24);
+  select * into r from public.game_rooms where code = upper(trim(p_code)) and game = 'geo' for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+  perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  s := r.state; ph := coalesce(s->>'phase', 'lobby');
+  if coalesce(s->'kicked', '[]'::jsonb) ? p_player_id then raise exception 'Der Host hat dich aus diesem Raum entfernt.'; end if;
+  select * into m from public.game_room_members gm where gm.room_id = r.id and gm.player_id = p_player_id;
+  if m.room_id is not null then
+    if m.member_token <> p_member_token then
+      if p_player_id like 'u:%' or p_player_id like 'account:%' then
+        raise exception 'Bitte tritt mit deinem angemeldeten Konto erneut bei.';
+      end if;
+      if m.last_seen > pg_catalog.now() - interval '30 seconds' then
+        raise exception 'Du bist mit diesem Konto schon im Raum (anderes Gerät oder Tab).';
+      end if;
+      update public.game_room_members gm set member_token = p_member_token where gm.room_id = r.id and gm.player_id = p_player_id;
+    end if;
+    update public.game_room_members gm set player_name = v_name, last_seen = pg_catalog.now() where gm.room_id = r.id and gm.player_id = p_player_id;
+  else
+    if ph not in ('lobby', 'final') then raise exception 'Die Partie läuft gerade – beitreten kannst du, sobald sie vorbei ist.'; end if;
+    select count(*) into n from public.game_room_members gm where gm.room_id = r.id;
+    if n >= r.max_players then raise exception 'Der Raum ist voll (max. 8 Spieler).'; end if;
+    insert into public.game_room_members(room_id, player_id, player_name, member_token) values (r.id, p_player_id, v_name, p_member_token);
+  end if;
+  s := jsonb_set(s, array['profiles', p_player_id], jsonb_build_object('n', v_name, 'a', left(coalesce(p_avatar, ''), 80)), true);
+  perform private.geo_write(r.id, s);
+  return query select r.id, r.code,
+    case when ph in ('lobby', 'final') or coalesce(s->'players', '[]'::jsonb) ? p_player_id then 'player' else 'spectator' end;
+end $$;
+
+-- Heartbeat + zeitgesteuerte Übergänge. Liefert die Serverzeit (Uhrenabgleich).
+create or replace function public.geo_room_sync(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  s := private.geo_advance(p_room_id, r.state);
+  if s is distinct from r.state then perform private.geo_write(p_room_id, s); perform private.geo_sync_scores(p_room_id, s); end if;
+  perform private.geo_fix_host(p_room_id);
+  return jsonb_build_object('now', private.geo_ms());
+end $$;
+
+create or replace function public.geo_room_leave(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_player_id;
+  if not exists (select 1 from public.game_room_members where room_id = p_room_id) then
+    delete from public.game_rooms where id = p_room_id; return;
+  end if;
+  s := r.state;
+  if s->>'phase' in ('lobby', 'final') then
+    s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_player_id), '[]'::jsonb));
+  elsif coalesce(s->'players', '[]'::jsonb) ? p_player_id then
+    s := jsonb_set(s, array['out', p_player_id], 'true'::jsonb, true);        -- wer geht, zählt nicht mehr mit
+  end if;
+  s := private.geo_advance(p_room_id, s);
+  perform private.geo_write(p_room_id, s);
+  if r.host_player_id = p_player_id then
+    update public.game_room_members set is_host = false where room_id = p_room_id;
+    perform private.geo_fix_host(p_room_id);
+  end if;
+end $$;
+
+create or replace function public.geo_room_configure(p_room_id uuid, p_player_id text, p_member_token uuid, p_settings jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Einstellungen nur vor dem Spiel.'; end if;
+  perform private.geo_write(p_room_id, jsonb_set(r.state, '{settings}', private.geo_settings(p_settings, r.state->'settings')));
+end $$;
+
+create or replace function public.geo_room_kick(p_room_id uuid, p_player_id text, p_member_token uuid, p_target text) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if p_target = p_player_id then raise exception 'Du kannst dich nicht selbst entfernen.'; end if;
+  delete from public.game_room_members where room_id = p_room_id and player_id = p_target;
+  s := jsonb_set(r.state, '{kicked}', coalesce(r.state->'kicked', '[]'::jsonb) || to_jsonb(p_target));
+  if s->>'phase' in ('lobby', 'final') then
+    s := jsonb_set(s, '{players}', coalesce((select jsonb_agg(v) from jsonb_array_elements(coalesce(s->'players', '[]'::jsonb)) v where v #>> '{}' <> p_target), '[]'::jsonb));
+  elsif coalesce(s->'players', '[]'::jsonb) ? p_target then
+    s := jsonb_set(s, array['out', p_target], 'true'::jsonb, true);
+  end if;
+  s := private.geo_advance(p_room_id, s);
+  perform private.geo_write(p_room_id, s);
+end $$;
+
+-- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern in zufälliger Reihenfolge.
+-- Der Host prüft im Browser die Street-View-Abdeckung und übergibt die ersten verfügbaren an geo_room_start.
+create or replace function public.geo_room_candidates(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft bereits.'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng) order by x.r2)
+    from (select y.id, y.lat, y.lng, pg_catalog.random() as r2 from (
+            select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
+            from public.geo_locations where active order by country, r1) y
+          order by r2 limit 12) x), '[]'::jsonb);
+end $$;
+
+-- Partie starten (aus Lobby oder nach dem Endstand). p_plan = [{id, pano, lat, lng}] – id aus dem Ortspool,
+-- pano/lat/lng vom Host geprüft (Koordinate zählt nur, wenn ≤ 1,5 km vom Ort entfernt).
+create or replace function public.geo_room_start(p_room_id uuid, p_player_id text, p_member_token uuid, p_plan jsonb) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; act text[]; n int; i int; item jsonb; loc public.geo_locations; seen int[] := '{}';
+  v_pano text; plat double precision; plng double precision; tl double precision; tg double precision; lv int; zero jsonb; livesj jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft bereits.'; end if;
+  act := private.geo_active(p_room_id, 30);
+  if coalesce(array_length(act, 1), 0) < 2 then raise exception 'Mindestens 2 Spieler nötig.'; end if;
+  if p_plan is null or jsonb_typeof(p_plan) <> 'array' then raise exception 'Ungültiger Plan.'; end if;
+  n := jsonb_array_length(p_plan);
+  if n < 3 or n > (r.state#>>'{settings,rounds}')::int then raise exception 'Ungültiger Plan.'; end if;
+  delete from private.geo_room_plan where room_id = p_room_id;
+  delete from private.geo_room_guesses where room_id = p_room_id;
+  for i in 0 .. n - 1 loop
+    item := p_plan -> i;
+    select * into loc from public.geo_locations where id = private.draw_int(item->'id', -1) and active;
+    if loc.id is null then raise exception 'Unbekannter Ort im Plan.'; end if;
+    if loc.id = any(seen) then raise exception 'Doppelter Ort im Plan.'; end if;
+    seen := seen || loc.id;
+    v_pano := item->>'pano';
+    if v_pano is null or v_pano !~ '^[A-Za-z0-9_.,:-]{4,255}$' then raise exception 'Ungültiges Panorama im Plan.'; end if;
+    plat := case when jsonb_typeof(item->'lat') = 'number' then (item->>'lat')::double precision end;
+    plng := case when jsonb_typeof(item->'lng') = 'number' then (item->>'lng')::double precision end;
+    tl := loc.lat; tg := loc.lng;
+    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 1500 then
+      tl := plat; tg := plng;
+    end if;
+    insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room_id, i + 1, loc.id, v_pano, tl, tg);
+  end loop;
+  lv := (r.state#>>'{settings,lives}')::int;
+  select coalesce(jsonb_object_agg(x, 0), '{}'::jsonb), coalesce(jsonb_object_agg(x, lv), '{}'::jsonb) into zero, livesj from unnest(act) x;
+  s := (r.state - 'pano') || jsonb_build_object('players', to_jsonb(act), 'spectators', '[]'::jsonb, 'scores', zero, 'dist', zero,
+    'lives', livesj, 'out', '{}'::jsonb, 'guessed', '{}'::jsonb, 'results', '[]'::jsonb, 'total', n, 'round', 0);
+  s := private.geo_start_round(p_room_id, s, 1, 5000);
+  perform private.geo_write(p_room_id, s);
+  perform private.geo_sync_scores(p_room_id, s);
+end $$;
+
+-- Tipp abgeben (endgültig). Erst ab dem Ende des Countdowns, bis zur Frist (+1,5 s Kulanz).
+create or replace function public.geo_room_guess(p_room_id uuid, p_player_id text, p_member_token uuid, p_round int, p_lat double precision, p_lng double precision) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb; now_ms bigint; dl bigint; n int;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  s := r.state; now_ms := private.geo_ms();
+  if s->>'phase' <> 'round' or (s->>'round')::int is distinct from p_round then raise exception 'Diese Runde ist schon vorbei.'; end if;
+  if not (coalesce(s->'players', '[]'::jsonb) ? p_player_id) or (coalesce(s->'out', '{}'::jsonb) ? p_player_id) then raise exception 'Du schaust in dieser Partie zu.'; end if;
+  if now_ms < (s->>'startAt')::bigint - 300 then raise exception 'Die Runde hat noch nicht begonnen.'; end if;
+  dl := coalesce((s->>'deadline')::bigint, 0);
+  if dl > 0 and now_ms > dl + 1500 then raise exception 'Die Zeit ist abgelaufen.'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'Ungültiger Tipp.'; end if;
+  insert into private.geo_room_guesses(room_id, round_no, player_id, lat, lng) values (p_room_id, p_round, p_player_id, p_lat, p_lng)
+    on conflict (room_id, round_no, player_id) do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then s := jsonb_set(s, array['guessed', p_player_id], 'true'::jsonb, true); end if;
+  s := private.geo_advance(p_room_id, s);
+  if s is distinct from r.state then perform private.geo_write(p_room_id, s); perform private.geo_sync_scores(p_room_id, s); end if;
+  return jsonb_build_object('status', 'ok', 'repeat', n = 0);
+end $$;
+
+-- Host: Auflösung überspringen (nächste Runde bzw. Endstand)
+create or replace function public.geo_room_next(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; s jsonb;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' <> 'reveal' then return; end if;
+  s := private.geo_after_reveal(p_room_id, r.state);
+  perform private.geo_write(p_room_id, s);
+end $$;
+
+-- Zurück in die Lobby (nach dem Endstand), z. B. um Einstellungen zu ändern
+create or replace function public.geo_room_to_lobby(p_room_id uuid, p_player_id text, p_member_token uuid) returns void
+language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms;
+begin
+  r := private.geo_member(p_room_id, p_player_id, p_member_token);
+  perform private.geo_need_host(r, p_player_id);
+  if r.state->>'phase' <> 'final' then return; end if;
+  perform private.geo_write(p_room_id, (r.state - 'pano') || jsonb_build_object('phase', 'lobby', 'round', 0, 'guessed', '{}'::jsonb));
+end $$;
+
+-- ── Rechte ────────────────────────────────────────────────────────────────────
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'private' and p.proname like 'geo_%' loop
+    execute 'revoke execute on function ' || f.sig || ' from public, anon, authenticated';
+  end loop;
+end $$;
+revoke all on function public.geo_room_create(text, text, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_join(text, text, text, text, uuid) from public;
+revoke all on function public.geo_room_sync(uuid, text, uuid) from public;
+revoke all on function public.geo_room_leave(uuid, text, uuid) from public;
+revoke all on function public.geo_room_configure(uuid, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_kick(uuid, text, uuid, text) from public;
+revoke all on function public.geo_room_candidates(uuid, text, uuid) from public;
+revoke all on function public.geo_room_start(uuid, text, uuid, jsonb) from public;
+revoke all on function public.geo_room_guess(uuid, text, uuid, int, double precision, double precision) from public;
+revoke all on function public.geo_room_next(uuid, text, uuid) from public;
+revoke all on function public.geo_room_to_lobby(uuid, text, uuid) from public;
+grant execute on function public.geo_room_create(text, text, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_join(text, text, text, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_sync(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_leave(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_configure(uuid, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_kick(uuid, text, uuid, text) to anon, authenticated;
+grant execute on function public.geo_room_candidates(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_start(uuid, text, uuid, jsonb) to anon, authenticated;
+grant execute on function public.geo_room_guess(uuid, text, uuid, int, double precision, double precision) to anon, authenticated;
+grant execute on function public.geo_room_next(uuid, text, uuid) to anon, authenticated;
+grant execute on function public.geo_room_to_lobby(uuid, text, uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- Generische Raum-RPCs wieder auf den Stand von 55_game_rooms.sql (die frühere Zwischenversion kannte 'geo').
+create or replace function public.game_room_create(p_game text,p_player_id text,p_player_name text,p_state jsonb default '{}'::jsonb,p_max_players int default 8)
+returns table(room_id uuid,room_code text,member_token uuid,version int) language plpgsql security definer set search_path='' as $$
+declare rid uuid; v_code text; tok uuid; tries int:=0;
+begin
+  if p_game not in ('connect4','estimation','party-spy','party-fake') or char_length(trim(p_player_id)) not between 1 and 80 then raise exception 'Ungültige Raumdaten'; end if;
+  loop tries:=tries+1; v_code:=public.game_room_code(); begin
+    insert into public.game_rooms(code,game,host_player_id,max_players,state) values(v_code,p_game,p_player_id,greatest(2,least(12,p_max_players)),coalesce(p_state,'{}')) returning id into rid; exit;
+    exception when unique_violation then if tries>12 then raise; end if; end; end loop;
+  insert into public.game_room_members(room_id,player_id,player_name,is_host) values(rid,p_player_id,left(coalesce(nullif(trim(p_player_name),''),'Host'),24),true) returning game_room_members.member_token into tok;
+  return query select rid,v_code,tok,0;
+end $$;
+
+create or replace function public.game_room_join(p_game text,p_code text,p_player_id text,p_player_name text)
+returns table(room_id uuid,room_code text,member_token uuid,version int) language plpgsql security definer set search_path='' as $$
+declare r public.game_rooms; tok uuid; n int;
+begin
+  -- Secret-role games use their own token-checked joins. Never return their token
+  -- through the generic room endpoint.
+  if p_game is null or p_game not in ('connect4','estimation','party-spy','party-fake') then raise exception 'Für dieses Spiel bitte den eigenen Raumbeitritt verwenden.'; end if;
+  select * into r from public.game_rooms where code=upper(trim(p_code)) and game=p_game for update;
+  if r.id is null then raise exception 'Raum nicht gefunden'; end if;
+  select count(*) into n from public.game_room_members where game_room_members.room_id=r.id;
+  if n>=r.max_players and not exists(select 1 from public.game_room_members where game_room_members.room_id=r.id and player_id=p_player_id) then raise exception 'Raum ist voll'; end if;
+  insert into public.game_room_members(room_id,player_id,player_name) values(r.id,p_player_id,left(coalesce(nullif(trim(p_player_name),''),'Gast'),24))
+  on conflict on constraint game_room_members_pkey do update set player_name=excluded.player_name,last_seen=now() returning game_room_members.member_token into tok;
+  return query select r.id,r.code,tok,r.version;
+end $$;
+
+-- Wiedereintritt mit Konto (72_room_reentry.sql) kennt jetzt geo.
+create or replace function public.game_room_enter(
+  p_game text,p_room_code text,p_player_id text,p_player_name text,p_avatar text,
+  p_member_token uuid,p_username text,p_account_code text
+) returns jsonb language plpgsql security definer set search_path='' as $$
+declare me public.accounts; r public.game_rooms; result jsonb;
+begin
+  me:=public._social_require_account(p_username,p_account_code);
+  if p_player_id is distinct from (case when p_game='spioniro' then 'account:' else 'u:' end)||me.id::text or p_member_token is null then
+    raise exception 'Dieser Platz gehört nicht zu deinem Konto.';
+  end if;
+  if p_game not in ('spioniro','draw','stille-post','geo') or p_game is null then raise exception 'Unbekanntes Spiel.'; end if;
+  select * into r from public.game_rooms where game=p_game and code=upper(trim(p_room_code)) for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+
+  -- The room lock serializes simultaneous entries, including pending join requests.
+  -- Never disclose the previous device's token or add a second member row.
+  update public.game_room_members set member_token=p_member_token
+    where room_id=r.id and player_id=p_player_id and member_token<>p_member_token;
+  if p_game='spioniro' then
+    update private.spy_join_requests set member_token=p_member_token
+      where room_id=r.id and player_id=p_player_id and member_token<>p_member_token;
+    select to_jsonb(j) into result from public.spy_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  elsif p_game='draw' then
+    select to_jsonb(j) into result from public.draw_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  elsif p_game='geo' then
+    select to_jsonb(j) into result from public.geo_room_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  else
+    select to_jsonb(j) into result from public.tel_join(r.code,p_player_id,p_player_name,p_avatar,p_member_token) j;
+  end if;
+  return result;
+end $$;
+revoke all on function public.game_room_enter(text,text,text,text,text,uuid,text,text) from public;
+grant execute on function public.game_room_enter(text,text,text,text,text,uuid,text,text) to anon,authenticated;
+
+notify pgrst,'reload schema';

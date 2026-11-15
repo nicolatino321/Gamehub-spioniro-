@@ -4,8 +4,9 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
   <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#btnHost, #btnJoin', { inputs: '#joinCode' });</script>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -2099,12 +2100,12 @@ if(requestedSocialJoin&&/^[A-Za-z0-9]{6}$/.test(requestedSocialJoin)){
   // Online nur mit Account: ohne Konto erst Hinweis, nach Anmeldung direkt in die Lobby.
   setTimeout(()=>window.SpioniroOnlineGate?SpioniroOnlineGate.run(()=>joinRoom(requestedSocialJoin)):joinRoom(requestedSocialJoin),500);
 }
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+// Offline-Dateien werden ausschließlich über privacy.js nach Auswahl aktiviert.
 </script>
 <script src="/hub-online.js?v=4"></script>
-<script src="/player-identity.js?v=2"></script>
+<script src="/player-identity.js?v=3"></script>
 <script src="/account.js?v=2"></script>
-<script src="/account-ui.js?v=5"></script>
+<script src="/account-ui.js?v=6"></script>
 <script src="/social.js?v=14"></script>
 <script>
   if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');

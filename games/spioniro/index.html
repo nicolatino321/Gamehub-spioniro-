@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#btnOnline, #btnHost, #btnJoin, #smCreate, #smJoin', { inputs: '#joinCode, #smCode' });</script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
@@ -29,6 +30,7 @@
   <link rel="manifest" href="/manifest.webmanifest?v=9" />
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/games/shared/room-net.js?v=2"></script>
+<script src="/games/shared/room-session.js?v=1"></script>
   <script src="/no-zoom.js?v=2"></script>
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
@@ -809,6 +811,9 @@ const EMOJI30=AVATAR_LIST.length?AVATAR_LIST.map(a=>a.emoji):['😊'];
 const EMOJI_DEFAULT=EMOJI30.slice(0,8);
 
 // ── State ──
+const DEFAULT_CATEGORIES={"Sport":["Stadion","Schiedsrichter","Trikot","Netz","Freistoß","Elfmeter","Pokal","Medaille","Startblock","Schwimmbrille","Rennrad","Helm","Skateboard","Tennisball","Boxsack","Turnmatte","Pfeil","Bogen","Laufbahn","Stoppuhr"],"Schule":["Tafel","Kreide","Füller","Radiergummi","Lineal","Geodreieck","Zirkel","Heft","Ordner","Ranzen","Schere","Klassenarbeit","Zeugnis","Pausenbrot","Mikroskop","Bunsenbrenner","Schutzbrille","Laborkittel","Lesezeichen","Hausaufgabe"],"Tiere":["Hund","Katze","Hamster","Kaninchen","Pferd","Kuh","Schaf","Schwein","Huhn","Ente","Fuchs","Dachs","Igel","Hirsch","Wolf","Delphin","Wal","Hai","Biene","Schmetterling","Käfer","Ameise","Frosch","Schildkröte","Echse"],"Essen":["Pizza","Burger","Pommes","Sushi","Ramen","Schnitzel","Currywurst","Bratwurst","Kartoffelsalat","Lasagne","Apfel","Banane","Erdbeere","Schokolade","Gummibärchen","Waffel","Pfannkuchen","Eis","Kuchen","Donut"],"Technik":["Smartphone","Tablet","Laptop","Monitor","Tastatur","Maus","Kopfhörer","Router","Festplatte","Grafikkarte","Bluetooth","WLAN","Drohne","Smartwatch","VR-Brille","Lautsprecher","Webcam","Drucker","Powerbank","Ladegerät"],"Haushalt":["Staubsauger","Besen","Wischmopp","Topf","Pfanne","Wasserkocher","Toaster","Kühlschrank","Geschirrspüler","Bügeleisen","Wäscheständer","Handtuch","Duschvorhang","Zahnbürste","Klopapierrolle","Mülleimer","Kochlöffel","Schneidebrett","Seifenspender","Messerblock"],"Freizeit":["Brettspiel","Kartenspiel","Puzzle","Malkasten","Fernglas","Tagebuch","Roman","Hängematte","Grillzange","Seifenblasen","Drachen","Inliner","Roller","Angelrute","Kajak","Wanderstock","Schlafsack","Campingkocher","Fahrrad","Skateboard"],"Berufe":["Ärztin","Lehrerin","Polizist","Feuerwehrmann","Bäckerin","Köchin","Gärtnerin","Elektriker","Programmierer","Architekt","Journalist","Fotograf","Verkäuferin","Apothekerin","Zahnarzt","Friseur","Busfahrer","Schreiner","Landwirt","Fischer"],"Natur":["Baum","Strauch","Blatt","Wurzel","Pilz","Blüte","Wiese","Waldweg","Stein","Bach","Wolke","Nebel","Regenbogen","Schnee","Eiszapfen","Sternenhimmel","Dämmerung","Sonnenuntergang","Morgengrauen","Polarlicht"],"Kleidung":["T-Shirt","Pullover","Jacke","Mantel","Jeans","Shorts","Kleid","Stiefel","Sneaker","Mütze","Schal","Handschuh","Krawatte","Gürtel","Rucksack","Handtasche","Sonnenbrille","Armbanduhr","Pyjama","Bademantel"],"Verkehr":["Auto","Fahrrad","Bus","Zug","Flugzeug","Schiff","LKW","Motorrad","Tram","Taxi"]};
+let defaultCategories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),hadCategoryCache=false;
+function savePersonal(key,value){try{localStorage.setItem(key,value)}catch(_){}window.SpioniroProfileAdapter?.changed?.()}
 let categories={},selectedCats=[],players=[],selectedSpyCount=1,selectedMinutes='4',spyHintEnabled=true,votingEnabled=true;
 let roundSpies=[],roundCat='',roundWord='',roundWordHint='',playerIdx=0;
 let timerIv=null;
@@ -823,31 +828,36 @@ const DEFAULT_SPY_VALS=[1,2,3];
 const DEFAULT_TIME_VALS=[{v:'2',l:'2'},{v:'4',l:'4'},{v:'8',l:'8'},{v:'∞',l:'∞'}];
 
 function pickWordWithHint(cat){
-  if(wordsData?.categories?.[cat]){const hgs=wordsData.categories[cat].hintGroups;const ids=Object.keys(hgs);if(ids.length){const w=ids.map(id=>hgs[id].words.length);const total=w.reduce((a,b)=>a+b,0);let r=Math.random()*total;for(let i=0;i<ids.length;i++){r-=w[i];if(r<=0){const g=hgs[ids[i]];return{word:g.words[Math.floor(Math.random()*g.words.length)],hint:g.hint}}}const g=hgs[ids[0]];return{word:g.words[0]||cat,hint:g.hint||cat}}}
-  const words=categories[cat]||[];return{word:words[Math.floor(Math.random()*words.length)]||cat,hint:cat}
+  const words=categories[cat]||[],word=words[Math.floor(Math.random()*words.length)]||cat;
+  const group=Object.values(wordsData?.categories?.[cat]?.hintGroups||{}).find(g=>(g.words||[]).includes(word));
+  return {word,hint:group?.hint||cat};
 }
 async function loadWordsJson(){
   try{const r=await fetch('/games/spioniro/words.json?v=9');if(!r.ok)throw 0;wordsData=await r.json();
-    if(wordsData?.categories){Object.entries(wordsData.categories).forEach(([cat,cd])=>{if(!categories[cat]){const all=[];Object.values(cd.hintGroups||{}).forEach(g=>all.push(...g.words));categories[cat]=all}});selectedCats=selectedCats.filter(c=>categories[c]);if(!selectedCats.length)selectedCats=Object.keys(categories);localStorage.setItem('spySelectedCats',JSON.stringify(selectedCats));saveCats();renderCategoryChips()}}
+    if(wordsData?.categories){for(const [cat,cd] of Object.entries(wordsData.categories)){
+      const all=Object.values(cd.hintGroups||{}).flatMap(g=>g.words||[]);defaultCategories[cat]=all;
+      if(!hadCategoryCache||JSON.stringify(categories[cat])===JSON.stringify(DEFAULT_CATEGORIES[cat]))categories[cat]=all;
+    }selectedCats=selectedCats.filter(c=>Object.prototype.hasOwnProperty.call(categories,c));if(!hadCategoryCache)selectedCats=Object.keys(categories);savePersonal('spySelectedCats',JSON.stringify(selectedCats));saveCats();renderCategoryChips()}}
+
   catch(e){console.warn('[words.json]',e)}
 }
 
 function initData(){
   let loaded=false;
-  try{const r=localStorage.getItem('spyCategories'),v=localStorage.getItem('spyCatsVersion');if(r&&v===CATS_V){categories=JSON.parse(r);loaded=true}}catch(e){}
-  if(!loaded){categories={"Sport":["Stadion","Schiedsrichter","Trikot","Netz","Freistoß","Elfmeter","Pokal","Medaille","Startblock","Schwimmbrille","Rennrad","Helm","Skateboard","Tennisball","Boxsack","Turnmatte","Pfeil","Bogen","Laufbahn","Stoppuhr"],"Schule":["Tafel","Kreide","Füller","Radiergummi","Lineal","Geodreieck","Zirkel","Heft","Ordner","Ranzen","Schere","Klassenarbeit","Zeugnis","Pausenbrot","Mikroskop","Bunsenbrenner","Schutzbrille","Laborkittel","Lesezeichen","Hausaufgabe"],"Tiere":["Hund","Katze","Hamster","Kaninchen","Pferd","Kuh","Schaf","Schwein","Huhn","Ente","Fuchs","Dachs","Igel","Hirsch","Wolf","Delphin","Wal","Hai","Biene","Schmetterling","Käfer","Ameise","Frosch","Schildkröte","Echse"],"Essen":["Pizza","Burger","Pommes","Sushi","Ramen","Schnitzel","Currywurst","Bratwurst","Kartoffelsalat","Lasagne","Apfel","Banane","Erdbeere","Schokolade","Gummibärchen","Waffel","Pfannkuchen","Eis","Kuchen","Donut"],"Technik":["Smartphone","Tablet","Laptop","Monitor","Tastatur","Maus","Kopfhörer","Router","Festplatte","Grafikkarte","Bluetooth","WLAN","Drohne","Smartwatch","VR-Brille","Lautsprecher","Webcam","Drucker","Powerbank","Ladegerät"],"Haushalt":["Staubsauger","Besen","Wischmopp","Topf","Pfanne","Wasserkocher","Toaster","Kühlschrank","Geschirrspüler","Bügeleisen","Wäscheständer","Handtuch","Duschvorhang","Zahnbürste","Klopapierrolle","Mülleimer","Kochlöffel","Schneidebrett","Seifenspender","Messerblock"],"Freizeit":["Brettspiel","Kartenspiel","Puzzle","Malkasten","Fernglas","Tagebuch","Roman","Hängematte","Grillzange","Seifenblasen","Drachen","Inliner","Roller","Angelrute","Kajak","Wanderstock","Schlafsack","Campingkocher","Fahrrad","Skateboard"],"Berufe":["Ärztin","Lehrerin","Polizist","Feuerwehrmann","Bäckerin","Köchin","Gärtnerin","Elektriker","Programmierer","Architekt","Journalist","Fotograf","Verkäuferin","Apothekerin","Zahnarzt","Friseur","Busfahrer","Schreiner","Landwirt","Fischer"],"Natur":["Baum","Strauch","Blatt","Wurzel","Pilz","Blüte","Wiese","Waldweg","Stein","Bach","Wolke","Nebel","Regenbogen","Schnee","Eiszapfen","Sternenhimmel","Dämmerung","Sonnenuntergang","Morgengrauen","Polarlicht"],"Kleidung":["T-Shirt","Pullover","Jacke","Mantel","Jeans","Shorts","Kleid","Stiefel","Sneaker","Mütze","Schal","Handschuh","Krawatte","Gürtel","Rucksack","Handtasche","Sonnenbrille","Armbanduhr","Pyjama","Bademantel"],"Verkehr":["Auto","Fahrrad","Bus","Zug","Flugzeug","Schiff","LKW","Motorrad","Tram","Taxi"]};saveCats()}
+  try{const r=localStorage.getItem('spyCategories'),v=localStorage.getItem('spyCatsVersion');if(r&&v===CATS_V){categories=JSON.parse(r);loaded=true;hadCategoryCache=true}}catch(e){}
+  if(!loaded){categories=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));saveCats()}
   try{const s=JSON.parse(localStorage.getItem('spySelectedCats')||'[]');selectedCats=s.filter(c=>categories[c])}catch(e){}
-  if(!selectedCats.length)selectedCats=Object.keys(categories);
+  if(localStorage.getItem('spySelectedCats')===null)selectedCats=Object.keys(categories);
   try{players=JSON.parse(localStorage.getItem('spyPlayers')||'[]')}catch(e){players=[]}
   try{selectedSpyCount=parseInt(localStorage.getItem('spyPreset_spies')||'1',10)}catch(e){}
   selectedMinutes=localStorage.getItem('spyPreset_minutes')||'4';
-  if(!['2','4','8','∞'].includes(selectedMinutes))selectedMinutes='4';
+  if(selectedMinutes!=='∞'&&(!/^\d{1,3}$/.test(selectedMinutes)||+selectedMinutes<1||+selectedMinutes>120))selectedMinutes='4';
   try{spyHintEnabled=JSON.parse(localStorage.getItem('spyHintEnabled')??'true')}catch(e){}
   try{votingEnabled=JSON.parse(localStorage.getItem('spyVotingEnabled')??'true')}catch(e){}
   try{customSpyPresets=JSON.parse(localStorage.getItem('spyCustomSpyPresets')||'[]')}catch(e){}
   try{customTimePresets=JSON.parse(localStorage.getItem('spyCustomTimePresets')||'[]')}catch(e){}
 }
-function saveCats(){localStorage.setItem('spyCategories',JSON.stringify(categories));localStorage.setItem('spyCatsVersion',CATS_V)}
+function saveCats(){savePersonal('spyCategories',JSON.stringify(categories));savePersonal('spyCatsVersion',CATS_V)}
 function pickEmoji(name){return EMOJI30[hashStr(name)%EMOJI30.length]}
 function rebuildOfflineEmojis(){const pool=[...EMOJI30].sort(()=>Math.random()-.5);offlineEmojis=players.map((_,i)=>pool[i%pool.length])}
 
@@ -855,12 +865,12 @@ function renderCategoryChips(){
   const w=$('#categoryChips');w.innerHTML='';
   Object.keys(categories).forEach(cat=>{
     const c=document.createElement('span');c.className='chip'+(selectedCats.includes(cat)?' active':'');c.textContent=cat;
-    c.onclick=()=>{const i=selectedCats.indexOf(cat);i>=0?selectedCats.splice(i,1):selectedCats.push(cat);localStorage.setItem('spySelectedCats',JSON.stringify(selectedCats));renderCategoryChips()};
+    c.onclick=()=>{const i=selectedCats.indexOf(cat);i>=0?selectedCats.splice(i,1):selectedCats.push(cat);savePersonal('spySelectedCats',JSON.stringify(selectedCats));renderCategoryChips()};
     w.appendChild(c);
   });
 }
 
-function saveCustomPresets(){localStorage.setItem('spyCustomSpyPresets',JSON.stringify(customSpyPresets));localStorage.setItem('spyCustomTimePresets',JSON.stringify(customTimePresets))}
+function saveCustomPresets(){savePersonal('spyCustomSpyPresets',JSON.stringify(customSpyPresets));savePersonal('spyCustomTimePresets',JSON.stringify(customTimePresets))}
 function clampSpies(n){return Math.min(Math.max(1,players.length-1),Math.max(1,n))}
 
 // Sorted merged preset lists
@@ -879,10 +889,10 @@ function getTimePresets(){
 function renderPresets(){
   // Spy chips on setup screen
   const sw=$('#spyPresets');
-  if(sw){sw.innerHTML='';getSpyPresetVals().forEach(v=>{const c=document.createElement('span');c.className='chip'+(selectedSpyCount===v?' active':'');c.textContent=v;c.onclick=()=>{selectedSpyCount=clampSpies(v);localStorage.setItem('spyPreset_spies',selectedSpyCount);renderPresets();renderGameSettingsTab()};sw.appendChild(c)})}
+  if(sw){sw.innerHTML='';getSpyPresetVals().forEach(v=>{const c=document.createElement('span');c.className='chip'+(selectedSpyCount===v?' active':'');c.textContent=v;c.onclick=()=>{selectedSpyCount=clampSpies(v);savePersonal('spyPreset_spies',selectedSpyCount);renderPresets();renderGameSettingsTab()};sw.appendChild(c)})}
   // Time chips on setup screen
   const tw=$('#timePresets');
-  if(tw){tw.innerHTML='';getTimePresets().forEach(({v,l})=>{const c=document.createElement('span');c.className='chip'+(String(selectedMinutes)===v?' active':'');c.textContent=l;c.onclick=()=>{selectedMinutes=v;localStorage.setItem('spyPreset_minutes',v);renderPresets();renderGameSettingsTab()};tw.appendChild(c)})}
+  if(tw){tw.innerHTML='';getTimePresets().forEach(({v,l})=>{const c=document.createElement('span');c.className='chip'+(String(selectedMinutes)===v?' active':'');c.textContent=l;c.onclick=()=>{selectedMinutes=v;savePersonal('spyPreset_minutes',v);renderPresets();renderGameSettingsTab()};tw.appendChild(c)})}
 }
 
 function renderPlayers(){
@@ -892,7 +902,7 @@ function renderPlayers(){
     const av=document.createElement('div');av.className='avatar';av.textContent=offlineEmojis[i]||'🙂';
     const n=document.createElement('div');n.className='player-name';n.textContent=name;
     const d=document.createElement('button');d.className='del-btn';d.textContent='×';
-    d.onclick=()=>{players.splice(i,1);rebuildOfflineEmojis();localStorage.setItem('spyPlayers',JSON.stringify(players));renderPlayers();renderPresets()};
+    d.onclick=()=>{players.splice(i,1);rebuildOfflineEmojis();savePersonal('spyPlayers',JSON.stringify(players));renderPlayers();renderPresets()};
     row.appendChild(av);row.appendChild(n);row.appendChild(d);l.appendChild(row);
   });
 }
@@ -1010,7 +1020,7 @@ $('#btnBackToSetup').onclick=()=>{
 $('#btnStart').onclick=startRound;
 $('#btnAddPlayer').onclick=addPlayer;
 $('#playerName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addPlayer()}});
-function addPlayer(){const inp=$('#playerName');const n=inp.value.trim();if(!n)return;if(players.includes(n))return toast('Spieler existiert bereits.');players.push(n);rebuildOfflineEmojis();localStorage.setItem('spyPlayers',JSON.stringify(players));inp.value='';renderPlayers();renderPresets()}
+function addPlayer(){const inp=$('#playerName');const n=inp.value.trim();if(!n)return;if(players.includes(n))return toast('Spieler existiert bereits.');players.push(n);rebuildOfflineEmojis();savePersonal('spyPlayers',JSON.stringify(players));inp.value='';renderPlayers();renderPresets()}
 
 // ── Category Manager ──
 let editCat=null;
@@ -1026,8 +1036,8 @@ function openCatManager(){
 }
 function openCatEditor(cat){editCat=cat;$('#catEditorTitle').textContent='Bearbeiten: '+cat;$('#modalCatName').value=cat;$('#modalWords').value=(categories[cat]||[]).join(', ')}
 $('#btnCreateCat').onclick=()=>{const n=$('#newCatName').value.trim();if(!n)return showNotice('Fehler','Name darf nicht leer sein.');if(categories[n])return showNotice('Fehler','Existiert bereits.');categories[n]=[];saveCats();$('#newCatName').value='';openCatManager();openCatEditor(n);hide('overlayCatManager');show('overlayCatEditor')};
-$('#btnSaveCat').onclick=()=>{const nn=$('#modalCatName').value.trim();const words=$('#modalWords').value.split(',').map(w=>w.trim()).filter(Boolean);if(!nn)return showNotice('Fehler','Name darf nicht leer sein.');if(nn!==editCat){if(categories[nn])return showNotice('Fehler','Existiert bereits.');categories[nn]=categories[editCat]||[];delete categories[editCat];selectedCats=selectedCats.filter(c=>c!==editCat);editCat=nn}categories[editCat]=words;if(!selectedCats.includes(editCat))selectedCats.push(editCat);saveCats();localStorage.setItem('spySelectedCats',JSON.stringify(selectedCats));hide('overlayCatEditor');renderCategoryChips();toast('Gespeichert ✓')};
-$('#btnDeleteCat').onclick=()=>{if(!editCat||!confirm(`"${editCat}" wirklich löschen?`))return;delete categories[editCat];selectedCats=selectedCats.filter(c=>c!==editCat);saveCats();localStorage.setItem('spySelectedCats',JSON.stringify(selectedCats));hide('overlayCatEditor');renderCategoryChips();toast('Gelöscht')};
+$('#btnSaveCat').onclick=()=>{const nn=$('#modalCatName').value.trim();const words=$('#modalWords').value.split(',').map(w=>w.trim()).filter(Boolean);if(!nn)return showNotice('Fehler','Name darf nicht leer sein.');if(nn!==editCat){if(categories[nn])return showNotice('Fehler','Existiert bereits.');categories[nn]=categories[editCat]||[];delete categories[editCat];selectedCats=selectedCats.filter(c=>c!==editCat);editCat=nn}categories[editCat]=words;if(!selectedCats.includes(editCat))selectedCats.push(editCat);saveCats();savePersonal('spySelectedCats',JSON.stringify(selectedCats));hide('overlayCatEditor');renderCategoryChips();toast('Gespeichert ✓')};
+$('#btnDeleteCat').onclick=()=>{if(!editCat||!confirm(`"${editCat}" wirklich löschen?`))return;delete categories[editCat];selectedCats=selectedCats.filter(c=>c!==editCat);saveCats();savePersonal('spySelectedCats',JSON.stringify(selectedCats));hide('overlayCatEditor');renderCategoryChips();toast('Gelöscht')};
 $('#btnOpenCatManager').onclick=()=>{hide('overlaySettings');openCatManager()};
 $('#btnCloseCatManager').onclick=()=>hide('overlayCatManager');
 $('#btnCloseCatEditor').onclick=()=>hide('overlayCatEditor');
@@ -1040,8 +1050,8 @@ function setSettingsTab(tab){_activeSettingsTab=tab;document.querySelectorAll('#
 document.querySelectorAll('#settingsTabs .tab-btn').forEach(b=>{b.onclick=()=>setSettingsTab(b.dataset.tab)});
 
 function renderHintVotingToggles(){
-  const ht=$('#hintToggle');if(ht){ht.classList.toggle('active',!!spyHintEnabled);ht.onclick=()=>{spyHintEnabled=!spyHintEnabled;localStorage.setItem('spyHintEnabled',JSON.stringify(spyHintEnabled));renderHintVotingToggles();if(isHost())broadcastSettings();renderOnlinePresets()}}
-  const vt=$('#votingToggle');if(vt){vt.classList.toggle('active',!!votingEnabled);vt.onclick=()=>{votingEnabled=!votingEnabled;localStorage.setItem('spyVotingEnabled',JSON.stringify(votingEnabled));renderHintVotingToggles();if(isHost())broadcastSettings();renderOnlinePresets()}}
+  const ht=$('#hintToggle');if(ht){ht.classList.toggle('active',!!spyHintEnabled);ht.onclick=()=>{spyHintEnabled=!spyHintEnabled;savePersonal('spyHintEnabled',JSON.stringify(spyHintEnabled));renderHintVotingToggles();if(isHost())broadcastSettings();renderOnlinePresets()}}
+  const vt=$('#votingToggle');if(vt){vt.classList.toggle('active',!!votingEnabled);vt.onclick=()=>{votingEnabled=!votingEnabled;savePersonal('spyVotingEnabled',JSON.stringify(votingEnabled));renderHintVotingToggles();if(isHost())broadcastSettings();renderOnlinePresets()}}
 }
 
 // ── Game Settings Tab: preset lists only, no num-inputs ──
@@ -1054,7 +1064,7 @@ function renderGameSettingsTab(){
       const lbl=document.createElement('span');lbl.className='preset-label';lbl.textContent=v+(v===1?' Imposter':' Imposter');
       row.append(lbl);
       if(!isDefault){const actions=document.createElement('div');actions.className='preset-actions';const del=document.createElement('button');del.className='preset-btn del';del.textContent='🗑';del.title='Löschen';del.onclick=e=>{e.stopPropagation();customSpyPresets=customSpyPresets.filter(p=>p.spies!==v);saveCustomPresets();renderPresets();renderGameSettingsTab()};actions.appendChild(del);row.append(actions)}
-      row.onclick=()=>{selectedSpyCount=clampSpies(v);localStorage.setItem('spyPreset_spies',selectedSpyCount);renderPresets();renderGameSettingsTab()};
+      row.onclick=()=>{selectedSpyCount=clampSpies(v);savePersonal('spyPreset_spies',selectedSpyCount);renderPresets();renderGameSettingsTab()};
       spyList.appendChild(row);
     });
   }
@@ -1066,7 +1076,7 @@ function renderGameSettingsTab(){
       const lbl=document.createElement('span');lbl.className='preset-label';lbl.textContent=v==='∞'?'Kein Limit':l+' Minuten';
       row.append(lbl);
       if(!isDefault){const actions=document.createElement('div');actions.className='preset-actions';const del=document.createElement('button');del.className='preset-btn del';del.textContent='🗑';del.title='Löschen';del.onclick=e=>{e.stopPropagation();customTimePresets=customTimePresets.filter(p=>String(p.minutes)!==v);saveCustomPresets();renderPresets();renderGameSettingsTab()};actions.appendChild(del);row.append(actions)}
-      row.onclick=()=>{selectedMinutes=v;localStorage.setItem('spyPreset_minutes',v);renderPresets();renderGameSettingsTab()};
+      row.onclick=()=>{selectedMinutes=v;savePersonal('spyPreset_minutes',v);renderPresets();renderGameSettingsTab()};
       timeList.appendChild(row);
     });
   }
@@ -1252,7 +1262,7 @@ function handleRemoved(){
   stopSession();clearSession();resetOnline();
   try{window.SpioniroSocial?.clearGameContext?.({finished:true})?.catch?.(()=>{})}catch(_){}
   switchTo('setup',true);
-  showNotice('Nicht mehr in der Lobby','Du wurdest vom Host entfernt oder warst zu lange getrennt. Du kannst mit dem Code erneut beitreten.');
+  showNotice('Raumsitzung beendet','Diese Verbindung ist nicht mehr aktiv. Wenn du auf einem anderen Gerät weitergespielt hast, ist die Lobby dort aktiv. Andernfalls kannst du mit dem Code erneut beitreten.');
 }
 
 // ── Erstellen / Beitreten ──
@@ -1280,7 +1290,7 @@ async function joinOnline(rawCode,opts={}){
     const token=saved&&saved.code===code&&saved.pid===pid?saved.token:crypto.randomUUID();
     const args={p_code:code,p_player_id:pid,p_player_name:id.name,p_emoji:id.emoji,p_member_token:token};
     if(!opts.silent)toast('Verbinde mit Lobby…',1600);
-    let row=await spyRpc('spy_join',args);
+    let row=await SpioniroRoomSession.join(spyRpc,'spioniro',args);
     if(row&&row.status==='pending'){row=await waitForApproval(args);if(!row)return false}
     if(!row||!row.room_id)throw new Error('Keine Lobby mit diesem Code gefunden.');
     hide('overlayOnline');
@@ -1639,7 +1649,23 @@ window.addEventListener('online',()=>{if(online.roomId)heartbeat()});
 
 // ── Boot ──
 initData();rebuildOfflineEmojis();renderCategoryChips();renderPresets();renderPlayers();renderHintVotingToggles();switchTo('setup',true);
-loadWordsJson();
+const personalWordsReady=loadWordsJson();
+window.SpioniroProfileAdapter={
+  ready:personalWordsReady,
+  defaults:()=>({categories:JSON.parse(JSON.stringify(defaultCategories)),selectedCats:Object.keys(defaultCategories),players:[],spyCount:1,minutes:'4',hint:true,voting:true,spyPresets:[],timePresets:[]}),
+  get:()=>({categories,selectedCats,players,spyCount:selectedSpyCount,minutes:String(selectedMinutes),hint:!!spyHintEnabled,voting:!!votingEnabled,spyPresets:customSpyPresets,timePresets:customTimePresets}),
+  set(doc){
+    categories=Object.create(null);for(const [name,words] of Object.entries(doc.categories||{})){if(name&&Array.isArray(words))categories[name]=[...new Set(words.filter(w=>typeof w==='string'&&w.trim()).map(w=>w.trim()))]}
+    selectedCats=(doc.selectedCats||[]).filter(c=>Object.prototype.hasOwnProperty.call(categories,c));players=[...new Set((doc.players||[]).filter(n=>typeof n==='string'&&n.trim()).map(n=>n.trim().slice(0,80)))];
+    selectedSpyCount=Math.max(1,Math.min(10,Number(doc.spyCount)||1));selectedMinutes=String(doc.minutes||'4');spyHintEnabled=doc.hint!==false;votingEnabled=doc.voting!==false;
+    customSpyPresets=(doc.spyPresets||[]).filter(p=>Number.isInteger(p.spies)&&p.spies>=1&&p.spies<=10);
+    customTimePresets=(doc.timePresets||[]).filter(p=>p.minutes==='∞'||(/^\d{1,3}$/.test(p.minutes)&&+p.minutes>=1&&+p.minutes<=120));
+    saveCats();for(const [k,v] of Object.entries({spySelectedCats:JSON.stringify(selectedCats),spyPlayers:JSON.stringify(players),spyPreset_spies:String(selectedSpyCount),spyPreset_minutes:selectedMinutes,spyHintEnabled:JSON.stringify(spyHintEnabled),spyVotingEnabled:JSON.stringify(votingEnabled),spyCustomSpyPresets:JSON.stringify(customSpyPresets),spyCustomTimePresets:JSON.stringify(customTimePresets)}))savePersonal(k,v);
+    rebuildOfflineEmojis();renderCategoryChips();renderPlayers();renderPresets();renderGameSettingsTab();renderHintVotingToggles();
+  },
+  canSync:()=>!online.roomId&&!document.getElementById('screen-setup').classList.contains('hidden'),
+  beforeSwitch(){clearInterval(timerIv);timerIv=null;for(const id of ['overlayCatEditor','overlayCatManager','overlaySettings'])hide(id);$('#modalWords').value='';editCat=null;if(!online.roomId)switchTo('setup',true)}
+};
 const requestedSocialJoin=normCode(new URLSearchParams(location.search).get('join')||'');
 setTimeout(()=>{
   const run=fn=>window.SpioniroOnlineGate?SpioniroOnlineGate.run(fn,{invite:true}):fn();
@@ -1647,7 +1673,7 @@ setTimeout(()=>{
   const saved=loadSession();
   if(saved&&saved.pid===stableOnlinePlayerId())joinOnline(saved.code,{silent:true});
 },500);
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('[SW]',e)));
+// Offline-Dateien werden ausschließlich über privacy.js nach Auswahl aktiviert.
 
 /* ══════════════════════════════════════════════════════════════════════
    CARTOON-FX Imposter (nur Darstellung – Spiellogik & Online-Sync unverändert)
@@ -1809,9 +1835,11 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.ser
 </script>
 <script src="/hub-online.js?v=4"></script>
 <script>if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');</script>
-<script src="/player-identity.js?v=2"></script>
+<script src="/player-identity.js?v=3"></script>
 <script src="/account.js?v=2"></script>
-<script src="/account-ui.js?v=5"></script>
+<script src="/games/shared/account-game-sync.js?v=1"></script>
+<script src="./profile-sync.js?v=1"></script>
+<script src="/account-ui.js?v=6"></script>
 <script src="/social.js?v=14"></script>
 <script src="/games/shared/start-menu.js?v=1"></script>
 <script>

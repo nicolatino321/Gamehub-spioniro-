@@ -63,7 +63,7 @@ try{
     await add.waitFor({state:'visible',timeout:10000});
     assert.equal(await add.textContent(),'','Lobby-Symbol enthält ausgeschriebenen Text');
     assert.equal(await page.locator(`[data-add-friend-id="${own}"]`).count(),0,'Sich selbst als Freund hinzufügen');
-    const name=add.locator('..').locator(`[data-profile-id="${peer}"]`).first();
+    const name=page.locator(`[data-add-friend-id="${peer}"]`).locator('..').filter({visible:true}).first().locator(`[data-profile-id="${peer}"]`).first();
     await name.click();await page.locator('.soc-profile-hero h2').waitFor();
     assert.match(await page.locator('.soc-profile-hero h2').textContent(),/Alex/);
     assert.equal(await page.locator('.soc-profile-actions').getByRole('button',{name:'Freund hinzufügen',exact:true}).isVisible(),true,'Profil-Aktion nicht ausgeschrieben');
@@ -77,9 +77,16 @@ try{
     await add.click();
     await page.waitForFunction(()=>window.__requests===1);
     await page.waitForFunction(id=>[...document.querySelectorAll('[data-add-friend-id]')].filter(e=>e.dataset.addFriendId===id).every(e=>e.disabled),peer);
+    assert.equal(await add.isVisible(),false,'Offene Anfrage zeigt kein Statussymbol in der Lobby');
+    assert.equal(await add.locator('svg').count(),0,'Kein Haken oder Uhrsymbol nach der Anfrage');
     assert.equal(await page.evaluate(()=>window.__requests),1,'Doppelte Freundschaftsanfrage');
     await name.click();await page.locator('.soc-profile-actions').getByRole('button',{name:'Freundschaftsanfrage gesendet'}).waitFor();
     await page.locator('.soc-close').click();
+    await page.evaluate(id=>{SpioniroSocial.getState().friends=[{user_id:id,relationship:'accepted'}];document.dispatchEvent(new Event('spioniro:social-update'))},peer);
+    assert.equal(await add.isVisible(),false,'Befreundete Person zeigt keinen Knopf');
+    assert.equal(await add.locator('svg').count(),0,'Befreundete Person zeigt keinen Haken');
+    await page.evaluate(()=>{SpioniroSocial.getState().friends=[];document.dispatchEvent(new Event('spioniro:social-update'))});
+    assert.equal(await add.isVisible(),true,'Nach Entfernen erscheint Hinzufügen ohne Lobby-Neuaufbau');
     if(game==='chess'){
       // Online-Matt: Heartbeats und Gegner-Abgang dürfen die Brettansicht nicht verlassen.
       await page.evaluate(()=>window.__updateChess('playing'));

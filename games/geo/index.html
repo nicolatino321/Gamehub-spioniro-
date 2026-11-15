@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=3"></script>
+  <script src="/icons.js?v=4"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <meta name="theme-color" content="#1b6e8f">
+  <meta name="description" content="GeoGuessr auf Spioniro: Straßenansicht ansehen, Ort auf der Weltkarte tippen – solo, Daily oder in der Lobby gegen andere.">
+  <title>GeoGuessr · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/social.css?v=10">
+  <link rel="stylesheet" href="./lobby.css?v=3">
+  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+</head>
+<body class="gg-body" data-geo-auth-failure>
+  <main class="gg-app" id="app" data-view="menu" data-phase="idle">
+    <header class="gg-topbar" id="topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="gg-top-actions">
+        <button class="gg-icon-btn" id="btnMenu" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><i data-ic="gear"></i></button>
+        <button class="gg-icon-btn hidden" id="btnFull" type="button" aria-label="Vollbild" title="Vollbild">⤢</button>
+      </div>
+      <div class="brand gg-brand"><i data-ic="globe"></i><span>GeoGuessr</span></div>
+      <div class="gg-top-meta hidden" id="topMeta" aria-live="polite">
+        <span class="gg-chip" id="modeChip">Solo</span>
+        <span class="gg-meta"><small>Runde</small><strong id="roundValue">1 / 5</strong></span>
+        <span class="gg-meta"><small>Punkte</small><strong id="scoreValue">0</strong></span>
+        <span class="gg-meta gg-lives hidden"><small>Leben</small><strong id="livesValue">6.000</strong></span>
+        <span class="gg-meta gg-multi hidden" title="Schaden pro Differenzpunkt – steigt alle zwei Runden"><small>Schaden</small><strong id="multValue">×1</strong></span>
+        <span class="gg-meta gg-timer hidden"><small id="timerLabel">Zeit</small><strong id="timerValue">60 s</strong></span>
+      </div>
+    </header>
+
+    <!-- Startmenü (games/shared/start-menu.js) -->
+    <section id="screenMenu" class="gg-screen gg-screen-menu">
+      <div class="gg-menu">
+        <div id="menuMount"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+        <p class="gg-attrib" id="menuAttrib"></p>
+      </div>
+    </section>
+
+    <!-- Online-Lobby (Aufbau wie Zeichnen & Raten, games/geo/online.js) -->
+    <section id="screenLobby" class="gg-screen gg-screen-menu hidden" aria-labelledby="lobbyTitle">
+      <div id="lobby">
+        <h2 class="dg-h2" id="lobbyTitle">Lobby</h2>
+        <div class="lobby-grid">
+          <div class="lobby-col">
+            <div class="panel">
+              <div class="panel-title">Raumcode</div>
+              <button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button>
+              <p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Beitreten nur, solange die Lobby offen ist</p>
+            </div>
+            <div class="panel">
+              <div class="lobby-players-head"><div class="panel-title">Spieler <span id="lobbyCount"></span></div><span class="lobby-head-actions"><button type="button" class="btn btn--sm secondary hidden" id="shuffleBtn" aria-label="Teams mischen"><i data-ic="refresh"></i> Mischen</button><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></span></div>
+              <ul class="lobby-list" id="lobbyPlayers" aria-label="Spieler im Raum"></ul>
+            </div>
+          </div>
+          <div class="lobby-col">
+            <div class="panel settings" id="settingsPanel">
+              <div class="panel-title">Einstellungen</div>
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblMode">Modus</span>
+                <div class="chips" id="modeChips" role="group" aria-labelledby="lblMode">
+                  <button type="button" class="chip" data-mode="points">Punkte</button>
+                  <button type="button" class="chip" data-mode="duel">Duell</button>
+                </div>
+              </div>
+              <div class="set-row set-row--wrap hidden" id="hpRow">
+                <span class="set-label" id="lblHp">Startleben</span>
+                <div class="chips" id="hpChips" role="group" aria-labelledby="lblHp">
+                  <button type="button" class="chip" data-hp="3000">3.000</button>
+                  <button type="button" class="chip" data-hp="6000">6.000</button>
+                  <button type="button" class="chip" data-hp="10000">10.000</button>
+                  <button type="button" class="chip" data-hp="20000">20.000</button>
+                </div>
+              </div>
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblTeams">Teams</span>
+                <div class="chips" id="teamChips" role="group" aria-labelledby="lblTeams">
+                  <button type="button" class="chip" data-teams="0">Einzeln</button>
+                  <button type="button" class="chip" data-teams="2">2 Teams</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <span class="set-label" id="lblRounds">Runden</span>
+                <div class="stepper" role="group" aria-labelledby="lblRounds">
+                  <button type="button" data-step="rounds" data-dir="-1" aria-label="Weniger Runden">−</button>
+                  <output id="valRounds" aria-live="polite">5</output>
+                  <button type="button" data-step="rounds" data-dir="1" aria-label="Mehr Runden">+</button>
+                </div>
+              </div>
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblTime">Rundenzeit</span>
+                <div class="chips" id="timeChips" role="group" aria-labelledby="lblTime">
+                  <button type="button" class="chip" data-time="0">∞</button>
+                  <button type="button" class="chip" data-time="30">30 s</button>
+                  <button type="button" class="chip" data-time="60">60 s</button>
+                  <button type="button" class="chip" data-time="90">90 s</button>
+                  <button type="button" class="chip" data-time="120">120 s</button>
+                  <button type="button" class="chip" data-time="180">180 s</button>
+                </div>
+              </div>
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblRush">Zeit nach dem ersten Tipp <small>Wie lange die anderen noch haben</small></span>
+                <div class="chips" id="rushChips" role="group" aria-labelledby="lblRush">
+                  <button type="button" class="chip" data-rush="0">Aus</button>
+                  <button type="button" class="chip" data-rush="5">5 s</button>
+                  <button type="button" class="chip" data-rush="10">10 s</button>
+                  <button type="button" class="chip" data-rush="15">15 s</button>
+                  <button type="button" class="chip" data-rush="30">30 s</button>
+                  <button type="button" class="chip" data-rush="60">60 s</button>
+                </div>
+              </div>
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblMove">Bewegung</span>
+                <div class="chips" id="moveChips" role="group" aria-labelledby="lblMove">
+                  <button type="button" class="chip" data-mm="move">Bewegen</button>
+                  <button type="button" class="chip" data-mm="nomove">Ohne Bewegen</button>
+                  <button type="button" class="chip" data-mm="nmpz">NMPZ</button>
+                </div>
+              </div>
+              <p class="set-sub" id="moveHint"></p>
+              <div class="set-row set-row--wrap hidden" id="multRow">
+                <span class="set-label" id="lblMult">Schadensmultiplikator</span>
+                <div class="chips" id="multChips" role="group" aria-labelledby="lblMult">
+                  <button type="button" class="chip" data-mult="off">Aus</button>
+                  <button type="button" class="chip" data-mult="slow">Langsam</button>
+                  <button type="button" class="chip" data-mult="fast">Schnell</button>
+                  <button type="button" class="chip" data-mult="rapid">Sehr schnell</button>
+                </div>
+              </div>
+              <p class="set-sub hidden" id="multHint"></p>
+              <div class="set-row hidden" id="indivRow">
+                <span class="set-label" id="lblIndiv">Eigene Multiplikatoren <small>Nur der Rundensieger steigt</small></span>
+                <button type="button" class="switch" id="setIndiv" role="switch" aria-checked="false" aria-labelledby="lblIndiv"><span></span></button>
+              </div>
+              <p class="lobby-note" id="modeHint"></p>
+              <p class="lobby-note hidden" id="lobbySettingsNote">Nur der Host ändert die Einstellungen.</p>
+            </div>
+            <div class="lobby-actions">
+              <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
+              <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spiel -->
+    <section id="screenGame" class="gg-screen gg-screen-game hidden">
+      <div class="gg-stage" id="stage">
+        <div class="gg-pano" id="pano" aria-label="Straßenansicht"></div>
+        <div class="gg-cover" id="cover" data-state="loading" role="status" aria-live="polite">
+          <div class="gg-cover-box">
+            <div class="gg-loading" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p class="gg-cover-text" id="coverText">Lädt …</p>
+            <div class="gg-cover-actions hidden" id="coverActions">
+              <button class="gg-btn" id="coverRetry" type="button"><i data-ic="refresh"></i> Erneut versuchen</button>
+              <button class="gg-btn secondary" id="coverSkip" type="button"><i data-ic="next"></i> Anderer Ort</button>
+              <button class="gg-btn secondary" id="coverMenu" type="button"><i data-ic="home"></i> Menü</button>
+            </div>
+          </div>
+        </div>
+        <div class="gg-hurt" id="hurt" aria-hidden="true"></div>
+        <div class="gg-countdown hidden" id="countdown" role="status" aria-live="polite"><div class="gg-countdown-box"><small id="countdownRound">Runde 1</small><b id="countdownNum">3</b><span>Gleich geht's los</span></div></div>
+        <div class="gg-vs hidden" id="vsBar" aria-label="Leben"></div>
+        <button class="gg-btn gg-panostart hidden" id="panoStart" type="button" title="Zurück zum Startpunkt"><i data-ic="refresh"></i> Zum Start</button>
+        <ol class="gg-roster hidden" id="roster" aria-label="Spieler"></ol>
+        <aside class="gg-mappanel" id="mapPanel" data-size="s" aria-label="Weltkarte">
+          <div class="gg-map-head">
+            <span class="gg-map-title" id="mapTitle"><i data-ic="pin"></i> Wo bist du?</span>
+            <div class="gg-map-tools">
+              <button class="gg-mini-btn" id="mapPin" type="button" aria-pressed="false" aria-label="Karte festhalten" title="Karte festhalten"><i data-ic="pin"></i></button>
+              <button class="gg-mini-btn" id="mapSize" type="button" aria-label="Kartengröße" title="Kartengröße">⤢</button>
+              <button class="gg-mini-btn" id="mapClose" type="button" aria-label="Karte schließen">×</button>
+            </div>
+          </div>
+          <div class="gg-map" id="map"></div>
+          <div class="gg-map-foot">
+            <div class="gg-wait hidden" id="onlineWait"></div>
+            <button class="gg-btn gg-guess" id="btnGuess" type="button" disabled><i data-ic="target"></i> Tipp abgeben</button>
+            <div class="gg-result hidden" id="resultCard">
+              <div class="gg-pm" id="resultMeter"><div class="gg-pm-head"><b id="resultPoints">0</b><span class="gg-pm-of">von 5.000</span><em class="gg-pm-label" id="resultLabel"></em></div><div class="gg-pm-bar"><i id="resultBar"></i></div></div>
+              <div class="gg-result-info">
+                <span class="gg-result-dist" id="resultDist"><i data-ic="flag"></i><span>–</span></span>
+                <span class="gg-result-place" id="resultPlace">–</span>
+              </div>
+              <button class="gg-btn" id="btnNext" type="button"><i data-ic="next"></i> Weiter</button>
+              <ol class="gg-online-rank gg-daily-rank hidden" id="dailyRank" aria-label="Freunde"></ol>
+            </div>
+            <div class="hidden" id="onlineResult"></div>
+          </div>
+        </aside>
+        <button class="gg-btn gg-map-toggle" id="mapToggle" type="button"><i data-ic="map"></i> Karte</button>
+      </div>
+      <p class="gg-attrib gg-attrib-game" id="gameAttrib"></p>
+    </section>
+
+    <!-- Endstand (Lobby) -->
+    <section id="screenFinal" class="gg-screen gg-screen-menu hidden" aria-labelledby="finalTitle">
+      <div id="final" class="final-wrap">
+        <h2 class="dg-h2" id="finalTitle">Endstand</h2>
+        <div class="podium" id="podium"></div>
+        <div class="panel final-table-wrap hidden" id="teamWrap">
+          <table class="final-table" id="teamTable">
+            <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Team-Punkte</th><th scope="col">Leben</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel final-table-wrap">
+          <table class="final-table" id="finalTable">
+            <thead><tr><th scope="col">#</th><th scope="col">Spieler</th><th scope="col">Punkte</th><th scope="col">Entfernung</th><th scope="col">Beste Runde</th><th scope="col">Leben</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="final-actions">
+          <button type="button" class="btn hidden" id="againBtn">Noch einmal spielen</button>
+          <button type="button" class="btn secondary hidden" id="toLobbyBtn">Zur Lobby</button>
+          <p class="lobby-note hidden" id="finalWait">Warte auf den Host …</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Einladen (wie Zeichnen & Raten) -->
+  <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
+    <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
+    <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
+    <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zur Lobby.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
+    <p id="inviteStatus" class="invite-status" role="status"></p>
+  </div></section>
+
+  <!-- Einstellungen (Vorlage: Sudoku) -->
+  <section class="gg-overlay hidden" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="gg-dialog">
+      <div class="gg-dlg-head"><h2 id="settingsTitle"><i data-ic="gear"></i> GeoGuessr</h2><button class="gg-x" type="button" data-close="settingsDialog" aria-label="Schließen">×</button></div>
+      <p class="gg-dlg-sub" id="settingsInfo"></p>
+      <div class="gg-menu-actions" id="ctxGame">
+        <button class="gg-btn secondary" id="setMenu" type="button"><span>Zum Menü</span><small>Fortschritt bleibt</small></button>
+        <button class="gg-btn secondary" id="setRestart" type="button"><span>Neu starten</span><small>Andere Orte</small></button>
+        <button class="gg-btn danger" id="setGiveUp" type="button"><span>Aufgeben</span><small>Ohne Wertung</small></button>
+        <button class="gg-btn danger hidden" id="setLeave" type="button"><span>Lobby verlassen</span></button>
+      </div>
+      <div class="gg-menu-actions" id="ctxMenu">
+        <button class="gg-btn danger" id="setClearAll" type="button"><span>Lokale Spielstände löschen</span></button>
+      </div>
+      <details class="gg-rules" id="rules">
+        <summary><i data-ic="info"></i> So geht's</summary>
+        <ul>
+          <li>Straßenansicht ansehen, Ort auf der Karte tippen, <b>„Tipp abgeben“</b>.</li>
+          <li>Je näher, desto mehr Punkte: <b>bis 5.000 je Runde</b>, 25.000 je Partie.</li>
+          <li><b>Daily:</b> täglich dieselben 5 Orte für alle, ein Versuch (mit Account). Nach jedem Tipp siehst du, wie deine Freunde die Runde gespielt haben.</li>
+          <li><b>Lobby:</b> 2–8 Spieler. <b>Duell:</b> alle starten mit Leben; wer schlechter tippt als der Beste, verliert Leben = Differenz × Schaden (×1 · ×1,5 · ×2 …, steigt alle 2 Runden). <b>Teams:</b> der beste Tipp im Team zählt, die Leben teilt ihr euch.</li>
+          <li><b>Punkte-Skala:</b> 100 km ≈ 4.677 · 500 km ≈ 3.583 · 1.000 km ≈ 2.567 · 2.500 km ≈ 940 · 5.000 km ≈ 178</li>
+        </ul>
+      </details>
+      <p class="gg-note" id="settingsNote" role="status"></p>
+      <a class="gg-btn secondary gg-home" href="/"><i data-ic="home"></i> Hub</a>
+    </div>
+  </section>
+
+  <!-- Gesamtübersicht -->
+  <section class="gg-overlay hidden" id="summaryDialog" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="gg-dialog gg-summary">
+      <div class="gg-dlg-head"><h2 id="summaryTitle"><i data-ic="flag"></i> Partie beendet</h2><button class="gg-x" type="button" data-close="summaryDialog" aria-label="Schließen">×</button></div>
+      <div class="gg-summary-grid">
+      <div class="gg-summary-score"><b id="summaryScore">0</b><small id="summarySub">von 25.000</small></div>
+      <p class="gg-summary-note" id="summaryNote"></p>
+      <ol class="gg-summary-list" id="summaryList"></ol>
+      <div class="gg-summary-side">
+        <div class="gg-summary-board hidden" id="summaryBoardDaily" aria-label="Daily-Bestenliste"></div>
+      </div>
+      <div class="gg-summary-actions">
+        <button class="gg-btn" id="summaryAgain" type="button" data-autofocus><i data-ic="play"></i> Nochmal</button>
+        <a class="gg-btn secondary" id="summaryHome" href="/"><i data-ic="home"></i> Hub</a>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=6" defer></script><script src="/social.js?v=15" defer></script>
+  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=3" defer></script>
+  <script src="./logic.js?v=3" defer></script>
+  <script src="./locations.js?v=1" defer></script>
+  <script src="./net.js?v=2" defer></script>
+  <script src="./provider.js?v=7" defer></script>
+  <script src="./leaderboard.js?v=3" defer></script>
+  <script src="./online.js?v=6" defer></script>
+  <script src="./game.js?v=12" defer></script>
+</body>
+</html>

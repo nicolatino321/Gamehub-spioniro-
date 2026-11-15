@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <script src="/no-zoom.js?v=2"></script>
   <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=2"></script>
+  <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=2">
@@ -17,7 +18,7 @@
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
   <link rel="stylesheet" href="/social.css?v=10">
-  <link rel="stylesheet" href="./style.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=8">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -39,8 +40,8 @@
 
     <section id="onlineLobby" class="est-screen hidden">
       <div class="est-narrow">
-        <h2 class="est-h2">Lobby</h2>
-        <div class="panel"><button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button><p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Code teilen</p></div>
+        <h2 class="est-h2" id="lobbyTitle">Lobby</h2>
+        <div class="panel" id="codePanel"><button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button><p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Code teilen</p></div>
         <div class="panel">
           <div class="panel-title">Einstellungen</div>
           <div class="field"><label id="roundsLabel">Runden</label>
@@ -60,7 +61,7 @@
             </div></div>
           <p class="lobby-wait hidden" id="settingsNote">Nur der Host ändert die Einstellungen.</p>
         </div>
-        <div class="panel">
+        <div class="panel" id="playersPanel">
           <div class="lobby-players-head"><div class="panel-title">Spieler</div><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></div>
           <div class="stack" id="lobbyPlayers"></div>
         </div>
@@ -96,12 +97,18 @@
       </div>
     </section>
 
-    <section id="final" class="est-screen hidden"><div class="est-narrow"><div class="panel"><h2 class="est-h2">Endstand</h2><div class="result-board" id="finalBoard"></div><button class="btn hidden" id="finalAgain" type="button">Neue Partie</button></div></div></section>
+    <section id="final" class="est-screen hidden"><div class="est-narrow est-final"><div class="panel est-final-panel">
+      <div class="est-final-hero"><span class="est-trophy" aria-hidden="true"><i data-ic="trophy"></i></span><h2 class="est-h2">Endstand</h2><p class="est-final-line" id="finalLine" aria-live="polite"></p></div>
+      <div class="est-podium" id="finalPodium"></div>
+      <div class="result-board est-final-board" id="finalBoard"></div>
+      <div class="est-final-actions"><button class="btn hidden" id="finalAgain" type="button">Neue Partie</button><button class="btn secondary" id="finalLeave" type="button">Zur Startseite</button></div>
+      <p class="lobby-wait hidden" id="finalWait">Der Host startet die nächste Partie.</p>
+    </div></div></section>
 
     <section id="dailyDone" class="est-screen hidden"><div class="est-narrow"><div class="panel">
       <h2 class="est-h2">Daily geschafft!</h2><p class="daily-total" id="dailyTotal"></p>
       <div class="result-board daily-list" id="dailyList"></div>
-      <h3 class="daily-h3">Tagesrangliste</h3><div class="result-board" id="dailyRanking"></div>
+      <h3 class="daily-h3">Freunde · Daily heute</h3><div class="est-lb" id="dailyRanking" aria-live="polite"></div>
       <p class="result-empty">Morgen ab 0 Uhr (deutsche Zeit) gibt es drei neue Fragen.</p>
       <button class="btn" id="dailyBack" type="button">Zur Auswahl</button>
     </div></div></section>
@@ -113,6 +120,9 @@
       <div class="result-values"><div class="result-value"><span>Deine Schätzung</span><b id="yourGuess"></b><small class="answer-unit-note" id="yourUnit"></small></div><div class="result-value"><span>Richtige Antwort</span><b id="answer"></b><small class="answer-unit-note" id="answerUnit"></small></div></div>
       <div class="miss" id="miss">
         <div class="miss-top"><b id="factor"></b><span id="factorDirection"></span></div>
+        <div class="score-row" aria-hidden="true"><div class="score-bar" id="scoreBar"><i></i></div><span class="score-label" id="scoreLabel"></span></div>
+        <div class="xoff" id="xOff" data-kind="none"><b id="xOffNum"></b><span id="xOffText"></span></div>
+        <p class="score-hint">So wird gewertet: 2× daneben = 85 Punkte · 10× = 50 · 100× = 0.</p>
         <p class="miss-detail" id="missDetail"></p>
         <div class="miss-track" id="missTrack" aria-hidden="true"><span class="miss-fill" id="missFill"></span><i class="miss-mark miss-ans" id="missAns"><em>Lösung</em></i><i class="miss-mark miss-you" id="missYou"><em>Du</em></i></div>
         <div class="miss-scale" aria-hidden="true"><span>÷100</span><span>÷10</span><span>richtig</span><span>×10</span><span>×100</span></div>
@@ -126,7 +136,7 @@
     </div>
   </section>
 
-  <section id="waiting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="dialog waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Alle Schätzungen bleiben verborgen, bis alle abgegeben haben oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div><button class="btn hidden" id="revealNow" type="button">Jetzt auflösen</button></div></section>
+  <section id="waiting" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="waitingTitle"><div class="dialog waiting-dialog"><h2 id="waitingTitle">Schätzung abgegeben</h2><p>Alle Schätzungen bleiben verborgen, bis alle abgegeben haben oder die Zeit abläuft.</p><div class="round-timer" id="waitingTimer"></div><div class="ready-list" id="readyPlayers"></div></div></section>
 
   <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
     <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
@@ -167,8 +177,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=2" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=5" defer></script><script src="/social.js?v=14" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=6" defer></script><script src="/social.js?v=14" defer></script>
   <script src="/games/shared/room-net.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=2" defer></script>
-  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=6" defer></script>
+  <script src="./estimation-input.js?v=1" defer></script><script src="./calculator.js?v=1" defer></script><script src="./game.js?v=10" defer></script>
 </body>
 </html>

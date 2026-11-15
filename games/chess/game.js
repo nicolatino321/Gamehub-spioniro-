@@ -94,6 +94,8 @@
   let savedLocalTime = null;     // lokale Bedenkzeit, solange eine Bot-Partie (ohne Uhr) läuft
   let endingKey = '', endingTimer = 0, endingGeneration = 0;
   let endingReviewed = false, mateAnimating = false;
+  // Partieanalyse (review.js, nur verifizierte Konten): schreibgeschützte Ansicht neben der echten Partie.
+  let reviewPaused = false, reviewView = null, reviewClockWasRunning = false, reviewInitialFen = E.START_FEN;
 
   // Promotion-Callback (wird gesetzt, während die Auswahl offen ist)
   let pendingPromo = null;       // { from, to, resolve }
@@ -191,10 +193,10 @@
 
   function render() {
     if (!g) return;
-    const boardGame = historyViewPly === null ? g : gameFromHistory(g.history.slice(0, historyViewPly));
+    const boardGame = reviewView?.game || (historyViewPly === null ? g : gameFromHistory(g.history.slice(0, historyViewPly)));
     const shownHistory = boardGame.history || [];
     const shownRecord = shownHistory.length ? shownHistory[shownHistory.length - 1] : null;
-    const shownLastMove = historyViewPly === null
+    const shownLastMove = reviewView ? reviewView.lastMove : historyViewPly === null
       ? lastMove
       : (shownRecord ? { from: shownRecord.from, to: shownRecord.to } : null);
     const checkColor = (boardGame.status === 'check' || boardGame.status === 'checkmate') ? boardGame.turn : null;
@@ -241,6 +243,8 @@
     renderHud();
     renderMoves();
     if (freeplay.active) syncFreeplayUI();
+    if (reviewPaused) { dom.pillTop.classList.remove('active', 'thinking'); dom.pillBot.classList.remove('active', 'thinking'); dom.status.textContent = 'Partieanalyse'; }
+    window.dispatchEvent(new Event('chess:state'));
   }
 
   // ════════════════════════════════════════════════════════════════════════
@@ -665,6 +669,7 @@
   //  ZUG AUSFÜHREN (lokal + online)
   // ════════════════════════════════════════════════════════════════════════
   async function commitMove(from, to, forcedPromo) {
+    if (reviewPaused) return;
     if (!from) return;
     historyViewPly = null;
     // Promotion nötig?
@@ -791,13 +796,14 @@
     $('mateBanner')?.remove();
     $('showResult').classList.add('hidden');
     hide(dom.endOverlay);
+    window.ChessReview?.onReset?.();
   }
 
   function showEnd() {
     const key = JSON.stringify([room?.id || 'local', g.status, g.winner, !!g.timeout, g.history.length, g.board]);
     if (endingKey === key) return;
     resetEnding(); endingKey = key;
-    if (botGame && g.status === 'checkmate' && g.winner === botGame.human) rememberBotWin(botGame.def.id);
+    if (botGame && g.status === 'checkmate' && g.winner === botGame.human) rememberBotWin(botGame.def.id, botGame.owner);
     if (g.status !== 'checkmate' || g.timeout) { presentEnd(); return; }
     mateAnimating = true;
     const reduced = document.documentElement.classList.contains('c-reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -844,6 +850,8 @@
     dom.endEmoji.textContent = emoji;
     dom.endTitle.textContent = title;
     dom.endText.textContent = text;
+    // Verifizierte Konten: Spielende-Popup mit Schnellanalyse statt Dialog (review.js).
+    if (window.ChessReview?.onGameEnd?.({ title, text })) return;
     show(dom.endOverlay);
   }
 
@@ -851,12 +859,13 @@
   //  SPIEL-START: LOKAL
   // ════════════════════════════════════════════════════════════════════════
   function startLocal(opts) {
+    reviewPaused = false; reviewView = null; reviewInitialFen = E.START_FEN; document.body.classList.remove('cr-reviewing');
     resetEnding();
     const bg = opts && opts.bot ? opts : null;    // (Klick-Ereignisse haben kein .bot)
     clearTurnReminder();
     mode = 'local';
     if (botGame) botGame.token++;               // laufende Bot-Berechnung verwerfen
-    botGame = bg ? { def: bg.bot, human: bg.human, color: E.other(bg.human), thinking: false, token: (botGame ? botGame.token : 0) + 1 } : null;
+    botGame = bg ? { def: bg.bot, human: bg.human, owner: window.ChessBotProgress.owner(), color: E.other(bg.human), thinking: false, token: (botGame ? botGame.token : 0) + 1 } : null;
     g = E.createGame();
     flipped = !!bg && bg.human === 'b';
     selected = null; legalForSel = []; lastMove = null; historyViewPly = null; myColor = null;
@@ -916,6 +925,7 @@
     return window.BotEngine.chooseMove(window.BotEngine.fromGame(payload.game), cfg, Math.random);
   }
   function maybeBotMove() {
+    if (reviewPaused) return;
     if (!botGame || botGame.thinking || freeplay.active) return;
     if (g.status === 'checkmate' || g.status === 'stalemate' || g.status === 'draw') return;
     if (g.turn !== botGame.color) return;
@@ -933,10 +943,10 @@
       }, Math.max(0, minWait - (performance.now() - t0)));
     }).catch(() => { if (botGame === bg && bg.token === token) { bg.thinking = false; toast('Der Bot konnte nicht ziehen.', 'danger'); renderHud(); } });
   }
-  function rememberBotWin(id) {
-    try { const w = JSON.parse(localStorage.getItem('chessBotWins') || '{}'); w[id] = (w[id] || 0) + 1; localStorage.setItem('chessBotWins', JSON.stringify(w)); } catch (_) {}
+  function rememberBotWin(id, owner) {
+    window.ChessBotProgress.record(id, owner);
   }
-  function botWins() { try { return JSON.parse(localStorage.getItem('chessBotWins') || '{}') || {}; } catch (_) { return {}; } }
+  function botWins() { return window.ChessBotProgress.wins(); }
 
   // Bot-Auswahl (Dialog mit allen acht Bots)
   let pick = { id: 'otto', color: 'w' };
@@ -951,7 +961,7 @@
     $('botIntro').innerHTML = `<b>${escapeHtml(d.name)}</b> · ca. ${d.rating} – ${escapeHtml(d.intro)}`;
     document.querySelectorAll('#botColor .chip').forEach(c => c.classList.toggle('active', c.dataset.color === pick.color));
   }
-  function openBotPicker() { renderBotPicker(); show($('botOverlay')); }
+  function openBotPicker() { renderBotPicker(); show($('botOverlay')); window.ChessBotProgress.sync(); }
   function startBotFromPicker() {
     try { localStorage.setItem('chessBotPick', JSON.stringify(pick)); } catch (_) {}
     const human = pick.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : pick.color;
@@ -1513,12 +1523,78 @@
     try { localStorage.setItem('chessMoveHistoryVisible', moveHistoryVisible ? '1' : '0'); } catch (_) {}
   }
 
+  // ════════════════════════════════════════════════════════════════════════
+  //  PARTIEANALYSE-SCHNITTSTELLE (review.js)
+  // ════════════════════════════════════════════════════════════════════════
+  // Die echte Partie `g` wird nie durch eine Analysestellung ersetzt.
+  function reviewFenGame(fen) {
+    const [placement, turn, rights, ep, half, full] = fen.split(' '), view = E.createGame();
+    view.board = placement.split('/').map(rank => { const out = []; for (const c of rank) { if (/[1-8]/.test(c)) for (let n = 0; n < Number(c); n++) out.push(null); else out.push({ type: c.toLowerCase(), color: c === c.toUpperCase() ? 'w' : 'b' }); } return out; });
+    view.turn = turn; view.castling = { wK: rights.includes('K'), wQ: rights.includes('Q'), bK: rights.includes('k'), bQ: rights.includes('q') };
+    view.ep = ep && ep !== '-' ? E.fromSq(ep) : null; view.halfmove = Number(half) || 0; view.fullmove = Number(full) || 1;
+    const checked = E.inCheck(view.board, turn), legal = E.allLegalMoves(view, turn);
+    view.status = legal.length ? (checked ? 'check' : 'playing') : (checked ? 'checkmate' : 'stalemate');
+    view.winner = view.status === 'checkmate' ? E.other(turn) : null;
+    return view;
+  }
+  const isOver = () => !!g && ['checkmate', 'stalemate', 'draw'].includes(g.status);
+  window.ChessReviewHost = {
+    source: () => (g && (dom.game.classList.contains('on') || reviewPaused)
+      ? { game: E.snapshot(g), initialFen: reviewInitialFen, names: { w: playerLabel('w'), b: playerLabel('b') }, freeplay: freeplay.active }
+      : null),
+    pause() {
+      if (!g || freeplay.active) throw Error('Die Analyse benötigt eine regelkonforme Partie.');
+      if (reviewPaused) return;
+      reviewClockWasRunning = clock.running; stopClockTimer(); clearTurnReminder();
+      if (botGame) { botGame.token++; botGame.thinking = false; }
+      endingReviewed = true; clearTimeout(endingTimer); historyViewPly = null;
+      hide(dom.endOverlay); hide(dom.discOverlay); hide(dom.waitOverlay);
+      dom.menu.classList.remove('on'); dom.game.classList.add('on');
+      $('showResult').classList.add('hidden');
+      reviewPaused = true; selected = null; legalForSel = [];
+      dom.boardShell.classList.remove('mate-celebration'); $('mateBanner')?.remove(); render();
+    },
+    position(fen, uci) {
+      const last = uci ? { from: E.fromSq(uci.slice(0, 2)), to: E.fromSq(uci.slice(2, 4)) } : null;
+      reviewView = { game: reviewFenGame(fen), lastMove: last }; render();
+    },
+    resume() {
+      reviewView = null; reviewPaused = false; document.body.classList.remove('cr-reviewing');
+      if (g) { render(); if (reviewClockWasRunning && ['playing', 'check'].includes(g.status)) startClock(); maybeBotMove(); }
+      reviewClockWasRunning = false;
+    },
+    flip() { flipped = !flipped; buildBoard(); render(); return flipped; },
+    flipped: () => flipped,
+    // Gespielte Stellung nach `ply` Halbzügen anzeigen (null = Live-Stellung), ohne `g` zu verändern.
+    showPly(ply) {
+      if (!g) return;
+      if (ply == null) { reviewView = null; render(); return; }
+      const hist = g.history.slice(0, Math.max(0, Math.min(g.history.length, ply))), last = hist[hist.length - 1];
+      reviewView = { game: gameFromHistory(hist), lastMove: last ? { from: last.from, to: last.to } : null }; render();
+    },
+    over: isOver,
+    view: () => (reviewView ? reviewView.game : g),
+    human: () => (botGame ? botGame.human : mode === 'online' ? myColor : null),
+    rematch: () => restart(),
+    menu: () => backToMenu(),
+    // Analyse verlassen, ohne Uhr/Bot fortzusetzen (z. B. neue Partie, Menü, Abmelden).
+    release() { reviewPaused = false; reviewView = null; reviewClockWasRunning = false; document.body.classList.remove('cr-reviewing'); if (g) render(); },
+    showEnd: () => { if (isOver()) presentEnd(); },
+    // „Brett ansehen“: beendete Partie ohne Dialog betrachten, Zugliste bleibt bedienbar.
+    viewBoard() {
+      endingReviewed = true; clearTimeout(endingTimer); historyViewPly = null; mateAnimating = false;
+      dom.boardShell.classList.remove('mate-celebration'); $('mateBanner')?.remove(); hide(dom.endOverlay); render();
+    },
+    point(square) { const [r, c] = E.fromSq(square), [vr, vc] = viewRC(r, c); return { x: vc * 100 + 50, y: vr * 100 + 50 }; },
+  };
+
   // Kleine Schnittstelle für Browser-Tests (scripts/test-chess-bots-ui.mjs)
   window.ChessUI = {
     snapshot: () => (g ? { plies: g.history.length, turn: g.turn, status: g.status, bot: botGame ? botGame.def.id : null, thinking: !!(botGame && botGame.thinking), flipped } : null),
     backToMenu: () => backToMenu(),
     move: (from, to) => commitMove(from, to),
     setPosition(fen) {   // Stellung setzen (nur Figuren, Seite am Zug, Rochaderechte)
+      reviewInitialFen = fen;
       const [placement, turn, castling] = fen.split(' ');
       const ng = E.createGame();
       ng.board = placement.split('/').map(row => { const out = []; for (const ch of row) { if (ch >= '0' && ch <= '9') for (let i = 0; i < +ch; i++) out.push(null); else out.push({ type: ch.toLowerCase(), color: ch === ch.toLowerCase() ? 'b' : 'w' }); } return out; });
@@ -1730,5 +1806,6 @@
   applyBoardStyle(curBoard);
   applyPieceStyle(curPieces);
   applyMoveHistoryVisibility(moveHistoryVisible);
+  window.ChessBotProgress.onChange(() => { if ($('botOverlay').classList.contains('show')) renderBotPicker(); });
   wire();
 })();

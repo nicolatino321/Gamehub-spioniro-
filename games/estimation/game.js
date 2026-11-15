@@ -30,6 +30,24 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => NF.format(Number(n));
   const finePointer = () => window.matchMedia?.('(hover:hover) and (pointer:fine)').matches;
+  const ic = n => window.SpioniroIcons ? window.SpioniroIcons.svg(n) : '';
+  const reduceMotion = () => document.documentElement.classList.contains('c-reduce-motion') || !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const confetti = n => { try { window.SpioniroUI?.confetti?.(n); } catch (_) {} };
+  // Zahl hochzählen (ease-out); format(v, fertig) liefert den Text. Bei reduzierter Bewegung sofort der Endwert.
+  function countUp(el, to, { ms = 800, delay = 0, format = (v, fin) => String(Math.round(v)) } = {}) {
+    if (!el) return;
+    const end = Number(to);
+    if (!Number.isFinite(end) || reduceMotion() || ms <= 0) { el.textContent = format(end, true); return; }
+    const id = el._cu = (el._cu || 0) + 1, t0 = performance.now() + delay;
+    el.textContent = format(0, false);
+    const step = now => {
+      if (el._cu !== id) return;
+      const k = Math.min(1, Math.max(0, (now - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = format(end * e, k >= 1);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function account() {
     try { const a = window.SpioniroAccount; if (a?.getUsername?.() && a?.getCode?.()) return { p_username: a.getUsername(), p_code: a.getCode() }; } catch (_) {}
     return { p_username: null, p_code: null };
@@ -52,6 +70,16 @@
   // Anzeigeeinheit einer Frage: die einzige angebotene Einheit bzw. die Basiseinheit (Server-Werte liegen in der Basiseinheit)
   function dispOf(units, unit) { const o = normalizeUnits(units, unit); return o.length > 1 ? EI.baseOption(o) : o[0]; }
   const inDisp = (v, d) => (v == null || !Number.isFinite(Number(v)) ? null : EI.fromBase(Number(v), d));
+  // „Wie viel × daneben“: Faktor zwischen Schätzung und Lösung (immer ≥ 1) und Richtung
+  function xInfo(guess, answer) {
+    if (!(guess > 0) || !(answer > 0)) return { kind: 'none', num: '–', text: 'keine Schätzung', chip: 'keine Schätzung' };
+    const r = guess / answer, f = Math.max(r, 1 / r);
+    if (f < 1.005) return { kind: 'hit', num: '1×', text: 'genau richtig', chip: 'genau richtig' };
+    const num = NF2.format(f) + '×', text = r < 1 ? 'zu niedrig' : 'zu hoch';
+    return { kind: r < 1 ? 'low' : 'high', num, text, chip: num + ' ' + text };
+  }
+  const xChip = (guess, answer) => { const x = xInfo(guess, answer); return `<em class="xchip" data-kind="${x.kind}">${esc(x.chip)}</em>`; };
+  const pointsLabel = p => p >= 99 ? 'Volltreffer' : p >= 85 ? 'Super' : p >= 65 ? 'Gut' : p >= 50 ? 'Geht so' : p >= 25 ? 'Weit weg' : 'Daneben';
   function factorText(guess, answer) {
     if (!(guess > 0) || !(answer > 0)) return 'keine Schätzung';
     const r = guess / answer, f = Math.max(r, 1 / r);
@@ -109,7 +137,7 @@
   }
   function setQuestion({ text, unit, units }) {
     q.baseUnit = unit || ''; q.opts = normalizeUnits(units, unit); q.key = EI.baseOption(q.opts).key; q.baseValue = null; q.derived = false;
-    $('#question').textContent = text || '';
+    const qe = $('#question'); qe.textContent = text || ''; qe.classList.remove('q-in'); void qe.offsetWidth; qe.classList.add('q-in');
     const g = $('#guess'); g.value = ''; g.dataset.len = '';
     clearError(); status(''); renderUnits();
   }
@@ -228,10 +256,14 @@
     $('#resultTitle').textContent = o.title;
     $('#yourGuess').textContent = g == null ? 'Keine Schätzung' : fmt(g);
     $('#yourUnit').textContent = g == null ? '' : label;
-    $('#answer').textContent = fmt(a); $('#answerUnit').textContent = label;
+    $('#answerUnit').textContent = label;
     const m = missText(g, a, label);
-    $('#factor').textContent = `${o.points} Punkte`;
+    $('#factor').innerHTML = '<span class="pts-num">0</span> Punkte';
     $('#factorDirection').textContent = m.head; $('#missDetail').textContent = m.detail;
+    const xi = xInfo(g, a), pts = Math.max(0, Math.min(100, Number(o.points) || 0));
+    $('#xOff').dataset.kind = xi.kind; $('#xOffNum').textContent = xi.num; $('#xOffText').textContent = xi.text;
+    $('#scoreBar').style.setProperty('--w', pts + '%'); $('#scoreBar').parentElement.dataset.kind = xi.kind;
+    $('#scoreLabel').textContent = pointsLabel(pts) + ' · von 100';
     placeMiss(g, a, m.kind, (o.others || []).map(x => ({ name: x.name, guess: inDisp(x.guess, d) })));
     $('#solution').textContent = o.solution || ''; $('#assumptions').textContent = o.assumptions || ''; $('#sources').textContent = o.sources || '';
     $('#explain').open = false; $('#explainSum').textContent = 'Rechenweg anzeigen';
@@ -241,7 +273,11 @@
     $('#stopEndlessBtn').classList.toggle('hidden', !o.showStop);
     // Online verlässt man nur über den Pfeil oben links (mit Warnung)
     $('#backBtn').classList.toggle('hidden', mode === 'online'); $('#closeResult').classList.toggle('hidden', mode === 'online');
+    const dlg = document.querySelector('.result-dialog'); dlg.classList.remove('reveal'); void dlg.offsetWidth; dlg.classList.add('reveal');
     show('result'); $('#nextBtn').focus({ preventScroll: true });
+    countUp($('#answer'), a, { ms: 950, delay: 150, format: (v, fin) => fin ? fmt(a) : (a >= 100 ? NF.format(Math.round(v)) : NF2.format(v)) });
+    countUp($('#factor .pts-num'), o.points, { ms: 900, delay: 450 });
+    if (Number(o.points) >= 90) setTimeout(() => confetti(45), 700);
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -306,19 +342,44 @@
     } catch (e) { showError(e.message || 'Abgabe fehlgeschlagen – bitte erneut versuchen.'); $('#submitBtn').disabled = false; }
     finally { busy = false; }
   }
+  // Daily-Bestenliste: nur Du + bestätigte Freunde (wie bei GeoGuessr)
+  const identity = row => window.SpioniroPlayerIdentity?.render ? window.SpioniroPlayerIdentity.render(row, { link: true }) : esc(row.display_name || row.username || 'Spieler');
+  function friendRow(r, i, pinned) {
+    const cls = 'est-lb-row' + (r.rank <= 3 ? ' top top' + r.rank : '') + (r.me ? ' me' : '') + (pinned ? ' pinned' : '');
+    const rank = r.rank <= 3 ? `<span class="est-rank medal" title="Platz ${r.rank}">${r.rank}</span>` : `<span class="est-rank">${r.rank}</span>`;
+    const per = Array.isArray(r.per) ? r.per.join(' · ') : '';
+    return `<li class="${cls}" style="--i:${i}">${rank}<span class="est-lb-who">${identity(r)}${r.me ? '<em class="est-you">Du</em>' : ''}</span><span class="est-lb-score"><b>${r.points}</b><small>${esc(per)}</small></span></li>`;
+  }
+  const lbLogin = () => `<div class="est-lb-empty">${ic('users')}<p>Melde dich an, um deine Freunde zu sehen.</p><button type="button" class="btn btn--sm" data-login>Anmelden</button></div>`;
+  let boardSeq = 0;
+  async function loadFriendsBoard() {
+    const el = $('#dailyRanking'), seq = ++boardSeq, acc = account();
+    if (!acc.p_username) { el.innerHTML = lbLogin(); return; }
+    el.innerHTML = '<div class="est-lb-loading"><span></span><span></span><span></span></div>';
+    try {
+      const res = await rpc('estimation_daily_friends', acc);
+      if (seq !== boardSeq) return;
+      renderFriends(el, res);
+    } catch (_) { if (seq === boardSeq) el.innerHTML = '<div class="est-lb-empty"><p>Bestenliste gerade nicht verfügbar.</p><button type="button" class="btn btn--sm secondary" data-retry>Erneut versuchen</button></div>'; }
+  }
+  function renderFriends(el, res) {
+    {
+      if (res.login) { el.innerHTML = lbLogin(); return; }
+      const rows = res.rows || [];
+      let html = rows.length ? `<ol class="est-lb-list">${rows.map((r, i) => friendRow(r, i, false)).join('')}</ol>` : `<div class="est-lb-empty">${ic('trophy')}<p>Noch keine Ergebnisse von dir oder deinen Freunden.</p></div>`;
+      if (res.me && !rows.some(r => r.me)) html += `<ol class="est-lb-list est-lb-mine">${friendRow(res.me, rows.length, true)}</ol>`;
+      if (rows.length === 1 && rows[0].me) html += '<p class="est-lb-note">Noch hat keiner deiner Freunde das Daily fertig.</p>';
+      el.innerHTML = html;
+    }
+  }
   async function renderDailyDone() {
     show('dailyDone');
-    $('#dailyTotal').textContent = `${daily.total_points} von ${daily.questions.length * 100} Punkten`;
-    $('#dailyList').innerHTML = daily.questions.map(x => `<div class="result-row"><span>${x.slot}.</span><span>${esc(x.question)}<small>Antwort: ${fmt(inDisp(x.answer, dispOf(x.units, x.unit)))} ${esc(dispOf(x.units, x.unit).label)} · deine Schätzung: ${fmt(inDisp(x.guess, dispOf(x.units, x.unit)))}</small></span><b>${x.points}</b></div>`).join('');
-    $('#dailyRanking').innerHTML = '<p class="result-empty">Rangliste wird geladen …</p>';
-    try {
-      const rows = await rpc('estimation_daily_ranking', dailyArgs());
-      const list = Array.isArray(rows) ? rows : [];
-      $('#dailyRanking').innerHTML = list.length
-        ? list.map(r => `<div class="result-row${r.is_me ? ' is-me' : ''}"><span>${r.rank}.</span><span>${esc(r.player_name)}${r.is_me ? ' · Du' : ''}</span><b>${r.points}</b></div>`).join('')
-        : '<p class="result-empty">Noch niemand mit Account hat heute alle drei Fragen beantwortet.</p>';
-      if (!account().p_username) $('#dailyRanking').insertAdjacentHTML('beforeend', '<p class="result-empty">Mit Account erscheinst du in der Tagesrangliste.</p>');
-    } catch (_) { $('#dailyRanking').innerHTML = '<p class="result-empty">Rangliste gerade nicht verfügbar.</p>'; }
+    const dt = Number(daily.total_points) || 0, dmax = daily.questions.length * 100;
+    $('#dailyTotal').innerHTML = '<span class="cu">0</span> von ' + dmax + ' Punkten';
+    countUp($('#dailyTotal .cu'), dt, { ms: 1100, delay: 250 });
+    if (dt >= dmax * 0.8) { sfx('win'); setTimeout(() => confetti(70), 400); }
+    $('#dailyList').innerHTML = daily.questions.map((x, i) => `<div class="result-row" style="--i:${i}"><span>${x.slot}.</span><span>${esc(x.question)}<small>Antwort: ${fmt(inDisp(x.answer, dispOf(x.units, x.unit)))} ${esc(dispOf(x.units, x.unit).label)} · deine Schätzung: ${fmt(inDisp(x.guess, dispOf(x.units, x.unit)))}</small></span><div class="row-score"><b>${x.points}</b>${xChip(Number(x.guess), Number(x.answer))}</div></div>`).join('');
+    loadFriendsBoard();
   }
 
   // ════════════════════════════════════════════════════════════════════
@@ -332,24 +393,34 @@
     try { b.disabled = true; pid = window.SpioniroPlayerIdentity?.onlineId(pid) || pid; const row = await SpioniroRoomNet.create({ game: 'estimation', playerId: pid, playerName: playerName(), state: { phase: 'lobby', round: 0, total: 8, endless: false, seconds: 0, scores: {} }, maxPlayers: 8 }); enter(row, true); }
     catch (e) { onlineError(e); } finally { b.disabled = false; }
   }
+  // „Alleine spielen“: privater Ein-Personen-Raum (state.solo), derselbe Ablauf wie online – Fragen, Wertung und Lösungen kommen vom Server
+  async function createSolo() {
+    const b = $('#smSolo');
+    try {
+      b.disabled = true; pid = window.SpioniroPlayerIdentity?.onlineId(pid) || pid;
+      const row = await SpioniroRoomNet.create({ game: 'estimation', playerId: pid, playerName: playerName(), state: { phase: 'lobby', round: 0, total: 8, endless: false, seconds: 0, scores: {}, solo: true }, maxPlayers: 1 });
+      enter(row, true, '', true);
+    } catch (e) { onlineError(e); } finally { b.disabled = false; }
+  }
   async function join(code) {
     const b = $('#smJoin');
     try { b.disabled = true; pid = window.SpioniroPlayerIdentity?.onlineId(pid) || pid; const row = await SpioniroRoomNet.join({ game: 'estimation', code, playerId: pid, playerName: playerName() }); enter(row, false, code); }
     catch (e) { onlineError(e); } finally { b.disabled = false; }
   }
-  function enter(row, isHost, code) {
+  function enter(row, isHost, code, solo) {
     mode = 'online';
-    online = { roomId: row.room_id || row.id, code: row.room_code || row.code || String(code || '').toUpperCase(), isHost, state: {}, people: [], version: 0 };
+    online = { roomId: row.room_id || row.id, code: row.room_code || row.code || String(code || '').toUpperCase(), isHost, state: {}, people: [], version: 0, solo: !!solo, history: [] };
     $('#onlineStatus').textContent = '';
     $('#lobbyCode').textContent = online.code;
-    $('.side-panel').classList.remove('hidden'); $('#dailyDots').classList.add('hidden');
+    $('.side-panel').classList.toggle('hidden', !!solo); $('#dailyDots').classList.add('hidden');
+    $('#lobbyTitle').textContent = solo ? 'Alleine spielen' : 'Lobby'; $('#roundsLabel').textContent = solo ? 'Fragen' : 'Runden'; $('#codePanel').classList.toggle('hidden', !!solo); $('#playersPanel').classList.toggle('hidden', !!solo);
     show('onlineLobby'); syncSocial();
     stop = SpioniroRoomNet.subscribe(online.roomId, onSync);
     // Profilbild setzen – darf das Betreten nie blockieren
     try { SpioniroRoomNet.rpc?.('game_room_set_avatar', { p_room_id: online.roomId, p_player_id: pid, p_member_token: SpioniroRoomNet.token?.(online.roomId), p_avatar: myAvatar() })?.catch?.(() => {}); } catch (_) {}
   }
   function syncSocial() {
-    if (!online || !window.SpioniroSocial) return;
+    if (!online || !window.SpioniroSocial || online.solo) return;
     const phase = online.state.phase || 'lobby', size = online.people.length || 1, sig = online.roomId + '|' + phase + '|' + size;
     if (sig === socialSig) return; socialSig = sig;
     window.SpioniroSocial.setGameContext({ gameId: 'estimation', lobbyId: online.roomId, matchId: online.roomId, joinUrl: joinPath(), status: phase === 'lobby' ? 'IN_LOBBY' : 'IN_GAME', lateJoin: phase === 'lobby', capacity: 8, size }).catch(() => {});
@@ -362,14 +433,17 @@
     const prevPhase = online.state.phase, prevRound = online.state.round;
     online.version = Number(room.version) || 0; online.state = room.state || {}; online.people = people || [];
     const me = online.people.find(p => p.player_id === pid); if (me) online.isHost = !!me.is_host;
+    if (online.state.solo) online.solo = true;
     renderPlayers(); syncSocial();
     const s = online.state;
     if (online.pending && Number(s.total) === online.pending.total && !!s.endless === online.pending.endless && (Number(s.seconds) || 0) === online.pending.seconds) online.pending = null;   // Server hat bestätigt
     if (s.phase === 'lobby' || !s.phase) { renderLobby(); show('onlineLobby'); return; }
     if (s.phase === 'guess') {
-      if (s.round !== prevRound || prevPhase !== 'guess') { revealAsked = 0; setQuestion({ text: s.question, unit: s.unit, units: s.units }); }
+      if (s.round !== prevRound || prevPhase !== 'guess') { revealAsked = 0; setQuestion({ text: s.question, unit: s.unit, units: s.units }); online.lastQ = { text: s.question, unit: s.unit, units: s.units }; if (Number(s.round) === 1) online.history = []; }
       $('#dailyDots').classList.add('hidden');
-      $('#roundLabel').textContent = `Runde ${s.round}${s.endless ? ' · Endlos' : ' von ' + s.total}`;
+      $('#roundLabel').textContent = online.solo
+        ? `Frage ${s.round}${s.endless ? ' · Endlos' : ' von ' + s.total} · ${fmt(s.scores?.[pid] || 0)} Punkte`
+        : `Runde ${s.round}${s.endless ? ' · Endlos' : ' von ' + s.total}`;
       const done = (s.submitted || []).includes(pid);
       $('#submitBtn').textContent = done ? 'Antwort bestätigt' : 'Antwort bestätigen'; $('#submitBtn').disabled = done;
       renderWaiting(); show(done ? 'waiting' : 'play'); updateTimer();
@@ -378,12 +452,13 @@
     if (s.phase === 'result' && s.result) {
       const r = s.result, mine = (r.guesses || []).find(g => g.player_id === pid), dd = dispOf(s.units, r.unit);
       const ready = s.ready || {};
-      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${playerLabel({...personOf(g.player_id),name:g.name})}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label) + ' · ' + factorText(Number(g.guess), Number(r.answer))}</small>${g.guess == null ? '' : distBar(Number(g.guess), Number(r.answer))}</span><b>${g.points}</b></div>`).join('');
+      const board = (r.guesses || []).map((g, i) => `<div class="result-row${g.player_id === pid ? ' is-me' : ''}${i === 0 ? ' is-first' : ''}" style="--i:${i}"><span>${i + 1}.</span><span>${avatarOf(personOf(g.player_id), 'est-av est-av--row')}${playerLabel({...personOf(g.player_id),name:g.name})}${g.player_id === pid ? ' · Du' : ''}<small>${g.guess == null ? 'keine Schätzung' : fmt(inDisp(g.guess, dd)) + ' ' + esc(dd.label)}</small>${g.guess == null ? '' : distBar(Number(g.guess), Number(r.answer))}</span><div class="row-score"><b>${g.points}</b>${xChip(Number(g.guess), Number(r.answer))}</div></div>`).join('');
       if (prevPhase !== 'result') sfx('reveal');
+      if (online.solo && !online.history.some(h => h.round === s.round)) online.history.push({ round: s.round, q: online.lastQ, guess: mine && mine.guess != null ? Number(mine.guess) : null, answer: Number(r.answer), unit: r.unit, points: mine ? mine.points : 0 });
       showSolution({
-        title: `Runde ${s.round} aufgelöst`, guess: mine && mine.guess != null ? Number(mine.guess) : null, answer: Number(r.answer), unit: r.unit,
+        title: online.solo ? `Frage ${s.round} aufgelöst` : `Runde ${s.round} aufgelöst`, guess: mine && mine.guess != null ? Number(mine.guess) : null, answer: Number(r.answer), unit: r.unit,
         points: mine ? mine.points : 0, units: s.units, others: (r.guesses || []).filter(g => g.player_id !== pid && g.guess != null).map(g => ({ name: g.name, guess: Number(g.guess) })), solution: r.solution, assumptions: r.assumptions, sources: r.sources, board,
-        next: ready[pid] ? `Warte auf die anderen (${Object.keys(ready).length}/${online.people.length})` : (!s.endless && s.round >= s.total ? 'Zum Endstand' : 'Bereit für die nächste Frage'),
+        next: ready[pid] ? (online.solo ? 'Weiter …' : `Warte auf die anderen (${Object.keys(ready).length}/${online.people.length})`) : (!s.endless && s.round >= s.total ? (online.solo ? 'Zum Ergebnis' : 'Zum Endstand') : (online.solo ? 'Nächste Frage' : 'Bereit für die nächste Frage')),
         nextDisabled: !!ready[pid], showStop: !!s.endless && online.isHost,
       });
       // Ist ein Spieler gegangen, kann der Host den Übergang anstoßen (ready ist idempotent).
@@ -394,8 +469,9 @@
   }
   function renderPlayers() {
     if (mode !== 'online' || !online) { $('#players').innerHTML = ''; return; }
-    const scores = online.state.scores || {};
-    $('#players').innerHTML = online.people.map(p => `<div class="player">${avatarOf(p)}<span class="player-name">${playerLabel(p)}${p.player_id === pid ? ' · Du' : ''}</span><b>${scores[p.player_id] || 0}</b></div>`).join('');
+    const scores = online.state.scores || {}, prev = online.lastScores || {};
+    $('#players').innerHTML = online.people.map(p => `<div class="player">${avatarOf(p)}<span class="player-name">${playerLabel(p)}${p.player_id === pid ? ' · Du' : ''}</span><b${(scores[p.player_id] || 0) > (prev[p.player_id] || 0) ? ' class="bump"' : ''}>${scores[p.player_id] || 0}</b></div>`).join('');
+    online.lastScores = { ...scores };
   }
   function renderLobby() {
     // Eigene Host-Änderung bleibt kurz sichtbar, auch wenn noch ein älterer Raumstand eintrifft
@@ -403,23 +479,25 @@
     const s = pend ? { ...online.state, ...pend } : online.state, total = Number(s.total) || 8, endless = !!s.endless, seconds = Number(s.seconds) || 0;
     const lobbySig = JSON.stringify(online.people.map(p => [p.player_id, p.player_name, p.avatar, p.is_host]));
     if ($('#lobbyPlayers').dataset.sig !== lobbySig) $('#lobbyPlayers').dataset.sig = lobbySig, $('#lobbyPlayers').innerHTML = online.people.map(p => `<div class="lobby-player">${avatarOf(p, 'lobby-avatar')}<span class="lobby-player-name">${playerLabel(p)}</span>${p.player_id === pid ? '<small class="host">Du</small>' : ''}${p.is_host ? '<small class="host">Host</small>' : ''}${friendAction(p)}</div>`).join('') || '<div class="notice">Spieler werden geladen …</div>';
+    const solo = !!online.solo;
+    $('#lobbyTitle').textContent = solo ? 'Alleine spielen' : 'Lobby'; $('#roundsLabel').textContent = solo ? 'Fragen' : 'Runden'; $('#codePanel').classList.toggle('hidden', solo); $('#playersPanel').classList.toggle('hidden', solo);
     document.querySelectorAll('#lobbyRounds .chip').forEach(b => { const on = b.dataset.rounds === (endless ? 'endless' : String(total)); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !online.isHost; });
     document.querySelectorAll('#lobbyTimers .chip').forEach(b => { const on = Number(b.dataset.seconds) === seconds; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !online.isHost; });
     $('#settingsNote').classList.toggle('hidden', online.isHost);
-    $('#lobbyStart').classList.toggle('hidden', !online.isHost); $('#lobbyStart').disabled = online.people.length < 2;
-    $('#lobbyStart').textContent = online.people.length < 2 ? 'Warte auf Mitspieler …' : 'Spiel starten';
+    $('#lobbyStart').classList.toggle('hidden', !online.isHost); $('#lobbyStart').disabled = !solo && online.people.length < 2;
+    $('#lobbyStart').textContent = !solo && online.people.length < 2 ? 'Warte auf Mitspieler …' : 'Spiel starten';
     $('#lobbyWait').classList.toggle('hidden', online.isHost);
   }
   function renderWaiting() {
     const sub = online.state.submitted || [];
-    $('#readyPlayers').innerHTML = online.people.map(p => `<div class="ready-player"><span class="ready-name">${avatarOf(p)}${playerLabel(p)}</span><b>${sub.includes(p.player_id) ? 'abgegeben' : 'schätzt …'}</b></div>`).join('');
-    $('#revealNow').classList.toggle('hidden', !online.isHost);
+    $('#readyPlayers').innerHTML = online.people.map(p => `<div class="ready-player"><span class="ready-name">${avatarOf(p)}${playerLabel(p)}</span><b class="${sub.includes(p.player_id) ? 'is-done' : 'is-wait'}">${sub.includes(p.player_id) ? ic('check') + ' abgegeben' : 'schätzt'}</b></div>`).join('');
   }
   function updateTimer() {
     const s = online?.state; const dl = s && s.phase === 'guess' ? Number(s.deadline) || 0 : 0;
     const left = dl ? Math.max(0, Math.ceil((dl - Date.now()) / 1000)) : 0;
     const label = dl ? `Noch ${left} s` : '';
     if ($('#roundTimer').textContent !== label) { $('#roundTimer').textContent = label; $('#waitingTimer').textContent = label; }
+    const lowT = !!dl && left <= 10; $('#roundTimer').classList.toggle('is-low', lowT); $('#waitingTimer').classList.toggle('is-low', lowT);
     if (dl && left === 0 && Date.now() - revealAsked > 3000) { revealAsked = Date.now(); rpc('estimation_room_reveal', roomArgs()).catch(() => {}); }
   }
   setInterval(() => { if (mode === 'online' && online && !document.hidden) updateTimer(); }, 500);
@@ -443,12 +521,46 @@
     if (!online?.isHost) return; $('#lobbyStart').disabled = true;
     try { await rpc('estimation_room_start', roomArgs()); } catch (e) { $('#lobbyWait').classList.remove('hidden'); $('#lobbyWait').textContent = e.message || 'Spiel konnte nicht gestartet werden.'; $('#lobbyStart').disabled = false; }
   }
-  function renderFinal() {
-    const scores = online.state.scores || {};
-    const list = online.people.map(p => ({ id: p.player_id, name: p.player_name, avatar: p.avatar, pts: scores[p.player_id] || 0 })).sort((a, b) => b.pts - a.pts);
-    $('#finalBoard').innerHTML = list.map((x, i) => `<div class="result-row${x.id === pid ? ' is-me' : ''}"><span>${i + 1}.</span><span>${avatarOf(x, 'est-av est-av--row')}${playerLabel({...personOf(x.id),name:x.name})}${x.id === pid ? ' · Du' : ''}</span><b>${x.pts}</b></div>`).join('');
-    $('#finalAgain').classList.toggle('hidden', !online.isHost);
+  let finalKey = '';
+  // Endstand für „Alleine spielen“: Gesamtpunkte, Schnitt und jede Frage mit Punkten und ×-Abweichung
+  let soloKey = '';
+  function renderSoloFinal() {
+    const scores = online.state.scores || {}, total = Number(scores[pid]) || 0, hist = online.history || [], n = Math.max(1, Number(online.state.round) || hist.length || 1);
+    const avg = Math.round(total / n);
+    const key = online.roomId + '|' + n + '|' + total, fresh = key !== soloKey; soloKey = key;
+    $('#finalLine').textContent = `${fmt(total)} Punkte in ${n} Frage${n === 1 ? '' : 'n'} · Ø ${avg} pro Frage`;
+    $('#finalPodium').innerHTML = ''; $('#finalPodium').dataset.count = '0';
+    $('#finalBoard').innerHTML = hist.map((h, i) => {
+      const d = h.q ? dispOf(h.q.units, h.q.unit || h.unit) : { label: h.unit || '', mul: 1, div: 1 };
+      return `<div class="result-row" style="--i:${i}"><span>${h.round}.</span><span>${esc(h.q ? h.q.text : 'Frage ' + h.round)}<small>deine Schätzung: ${h.guess == null ? 'keine' : fmt(inDisp(h.guess, d)) + ' ' + esc(d.label)} · Lösung: ${fmt(inDisp(h.answer, d))} ${esc(d.label)}</small></span><div class="row-score"><b>${h.points}</b>${xChip(h.guess, h.answer)}</div></div>`;
+    }).join('') || '<p class="result-empty">Noch keine Frage beantwortet.</p>';
+    $('#finalAgain').textContent = 'Nochmal spielen'; $('#finalAgain').classList.remove('hidden'); $('#finalWait').classList.add('hidden');
     show('final');
+    if (fresh) { sfx('win'); if (avg >= 70) setTimeout(() => confetti(avg >= 85 ? 120 : 60), 500); }
+  }
+  function renderFinal() {
+    if (online.solo) return renderSoloFinal();
+    $('#finalAgain').textContent = 'Neue Partie';
+    const scores = online.state.scores || {};
+    const list = online.people.map(p => ({ id: p.player_id, name: p.player_name, avatar: p.avatar, pts: scores[p.player_id] || 0 })).sort((a, b) => b.pts - a.pts || String(a.name).localeCompare(String(b.name)));
+    list.forEach((x, i) => { x.rank = i && x.pts === list[i - 1].pts ? list[i - 1].rank : i + 1; });   // gleiche Punkte = gleicher Platz
+    const rounds = Number(online.state.round) || 0, key = online.roomId + '|' + rounds + '|' + list.map(x => x.id + ':' + x.pts).join(',');
+    const fresh = key !== finalKey; finalKey = key;
+    const winners = list.filter(x => x.rank === 1), me = list.find(x => x.id === pid);
+    $('#finalLine').textContent = winners.length > 1
+      ? 'Gleichstand an der Spitze: ' + winners.map(x => x.name).join(' & ') + ' mit ' + fmt(winners[0].pts) + ' Punkten'
+      : (winners[0] ? winners[0].name + ' gewinnt mit ' + fmt(winners[0].pts) + ' Punkten' : '');
+    const nm = x => playerLabel({ ...personOf(x.id), name: x.name });
+    const medal = ['', 'gold', 'silver', 'bronze'];
+    $('#finalPodium').innerHTML = list.slice(0, 3).map(x => `<div class="est-pod est-pod--${x.rank}${x.id === pid ? ' is-me' : ''}" style="--d:${(3 - x.rank) * 0.22}s">${x.rank === 1 ? '<span class="est-crown" aria-hidden="true">' + ic('crown') + '</span>' : ''}${avatarOf(x, 'est-av est-av--pod')}<span class="est-pod-name">${nm(x)}${x.id === pid ? ' · Du' : ''}</span><span class="est-pod-pts"><b class="cu" data-to="${x.pts}">${fresh ? 0 : x.pts}</b> Punkte</span><div class="est-pod-step ${medal[x.rank] || ''}">${x.rank}</div></div>`).join('');
+    $('#finalPodium').dataset.count = String(Math.min(3, list.length));
+    $('#finalBoard').innerHTML = list.map((x, i) => `<div class="result-row${x.id === pid ? ' is-me' : ''}" style="--i:${i + 3}"><span>${x.rank}.</span><span>${avatarOf(x, 'est-av est-av--row')}${nm(x)}${x.id === pid ? ' · Du' : ''}</span><b>${fmt(x.pts)}</b></div>`).join('');
+    $('#finalAgain').classList.toggle('hidden', !online.isHost); $('#finalWait').classList.toggle('hidden', online.isHost);
+    show('final');
+    if (fresh) {
+      document.querySelectorAll('#finalPodium .cu').forEach(el => countUp(el, Number(el.dataset.to), { ms: 1200, delay: 500 }));
+      sfx('win'); if (me && me.rank <= 3) setTimeout(() => confetti(me.rank === 1 ? 140 : 70), 650);
+    }
   }
   async function leave() {
     const room = online; closeInvite(); stop?.(); stop = null; online = null; mode = 'home'; socialSig = '';
@@ -507,8 +619,9 @@
   const ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="sm-bob"><circle cx="72" cy="66" r="42" fill="#fff7ea"/><circle cx="72" cy="66" r="30" fill="#ff5fa2"/><circle cx="72" cy="66" r="18" fill="#fff7ea"/><circle cx="72" cy="66" r="7" fill="#ffd23f"/>' + DART + '</g><g class="sm-bob2"><path d="M132 24h62a10 10 0 0 1 10 10v28a10 10 0 0 1-10 10h-36l-14 14V72h-12a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10z" fill="#fff7ea"/><text x="163" y="62" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="34" fill="#ff5fa2" stroke="#150f2b" stroke-width="3" paint-order="stroke" text-anchor="middle">?</text></g></g></svg>';
   function mountMenu() {
     window.SpioniroStartMenu.mount({
-      into: '#homeMount', title: 'Schätzfragen', sub: 'Zahlen schätzen · täglich oder gegeneinander', art: ART,
-      localFirst: true, localLabel: 'Daily spielen', localIcon: 'sun', onLocal: startDaily,
+      into: '#homeMount', title: 'Schätzfragen', sub: 'Zahlen schätzen · täglich, alleine oder gegeneinander', art: ART,
+      localFirst: true, localLabel: 'Daily', localIcon: 'sun', onLocal: startDaily,
+      extras: [{ id: 'smSolo', label: 'Solo', icon: 'user', order: -1, onClick: createSolo }],
       createLabel: 'Gegeneinander spielen', createIcon: 'users', onCreate: create,
       onJoin: code => join(code), codeMax: 6, codeNumeric: false, codePlaceholder: '6-stelliger Code', status: ['#onlineStatus'],
     });
@@ -518,7 +631,6 @@
     $('#lobbyRounds').onclick = e => { const b = e.target.closest('[data-rounds]'); if (b && !b.disabled) setLobby(b.dataset.rounds === 'endless' ? { endless: true } : { endless: false, total: Number(b.dataset.rounds) }); };
     $('#lobbyTimers').onclick = e => { const b = e.target.closest('[data-seconds]'); if (b && !b.disabled) setLobby({ seconds: Number(b.dataset.seconds) }); };
     $('#lobbyStart').onclick = startOnline;
-    $('#revealNow').onclick = () => { if (online) rpc('estimation_room_reveal', roomArgs()).catch(e => { $('#waitingTimer').textContent = e.message; }); };
     $('#submitBtn').onclick = () => (mode === 'online' ? submitOnline() : submitDaily());
     $('#guess').addEventListener('beforeinput', onGuessBeforeInput);
     $('#guess').addEventListener('input', onGuessInput);
@@ -535,6 +647,8 @@
     $('#closeResult').onclick = () => $('#backBtn').click();
     $('#finalAgain').onclick = () => { if (online?.isHost) rpc('estimation_room_start', roomArgs()).catch(e => { $('#finalBoard').insertAdjacentHTML('beforeend', `<p class="result-empty">${esc(e.message)}</p>`); }); };
     $('#dailyBack').onclick = backToMenu;
+    $('#dailyRanking').addEventListener('click', e => { if (e.target.closest('[data-login]')) { try { window.SpioniroAccountUI?.openLogin?.({}); } catch (_) {} } if (e.target.closest('[data-retry]')) loadFriendsBoard(); });
+    $('#finalLeave').onclick = () => { if (online) leave(); };
     $('#inviteBtn').onclick = openInvite; $('#inviteClose').onclick = closeInvite; $('#inviteShareToggle').onclick = toggleShare;
     $('#inviteCopy').onclick = copyLink; $('#inviteCopyButton').onclick = copyLink; $('#inviteNativeShare').onclick = nativeShare;
     $('#inviteModal').onclick = e => { if (e.target === $('#inviteModal')) closeInvite(); const b = e.target.closest('[data-invite-user]'); if (b) sendInvite(b); };
@@ -543,7 +657,9 @@
     // Pfeil oben links: auf der Startseite zum Hub; in Lobby/Spiel nur den Raum verlassen (mit Warnung) → Startseite des Spiels
     $('#backLink').addEventListener('click', async e => {
       if (!online) return; e.preventDefault();
-      const ok = await window.SpioniroUI.confirm({ title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
+      const ok = online.solo
+        ? await window.SpioniroUI.confirm({ title: 'Spiel beenden?', text: 'Du kehrst zur Startseite zurück. Deine Punkte dieser Partie gehen verloren.', ok: 'Beenden', cancel: 'Weiterspielen' })
+        : await window.SpioniroUI.confirm({ title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
       if (ok && online) leave();
     });
     calc = window.EstimationCalculator.init({
@@ -562,7 +678,11 @@
     } else if (new URLSearchParams(location.search).get('daily') === '1') startDaily();   // „Daily Schätzfragen“ vom Hub: direkt in die erste offene Frage
     else if ('requestIdleCallback' in window) requestIdleCallback(() => { try { prefetchDaily(); } catch (_) {} }, { timeout: 3000 });
     else setTimeout(() => { try { prefetchDaily(); } catch (_) {} }, 1500);
-    window.__estimation = { get mode() { return mode; }, get daily() { return daily; }, get online() { return online; }, get unit() { return { key: q.key, opts: q.opts, baseValue: q.baseValue, derived: q.derived }; } };   // für Tests
+    window.__estimation = { get mode() { return mode; }, get daily() { return daily; }, get online() { return online; }, get unit() { return { key: q.key, opts: q.opts, baseValue: q.baseValue, derived: q.derived }; },
+      // Nur lokal (Tests/Vorschau): Endstand ohne Raum anzeigen
+      previewSolution(o) { if (!['localhost', '127.0.0.1'].includes(location.hostname)) return; mode = 'daily'; showSolution(o); },
+      previewFriends(res) { if (!['localhost', '127.0.0.1'].includes(location.hostname)) return; show('dailyDone'); renderFriends($('#dailyRanking'), res); },
+      previewFinal(people, scores, isHost) { if (!['localhost', '127.0.0.1'].includes(location.hostname)) return; online = { roomId: 'preview-' + Date.now(), code: 'TEST00', isHost: !!isHost, state: { phase: 'final', round: 3, scores }, people, version: 1 }; mode = 'online'; renderFinal(); } };   // für Tests
   }
   boot();
 })();

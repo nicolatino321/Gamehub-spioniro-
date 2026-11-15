@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <meta name="theme-color" content="#2b2152">
+  <title>Datenschutz · Spioniro</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/legal.css?v=1">
+  <script defer src="/legal-config.js?v=2"></script>
+  <script defer src="/legal-page.js?v=2"></script>
+  <script defer src="/privacy.js?v=1"></script>
+</head>
+<body class="legal-page">
+  <a class="legal-skip" href="#inhalt">Zum Inhalt</a>
+  <header class="legal-header"><a href="/">← Zum Spielehub</a><span>Spioniro</span></header>
+  <main id="inhalt">
+    <p class="legal-eyebrow">Rechtliches · Stand: 12. November 2026</p>
+    <h1>Datenschutzerklärung</h1>
+    <p>Hier erfährst du, welche Daten beim Spielen auf Spioniro verarbeitet werden. Das Angebot ist kostenlos und ohne Werbung. Im geprüften Website-Code sind keine Werbetracker oder externen Analysedienste eingebunden.</p>
+    <nav class="legal-toc" aria-label="Inhalt der Datenschutzerklärung"><a href="#verantwortlich">Verantwortlicher</a><a href="#dienste">Dienste &amp; Daten</a><a href="#speicher">Browser-Speicherung</a><a href="#fristen">Löschung</a><a href="#rechte">Deine Rechte</a></nav>
+    <section class="legal-card" id="verantwortlich">
+      <h2>1. Verantwortlicher und Kontakt</h2>
+      <p><strong data-legal="operatorName">Paul Nico Becke</strong><br><span class="legal-preserve" data-legal="address">Marienhofstrasse 9
+53721 Siegburg
+Deutschland</span></p>
+      <p>Datenschutzkontakt: <span data-legal-email data-subject="Datenschutzanfrage zu Spioniro"><a href="mailto:support@spioniro.de?subject=Datenschutzanfrage%20zu%20Spioniro">support@spioniro.de</a></span>. Weitere Anbieterangaben stehen im <a href="/imprint.html">Impressum</a>.</p>
+    </section>
+    <section class="legal-card" id="dienste">
+      <h2>2. Hosting und externe Dienste</h2>
+      <h3>Netlify</h3>
+      <p>Die Website wird bei Netlify, Inc., USA, bereitgestellt. Beim Aufruf werden IP-Adresse, Zeitpunkt, angeforderte Adresse, Browser- und Geräteinformationen sowie gegebenenfalls die verweisende Seite an die Server übermittelt. Netlify kann diese Daten in technischen Protokollen verarbeiten.</p>
+      <p>Die Verarbeitung zur sicheren Bereitstellung beruht auf Art. 6 Abs. 1 Buchst. f DSGVO. Das berechtigte Interesse besteht in einem verfügbaren, gegen Fehler und Missbrauch geschützten Angebot. Soweit eine Verarbeitung unmittelbar für eine angefragte vertragliche Funktion erforderlich ist, gilt Art. 6 Abs. 1 Buchst. b DSGVO. Weitere Informationen: <a href="https://www.netlify.com/privacy/" rel="noreferrer">Netlify-Datenschutzhinweise</a>.</p>
+      <p><strong>Protokoll- und Backupfristen:</strong> <span data-legal="hostingRetention">Die statische Website wird bei Netlify bereitgestellt. Die Aufbewahrungsdauer der dortigen Verbindungs- und Sicherheitsprotokolle hängt von den eingesetzten Diensteinstellungen ab; eine konkrete Frist ist noch nicht bestätigt. Dasselbe gilt für Verbindungsdaten im Cloudflare-Netz. Auf dem Raspberry Pi entstehen zusätzlich technische Containerprotokolle. Eine verbindliche automatische Löschfrist für diese Protokolle und etwaige Sicherungskopien ist derzeit nicht nachgewiesen.</span></p>
+      <h3>Selbst gehostete Supabase-Datenbank und Cloudflare</h3>
+      <p>Konten, Bestenlisten, Multiplayer, Freundschaften und Nachrichten verwenden eine vom Betreiber selbst betriebene Supabase-/PostgreSQL-Installation auf einem Raspberry Pi. Das Backend verarbeitet die für die aufgerufene Funktion benötigten Daten und technische Verbindungsdaten. Auch ohne Konto können beim Online-Spiel zufällige Spielerkennungen, gewählte Namen, Raumzugehörigkeit, Spielaktionen und Ergebnisse verarbeitet werden. Diese Kennungen bedeuten keine vollständige Anonymität.</p>
+      <p class="legal-preserve" data-legal="supabaseRegion">Die Spiel- und Kontodatenbank läuft als selbst gehostete Supabase-/PostgreSQL-Installation auf einem Raspberry Pi des Betreibers. Sie wird über api.spioniro.de und einen Cloudflare-Tunnel erreicht. Es wird dafür kein verwaltetes Supabase-Cloud-Projekt verwendet. Der physische Serverstandort ist noch nicht abschließend bestätigt.</p>
+      <p>Der Zugang zu <code>api.spioniro.de</code> wird über Cloudflare, Inc., USA, und einen Cloudflare-Tunnel vermittelt. Dabei verarbeitet Cloudflare insbesondere technische Verbindungsdaten zur Auslieferung und Absicherung der angefragten Verbindung. Das Interesse liegt in einem erreichbaren, gegen Angriffe geschützten Spielbetrieb (Art. 6 Abs. 1 Buchst. f DSGVO). Weitere Informationen: <a href="https://www.cloudflare.com/privacypolicy/" rel="noreferrer">Cloudflare-Datenschutzhinweise</a>. Die Verwendung der Supabase-Software bedeutet hier keine Speicherung der Spieldaten in einem verwalteten Supabase-Cloud-Projekt.</p>
+      <h3>Bibliotheken und Spielinhalte</h3>
+      <p>Einige Seiten laden Bibliotheken über jsDelivr, unpkg oder cdnjs, unter anderem für Supabase, QR-Codes und 3D-Grafik. Die deutschen Wortlisten für Wordle werden von dieser Website selbst ausgeliefert; beim Spielen werden dafür keine Verbindungen zu GitHub hergestellt. Das Partyspiel mit unterschiedlichen Fragen ruft Fragen von Open Trivia DB (opentdb.com) ab. Bei den jeweiligen Abrufen erhalten die Dienste technische Verbindungsdaten einschließlich deiner IP-Adresse. Schriften werden von dieser Website selbst ausgeliefert.</p>
+      <p>Die Abrufe dienen der angefragten Spiel- bzw. Anzeigefunktion. Je nach Erforderlichkeit kommen Art. 6 Abs. 1 Buchst. b oder f DSGVO als Rechtsgrundlage in Betracht. Das Interesse ist die Funktionsfähigkeit und Bereitstellung von Spielinhalten. Die Erforderlichkeit der externen Einbindung und die konkreten Empfängerangaben sind noch zu prüfen.</p>
+      <h3>Übermittlung außerhalb des Europäischen Wirtschaftsraums</h3>
+      <p>Eine EU-Datenbankregion schließt Zugriffe außerhalb des Europäischen Wirtschaftsraums, etwa durch Support, Unterauftragnehmer oder globale Auslieferungsnetze, nicht automatisch aus. Übermittlungen dürfen nur unter den Voraussetzungen der Art. 44 ff. DSGVO stattfinden.</p>
+      <p class="legal-preserve" data-legal="internationalTransfers">Für die Website-Auslieferung wird Netlify, Inc. (USA) eingesetzt; Cloudflare, Inc. (USA) vermittelt die Verbindung zum selbst gehosteten Backend. Beide Dienste können technische Verbindungsdaten verarbeiten. Spielinhalte bzw. Bibliotheken können außerdem von jsDelivr, unpkg, cdnjs und Open Trivia DB geladen werden. Dabei erhalten die jeweiligen Anbieter insbesondere IP-Adresse und Abrufdaten. Eine selbst gehostete Datenbank schließt diese externen Verbindungen und eine Verarbeitung außerhalb des Europäischen Wirtschaftsraums nicht aus. Welche Vertragspartner, Unterauftragnehmer, Länder und Garantien im konkreten Betrieb gelten, muss anhand der eingesetzten Dienste und abgeschlossenen Vereinbarungen bestätigt werden; eine bestimmte Zertifizierung oder abgeschlossene Vereinbarung wird hier nicht zugesichert.</p>
+    </section>
+    <section class="legal-card">
+      <h2>3. Konten, Spiele und Kommunikation</h2>
+      <h3>Konto und Spielstände</h3>
+      <p>Die Registrierung verarbeitet Benutzername, Anzeigename und einen selbst gewählten Zugangscode. Eine E-Mail-Adresse wird dafür nicht abgefragt. Der Server speichert einen Hash des Codes. Für die automatische Anmeldung speichert der Browser jedoch Benutzername und Zugangscode lesbar im lokalen Website-Speicher. Personen oder Software mit Zugriff auf dein Browserprofil könnten diese Daten auslesen. Melde dich auf gemeinsam genutzten Geräten nach dem Spielen ab.</p>
+      <p>Zum Konto gehören je nach Nutzung Profilbild, Profilangaben, Privatsphäre-Einstellungen, Spielstände, virtuelle Guthaben, Highscores, tägliche Ergebnisse, Belohnungen und Turnierergebnisse. Grundlage für die angefragten Konto- und Spielfunktionen ist Art. 6 Abs. 1 Buchst. b DSGVO.</p>
+      <p>Andere Spieler können je nach Funktion und Einstellungen deinen Benutzernamen, Anzeigenamen, Avatar, Profilangaben, Ergebnisse und Status sehen. Bestenlisten und Wettbewerbsergebnisse können öffentlich sein. Die Einstellung zur Profil-Sichtbarkeit entfernt dich nicht automatisch aus allen Bestenlisten. Verwende möglichst einen Spitznamen.</p>
+      <h3>Freunde, Nachrichten und Spielräume</h3>
+      <p>Bei Nutzung dieser Funktionen werden Freundschaftsanfragen und Beziehungen, Einladungen, Nachrichten, Zeitpunkte, Zustell- bzw. Lesestatus sowie Raum- und Spielinhalte verarbeitet. Empfänger sind die jeweiligen Mitspieler oder Gesprächspartner. Private Nachrichten sind derzeit serverseitig als Klartext verarbeitbar; eine Ende-zu-Ende-Verschlüsselung wird nicht zugesichert. Zeichnungen, Antworten und Chatbeiträge in gemeinsamen Räumen sind für die Teilnehmer sichtbar.</p>
+      <p>Die angefragten Kommunikations- und Spielfunktionen beruhen auf Art. 6 Abs. 1 Buchst. b DSGVO. Andere Teilnehmer können Inhalte selbst speichern; solche Kopien werden durch eine Kontolöschung nicht automatisch entfernt.</p>
+      <h3>Präsenz, Administration und Missbrauchsschutz</h3>
+      <p>Der globale Online-Zähler ist deaktiviert. Frühere Freigaben werden beim Seitenaufruf entfernt. Unabhängig davon können angefragte Multiplayer-Funktionen eigene Präsenzdaten benötigen. Bei angemeldeten Konten können letzte Aktivität, aktuelles Spiel und Aktivitätsphasen erfasst werden. Berechtigte Administratoren können Konten, Rollen, Sperren und Spielwerte verwalten. Sicherheits- und Verwaltungsvorgänge können protokolliert werden.</p>
+      <p>Präsenz zur Bereitstellung eines angefragten Multiplayer-Spiels beruht auf Art. 6 Abs. 1 Buchst. b DSGVO. Für Support, Verwaltung und Missbrauchsabwehr wird Art. 6 Abs. 1 Buchst. f DSGVO zugrunde gelegt. Die Interessen sind der Spielbetrieb und Schutz vor Manipulation. Die Erforderlichkeit einer längerfristigen Aktivitätshistorie ist noch zu überprüfen.</p>
+      <p>Ohne die erforderlichen Angaben können Konto- und Online-Funktionen nicht bereitgestellt werden. Einige lokale Spiele sind ohne Konto nutzbar. Eine automatisierte Entscheidung mit rechtlicher oder ähnlich erheblicher Wirkung nach Art. 22 DSGVO ist im geprüften Code nicht vorgesehen. Spielberechnungen und technische Zugangssperren erfolgen teilweise automatisch.</p>
+    </section>
+    <section class="legal-card" id="speicher">
+      <h2>4. Speicherung auf deinem Gerät</h2>
+      <p>Spioniro verwendet localStorage, sessionStorage und teilweise IndexedDB. Frühere eigene Service-Worker-Caches werden bereinigt. Datenschutzregeln für Endgeräte gelten auch für diese Techniken, nicht nur für Cookies.</p>
+      <ul>
+        <li><strong>Anmeldung:</strong> <code>spioniroAccountUsername</code>, <code>spioniroAccountCode</code> und ein Kontosnapshot für die automatische Anmeldung.</li>
+        <li><strong>Einstellungen:</strong> beispielsweise <code>spyFamily</code>, <code>spyMode</code>, Design-, Ton- und Bedienpräferenzen.</li>
+        <li><strong>Spiele:</strong> lokale Spielstände, virtuelle Guthaben, Tagesfortschritt, Raumzugänge und zufällige Spielerkennungen. Bei angemeldetem Konto können Daten mit dem Server abgeglichen werden.</li>
+        <li><strong>Sitzungen:</strong> vorübergehende Raum- und Präsenzdaten, Hinweise und Benachrichtigungseinstellungen. Je nach früherer Nutzung können auch lokale Nachrichtenschlüssel vorhanden sein.</li>
+        <li><strong>Offline-Funktion:</strong> Die optionale Offline-Speicherung ist deaktiviert. Vorhandene eigene Service-Worker-Caches werden bereinigt und der zugehörige Worker abgemeldet. Bei einer zuvor installierten älteren Version kann ein Neuladen nötig sein. Normale HTTP-Browser-Caches werden unabhängig davon durch deinen Browser verwaltet.</li>
+        <li><strong>Frühere Speicherauswahl:</strong> Einträge unter <code>spioniroPrivacyChoice</code> werden entfernt. In der IndexedDB-Datenbank <code>spioniro-privacy</code> wird die Offline-Freigabe deaktiviert, damit auch frühere Worker-Versionen die Funktion nicht wieder einschalten.</li>
+      </ul>
+      <p>Soweit ein Zugriff oder eine Speicherung für einen ausdrücklich gewünschten digitalen Dienst unbedingt erforderlich ist, gilt § 25 Abs. 2 Nr. 2 TDDDG. Für darüber hinausgehende Zugriffe wäre vorher eine Einwilligung nach § 25 Abs. 1 TDDDG erforderlich. Eine Rechtsgrundlage nach der DSGVO ersetzt diese Einwilligung nicht. Die abschließende Einordnung der einzelnen Speicherzwecke steht noch aus.</p>
+      <p>Es gibt derzeit kein Cookie-Fenster und keine Cookie-Einstellungen. Der globale Online-Zähler und die optionale Offline-Speicherung bleiben deaktiviert. Konto- und Spielfunktionen verwenden weiterhin die oben beschriebenen Speichertechniken.</p>
+      <p>Im Website-Code wurden keine Werbe- oder Analyse-Tracker gefunden. Werden künftig nicht erforderliche Dienste ergänzt, müssen sie technisch gesondert bis zu einer freiwilligen Einwilligung blockiert bleiben.</p>
+      <p>Website-Daten und Offline-Dateien kannst du in den Browsereinstellungen löschen. Dabei können lokale Spielstände und Anmeldedaten verloren gehen. Das löscht kein Serverkonto. sessionStorage endet grundsätzlich mit der Browsersitzung; localStorage und gegebenenfalls IndexedDB bleiben bis zur Löschung oder Bereinigung bestehen. Alte Versions-Caches werden beim Aktualisieren ersetzt.</p>
+    </section>
+    <section class="legal-card" id="fristen">
+      <h2>5. Aufbewahrung und Löschung</h2>
+      <p>Dein Konto kannst du in den Einstellungen unter „Konto“ über „Account löschen“ löschen. Nach Prüfung deines Zugangscodes wird das Konto in der Datenbank gelöscht. Zugeordnete Datensätze mit einer Löschkaskade werden dabei mit entfernt; anschließend werden die Anmeldedaten auf dem verwendeten Gerät entfernt. Andere lokale Spielstände, unabhängige Raum- und Protokolldaten sowie Sicherungskopien werden dadurch nicht pauschal gelöscht. Für weitergehende Anfragen nutze den Datenschutzkontakt.</p>
+      <p>Bereinigungsregeln im mitgelieferten Datenbankschema sehen unter anderem 24 Stunden für Nachrichten und 30 Tage für Aktivitätsphasen vor. Manche Bereinigungen werden erst bei späteren Funktionsaufrufen ausgelöst. Eine Löschung genau nach Ablauf dieser Fristen wird daher nicht zugesichert. Sicherungskopien können andere Fristen haben.</p>
+      <p class="legal-preserve" data-legal="databaseRetention">Konto und daran gebundene Profile, Freundschaften, Nachrichten, Tagesergebnisse und Spielstände werden bis zur Kontolöschung gespeichert, soweit keine kürzere Bereinigung greift. Die Kontolöschung entfernt das Konto und über Datenbankbeziehungen unter anderem Nachrichten, Freundschaften, Profilbilder, Wordle-Wörter und -Ergebnisse, vollständige Sudoku-Spielstände, persönliche Spioniro-Wortlisten und -Vorgaben, Schachbot-Siege sowie gespeicherte Block-Boom- und Solitaire-Partien. Bei Schätzfragen wird die Kontozuordnung entfernt; die Antworten können bestehen bleiben. Nachrichten und Nachrichtenhinweise werden bei den vorgesehenen Funktionsaufrufen nach 24 Stunden bereinigt. Aktivitätsphasen älter als 30 Tage werden erst bei einer späteren Aktivität desselben Kontos entfernt. Für Spielräume gibt es je nach Spiel Bereinigungen nach Inaktivität bzw. Raumalter; diese laufen nicht für alle Daten als bestätigter regelmäßiger Zeitjob. Unabhängige Rauminhalte, ältere Ranglisten, Verwaltungsprotokolle, fremde Kopien und Sicherungen werden durch die Kontolöschung nicht pauschal entfernt. Für diese Daten ist noch kein vollständiges verbindliches Löschkonzept bestätigt. Lokale Spielstände auf anderen Geräten bleiben bis zur Löschung der Website-Daten oder einer spielinternen Bereinigung bestehen.</p>
+      <h3>Kontaktanfragen</h3><p>Bei einer Kontaktanfrage werden die mitgeteilten Daten zur Bearbeitung verwendet. Grundlage ist bei vertragsbezogenen Anfragen Art. 6 Abs. 1 Buchst. b DSGVO, sonst Art. 6 Abs. 1 Buchst. f DSGVO. Das Interesse ist die Bearbeitung von Anliegen und Rechtsverletzungsmeldungen. Nach Erledigung werden die Daten gelöscht, soweit keine gesetzlichen Pflichten oder Erfordernisse zur Rechtsverfolgung entgegenstehen.</p>
+    </section>
+    <section class="legal-card" id="rechte">
+      <h2>6. Deine Rechte</h2>
+      <p>Nach Maßgabe der gesetzlichen Voraussetzungen hast du das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18) und Datenübertragbarkeit (Art. 20 DSGVO). Eine Einwilligung kannst du jederzeit für die Zukunft widerrufen. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt davon unberührt.</p>
+      <p><strong>Widerspruch:</strong> Gegen Verarbeitungen auf Grundlage von Art. 6 Abs. 1 Buchst. f DSGVO kannst du aus Gründen deiner besonderen Situation nach Art. 21 DSGVO widersprechen.</p>
+      <p>Schreibe an <span data-legal-email data-subject="Datenschutzanfrage zu Spioniro"><a href="mailto:support@spioniro.de?subject=Datenschutzanfrage%20zu%20Spioniro">support@spioniro.de</a></span>. Nenne die betroffene Funktion und gegebenenfalls deinen Benutzernamen. Sende niemals deinen Zugangscode per E-Mail. Bei Bedarf wird eine angemessene Identitätsprüfung vereinbart. Die Antwort erfolgt grundsätzlich innerhalb eines Monats; gesetzliche Verlängerungsmöglichkeiten bleiben unberührt.</p>
+      <p>Du kannst dich nach Art. 77 DSGVO bei einer Datenschutzaufsichtsbehörde beschweren, insbesondere an deinem Aufenthaltsort, Arbeitsplatz oder dem Ort des vermuteten Verstoßes. Zuständige Behörde für den Betreiber: <span data-legal="supervisoryAuthority">Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), Kavalleriestraße 2–4, 40213 Düsseldorf; https://www.ldi.nrw.de; poststelle@ldi.nrw.de</span> Eine Übersicht bietet die <a href="https://www.datenschutzkonferenz-online.de/datenschutzaufsichtsbehoerden.html" rel="noreferrer">Datenschutzkonferenz</a>.</p>
+    </section>
+    <section class="legal-card"><h2>7. Kinder und Änderungen</h2><p>Teile in Spielen und Chats keine Adresse, Telefonnummer oder vertraulichen Angaben. Kinder sollten Online-Funktionen gemeinsam mit Erziehungsberechtigten nutzen. Die für das Angebot geltenden Alters- und Jugendschutzanforderungen müssen noch geprüft werden; diese Hinweise ersetzen keine erforderlichen Schutzmaßnahmen.</p><p>Bei Änderungen der Funktionen, Dienstleister oder Datenverarbeitung muss diese Erklärung aktualisiert werden.</p></section>
+  </main>
+  <footer class="legal-footer"><nav aria-label="Rechtliche Informationen"><a href="/imprint.html">Impressum</a><a href="/datenschutz.html" aria-current="page">Datenschutz</a><a href="/nutzungsbedingungen.html">Spielregeln &amp; Nutzung</a><a href="/kontakt.html">Kontakt &amp; Melden</a></nav></footer>
+</body>
+</html>

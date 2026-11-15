@@ -314,8 +314,11 @@ begin
   select * into v_t from public.turborush_tournaments where id = p_tournament_id for update;
   if not found then raise exception 'Turnier nicht gefunden'; end if;
   if v_t.ends_at > pg_catalog.now() then raise exception 'Turnier läuft noch'; end if;
-  select account_id into v_winner from public.turborush_tournament_scores
-  where tournament_id = p_tournament_id order by time_ms, updated_at, account_id limit 1;
+  -- Bestenlisten-Gebannte und Gesperrte können kein Turnier gewinnen
+  select s.account_id into v_winner from public.turborush_tournament_scores s
+  join public.accounts a on a.id = s.account_id
+  where s.tournament_id = p_tournament_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
+  order by s.time_ms, s.updated_at, s.account_id limit 1;
   update public.turborush_tournaments set status = 'resolved', winner_account_id = v_winner, resolved_at = pg_catalog.now()
   where id = p_tournament_id;
   insert into public.account_admin_audit(admin_username, target_username, action)
@@ -352,7 +355,7 @@ language sql stable security definer set search_path = '' as $$
   select row_number() over(order by s.time_ms, s.updated_at, s.account_id), a.id, a.username,
     a.display_name, nullif(a.avatar, ''), s.time_ms, s.ghost_data
   from public.turborush_tournament_scores s join public.accounts a on a.id = s.account_id
-  where s.tournament_id = p_tournament_id
+  where s.tournament_id = p_tournament_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
   order by s.time_ms, s.updated_at, s.account_id
   limit greatest(1, least(coalesce(p_limit, 20), 100));
 $$;

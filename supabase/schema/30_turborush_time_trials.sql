@@ -220,7 +220,7 @@ language sql stable security definer set search_path = public, extensions as $$
            s.period_key, s.seed, a.id as user_id, a.username, a.display_name,
            coalesce(av.value, nullif(a.avatar, '')) as avatar, s.time_ms, s.ghost_data
     from turborush_time_trial_scores s
-    join accounts a on a.id = s.account_id
+    join accounts a on a.id = s.account_id and not coalesce(a.ban_leaderboard, false) and not coalesce(a.locked, false)
     left join avatars av on av.id = a.avatar_id
     join current_challenge c
       on c.period_type = s.period_type and c.period_key = s.period_key and c.seed = s.seed

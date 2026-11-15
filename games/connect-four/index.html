@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <script src="/no-zoom.js?v=2"></script>
   <link rel="stylesheet" href="/cartoon.css?v=3">
+  <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=3"></script>
-  <script src="/icons.js?v=1"></script>
+  <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#onlineBtn, #createBtn, #joinBtn, #smCreate, #smJoin', { inputs: '#code, #smCode' });</script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=1">
@@ -98,7 +99,15 @@
     main.shell>.topbar{justify-content:flex-start;gap:14px;margin:0;min-height:76px;padding:calc(var(--sa-top,0px) + 16px) clamp(16px,3vw,32px) 16px}
     main.shell>.topbar .brand{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;font-size:clamp(20px,5vw,26px)}
     main.shell>.topbar .brand .ic{width:26px;height:26px;flex:none}
-    #menu,#lobby,#game{padding:0 14px}
+    #menu,#lobby,#game{padding:0 14px}#game{padding:0 8px}
+    /* Startseite: Menü-Karte senkrecht mittig statt oben angedockt */
+    #menu:not(.hidden){display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 76px - 24px - var(--sa-top,0px) - var(--sa-bottom,0px))}
+    #menu .chess-menu{width:100%;margin:0 auto;padding:0}#menu .sm-card{margin:0 auto}
+    /* Spielansicht: Brett so groß wie der Bildschirm hergibt (Breite UND Höhe), unten angedockt.
+       --c4-reserve = Kopfzeile + Zug-Anzeige + Statuszeile + Abstände; Brettbreite = verfügbare Höhe / 0,88 (Brett ist ca. 7:6 plus Rahmen). */
+    #game:not(.hidden){display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100dvh - 76px - 24px - var(--sa-top,0px) - var(--sa-bottom,0px))}
+    #game .connect-play{--c4-reserve:calc(76px + 54px + 14px * 2 + 24px + 7px + 12px + var(--sa-top,0px) + var(--sa-bottom,0px) + 24px + 56px);   /* + 56px: oben bleibt Luft zur Kopfzeile */
+      width:min(100%,900px,max(240px,calc((100dvh - var(--c4-reserve)) / .88)));margin:0 auto}
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
@@ -164,12 +173,12 @@
       <div class="connect-end-actions"><button class="btn" id="endReview" type="button">Spielfeld ansehen</button><button class="btn secondary" id="endRematch" type="button">Nochmal spielen</button><button class="btn secondary" id="endMenu" type="button">Zum Menü</button></div>
     </div>
   </div>
-  <script src="/player-identity.js?v=2"></script>
+  <script src="/player-identity.js?v=3"></script>
   <script src="/account.js?v=4"></script>
-  <script src="/account-ui.js?v=5"></script>
+  <script src="/account-ui.js?v=6"></script>
   <script src="/social.js?v=14"></script>
   <script src="/games/shared/room-net.js"></script>
-  <script src="./game.js?v=8"></script>
+  <script src="./game.js?v=11"></script>
   <script src="/games/shared/start-menu.js?v=1"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben

@@ -119,6 +119,8 @@ window.SpioniroAccountUI = (function () {
       .sa-avatar-picker-current .c-av{width:44px;height:44px;vertical-align:0}
       .sa-avatar-picker-body{padding:4px 14px 14px}
       .sa-avatar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}
+      /* Viele Profilbilder: die Auswahl scrollt für sich, „Speichern“ bleibt sichtbar */
+      .sa-box .sa-avatar-grid{max-height:min(54vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:4px 4px 6px;margin:0 -4px;scrollbar-width:thin}
       .sa-avatar-choice{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:56px;padding:5px;border:3px solid var(--k);border-radius:18px;background:var(--c-surface-2,#4c3c8a);cursor:pointer;box-shadow:0 3px 0 var(--k);transition:transform .2s;touch-action:manipulation}
       .sa-avatar-choice .c-av{width:100%;height:100%;max-width:60px;max-height:60px;vertical-align:0}
       .sa-avatar-choice:active{transform:scale(.94)}
@@ -278,6 +280,7 @@ window.SpioniroAccountUI = (function () {
           <div class="sa-label">Code</div>
           <input class="sa-input code" id="saLogCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
         </div>
+        <p class="sa-info">Informationen zu deinem Konto und zur Speicherung der Anmeldedaten: <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>. Es gelten die <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a>.</p>
         <div class="sa-error" id="saLogErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saLogBtn" type="button">Anmelden</button>
@@ -317,8 +320,10 @@ window.SpioniroAccountUI = (function () {
         <div class="sa-field">
           <div class="sa-label">Code (4 Zeichen)</div>
           <input class="sa-input code" id="saRegCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
-          <div class="sa-info">Merke dir diesen Code — du brauchst ihn zum Anmelden.</div>
+          <div class="sa-info">Merke dir diesen Code — du brauchst ihn zum Anmelden. Für die automatische Anmeldung werden Benutzername und Code in diesem Browser gespeichert. Melde dich auf gemeinsam genutzten Geräten wieder ab.</div>
         </div>
+        <p class="sa-info">Dein Anzeigename und Spielergebnisse können für andere sichtbar sein. Verwende möglichst einen Spitznamen. Informationen vor der Registrierung: <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>, <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und <a href="/imprint.html" target="_blank" rel="noopener">Impressum (neuer Tab)</a>.</p>
+        <label class="sa-legal-check"><input type="checkbox" id="saRegLegal"><span>Ich akzeptiere die <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und habe die <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzhinweise (neuer Tab)</a> zur Kenntnis genommen.</span></label>
         <div class="sa-error" id="saRegErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saRegBtn" type="button">Registrieren</button>
@@ -330,6 +335,11 @@ window.SpioniroAccountUI = (function () {
         const k = body.querySelector('#saRegCode').value.trim();
         const err = body.querySelector('#saRegErr');
         err.textContent = '';
+        if (!body.querySelector('#saRegLegal').checked) {
+          err.textContent = 'Bitte akzeptiere die Spielregeln und bestätige die Kenntnisnahme der Datenschutzhinweise.';
+          body.querySelector('#saRegLegal').focus();
+          return;
+        }
         if (!A().isValidCode(A().normalizeCode(k))) {
           err.textContent = 'Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)';
           return;
@@ -439,6 +449,8 @@ window.SpioniroAccountUI = (function () {
             <div class="set-actions">
               <button class="c-btn c-btn--ghost" type="button" data-sa-refresh title="App komplett neu laden, Cache leeren">${icon('refresh')} App aktualisieren</button>
               <a class="c-btn c-btn--ghost" href="/imprint.html">${icon('doc')} Impressum</a>
+              <a class="c-btn c-btn--ghost" href="/datenschutz.html">Datenschutz</a>
+              <a class="c-btn c-btn--ghost" href="/kontakt.html">Kontakt &amp; Melden</a>
             </div>
           </section>
           <section class="set-pane" data-pane="extras">
