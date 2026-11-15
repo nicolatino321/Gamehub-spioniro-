@@ -38,6 +38,15 @@
     save.updatedAt = save.updatedAt || Date.now();
     if (!Store.write(owner, save)) setSaveStatus('memory');
   }
+  var persistQueued = false, persistKick = 0;
+  function persistSoon(kickMs) {
+    persistKick = kickMs;
+    if (persistQueued) return;
+    persistQueued = true;
+    requestAnimationFrame(function () {
+      setTimeout(function () { persistQueued = false; persist(); sync.kick(persistKick); }, 0);
+    });
+  }
   var STATS0 = { games: 0, total_score: 0, max_tile: 0, wins: 0, merges: 0, play_ms: 0, best: 0, avg_score: 0 };
   function localStatsKey() { return 'g2048:stats:v1:' + (owner || 'guest'); }
   function readLocalStats() {
@@ -122,8 +131,9 @@
     save.updatedAt = Date.now();
     save.best = Math.max(save.best || 0, st.score);
     if (st.over) countFinishedGame();
-    persist();
-    sync.kick(st.over ? 0 : 600);
+    // Speichern und Sync erst nach dem ersten Frame der Animation (auf dem iPad blockierte das den Start der Bewegung);
+    // am Spielende sofort. Der Spielstand im Speicher ist sofort aktuell, pagehide/visibilitychange sichern zusätzlich.
+    if (st.over) { persist(); sync.kick(0); } else persistSoon(600);
     $('hint').classList.add('gone');
     try {
       animateMove(ev);

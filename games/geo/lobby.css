@@ -128,3 +128,16 @@ html.c-reduce-motion .lp,html.c-reduce-motion .pod,html.c-reduce-motion .dialog,
 
 .set-sub{margin:-2px 0 4px;color:var(--c-muted);font:600 12.5px/1.35 var(--c-font)}
 .set-sub.hidden{display:none}
+
+
+/* Einstellungen ausklappbar (standardmäßig zu; Kurzfassung in der Kopfzeile) */
+.settings.set-fold{display:block;padding:0}
+.set-sum{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;-webkit-user-select:none;user-select:none}
+.set-sum::-webkit-details-marker{display:none}
+.set-sum .panel-title{margin:0}
+.set-sum-text{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c-muted);font:700 13px var(--c-font-display)}
+.set-chev{flex:none;width:9px;height:9px;margin:-4px 2px 0 0;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);transition:transform .2s}
+.set-fold[open]>.set-sum .set-chev{transform:rotate(-135deg);margin-top:2px}
+.set-fold[open]>.set-sum .set-sum-text{display:none}
+.set-body{display:grid;gap:12px;padding:0 16px 16px}
+.set-sum:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px;border-radius:12px}

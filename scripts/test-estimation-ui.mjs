@@ -49,18 +49,18 @@ for (const w of [320, 360, 390, 768, 1280]) {
   await H.page.goto(base + '/games/estimation/');
   await H.page.locator('#smLocal').waitFor();
   await noOverflow(H.page, `Startmenü ${w}px`);
-  assert.equal(await H.page.locator('#smLocal').textContent().then(t => t.trim()), 'Daily spielen');
+  assert.equal(await H.page.locator('#smLocal').textContent().then(t => t.trim()), 'Daily');
   assert.match(await H.page.locator('#smCreate').textContent(), /Gegeneinander/);
   assert.equal(await H.page.locator('#smCode').count(), 1, 'Code-Eingabe fehlt');
   assert.equal(await H.page.locator('.est-info, .est-rules').count(), 0, 'Infokarten unter dem Menü sind wieder da');
 }
 await H.page.setViewportSize({ width: 390, height: 844 });
 await H.page.screenshot({ path: join(shotDir, 'estimation-menu-handy.png') });
-// Kopfzeile über die volle Breite, Menü-Karte mittig im Restplatz (nicht oben angeklebt)
+// Kopfleiste ohne Kante (Rahmen page-chrome.js); Menü-Karte mittig im Fenster (nicht oben angeklebt)
 await D.page.goto(base + '/games/estimation/'); await D.page.locator('.sm-card').waitFor(); await D.page.waitForTimeout(700);
 { const g = await D.page.evaluate(() => { const t = document.querySelector('.topbar').getBoundingClientRect(), c = document.querySelector('.sm-card').getBoundingClientRect(); return { topW: t.width, topH: t.height, vw: innerWidth, vh: innerHeight, cTop: c.top, cBottom: c.bottom }; });
-  assert.ok(g.topW >= g.vw - 1, 'Kopfzeile nicht über die volle Breite'); assert.ok(g.topH >= 70, `Kopfzeile zu niedrig (${g.topH}px)`);
-  const spaceTop = g.cTop - g.topH, spaceBottom = g.vh - g.cBottom; assert.ok(Math.abs(spaceTop - spaceBottom) <= 60, `Menü sitzt nicht mittig (oben ${Math.round(spaceTop)}px, unten ${Math.round(spaceBottom)}px)`); }
+  assert.ok(g.topW >= g.vw - 1, 'Kopfzeile nicht über die volle Breite');
+  const spaceTop = g.cTop, spaceBottom = g.vh - g.cBottom; assert.ok(Math.abs(spaceTop - spaceBottom) <= 10, `Menü sitzt nicht mittig (oben ${Math.round(spaceTop)}px, unten ${Math.round(spaceBottom)}px)`); }
 // Online nur mit Account: Gäste sehen die Online-Einstiege ausgegraut, ein Tipp öffnet keine Lobby (Daily bleibt frei)
 {
   const G = await H.ctx.newPage();

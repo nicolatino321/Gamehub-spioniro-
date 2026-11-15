@@ -1742,7 +1742,7 @@
       show($('settingsOverlay'));
     });
     $('settingsClose').addEventListener('click', () => hide($('settingsOverlay')));
-    $('rulesBtn').addEventListener('click', () => show($('rulesOverlay')));
+    $('rulesBtn')?.addEventListener('click', () => show($('rulesOverlay')));
     $('rulesClose').addEventListener('click', () => hide($('rulesOverlay')));
     [$('settingsOverlay'), $('rulesOverlay')].forEach(ov =>
       ov.addEventListener('click', e => { if (e.target === ov) hide(ov); }));

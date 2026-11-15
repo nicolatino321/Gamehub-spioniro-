@@ -4956,7 +4956,7 @@ create or replace function public.wordle_daily_friends(
   p_code text,
   p_day date,
   p_language text
-) returns table(display_name text,attempts integer,solved boolean,is_me boolean,user_id uuid)
+) returns table(display_name text,attempts integer,solved boolean,is_me boolean,user_id uuid,username text,avatar text)
 language plpgsql
 security definer
 set search_path=public,extensions
@@ -4967,9 +4967,10 @@ begin
   v_me := public._social_require_account(p_username,p_code);
   if p_language not in ('de','en') then raise exception 'invalid language'; end if;
   return query
-  select a.display_name,r.attempts,r.solved,(r.user_id=v_me.id),a.id
+  select a.display_name,r.attempts,r.solved,(r.user_id=v_me.id),a.id,a.username,coalesce(av.value,nullif(a.avatar,''))
   from public.wordle_daily_results r
   join public.accounts a on a.id=r.user_id
+  left join public.avatars av on av.id=a.avatar_id
   where r.day=p_day
     and r.language=p_language
     and (
@@ -5748,6 +5749,16 @@ create table if not exists private.estimation_room_rounds (
   started_at  timestamptz not null default now(),
   primary key (room_id, round_no)
 );
+-- Zuletzt gesehene Fragen je Spieler (raumübergreifend): verhindert kurzfristige Wiederholungen,
+-- wenn dieselben Leute in einem neuen Raum spielen. Einträge älter als 60 Tage zählen nicht mehr.
+create table if not exists private.estimation_seen (
+  player_id   text not null,
+  question_id text not null references public.estimation_questions(id) on delete cascade,
+  seen_at     timestamptz not null default now(),
+  primary key (player_id, question_id)
+);
+alter table private.estimation_seen enable row level security;
+revoke all on private.estimation_seen from public, anon, authenticated;
 create table if not exists private.estimation_room_guesses (
   room_id   uuid not null,
   round_no  int not null,
@@ -6090,7 +6101,7 @@ language sql security definer set search_path='' as $$
 -- Nächste Frage (nur normaler Pool, nie Daily) oder Endstand.
 create or replace function private.estimation_room_advance(p_room uuid) returns int
 language plpgsql security definer set search_path='' as $$
-declare r public.game_rooms; s jsonb; v_round int; v_qid text; q public.estimation_questions; v_secs int;
+declare r public.game_rooms; s jsonb; v_round int; v_qid text; q public.estimation_questions; v_secs int; v_lastcat text;
 begin
   select * into r from public.game_rooms where id = p_room for update;
   s := r.state;
@@ -6098,13 +6109,39 @@ begin
   if s->>'phase' = 'result' and not coalesce((s->>'endless')::boolean, false) and v_round >= coalesce((s->>'total')::int, 8) then
     return private.estimation_room_write(p_room, s || jsonb_build_object('phase', 'final', 'ready', '{}'::jsonb));
   end if;
+  -- Kategorie der vorigen Runde: möglichst nicht zweimal dasselbe Thema hintereinander.
+  select q0.category into v_lastcat from private.estimation_room_rounds rr0
+    join public.estimation_questions q0 on q0.id = rr0.question_id
+    where rr0.room_id = p_room and rr0.round_no = v_round;
+  -- 1. Wahl: im Raum ungespielt, von keinem Mitglied in den letzten 60 Tagen gesehen, anderes Thema.
   select x.id into v_qid from public.estimation_questions x
     where x.pool = 'normal' and x.active
       and not exists (select 1 from private.estimation_room_rounds rr where rr.room_id = p_room and rr.question_id = x.id)
+      and not exists (select 1 from private.estimation_seen es join public.game_room_members m on m.player_id = es.player_id
+                      where m.room_id = p_room and es.question_id = x.id and es.seen_at > now() - interval '60 days')
+      and x.category is distinct from v_lastcat
     order by random() limit 1;
+  if v_qid is null then   -- 2. Wahl: Themenwechsel aufgeben, Sperren bleiben
+    select x.id into v_qid from public.estimation_questions x
+      where x.pool = 'normal' and x.active
+        and not exists (select 1 from private.estimation_room_rounds rr where rr.room_id = p_room and rr.question_id = x.id)
+        and not exists (select 1 from private.estimation_seen es join public.game_room_members m on m.player_id = es.player_id
+                        where m.room_id = p_room and es.question_id = x.id and es.seen_at > now() - interval '60 days')
+      order by random() limit 1;
+  end if;
+  if v_qid is null then   -- 3. Wahl: nur im Raum ungespielt; am längsten nicht gesehene Fragen zuerst
+    select x.id into v_qid from public.estimation_questions x
+      where x.pool = 'normal' and x.active
+        and not exists (select 1 from private.estimation_room_rounds rr where rr.room_id = p_room and rr.question_id = x.id)
+      order by (select max(es.seen_at) from private.estimation_seen es join public.game_room_members m on m.player_id = es.player_id
+                where m.room_id = p_room and es.question_id = x.id) nulls first, random() limit 1;
+  end if;
   if v_qid is null then   -- alle Fragen dieses Raums gespielt: Pool neu mischen (weiterhin nur normal)
     select x.id into v_qid from public.estimation_questions x where x.pool = 'normal' and x.active order by random() limit 1;
   end if;
+  insert into private.estimation_seen(player_id, question_id, seen_at)
+    select m.player_id, v_qid, now() from public.game_room_members m where m.room_id = p_room
+    on conflict (player_id, question_id) do update set seen_at = excluded.seen_at;
   if v_qid is null then raise exception 'Keine Schätzfragen verfügbar'; end if;
   select * into q from public.estimation_questions where id = v_qid;
   v_round := v_round + 1;
@@ -6631,7 +6668,7 @@ begin
   update public.game_rooms set host_player_id = next_host, version = version + 1, updated_at = pg_catalog.now() where id = p_room;
 end $$;
 
--- Wortvorschläge ziehen: je Platz abwechselnd leicht/mittel/schwer, ohne Wiederholung in der Partie
+-- Wortvorschläge ziehen: je Platz abwechselnd leicht/mittel/schwer, ohne Wiederholung im Raum
 create or replace function private.draw_pick(p_room uuid, p_n int, p_custom_only boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare res jsonb := '[]'::jsonb; picked text[] := '{}'; custom text[]; lvl text; w text; a text[]; d text; i int;
@@ -6665,6 +6702,11 @@ begin
     if w is not null then
       picked := picked || private.draw_norm(w);
       res := res || jsonb_build_array(jsonb_build_object('w', w, 'd', d, 'alts', to_jsonb(coalesce(a, '{}'))));
+      -- Auch nicht gewählte Vorschläge aus der Wortliste gelten als verbraucht → kaum Wiederholungen
+      -- im Raum (eigene Wörter bleiben im Topf, bis sie gezeichnet wurden).
+      if d <> 'custom' then
+        insert into private.draw_used(room_id, norm) values (p_room, private.draw_norm(w)) on conflict do nothing;
+      end if;
     end if;
   end loop;
   return res;
@@ -7021,7 +7063,8 @@ begin
     end if;
   end if;
   delete from private.draw_turns where room_id = p_room_id;
-  delete from private.draw_used where room_id = p_room_id;
+  -- private.draw_used bleibt über Neustarts erhalten: In einer Spielsitzung (selber Raum) wiederholen
+  -- sich Begriffe erst, wenn der Vorrat einer Schwierigkeit aufgebraucht ist.
   delete from public.draw_ops where room_id = p_room_id;
   players := to_jsonb(act);
   select coalesce(jsonb_object_agg(x, 0), '{}'::jsonb) into zero from unnest(act) x;
@@ -9848,7 +9891,7 @@ grant execute on function public.geo_daily_round(text, text, integer) to anon, a
 -- Gleiches System wie Zeichnen & Raten (62_draw_guess.sql): Raumcode, Host, Einstellungen, Countdown,
 -- Kick, Host-Übergabe, Wiedereintritt, Zuschauer (ausgeschiedene Spieler). Ablauf je Runde:
 --   round  (Countdown bis startAt, dann Tippen bis deadline oder bis alle aktiven Spieler getippt haben)
---   → reveal (Auflösung aller Tipps, 20 s oder Host drückt „Weiter“) → nächste Runde … → final.
+--   → reveal (Auflösung aller Tipps, nach 7 s geht es automatisch weiter) → nächste Runde … → final.
 --
 -- Vertraulichkeit/Autorität:
 --   • Der Plan (Orte, Panorama, Zielkoordinate) liegt nur in private.geo_room_plan. Im Raumzustand steht nur
@@ -9938,20 +9981,21 @@ language plpgsql immutable set search_path='' as $$
 declare t int; hp int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
   m text; tm int; rd int; mm text; rs int; mu text;
 begin
-  t := private.draw_int(i->'time', private.draw_int(o->'time', 60));
+  -- Standard (ab 15.11.2026): Duell, unbegrenzte Runden, keine Rundenzeit (Eile-Timer nach dem ersten Tipp bleibt)
+  m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'duel');
+  if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'duel'); end if;
+  if m not in ('points', 'duel') then m := 'duel'; end if;
+  t := private.draw_int(i->'time', private.draw_int(o->'time', case when m = 'duel' then 0 else 60 end));
   if t <> 0 and t not between 10 and 600 then t := private.draw_int(o->'time', 60); end if;
   if t <> 0 and t not between 10 and 600 then t := 60; end if;
   hp := private.draw_int(i->'hp', private.draw_int(o->'hp', 6000));
   if hp not between 1000 and 50000 then hp := private.draw_int(o->'hp', 6000); end if;
   if hp not between 1000 and 50000 then hp := 6000; end if;
-  m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'points');
-  if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'points'); end if;
-  if m not in ('points', 'duel') then m := 'points'; end if;
   tm := private.draw_int(i->'teams', private.draw_int(o->'teams', 0));
   if tm not in (0, 2) then tm := private.draw_int(o->'teams', 0); end if;
   if tm not in (0, 2) then tm := 0; end if;
   -- Runden: 3–10; 0 = unbegrenzt (nur im Duell: gespielt wird, bis eine Seite 0 Leben hat)
-  rd := private.draw_int(i->'rounds', private.draw_int(o->'rounds', 5));
+  rd := private.draw_int(i->'rounds', private.draw_int(o->'rounds', case when m = 'duel' then 0 else 5 end));
   if rd = 0 and m = 'duel' then rd := 0; else rd := greatest(3, least(10, case when rd = 0 then 5 else rd end)); end if;
   -- Bewegung wie bei GeoGuessr: move (Bewegen, Drehen, Zoomen), nomove (nur Drehen und Zoomen), nmpz (alles gesperrt)
   mm := nullif(i->>'mm', '');
@@ -10169,7 +10213,7 @@ begin
   s := jsonb_set(s, '{results}', coalesce(s->'results', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
     'n', rn, 'loc', loc.id, 'name', loc.name, 'country', loc.country, 'lat', pl.tlat, 'lng', pl.tlng, 'players', plr,
     'units', unitsj, 'best', best, 'mult', mult, 'ko', removed)));
-  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 20000);
+  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 7000);
 end $$;
 
 create or replace function private.geo_over(s jsonb) returns boolean

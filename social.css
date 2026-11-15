@@ -237,3 +237,5 @@ html.soc-kb .soc-chat{top:calc(var(--soc-vt,0px) + 8px);bottom:auto;height:min(5
 .soc-presence-line{display:inline-flex;align-items:center;gap:7px;margin-top:6px;padding:3px 12px 3px 9px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea);font-size:13px;font-weight:800;line-height:1.3}
 .soc-presence-line .soc-status{position:static;display:block;flex:0 0 auto;width:10px;height:10px;border:0;box-shadow:none;animation:none}
 .soc-presence-line .soc-status::after{display:none}
+
+@media (hover:hover) and (pointer:fine){.soc-launch:hover::before{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit}}

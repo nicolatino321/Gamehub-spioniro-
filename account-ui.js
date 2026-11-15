@@ -380,7 +380,7 @@ window.SpioniroAccountUI = (function () {
   const avatarHtml = v => avatarSvg(v);
   const fmtDateDe = d => d ? d.toLocaleDateString('de-DE') : '—';
   const WEEK = 7 * 24 * 3600 * 1000;
-  const PANES = ['profil', 'konto', 'extras'];
+  const PANES = ['spiel', 'profil', 'konto', 'extras'];
   const S = { dirty: false, pane: 'profil', editCode: false, saving: false, gen: 0, logged: null, user: null };
   let gameModal = null;
 
@@ -408,7 +408,7 @@ window.SpioniroAccountUI = (function () {
   function ensureSettingsCss() {
     if (document.querySelector('link[href^="/settings.css"]')) return;
     const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = '/settings.css?v=2';
+    link.rel = 'stylesheet'; link.href = '/settings.css?v=3';
     document.head.appendChild(link);
   }
 
@@ -430,12 +430,16 @@ window.SpioniroAccountUI = (function () {
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
       <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
-        <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:3">
+        <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:4">
           <h2>Einstellungen</h2>
-          ${tab('profil', 'user', 'Profil')}${tab('konto', 'lock', 'Konto')}${tab('extras', 'gift', 'Extras')}
+          ${tab('spiel', 'book', 'Spiel')}${tab('profil', 'user', 'Profil')}${tab('konto', 'lock', 'Konto')}${tab('extras', 'gift', 'Extras')}
           <button class="c-btn c-btn--primary c-btn--sm set-close" type="button" data-sa-close aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true">${icon('close')}</i><span class="set-close-txt">Fertig</span></button>
         </nav>
         <div class="set-main">
+          <section class="set-pane" data-pane="spiel">
+            <h3 data-sa-game-title>Spiel</h3>
+            <div data-sa-host="spiel"></div>
+          </section>
           <section class="set-pane" data-pane="profil">
             <h3>Profil</h3>
             ${headHtml()}
@@ -489,7 +493,7 @@ window.SpioniroAccountUI = (function () {
     if (overlay && overlay.classList.contains('visible')) closeAuth();
     S.editCode = false;
     const h = hub();
-    if (h) { h.open(pane); return; }
+    if (h) { h.open(pane === 'spiel' ? 'profil' : pane); return; }
     const el = ensureGameModal();
     showGamePane(pane, true);
     el.classList.add('is-open');
@@ -546,6 +550,7 @@ window.SpioniroAccountUI = (function () {
     syncHead(root);
     const host = root.querySelector(`[data-sa-host="${pane}"]`);
     if (!host) return;
+    if (pane === 'spiel') { renderGameTab(host, root); return; }
     const logged = !!(A() && A().isLoggedIn && A().isLoggedIn());
     S.logged = logged; S.user = logged ? A().getUsername() : null;
     S.dirty = false;
@@ -559,6 +564,35 @@ window.SpioniroAccountUI = (function () {
     if (!settingsOpen() || !PANES.includes(S.pane)) return;
     if (!force && S.dirty) return;
     renderPane(S.pane, settingsRoot());
+  }
+
+  // Tab „Spiel“: Regeln der aktuellen Seite (page-chrome.js, [data-sp-rules]) + allgemeine Optionen.
+  function renderGameTab(host, root) {
+    const C = window.SpioniroChrome, UI = window.SpioniroUI;
+    const title = root.querySelector('[data-sa-game-title]');
+    if (title) title.textContent = (C && C.gameTitle && C.gameTitle()) || 'Spiel';
+    const box = document.createElement('div');
+    box.innerHTML = (C && C.getRules && C.getRules()) || '';
+    // Kopie ohne Bedienelemente und ohne doppelte IDs
+    box.querySelectorAll('button, .dlg-head, [data-sp-rules-skip]').forEach(n => n.remove());
+    // Dialog-Rahmen der Quelle auflösen (sonst entsteht ein Rahmen im Rahmen)
+    box.querySelectorAll('.dialog, .overlay-box, .rules-dialog').forEach(n => n.replaceWith(...n.childNodes));
+    box.querySelectorAll('h2').forEach(n => { n.outerHTML = '<h3>' + n.innerHTML + '</h3>'; });
+    box.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    const p = UI ? UI.prefs : {};
+    const sw = (key, label, hint, on) => `<label class="set-row"><div><strong>${label}</strong>${hint ? `<small class="set-hint">${hint}</small>` : ''}</div><span class="c-switch"><input type="checkbox" data-sa-pref="${key}"${on ? ' checked' : ''}><span class="c-switch-track"></span></span></label>`;
+    host.innerHTML = `
+      ${box.textContent.trim() ? `<details class="set-rules" open><summary>Spielregeln</summary><div class="set-rules-body"></div></details>` : ''}
+      ${sw('sound', 'Töne', '', p.sound !== false)}
+      ${sw('haptics', 'Vibration', 'Nur auf Geräten, die das unterstützen.', p.haptics !== false)}
+      ${sw('motion', 'Weniger Animationen', '', p.motion === 'reduced')}`;
+    const body = host.querySelector('.set-rules-body');
+    if (body) body.append(...box.childNodes);
+    host.querySelectorAll('[data-sa-pref]').forEach(input => input.addEventListener('change', () => {
+      if (!UI || !UI.setPref) return;
+      const k = input.dataset.saPref;
+      UI.setPref(k, k === 'motion' ? (input.checked ? 'reduced' : 'system') : input.checked);
+    }));
   }
 
   function renderGuest(host, pane) {
@@ -1339,12 +1373,12 @@ window.SpioniroAccountUI = (function () {
     if (!document.querySelector('link[href^="/social.css"]')) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/social.css?v=7';
+      link.href = '/social.css?v=12';
       document.head.appendChild(link);
     }
     if (!window.SpioniroSocial && !document.querySelector('script[src^="/social.js"]')) {
       const script = document.createElement('script');
-      script.src = '/social.js?v=10';
+      script.src = '/social.js?v=17';
       document.body.appendChild(script);
     }
   }

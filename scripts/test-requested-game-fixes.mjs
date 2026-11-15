@@ -32,13 +32,13 @@ try {
     // Online-Modi nur mit Account (online-gate.js): Test-Account im Cache.
     localStorage.setItem('spioniroAccountUsername', `tr_${n}`);
     localStorage.setItem('spioniroAccountCode', 'AB12');
-    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: `00000000-0000-4000-8000-00000000000${n.length}`, username: `tr_${n}`, display_name: `tr_${n}`, avatar: null, highscores: {} }));
+    localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ user_id: `00000000-0000-4000-8000-0000000000${n==='host'?'01':'02'}`, username: `tr_${n}`, display_name: `tr_${n}`, avatar: null, highscores: {} }));
     }, name);
     // Nur den Login-RPC beantworten (Test-Account existiert auf dem Server nicht);
     // Lobbys und Realtime laufen weiter gegen das echte Backend.
     await ctx.route('**/rest/v1/rpc/account_login*', route => route.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify([{ user_id: `00000000-0000-4000-8000-00000000000${name.length}`, username: `tr_${name}`, display_name: `tr_${name}`, avatar: null, balance_cents: 0, highscores: {} }]),
+      body: JSON.stringify([{ user_id: `00000000-0000-4000-8000-0000000000${name==='host'?'01':'02'}`, username: `tr_${name}`, display_name: `tr_${name}`, avatar: null, balance_cents: 0, highscores: {} }]),
     }));
   }
   const host = await hostContext.newPage();
@@ -49,8 +49,9 @@ try {
   // Startmenü im UNO-Stil: „Lobby erstellen“ direkt auf der Startkarte
   await host.locator('#smCreate').click();
   await host.locator('#screenLobby:not(.hidden)').waitFor({ timeout: 15000 });
-  const code = (await host.locator('#lobbyCodeDisplay').innerText()).replace(/\D/g, '');
-  assert.match(code, /^\d{6}$/);
+  // Raumcodes sind 6 Zeichen aus Buchstaben und Ziffern (supabase/schema/63_room_codes.sql).
+  const code = (await host.locator('#lobbyCodeDisplay').innerText()).replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  assert.match(code, /^[A-Z0-9]{6}$/);
 
   await guest.goto(`${base}/games/turborush/`, { waitUntil: 'domcontentloaded' });
   await guest.locator('#loadingScreen').waitFor({ state: 'hidden', timeout: 20000 });

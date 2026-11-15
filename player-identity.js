@@ -176,7 +176,7 @@ window.SpioniroPlayerIdentity = (function () {
     document.documentElement.classList.add('soc-lazy');
     socialLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/social.js?v=14';
+      sc.src = '/social.js?v=17';
       sc.onload = () => window.SpioniroSocial ? resolve(window.SpioniroSocial) : reject(new Error('social'));
       sc.onerror = () => reject(new Error('social'));
       document.head.appendChild(sc);

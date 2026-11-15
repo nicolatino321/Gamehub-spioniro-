@@ -20,7 +20,7 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base + '/games/estimation/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#smSolo', { timeout: 15000 });
-  assert.match(await page.locator('#smSolo').innerText(), /Alleine spielen/);
+  assert.match(await page.locator('#smSolo').innerText(), /Solo/);
   assert.ok(await page.locator('#smSolo').isVisible());
   await page.click('#smSolo');
   await page.waitForSelector('#onlineLobby:not(.hidden)', { timeout: 15000 });

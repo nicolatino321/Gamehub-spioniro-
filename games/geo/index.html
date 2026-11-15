@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
   <script src="/no-zoom.js?v=2"></script>
-  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <link rel="stylesheet" href="/cartoon.css?v=4">
   <script src="/privacy.js?v=1"></script>
-  <script src="/cartoon.js?v=3"></script>
+  <script src="/cartoon.js?v=16"></script>
   <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
@@ -17,9 +17,9 @@
   <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css">
-  <link rel="stylesheet" href="/social.css?v=10">
-  <link rel="stylesheet" href="./lobby.css?v=3">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="./lobby.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=21">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -30,7 +30,6 @@
       <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
       <div class="gg-top-actions">
         <button class="gg-icon-btn" id="btnMenu" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><i data-ic="gear"></i></button>
-        <button class="gg-icon-btn hidden" id="btnFull" type="button" aria-label="Vollbild" title="Vollbild">⤢</button>
       </div>
       <div class="brand gg-brand"><i data-ic="globe"></i><span>GeoGuessr</span></div>
       <div class="gg-top-meta hidden" id="topMeta" aria-live="polite">
@@ -61,7 +60,7 @@
             <div class="panel">
               <div class="panel-title">Raumcode</div>
               <button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button>
-              <p class="lobby-hint" id="lobbyHint" role="status">Tippen zum Kopieren · Beitreten nur, solange die Lobby offen ist</p>
+              <p class="lobby-hint" id="lobbyHint" role="status"></p>
             </div>
             <div class="panel">
               <div class="lobby-players-head"><div class="panel-title">Spieler <span id="lobbyCount"></span></div><span class="lobby-head-actions"><button type="button" class="btn btn--sm secondary hidden" id="shuffleBtn" aria-label="Teams mischen"><i data-ic="refresh"></i> Mischen</button><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></span></div>
@@ -69,13 +68,14 @@
             </div>
           </div>
           <div class="lobby-col">
-            <div class="panel settings" id="settingsPanel">
-              <div class="panel-title">Einstellungen</div>
+            <details class="panel settings set-fold" id="settingsPanel">
+              <summary class="set-sum"><span class="panel-title">Einstellungen</span><span class="set-sum-text" id="setSummary"></span><i class="set-chev" aria-hidden="true"></i></summary>
+              <div class="set-body">
               <div class="set-row set-row--wrap">
                 <span class="set-label" id="lblMode">Modus</span>
                 <div class="chips" id="modeChips" role="group" aria-labelledby="lblMode">
-                  <button type="button" class="chip" data-mode="points">Punkte</button>
                   <button type="button" class="chip" data-mode="duel">Duell</button>
+                  <button type="button" class="chip" data-mode="points">Punkte</button>
                 </div>
               </div>
               <div class="set-row set-row--wrap hidden" id="hpRow">
@@ -87,7 +87,7 @@
                   <button type="button" class="chip" data-hp="20000">20.000</button>
                 </div>
               </div>
-              <div class="set-row set-row--wrap">
+              <div class="set-row set-row--wrap" id="teamsRow">
                 <span class="set-label" id="lblTeams">Teams</span>
                 <div class="chips" id="teamChips" role="group" aria-labelledby="lblTeams">
                   <button type="button" class="chip" data-teams="0">Einzeln</button>
@@ -102,7 +102,7 @@
                   <button type="button" data-step="rounds" data-dir="1" aria-label="Mehr Runden">+</button>
                 </div>
               </div>
-              <div class="set-row set-row--wrap">
+              <div class="set-row set-row--wrap" id="timeRow">
                 <span class="set-label" id="lblTime">Rundenzeit</span>
                 <div class="chips" id="timeChips" role="group" aria-labelledby="lblTime">
                   <button type="button" class="chip" data-time="0">∞</button>
@@ -149,7 +149,8 @@
               </div>
               <p class="lobby-note" id="modeHint"></p>
               <p class="lobby-note hidden" id="lobbySettingsNote">Nur der Host ändert die Einstellungen.</p>
-            </div>
+              </div>
+            </details>
             <div class="lobby-actions">
               <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
               <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
@@ -174,6 +175,18 @@
             </div>
           </div>
         </div>
+        <div class="gg-compass" id="compass" role="img" aria-label="Kompass: Norden oben" data-heading="0">
+          <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <circle cx="32" cy="32" r="29" fill="#fff7ea" stroke="#150f2b" stroke-width="4"/>
+            <g id="compassDial">
+              <path d="M32 9 L38 32 L26 32 Z" fill="#ff4d5e" stroke="#150f2b" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M32 55 L26 32 L38 32 Z" fill="#c8bdec" stroke="#150f2b" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="32" y="7.5" text-anchor="middle" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="9" fill="#150f2b" stroke="#fff7ea" stroke-width="2.5" paint-order="stroke">N</text>
+            </g>
+            <circle cx="32" cy="32" r="3.2" fill="#150f2b"/>
+          </svg>
+        </div>
+        <div class="gg-duelhead" id="duelHead" hidden></div>
         <div class="gg-hurt" id="hurt" aria-hidden="true"></div>
         <div class="gg-countdown hidden" id="countdown" role="status" aria-live="polite"><div class="gg-countdown-box"><small id="countdownRound">Runde 1</small><b id="countdownNum">3</b><span>Gleich geht's los</span></div></div>
         <div class="gg-vs hidden" id="vsBar" aria-label="Leben"></div>
@@ -293,14 +306,15 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=6" defer></script><script src="/social.js?v=15" defer></script>
-  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=3" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=8" defer></script><script src="/social.js?v=17" defer></script>
+  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
+  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=4" defer></script>
   <script src="./logic.js?v=3" defer></script>
   <script src="./locations.js?v=1" defer></script>
   <script src="./net.js?v=2" defer></script>
-  <script src="./provider.js?v=7" defer></script>
+  <script src="./provider.js?v=11" defer></script>
   <script src="./leaderboard.js?v=3" defer></script>
-  <script src="./online.js?v=6" defer></script>
-  <script src="./game.js?v=12" defer></script>
+  <script src="./online.js?v=9" defer></script>
+  <script src="./game.js?v=15" defer></script>
 </body>
 </html>

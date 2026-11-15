@@ -537,3 +537,85 @@ html.c-reduce-motion .gg-pm-head b,html.c-reduce-motion .gg-pm-bar i,html.c-redu
 /* Abschluss nach normalem Spiel: nur „Nochmal“, kleiner und mittig */
 .gg-summary-actions.single{justify-items:center}
 .gg-summary-actions.single .gg-btn{width:auto;min-width:170px;max-width:100%;min-height:48px;padding-inline:28px}
+
+/* Rundenleiste mittig (nicht unter den festen Knöpfen oben rechts) */
+@media (min-width:700px){
+  .gg-app[data-view="game"] .gg-top-meta{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);margin:0;white-space:nowrap}
+}
+/* Kompass: rechts unter den festen Knöpfen, nur in der Straßenansicht mit freiem Umschauen */
+.gg-compass{display:none;position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 66px);z-index:7;width:56px;height:56px;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(21,15,43,.9))}
+.gg-compass svg{display:block;width:100%;height:100%;overflow:visible}
+.gg-app[data-view="game"][data-phase="guess"] .gg-compass{display:block}
+.gg-pano-lock ~ .gg-compass{display:none!important}
+@media (max-width:699px){.gg-compass{top:calc(env(safe-area-inset-top,0px) + 112px);width:48px;height:48px}}
+
+
+/* ═══ Duell-Oberfläche (15.11.2026) ═══════════════════════════════════════════════════════════════════════════════ */
+/* Leben oben angedockt: du links, Gegner rechts (neben den festen Knöpfen), ohne Teamfarben-Balken; Mitte nur „Runde N“ */
+.vs-side,.vs-side.right{border:3px solid var(--c-ink);background:rgba(61,47,115,.92)}
+.vs-side.me{background:rgba(61,47,115,.92)}
+@media (min-width:760px){
+  .gg-vs{left:0;right:0;transform:none;width:auto;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 186px 0 76px}
+  .vs-side{flex:0 1 340px}
+  .vs-mid{position:absolute;left:50%;top:0;transform:translateX(-50%)}
+  /* Zeit nach dem ersten Tipp unter der Mitte (dort ist oben die Runde) */
+  .gg-app[data-view="game"] .gg-top-meta.vs-on{top:calc(env(safe-area-inset-top,0px) + 70px)}
+}
+@media (max-width:759px){.gg-vs{top:calc(env(safe-area-inset-top,0px) + 62px)}.gg-roster{top:calc(env(safe-area-inset-top,0px) + 112px)}.gg-app[data-view="game"] .gg-top-meta.vs-on{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 138px);transform:translateX(-50%);margin:0;white-space:nowrap;flex-basis:auto;width:auto}}
+.gg-top-meta.vs-on .gg-meta:not(.gg-timer),.gg-top-meta.vs-on .gg-chip{display:none}
+.gg-top-meta.vs-on:not(:has(.gg-timer:not(.hidden))){display:none!important}
+
+/* Kompass links unten, über „Zum Start“ */
+.gg-compass{right:auto;top:auto;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px + 40px + 12px)}
+@media (max-width:759px){.gg-compass{left:10px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 74px + 36px + 8px);width:48px;height:48px}}
+
+/* Roter Rand, sobald ein Gegner getippt hat und du noch nicht */
+.gg-stage.gg-alert::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;border:8px solid var(--c-red);box-shadow:inset 0 0 50px 8px rgba(255,77,94,.55);animation:gg-alert 1.1s ease-in-out infinite}
+@keyframes gg-alert{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gg-stage.gg-alert::after{animation:none}}
+html.c-reduce-motion .gg-stage.gg-alert::after{animation:none}
+
+/* Ergebnis einer Duell-Runde: Vollseite. Oben Profilbilder + Leben (Kopf), darunter Karte + Liste; die Straßenansicht ist nicht mehr zu sehen. */
+.gg-app{--dh:270px}
+@media (max-width:759px){.gg-app{--dh:252px}}
+.gg-duelhead{position:absolute;left:0;right:0;top:0;z-index:8;height:var(--dh);padding:calc(env(safe-area-inset-top,0px) + 58px) 14px 12px;background:var(--c-bg);border-bottom:4px solid var(--c-ink);overflow:hidden}
+.gg-duelhead[hidden]{display:none}
+.gg-app[data-view="game"][data-phase="result"][data-res="duel"] .gg-mappanel{inset:var(--dh) 0 0 0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0!important;border-width:0!important;transform:none!important}
+.gg-app[data-res="duel"] .gg-top-meta,.gg-app[data-res="duel"] .gg-vs,.gg-app[data-res="duel"] .gg-roster{display:none!important}
+.gd-wrap{height:100%;max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px}
+.gd-side{position:relative;display:grid;justify-items:center;gap:5px;min-width:0;text-align:center}
+.gd-av{display:grid;place-items:center;border-radius:50%}
+.gd-av .av{width:84px;height:84px;border-width:4px}
+.gd-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 20px/1.1 var(--c-font-display)}
+.gd-side .gg-hp{width:min(100%,320px);flex:none;height:26px}
+.gd-side .gg-hp .num{font-size:14px;line-height:20px}
+.gd-side.right .gg-hp .bar{left:auto;right:0}
+.gd-side.right .gg-hp .chunk{left:auto;right:var(--hp1,100%)}
+.gd-wrap .gg-hp .bar{animation-delay:1.05s}.gd-wrap .gg-hp .chunk{animation-delay:.95s}
+.gd-pts{color:var(--c-muted);font:700 14px var(--c-font-display)}
+.gd-note{min-height:1.3em;color:var(--c-green);font:700 20px/1.2 var(--c-font-display);opacity:0;transition:opacity .25s}
+.gd-note.is-dmg{color:var(--c-red)}
+.gd-side.is-shown .gd-note{opacity:1}
+.gd-mid{display:grid;justify-items:center;gap:4px;padding:0 6px}
+.gd-mid small{color:var(--c-muted);font:700 11px var(--c-font-display);letter-spacing:.08em;text-transform:uppercase}
+.gd-mid b{font:700 38px/1 var(--c-font-display);font-variant-numeric:tabular-nums}
+.gd-fly{position:absolute;z-index:9;pointer-events:none;opacity:0;padding:2px 16px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-red);color:#fff;font:700 30px/1.2 var(--c-font-display);box-shadow:0 4px 0 var(--c-ink);white-space:nowrap}
+.gd-float{position:absolute;left:50%;top:14%;z-index:9;pointer-events:none;color:var(--c-red);font:700 42px/1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink),2px 0 0 var(--c-ink),-2px 0 0 var(--c-ink);animation:gd-float 1.4s ease-out both}
+@keyframes gd-float{0%{opacity:0;transform:translate(-50%,0) scale(.6)}18%{opacity:1;transform:translate(-50%,-8px) scale(1.25)}100%{opacity:0;transform:translate(-50%,-80px) scale(1)}}
+.gd-side.is-hit .gd-av{animation:gd-shake .55s ease-in-out}
+.gd-side.is-hit .gd-av .av{box-shadow:0 0 0 6px var(--c-red),0 0 34px 10px rgba(255,77,94,.85)}
+@keyframes gd-shake{0%,100%{transform:translateX(0)}15%{transform:translateX(-12px) rotate(-5deg)}30%{transform:translateX(10px) rotate(4deg)}45%{transform:translateX(-8px) rotate(-3deg)}60%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.gd-side.ko .gd-av{filter:grayscale(.85)}
+@media (max-width:759px){
+  .gd-av .av{width:58px;height:58px;border-width:3px}.gd-name{font-size:16px}.gd-side .gg-hp{height:22px}.gd-mid b{font-size:28px}.gd-note{font-size:16px}.gd-fly{font-size:22px}.gd-wrap{gap:8px}
+}
+@media (prefers-reduced-motion:reduce){.gd-side.is-hit .gd-av,.gd-float{animation:none}.gd-note{transition:none}}
+html.c-reduce-motion .gd-side.is-hit .gd-av,html.c-reduce-motion .gd-float{animation:none}
+
+/* Duell-Auflösung: nur Karte (Punkte, Entfernung und Rangliste stehen schon oben im Kopf); größerer Kompass */
+.gg-app[data-view="game"][data-phase="result"][data-res="duel"] .gg-map-foot{display:none!important}
+.gg-app[data-view="game"][data-phase="result"][data-res="duel"] .gg-mappanel{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+.gg-app[data-res="duel"] .gg-map{grid-column:1!important}
+.gd-next{color:var(--c-muted);font:700 13px var(--c-font-display);white-space:nowrap}
+.gg-compass{width:88px;height:88px}
+@media (max-width:759px){.gg-compass{width:72px;height:72px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px + 36px + 8px)}}

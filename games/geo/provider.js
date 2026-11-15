@@ -13,12 +13,25 @@
  *   Schnittstelle (beide Anbieter gleich):
  *     const P = await GeoProvider.get();
  *     P.findPanorama({lat,lng}) → Promise<{pano, lat, lng} | null>   (Abdeckung im Umkreis prüfen)
- *     P.panorama(el) → { show({pano, lat, lng, move}), setMove(bool), onStatus(cb), refresh(), destroy() }
+ *     P.panorama(el) → { show({pano, lat, lng, move}), setMove(bool), onStatus(cb), onPov(cb(heading)), refresh(), destroy() }
  *     P.map(el) → { onClick(cb), setGuess({lat,lng}|null), showResult(guess, target), clearResult(), reset(), resize() }
  *     P.name, P.attribution (HTML für die Fußzeile)
  */
 window.GeoProvider = (function () {
   'use strict';
+  // Blick nach unten sperren: Wer zu den Füßen schaut, sieht Kamerawagen/Stativ/Logo-Fleck („Nadir“) und erkennt daran
+  // oft das Land. Winkel unterhalb von NADIR_LIMIT (Grad, 0 = Horizont, -90 = Boden) dürfen nie im Bild erscheinen.
+  // Der Neigungswinkel (pitch) wird deshalb so begrenzt, dass der untere BILDRAND NADIR_LIMIT nicht unterschreitet –
+  // abhängig von Zoom (Sichtfeld) und Bildformat (hochkant = größeres senkrechtes Sichtfeld = weniger Spielraum).
+  var NADIR_LIMIT = -60;
+  // Zoom 0 bedeutet 180° Sichtfeld (Fischauge): der Boden wäre immer sichtbar. Darum mindestens Zoom 1 (90°).
+  var MIN_ZOOM = 1;
+  function minPitchFor(width, height, zoom) {
+    var w = width || 1, h = height || 1;
+    var hfov = Math.min(150, 180 / Math.pow(2, Math.max(0, zoom || 0)));
+    var vfov = Math.min(170, 2 * Math.atan(Math.tan(hfov * Math.PI / 360) * h / w) * 180 / Math.PI);
+    return Math.min(20, NADIR_LIMIT + vfov / 2);
+  }
   var PIN_GUESS = '<svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="#ff5fa2" stroke="#150f2b" stroke-width="2.5"/><circle cx="16" cy="15" r="5.5" fill="#fff7ea" stroke="#150f2b" stroke-width="2"/></svg>';
   var PIN_TARGET = '<svg viewBox="0 0 32 42" width="32" height="42" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="#3ddc84" stroke="#150f2b" stroke-width="2.5"/><path d="M11 15.5l3.5 3.5 7-7" fill="none" stroke="#150f2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -94,11 +107,14 @@ window.GeoProvider = (function () {
     var maps = await loadGoogle(c.key);
     var svc = new maps.StreetViewService();
 
-    async function getPano(req) {
+    async function getPano(req, needLinks) {
       try {
         var r = await svc.getPanorama(req);
         var d = r && r.data ? r.data : r;
         if (!d || !d.location || !d.location.pano) return null;
+        // Einzelbilder ohne Verbindung zu Nachbarbildern (Foto-Kugeln, Sackgassen): man könnte sich dort nicht bewegen
+        if (needLinks && (!d.links || !d.links.length)) return null;
+        if (needLinks && d.copyright && !/google/i.test(String(d.copyright))) return null;   // Nutzer-Aufnahme
         var ll = d.location.latLng;
         return { pano: d.location.pano, lat: typeof ll.lat === 'function' ? ll.lat() : ll.lat, lng: typeof ll.lng === 'function' ? ll.lng() : ll.lng };
       } catch (e) {
@@ -109,29 +125,48 @@ window.GeoProvider = (function () {
       }
     }
     async function findPanorama(loc) {
-      var base = { location: { lat: loc.lat, lng: loc.lng }, source: maps.StreetViewSource.OUTDOOR, preference: maps.StreetViewPreference.NEAREST };
-      var hit = await getPano(Object.assign({ radius: 500 }, base));
-      if (!hit) hit = await getPano(Object.assign({ radius: 1500 }, base));
+      // Nur Außenaufnahmen (keine Innenräume mit Etagenwahl), nur offizielle Google-Bilder (Urheber „Google“, keine Nutzer-Foto-Kugeln)
+      // mit Anschluss an Nachbarbilder, möglichst nah am Ort (Straße statt Platz/Park).
+      var src = maps.StreetViewSource.OUTDOOR || maps.StreetViewSource.GOOGLE;
+      var base = { location: { lat: loc.lat, lng: loc.lng }, source: src, preference: maps.StreetViewPreference.NEAREST };
+      var hit = null, radii = [100, 500, 1500];
+      for (var ri = 0; ri < radii.length && !hit; ri++) hit = await getPano(Object.assign({ radius: radii[ri] }, base), true);
       if (!hit && lastErr) throw fail(lastErr.message, { google: true, config: true });
       return hit;
     }
 
     function panorama(el) {
-      var pano = null, statusCb = null, move = true, startPano = null, startPov = { heading: 0, pitch: 0 };
+      var pano = null, statusCb = null, povCb = null, move = true, startPano = null, startPov = { heading: 0, pitch: 0 };
+      // Zoom und Neigung erzwingen (Blicksperre nach unten, siehe NADIR_LIMIT); true = etwas wurde zurückgesetzt
+      function enforce() {
+        if (!pano) return false;
+        var z = pano.getZoom ? pano.getZoom() : MIN_ZOOM;
+        if (z < MIN_ZOOM) { pano.setZoom(MIN_ZOOM); return true; }
+        var pov = pano.getPov(), lim = minPitchFor(el.clientWidth, el.clientHeight, z);
+        if (pov && pov.pitch < lim) { pano.setPov({ heading: pov.heading, pitch: lim }); return true; }
+        return false;
+      }
+      var guard = null;
       function ensure() {
         if (pano) return pano;
         pano = new maps.StreetViewPanorama(el, {
-          visible: false, pov: { heading: 0, pitch: 0 }, zoom: 0,
+          visible: false, pov: { heading: 0, pitch: 0 }, zoom: MIN_ZOOM,
           addressControl: false, showRoadLabels: false, fullscreenControl: false, motionTracking: false, motionTrackingControl: false,
           enableCloseButton: false, imageDateControl: false, panControl: false, zoomControl: true, scrollwheel: true,
           clickToGo: move, linksControl: move,
           zoomControlOptions: { position: maps.ControlPosition.RIGHT_CENTER },
         });
         pano.addListener('status_changed', function () { if (statusCb) statusCb(String(pano.getStatus ? pano.getStatus() : 'OK')); });
+        pano.addListener('pov_changed', function () {
+          if (enforce()) return;   // setPov/setZoom lösen das Ereignis erneut aus
+          var pov = pano.getPov();
+          if (povCb && pov) povCb(pov.heading);
+        });
+        pano.addListener('zoom_changed', enforce);
         return pano;
       }
       return {
-        reset: function () { if (pano && startPano) { pano.setPano(startPano); pano.setPov(startPov); pano.setZoom(0); } },
+        reset: function () { if (pano && startPano) { pano.setPano(startPano); pano.setPov(startPov); pano.setZoom(MIN_ZOOM); enforce(); } },
         show: function (o) {
           var p = ensure();
           move = o.move !== false;
@@ -139,14 +174,17 @@ window.GeoProvider = (function () {
           p.setOptions({ clickToGo: move && !o.lock, linksControl: move && !o.lock, zoomControl: !o.lock, scrollwheel: !o.lock, disableDoubleClickZoom: !!o.lock });
           p.setPano(o.pano); startPano = o.pano; startPov = { heading: Math.floor(Math.random() * 360), pitch: 0 };
           p.setPov(startPov);
-          p.setZoom(0);
+          p.setZoom(MIN_ZOOM);
           p.setVisible(true);
+          enforce();
+          if (!guard) guard = setInterval(enforce, 250);   // zusätzliche Absicherung, falls ein Ereignis ausbleibt
         },
         setMove: function (on) { move = !!on; if (pano) pano.setOptions({ clickToGo: move, linksControl: move }); },
         onStatus: function (cb) { statusCb = cb; },
+        onPov: function (cb) { povCb = cb; },
         refresh: function () { if (pano) { var id = pano.getPano(); pano.setPano(id); pano.setVisible(true); } },
-        resize: function () { if (pano) maps.event.trigger(pano, 'resize'); },
-        destroy: function () { if (pano) { pano.setVisible(false); } },
+        resize: function () { if (pano) { maps.event.trigger(pano, 'resize'); enforce(); } },
+        destroy: function () { if (guard) { clearInterval(guard); guard = null; } if (pano) { pano.setVisible(false); } },
       };
     }
 
@@ -162,7 +200,11 @@ window.GeoProvider = (function () {
       var guessMarker = new Adv({ map: null, content: mkContent(PIN_GUESS), zIndex: 2, title: 'Dein Tipp' });
       var targetMarker = new Adv({ map: null, content: mkContent(PIN_TARGET), zIndex: 3, title: 'Tatsächlicher Ort' });
       var line = new maps.Polyline({ map: null, geodesic: true, strokeColor: '#150f2b', strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeWeight: 3, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }] });
-      var clickCb = null, multi = [];
+      var clickCb = null, multi = [], lastFit = null, fitTimer = 0;
+      // Ändert sich die Kartengröße (Auflösung als Vollseite, Drehen, Fenstergröße), sonst zeigt Google nur einen Teil der Kacheln:
+      // Größe neu melden und den Ausschnitt (alle Tipps + Ziel) erneut einpassen.
+      function refit() { maps.event.trigger(mapObj, 'resize'); if (lastFit) { mapObj.fitBounds(lastFit, 60); maps.event.addListenerOnce(mapObj, 'idle', function () { if (lastFit && mapObj.getZoom() > 15) mapObj.setZoom(15); }); } }
+      if (window.ResizeObserver) new ResizeObserver(function () { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 90); }).observe(el);
       mapObj.addListener('click', function (e) { if (clickCb && e.latLng) clickCb({ lat: e.latLng.lat(), lng: e.latLng.lng() }); });
       function clearMulti() { multi.forEach(function (m) { if (m.setMap) m.setMap(null); else m.map = null; }); multi = []; }
       function avPin(color, html, me) { return '<div class="geo-av-pin' + (me ? ' me' : '') + '" style="--pc:' + color + '"><span class="geo-av-face">' + html + '</span></div>'; }
@@ -177,7 +219,7 @@ window.GeoProvider = (function () {
             multi.push(m, l); b.extend({ lat: it.lat, lng: it.lng });
           });
           targetMarker.position = { lat: target.lat, lng: target.lng }; targetMarker.map = mapObj;
-          mapObj.fitBounds(b, 60);
+          lastFit = b; mapObj.fitBounds(b, 60);
           maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 15) mapObj.setZoom(15); });
         },
         onClick: function (cb) { clickCb = cb; },
@@ -188,12 +230,12 @@ window.GeoProvider = (function () {
           targetMarker.position = { lat: target.lat, lng: target.lng }; targetMarker.map = mapObj;
           line.setPath([{ lat: guess.lat, lng: guess.lng }, { lat: target.lat, lng: target.lng }]); line.setMap(mapObj);
           var b = new maps.LatLngBounds(); b.extend({ lat: guess.lat, lng: guess.lng }); b.extend({ lat: target.lat, lng: target.lng });
-          mapObj.fitBounds(b, 60);
+          lastFit = b; mapObj.fitBounds(b, 60);
           maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 15) mapObj.setZoom(15); });
         },
-        clearResult: function () { targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); },
-        reset: function () { mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
-        resize: function () { maps.event.trigger(mapObj, 'resize'); },
+        clearResult: function () { lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); },
+        reset: function () { lastFit = null; mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
+        resize: refit,
       };
     }
 
@@ -227,6 +269,7 @@ window.GeoProvider = (function () {
         show: function (o) { var b = ensure(); b.dataset.pano = o.pano; b.dataset.move = o.move === false ? 'no' : 'yes'; b.dataset.lock = o.lock ? 'yes' : 'no'; if (window.__geoMockPanoFail) { setTimeout(function () { statusCb && statusCb('ZERO_RESULTS'); }, 20); return; } setTimeout(function () { statusCb && statusCb('OK'); }, 20); },
         setMove: function (on) { if (box) box.dataset.move = on ? 'yes' : 'no'; },
         onStatus: function (cb) { statusCb = cb; },
+        onPov: function (cb) { if (cb) cb(0); },
         refresh: function () { if (box) this.show({ pano: box.dataset.pano, move: box.dataset.move === 'yes' }); },
         resize: function () {},
         destroy: function () {},
@@ -276,5 +319,5 @@ window.GeoProvider = (function () {
     instance = (mockRequested() ? Promise.resolve(createMock()) : createGoogle()).catch(function (e) { instance = null; throw e; });
     return instance;
   }
-  return { get: get, isMock: mockRequested, hasKey: function () { return !!cfg().key; }, config: cfg, lastError: function () { return lastErr; }, classifyError: classifyError };
+  return { nadirLimit: NADIR_LIMIT, minZoom: MIN_ZOOM, minPitchFor: minPitchFor, get: get, isMock: mockRequested, hasKey: function () { return !!cfg().key; }, config: cfg, lastError: function () { return lastErr; }, classifyError: classifyError };
 })();

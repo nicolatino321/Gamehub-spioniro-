@@ -7,6 +7,7 @@
  *     onCreate(), onLocal(), onJoin(code),
  *     localLabel: 'Lokal spielen', extras: [{ id, label, icon, onClick }],
  *     createLabel: 'Lobby erstellen', createIcon: 'globe',   // optional: Beschriftung/Icon des Online-Knopfs
+ *     noLocal: true,                     // optional: kein zweiter Knopf (Regeln stehen in den Einstellungen)
  *     online: false,                     // optional: Solo-Spiel – kein Lobby-Knopf, keine Code-Eingabe
  *     localSub: 'Zeile 2',               // optional: kleine Zeile unter dem „Lokal“-Knopf
  *     extras: [{ id, label, sub, icon, cls, order, onClick }],   // cls: sm-accent | sm-green; order: Reihenfolge
@@ -30,7 +31,7 @@ window.SpioniroStartMenu = (function () {
   function ensureCss() {
     if (document.querySelector('link[href^="/games/shared/start-menu.css"]')) return;
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = '/games/shared/start-menu.css?v=1';
+    l.rel = 'stylesheet'; l.href = '/games/shared/start-menu.css?v=4';
     document.head.appendChild(l);
   }
 
@@ -50,10 +51,10 @@ window.SpioniroStartMenu = (function () {
       ${o.sub ? `<div class="sm-sub">${esc(o.sub)}</div>` : ''}
       <div class="sm-actions${o.localFirst ? ' sm-local-first' : ''}${online ? '' : ' sm-solo'}">
         ${online ? `<button class="sm-btn sm-create" type="button" id="smCreate">${icon(o.createIcon || 'globe')}${esc(o.createLabel || 'Lobby erstellen')}</button>` : ''}
-        <button class="sm-btn sm-local" type="button" id="smLocal">${icon(o.localIcon || 'users')}${lbl(o.localLabel || 'Lokal spielen', o.localSub)}</button>
+        ${o.noLocal ? '' : `<button class="sm-btn sm-local" type="button" id="smLocal">${icon(o.localIcon || 'users')}${lbl(o.localLabel || 'Lokal spielen', o.localSub)}</button>`}
         ${extras}
       </div>
-      <div class="sm-or${online ? '' : ' sm-hidden'}">— oder Code eingeben —</div>
+      <div class="sm-or${online ? '' : ' sm-hidden'}">oder</div>
       <div class="sm-join${online ? '' : ' sm-hidden'}">
         <input class="sm-code" id="smCode" type="text" autocomplete="off" spellcheck="false" maxlength="${o.codeMax || 6}"
           ${o.codeNumeric !== false ? 'inputmode="numeric" pattern="[0-9]*"' : 'autocapitalize="characters"'} placeholder="${esc(o.codePlaceholder || 'Code')}" aria-label="Lobby-Code">
@@ -96,7 +97,7 @@ window.SpioniroStartMenu = (function () {
       card.querySelector('#smJoin').addEventListener('click', join);
       code.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); join(); } });
     }
-    card.querySelector('#smLocal').addEventListener('click', () => {
+    if (!o.noLocal) card.querySelector('#smLocal').addEventListener('click', () => {
       if (o.onLocal) o.onLocal();
       if (setupEls.length) showSetup(true);
     });

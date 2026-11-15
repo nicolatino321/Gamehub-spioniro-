@@ -956,7 +956,6 @@
     });
     if (ok && room) leaveRoom();
   }
-  function openRules() { $('#rules').classList.remove('hidden'); $('#rulesOk').focus(); }
 
   // ── Startmenü + Verdrahtung ─────────────────────────────────────────
   const ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
@@ -969,12 +968,12 @@
     window.SpioniroStartMenu.mount({
       into: '#homeMount', title: 'Bilderpost', sub: 'Schreiben · Zeichnen · Raten · 3–20 Spieler', art: ART,
       createLabel: 'Raum erstellen', createIcon: 'palette', onCreate: create,
-      localLabel: 'So geht’s', localIcon: 'info', onLocal: openRules,
+      noLocal: true,
       onJoin: code => join(code), codeMax: 6, codeNumeric: false, codePlaceholder: '6-stelliger Code', status: ['#homeStatus'],
     });
   }
   function wire() {
-    $('#lobbyCode').onclick = () => copyText(room?.code || '', 'Code kopiert – teile ihn mit deinen Freunden.', $('#lobbyHint'));
+    $('#lobbyCode').onclick = () => copyText(room?.code || '', 'Code kopiert', $('#lobbyHint'));
     $('#inviteBtn').onclick = openInvite; $('#inviteClose').onclick = closeInvite; $('#inviteShareToggle').onclick = toggleShare;
     $('#inviteCopy').onclick = () => copyText(shareUrl(), 'Link kopiert.'); $('#inviteCopyButton').onclick = () => copyText(shareUrl(), 'Link kopiert.');
     $('#inviteNativeShare').onclick = async () => { if (!navigator.share) return copyText(shareUrl(), 'Link kopiert.'); try { await navigator.share({ title: 'Bilderpost', text: 'Komm in meinen Raum!', url: shareUrl() }); } catch (_) {} };

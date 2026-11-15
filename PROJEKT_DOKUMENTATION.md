@@ -23,6 +23,35 @@ liest externe persönliche Notizdateien.
 den PWA-Cache; `manifest.webmanifest` beschreibt die installierbare Anwendung.
 Für lokale Entwicklung: `npm run serve` (Port 3000).
 
+### Einheitlicher Seitenrahmen und Einstellungen
+
+`page-chrome.js` und `page-chrome.css` werden über `cartoon.js` auf jeder Seite außer dem Hub
+geladen. Sie setzen den Zurück-Knopf fest in die linke obere Fensterecke und Freundesliste +
+Einstellungen fest in die rechte obere Ecke – unabhängig von der Breite des Spielbereichs.
+Die vorhandenen Knöpfe der Spiele werden dazu verschoben (ihre Klick-Logik bleibt), an der alten
+Stelle bleibt ein Platzhalter. Blendet ein Spiel seine Kopfzeile aus (z. B. während einer Runde),
+verschwinden auch die festen Knöpfe. Zurück- und Einstellungsknöpfe zeigen einheitlich nur ein
+Symbol (Beschriftung über `aria-label`). `social.js` dockt den Freunde-Knopf links neben die
+Einstellungen. Seiten ohne eigenen Einstellungsknopf bekommen einen, der im gemeinsamen
+Einstellungsfenster (`account-ui.js`, `#saSettings`) den Tab **Spiel** öffnet: Spielregeln der
+Seite (Element mit `data-sp-rules` oder `SpioniroChrome.setRules()`) sowie Ton, Vibration und
+Animationen. Spielregeln und ausführliche Erklärungen gehören dorthin bzw. in die
+spieleigenen Einstellungen, nicht in Startmenü oder Lobby. Die durchgehende Kopfleiste (Hintergrund, Linie, Schatten – bei Spielen mit `.c-bar` aus
+`cartoon.js` auch das `::before`) ist auf Spielseiten entfernt; es bleiben nur Titel und die festen
+Knöpfe. Die sichtbare **Startkarte** (`.sm-card`, bei Turbo Rush und UNO die Karte um „Lobby erstellen“)
+wird vertikal im Fenster zentriert (CSS `translate`, sofort beim Einfügen, damit nichts nachträglich
+springt). Der Platzhalter reserviert die Breite der später nachgeladenen Freunde-Schaltfläche von Anfang an
+(sonst verschiebt sich die Kopfzeile nach dem Laden). Passt die Startkarte ins Fenster, sperrt der Rahmen
+das Scrollen (`html.sp-start-fit`), damit nichts wackelt oder wegscrollt; sobald die Karte verschwindet, ist
+Scrollen wieder frei. Geschrieben wird nur bei geändertem Wert (sonst Rückkopplung mit dem Beobachter und
+Zittern). Knöpfe, die sich beim Hover heben, zittern am Unterrand (Zeiger liegt plötzlich nicht mehr darauf): Start-,
+Rahmen- und Freunde-Knöpfe haben dafür eine mitwandernde Trefferfläche (`::before`), `page-chrome.js` ergänzt sie
+zur Laufzeit für Casino-/Symbol-Knöpfe und Wordle-Tasten (nicht breiter – die Zusatzfläche vergrößert den
+scrollbaren Bereich). Spielnamen oben werden bei Platzmangel bis auf 70 % verkleinert statt abgeschnitten
+oder überdeckt; auf Handys ≤ 400 px zeigt die Freunde-Schaltfläche nur das Symbol. Abschalten pro Seite:
+`<html data-sp-chrome="off">`. Das gemeinsame Startmenü (`games/shared/start-menu.js`) kennt
+dafür `noLocal: true` (nur „Raum erstellen“ + Code).
+
 ### iPad-Stift- und Tastatur-Hinweis
 
 `pencil-hint.js` und `pencil-hint.css` werden über `cartoon.js` eingebunden und
@@ -84,9 +113,19 @@ Die Fragen liegen im eigenen Backend, eine externe Fragen-API gibt es nicht mehr
 - **Ergänzen oder korrigieren:** Neue Frage mit freier ID (`fq-NNNN`) anhängen
   oder eine bestehende Frage ändern, dann `npm run db:estimation` und die SQL im
   Backend einspielen. Wiederholte Importe erzeugen keine Duplikate.
-- **Pools:** `normal` für „Gegeneinander“, `daily` exklusiv für Daily (zunächst
-  450/50). Ein Trigger verhindert, dass verplante Daily-Fragen in den normalen
-  Pool wandern.
+- **Pools:** `normal` für „Gegeneinander“, `daily` exklusiv für Daily (Stand 15.11.2026:
+  1.025 Fragen, davon 899 normal und 126 Daily, in 15 Themenbereichen). Die Erweiterung vom
+  November 2026 liegt in den Dateien `*-2.mjs` (IDs `fq-XX51` ff.). Ein Trigger verhindert,
+  dass verplante Daily-Fragen in den normalen Pool wandern.
+- **Quellenangaben:** Recherchierte Ausgangswerte tragen „✓“ mit Quelle und Stichtag
+  (z. B. Destatis-Bevölkerung Ende 2024, KBA-Pkw-Bestand 1.1.2025, BLE-Eierverbrauch 2024,
+  Fraport 2024, Bundeswaldinventur 2022). Alle übrigen Werte sind als Schätzannahmen bzw.
+  „Orientierungswert (nicht gesondert geprüft)“ gekennzeichnet; erfundene Quellen gibt es nicht.
+- **Keine kurzfristigen Wiederholungen:** Innerhalb eines Raums kommt keine Frage doppelt.
+  Zusätzlich merkt `private.estimation_seen` je Spieler, welche Fragen er in den letzten
+  60 Tagen gesehen hat; `estimation_room_advance` wählt bevorzugt Fragen, die kein Mitglied
+  kürzlich hatte, und wechselt das Thema gegenüber der Vorrunde (Migration
+  `20261115231000_estimation_no_repeats.sql`).
 - **Daily:** Je Tag (Europe/Berlin) genau drei Fragen in fester Reihenfolge,
   ohne Wiederholung vorausgeplant (`estimation_daily_plan`). Fortschritt und
   Lösungen liegen serverseitig. Ist der Vorrat leer, gibt es kein Daily. Normale
@@ -149,8 +188,16 @@ Backend `supabase/schema/62_draw_guess.sql`.
   (Vorschau) und gesammelt über `draw_ops_add` in `public.draw_ops` (maßgeblich, Reconnect). Undo/Redo/
   Leeren/Fülleimer sind ebenfalls Ops; alle Clients rekonstruieren daraus dieselbe Zeichnung
   (feste interne Auflösung 1000 × 750).
-- **Wortliste:** `supabase/seed/draw/words_de.mjs` (leicht/mittel/schwer, `Wort|Synonym`), gebaut und
-  geprüft mit `npm run db:draw-words` → `supabase/seed/draw_words.sql` (Upsert, im Backend einspielen).
+- **Wortliste:** `supabase/seed/draw/words_de.mjs` + `words_extra_de.mjs` + `words_more_de.mjs`
+  (leicht/mittel/schwer, `Wort|Synonym`), gebaut und geprüft mit `npm run db:draw-words` →
+  `supabase/seed/draw_words.sql` (Upsert, nicht mehr gelistete Begriffe werden deaktiviert).
+  Stand 15.11.2026: 3.468 Begriffe (leicht 1.297, mittel 1.389, schwer 782). Bei der Überarbeitung
+  wurden 563 kaum zeichen- oder ratbare Einträge entfernt (seltene Arten wie Genette oder Saiga,
+  Hunderassen-Spezialnamen, Formbegriffe wie Kegelstumpf, Papierkram wie Quittung) und gut
+  zeichenbare Themen ergänzt (Tätigkeiten, Orte, Berufe, Feste, Küche, Sport, Redewendungen).
+- **Keine Wiederholungen je Raum:** Auch nicht gewählte Vorschläge aus der Wortliste gelten als
+  verbraucht (`private.draw_used`), und die Sperre bleibt über „Neues Spiel“ im selben Raum erhalten
+  (Migration `20261115230000_draw_no_repeats.sql`). Eigene Wörter bleiben bis zum Zeichnen im Topf.
 - **Tests:** `npm run test:draw-logic` (auch im CI-Check), `npm run test:draw-backend` (live, ca. 45 s),
   `npm run test:draw-ui` (Playwright, zwei Browser), SQL: `supabase/tests/draw_guess.sql`.
 
@@ -193,6 +240,42 @@ Backend `supabase/schema/64_stille_post.sql` (Migration `supabase/migrations/202
 - **Tests:** `npm run test:stille-post-logic`, `npm run test:stille-post-backend` (live, 3/8/20 Spieler mit
   gleichzeitigen Abgaben, Timer, Abbruch/Wiedereinstieg), `npm run test:stille-post-ui` (Playwright, drei Geräte,
   synchrone Auflösung), SQL: `supabase/tests/stille_post.sql`.
+
+### Hub: Daily-Karten
+
+Beim Anheben (`.daily:hover`) wachsen `margin-top` und `padding-top` gleichzeitig um 3 px; der dickere obere Rand ist ein
+Innenschatten. Rahmenbreiten werden nicht animiert (sie rasten auf ganze Pixel ein, Abstände nicht – der Text sprang).
+Das Sekunden-Zählwerk `#dailyCountdown` hat eine feste Mindestbreite (sonst ändert sich die Breite jede Sekunde).
+
+### GeoGuessr: Beta-Zugang (Stand 2026-11-16)
+
+GeoGuessr ist **Beta**: Im Hub (Kachel mit BETA-Marke und Daily-Karte) erscheint es nur für Konten mit Rolle `verified`, `support`
+oder `dev`; im Spiel sperrt `beta-guard.js` (`data-roles="dev,support,verified"`) alle anderen mit „Beta-Bereich“. Die Sperre ist
+wie bei den anderen Beta-Spielen rein clientseitig (Server-RPCs bleiben für jedes Konto offen). Für Tests gilt lokal `?mock=1` ohne
+Sperre. Öffnen für alle: `gate:'verified'` in `GAMES`, `hidden` an `#geoDailies` und das Script in `games/geo/index.html` entfernen,
+Status auf `new` setzen.
+
+### GeoGuessr: Kompass und Blick nach unten
+
+- **Kompass:** eigener Kompass (`#compass`, Ring dreht sich gegen die Blickrichtung, N zeigt nach Norden) links
+  unten **über „Zum Start“** (Stand 2026-11-16; 88 px, auf dem Handy 72 px); sichtbar nur in der Straßenansicht mit freiem Umschauen (nicht bei NMPZ).
+  Der Anbieter meldet die Blickrichtung über `panorama.onPov(cb)` (Google: `pov_changed`).
+  Googles eigener Kompass (`panControl`) bleibt aus.
+- **Blick nach unten gesperrt:** Street View lief mit Zoom 0 (= 180° Sichtfeld, Fischauge) – dabei war der Boden mit
+  Kamerawagen, Dachaufklebern und Logo-Fleck („Nadir“) immer im Bild. Jetzt gilt `MIN_ZOOM = 1` (90°) und
+  `NADIR_LIMIT = -60` in `provider.js`: Der Neigungswinkel wird so begrenzt, dass der **untere Bildrand** nie unter −60°
+  reicht (`minPitchFor(Breite, Höhe, Zoom)`; hochkant bleibt weniger Spielraum). Zusätzlich prüfen `pov_changed`,
+  `zoom_changed`, Größenänderung und ein 250-ms-Wächter. Mit echtem Street View noch nicht getestet (kein
+  Abrechnungskonto), die Logik ist gegen eine Google-Maps-Attrappe geprüft.
+- **Ortssuche (Stand 2026-11-16):** nur **Außenaufnahmen** (`StreetViewSource.OUTDOOR`, damit gibt es keine Innenräume mit
+  Etagenwahl), nur Bilder mit Urheber „Google“ (keine Nutzer-Foto-Kugeln), Suchradien 100 → 500 → 1.500 m (möglichst auf der
+  Straße statt am Rand) und nur Bilder mit
+  Anschluss an Nachbarbilder (`links.length > 0`); sonst springt das Spiel zum nächsten Ort. Das vermeidet „Spots, an
+  denen man sich nicht bewegen kann“. Bewegung fehlt außerdem absichtlich bei den Modi „Ohne Bewegen“ und NMPZ.
+- **Branding im Bild** (z. B. „Street View Paraguay / SENATUR“-Aufkleber, Logo-Fleck): gehört zu den Google-Aufnahmen
+  und lässt sich nicht entfernen; die Blicksperre blendet nur den Boden aus.
+- **Kein Vollbild-Knopf** mehr (entfernt am 15.11.2026).
+- **Rundenleiste** (Runde/Punkte/Leben/Zeit) steht ab 700 px Breite mittig oben, nicht mehr unter den festen Knöpfen.
 
 ### Sudoku
 
@@ -325,6 +408,18 @@ Challenge und Bestenliste. Backend `supabase/schema/73_geoguessr.sql` (Migration
   scheidet die Seite aus (Zuschauer); es gewinnt die letzte Seite, nach der Maximalzahl Runden die mit den meisten Leben.
   *Teams* (optional, Rot/Blau, 1–4 je Team): ein Team zählt mit dem besten Tipp seiner Mitglieder und teilt sich die
   Leben; Spieler wechseln selbst, der Host verschiebt andere oder mischt; Start nur mit Spielern in beiden Teams.
+- **Standard und Oberfläche (Stand 2026-11-16):** Die Lobby startet im **Duell** mit **∞ Runden** (`rounds: 0`) ohne Rundenzeit;
+  die Einstellungen sind eine ausklappbare Zeile (`<details id="settingsPanel">`, eingeklappt mit Kurzfassung). **Teams** und
+  **Rundenzeit** gibt es nur im **Punkte-Modus** (Umschalten auf Punkte setzt 5 Runden und 60 s, zurück auf Duell wieder
+  ∞/ohne Zeit/ohne Teams; der Server erlaubt weiter Teams im Duell, die Oberfläche bietet sie dort nicht an). Wer zu einem
+  Raum eingeladen wird, landet automatisch in dieser Duell-Lobby. Im Spiel zeigen Leben-Leisten oben **links du, rechts der Gegner**
+  (neutrale Rahmen, keine Team-Balken) und in der Mitte nur **„Runde N“** (nie „von wie vielen“). Hat ein Gegner getippt und
+  du noch nicht, leuchtet der Bildrand rot (`.gg-alert` am `#stage`); der Text „x von y haben getippt“ unter der Karte entfällt.
+  Das Rundenergebnis ist im Duell eine **Vollseite** (`#duelHead` + Karte darunter, `data-res="duel"`, Straßenansicht
+  verdeckt): links dein Profilbild, rechts das des Gegners, der Schaden fliegt als Zahl vom Gewinner zum Getroffenen
+  (Wackeln, rote Hervorhebung, Lebenszahl läuft herunter); bei reduzierter Bewegung ohne Flug. Die Ergebnisliste rechts neben der Karte entfällt im Duell (steht oben im Kopf, dort auch „Weiter in x s“): die Karte nutzt die volle Breite.
+  Mehr als zwei Einheiten (Teams) zeigen weiter die Schadensliste. Die Google-Karte meldet jede Größenänderung (`ResizeObserver` in `provider.js`)
+  und passt den Ausschnitt (alle Tipps + Ziel) neu ein, sonst blieben Kartenteile leer.
 - **Einstellungen (Host, wie bei GeoGuessr):**
   - *Bewegung* (`mm`): **Bewegen** (Laufen, Drehen, Zoomen), **Ohne Bewegen** (nur Drehen und Zoomen), **NMPZ** (alles
     gesperrt: Google-Bedienelemente aus, Straßenansicht per `pointer-events:none` gesperrt, `.gg-pano-lock`). Der alte
@@ -356,7 +451,7 @@ Challenge und Bestenliste. Backend `supabase/schema/73_geoguessr.sql` (Migration
   und damit die Orte – das ist bei dieser Bauart nicht vermeidbar (Street View braucht Koordinaten im Browser).
   *Auflösung:* sobald alle aktiven Spieler getippt haben oder die Frist abgelaufen ist (`geo_room_sync`, jeder Client ruft es
   alle 4 s und sofort bei Fälligkeit auf); der Server rechnet Entfernung/Punkte mit denselben Formeln wie im Solo-Spiel.
-  Danach 20 s Auflösung, der Host kann mit „Weiter“ überspringen. Rangliste im Duell: Überlebende vor Ausgeschiedenen, dann
+  Danach 7 s Auflösung, dann geht es **automatisch** weiter (Stand 2026-11-16; kein Host-„Weiter“-Knopf mehr, alle sehen „Weiter in x s“; Migration `20261116110000_geo_auto_next.sql`). Rangliste im Duell: Überlebende vor Ausgeschiedenen, dann
   Leben bzw. spätere Niederlage, dann Punkte; im Punkte-Modus Punkte, dann Entfernung. Verlässt der Host den Raum oder ist er
   30 s weg, geht die Hostrolle automatisch weiter. Neue Spieler können nur in Lobby und Endstand beitreten; wer geht oder
   entfernt wird, zählt in laufenden Runden nicht mehr mit. Keine Bestenlisten-Wertung.
@@ -569,7 +664,7 @@ aktuellen Testergebnisse.
 - `npm run db:check`: Konsistenz des generierten SQL-Setups.
 - Spielbezogene Browserprüfungen stehen als `test:*`-Skripte in `package.json`.
   Eine lokale Test-URL kann als Argument übergeben werden.
-- Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst 8.655 Eingabewörter und 2.203 Lösungen (Stand 12.11.2026); Herkunft, Filter und Update-Anleitung stehen in `games/wordle/data/README.md`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind lokal vorbereitet und noch nicht auf Netlify veröffentlicht.
+- Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst seit 15.11.2026 9.774 erlaubte Ratewörter und 1.370 Lösungswörter (Schema 2: Ä/Ö/Ü → AE/OE/UE, ß → SS, Lösungen nur ohne Umlaut; Lösungen zusätzlich nach Hunspell, Wortschatz Leipzig, Häufigkeit und redaktioneller Prüfung). Herkunft, Kriterien und Update-Anleitung stehen in `games/wordle/data/README.md`, die Auswertung doppelter Buchstaben in `games/wordle/score.js`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Die Wordle-Freundesliste im Tagesergebnis verwendet seit 2026-11-16 dieselben Bestenlisten-Zeilen wie Geo, Block Boom, 2048 und Schätzfragen (Medaille für Rang 1–3, Profilbild + Name, „Du“-Marke, Ergebnis rechts; gleiche Versuche = gleicher Rang, Nicht-Gelöste ohne Medaille am Ende); `wordle_daily_friends` liefert dafür zusätzlich `username` und `avatar` (Migration `20261116100000_wordle_daily_avatar.sql`, auf dem Raspberry Pi eingespielt). Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind lokal vorbereitet und noch nicht auf Netlify veröffentlicht.
 
 Die Untersuchung und Bereinigung der früheren Dokumentationskopplung ist in
 [OBSIDIAN_ENTKOPPLUNG.md](OBSIDIAN_ENTKOPPLUNG.md) dokumentiert.

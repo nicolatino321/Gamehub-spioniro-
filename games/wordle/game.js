@@ -13,8 +13,9 @@
 
   function normalize(value){
     return String(value||'').trim().toLocaleUpperCase('de-DE')
-      .replace(/Ä/g,'A').replace(/Ö/g,'O').replace(/Ü/g,'U').replace(/ẞ|ß/g,'SS');
+      .replace(/Ä/g,'AE').replace(/Ö/g,'OE').replace(/Ü/g,'UE').replace(/ẞ|ß/g,'SS');
   }
+  // Einheitliche Regel (wie scripts/wordle-words-lib.mjs): Ä/Ö/Ü → AE/OE/UE, ß → SS. Lösungen enthalten nie Umlaute.
   function day(){return gameDay}
   async function fetchWords(){
     const result=await WordleWords.load();
@@ -61,12 +62,7 @@
       $('#newBtn').textContent='Erneut laden';$('#newBtn').classList.remove('hidden');
     }
   }
-  function feedback(guess){
-    const out=Array(5).fill('absent'),remain={};
-    for(let i=0;i<5;i++)if(guess[i]===answer[i])out[i]='correct';else remain[answer[i]]=(remain[answer[i]]||0)+1;
-    for(let i=0;i<5;i++)if(out[i]!=='correct'&&remain[guess[i]]){out[i]='present';remain[guess[i]]--}
-    return out;
-  }
+  function feedback(guess){return WordleScore.scoreGuess(guess,answer)}
   function submit(){
     if(loading||ended||!answer||revealing)return;
     if(current.length!==5){shakeRow(guesses.length);return say('Bitte fünf Buchstaben eingeben.','error',1600)}
@@ -209,7 +205,15 @@
       const data=await SpioniroRoomNet.rpc('wordle_daily_friends',{p_username:account.getUsername(),p_code:account.getCode(),p_day:day(),p_language:lang});
       const entries=Array.isArray(data)?data:(data?[data]:[]);
       entries.sort((a,b)=>Number(b.solved)-Number(a.solved)||Number(a.attempts)-Number(b.attempts)||String(a.display_name).localeCompare(String(b.display_name),'de'));
-      list.innerHTML=entries.length?entries.map((item,index)=>'<div class="friend-result"><span class="friend-rank">'+(index+1)+'.</span><span class="friend-name"'+(window.SpioniroPlayerIdentity?.profileAttrs(item)||'')+'>'+escapeHtml(item.display_name)+(item.is_me?' · Du':'')+'</span><b>'+(item.solved?item.attempts+'/6':'–')+'</b><span class="friend-crown" aria-label="'+(index===0&&item.solved?'Erster Platz':'')+'">'+(index===0&&item.solved?'👑':'')+'</span></div>').join(''):'<div class="notice">Noch kein Freund hat heute gespielt.</div>';
+      let rank=0,prev='';
+      const rows=entries.map((item,index)=>{
+        const key=item.solved?'s'+item.attempts:'x';
+        if(key!==prev){rank=index+1;prev=key}
+        const medal=item.solved&&rank<=3;
+        const who=window.SpioniroPlayerIdentity?.render?window.SpioniroPlayerIdentity.render(item,{link:true}):escapeHtml(item.display_name);
+        return '<div class="w-lb-row'+(medal?' top top'+rank:'')+(item.is_me?' me':'')+(item.solved?'':' out')+'"><span class="w-rank'+(medal?' medal':'')+'">'+rank+'</span><span class="w-lb-who">'+who+(item.is_me?'<em class="w-you">Du</em>':'')+'</span><span class="w-lb-score"><b>'+(item.solved?item.attempts+'/6':'–')+'</b><small>'+(item.solved?'Versuche':'nicht gelöst')+'</small></span></div>';
+      });
+      list.innerHTML=rows.length?rows.join(''):'<div class="notice">Noch kein Freund hat heute gespielt.</div>';
     }catch(_){list.innerHTML='<div class="notice">Freundesergebnisse sind nach dem Datenbank-Update verfügbar.</div>'}
   }
   function escapeHtml(value){return String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
@@ -223,7 +227,7 @@
   }
   function closeResults(){$('#friendsPanel').classList.add('hidden');$('#showResultsBtn').focus()}
   function closeSettings(){$('#settingsPanel').classList.add('hidden');$('#settingsBtn').setAttribute('aria-expanded','false');$('#settingsBtn').focus()}
-  document.addEventListener('keydown',event=>{if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))return;if(!$('#friendsPanel').classList.contains('hidden')){if(event.key==='Escape')closeResults();return}if(!$('#settingsPanel').classList.contains('hidden')){if(event.key==='Escape')closeSettings();return}if(event.key==='Enter'){event.preventDefault();input('ENTER')}else if(event.key==='Backspace'){event.preventDefault();input('BACK')}else{const k=normalize(event.key);if(/^[A-Z]$/.test(k)&&event.key.length===1){event.preventDefault();input(k)}}});
+  document.addEventListener('keydown',event=>{if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName))return;if(!$('#friendsPanel').classList.contains('hidden')){if(event.key==='Escape')closeResults();return}if(!$('#settingsPanel').classList.contains('hidden')){if(event.key==='Escape')closeSettings();return}if(event.key==='Enter'){event.preventDefault();input('ENTER')}else if(event.key==='Backspace'){event.preventDefault();input('BACK')}else if(event.key.length===1){const k=normalize(event.key);if(/^[A-Z]{1,2}$/.test(k)){event.preventDefault();for(const ch of k)input(ch)}}});
   $('#settingsBtn').onclick=()=>{$('#settingsPanel').classList.remove('hidden');$('#settingsBtn').setAttribute('aria-expanded','true');$('#closeSettings').focus()};
   $('#closeSettings').onclick=closeSettings;
   $('#settingsCloseBtn').onclick=closeSettings;

@@ -3,7 +3,7 @@
  * build-draw-words.mjs – Wortliste für „Zeichnen & Raten“ prüfen und als SQL-Upsert bauen.
  *
  * Quelle der Wahrheit: supabase/seed/draw/words_de.mjs (easy / medium / hard).
- * Prüft: mindestens 2.700 Begriffe, keine Dubletten (auch nicht nach Normalisierung wie
+ * Prüft: mindestens 3.400 Begriffe, keine Dubletten (auch nicht nach Normalisierung wie
  * im Server: Groß/klein, Umlaute, Leerzeichen, Bindestriche), Alternativen kollidieren
  * nicht mit anderen Begriffen, sinnvolle Längen.
  *
@@ -21,8 +21,8 @@ const require = createRequire(import.meta.url);
 const { norm } = require(join(ROOT, 'games', 'draw', 'logic.js'));
 const SRC = join(ROOT, 'supabase', 'seed', 'draw', 'words_de.mjs');
 const OUT = join(ROOT, 'supabase', 'seed', 'draw_words.sql');
-const MIN_TOTAL = 2700;
-const MIN_PER_LEVEL = { easy: 300, medium: 300, hard: 250 };
+const MIN_TOTAL = 3400;
+const MIN_PER_LEVEL = { easy: 1000, medium: 1000, hard: 600 };
 const check = process.argv.includes('--check');
 
 const src = await import(pathToFileURL(SRC).href);

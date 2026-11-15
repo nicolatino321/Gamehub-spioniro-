@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <link rel="stylesheet" href="/cartoon.css?v=4">
   <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
   <script src="/privacy.js?v=1"></script>
-  <script src="/cartoon.js?v=3"></script>
+  <script src="/cartoon.js?v=16"></script>
   <script src="/icons.js?v=4"></script>
   <script src="/online-gate.js?v=1"></script>
   <script>SpioniroOnlineGate.protect('#modeSeg [data-mode="online"], #btnCreate, #btnJoin, #smCreate, #smJoin', { inputs: '#inputCode, #smCode' });</script>
@@ -21,7 +21,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/hub-online.css?v=3">
-  <link rel="stylesheet" href="/social.css?v=10">
+  <link rel="stylesheet" href="/social.css?v=12">
   <style>
     :root{--bg:#0a0a0f;--surface:#13131f;--surface2:#1c1c28;--border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.14);--ink:#ededf5;--muted:#7878a0;--accent:#7c5cfc;--accent2:#fc5c7d;--accent3:#5cf4fc;
       --light:#e9e2d0;--dark:#7d6a52;--sel:#7c5cfc;--lastmove:rgba(124,92,252,.30);--legal:rgba(124,92,252,.55);--check:#ff5c7d;
@@ -292,7 +292,7 @@
     #waitPresets.locked{opacity:.55;pointer-events:none;}
 
     /* ── OVERLAYS ─────────────────────────────────────────── */
-    .overlay{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;}
+    .overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s;}
     .overlay.show{opacity:1;pointer-events:auto;}
     .overlay-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:24px;max-width:360px;width:100%;text-align:center;transform:scale(.94);transition:transform .25s;}
     .overlay.show .overlay-box{transform:scale(1);}
@@ -416,7 +416,6 @@
       <div class="title"><i data-ic="pawn"></i> Schach</div>
       <div class="topbar-right">
         <div id="hubOnlinePill"></div>
-        <button class="icon-btn" id="rulesBtn" aria-label="Regeln">ⓘ</button>
         <button class="icon-btn" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button>
       </div>
     </div>
@@ -604,8 +603,7 @@
       <h3>Lobby</h3>
 
       <div class="lobby-card" style="text-align:center;">
-        <button class="code-badge" id="waitCode" type="button" style="margin-bottom:6px;">####</button>
-        <p style="font-size:12px;color:var(--muted);">Tippen zum Kopieren · Code teilen</p>
+        <button class="code-badge" id="waitCode" type="button" aria-label="Lobbycode kopieren">####</button>
       </div>
 
       <div class="lobby-card">
@@ -656,6 +654,20 @@
       <div class="set-tabs" id="setTabs">
         <button class="set-tab active" data-tab="general" type="button">Allgemein</button>
         <button class="set-tab" data-tab="game" type="button">Spieleinstellungen</button>
+        <button class="set-tab" data-tab="rules" type="button">Regeln</button>
+      </div>
+
+      <!-- Tab: Regeln (vorher eigener ⓘ-Knopf in der Kopfzeile) -->
+      <div class="set-pane" data-pane="rules">
+        <ul class="rules">
+        <li><b>Ziel:</b> Setze den gegnerischen König <b>schachmatt</b> – er wird angegriffen und kann nicht entkommen.</li>
+        <li>Weiß beginnt. Es wird abwechselnd gezogen.</li>
+        <li>Jede Figur zieht anders: Turm gerade, Läufer diagonal, Dame beides, Springer im L, König ein Feld.</li>
+        <li><b>Rochade:</b> König + Turm ziehen gemeinsam, wenn beide noch nie bewegt wurden und keine Felder bedroht sind.</li>
+        <li><b>En Passant:</b> Ein Bauer schlägt einen Gegner-Bauern „im Vorbeigehen", direkt nachdem dieser ein Doppelschritt gemacht hat.</li>
+        <li><b>Umwandlung:</b> Erreicht ein Bauer die letzte Reihe, wird er zur Dame, Turm, Läufer oder Springer.</li>
+        <li><b>Patt:</b> Wer am Zug ist, aber keinen legalen Zug hat und <b>nicht</b> im Schach steht → Remis.</li>
+      </ul>
       </div>
 
       <!-- Tab: Allgemein -->
@@ -747,15 +759,15 @@
   <script src="/hub-online.js?v=4"></script>
   <script src="/player-identity.js?v=3"></script>
   <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=6"></script>
-  <script src="/social.js?v=14"></script>
+  <script src="/account-ui.js?v=8"></script>
+  <script src="/social.js?v=17"></script>
   <script src="./pieces.js"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
   <script src="./bots.js?v=1"></script>
   <script src="./bot-progress.js?v=1"></script>
   <script src="./game.js?v=8"></script>
-  <script src="/games/shared/start-menu.js?v=1"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben
     (function(){

@@ -236,9 +236,11 @@ try{
   assert.equal(await page.locator('#modeBadge, #puzzleLabel').count(),0);
   assert.equal(await page.locator('#friendsPanel').isVisible(),false);
   assert.equal(await page.getByText('Wordle',{exact:true}).count(),1);
-  assert.equal(await page.locator('.wordle-topbar .back').getAttribute('href'),'/');
-  assert.equal((await page.locator('.wordle-topbar .back').innerText()).trim(),'← Start');
-  assert.ok((await page.locator('.wordle-topbar .back').boundingBox()).height<=36);
+  // Einheitlicher Seitenrahmen (page-chrome.js): runder Zurück-Knopf oben links, Beschriftung per aria-label.
+  const back=page.locator('#spChromeL .sp-chrome-back');
+  assert.equal(await back.getAttribute('href'),'/');
+  assert.ok((await back.getAttribute('aria-label')).length>0);
+  const bb=await back.boundingBox();assert.ok(bb.x<=20&&bb.y<=20&&bb.height<=48);
   assert.equal(await page.locator('script[src^="/no-zoom.js"]').count(),1);
   assert.equal(await page.locator('#backToDailyBtn').count(),0);
   await page.getByRole('button',{name:'Wordle-Einstellungen'}).click();
@@ -275,8 +277,12 @@ try{
   await page.locator('#showResultsBtn').click();
   await page.locator('#friendsList').getByText('Alex').waitFor({state:'visible'});
   assert.match(await page.locator('#friendsList').innerText(),/3\/6/);
-  assert.match(await page.locator('#friendsList .friend-result').first().innerText(),/Alex/);
-  assert.match(await page.locator('#friendsList .friend-result').first().innerText(),/👑/);
+  // Bestenlisten-Zeilen im selben Design wie die anderen Spiele: Rang/Medaille, Profilbild + Name, Ergebnis rechts
+  assert.match(await page.locator('#friendsList .w-lb-row').first().innerText(),/Alex/);
+  assert.equal(await page.locator('#friendsList .w-lb-row').first().evaluate(el=>el.classList.contains('top1')),true,'Platz 1 hervorgehoben');
+  assert.equal(await page.locator('#friendsList .w-lb-row.top1 .w-rank.medal').count(),1,'Medaille für Platz 1');
+  assert.equal(await page.locator('#friendsList .w-lb-row.me .w-you').count(),1,'Eigene Zeile mit „Du“');
+  assert.equal(await page.locator('#friendsList .w-lb-row .spi-avatar').count(),2,'Profilbild je Zeile');
   await page.locator('#closeResults').click();
   await page.locator('#settingsBtn').click();
   await page.locator('#practiceModeBtn').click();

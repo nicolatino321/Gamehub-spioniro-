@@ -28,22 +28,7 @@
   "header": []
  },
  "pc|chess": {
-  "contrast": [
-   {
-    "sel": "small",
-    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
-    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
-    "data": {
-     "fgColor": "#591f3c",
-     "bgColor": "#ff5fa2",
-     "contrastRatio": 4.39,
-     "fontSize": "9.0pt (12px)",
-     "fontWeight": "bold",
-     "messageKey": null,
-     "expectedContrastRatio": "4.5:1"
-    }
-   }
-  ],
+  "contrast": [],
   "header": []
  },
  "pc|casino": {
@@ -393,22 +378,7 @@
   "header": []
  },
  "ipad-hoch|chess": {
-  "contrast": [
-   {
-    "sel": "small",
-    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
-    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
-    "data": {
-     "fgColor": "#591f3c",
-     "bgColor": "#ff5fa2",
-     "contrastRatio": 4.39,
-     "fontSize": "9.0pt (12px)",
-     "fontWeight": "bold",
-     "messageKey": null,
-     "expectedContrastRatio": "4.5:1"
-    }
-   }
-  ],
+  "contrast": [],
   "header": []
  },
  "ipad-hoch|casino": {
@@ -758,22 +728,7 @@
   "header": []
  },
  "ipad-quer|chess": {
-  "contrast": [
-   {
-    "sel": "small",
-    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
-    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
-    "data": {
-     "fgColor": "#591f3c",
-     "bgColor": "#ff5fa2",
-     "contrastRatio": 4.39,
-     "fontSize": "9.0pt (12px)",
-     "fontWeight": "bold",
-     "messageKey": null,
-     "expectedContrastRatio": "4.5:1"
-    }
-   }
-  ],
+  "contrast": [],
   "header": []
  },
  "ipad-quer|casino": {
@@ -1079,22 +1034,7 @@
   "header": []
  },
  "ipad-pro|chess": {
-  "contrast": [
-   {
-    "sel": "small",
-    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
-    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
-    "data": {
-     "fgColor": "#591f3c",
-     "bgColor": "#ff5fa2",
-     "contrastRatio": 4.39,
-     "fontSize": "9.0pt (12px)",
-     "fontWeight": "bold",
-     "messageKey": null,
-     "expectedContrastRatio": "4.5:1"
-    }
-   }
-  ],
+  "contrast": [],
   "header": []
  },
  "ipad-pro|casino": {
@@ -1400,22 +1340,7 @@
   "header": []
  },
  "handy|chess": {
-  "contrast": [
-   {
-    "sel": "small",
-    "html": "<small>8 Bots · Rating 0 bis 2000</small>",
-    "msg": "Element has insufficient color contrast of 4.39 (foreground color: #591f3c, background color: #ff5fa2, font size: 9.0pt (12px), font weight: bold). Expected con",
-    "data": {
-     "fgColor": "#591f3c",
-     "bgColor": "#ff5fa2",
-     "contrastRatio": 4.39,
-     "fontSize": "9.0pt (12px)",
-     "fontWeight": "bold",
-     "messageKey": null,
-     "expectedContrastRatio": "4.5:1"
-    }
-   }
-  ],
+  "contrast": [],
   "header": []
  },
  "handy|casino": {
@@ -1645,13 +1570,7 @@
  },
  "handy|casino-chicken": {
   "contrast": [],
-  "header": [
-   {
-    "el": "casino-title",
-    "issue": "Text abgeschnitten",
-    "text": "Chicken Cross BETA"
-   }
-  ]
+  "header": []
  },
  "handy|casino-craps": {
   "contrast": [],

@@ -1003,6 +1003,13 @@ window.SpioniroSocial = (function () {
       return;
     }
 
+    // Einheitlicher Seitenrahmen (page-chrome.js): Freunde immer links neben den Einstellungen oben rechts.
+    const chromeRight = document.getElementById('spChromeR');
+    if (chromeRight) {
+      launch.classList.add('soc-docked', 'sp-chrome-item');
+      chromeRight.insertBefore(launch, chromeRight.firstChild);
+      return;
+    }
     const settings = document.getElementById('btnSettings')
       || document.getElementById('settingsBtn')
       || document.querySelector('[aria-label="Einstellungen"], [title="Einstellungen"]');

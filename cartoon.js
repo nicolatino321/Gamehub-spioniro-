@@ -70,7 +70,7 @@
     (document.head || document.documentElement).appendChild(l);
   }
   // Schriften sind selbst gehostet (@font-face in cartoon.css) – keine Google-Fonts mehr.
-  if (!document.querySelector('link[href*="cartoon.css"]')) ensureLink('/cartoon.css?v=2', 'data-cartoon-css');
+  if (!document.querySelector('link[href*="cartoon.css"]')) ensureLink('/cartoon.css?v=4', 'data-cartoon-css');
   // Seiten mit eigenem Cartoon-Layout markieren <html data-c-native>. Alle anderen
   // bekommen die Design-Brücke (cartoon-legacy.css), die alte Komponenten umstylt.
   if (!root.hasAttribute('data-c-native')) {
@@ -303,6 +303,12 @@
   };
   // Rechtslinks stehen im Hub-Footer und in den Konto-Einstellungen.
   ensureLink('/legal.css?v=2', 'data-legal-css');
+  // Einheitlicher Seitenrahmen: Zurück oben links, Freunde + Einstellungen oben rechts (nicht im Hub).
+  if (!document.querySelector('script[src*="page-chrome.js"]')) {
+    ensureLink('/page-chrome.css?v=13', 'data-page-chrome-css');
+    const chrome = document.createElement('script'); chrome.src = '/page-chrome.js?v=13';
+    (document.head || root).appendChild(chrome);
+  }
   // Gemeinsamer, nicht blockierender Stift-Hinweis; merkt Nutzung auch auf der Startseite.
   if (!document.querySelector('script[src*="pencil-hint.js"]')) {
     ensureLink('/pencil-hint.css?v=1', 'data-pencil-hint-css');

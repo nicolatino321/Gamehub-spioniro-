@@ -30,6 +30,7 @@ try {
   await rpc('wordle_daily_submit',{...a,p_day:today,p_language:'de',p_attempts:1,p_solved:true});
   const results = await rpc('wordle_daily_friends',{...a,p_day:today,p_language:'de'});
   assert.equal(results.find(r=>r.is_me).attempts,3);
+  assert.ok(results.find(r=>r.is_me).username&&'avatar' in results.find(r=>r.is_me),'Freundesliste liefert Benutzername und Profilbild für die Bestenlisten-Zeilen');
   assert.equal((await rpc('wordle_daily_friends',{...b,p_day:today,p_language:'de'})).length,0);
   const direct = await fetch(e.SUPABASE_URL+'/rest/v1/wordle_daily_progress?select=*',{headers}); assert.equal(direct.ok,false);
   console.log('Public Pi API: second device, parallel writes, immutable result, account isolation, credentials and direct-table protection passed.');

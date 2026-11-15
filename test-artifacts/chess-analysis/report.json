@@ -14,8 +14,8 @@
       "uci": "f2f3",
       "beforeFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
       "fen": "rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1",
-      "kind": "inaccuracy",
-      "label": "Ungenauigkeit",
+      "kind": "mistake",
+      "label": "Fehler",
       "best": {
         "san": "e4",
         "uci": "e2e4",
@@ -29,23 +29,53 @@
             "uci": "e7e5",
             "san": "e5",
             "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+          },
+          {
+            "uci": "g1f3",
+            "san": "Nf3",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"
+          },
+          {
+            "uci": "b8c6",
+            "san": "Nc6",
+            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+          },
+          {
+            "uci": "f1b5",
+            "san": "Bb5",
+            "fen": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3"
+          },
+          {
+            "uci": "g8f6",
+            "san": "Nf6",
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4"
+          },
+          {
+            "uci": "e1g1",
+            "san": "O-O",
+            "fen": "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 5 4"
+          },
+          {
+            "uci": "f6e4",
+            "san": "Nxe4",
+            "fen": "r1bqkb1r/pppp1ppp/2n5/1B2p3/4n3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 5"
           }
         ]
       },
       "evaluation": {
-        "cp": -53,
+        "cp": -60,
         "mate": null,
         "winner": null
       },
       "beforeEvaluation": {
-        "cp": 28,
+        "cp": 30,
         "mate": null,
         "winner": null
       },
-      "loss": 0.0905,
-      "depth": 14,
+      "loss": 0.1095,
+      "depth": 12,
       "forced": false,
-      "explanation": "Du gibst deinem Gegner zusätzliche Chancen. Besser war e4."
+      "explanation": "Dieser Zug verschlechtert deine Stellung deutlich. Besser war e4."
     },
     {
       "ply": 2,
@@ -72,44 +102,44 @@
             "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/5P2/PPPP2PP/RNBQKBNR b KQkq - 0 2"
           },
           {
+            "uci": "f8c5",
+            "san": "Bc5",
+            "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/4P3/5P2/PPPP2PP/RNBQKBNR w KQkq - 1 3"
+          },
+          {
+            "uci": "b1c3",
+            "san": "Nc3",
+            "fen": "rnbqk1nr/pppp1ppp/8/2b1p3/4P3/2N2P2/PPPP2PP/R1BQKBNR b KQkq - 2 3"
+          },
+          {
+            "uci": "g8f6",
+            "san": "Nf6",
+            "fen": "rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/2N2P2/PPPP2PP/R1BQKBNR w KQkq - 3 4"
+          },
+          {
+            "uci": "g1e2",
+            "san": "Nge2",
+            "fen": "rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/2N2P2/PPPPN1PP/R1BQKB1R b KQkq - 4 4"
+          },
+          {
             "uci": "d7d5",
             "san": "d5",
-            "fen": "rnbqkbnr/ppp2ppp/8/3pp3/4P3/5P2/PPPP2PP/RNBQKBNR w KQkq - 0 3"
+            "fen": "rnbqk2r/ppp2ppp/5n2/2bpp3/4P3/2N2P2/PPPPN1PP/R1BQKB1R w KQkq - 0 5"
           },
           {
             "uci": "d2d4",
             "san": "d4",
-            "fen": "rnbqkbnr/ppp2ppp/8/3pp3/3PP3/5P2/PPP3PP/RNBQKBNR b KQkq - 0 3"
-          },
-          {
-            "uci": "e5d4",
-            "san": "exd4",
-            "fen": "rnbqkbnr/ppp2ppp/8/3p4/3pP3/5P2/PPP3PP/RNBQKBNR w KQkq - 0 4"
-          },
-          {
-            "uci": "d1d4",
-            "san": "Qxd4",
-            "fen": "rnbqkbnr/ppp2ppp/8/3p4/3QP3/5P2/PPP3PP/RNB1KBNR b KQkq - 0 4"
-          },
-          {
-            "uci": "d5e4",
-            "san": "dxe4",
-            "fen": "rnbqkbnr/ppp2ppp/8/8/3Qp3/5P2/PPP3PP/RNB1KBNR w KQkq - 0 5"
-          },
-          {
-            "uci": "d4d8",
-            "san": "Qxd8+",
-            "fen": "rnbQkbnr/ppp2ppp/8/8/4p3/5P2/PPP3PP/RNB1KBNR b KQkq - 0 5"
+            "fen": "rnbqk2r/ppp2ppp/5n2/2bpp3/3PP3/2N2P2/PPP1N1PP/R1BQKB1R b KQkq - 0 5"
           }
         ]
       },
       "evaluation": {
-        "cp": -52,
+        "cp": -61,
         "mate": null,
         "winner": null
       },
       "beforeEvaluation": {
-        "cp": -52,
+        "cp": -61,
         "mate": null,
         "winner": null
       },
@@ -129,48 +159,33 @@
       "kind": "blunder",
       "label": "Patzer",
       "best": {
-        "san": "Nc3",
-        "uci": "b1c3",
+        "san": "e3",
+        "uci": "e2e3",
         "line": [
           {
-            "uci": "b1c3",
-            "san": "Nc3",
-            "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/2N2P2/PPPPP1PP/R1BQKBNR b KQkq - 1 2"
+            "uci": "e2e3",
+            "san": "e3",
+            "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/4PP2/PPPP2PP/RNBQKBNR b KQkq - 0 2"
           },
           {
-            "uci": "b8c6",
-            "san": "Nc6",
-            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/8/2N2P2/PPPPP1PP/R1BQKBNR w KQkq - 2 3"
+            "uci": "g8f6",
+            "san": "Nf6",
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/8/4PP2/PPPP2PP/RNBQKBNR w KQkq - 1 3"
           },
           {
-            "uci": "e2e4",
-            "san": "e4",
-            "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/2N2P2/PPPP2PP/R1BQKBNR b KQkq - 0 3"
+            "uci": "d2d4",
+            "san": "d4",
+            "fen": "rnbqkb1r/pppp1ppp/5n2/4p3/3P4/4PP2/PPP3PP/RNBQKBNR b KQkq - 0 3"
           },
           {
-            "uci": "g8e7",
-            "san": "Nge7",
-            "fen": "r1bqkb1r/ppppnppp/2n5/4p3/4P3/2N2P2/PPPP2PP/R1BQKBNR w KQkq - 1 4"
+            "uci": "e5d4",
+            "san": "exd4",
+            "fen": "rnbqkb1r/pppp1ppp/5n2/8/3p4/4PP2/PPP3PP/RNBQKBNR w KQkq - 0 4"
           },
           {
-            "uci": "f1c4",
-            "san": "Bc4",
-            "fen": "r1bqkb1r/ppppnppp/2n5/4p3/2B1P3/2N2P2/PPPP2PP/R1BQK1NR b KQkq - 2 4"
-          },
-          {
-            "uci": "e7g6",
-            "san": "Ng6",
-            "fen": "r1bqkb1r/pppp1ppp/2n3n1/4p3/2B1P3/2N2P2/PPPP2PP/R1BQK1NR w KQkq - 3 5"
-          },
-          {
-            "uci": "g2g3",
-            "san": "g3",
-            "fen": "r1bqkb1r/pppp1ppp/2n3n1/4p3/2B1P3/2N2PP1/PPPP3P/R1BQK1NR b KQkq - 0 5"
-          },
-          {
-            "uci": "f8c5",
-            "san": "Bc5",
-            "fen": "r1bqk2r/pppp1ppp/2n3n1/2b1p3/2B1P3/2N2PP1/PPPP3P/R1BQK1NR w KQkq - 1 6"
+            "uci": "e3d4",
+            "san": "exd4",
+            "fen": "rnbqkb1r/pppp1ppp/5n2/8/3P4/5P2/PPP3PP/RNBQKBNR b KQkq - 0 4"
           }
         ]
       },
@@ -180,14 +195,14 @@
         "winner": null
       },
       "beforeEvaluation": {
-        "cp": -63,
+        "cp": -55,
         "mate": null,
         "winner": null
       },
-      "loss": 0.408,
+      "loss": 0.4285,
       "depth": 16,
       "forced": false,
-      "explanation": "Nach diesem Zug kann dein Gegner Matt erzwingen. Besser war Nc3."
+      "explanation": "Nach diesem Zug kann dein Gegner Matt erzwingen. Besser war e3."
     },
     {
       "ply": 4,
@@ -221,7 +236,7 @@
         "winner": null
       },
       "loss": 0,
-      "depth": 16,
+      "depth": 15,
       "forced": false,
       "explanation": "Du setzt den gegnerischen König schachmatt."
     }
@@ -229,9 +244,9 @@
   "summary": {
     "w": {
       "name": "Test Weiß",
-      "accuracy": 44.6,
+      "accuracy": 41.3,
       "counts": {
-        "inaccuracy": 1,
+        "mistake": 1,
         "blunder": 1
       }
     },
@@ -243,5 +258,5 @@
       }
     }
   },
-  "seconds": 1
+  "seconds": 2.7
 }

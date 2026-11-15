@@ -4,7 +4,7 @@
 -- Gleiches System wie Zeichnen & Raten (62_draw_guess.sql): Raumcode, Host, Einstellungen, Countdown,
 -- Kick, Host-Übergabe, Wiedereintritt, Zuschauer (ausgeschiedene Spieler). Ablauf je Runde:
 --   round  (Countdown bis startAt, dann Tippen bis deadline oder bis alle aktiven Spieler getippt haben)
---   → reveal (Auflösung aller Tipps, 20 s oder Host drückt „Weiter“) → nächste Runde … → final.
+--   → reveal (Auflösung aller Tipps, nach 7 s geht es automatisch weiter) → nächste Runde … → final.
 --
 -- Vertraulichkeit/Autorität:
 --   • Der Plan (Orte, Panorama, Zielkoordinate) liegt nur in private.geo_room_plan. Im Raumzustand steht nur
@@ -94,20 +94,21 @@ language plpgsql immutable set search_path='' as $$
 declare t int; hp int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
   m text; tm int; rd int; mm text; rs int; mu text;
 begin
-  t := private.draw_int(i->'time', private.draw_int(o->'time', 60));
+  -- Standard (ab 15.11.2026): Duell, unbegrenzte Runden, keine Rundenzeit (Eile-Timer nach dem ersten Tipp bleibt)
+  m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'duel');
+  if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'duel'); end if;
+  if m not in ('points', 'duel') then m := 'duel'; end if;
+  t := private.draw_int(i->'time', private.draw_int(o->'time', case when m = 'duel' then 0 else 60 end));
   if t <> 0 and t not between 10 and 600 then t := private.draw_int(o->'time', 60); end if;
   if t <> 0 and t not between 10 and 600 then t := 60; end if;
   hp := private.draw_int(i->'hp', private.draw_int(o->'hp', 6000));
   if hp not between 1000 and 50000 then hp := private.draw_int(o->'hp', 6000); end if;
   if hp not between 1000 and 50000 then hp := 6000; end if;
-  m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'points');
-  if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'points'); end if;
-  if m not in ('points', 'duel') then m := 'points'; end if;
   tm := private.draw_int(i->'teams', private.draw_int(o->'teams', 0));
   if tm not in (0, 2) then tm := private.draw_int(o->'teams', 0); end if;
   if tm not in (0, 2) then tm := 0; end if;
   -- Runden: 3–10; 0 = unbegrenzt (nur im Duell: gespielt wird, bis eine Seite 0 Leben hat)
-  rd := private.draw_int(i->'rounds', private.draw_int(o->'rounds', 5));
+  rd := private.draw_int(i->'rounds', private.draw_int(o->'rounds', case when m = 'duel' then 0 else 5 end));
   if rd = 0 and m = 'duel' then rd := 0; else rd := greatest(3, least(10, case when rd = 0 then 5 else rd end)); end if;
   -- Bewegung wie bei GeoGuessr: move (Bewegen, Drehen, Zoomen), nomove (nur Drehen und Zoomen), nmpz (alles gesperrt)
   mm := nullif(i->>'mm', '');
@@ -325,7 +326,7 @@ begin
   s := jsonb_set(s, '{results}', coalesce(s->'results', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
     'n', rn, 'loc', loc.id, 'name', loc.name, 'country', loc.country, 'lat', pl.tlat, 'lng', pl.tlng, 'players', plr,
     'units', unitsj, 'best', best, 'mult', mult, 'ko', removed)));
-  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 20000);
+  return (s - 'pano') || jsonb_build_object('phase', 'reveal', 'deadline', private.geo_ms() + 7000);
 end $$;
 
 create or replace function private.geo_over(s jsonb) returns boolean

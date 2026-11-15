@@ -31,8 +31,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC_DIR = join(ROOT, 'supabase', 'seed', 'estimation');
 const OUT = join(ROOT, 'supabase', 'seed', 'estimation_questions.sql');
-const EXPECTED_TOTAL = 650;
-const EXPECTED_DAILY = 80;
+const EXPECTED_TOTAL = 1025;
+const EXPECTED_DAILY = 126;
 const check = process.argv.includes('--check');
 
 const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });

@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v225';
+const CACHE = 'spy-platform-v251';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -41,6 +41,8 @@ const PRECACHE = [
   '/legal-page.js',
   '/pencil-hint.js',
   '/pencil-hint.css',
+  '/page-chrome.js',
+  '/page-chrome.css',
   '/beta-guard.js',
   '/games/solitaire/',
   '/games/solitaire/index.html',
@@ -218,6 +220,10 @@ const PRECACHE = [
   '/games/wordle/',
   '/games/wordle/index.html',
   '/games/wordle/game.js',
+  '/games/wordle/words.js',
+  '/games/wordle/daily.js',
+  '/games/wordle/score.js',
+  '/games/wordle/data/words.de.json',
   '/games/party/',
   '/games/party/index.html',
   '/games/party/party.js',

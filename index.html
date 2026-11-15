@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <link rel="stylesheet" href="/cartoon.css?v=3">
+  <link rel="stylesheet" href="/cartoon.css?v=4">
   <script src="/privacy.js?v=1"></script>
-  <script src="/cartoon.js?v=3"></script>
+  <script src="/cartoon.js?v=16"></script>
   <script src="/icons.js?v=5"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -69,10 +69,10 @@
     .hub-title .dot-de{background:linear-gradient(180deg,#fff3b0,#ffd23f 50%,#ffb000);-webkit-background-clip:text;background-clip:text}
 
     /* ---------- Daily-Banner ---------- */
-    .daily{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin-bottom:26px;padding:16px 20px;
+    .daily{--dpt:16px;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin-bottom:26px;padding:var(--dpt) 20px 16px;
       border:var(--c-line-lg) solid var(--c-ink);border-radius:var(--c-r-lg);text-decoration:none;color:#fff;overflow:hidden;isolation:isolate;
       background:linear-gradient(110deg,#1f9a55 0%,#2fbf6a 40%,#8fbf2a 75%,#e6b72a 100%);box-shadow:0 7px 0 var(--c-ink),var(--c-shadow-soft);
-      transition:transform .35s var(--c-ease-out),margin-top .35s var(--c-ease-out),border-top-width .35s var(--c-ease-out),box-shadow .35s var(--c-ease-out);animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:.25s}
+      transition:transform .35s var(--c-ease-out),margin-top .35s var(--c-ease-out),padding-top .35s var(--c-ease-out),box-shadow .35s var(--c-ease-out);animation:c-pop-in .6s var(--c-ease-bounce) backwards;animation-delay:.25s}
     .daily::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(rgba(255,255,255,.14) 2px,transparent 2.4px);background-size:22px 22px;animation:c-pan 18s linear infinite}
     .daily:active{transform:translateY(4px) scale(.99);box-shadow:0 2px 0 var(--c-ink);transition-duration:.07s}
     .daily-mini{display:grid;grid-template-columns:repeat(2,34px);gap:5px;transform:rotate(-4deg)}
@@ -85,6 +85,7 @@
     .daily-title{display:block;margin:2px 0 3px;font:700 clamp(22px,4.4vw,32px)/1.05 var(--c-font-display);
       text-shadow:2px 0 0 var(--c-ink),-2px 0 0 var(--c-ink),0 2px 0 var(--c-ink),0 -2px 0 var(--c-ink),2px 2px 0 var(--c-ink),-2px 2px 0 var(--c-ink),2px -2px 0 var(--c-ink),-2px -2px 0 var(--c-ink),0 4px 0 var(--c-ink)}
     .daily-side{display:grid;justify-items:end;gap:4px;text-align:right}
+    #dailyCountdown{display:inline-block;min-width:8.4ch;text-align:center;font-feature-settings:"tnum"}   /* feste Breite: sonst ändert sich die Breite jede Sekunde (Schrift ohne Tabellenziffern) und verschiebt die Nachbarn */
     .daily-cd{display:inline-flex;align-items:center;gap:7px;font:700 24px/1 var(--c-font-display);font-variant-numeric:tabular-nums;padding:5px 10px;border:2.5px solid var(--c-ink);border-radius:12px;background:rgba(21,15,43,.55);box-shadow:0 3px 0 var(--c-ink)}
     .daily .c-btn{margin-top:4px;pointer-events:none}
 
@@ -93,6 +94,7 @@
     .dailies .daily{margin-bottom:0;min-width:0}
     .daily--est{background:linear-gradient(110deg,#b8306f 0%,#ff5fa2 45%,#ff9a6b 100%)}
     /* GeoGuessr-Karte: einzeln, mittig unter den beiden Daily-Karten */
+    .dailies[hidden]{display:none}
     .dailies--solo{grid-template-columns:minmax(0,calc(50% - 8px));justify-content:center;margin-top:-10px}
     .daily--geo{background:linear-gradient(110deg,#1b6e8f 0%,#2bb3a3 48%,#3ddc84 100%)}
     .daily-art{display:block;width:96px;height:84px;flex:none}
@@ -101,13 +103,13 @@
     .daily-state .ic{width:15px;height:15px}
     .daily-state[data-state="done"]{background:#d9ffe8;color:#06331c}
     .daily-state[data-state="part"]{background:#cfe9ff;color:#04213d}
-    .dailies .daily{grid-template-columns:auto minmax(0,1fr);gap:10px 16px;padding:16px 20px}
+    .dailies .daily{grid-template-columns:auto minmax(0,1fr);gap:10px 16px;padding:var(--dpt) 20px 16px}
     .dailies .daily-side{grid-column:1/-1;grid-template-columns:auto auto 1fr;justify-items:start;text-align:left;align-items:center;gap:10px}
     .dailies .daily-side .c-btn{justify-self:end;margin:0}
     .dailies .daily-cd{white-space:nowrap;font-size:20px}
     @media(max-width:1000px){
       .dailies{gap:12px}
-      .dailies .daily{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:8px;padding:14px 8px 12px}
+      .dailies .daily{--dpt:14px;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:8px;padding:var(--dpt) 8px 12px}
       .dailies .daily-copy{min-width:0}
       .dailies .daily-title{font-size:clamp(18px,5.2vw,24px);margin:0}
       .dailies .daily-side{grid-column:auto;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:6px}
@@ -142,7 +144,9 @@
          Mit transform würde die Kachel unter dem Mauszeiger wegrutschen → Hover flackert an der unteren Kante. */
       .tile:not(.is-off):not(.launch-clone):hover{--spd:.6;margin-top:-4px}
       .tile:not(.is-off):hover .tile-scene{transform:translateY(-2px) scale(1.02)}
-      .daily:hover{margin-top:-3px;border-top-width:calc(var(--c-line-lg) + 3px)}
+      /* Anheben: Oberkante wächst um 3 px nach oben, Inhalt bleibt exakt stehen (padding-top gleicht aus). Keine Rahmenbreite animieren –
+         Ränder rasten auf ganze Pixel ein, Abstände nicht → der Text zitterte während der Animation. Dickerer oberer Rand als Innenschatten. */
+      .daily:hover{margin-top:-3px;padding-top:calc(var(--dpt) + 3px);box-shadow:inset 0 3px 0 var(--c-ink),0 7px 0 var(--c-ink),var(--c-shadow-soft)}
     }
     .tile:not(.is-off):active{transform:translateY(5px) scale(.98);box-shadow:0 2px 0 var(--c-ink);transition-duration:.07s}
     .tile:focus-visible{outline:none;box-shadow:0 7px 0 var(--c-ink),0 0 0 5px var(--c-yellow)}
@@ -240,9 +244,9 @@
     }
     @media(max-width:370px){.cat-grid{grid-auto-rows:136px;gap:12px}.tile-name{font-size:18px}.daily-mini{display:none}.daily{grid-template-columns:minmax(0,1fr)}}
   </style>
-  <link rel="stylesheet" href="/settings.css?v=2">
+  <link rel="stylesheet" href="/settings.css?v=3">
   <link rel="stylesheet" href="/hub-online.css">
-  <link rel="stylesheet" href="/social.css?v=10">
+  <link rel="stylesheet" href="/social.css?v=12">
   <script src="/theme-guard.js"></script>
 </head>
 <body class="c-body">
@@ -288,7 +292,7 @@
       </a>
     </div>
 
-    <div class="dailies dailies--solo">
+    <div class="dailies dailies--solo" id="geoDailies" hidden>
       <a class="daily daily--geo" id="geoBanner" href="/games/geo/" data-launch data-name="GeoGuessr" data-color="#2bb3a3" aria-label="GeoGuessr öffnen: Daily, Freies Spiel oder Lobby">
         <div class="daily-art" id="geoArt" aria-hidden="true"></div>
         <div class="daily-copy">
@@ -445,7 +449,7 @@
       {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    icon:'sudoku', color:['#ffd23f','#c98a12'], status:'new',  size:'normal', scene:'sudoku',  players:'Daily · Zufall'},
       {id:'blockboom', name:'Block Boom',       category:'brain', url:'/games/blockboom/', icon:'blocks', color:['#4fa8ff','#5a3fa8'], status:'new',  size:'normal', scene:'blocks',  players:'1 Spieler · Bestenliste', desc:'Platziere Blöcke, fülle Reihen und knacke den Highscore!'},
       {id:'g2048',     name:'2048',             category:'brain', url:'/games/2048/',      icon:'t2048', color:['#ffb03f','#c2410c'], status:'new',  size:'normal', scene:'g2048',   players:'1 Spieler · Bestenliste', desc:'Schiebe gleiche Zahlen zusammen und knacke die 2048!'},
-      {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'new',  size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
+      {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'beta', gate:'verified',  size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'12 Spiele'},
       {id:'poker',     name:'Poker',            category:'casino',icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'wip',  size:'normal', scene:'poker'},
     ];
@@ -591,16 +595,25 @@
         <span class="tile-name">${g.name}</span>
       </${tag}>`;
     }
+    /* Beta-Spiele (gate): erst für verifizierte, Support- und Dev-Accounts sichtbar (Zugang prüft zusätzlich beta-guard.js im Spiel) */
+    let gateOk=false;
+    const visibleGames=()=>GAMES.filter(g=>!g.gate||gateOk);
+    function gateSync(){
+      const role=String(window.SpioniroAccount?.getSnapshot?.()?.role||'').toLowerCase();
+      const ok=role==='verified'||role==='support'||role==='dev';
+      const box=$('#geoDailies');if(box)box.hidden=!ok;
+      if(ok!==gateOk){gateOk=ok;renderCats();renderGames()}
+    }
     function renderCats(){
-      const counts={};GAMES.forEach(g=>counts[g.category]=(counts[g.category]||0)+1);
+      const counts={};visibleGames().forEach(g=>counts[g.category]=(counts[g.category]||0)+1);
       catBar.innerHTML=[{id:'all',label:'Alle',icon:'grid'}].concat(CATEGORIES).filter(c=>c.id==='all'||counts[c.id])
-        .map(c=>`<button class="c-chip${c.id===activeCat?' is-on':''}" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${ic(c.icon)} ${c.label} <span class="n">${c.id==='all'?GAMES.length:counts[c.id]}</span></button>`).join('');
+        .map(c=>`<button class="c-chip${c.id===activeCat?' is-on':''}" type="button" data-cat="${c.id}" aria-pressed="${c.id===activeCat}">${ic(c.icon)} ${c.label} <span class="n">${c.id==='all'?visibleGames().length:counts[c.id]}</span></button>`).join('');
     }
     function renderGames(){
       let i=0;
       const cats=CATEGORIES.filter(c=>activeCat==='all'||c.id===activeCat);
       sectionsEl.innerHTML=cats.map((c,ci)=>{
-        const list=GAMES.filter(g=>g.category===c.id);
+        const list=visibleGames().filter(g=>g.category===c.id);
         if(!list.length)return '';
         return `<section class="cat-section" aria-labelledby="cat-${c.id}">
           <h2 class="cat-head" id="cat-${c.id}" style="--i:${i}"><span class="em">${ic(c.icon)}</span>${c.label}</h2>
@@ -775,7 +788,7 @@
     addEventListener('pageshow',()=>{renderEst();refreshEst();renderGeo()});
     renderEst();renderGeo();
 
-    renderCats();renderGames();
+    renderCats();renderGames();gateSync();
 
     /* ---------- Theme (Farbwelt) ---------- */
     const FAMILIES=['neutral','pastel','mint','peach','sky'];
@@ -862,15 +875,16 @@
           });
           inject('/player-identity.js?v=2',function(){
             inject('/account.js?v=4',function(){
-              inject('/account-ui.js?v=6',function(){
-                  refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle()});
-                inject('/social.js?v=14',function(){
+              inject('/account-ui.js?v=8',function(){
+                  refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
+                inject('/social.js?v=17',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
                 });
                 // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.
                 if(ov.classList.contains('is-open'))showPane(curPane,true);
                 const devBtn=$('#hubDevBtn');
                 function syncDev(snap){
+                  gateSync();
                   if(devBtn){const role=snap&&snap.role;devBtn.style.display=(role==='dev'||role==='support')?'inline-flex':'none'}
                   syncProfile();
                 }

@@ -14,11 +14,21 @@
 (function () {
   'use strict';
 
+  // Erlaubte Rollen: standardmäßig dev + support; ein Spiel kann sie per <script data-roles="dev,support,verified"> erweitern.
+  var thisScript = document.currentScript;
+  var ROLES = ((thisScript && thisScript.getAttribute('data-roles')) || 'dev,support').toLowerCase().split(',').map(function (r) { return r.trim(); }).filter(Boolean);
+  var VERIFIED_ONLY = ROLES.indexOf('verified') >= 0;
+  // Testmodus (nur lokal, mit Attrappe statt echtem Anbieter): kein Zugangsschutz nötig
+  function localMock() {
+    try { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && new URLSearchParams(location.search).get('mock') === '1'; } catch (_) { return false; }
+  }
+
   function hasAccess() {
+    if (localMock()) return true;
     var acc = window.SpioniroAccount;
     var snap = acc && acc.getSnapshot && acc.getSnapshot();
     var role = snap && snap.role ? String(snap.role).toLowerCase() : null;
-    return role === 'dev' || role === 'support';
+    return !!role && ROLES.indexOf(role) >= 0;
   }
 
   // Hat der Browser überhaupt gespeicherte Anmeldedaten? Dann lohnt das Warten
@@ -44,9 +54,9 @@
       '<div class="c-modal-box c-panel" style="max-width:420px;padding:28px 24px;text-align:center">' +
         '<div style="display:grid;place-items:center;width:64px;height:64px;margin:0 auto 12px;border:3px solid var(--c-ink);border-radius:20px;' +
           'background:var(--c-yellow);color:var(--c-ink);box-shadow:var(--c-shadow-sm);font-size:32px"><i data-ic="lock"></i></div>' +
-        '<h2 style="font:700 24px var(--c-font-display);margin:0 0 8px">Alpha-Bereich</h2>' +
+        '<h2 style="font:700 24px var(--c-font-display);margin:0 0 8px">' + (VERIFIED_ONLY ? 'Beta-Bereich' : 'Alpha-Bereich') + '</h2>' +
         '<p style="color:var(--c-muted);font-size:15px;font-weight:700;line-height:1.5;margin:0 0 20px">' +
-          'Dieses Spiel ist noch in der Alpha und nur für Dev- oder Support-Accounts.</p>' +
+          (VERIFIED_ONLY ? 'Dieses Spiel ist noch in der Beta und vorerst nur für verifizierte Accounts.' : 'Dieses Spiel ist noch in der Alpha und nur für Dev- oder Support-Accounts.') + '</p>' +
         '<div style="display:grid;gap:12px">' +
           '<button id="betaGuardLogin" class="c-btn c-btn--primary c-btn--block" type="button">Anmelden</button>' +
           '<a href="/" class="c-btn c-btn--ghost c-btn--block"><i data-ic="back"></i> Zur Startseite</a>' +

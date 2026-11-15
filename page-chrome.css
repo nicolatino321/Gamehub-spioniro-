@@ -1,0 +1,81 @@
+/* =============================================================================
+   page-chrome.css – Fester Seitenrahmen (page-chrome.js)
+   Zurück oben links, Freunde + Einstellungen oben rechts – auf jeder Spielseite
+   an derselben Stelle, unabhängig von der Breite des Spielbereichs.
+   IDs sorgen für Vorrang vor den alten Spiel-Stilen (.back, .back-btn, .icon-btn …).
+   ============================================================================= */
+.sp-chrome{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:140;display:flex;align-items:center;gap:10px;pointer-events:none}
+.sp-chrome--l{left:calc(env(safe-area-inset-left,0px) + 16px)}
+.sp-chrome--r{right:calc(env(safe-area-inset-right,0px) + 16px)}
+.sp-chrome>*{pointer-events:auto}
+.sp-chrome.sp-chrome-empty{display:none}
+.sp-chrome .sp-chrome-off{display:none!important}
+
+/* Platzhalter an der alten Stelle: hält die Höhe der Kopfzeile; breit nur dort, wo der feste Knopf
+   die Kopfzeile überdeckt (Handy, volle Breite). */
+.sp-chrome-ph{display:inline-block;flex:0 0 auto;width:0;height:44px;pointer-events:none}
+
+/* Einheitlicher runder Zurück-Knopf (nur Symbol, Beschriftung über aria-label) */
+#spChromeL .sp-chrome-back{
+  box-sizing:border-box;display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;
+  border:3px solid var(--c-ink,#150f2b);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+  box-shadow:0 3px 0 var(--c-ink,#150f2b);font:700 18px/1 var(--c-font-display,system-ui);text-decoration:none;cursor:pointer;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);position:relative;inset:auto;transform:none}
+#spChromeL .sp-chrome-back .ic,#spChromeL .sp-chrome-back svg{width:22px;height:22px}
+#spChromeL .sp-chrome-back:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--c-ink,#150f2b)}
+#spChromeL .sp-chrome-back:active{transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink,#150f2b)}
+
+/* Einheitlicher Einstellungs-Knopf */
+#spChromeR .sp-chrome-btn{
+  box-sizing:border-box;display:inline-grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;
+  border:3px solid var(--c-ink,#150f2b);border-radius:14px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+  box-shadow:0 3px 0 var(--c-ink,#150f2b);font:700 18px/1 var(--c-font-display,system-ui);cursor:pointer;position:relative;inset:auto;transform:none;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1)}
+#spChromeR .sp-chrome-btn .ic,#spChromeR .sp-chrome-btn svg{width:22px;height:22px}
+#spChromeR .sp-chrome-btn:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--c-ink,#150f2b)}
+#spChromeR .sp-chrome-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink,#150f2b)}
+
+/* Freunde-Knopf aus social.js: gleiche Höhe, gleiche Kante */
+#spChromeR .soc-launch{position:relative;inset:auto;display:grid;flex:0 0 auto;height:44px;margin:0;z-index:auto}
+
+#spChromeL :focus-visible,#spChromeR :focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:3px}
+
+@media (max-width:420px){
+  .sp-chrome{gap:8px;top:calc(env(safe-area-inset-top,0px) + 10px)}
+  .sp-chrome--l{left:calc(env(safe-area-inset-left,0px) + 10px)}
+  .sp-chrome--r{right:calc(env(safe-area-inset-right,0px) + 10px)}
+}
+@media print{.sp-chrome{display:none}}
+
+/* Casino im Handy-Format: Einstellungen stecken im ☰-Menü (casino-chrome.js) */
+@media (max-width:600px){:root:not([data-layout="desktop"]) #spChromeR>#btnSettings.casino-icon-btn{display:none}}
+:root[data-layout="mobile"] #spChromeR>#btnSettings.casino-icon-btn{display:none}
+
+/* Lobbycode: Kopier-Symbol + Bestätigung (page-chrome.js setzt .sp-copied für 1,6 s) */
+:is(.room-code,.code-badge,[data-sp-copy]){cursor:pointer}
+:is(.room-code,.code-badge,[data-sp-copy])::after{content:"";display:inline-block;width:.8em;height:.8em;margin-left:.45em;vertical-align:-.05em;background:currentColor;opacity:.75;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2.5'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2.5'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") center/contain no-repeat}
+:is(.room-code,.code-badge,[data-sp-copy]).sp-copied{outline:3px solid var(--c-green,#3ddc84);outline-offset:2px}
+:is(.room-code,.code-badge,[data-sp-copy]).sp-copied::after{opacity:1;background:var(--c-green,#3ddc84);
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+          mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E")}
+
+/* Kopfleiste ohne Kante (page-chrome.js markiert die gestylte Leiste hinter dem Zurück-Knopf) */
+.sp-bar-plain{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:relative!important}
+html.sp-has-chrome .c-bar::before,html.sp-has-chrome .c-bar::after{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Startseite passt ins Fenster: kein Scrollen (kein Wegwackeln, kein Gummiband auf dem iPad) */
+html.sp-start-fit,html.sp-start-fit body{overflow:hidden!important;overscroll-behavior:none}
+
+/* Schmale Handys: Freunde-Schaltfläche nur als Symbol, damit der Spielname oben nicht verdrängt wird */
+@media (max-width:400px){
+  #spChromeR .soc-launch{width:48px;min-width:48px;flex:0 0 48px;grid-template-columns:1fr;padding:0}
+  #spChromeR .soc-launch .soc-launch-copy{display:none}
+}
+
+/* Kein Zittern am Unterrand: Trefferfläche wandert mit dem angehobenen Knopf (siehe start-menu.css) */
+@media (hover:hover) and (pointer:fine){
+  #spChromeL .sp-chrome-back:hover::before,#spChromeR .sp-chrome-btn:hover::before,#spChromeR .soc-launch:hover::before{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit}
+}
+.sp-hit-b::before,.sp-hit-a::after{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit;pointer-events:auto}

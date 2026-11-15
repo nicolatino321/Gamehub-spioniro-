@@ -57,7 +57,7 @@
   try {
     if (!window.SpioniroUI && !document.querySelector('script[data-cartoon]')) {
       const cj = document.createElement('script');
-      cj.src = '/cartoon.js?v=2';
+      cj.src = '/cartoon.js?v=16';
       cj.setAttribute('data-cartoon', '');
       (document.head || document.documentElement).appendChild(cj);
     }

@@ -280,7 +280,7 @@ begin
   update public.game_rooms set host_player_id = next_host, version = version + 1, updated_at = pg_catalog.now() where id = p_room;
 end $$;
 
--- Wortvorschläge ziehen: je Platz abwechselnd leicht/mittel/schwer, ohne Wiederholung in der Partie
+-- Wortvorschläge ziehen: je Platz abwechselnd leicht/mittel/schwer, ohne Wiederholung im Raum
 create or replace function private.draw_pick(p_room uuid, p_n int, p_custom_only boolean) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare res jsonb := '[]'::jsonb; picked text[] := '{}'; custom text[]; lvl text; w text; a text[]; d text; i int;
@@ -314,6 +314,11 @@ begin
     if w is not null then
       picked := picked || private.draw_norm(w);
       res := res || jsonb_build_array(jsonb_build_object('w', w, 'd', d, 'alts', to_jsonb(coalesce(a, '{}'))));
+      -- Auch nicht gewählte Vorschläge aus der Wortliste gelten als verbraucht → kaum Wiederholungen
+      -- im Raum (eigene Wörter bleiben im Topf, bis sie gezeichnet wurden).
+      if d <> 'custom' then
+        insert into private.draw_used(room_id, norm) values (p_room, private.draw_norm(w)) on conflict do nothing;
+      end if;
     end if;
   end loop;
   return res;
@@ -670,7 +675,8 @@ begin
     end if;
   end if;
   delete from private.draw_turns where room_id = p_room_id;
-  delete from private.draw_used where room_id = p_room_id;
+  -- private.draw_used bleibt über Neustarts erhalten: In einer Spielsitzung (selber Raum) wiederholen
+  -- sich Begriffe erst, wenn der Vorrat einer Schwierigkeit aufgebraucht ist.
   delete from public.draw_ops where room_id = p_room_id;
   players := to_jsonb(act);
   select coalesce(jsonb_object_agg(x, 0), '{}'::jsonb) into zero from unnest(act) x;

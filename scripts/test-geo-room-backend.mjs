@@ -58,7 +58,7 @@ async function main() {
   let row = await readRoom(R.id);
   assert.equal(row.game, 'geo'); assert.equal(row.host_player_id, P1.pid);
   assert.equal(row.state.phase, 'lobby');
-  assert.deepEqual(row.state.settings, { rounds: 5, time: 60, move: true, mm: 'move', mode: 'points', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false });
+  assert.deepEqual(row.state.settings, { rounds: 0, time: 0, move: true, mm: 'move', mode: 'duel', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, 'Standard: Duell, unbegrenzte Runden, keine Rundenzeit');
   assert.equal(row.state.profiles[P2.pid].n, 'QA Zwei');
   await assert.rejects(rpc('geo_room_join', { p_code: 'ZZZZZZ', p_player_id: P2.pid, p_player_name: 'x', p_avatar: '', p_member_token: randomUUID() }), /Kein Raum/);
   await assert.rejects(rpc('geo_room_join', { p_code: R.code, p_player_id: P2.pid, p_player_name: 'x', p_avatar: '', p_member_token: randomUUID() }), /schon im Raum|angemeldeten Konto/);
@@ -75,7 +75,7 @@ async function main() {
   await assert.rejects(rpc('geo_room_configure', a(P2, R.id, { p_settings: { rounds: 3 } })), /Nur der Host/);
   await rpc('geo_room_configure', a(P1, R.id, { p_settings: { rounds: 99, time: 45, mode: 'x', hp: 123, teams: 3, move: false } }));
   row = await readRoom(R.id);
-  assert.deepEqual(row.state.settings, { rounds: 10, time: 45, move: false, mm: 'nomove', mode: 'points', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, 'Einstellungen nicht begrenzt (ungültig → alter Wert, alter move-Schalter → nomove)');
+  assert.deepEqual(row.state.settings, { rounds: 10, time: 45, move: false, mm: 'nomove', mode: 'duel', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, 'Einstellungen nicht begrenzt (ungültig → alter Wert, alter move-Schalter → nomove)');
   await rpc('geo_room_configure', a(P1, R.id, { p_settings: { rounds: 3, time: 0, mode: 'duel', hp: 3000, rush: false } }));
   row = await readRoom(R.id);
   assert.deepEqual(row.state.settings, { rounds: 3, time: 0, move: false, mm: 'nomove', mode: 'duel', hp: 3000, teams: 0, rush: false, rushSec: 0, multMode: 'slow', indiv: false });

@@ -267,6 +267,7 @@ window.GeoOnline = (function () {
     if (!room || ver < 0) return;
     var ph = st.phase || 'lobby', S = stage();
     syncSocial();
+    if (ph !== 'round') S.alert(false);
     if (ph === 'lobby') {
       if (shown.phase !== 'lobby') { shown = { round: 0, phase: 'lobby' }; S.showLobby(); }
       renderLobby(); return;
@@ -294,16 +295,20 @@ window.GeoOnline = (function () {
     var d = duel(), mu = myUnit();
     // Kein Raumcode im Spiel; nur die Teamfarbe, wenn mit Teams gespielt wird
     var chip = teamsOn() && players().indexOf(me()) >= 0 ? TEAM_NAME[teamOf(me())] : '', tr = totalRounds();
-    stage().hud({ round: Math.max(1, tr > 0 ? Math.min(st.round || 1, tr) : (st.round || 1)), rounds: roundsLabel(), score: (st.scores || {})[me()] || 0,
+    stage().hud({ round: Math.max(1, st.round || 1), rounds: '', score: (st.scores || {})[me()] || 0,
       chip: chip, kind: 'online', hp: d && players().indexOf(me()) >= 0 ? hpOf(mu) : null, mult: d ? (indivOn() ? unitMult(mu) : (st.mult || 1)) : null, vs: d && (st.units || []).length === 2 });
   }
   function renderRoundState() {
-    var al = players().filter(function (id) { return !isOut(id); }), done = al.filter(function (id) { return !!(st.guessed || {})[id]; }).length;
+    var al = players().filter(function (id) { return !isOut(id); });
     var box = $('onlineWait'), mine = !!(st.guessed || {})[me()] || guessedKey === st.startAt;
-    if (spectator()) { box.innerHTML = '<p>' + (isOut(me()) ? 'Ausgeschieden · du schaust zu' : 'Zuschauer') + ' · ' + done + ' / ' + al.length + ' getippt</p>'; box.classList.remove('hidden'); stage().setGuessLocked(true); }
-    else if (mine) { box.innerHTML = '<p>' + ic('check') + ' Tipp gesendet · ' + done + ' / ' + al.length + '</p>'; box.classList.remove('hidden'); stage().setGuessLocked(true); }
+    // Roter Rand, sobald ein Gegner getippt hat und du noch nicht: man erkennt sofort, dass die Zeit läuft
+    var oppGuessed = al.some(function (id) { return id !== me() && !!(st.guessed || {})[id]; });
+    stage().alert(oppGuessed && !mine && !spectator() && now() >= (st.startAt || 0));
+    // Kein „x / y getippt“ mehr unter der Karte
+    if (spectator()) { box.innerHTML = '<p>' + (isOut(me()) ? 'Ausgeschieden · du schaust zu' : 'Zuschauer') + '</p>'; box.classList.remove('hidden'); stage().setGuessLocked(true); }
+    else if (mine) { box.innerHTML = '<p>' + ic('check') + ' Tipp gesendet</p>'; box.classList.remove('hidden'); stage().setGuessLocked(true); }
     else if (now() < (st.startAt || 0)) { box.classList.add('hidden'); stage().setGuessLocked(true); }
-    else { box.innerHTML = '<p>' + done + ' / ' + al.length + ' getippt</p>'; box.classList.toggle('hidden', done === 0); stage().setGuessLocked(false); }
+    else { box.classList.add('hidden'); stage().setGuessLocked(false); }
   }
 
   // Spielerleiste: Leben (Duell) bzw. Punkte, Haken bei „getippt“; bei Teams nach Teams gruppiert
@@ -322,7 +327,7 @@ window.GeoOnline = (function () {
     var us = st.units || [];
     if (!(duel() && us.length === 2 && (st.phase === 'round' || st.phase === 'reveal'))) { el.classList.add('hidden'); el.dataset.sig = ''; return false; }
     var mine = us.indexOf(myUnit()) >= 0 ? myUnit() : us[0], other = us[0] === mine ? us[1] : us[0];
-    var html = vsSide(mine, false) + '<div class="vs-mid"><small>Runde</small><b>' + (totalRounds() > 0 ? Math.min(st.round || 1, totalRounds()) : (st.round || 1)) + '/' + roundsLabel() + '</b>' + (indivOn() ? '' : '<span class="gg-mult-badge" title="Schaden pro Differenzpunkt">' + Logic.formatMult(st.mult || 1) + '</span>') + '</div>' + vsSide(other, true);
+    var html = vsSide(mine, false) + '<div class="vs-mid"><small>Runde</small><b>' + (st.round || 1) + '</b>' + (indivOn() ? '' : '<span class="gg-mult-badge" title="Schaden pro Differenzpunkt">' + Logic.formatMult(st.mult || 1) + '</span>') + '</div>' + vsSide(other, true);
     if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; }
     el.classList.remove('hidden');
     return true;
@@ -360,30 +365,79 @@ window.GeoOnline = (function () {
         (indivOn() && x.um != null ? '<span class="um" title="Eigener Multiplikator">' + Logic.formatMult(x.um) + '</span>' : '') + '<b class="dmg ' + (x.dmg > 0 ? 'hit' : x.best ? 'best' : '') + '">' + (ko ? 'KO' : x.dmg > 0 ? '−' + fmt(x.dmg) : x.best ? 'Bester Tipp' : '0') + '</b></li>';
     }).join('') + '</ul></div>';
   }
+  // ── Ergebnis eines Duells als Vollseite: links du, rechts der Gegner, der Schaden fliegt in den Getroffenen ──
+  function duelPair(res) {
+    var us = (st.units || []).filter(function (u) { return res.units[u]; });
+    if (us.length < 2) return null;
+    var mine = us.indexOf(myUnit()) >= 0 ? myUnit() : us[0];
+    var others = us.filter(function (u) { return u !== mine; });
+    others.sort(function (a, b) { return (res.units[b].dmg > 0 ? 1 : 0) - (res.units[a].dmg > 0 ? 1 : 0) || (res.units[b].best ? 1 : 0) - (res.units[a].best ? 1 : 0) || hpOf(b) - hpOf(a); });
+    return { mine: mine, other: others[0], count: us.length };
+  }
+  function duelHeadHtml(res, pr) {
+    function side(u, right) {
+      var x = res.units[u], ko = x.hp <= 0, note = ko ? 'KO' : x.dmg > 0 ? '−' + fmt(x.dmg) : x.best ? 'Bester Tipp' : '';
+      return '<div class="gd-side' + (right ? ' right' : '') + (u === pr.mine ? ' me' : '') + (ko ? ' ko' : '') + '" data-u="' + esc(u) + '">' +
+        '<div class="gd-av">' + unitAvatar(u) + '</div><div class="gd-name">' + esc(unitName(u)) + '</div>' + hpBar(x.hp, x.hp0, 'big') +
+        '<div class="gd-pts">' + fmt(x.pts) + ' Punkte</div><b class="gd-note' + (x.dmg > 0 ? ' is-dmg' : '') + '">' + note + '</b></div>';
+    }
+    return '<div class="gd-wrap">' + side(pr.mine, false) + '<div class="gd-mid"><small>Runde</small><b>' + res.n + '</b>' + (indivOn() ? '' : '<span class="gg-mult-badge" title="Schaden pro Differenzpunkt">' + Logic.formatMult(res.mult || 1) + '</span>') + '<span class="gd-next gg-next-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' in <span id="revealLeft"></span></span></div>' + side(pr.other, true) + '</div>';
+  }
+  // Schadens-Animation: Wert fliegt vom Gewinner zum Getroffenen, Treffer (Wackeln, Rot), Leben laufen herunter
+  function playDuel(res, pr) {
+    var head = $('duelHead'), reduced = !!(window.SpioniroUI && window.SpioniroUI.reducedMotion && window.SpioniroUI.reducedMotion());
+    var sides = {}; head.querySelectorAll('.gd-side').forEach(function (el) { sides[el.dataset.u] = el; });
+    var pair = [pr.mine, pr.other], loser = pair.filter(function (u) { return res.units[u].dmg > 0; })[0];
+    var winner = loser && pair.filter(function (u) { return u !== loser; })[0];
+    if (!loser || !winner || !sides[loser] || !sides[winner]) { Object.keys(sides).forEach(function (u) { sides[u].classList.add('is-shown'); }); return; }
+    var x = res.units[loser], hit = function () {
+      sides[loser].classList.add('is-hit', 'is-shown'); sides[winner].classList.add('is-shown');
+      if (loser === pr.mine) stage().hurt('hit');
+      sfx('click');
+      // Lebenszahl läuft mit der Leiste herunter
+      var num = sides[loser].querySelector('.gg-hp .num'), t0 = performance.now(), dur = 900;
+      (function step(t) { var k = Math.min(1, (t - t0) / dur); if (num) num.textContent = fmt(Math.round(x.hp0 + (x.hp - x.hp0) * k)); if (k < 1 && head.isConnected) requestAnimationFrame(step); })(t0);
+      var fl = document.createElement('b'); fl.className = 'gd-float'; fl.textContent = '−' + fmt(x.dmg); sides[loser].appendChild(fl); setTimeout(function () { fl.remove(); }, 1500);
+      setTimeout(function () { if (sides[loser]) sides[loser].classList.remove('is-hit'); }, 900);
+    };
+    if (reduced) { hit(); return; }
+    var a = sides[winner].querySelector('.gd-av').getBoundingClientRect(), b = sides[loser].querySelector('.gd-av').getBoundingClientRect(), hr = head.getBoundingClientRect();
+    var fx = a.left + a.width / 2 - hr.left, fy = a.top + a.height / 2 - hr.top, tx = b.left + b.width / 2 - hr.left, ty = b.top + b.height / 2 - hr.top;
+    var fly = document.createElement('div'); fly.className = 'gd-fly'; fly.textContent = '−' + fmt(x.dmg); fly.style.left = fx + 'px'; fly.style.top = fy + 'px'; head.appendChild(fly);
+    sides[winner].classList.add('is-shown');
+    var an = fly.animate([
+      { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: .18 },
+      { transform: 'translate(calc(-50% + ' + (tx - fx) + 'px),calc(-50% + ' + (ty - fy) + 'px)) scale(1.5)', opacity: 1 }
+    ], { duration: 620, delay: 380, easing: 'cubic-bezier(.55,0,.85,.45)', fill: 'both' });
+    an.onfinish = function () { fly.remove(); hit(); };
+  }
   function renderReveal() {
     var res = (st.results || [])[(st.results || []).length - 1]; if (!res) return;
     var ids = Object.keys(res.players);
     var items = ids.filter(function (id) { return res.players[id].lat != null; }).map(function (id) { return { lat: res.players[id].lat, lng: res.players[id].lng, color: colorOf(id), label: initials(id), html: avatarInner(id), me: id === me() }; });
     var rows = ids.map(function (id) { return Object.assign({ pid: id }, res.players[id]); }).sort(function (a, b) { return b.pts - a.pts || a.dist - b.dist; });
     var mine = res.players[me()], tm = teamsOn(), unitPts = mine ? (res.units[myUnit()] || {}).pts : null;
+    var pr = duel() ? duelPair(res) : null;
     var head = mine
       ? meterHtml(mine.pts) + '<div class="gg-res-sub">' + (mine.lat == null ? 'Kein Tipp' : esc(Logic.formatDistance(mine.dist)) + ' daneben') + (tm && unitPts != null && unitPts !== mine.pts ? ' · <b>Team zählt mit ' + fmt(unitPts) + '</b>' : tm ? ' · <b>Dein Tipp zählt fürs Team</b>' : '') + '</div>'
       : '<div class="gg-res-sub">Du schaust zu</div>';
     var html = '<div class="gg-online-res">' +
       '<div class="gg-res-me">' + head + '</div>' +
       '<div class="gg-online-place">' + ic('flag') + ' ' + esc(res.name || '') + (res.country ? ' · ' + esc(res.country) : '') + '</div>' +
-      damageHtml(res) +
+      (pr && pr.count === 2 ? '' : damageHtml(res)) +
       '<ol class="gg-online-rank">' + rows.map(function (r) {
         var u = unitOf(r.pid), counts = tm && (res.units[u] || {}).pts === r.pts && r.pts > 0;
         return '<li class="' + (r.pid === me() ? 'me' : '') + (counts ? ' counts' : '') + '" style="--pc:' + colorOf(r.pid) + '">' + avatar(r.pid) + '<span class="nm">' + esc(nameOf(r.pid)) + '</span><span class="d">' + (r.lat == null ? '–' : esc(Logic.formatDistance(r.dist))) + '</span>' +
           '<span class="gg-mini" title="' + fmt(r.pts) + ' von 5.000"><i style="--w:' + pct(r.pts, 5000) + '%"></i></span><b>' + fmt(r.pts) + '</b></li>';
       }).join('') + '</ol>' +
-      (isHost() ? '<button class="gg-btn" id="onlineNext" type="button">' + (isLast() ? ic('trophy') + ' Ergebnis' : ic('next') + ' Weiter') + ' <span id="revealLeft"></span></button>' : '<p class="gg-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' <span id="revealLeft"></span></p>') + '</div>';
-    stage().onlineReveal(items, { lat: res.lat, lng: res.lng }, html, 'Runde ' + res.n + ': ' + (res.name || ''));
-    var b = $('onlineNext'); if (b) b.addEventListener('click', next);
+      (pr && pr.count === 2 ? '' : '<p class="gg-note gg-next-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' in <span id="revealLeft"></span></p>') + '</div>';
+    stage().onlineReveal(items, { lat: res.lat, lng: res.lng }, html, 'Runde ' + res.n + ': ' + (res.name || ''), pr ? duelHeadHtml(res, pr) : '');
     // Schadensanzeige: Treffer / bester Tipp deiner Seite
     var mu = res.units[myUnit()];
-    if (mu && duel()) { if (mu.dmg > 0) stage().hurt('hit'); else if (mu.best) stage().hurt('best'); }
+    if (pr) playDuel(res, pr);                                              // Treffer-Animation (löst bei Treffer selbst das Wackeln aus)
+    else if (mu && duel()) { if (mu.dmg > 0) stage().hurt('hit'); else if (mu.best) stage().hurt('best'); }
+    if (pr && mu && mu.best && !(mu.dmg > 0)) stage().hurt('best');
     sfx(mine && mine.pts >= 4000 ? 'win' : 'click');
   }
   function isLast() { var pl = Number(st.planned) || totalRounds(); return (pl > 0 && st.round >= pl) || liveUnits().length <= 1; }
@@ -391,7 +445,7 @@ window.GeoOnline = (function () {
   // ── Lobby ──────────────────────────────────────────────────────────────────
   function shownSettings() {
     var p = settingsPending && Date.now() - settingsPending.at < 2500 ? settingsPending.v : null;
-    var s = Object.assign({ rounds: 5, time: 60, move: true, mm: 'move', mode: 'points', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, settings(), p || {});
+    var s = Object.assign({ rounds: 0, time: 0, move: true, mm: 'move', mode: 'duel', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, settings(), p || {});
     if (!s.mm) s.mm = s.move === false ? 'nomove' : 'move';
     if (s.rushSec == null) s.rushSec = s.rush ? 15 : 0;
     return s;
@@ -426,6 +480,8 @@ window.GeoOnline = (function () {
     var chipSet = function (sel, attr, val) { document.querySelectorAll(sel + ' .chip').forEach(function (b) { var on = String(b.getAttribute(attr)) === String(val); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }); };
     chipSet('#modeChips', 'data-mode', s.mode); chipSet('#hpChips', 'data-hp', s.hp); chipSet('#teamChips', 'data-teams', s.teams); chipSet('#timeChips', 'data-time', s.time);
     chipSet('#rushChips', 'data-rush', s.rushSec); chipSet('#moveChips', 'data-mm', s.mm); chipSet('#multChips', 'data-mult', s.multMode);
+    $('teamsRow').classList.toggle('hidden', d); $('timeRow').classList.toggle('hidden', d);   // Teams und Rundenzeit nur im Punktemodus
+    $('setSummary').textContent = (d ? 'Duell' : 'Punkte') + ' · ' + (s.rounds === 0 ? '∞ Runden' : s.rounds + ' Runden') + (d ? ' · ' + fmt(s.hp) + ' Leben' : (s.time ? ' · ' + s.time + ' s' : '') + (tm ? ' · 2 Teams' : '')) + ' · ' + ({ move: 'Bewegen', nomove: 'Ohne Bewegen', nmpz: 'NMPZ' }[s.mm] || '');
     $('hpRow').classList.toggle('hidden', !d); $('multRow').classList.toggle('hidden', !d); $('indivRow').classList.toggle('hidden', !d); $('multHint').classList.toggle('hidden', !d);
     var sw = function (id, on) { var el = $(id); el.setAttribute('aria-checked', String(!!on)); el.disabled = !host; };
     sw('setIndiv', s.indiv);
@@ -451,7 +507,12 @@ window.GeoOnline = (function () {
     if (!isHost() || !room) return;
     var base = shownSettings();
     var nv = Object.assign({}, base, change);
-    if (nv.mode !== 'duel' && Number(nv.rounds) === 0) nv.rounds = 5;     // ∞ gibt es nur im Duell (wie auf dem Server)
+    // Duell: unbegrenzte Runden, keine Teams, keine Rundenzeit (nur im Punktemodus einstellbar)
+    if (change.mode === 'duel' && base.mode !== 'duel') { nv.rounds = 0; nv.teams = 0; nv.time = 0; }
+    if (nv.mode !== 'duel') {
+      if (Number(nv.rounds) === 0) nv.rounds = 5;                              // ∞ gibt es nur im Duell (wie auf dem Server)
+      if (change.mode === 'points' && Number(nv.time) === 0) nv.time = 60;
+    }
     settingsPending = { v: nv, at: Date.now() }; renderLobby();
     clearTimeout(cfgTimer);
     cfgTimer = setTimeout(function () {
@@ -547,7 +608,7 @@ window.GeoOnline = (function () {
       } else S.timer(null);
     } else if (st.phase === 'reveal') {
       S.countdown(null); S.timer(null);
-      var rl = Math.max(0, Math.ceil(((st.deadline || 0) - n) / 1000)), el = $('revealLeft'); if (el) el.textContent = '(' + rl + ')';
+      var rl = Math.max(0, Math.ceil(((st.deadline || 0) - n) / 1000)), el = $('revealLeft'); if (el) el.textContent = rl + ' s';
       if (n > (st.deadline || 0) + 300) due = 1;
     } else { S.countdown(null); S.timer(null); }
     if (due && Date.now() - lastDueSync > 1500) { lastDueSync = Date.now(); syncNow().then(pullRoom); }
@@ -656,7 +717,7 @@ window.GeoOnline = (function () {
 
   function wire() {
     var q = function (id, fn) { var el = $(id); if (el) el.onclick = fn; };
-    q('lobbyCode', function () { copyText(room ? room.code : '', 'Code kopiert – teile ihn mit deinen Freunden.', $('lobbyHint')); });
+    q('lobbyCode', function () { copyText(room ? room.code : '', 'Code kopiert', $('lobbyHint')); });
     q('inviteBtn', openInvite); q('inviteClose', closeInvite); q('inviteShareToggle', toggleShare);
     q('inviteCopy', function () { copyText(shareUrl(), 'Link kopiert.'); }); q('inviteCopyButton', function () { copyText(shareUrl(), 'Link kopiert.'); });
     q('inviteNativeShare', async function () { if (!navigator.share) return copyText(shareUrl(), 'Link kopiert.'); try { await navigator.share({ title: 'GeoGuessr', text: 'Komm in meine Lobby!', url: shareUrl() }); } catch (_) {} });

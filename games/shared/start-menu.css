@@ -15,12 +15,15 @@
 .sm-sub{margin-top:-2px;color:var(--c-muted,#c8bdec);font-size:14px;font-weight:700}
 .sm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .sm-actions .sm-create{grid-column:1/-1}
-.sm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 16px;border:3px solid var(--k);border-radius:999px;cursor:pointer;
+.sm-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 16px;border:3px solid var(--k);border-radius:999px;cursor:pointer;
   font:700 17px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 4px 0 var(--k);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
 .sm-btn .ic{width:22px;height:22px}
 .sm-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--k);transition-duration:.06s}
-@media (hover:hover) and (pointer:fine){.sm-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}}
+@media (hover:hover) and (pointer:fine){.sm-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--k)}
+  /* Trefferfläche wandert mit dem angehobenen Knopf mit: sonst liegt der Zeiger am Unterrand plötzlich nicht mehr
+     darauf, der Knopf fällt zurück, wird wieder angehoben … und zittert. */
+  .sm-btn:hover::before{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit}}
 .sm-create{background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);min-height:58px;font-size:19px}
 .sm-local{background:var(--c-yellow,#ffd23f);color:#3a2600}
 .sm-extra{background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f)}

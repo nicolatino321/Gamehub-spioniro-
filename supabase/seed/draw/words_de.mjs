@@ -12,6 +12,7 @@
  * Bauen/prüfen: node scripts/build-draw-words.mjs [--check]  →  supabase/seed/draw_words.sql
  */
 import { easy as extraEasy, medium as extraMedium, hard as extraHard } from './words_extra_de.mjs';
+import { easy as moreEasy, medium as moreMedium, hard as moreHard } from './words_more_de.mjs';
 
 const list = s => s.split(/[,\n]/).map(x => x.trim()).filter(Boolean);
 
@@ -75,7 +76,7 @@ Hexenbesen, Hexenkessel|Kessel, Osterei, Adventskranz, Geburtstagskuchen|Geburts
 Schlittschuh, Snowboard, Eiszapfen, Schneemobil, Skilift|Sessellift,
 Tennis, Tennisschläger, Basketball, Volleyball, Golf, Boxhandschuh, Angel|Angelrute, Reiten, Schwimmen, Tauchen,
 Klettern, Tanzen, Joggen|Laufen|Rennen, Yoga, Bowling, Dart|Darts, Billard, Tischtennis|Pingpong, Surfen, Trampolin,
-Hüftreifen, Seilspringen|Springseil, Fallschirm, Heißluftballon, Zeppelin|Luftschiff, Rollschuh, Inliner,
+ Seilspringen|Springseil, Fallschirm, Heißluftballon, Zeppelin|Luftschiff, Rollschuh, Inliner,
 Fahrradhelm, Helm, Rüstung|Ritterrüstung, Schwert, Schild, Pfeil und Bogen|Bogen, Kanone, Katapult,
 Staubsauger, Waschmaschine, Mikrowelle, Toaster, Mixer, Bügeleisen, Haartrockner, Wasserkocher,
 Kaffeemaschine, Spülmaschine|Geschirrspüler, Ventilator, Heizung, Steckdose, Kabel, Fernbedienung, Kopfhörer, Mikrofon,
@@ -170,14 +171,17 @@ Höhenangst, Platzangst, Spinnenangst, Seekrankheit, Jetlag, Fernweh, Vorfreude,
 Dankbarkeit, Verwirrung, Überraschung, Enttäuschung, Begeisterung, Gewissen, Ehrgeiz, Faulheit, Geduld, Ungeduld,
 Bauchgefühl, Geistesblitz, Gedächtnislücke, Déjà-vu|Deja-vu, Sternstunde, Pechsträhne, Glückspilz, Pechvogel, Angsthase,
 Bücherwurm, Naschkatze, Schlafmütze, Morgenmuffel, Nachteule, Couchpotato|Stubenhocker, Leseratte, Spaßvogel, Sturkopf,
-Dickkopf, Besserwisser, Frechdachs, Zappelphilipp, Pantoffelheld, Hans im Glück, Rotkäppchen, Schneewittchen, Aschenputtel,
+Dickkopf, Besserwisser, Frechdachs, Zappelphilipp, Pantoffelheld,  Rotkäppchen, Schneewittchen, Aschenputtel,
 Dornröschen, Rapunzel, Hänsel und Gretel, Froschkönig, Rumpelstilzchen, Bremer Stadtmusikanten, Gestiefelter Kater,
 Frau Holle, Sterntaler, Pinocchio, Robin Hood, Trojanisches Pferd, Medusa, Zyklop, Minotaurus, Phönix, Pegasus,
-Yeti, Werwolf, Frankenstein, Gargoyle|Wasserspeier
+Yeti, Werwolf, Gargoyle|Wasserspeier
 `);
 
 easy.push(...extraEasy);
 medium.push(...extraMedium);
 hard.push(...extraHard);
+easy.push(...moreEasy);
+medium.push(...moreMedium);
+hard.push(...moreHard);
 
 export default { easy, medium, hard };

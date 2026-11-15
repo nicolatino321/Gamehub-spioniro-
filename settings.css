@@ -76,3 +76,11 @@
 @media (max-width:370px){
   .set-box .set-side .c-tab{font-size:11px}
 }
+
+/* Tab „Spiel“ (Regeln der aktuellen Seite, page-chrome.js) */
+.set-box .set-rules{padding:12px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-surface-2);box-shadow:var(--c-shadow-sm)}
+.set-box .set-rules summary{cursor:pointer;font:700 17px var(--c-font-display)}
+.set-box .set-rules-body{margin-top:8px;font-size:15px;line-height:1.5;user-select:text;-webkit-user-select:text}
+.set-box .set-rules-body h2,.set-box .set-rules-body h3{margin:12px 0 6px;font:700 16px var(--c-font-display)}
+.set-box .set-rules-body ol,.set-box .set-rules-body ul{margin:6px 0;padding-left:20px}
+.set-box .set-rules-body p{margin:6px 0}

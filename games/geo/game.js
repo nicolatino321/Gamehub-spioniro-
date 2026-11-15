@@ -83,7 +83,6 @@
     $('#topMeta').classList.toggle('hidden', v !== 'game');
     $('#ctxGame').classList.toggle('hidden', v === 'menu' || (v !== 'game' && !onlineMode)); $('#ctxMenu').classList.toggle('hidden', v !== 'menu');
     if (v === 'menu' || !onlineMode) { $('#roster').classList.add('hidden'); $('#vsBar').classList.add('hidden'); $('#countdown').classList.add('hidden'); }
-    $('#btnFull').classList.toggle('hidden', v === 'menu' || !document.documentElement.requestFullscreen);
     if (v === 'game') setTimeout(function () { if (map) map.resize(); if (pano) pano.resize(); }, 50);
   }
   function syncGuessBtn() {
@@ -101,6 +100,7 @@
   function setPhase(p) {
     phase = p; app.setAttribute('data-phase', p);
     if (p !== 'result' && p !== 'guess') app.classList.remove('map-open');
+    if (p !== 'result') { var dh = $('#duelHead'); if (dh) { dh.hidden = true; dh.innerHTML = ''; } app.removeAttribute('data-res'); }
     var can = p === 'guess' && !!guess && !submitting && !guessLocked;
     $('#btnGuess').disabled = !can;
     $('#resultCard').classList.toggle('hidden', p !== 'result' || onlineMode);
@@ -132,7 +132,8 @@
     $('#menuAttrib').textContent = attrib; $('#gameAttrib').textContent = attrib;
   }
   function hudSet(o) {
-    $('#roundValue').textContent = o.round + ' / ' + o.rounds;
+    $('#roundValue').textContent = o.kind === 'online' ? String(o.round) : o.round + ' / ' + o.rounds;   // online: nur die aktuelle Runde, nie „von wie vielen“
+    $('#topMeta').classList.toggle('vs-on', !!o.vs);
     var sv = $('#scoreValue'), txt = Logic.formatPoints(o.score);
     if (sv.textContent !== txt) { sv.textContent = txt; sv.classList.remove('bump'); void sv.offsetWidth; sv.classList.add('bump'); }
     var chip = $('#modeChip'); chip.textContent = o.chip || ''; chip.classList.toggle('hidden', !o.chip); chip.dataset.kind = o.kind; chip.dataset.official = o.official === false ? 'no' : 'yes'; chip.title = o.title || '';
@@ -175,9 +176,18 @@
     map = provider.map($('#map'));
     map.onClick(onMapClick);
     pano.onStatus(onPanoStatus);
+    if (pano.onPov) pano.onPov(setCompass);
     $('#menuAttrib').textContent = provider.attribution; $('#gameAttrib').textContent = provider.attribution;
     return provider;
   }
+  // Kompass: der Ring dreht sich gegen die Blickrichtung, das N zeigt immer nach Norden.
+  function setCompass(heading) {
+    var d = $('#compassDial'); if (!d) return;
+    var h = Math.round(Number(heading) || 0);
+    d.setAttribute('transform', 'rotate(' + (-h) + ' 32 32)');
+    $('#compass').setAttribute('data-heading', String(((h % 360) + 360) % 360));
+  }
+  window.GeoCompass = { set: setCompass };
   function providerMessage(e) {
     if (e && e.config) return 'Straßenansicht nicht eingerichtet: GOOGLE_MAPS_API_KEY fehlt in env.js.';
     return (e && e.message) || 'Straßenansicht konnte nicht geladen werden.';
@@ -444,6 +454,7 @@
       showPano({ pano: o.pano, lat: o.lat, lng: o.lng, move: o.move, lock: o.lock }, token);
       setPhase('guess');
     },
+    alert: function (on) { var st = $('#stage'); if (st) st.classList.toggle('gg-alert', !!on); },   // roter Rand: ein Gegner hat getippt
     hurt: function (kind) {
       var el = $('#hurt'); el.className = 'gg-hurt'; void el.offsetWidth; el.classList.add(kind === 'hit' ? 'is-hit' : 'is-best');
       var st = $('#stage'); if (kind === 'hit') { st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake'); }
@@ -451,9 +462,10 @@
     },
     setGuessLocked: function (on) { guessLocked = !!on; if (phase === 'guess') setPhase('guess'); },
     autoSubmit: function () { if (phase === 'guess' && guess && !guessLocked && !submitting) submitGuess(); },
-    onlineReveal: function (items, target, html, title) {
+    onlineReveal: function (items, target, html, title, head) {
       resultView = null;
       $('#onlineResult').innerHTML = html;
+      var dh = $('#duelHead'); dh.innerHTML = head || ''; dh.hidden = !head; if (head) app.setAttribute('data-res', 'duel'); else app.removeAttribute('data-res');
       $('#mapTitle').innerHTML = ic('flag') + ' ' + esc(title);
       setPhase('result'); app.classList.add('map-open');
       if (!map) return;
@@ -509,10 +521,6 @@
   async function restart() { closeDialog('settingsDialog'); await abandonCurrent(); game = null; startFree(); }
   async function giveUp() { closeDialog('settingsDialog'); await abandonCurrent(); showMenu(); }
   function clearAll() { store = { free: null, daily: null }; try { localStorage.removeItem(KEY(owner)); } catch (_) {} $('#settingsNote').textContent = 'Gelöscht.'; refreshMenu(); }
-  function toggleFullscreen() {
-    var d = document;
-    try { if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (_) {}
-  }
   async function leaveOnline() {
     if (!Online() || !Online().active()) return showMenu();
     var ok = await UI().confirm({ title: view === 'lobby' ? 'Lobby verlassen?' : 'Partie verlassen?', ok: 'Verlassen', cancel: 'Bleiben' });
@@ -550,7 +558,6 @@
     $('#coverSkip').addEventListener('click', skipLocation);
     $('#coverMenu').addEventListener('click', function () { if (onlineMode) leaveOnline(); else showMenu(); });
     $('#btnMenu').addEventListener('click', openSettings);
-    $('#btnFull').addEventListener('click', toggleFullscreen);
     $('#setMenu').addEventListener('click', function () { closeDialog('settingsDialog'); if (onlineMode) leaveOnline(); else showMenu(); });
     $('#setLeave').addEventListener('click', function () { closeDialog('settingsDialog'); leaveOnline(); });
     $('#setRestart').addEventListener('click', function (e) { confirmTap(e.currentTarget, restart); });
@@ -574,7 +581,7 @@
       providerError = Object.assign(new Error(d.message || 'Google-Fehler'), { config: true });
       cover('error', d.message || 'Google Maps konnte nicht geladen werden.', { retry: false }); setPhase('error');
     });
-    document.addEventListener('fullscreenchange', function () { $('#btnFull').classList.toggle('on', !!document.fullscreenElement); setTimeout(function () { if (map) map.resize(); if (pano) pano.resize(); }, 150); });
+    document.addEventListener('fullscreenchange', function () { setTimeout(function () { if (map) map.resize(); if (pano) pano.resize(); }, 150); });
     window.addEventListener('resize', function () { if (map) map.resize(); if (pano) pano.resize(); });
     window.addEventListener('pagehide', function () { if (game) persist(); });
     try {
