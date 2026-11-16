@@ -191,6 +191,21 @@
     }
   }
 
+  // Sanftes Gleiten der zuletzt gezogenen Figur (Wunsch 2026-11): nur wenn genau ein Zug dazukam (Klick, Bot, Online-
+  // Gegner, Vorspulen); nicht nach Ziehen per Maus/Finger (Figur liegt schon am Ziel), nicht bei „Bewegung reduzieren“.
+  let animPrevLen = -1, animPrevMoves = [], skipNextAnim = false;
+  const reduceMotion = () => document.documentElement.classList.contains('c-reduce-motion') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function glide(fromRC, toRC) {
+    const [fr, fc] = viewRC(fromRC[0], fromRC[1]), [tr, tc] = viewRC(toRC[0], toRC[1]);
+    const a = cells[fr][fc].getBoundingClientRect(), b = cells[tr][tc].getBoundingClientRect(), pc = cells[tr][tc].querySelector('.piece');
+    if (!pc || !pc.animate) return;
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if (!dx && !dy) return;
+    cells[tr][tc].style.zIndex = '5';
+    const an = pc.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'translate(0,0)' }],
+      { duration: Math.min(320, 170 + Math.hypot(dx, dy) * 0.12), easing: 'cubic-bezier(.25,.8,.25,1)' });
+    an.onfinish = an.oncancel = () => { cells[tr][tc].style.zIndex = ''; };
+  }
   function render() {
     if (!g) return;
     const boardGame = reviewView?.game || (historyViewPly === null ? g : gameFromHistory(g.history.slice(0, historyViewPly)));
@@ -227,6 +242,33 @@
         el.appendChild(pc);
       }
     }
+
+    // Gleiten der zuletzt gezogenen Figur (bei Rochade auch der Turm)
+    const animLen = shownHistory.length, same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+    const isPrefix = shownHistory.every((h, i) => i >= animPrevMoves.length || (same(h.from, animPrevMoves[i].from) && same(h.to, animPrevMoves[i].to)));
+    if (!skipNextAnim && !reduceMotion() && isPrefix) {
+      if (shownLastMove && animLen === animPrevLen + 1) {
+        // Vorwärts: Figur gleitet vom Start- zum Zielfeld (Rochade: Turm mit)
+        glide(shownLastMove.from, shownLastMove.to);
+        const moved = boardGame.board[shownLastMove.to[0]][shownLastMove.to[1]];
+        if (moved && moved.type === 'k' && Math.abs(shownLastMove.to[1] - shownLastMove.from[1]) === 2) {
+          const r0 = shownLastMove.to[0], right = shownLastMove.to[1] > shownLastMove.from[1];
+          glide([r0, right ? 7 : 0], [r0, right ? shownLastMove.to[1] - 1 : shownLastMove.to[1] + 1]);
+        }
+      } else if (animLen < animPrevLen && animPrevLen - animLen <= 2 && animPrevMoves.length === animPrevLen) {
+        // Zurück (Zug zurücknehmen, in der Zugliste zurückblättern): Figur gleitet vom Ziel- zurück zum Startfeld
+        for (let i = animPrevLen - 1; i >= animLen; i--) {
+          const m = animPrevMoves[i];
+          glide(m.to, m.from);
+          const king = boardGame.board[m.from[0]][m.from[1]];
+          if (king && king.type === 'k' && Math.abs(m.to[1] - m.from[1]) === 2) {
+            const r0 = m.from[0], right = m.to[1] > m.from[1];
+            glide([r0, right ? m.to[1] - 1 : m.to[1] + 1], [r0, right ? 7 : 0]);
+          }
+        }
+      }
+    }
+    animPrevLen = animLen; animPrevMoves = shownHistory.map(h => ({ from: h.from, to: h.to })); skipNextAnim = false;
 
     // Zughinweise der gewählten Figur
     if (historyViewPly === null && selected) {
@@ -636,7 +678,7 @@
 
     if (rc && !droppedSame) {
       const mv = legalForSel.find(m => m.to[0] === rc[0] && m.to[1] === rc[1]);
-      if (mv) { commitMove(from, rc); return; }
+      if (mv) { skipNextAnim = true; commitMove(from, rc); return; }
     }
     // Kein Ziel oder auf Startfeld losgelassen (= Tap): Auswahl bleibt sichtbar,
     // sodass per Tippen aufs Ziel gezogen werden kann. Auswahl wieder herstellen.
