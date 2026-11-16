@@ -42,6 +42,9 @@
     html{background:var(--bg);transition:background .25s;height:100%}
     body{min-height:100dvh;background:var(--bg);color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;transition:background .25s,color .25s;-webkit-overflow-scrolling:touch;touch-action:manipulation}
     body.racing{overflow:hidden;touch-action:none}
+    /* Im Rennen gehört die Ecke oben rechts dem Zahnrad (#btnRaceSettings). Der Seitenrahmen (page-chrome.js) blendet
+       dort nur seinen Einstellungsknopf aus; die Freunde-Pille rückte sonst genau über das Zahnrad und fing alle Klicks ab. */
+    body.racing #spChromeR{display:none}
     #app{min-height:100dvh;display:flex;flex-direction:column;padding-left:var(--sa-left);padding-right:var(--sa-right)}
     body.overlay-open{overflow:hidden;position:fixed;inset:0;width:100%}
 
@@ -856,7 +859,7 @@
 <script src="race.js?v=7"></script>
 <script src="time-trial.js?v=10"></script>
 <script src="multiplayer.js?v=10"></script>
-<script src="game.js?v=22"></script>
+<script src="game.js?v=23"></script>
 <script>
   // Startmenü: „Lobby erstellen“ / „Beitreten“ lösen die vorhandenen Online-Abläufe aus
   (function(){
@@ -1201,7 +1204,7 @@ function trStartListening(action,btn){
 <script src="/hub-online.js?v=4"></script>
 <script src="/player-identity.js?v=3"></script>
 <script src="/account.js?v=2"></script>
-<script src="/account-ui.js?v=8"></script>
+<script src="/account-ui.js?v=9"></script>
 <script src="/social.js?v=17"></script>
 <script>
 if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');

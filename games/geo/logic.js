@@ -9,7 +9,13 @@
   else root.GeoLogic = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var ROUNDS = 5, MAX_ROUND = 5000, SCALE_KM = 1500, EARTH_KM = 6371.0088, CANDIDATES = 10, PANO_TOLERANCE_M = 1500;
+  var ROUNDS = 5, MAX_ROUND = 5000, SCALE_KM = 1500, EARTH_KM = 6371.0088, CANDIDATES = 20, PANO_TOLERANCE_M = 1500;   // 20 Kandidaten: genug Reserve für Orte ohne Straßenbild
+  // Zufallsversatz um den Pool-Ort (wie private.geo_offset in 73_geoguessr.sql): 1–35 km, flächengleich verteilt → die meisten
+  // Orte liegen draußen (Vororte, Landstraßen, Dörfer) wie bei GeoGuessr. Kleinstaaten bekommen einen kleineren Radius
+  // (sonst landet man im Nachbarland). Die Straßenbildsuche darf bis OFFSET_SEARCH_M vom Punkt abweichen.
+  var OFFSET_MIN_KM = 1, OFFSET_MAX_KM = 35, OFFSET_SEARCH_M = 6000, OFFSET_TOLERANCE_M = 6500;
+  var OFFSET_CAP_KM = { 'Monaco': 2, 'Macau': 3, 'Andorra': 5, 'Malta': 8, 'Hongkong': 8, 'Singapur': 8, 'Luxemburg': 10, 'Brunei': 10, 'Israel': 15, 'Montenegro': 15, 'Katar': 20, 'Zypern': 20, 'Slowenien': 20, 'Puerto Rico': 25, 'Ruanda': 25, 'Belgien': 25 };
+  function maxOffsetKm(country) { return OFFSET_CAP_KM[country] || OFFSET_MAX_KM; }
 
   function rad(d) { return d * Math.PI / 180; }
   /** Großkreisdistanz in Metern (Haversine). */
@@ -24,6 +30,24 @@
     if (m <= 25) return MAX_ROUND;
     return Math.max(0, Math.min(MAX_ROUND, Math.round(MAX_ROUND * Math.exp(-(m / 1000) / SCALE_KM))));
   }
+  /** Punkt im Abstand 1–maxKm (Standard 35 km) um (lat,lng); u1/u2 ∈ [0,1] bestimmen Abstand (√u1, flächengleich) und Richtung. */
+  function offsetPoint(lat, lng, u1, u2, maxKm) {
+    var hi = Math.min(OFFSET_MAX_KM, maxKm || OFFSET_MAX_KM), lo = Math.min(OFFSET_MIN_KM, hi / 4);
+    var d = (lo + Math.sqrt(u1) * (hi - lo)) / EARTH_KM, b = 2 * Math.PI * u2;
+    var la1 = rad(lat), lo1 = rad(lng);
+    var la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(b));
+    var lo2 = lo1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+    var lngDeg = ((lo2 * 180 / Math.PI + 540) % 360) - 180;
+    return { lat: la2 * 180 / Math.PI, lng: lngDeg };
+  }
+  /** Serverformat → intern: Der Server liefert lat/lng = Pool-Ort (für ältere Clients) und olat/olng = Zufallspunkt.
+   *  Intern ist lat/lng der Suchpunkt, clat/clng der Pool-Ort (Rückfall). Bereits interne Einträge bleiben unverändert. */
+  function normalizePlanItem(p) {
+    if (!p || p.olat == null || p.olng == null || !isFinite(Number(p.olat)) || !isFinite(Number(p.olng))) return p;
+    return { id: p.id, lat: Number(p.olat), lng: Number(p.olng), clat: Number(p.lat), clng: Number(p.lng), alt: p.alt };
+  }
+  /** Anzeigename eines Ziels: Der Ort liegt bis 35 km neben der Stadt → „Nähe Lyon“ */
+  function placeName(name) { return name ? 'Nähe ' + name : ''; }
   function formatDistance(distM) {
     var m = Math.max(0, Number(distM) || 0);
     if (m < 1000) return Math.round(m).toLocaleString('de-DE') + ' m';
@@ -65,7 +89,13 @@
     // 1. Durchgang: je Land höchstens ein Ort; 2. Durchgang füllt auf
     for (var k = 0; k < arr.length && out.length < n; k++) { var c = arr[k].country; if (!countries[c]) { countries[c] = 1; out.push(arr[k]); } }
     for (var q = 0; q < arr.length && out.length < n; q++) if (out.indexOf(arr[q]) < 0) out.push(arr[q]);
-    return out.map(function (l) { return { id: l.id, lat: l.lat, lng: l.lng }; });
+    // Jede Partie bekommt eigene Punkte um die Pool-Orte (clat/clng = Pool-Ort als Rückfallebene ohne Abdeckung)
+    // alt = zwei Ersatzpunkte näher an der Stadt (60 % / 30 % des Radius), falls am ersten Punkt kein Straßenbild ist
+    return out.map(function (l) {
+      var mx = maxOffsetKm(l.country), o = offsetPoint(l.lat, l.lng, rng(), rng(), mx);
+      var alt = [0.6, 0.3].map(function (f) { var a = offsetPoint(l.lat, l.lng, rng(), rng(), mx * f); return [a.lat, a.lng]; });
+      return { id: l.id, lat: o.lat, lng: o.lng, clat: l.lat, clng: l.lng, alt: alt };
+    });
   }
 
   function berlinDay(date) {
@@ -91,7 +121,12 @@
   }
   /** Zielposition: die gefundene Panorama-Position, wenn sie nahe am gespeicherten Ort liegt (sonst der Ort). */
   function target(loc, pano) {
-    if (pano && isFinite(pano.lat) && isFinite(pano.lng) && distanceM(loc.lat, loc.lng, pano.lat, pano.lng) <= PANO_TOLERANCE_M) return { lat: pano.lat, lng: pano.lng };
+    if (pano && isFinite(pano.lat) && isFinite(pano.lng)) {
+      // Zufallspunkt: Bild bis 6 km entfernt (Suchradius); Pool-Ort (Rückfall) bzw. alter Plan ohne clat: 1,5 km
+      if (distanceM(loc.lat, loc.lng, pano.lat, pano.lng) <= (isFinite(loc.clat) ? OFFSET_TOLERANCE_M : PANO_TOLERANCE_M)) return { lat: pano.lat, lng: pano.lng };
+      if (Array.isArray(loc.alt) && loc.alt.some(function (a) { return distanceM(a[0], a[1], pano.lat, pano.lng) <= OFFSET_TOLERANCE_M; })) return { lat: pano.lat, lng: pano.lng };
+      if (isFinite(loc.clat) && isFinite(loc.clng) && distanceM(loc.clat, loc.clng, pano.lat, pano.lng) <= PANO_TOLERANCE_M) return { lat: pano.lat, lng: pano.lng };
+    }
     return { lat: loc.lat, lng: loc.lng };
   }
   /** Rundenergebnis lokal berechnen (Gäste / nicht gewertete Partien). */
@@ -108,7 +143,12 @@
   }
   function sanitizeGame(g) {
     if (!g || typeof g !== 'object' || !Array.isArray(g.plan) || !g.plan.length) return null;
-    var plan = g.plan.map(function (p) { return { id: Number(p.id), lat: Number(p.lat), lng: Number(p.lng) }; })
+    var plan = g.plan.map(normalizePlanItem).map(function (p) {
+      var o = { id: Number(p.id), lat: Number(p.lat), lng: Number(p.lng) };
+      if (p.clat != null && p.clng != null && isFinite(Number(p.clat)) && isFinite(Number(p.clng))) { o.clat = Number(p.clat); o.clng = Number(p.clng); }
+      if (Array.isArray(p.alt)) { var alt = p.alt.map(function (a) { return [Number(a && a[0]), Number(a && a[1])]; }).filter(function (a) { return isFinite(a[0]) && isFinite(a[1]); }).slice(0, 3); if (alt.length) o.alt = alt; }
+      return o;
+    })
       .filter(function (p) { return Number.isInteger(p.id) && isFinite(p.lat) && isFinite(p.lng); });
     if (!plan.length) return null;
     var rounds = Array.isArray(g.rounds) ? g.rounds.filter(function (r) { return r && Number.isInteger(Number(r.loc)) && isFinite(Number(r.dist_m)); }).slice(0, ROUNDS).map(function (r, i) {
@@ -129,6 +169,6 @@
   function roundsLeft(game) { return Math.max(0, ROUNDS - (game ? game.rounds.length : 0)); }
 
   return { ROUNDS: ROUNDS, MAX_ROUND: MAX_ROUND, MAX_GAME: MAX_ROUND * ROUNDS, SCALE_KM: SCALE_KM, CANDIDATES: CANDIDATES, EARTH_KM: EARTH_KM, PANO_TOLERANCE_M: PANO_TOLERANCE_M,
-    distanceM: distanceM, points: points, pointsLabel: pointsLabel, multiplier: multiplier, multStep: multStep, damage: damage, hpLevel: hpLevel, formatMult: formatMult, formatDistance: formatDistance, formatPoints: formatPoints, pickCandidates: pickCandidates,
+    distanceM: distanceM, offsetPoint: offsetPoint, normalizePlanItem: normalizePlanItem, maxOffsetKm: maxOffsetKm, placeName: placeName, OFFSET_MIN_KM: OFFSET_MIN_KM, OFFSET_MAX_KM: OFFSET_MAX_KM, OFFSET_SEARCH_M: OFFSET_SEARCH_M, OFFSET_TOLERANCE_M: OFFSET_TOLERANCE_M, points: points, pointsLabel: pointsLabel, multiplier: multiplier, multStep: multStep, damage: damage, hpLevel: hpLevel, formatMult: formatMult, formatDistance: formatDistance, formatPoints: formatPoints, pickCandidates: pickCandidates,
     berlinDay: berlinDay, newGame: newGame, nextCandidate: nextCandidate, target: target, applyGuess: applyGuess, sanitizeGame: sanitizeGame, fromServer: fromServer, roundsLeft: roundsLeft };
 });

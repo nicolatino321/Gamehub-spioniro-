@@ -17,7 +17,7 @@
 .icon-btn .ic{width:24px;height:24px}
 .icon-btn:active,.icon-close:active{transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink)}
 .icon-btn:focus-visible,.icon-close:focus-visible,.number:focus-visible,.tool-btn:focus-visible,.cell:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px}
-.sd-screen{min-height:calc(100dvh - 76px - var(--sa-top,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 14px}
+.sd-screen{min-height:calc(100dvh - 104px - var(--sa-top,0px) - var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 14px}
 .sd-screen.view-in{animation:sdIn .24s cubic-bezier(.2,.8,.2,1) both}
 @keyframes sdIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 

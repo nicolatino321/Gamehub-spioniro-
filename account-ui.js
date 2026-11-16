@@ -311,11 +311,13 @@ window.SpioniroAccountUI = (function () {
       body.innerHTML = `
         <div class="sa-field">
           <div class="sa-label">Benutzername</div>
-          <input class="sa-input" id="saRegUser" autocomplete="off" maxlength="16" placeholder="z. B. henry">
+          <input class="sa-input" id="saRegUser" autocomplete="off" maxlength="16" aria-describedby="saRegUserHint">
+          <div class="sa-info" id="saRegUserHint">Mit diesem Benutzernamen kannst du dich später anmelden.</div>
         </div>
         <div class="sa-field">
           <div class="sa-label">Anzeigename</div>
-          <input class="sa-input" id="saRegDisplay" autocomplete="off" maxlength="20" placeholder="Henry">
+          <input class="sa-input" id="saRegDisplay" autocomplete="off" maxlength="20" aria-describedby="saRegDisplayHint">
+          <div class="sa-info" id="saRegDisplayHint">So sehen dich andere Spieler. Du kannst ihn später ändern.</div>
         </div>
         <div class="sa-field">
           <div class="sa-label">Code (4 Zeichen)</div>

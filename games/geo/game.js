@@ -18,7 +18,7 @@
   function toast(t, ms) { var u = UI(); if (u && u.toast) u.toast(t, ms); }
   var POOL_BY_ID = {}; Pool.forEach(function (l) { POOL_BY_ID[l.id] = l; });
   var COLORS = ['#ff5fa2', '#3fa7ff', '#ffd23f', '#3ddc84', '#ff8f3d', '#9b6bff', '#2ee6c9', '#ff4d5e'];
-  var DAILY_MOVE = false;          // Daily: nur drehen und zoomen; freie Partie: auch bewegen
+  var DAILY_MOVE = true;           // Daily wie freie Partie mit Bewegen (Wunsch 2026-11: nur Orte mit Bewegung)
   var Online = function () { return window.GeoOnline || null; };
 
   // ── Zustand ────────────────────────────────────────────────────────────────
@@ -99,6 +99,7 @@
   }
   function setPhase(p) {
     phase = p; app.setAttribute('data-phase', p);
+    app.toggleAttribute('data-solo', !onlineMode);   // Solo-Layout (Vollbild, Ergebnisleiste, Übersicht als Seite)
     if (p !== 'result' && p !== 'guess') app.classList.remove('map-open');
     if (p !== 'result') { var dh = $('#duelHead'); if (dh) { dh.hidden = true; dh.innerHTML = ''; } app.removeAttribute('data-res'); }
     var can = p === 'guess' && !!guess && !submitting && !guessLocked;
@@ -115,6 +116,7 @@
   function showMenu() {
     if (game) persist();
     game = null; guess = null; lastRound = null; roundToken++; onlineMode = false; guessLocked = false;
+    if (!$('#summaryDialog').classList.contains('hidden')) closeDialog('summaryDialog');   // Übersichtsseite schließen
     setPhase('idle');
     if (menu) menu.reset();
     setView('menu'); refreshMenu();
@@ -163,7 +165,7 @@
     var el = $('#timerValue');
     el.parentElement.classList.toggle('hidden', sec == null);
     if (sec != null) {
-      el.textContent = sec + ' s'; el.parentElement.classList.toggle('low', sec <= 10 || !!rush); el.parentElement.classList.toggle('rush', !!rush);
+      el.innerHTML = String(sec) + '<span class="gg-unit">s</span>'; el.parentElement.classList.toggle('low', sec <= 10 || !!rush); el.parentElement.classList.toggle('rush', !!rush);
       $('#timerLabel').textContent = rush ? 'Letzte Chance' : 'Zeit';
     }
   }
@@ -222,7 +224,11 @@
     }
     enterGame(store.daily);
   }
+  var cacheKey = '';
   function enterGame(g) {
+    // Panorama-Cache gilt nur für diese Partie: dieselbe Orts-ID hat in jeder Partie einen anderen Zufallspunkt.
+    var key = (g.id || '') + '|' + g.mode + '|' + (g.day || '') + '|' + g.started_at + '|' + g.plan.map(function (p) { return p.id + ':' + p.lat.toFixed(5) + ',' + p.lng.toFixed(5); }).join(';');
+    if (key !== cacheKey) { panoCache = {}; cacheKey = key; }
     game = g; guess = null; lastRound = null; onlineMode = false; guessLocked = false;
     setView('game'); hud();
     if (g.status === 'finished') { cover(null); setPhase('idle'); showSummary(); return; }
@@ -244,9 +250,13 @@
     if (g.current && g.current.pano && Logic.nextCandidate(g) && Logic.nextCandidate(g).id === g.current.loc) {
       cand = Logic.nextCandidate(g); hit = { pano: g.current.pano, lat: g.current.lat, lng: g.current.lng };
     }
+    var revived = false;
     while (!hit) {
       cand = Logic.nextCandidate(g);
-      if (!cand) { cover('error', 'Keine Straßenansicht mehr verfügbar.', { retry: true }); setPhase('error'); return; }
+      // Alle restlichen Orte ohne Bild? Übersprungene Orte nach der letzten gespielten Runde noch einmal prüfen (oft waren es nur
+      // kurze Google-Fehler). Der Server zählt einen Ort erst beim nächsten Tipp als übersprungen – zurücknehmen ist also erlaubt.
+      if (!cand && !revived) { revived = true; if (reviveSkipped(g)) continue; }
+      if (!cand) { cover('error', 'Gerade findet sich kein weiterer Ort mit Straßenansicht. Prüfe die Verbindung und versuche es erneut.', { retry: true }); setPhase('error'); return; }
       try { hit = panoCache[cand.id] !== undefined ? panoCache[cand.id] : await provider.findPanorama(cand); }
       catch (e) { if (token !== roundToken) return; cover('error', providerMessage(e), { retry: true }); setPhase('error'); return; }
       if (token !== roundToken) return;
@@ -279,6 +289,16 @@
     var next = g.plan.find(function (p) { return !used[p.id] && panoCache[p.id] === undefined; });
     if (!next || !provider) return;
     try { panoCache[next.id] = await provider.findPanorama(next); } catch (_) {}
+  }
+  function reviveSkipped(g) {
+    var idx = function (id) { for (var i = 0; i < g.plan.length; i++) if (g.plan[i].id === id) return i; return -1; };
+    var last = g.rounds.reduce(function (m, r) { return Math.max(m, idx(r.loc)); }, -1);
+    var back = (g.skipped || []).filter(function (id) { return idx(id) > last; });
+    if (!back.length) return false;
+    g.skipped = g.skipped.filter(function (id) { return back.indexOf(id) < 0; });
+    back.forEach(function (id) { delete panoCache[id]; });
+    persist();
+    return true;
   }
   function retryRound() {
     if (providerError && providerError.config) { toast('Zugangsdaten fehlen (siehe Doku).'); return; }
@@ -346,12 +366,12 @@
   function showResult(round) {
     lastRound = round;
     var loc = locOf(round.loc);
-    $('#resultPoints').textContent = Logic.formatPoints(round.points);
+    countTo($('#resultPoints'), round.points, 900, 650);   // erst läuft die Linie zum Ziel, dann zählen die Punkte hoch
     var lab = Logic.pointsLabel(round.points), bar = $('#resultBar');
     $('#resultLabel').textContent = lab.text; $('#resultLabel').className = 'gg-pm-label ' + lab.cls; bar.parentElement.className = 'gg-pm-bar ' + lab.cls;
     bar.style.animation = 'none'; bar.style.setProperty('--w', Math.min(100, Math.round(round.points / 50) / 1) / 1 + '%'); void bar.offsetWidth; bar.style.animation = '';
     $('#resultDist').innerHTML = ic('flag') + '<span>' + esc(Logic.formatDistance(round.dist_m)) + '</span>';
-    var name = round.name || (loc && loc.name) || '', country = round.country || (loc && loc.country) || '';
+    var name = Logic.placeName(round.name || (loc && loc.name) || ''), country = round.country || (loc && loc.country) || '';
     $('#resultPlace').textContent = name ? name + (country ? ' · ' + country : '') : '–';
     $('#mapTitle').innerHTML = ic('flag') + ' Runde ' + round.n + ': ' + esc(name || 'Ergebnis');
     $('#btnNext').innerHTML = game.status === 'finished' ? ic('trophy') + ' Übersicht' : ic('next') + ' Weiter';
@@ -365,8 +385,28 @@
     if (game && game.mode === 'daily' && game.official) loadDailyFriends(round);
     try { var u = UI(); if (u && u.sfx) u.sfx(round.points >= 4000 ? 'win' : 'click'); } catch (_) {}
   }
+  function countTo(el, to, dur, delay) {
+    var reduce = !!(UI() && UI().reducedMotion && UI().reducedMotion());
+    el.dataset.to = String(to);
+    if (reduce || !dur) { el.textContent = Logic.formatPoints(to); return; }
+    el.textContent = '0';
+    var start = 0, token = ++countToken;
+    setTimeout(function () {
+      (function step(t) { if (token !== countToken) return; if (!start) start = t; var k = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = Logic.formatPoints(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); })(performance.now());
+    }, delay || 0);
+  }
+  var countToken = 0;
+  // Freie Kartenfläche für den Ausschnitt: Solo-Ergebnisleiste unten bzw. Übersicht rechts/unten nicht verdecken
+  function fitPadding(kind) {
+    var phone = innerWidth < 760, top = 96;
+    if (onlineMode) return 60;
+    if (kind === 'summary') return phone ? { top: top, right: 30, left: 30, bottom: Math.round(innerHeight * 0.62) } : { top: top, right: 490, bottom: 40, left: 50 };
+    return phone ? { top: top, right: 30, left: 30, bottom: 260 } : { top: top, right: 60, bottom: 190, left: 60 };
+  }
   function redrawResult() {
     if (!resultView || !map) return;
+    if (map.setPadding) map.setPadding(fitPadding('result'));
     if (resultView.items) map.showResultMulti(resultView.items, resultView.t); else map.showResult(resultView.g, resultView.t);
   }
   function initials(name) { return String(name || '?').trim().slice(0, 2).toUpperCase(); }
@@ -415,7 +455,7 @@
     var best = serverState && serverState.best;
     $('#summaryNote').textContent = !g.official ? 'Nicht gewertet (ohne Account).' : g.mode === 'daily' ? 'Gewertet · morgen gibt es neue Orte.' : (best && g.score >= best.score ? 'Neuer Rekord!' : '');
     $('#summaryList').innerHTML = g.rounds.map(function (r) {
-      var loc = locOf(r.loc), name = r.name || (loc && loc.name) || 'Ort', country = r.country || (loc && loc.country) || '';
+      var loc = locOf(r.loc), name = r.name || (loc && loc.name) ? Logic.placeName(r.name || loc.name) : 'Ort', country = r.country || (loc && loc.country) || '';
       return '<li class="gg-summary-row"><span class="n">' + r.n + '</span><span class="place"><b>' + esc(name) + '</b><small>' + esc(country) + '</small></span>' +
         '<span class="pts"><b>' + Logic.formatPoints(r.points) + '</b><small>' + esc(Logic.formatDistance(r.dist_m)) + '</small></span></li>';
     }).join('');
@@ -424,7 +464,12 @@
     // Nach einem normalen Spiel kein Hub-Knopf (Pfeil oben links reicht); dann ist der Knopf „Nochmal“ kleiner und mittig
     $('#summaryHome').classList.toggle('hidden', g.mode !== 'daily'); document.querySelector('.gg-summary-actions').classList.toggle('single', g.mode !== 'daily');
     showBoard(g.mode === 'daily' ? 'daily' : null);   // Bestenliste nur nach dem Daily (nur Freunde), nie im freien Spiel
-    openDialog('summaryDialog');
+    // Kein Pop-up: Übersicht als eigene Seite – Karte mit allen Runden (Tipp ↔ Ziel, nummeriert), daneben/darunter die Wertung
+    var el = $('#summaryDialog'); el.classList.add('is-page'); el.setAttribute('aria-modal', 'false'); el.classList.remove('hidden'); requestAnimationFrame(function () { el.classList.add('on'); });
+    setView('game'); setPhase('summary'); app.classList.add('map-open'); cover(null);
+    var pairs = g.rounds.filter(function (r) { return isFinite(r.glat) && isFinite(r.lat); }).map(function (r) { return { n: r.n, g: { lat: r.glat, lng: r.glng }, t: { lat: r.lat, lng: r.lng } }; });
+    if (map && map.setPadding) map.setPadding(fitPadding('summary'));
+    if (map && map.showPairs) { map.showPairs(pairs); setTimeout(function () { if (phase === 'summary' && map) { map.resize(); map.showPairs(pairs); } }, 320); }
   }
 
   // ── Online-Spielfläche (für online.js) ─────────────────────────────────────
@@ -469,6 +514,7 @@
       $('#mapTitle').innerHTML = ic('flag') + ' ' + esc(title);
       setPhase('result'); app.classList.add('map-open');
       if (!map) return;
+      if (map.setPadding) map.setPadding(60);   // Online: eigene Aufteilung, Standardabstand
       map.showResultMulti(items, target);
       setTimeout(function () { if (phase === 'result' && map) { map.resize(); map.showResultMulti(items, target); } }, 320);
     },
@@ -483,7 +529,8 @@
   }
   function closeDialog(id) {
     var el = $('#' + id); el.classList.remove('on'); el.classList.add('hidden');
-    app.inert = ['settingsDialog', 'summaryDialog'].some(function (n) { return !$('#' + n).classList.contains('hidden'); });
+    if (id === 'summaryDialog') { el.classList.remove('is-page'); if (phase === 'summary') { if (map) map.clearResult(); setPhase('idle'); app.classList.remove('map-open'); } }
+    app.inert = ['settingsDialog', 'summaryDialog'].some(function (n) { var d = $('#' + n); return !d.classList.contains('hidden') && !d.classList.contains('is-page'); });
   }
   // Bestenliste erscheint nur im Daily-Abschluss (Freunde, heute); null = aus (freies Spiel)
   function showBoard(mode) {

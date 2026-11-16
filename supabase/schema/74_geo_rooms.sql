@@ -344,7 +344,7 @@ begin
 end $$;
 
 -- Plan-Einträge [{id, pano, lat, lng}] als Runden p_first … einfügen (Ort aus dem Pool, kein Ort doppelt;
--- Koordinate vom Host zählt nur, wenn ≤ 1,5 km vom Ort entfernt)
+-- Koordinate vom Host zählt nur, wenn ≤ 42 km vom Pool-Ort entfernt: Zufallspunkt 1–35 km + Suchradius 6 km)
 create or replace function private.geo_plan_add(p_room uuid, p_first int, p_plan jsonb) returns int
 language plpgsql security definer set search_path='' as $$
 declare i int; item jsonb; loc public.geo_locations; seen int[]; v_pano text; plat double precision; plng double precision; tl double precision; tg double precision;
@@ -362,7 +362,8 @@ begin
     plat := case when jsonb_typeof(item->'lat') = 'number' then (item->>'lat')::double precision end;
     plng := case when jsonb_typeof(item->'lng') = 'number' then (item->>'lng')::double precision end;
     tl := loc.lat; tg := loc.lng;
-    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 1500 then
+    -- Kandidaten liegen 1–35 km um den Pool-Ort (private.geo_offset) + bis 6 km Suchradius → ≤ 42 km
+    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 42000 then
       tl := plat; tg := plng;
     end if;
     insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room, p_first + i, loc.id, v_pano, tl, tg);
@@ -547,8 +548,12 @@ begin
     raise exception 'Die Partie läuft bereits.';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng) order by x.r2)
-    from (select y.id, y.lat, y.lng, pg_catalog.random() as r2 from (
+    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng, 'olat', x.p[1], 'olng', x.p[2],
+             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.r2)
+    from (select y.id, y.lat, y.lng, private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country)) as p,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.6) as b,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.3) as c,
+            pg_catalog.random() as r2 from (
             select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
             from public.geo_locations
             where active and (not running or id not in (select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id))

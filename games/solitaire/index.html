@@ -20,7 +20,7 @@
     <header class="sol-header">
       <a class="sol-icon" href="/games/devarena/" aria-label="Zurück zum Beta-Bereich"><i data-ic="back"></i></a>
       <div class="sol-brand"><svg viewBox="0 0 44 48" aria-hidden="true"><rect x="6" y="5" width="31" height="39" rx="7" fill="#fff7ea" stroke="#150f2b" stroke-width="3" transform="rotate(-9 22 24)"/><path d="M22 14C18 20 11 23 14 28c2 3 6 2 8 0-1 5-3 7-3 7h6s-2-2-3-7c2 2 6 3 8 0 3-5-4-8-8-14Z" fill="#633bb5"/></svg><div><h1>Solitär</h1><span>Ein Moment für dich.</span></div></div>
-      <span class="sol-beta-label">BETA</span><div class="sol-head-actions"><button class="sol-icon" id="statsBtn" aria-label="Statistiken und Bestenliste"><i data-ic="trophy"></i></button><button class="sol-icon" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button></div>
+      <span class="sol-beta-label">BETA</span><div class="sol-head-actions"><button class="sol-icon" id="statsBtn" aria-label="Statistiken und Bestenliste" title="Bestenliste" data-sp-dock><i data-ic="trophy"></i></button><button class="sol-icon" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button></div>
     </header>
     <section class="sol-table" aria-label="Klondike Solitär">
       <div class="sol-hud"><div><span class="sol-kicker">PUNKTE</span><strong id="score">0</strong></div><div><span class="sol-kicker">ZEIT</span><strong id="time">00:00</strong></div><div><span class="sol-kicker">ZÜGE</span><strong id="moves">0</strong></div><button id="pauseBtn" class="sol-icon" aria-label="Spiel pausieren"><i data-ic="pause"></i></button><span class="sol-mode" id="modeBadge">1 Karte</span></div>
@@ -43,7 +43,7 @@
   <dialog id="winDialog" class="sol-dialog sol-win"><div class="sol-pause-mark"><i data-ic="crown"></i></div><span class="sol-kicker">ALLE KARTEN AM RICHTIGEN PLATZ</span><h2>Wunderbar gespielt!</h2><strong class="sol-win-score" id="winScore"></strong><p id="winSummary"></p><p id="winRecord"></p><button class="c-btn" id="winNew">Noch eine Partie</button><button class="sol-text-btn" data-close>Spielfeld ansehen</button></dialog>
   <dialog id="conflictDialog" class="sol-dialog"><h2>Zwei Spielstände</h2><p id="conflictText">Auf einem anderen Gerät liegt ein anderer Spielstand. Dein lokaler Stand wird erst nach deiner Auswahl ersetzt.</p><button class="c-btn" id="useCloud">Online-Stand fortsetzen</button><button class="sol-text-btn" id="keepLocal">Lokalen Stand behalten</button></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="/env.js" defer></script><script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=8" defer></script><script src="/social.js?v=17" defer></script>
+  <script src="/env.js" defer></script><script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=9" defer></script><script src="/social.js?v=17" defer></script>
   <script src="/beta-guard.js?v=3" defer></script>
   <script src="./engine.js?v=1" defer></script><script src="./store.js?v=1" defer></script><script src="./net.js?v=1" defer></script><script src="./game.js?v=1" defer></script>
 </body>

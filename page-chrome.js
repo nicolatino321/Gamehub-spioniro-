@@ -136,6 +136,8 @@
     const c = findStartCard(), root = document.documentElement;
     if (cardEl && cardEl !== c) cardEl.style.translate = '';
     cardEl = c;
+    // Hub-Hintergrund (Muster, Deko) nur auf der Startseite eines Spiels, nicht im Spiel/Lobby (Wunsch 2026-11)
+    root.classList.toggle('sp-home', !!c);
     if (!c) { root.classList.remove('sp-start-fit'); return; }
     const cur = parseFloat((c.style.translate || '0 0').split(' ')[1]) || 0;
     const h = c.offsetHeight, minTop = 76;
@@ -207,6 +209,22 @@
     }
   }
 
+  // Spielname suchen – nur in der Kopfzeile des Spiels (gleiche Leiste wie der Zurück-Knopf), nie in der Freundesliste
+  // (deren „Freunde“-Kopf liegt eingeklappt außerhalb des Bildschirms; wurde er übernommen, fand social.js seinen
+  // Untertitel nicht mehr → „Cannot set properties of null“). Nichts außerhalb des sichtbaren Bereichs.
+  function findTitle(backPh) {
+    let bar = null;
+    if (backPh) { bar = backPh.parentElement; for (let i = 0; bar && i < 2 && bar.parentElement && bar.parentElement !== document.body; i++) { if (/header|topbar|bar|head/i.test(bar.className + ' ' + bar.tagName)) break; bar = bar.parentElement; } }
+    for (const el of document.querySelectorAll(TITLE_SEL)) {
+      if (!vis(el) || el.closest('.sm-card, dialog, .c-modal, [role="dialog"], .overlay, #spChromeL, #spChromeR, #spioniroSocialRoot, .soc-panel, .soc-launch, [class^="soc-"], [class*=" soc-"]')) continue;
+      if (bar && !bar.contains(el)) continue;
+      if (el.querySelector('button, input, select, a[href]') || el.closest('button, a[href]')) continue;
+      const t = el.textContent.replace(/\s+/g, ' ').trim(), r = el.getBoundingClientRect();
+      if (t.length < 2 || t.length > 40 || r.top > 90 || r.width === 0 || r.right <= 0 || r.left >= window.innerWidth) continue;
+      return el;
+    }
+    return null;
+  }
   function mount() {
     if (left || isHub() || root.dataset.spChrome === 'off' || !document.body) return;
     left = document.createElement('nav');
@@ -225,6 +243,10 @@
       back.classList.add('sp-chrome-back');
       adopt(back, left, 'l');
     }
+    // Spielname einheitlich oben links neben dem Zurück-Knopf, überall gleich groß (Wunsch 2026-11; vorher teils mittig)
+    const backEntry = back ? moved.find(m => m.el === back) : null;
+    const title = findTitle(backEntry && backEntry.ph);
+    if (title) { title.classList.add('sp-chrome-title'); adopt(title, left, 'l'); }
     const set = firstIn(SET_SEL);
     if (set) {
       if (!set.getAttribute('aria-label')) set.setAttribute('aria-label', set.title || 'Einstellungen');
@@ -236,6 +258,8 @@
       gear = genericSettings();
       right.appendChild(gear);
     }
+    // Zusätzliche Knöpfe mit data-sp-dock (z. B. Bestenliste bei 2048/Block Boom) dockt die rechte Leiste vorne an
+    document.querySelectorAll('[data-sp-dock]').forEach(el => { el.classList.add('sp-chrome-btn'); adopt(el, right, 'r', true); });
     // Casino: das ☰-Menü (Handy-Format, casino-chrome.js) gehört ebenfalls in die rechte Leiste.
     const casinoMenu = document.querySelector('.casino-menu-btn');
     if (casinoMenu) adopt(casinoMenu, right, 'r');

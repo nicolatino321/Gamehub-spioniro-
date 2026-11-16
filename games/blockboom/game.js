@@ -149,10 +149,10 @@
     } else if (mode === 'wide') {
       // Punkte + Rekord links, Combo rechts neben dem Feld (wie bei Suika); Ablage darunter
       var sideW = Math.round(Math.max(150, Math.min(230, W * 0.17)));
-      board = Math.min((H - 16) / 1.3, W - 2 * sideW - 2 * 28, 640);
+      board = Math.min((H - 16 - 48) / 1.3, W - 2 * sideW - 2 * 28, 640);   // 48 px Luft für die optische Mitte (--bb-shift)
       root0().setProperty('--side-w', sideW + 'px');
     } else {
-      board = Math.min(W - 16, (H - hudH - 22) / 1.34, 620);
+      board = Math.min(W - 16, (H - hudH - 22 - 32) / 1.34, 620);
     }
     board = Math.max(200, Math.floor(board));
     var border = 3;
@@ -178,6 +178,11 @@
     root.setProperty('--mgap', Math.max(1, Math.round(mini * 0.08)) + 'px');
     root.setProperty('--tray-h', trayH + 'px');
     root.setProperty('--tray-w', trayW + 'px');
+    // Optisch mittig: Die Ablage reserviert Platz für 5 Reihen, die Teile sind meist ≤ 3 hoch und sitzen in ihrer Mitte –
+    // darunter bleibt Leere, die Gruppe wirkte zu hoch. Um die halbe Leere nach unten schieben, höchstens bis zum freien Rand.
+    var group = (mode === 'port' ? hudH + 10 : 0) + boardPx + 10 + trayH;
+    var shift = mode === 'land' ? 0 : Math.max(0, Math.min(Math.round((trayH - 2.5 * mini) / 4), Math.floor((H - group) / 2)));
+    root.setProperty('--bb-shift', shift + 'px');
     document.documentElement.style.setProperty('--cell', cell + 'px');
     document.documentElement.style.setProperty('--gap', gap + 'px');
     requestAnimationFrame(function () { measure(); Fx.resize(); });

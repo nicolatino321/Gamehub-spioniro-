@@ -433,9 +433,9 @@
       {id:'casino',label:'Casino',          icon:'coins'},
     ];
     const GAMES=[
-      {id:'spioniro',  name:'Imposter',            category:'party', url:'/games/spioniro/',  icon:'spy', color:['#8a63ff','#3a1f8f'], status:'new',  size:'big',    scene:'spy',     players:'3–12 Spieler'},
+      {id:'draw',      name:'Zeichnen & Raten', category:'party', url:'/games/draw/',     icon:'pencil', color:['#e879f9','#7e22ce'], status:'new',  size:'big',    scene:'draw',    players:'2–20 Spieler'},
+      {id:'spioniro',  name:'Imposter',            category:'party', url:'/games/spioniro/',  icon:'spy', color:['#8a63ff','#3a1f8f'], status:'new',  size:'normal', scene:'spy',     players:'3–12 Spieler'},
       {id:'estimation',name:'Schätzfragen',     category:'party', url:'/games/estimation/',icon:'bulb', color:['#ff7bb5','#b8306f'], status:'new',  size:'normal', scene:'quiz',    players:'Daily · 2–8 Spieler'},
-      {id:'draw',      name:'Zeichnen & Raten', category:'party', url:'/games/draw/',     icon:'pencil', color:['#e879f9','#7e22ce'], status:'new',  size:'normal', scene:'draw',    players:'2–20 Spieler'},
       {id:'stille-post',name:'Bilderpost',   category:'party', url:'/games/stille-post/',icon:'chat', color:['#ffa24c','#c2410c'], status:'new',  size:'normal', scene:'telephone',players:'3–20 Spieler'},
       {id:'uno',       name:'UNO',              category:'cards', url:'/games/uno/',       icon:'cards', color:['#ff5a6e','#a8164a'], status:'new',  size:'wide',   scene:'cards',   players:'2–4 Spieler'},
       {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    icon:'brain', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
@@ -875,7 +875,7 @@
           });
           inject('/player-identity.js?v=2',function(){
             inject('/account.js?v=4',function(){
-              inject('/account-ui.js?v=8',function(){
+              inject('/account-ui.js?v=9',function(){
                   refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
                 inject('/social.js?v=17',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');

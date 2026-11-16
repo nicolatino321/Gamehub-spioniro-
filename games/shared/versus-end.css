@@ -1,0 +1,41 @@
+/* versus-end.css – Endstand für 1-gegen-1-Partien (GeoGuessr-Duell, Vier gewinnt):
+   links der Sieger (springt, Krone), rechts der Verlierer (Tränen), Punkte direkt unter dem Namen.
+   Markup: SpioniroVersusEnd.html() in versus-end.js. Nutzt die Cartoon-Tokens (--c-*) aus /cartoon.css. */
+.gdf{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;width:min(100%,760px);margin:4px auto 14px}
+.gdf.hidden{display:none}
+.gdf-side{position:relative;display:grid;justify-items:center;gap:6px;min-width:0;padding:22px 12px 16px;border:4px solid var(--c-ink);border-radius:26px;background:var(--c-surface);box-shadow:0 6px 0 var(--c-ink);text-align:center}
+.gdf-side.win{box-shadow:0 6px 0 var(--c-ink),inset 0 0 0 4px var(--c-yellow),inset 0 40px 60px -30px rgba(255,210,63,.35)}
+.gdf-side.lose{box-shadow:0 6px 0 var(--c-ink),inset 0 40px 60px -30px rgba(111,195,255,.3)}
+.gdf-av{position:relative;display:grid;place-items:center}
+.gdf-av .av{width:clamp(84px,16vw,128px);height:clamp(84px,16vw,128px);border-width:5px}
+.gdf-side.win .gdf-av{animation:gdf-jump 1.1s cubic-bezier(.3,.7,.4,1) infinite;transform-origin:50% 100%}
+.gdf-side.lose .gdf-av{animation:gdf-sad 3s ease-in-out infinite}
+.gdf-side.lose .gdf-av .av{filter:saturate(.55)}
+.gdf-crown{position:absolute;top:-30px;left:50%;z-index:2;width:58px;height:58px;transform:translateX(-50%) rotate(-8deg);animation:gdf-crown 1.1s cubic-bezier(.3,.7,.4,1) infinite}
+.gdf-crown svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 0 rgba(21,15,43,.6))}
+.gdf-tear{position:absolute;top:46%;z-index:2;width:12px;height:16px;border:2.5px solid var(--c-ink);border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#6fc3ff;opacity:0;animation:gdf-tear 1.6s ease-in infinite}
+.gdf-tear.t1{left:30%}.gdf-tear.t2{right:30%;animation-delay:.55s}.gdf-tear.t3{left:34%;animation-delay:1.1s}
+.gdf-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 20px/1.15 var(--c-font-display)}
+.gdf-tag{padding:2px 14px;border:3px solid var(--c-ink);border-radius:999px;font:700 16px/1.3 var(--c-font-display);box-shadow:0 3px 0 var(--c-ink)}
+.gdf-side.win .gdf-tag{background:var(--c-yellow);color:#3a2600}
+.gdf-side.lose .gdf-tag{background:var(--c-red);color:#fff}
+.gdf-side.tie .gdf-tag{background:var(--c-paper);color:var(--c-paper-ink)}
+.gdf-stat{color:var(--c-muted);font:700 13px var(--c-font-display);font-variant-numeric:tabular-nums}
+.gdf-side.me .gdf-name{color:var(--c-yellow)}
+.gdf-vs{align-self:center;font:700 clamp(26px,5vw,40px)/1 var(--c-font-display);color:var(--c-yellow);text-shadow:0 4px 0 var(--c-ink),3px 0 0 var(--c-ink),-3px 0 0 var(--c-ink)}
+@keyframes gdf-jump{0%,100%{transform:translateY(0) scale(1,1)}12%{transform:translateY(0) scale(1.08,.9)}40%{transform:translateY(-26px) scale(.96,1.05)}62%{transform:translateY(0) scale(1.05,.94)}75%{transform:translateY(0) scale(1)}}
+@keyframes gdf-crown{0%,100%{transform:translateX(-50%) translateY(0) rotate(-8deg)}40%{transform:translateX(-50%) translateY(-34px) rotate(6deg)}62%{transform:translateX(-50%) translateY(0) rotate(-8deg)}}
+@keyframes gdf-sad{0%,100%{transform:rotate(-3deg) translateY(2px)}50%{transform:rotate(3deg) translateY(4px)}}
+@keyframes gdf-tear{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(52px) scale(.9)}}
+@media (max-width:520px){.gdf{gap:6px}.gdf-side{padding:18px 6px 12px;border-radius:20px}.gdf-name{font-size:16px}.gdf-tag{font-size:13px;padding:1px 10px}.gdf-stat{font-size:11px}.gdf-crown{width:44px;height:44px;top:-24px}}
+@media (prefers-reduced-motion:reduce){.gdf-side.win .gdf-av,.gdf-side.lose .gdf-av,.gdf-crown{animation:none}.gdf-tear{animation:none;opacity:1}.gdf-tear.t3{display:none}}
+.gdf-pts{color:var(--c-text);font:700 15px var(--c-font-display)}
+.gdf-pts b{color:var(--c-yellow);font-size:30px;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 var(--c-ink)}
+.gdf-side .gdf-tag{margin-top:4px}
+@media (max-width:520px){.gdf-pts b{font-size:22px}.gdf-pts{font-size:12px}}
+/* Spielstein als „Profilbild“ (Vier gewinnt): runder Stein mit Glanzlicht und Gesicht */
+.gdf-stone{position:relative;display:block;width:clamp(84px,16vw,128px);height:clamp(84px,16vw,128px);border:5px solid var(--c-ink);border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.55) 0 12%,transparent 13%),radial-gradient(circle at 50% 55%,var(--stone) 0 58%,color-mix(in srgb,var(--stone) 70%,#000) 59% 100%);box-shadow:0 5px 0 var(--c-ink)}
+.gdf-stone::before,.gdf-stone::after{content:"";position:absolute;top:40%;width:10%;height:13%;border-radius:50%;background:var(--c-ink)}
+.gdf-stone::before{left:32%}.gdf-stone::after{right:32%}
+.gdf-side.lose .gdf-stone{filter:saturate(.6)}

@@ -41,6 +41,17 @@
     resultKey=key;
     $('#endEmoji').textContent=win.player?'🏆':'🤝';$('#endTitle').textContent=win.player?'4 Gewinnt!':'Unentschieden';
     $('#endText').textContent=win.player?`${names[win.player-1]} gewinnt mit vier Steinen in einer Reihe.`:'Das Spielfeld ist voll.';
+    // 1 gegen 1: gemeinsamer Endstand (games/shared/versus-end.js) – links Sieger springt mit Krone, rechts Verlierer weint
+    const vs=$('#endVs'),VS=window.SpioniroVersusEnd,hasVs=!!(VS&&win.player);
+    if(hasVs){
+      const w=win.player,l=w===1?2:1,col={1:'#ff5d72',2:'#ffd74f'},mine=online?online.color:0,count=v=>board.filter(x=>x===v).length;
+      const side=(p,won)=>({avatar:VS.stone(col[p]),name:names[p-1],me:mine===p,pts:String(count(p)),ptsLabel:count(p)===1?'Stein':'Steine',stat:won?'Vier in einer Reihe':'',tag:won?'Sieg':'Niederlage'});
+      vs.innerHTML=VS.html({winner:side(w,true),loser:side(l,false)});
+      $('#endTitle').textContent=online?(mine===w?'Du hast gewonnen!':'Knapp daneben!'):`${names[w-1]} gewinnt!`;
+    }
+    vs.classList.toggle('hidden',!hasVs);$('#endEmoji').classList.toggle('hidden',hasVs);$('#endText').classList.toggle('hidden',hasVs);
+    $('.connect-end-card').classList.toggle('is-vs',hasVs);
+    if(hasVs&&(!online||online.color===win.player))ui('confetti',120);
     $('#endRematch').classList.toggle('hidden',!!online&&!online.isHost);
     $('#endOverlay').classList.remove('hidden');document.querySelector('main').inert=true;$('#endReview').focus();
   }

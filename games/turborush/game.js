@@ -506,15 +506,42 @@
     }, 350);
   }
 
-  function leaveCurrentRace() {
-    const wasMulti = gameMode === 'multi';
-    gameMode = 'solo';                  // sofort umstellen → kein launchMulti mehr
-    _lastLaunchedSeed   = null;
-    _lastLaunchedRaceId = null;
-    if (wasMulti) { MultiplayerManager.leave(); clearSocialTurbo(); }
+  // „Rennen verlassen“ (Zahnrad → Einstellungen): moderne Rückfrage, dann sauber aussteigen.
+  //   Mehrspieler: Spieler bleibt im Raum und kehrt in die Lobby zurück; die anderen fahren weiter und
+  //   bekommen ein DNF (sendFinish(0)). _lastLaunchedRaceId bleibt gesetzt → dasselbe Rennen startet
+  //   nicht erneut, sobald die Lobby sichtbar ist. Solo/Zeitfahren: zurück in das jeweilige Menü.
+  let leavingRace = false;
+  async function leaveCurrentRace() {
+    if (leavingRace) return;
+    const multi = gameMode === 'multi';
+    leavingRace = true;
+    let ok = false;
+    try {
+      ok = await window.SpioniroUI.confirm({
+        title: 'Rennen verlassen?',
+        text: multi ? 'Das Rennen läuft für die anderen weiter. Du wartest in der Lobby auf das nächste Rennen.'
+          : 'Dieser Lauf wird nicht gewertet.',
+        ok: multi ? 'Zur Lobby' : 'Verlassen', cancel: 'Weiterfahren',
+      });
+    } finally { leavingRace = false; }
+    if (!ok || !isRacing && !document.body.classList.contains('racing')) return;   // inzwischen im Ziel → Ergebnis bleibt
+    isRacing = false; inputLocked = true;
+    if (multi) {
+      try { MultiplayerManager.sendFinish(0); } catch (_) {}
+      try { MultiplayerManager.stopSync(); } catch (_) {}
+      MultiplayerManager.setReady(false);
+      resetReadyButton();
+      clearRace();
+      _navStack = ['home', 'onlineMenu', 'lobby'];
+      showScreen('screenLobby');
+      renderOnlinePlayers(MultiplayerManager.playerList?.() || []);
+      syncSocialTurbo('IN_LOBBY');
+      return;
+    }
     clearRace();
-    showScreen('screenHome');
-    _navStack = ['home'];
+    if (gameMode === 'timeTrial') { _navStack = ['home', 'timeTrial']; showScreen('screenTimeTrial'); renderTimeTrialScreen(); return; }
+    _navStack = ['home', 'soloSetup'];
+    showScreen('screenSoloSetup');
   }
 
   // Ghost-Lifecycle: nur bei Lobby-State-Änderungen, NICHT pro Frame.

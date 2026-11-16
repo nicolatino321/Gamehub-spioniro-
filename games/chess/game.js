@@ -1492,7 +1492,7 @@
 
   // ── Brett- & Figuren-Stil (eigenständig, im localStorage gespeichert) ──────
   const BOARDS = ['neutral', 'wood', 'green', 'blue', 'gray'];
-  const PIECES = ['classic', 'wood', 'neo', 'ice'];
+  const PIECES = ['classic', 'wood', 'neo', 'ice', 'candy', 'toon'];
   let curBoard = 'neutral', curPieces = 'classic';
   try { curBoard = localStorage.getItem('chessBoard') || 'neutral'; curPieces = localStorage.getItem('chessPieces') || 'classic'; } catch (_) {}
   if (!BOARDS.includes(curBoard)) curBoard = 'neutral';
@@ -1749,7 +1749,8 @@
     document.querySelectorAll('#modeToggle button').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.mode, curFamily)));
     document.querySelectorAll('#themeChips .chip').forEach(b => b.addEventListener('click', () => applyTheme(curMode, b.dataset.family)));
     document.querySelectorAll('#boardChips .chip').forEach(b => b.addEventListener('click', () => applyBoardStyle(b.dataset.board)));
-    document.querySelectorAll('#pieceChips .chip').forEach(b => b.addEventListener('click', () => applyPieceStyle(b.dataset.pieces)));
+    // Comic-Satz hat eigene Formen → Brett neu zeichnen (Farbsätze wirken schon über CSS-Variablen)
+    document.querySelectorAll('#pieceChips .chip').forEach(b => b.addEventListener('click', () => { applyPieceStyle(b.dataset.pieces); try { render(); } catch (_) {} }));
     dom.moveHistoryToggle.addEventListener('change', () => applyMoveHistoryVisibility(dom.moveHistoryToggle.checked));
     // Settings-Tabs umschalten
     document.querySelectorAll('#setTabs .set-tab').forEach(tab => tab.addEventListener('click', () => {

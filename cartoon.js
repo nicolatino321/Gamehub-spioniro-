@@ -305,8 +305,8 @@
   ensureLink('/legal.css?v=2', 'data-legal-css');
   // Einheitlicher Seitenrahmen: Zurück oben links, Freunde + Einstellungen oben rechts (nicht im Hub).
   if (!document.querySelector('script[src*="page-chrome.js"]')) {
-    ensureLink('/page-chrome.css?v=13', 'data-page-chrome-css');
-    const chrome = document.createElement('script'); chrome.src = '/page-chrome.js?v=13';
+    ensureLink('/page-chrome.css?v=16', 'data-page-chrome-css');
+    const chrome = document.createElement('script'); chrome.src = '/page-chrome.js?v=16';
     (document.head || root).appendChild(chrome);
   }
   // Gemeinsamer, nicht blockierender Stift-Hinweis; merkt Nutzung auch auf der Startseite.

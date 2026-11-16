@@ -377,40 +377,114 @@ window.GeoOnline = (function () {
   function duelHeadHtml(res, pr) {
     function side(u, right) {
       var x = res.units[u], ko = x.hp <= 0, note = ko ? 'KO' : x.dmg > 0 ? '−' + fmt(x.dmg) : x.best ? 'Bester Tipp' : '';
-      return '<div class="gd-side' + (right ? ' right' : '') + (u === pr.mine ? ' me' : '') + (ko ? ' ko' : '') + '" data-u="' + esc(u) + '">' +
+      // „hold“: Leben bleiben auf dem alten Stand, bis der Schaden einschlägt (playDuel)
+      return '<div class="gd-side hold' + (right ? ' right' : '') + (u === pr.mine ? ' me' : '') + (ko ? ' ko' : '') + '" data-u="' + esc(u) + '">' +
         '<div class="gd-av">' + unitAvatar(u) + '</div><div class="gd-name">' + esc(unitName(u)) + '</div>' + hpBar(x.hp, x.hp0, 'big') +
-        '<div class="gd-pts">' + fmt(x.pts) + ' Punkte</div><b class="gd-note' + (x.dmg > 0 ? ' is-dmg' : '') + '">' + note + '</b></div>';
+        '<div class="gd-pts"><b class="gd-pts-num">' + fmt(x.pts) + '</b><small>Punkte</small></div><b class="gd-note' + (x.dmg > 0 ? ' is-dmg' : '') + '">' + note + '</b></div>';
     }
-    return '<div class="gd-wrap">' + side(pr.mine, false) + '<div class="gd-mid"><small>Runde</small><b>' + res.n + '</b>' + (indivOn() ? '' : '<span class="gg-mult-badge" title="Schaden pro Differenzpunkt">' + Logic.formatMult(res.mult || 1) + '</span>') + '<span class="gd-next gg-next-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' in <span id="revealLeft"></span></span></div>' + side(pr.other, true) + '</div>';
+    return '<div class="gd-wrap">' + side(pr.mine, false) + '<div class="gd-mid"><small>Runde</small><b>' + res.n + '</b>' + (indivOn() ? '' : '<span class="gg-mult-badge" title="Schaden pro Differenzpunkt">' + Logic.formatMult(res.mult || 1) + '</span>') + '<span class="gd-next gg-next-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' in <span id="revealLeft"></span></span><div class="gd-clash" aria-live="polite"></div></div>' + side(pr.other, true) + '</div>';
   }
-  // Schadens-Animation: Wert fliegt vom Gewinner zum Getroffenen, Treffer (Wackeln, Rot), Leben laufen herunter
+  // Duell-Auflösung wie bei GeoGuessr, in dieser Reihenfolge:
+  //   1. Karte: die Linien beider Tipps laufen in den Zielpunkt (provider.js, ca. 0,9 s, nach 320 ms neu eingepasst)
+  //   2. Bei beiden Seiten zählen die Punkte hoch
+  //   3. Beide Punktzahlen fliegen in die Mitte und prallen zusammen → dort entsteht der Schaden (Differenz × Multiplikator)
+  //   4. Der Schaden fliegt aus der Mitte in den Verlierer: Treffer, Wackeln, Leben laufen herunter
+  //   3b. Erst steht die Differenz da, dann knallt der Multiplikator drauf (Zahl zählt auf das Produkt), dann wird sie zum Minus-Schaden
+  var DUEL_T = { pts: 1300, merge: 2000, mult: 700, neg: 750, fly: 600 };
+  function countUp(el, to, dur) {
+    if (!el) return;
+    if (!dur) { el.textContent = fmt(to); return; }
+    var t0 = performance.now();
+    (function step(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(to * e)); if (k < 1 && el.isConnected) requestAnimationFrame(step); })(t0);
+  }
   function playDuel(res, pr) {
     var head = $('duelHead'), reduced = !!(window.SpioniroUI && window.SpioniroUI.reducedMotion && window.SpioniroUI.reducedMotion());
     var sides = {}; head.querySelectorAll('.gd-side').forEach(function (el) { sides[el.dataset.u] = el; });
     var pair = [pr.mine, pr.other], loser = pair.filter(function (u) { return res.units[u].dmg > 0; })[0];
     var winner = loser && pair.filter(function (u) { return u !== loser; })[0];
-    if (!loser || !winner || !sides[loser] || !sides[winner]) { Object.keys(sides).forEach(function (u) { sides[u].classList.add('is-shown'); }); return; }
-    var x = res.units[loser], hit = function () {
-      sides[loser].classList.add('is-hit', 'is-shown'); sides[winner].classList.add('is-shown');
-      if (loser === pr.mine) stage().hurt('hit');
+    var mid = head.querySelector('.gd-mid'), clash = head.querySelector('.gd-clash');
+    var later = function (ms, fn) { setTimeout(function () { if (mid && mid.isConnected) fn(); }, ms); };   // neue Runde → alte Animation verwerfen
+    if (!sides[pr.mine] || !sides[pr.other]) { Object.keys(sides).forEach(function (u) { sides[u].classList.add('is-shown'); sides[u].classList.remove('hold'); }); return; }
+    pair.forEach(function (u) {
+      var x = res.units[u], n = sides[u].querySelector('.gd-pts-num'), h = sides[u].querySelector('.gg-hp .num');
+      if (n) n.textContent = '0';
+      if (h) h.textContent = fmt(x.hp0 == null ? x.hp : x.hp0);   // vor dem Treffer der alte Lebensstand
+    });
+    var showPts = function (dur) {
+      pair.forEach(function (u) { sides[u].classList.add('pts-in'); countUp(sides[u].querySelector('.gd-pts-num'), res.units[u].pts, dur); });
+    };
+    var clashText = function () {
+      if (!loser) return '<strong class="tie">Gleichstand</strong><small>kein Schaden</small>';
+      var wp = res.units[winner].pts, lp = res.units[loser].pts, dmg = res.units[loser].dmg, diff = wp - lp;
+      var m = diff > 0 ? Math.round(dmg / diff * 2) / 2 : 1;
+      return '<strong class="gd-num neg">−' + fmt(dmg) + '</strong><small>(' + fmt(wp) + ' − ' + fmt(lp) + ') ' + Logic.formatMult(m) + '</small>';
+    };
+    var settle = function () { pair.forEach(function (u) { sides[u].classList.add('is-shown'); sides[u].classList.remove('hold'); }); };
+    var hit = function () {
+      settle();
+      sides[loser].classList.add('is-hit');
+      if (loser === pr.mine) stage().hurt('hit'); else if (winner === pr.mine) stage().hurt('best');
       sfx('click');
-      // Lebenszahl läuft mit der Leiste herunter
-      var num = sides[loser].querySelector('.gg-hp .num'), t0 = performance.now(), dur = 900;
+      var x = res.units[loser], num = sides[loser].querySelector('.gg-hp .num'), t0 = performance.now(), dur = 900;
       (function step(t) { var k = Math.min(1, (t - t0) / dur); if (num) num.textContent = fmt(Math.round(x.hp0 + (x.hp - x.hp0) * k)); if (k < 1 && head.isConnected) requestAnimationFrame(step); })(t0);
       var fl = document.createElement('b'); fl.className = 'gd-float'; fl.textContent = '−' + fmt(x.dmg); sides[loser].appendChild(fl); setTimeout(function () { fl.remove(); }, 1500);
       setTimeout(function () { if (sides[loser]) sides[loser].classList.remove('is-hit'); }, 900);
     };
-    if (reduced) { hit(); return; }
-    var a = sides[winner].querySelector('.gd-av').getBoundingClientRect(), b = sides[loser].querySelector('.gd-av').getBoundingClientRect(), hr = head.getBoundingClientRect();
-    var fx = a.left + a.width / 2 - hr.left, fy = a.top + a.height / 2 - hr.top, tx = b.left + b.width / 2 - hr.left, ty = b.top + b.height / 2 - hr.top;
-    var fly = document.createElement('div'); fly.className = 'gd-fly'; fly.textContent = '−' + fmt(x.dmg); fly.style.left = fx + 'px'; fly.style.top = fy + 'px'; head.appendChild(fly);
-    sides[winner].classList.add('is-shown');
-    var an = fly.animate([
-      { transform: 'translate(-50%,-50%) scale(.5)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1, offset: .18 },
-      { transform: 'translate(calc(-50% + ' + (tx - fx) + 'px),calc(-50% + ' + (ty - fy) + 'px)) scale(1.5)', opacity: 1 }
-    ], { duration: 620, delay: 380, easing: 'cubic-bezier(.55,0,.85,.45)', fill: 'both' });
-    an.onfinish = function () { fly.remove(); hit(); };
+    if (reduced || !mid || !clash) {
+      showPts(0); if (clash) { clash.innerHTML = clashText(); clash.classList.add('on'); }
+      if (loser) hit(); else settle();
+      return;
+    }
+    later(DUEL_T.pts, function () { showPts(700); });
+    later(DUEL_T.merge, function () {
+      var hr = head.getBoundingClientRect(), c = clash.getBoundingClientRect();
+      var cx = c.left + c.width / 2 - hr.left, cy = c.top + c.height / 2 - hr.top, done = 0;
+      pair.forEach(function (u) {
+        var r = sides[u].querySelector('.gd-pts-num').getBoundingClientRect();
+        var fx = r.left + r.width / 2 - hr.left, fy = r.top + r.height / 2 - hr.top;
+        var chip = document.createElement('div'); chip.className = 'gd-chip' + (u === winner ? ' win' : u === loser ? ' lose' : '');
+        chip.textContent = fmt(res.units[u].pts); chip.style.left = fx + 'px'; chip.style.top = fy + 'px'; head.appendChild(chip);
+        sides[u].classList.add('pts-sent');
+        var to = 'translate(calc(-50% + ' + (cx - fx) + 'px),calc(-50% + ' + (cy - fy) + 'px))';
+        chip.animate([
+          { transform: 'translate(-50%,-50%) scale(1)' },
+          { transform: to + ' scale(.75)', offset: .8 },
+          { transform: to + ' scale(.25)', opacity: 0 }
+        ], { duration: 560, easing: 'cubic-bezier(.55,0,.75,.6)', fill: 'both' }).onfinish = function () {
+          chip.remove();
+          if (++done < 2) return;
+          // Zusammenprall: in der Mitte steht zuerst die Differenz
+          if (!loser) { clash.innerHTML = clashText(); clash.classList.add('on'); sfx('win'); later(400, settle); return; }
+          var wp = res.units[winner].pts, lp = res.units[loser].pts, dmg = res.units[loser].dmg, diff = wp - lp;
+          var m = diff > 0 ? Math.round(dmg / diff * 2) / 2 : 1;
+          clash.innerHTML = '<strong class="gd-num">' + fmt(diff) + '</strong><small>' + fmt(wp) + ' − ' + fmt(lp) + '</small>';
+          clash.classList.add('on'); sfx('click');
+          // Multiplikator wird draufgehauen, die Zahl zählt auf das Produkt hoch
+          later(DUEL_T.mult, function () {
+            var slam = document.createElement('span'); slam.className = 'gd-slam'; slam.textContent = Logic.formatMult(m); clash.appendChild(slam);
+            clash.classList.remove('jolt'); void clash.offsetWidth; clash.classList.add('jolt'); sfx('click');
+            var num = clash.querySelector('.gd-num'), t0 = performance.now();
+            (function step(t) { var k = Math.min(1, (t - t0) / 420); if (num) num.textContent = fmt(Math.round(diff + (dmg - diff) * k)); if (k < 1 && num && num.isConnected) requestAnimationFrame(step); })(t0);
+          });
+          // … und wird zum Schaden
+          later(DUEL_T.mult + DUEL_T.neg, function () {
+            var num = clash.querySelector('.gd-num'), sm = clash.querySelector('small');
+            if (num) { num.textContent = '−' + fmt(dmg); num.classList.add('neg'); }
+            if (sm) sm.textContent = fmt(diff) + ' ' + Logic.formatMult(m) + ' = Schaden';
+          });
+          later(DUEL_T.mult + DUEL_T.neg + DUEL_T.fly, function () {
+            var b = sides[loser].querySelector('.gd-av').getBoundingClientRect(), hr2 = head.getBoundingClientRect(), c2 = clash.getBoundingClientRect();
+            var sx = c2.left + c2.width / 2 - hr2.left, sy = c2.top + c2.height / 2 - hr2.top, tx = b.left + b.width / 2 - hr2.left, ty = b.top + b.height / 2 - hr2.top;
+            var fly = document.createElement('div'); fly.className = 'gd-fly'; fly.textContent = '−' + fmt(res.units[loser].dmg); fly.style.left = sx + 'px'; fly.style.top = sy + 'px'; head.appendChild(fly);
+            clash.classList.add('sent');
+            fly.animate([
+              { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1 },
+              { transform: 'translate(calc(-50% + ' + (tx - sx) + 'px),calc(-50% + ' + (ty - sy) + 'px)) scale(1.5)', opacity: 1 }
+            ], { duration: 520, easing: 'cubic-bezier(.55,0,.85,.45)', fill: 'both' }).onfinish = function () { fly.remove(); hit(); };
+          });
+        };
+      });
+    });
   }
   function renderReveal() {
     var res = (st.results || [])[(st.results || []).length - 1]; if (!res) return;
@@ -424,7 +498,7 @@ window.GeoOnline = (function () {
       : '<div class="gg-res-sub">Du schaust zu</div>';
     var html = '<div class="gg-online-res">' +
       '<div class="gg-res-me">' + head + '</div>' +
-      '<div class="gg-online-place">' + ic('flag') + ' ' + esc(res.name || '') + (res.country ? ' · ' + esc(res.country) : '') + '</div>' +
+      '<div class="gg-online-place">' + ic('flag') + ' ' + esc(Logic.placeName(res.name || '')) + (res.country ? ' · ' + esc(res.country) : '') + '</div>' +
       (pr && pr.count === 2 ? '' : damageHtml(res)) +
       '<ol class="gg-online-rank">' + rows.map(function (r) {
         var u = unitOf(r.pid), counts = tm && (res.units[u] || {}).pts === r.pts && r.pts > 0;
@@ -432,12 +506,11 @@ window.GeoOnline = (function () {
           '<span class="gg-mini" title="' + fmt(r.pts) + ' von 5.000"><i style="--w:' + pct(r.pts, 5000) + '%"></i></span><b>' + fmt(r.pts) + '</b></li>';
       }).join('') + '</ol>' +
       (pr && pr.count === 2 ? '' : '<p class="gg-note gg-next-note">' + (isLast() ? 'Ergebnis' : 'Weiter') + ' in <span id="revealLeft"></span></p>') + '</div>';
-    stage().onlineReveal(items, { lat: res.lat, lng: res.lng }, html, 'Runde ' + res.n + ': ' + (res.name || ''), pr ? duelHeadHtml(res, pr) : '');
+    stage().onlineReveal(items, { lat: res.lat, lng: res.lng }, html, 'Runde ' + res.n + ': ' + Logic.placeName(res.name || ''), pr ? duelHeadHtml(res, pr) : '');
     // Schadensanzeige: Treffer / bester Tipp deiner Seite
     var mu = res.units[myUnit()];
     if (pr) playDuel(res, pr);                                              // Treffer-Animation (löst bei Treffer selbst das Wackeln aus)
     else if (mu && duel()) { if (mu.dmg > 0) stage().hurt('hit'); else if (mu.best) stage().hurt('best'); }
-    if (pr && mu && mu.best && !(mu.dmg > 0)) stage().hurt('best');
     sfx(mine && mine.pts >= 4000 ? 'win' : 'click');
   }
   function isLast() { var pl = Number(st.planned) || totalRounds(); return (pl > 0 && st.round >= pl) || liveUnits().length <= 1; }
@@ -529,7 +602,7 @@ window.GeoOnline = (function () {
     var b = $('startBtn'), b2 = $('againBtn'); b.disabled = true; if (b2) b2.disabled = true; lobbyStatus('Orte werden geprüft …');
     try {
       var provider = await stage().ensureProvider();
-      var cands = await rpc('geo_room_candidates', args()), want = shownSettings().rounds || 8, plan = [];
+      var cands = ((await rpc('geo_room_candidates', args())) || []).map(Logic.normalizePlanItem), want = shownSettings().rounds || 8, plan = [];
       for (var i = 0; i < cands.length && plan.length < want; i++) {
         var hit = await provider.findPanorama(cands[i]);
         if (hit) plan.push({ id: cands[i].id, pano: hit.pano, lat: hit.lat, lng: hit.lng });
@@ -553,7 +626,7 @@ window.GeoOnline = (function () {
     var id = room.id;
     try {
       var provider = await stage().ensureProvider();
-      var cands = await rpc('geo_room_candidates', args()), plan = [];
+      var cands = ((await rpc('geo_room_candidates', args())) || []).map(Logic.normalizePlanItem), plan = [];
       for (var i = 0; i < cands.length && plan.length < 6; i++) {
         var hit = await provider.findPanorama(cands[i]);
         if (hit) plan.push({ id: cands[i].id, pano: hit.pano, lat: hit.lat, lng: hit.lng });
@@ -631,7 +704,26 @@ window.GeoOnline = (function () {
     if (finalShown && $('final').dataset.sig === sig) { buttonsFinal(); return; }
     $('final').dataset.sig = sig;
     var top = ur.slice(0, 3);
-    $('podium').innerHTML = top.map(function (x, i) {
+    // 1 gegen 1 im Duell: eigener Endstand – links der Sieger (springt, Krone), rechts der Verlierer (weint)
+    var vs1 = d && !tm && ur.length === 2;
+    $('podium').classList.toggle('hidden', vs1); $('duelFinal').classList.toggle('hidden', !vs1);
+    $('finalTable').closest('.final-table-wrap').classList.toggle('hidden', vs1);
+    $('finalTitle').textContent = 'Endstand';
+    if (vs1) {
+      var w = ur[0], l = ur[1], tie = w.alive && l.alive && w.hp === l.hp && w.pts === l.pts;
+      var inGameMe = players().indexOf(meId) >= 0;
+      $('finalTitle').textContent = tie ? 'Unentschieden' : !inGameMe ? unitName(w.u) + ' gewinnt' : w.u === meId ? 'Du hast gewonnen!' : 'Knapp daneben!';
+      // Punkte direkt unter dem Namen (Wunsch 2026-11: keine Tabelle mehr im 1 gegen 1)
+      // Gemeinsame Komponente (games/shared/versus-end.js): Punkte direkt unter dem Namen, keine Tabelle
+      var vsData = function (x, won) {
+        var dist = (st.dist || {})[x.u] || 0;
+        return { avatar: avatar(x.u), name: unitName(x.u), me: x.u === meId, attrs: profileAttrs(x.u), pts: fmt(x.pts),
+          stat: (x.alive ? fmt(x.hp) + ' Leben' : 'KO') + ' · ' + Logic.formatDistance(dist) + ' daneben',
+          tag: tie ? 'Unentschieden' : won ? 'Sieg' : x.alive ? 'Niederlage' : 'KO' };
+      };
+      $('duelFinal').innerHTML = window.SpioniroVersusEnd.html({ winner: vsData(w, true), loser: vsData(l, false), tie: tie });
+    }
+    $('podium').innerHTML = vs1 ? '' : top.map(function (x, i) {
       return '<div class="pod pod--' + (i + 1) + '">' + unitAvatar(x.u) + '<span class="pod-name"' + (isTeamUnit(x.u) ? '' : profileAttrs(x.u)) + '>' + esc(unitName(x.u)) + '</span><span class="pod-pts">' + (d ? (x.alive ? fmt(x.hp) + ' Leben' : 'KO') : fmt(x.pts) + ' Punkte') + '</span><div class="pod-step">' + (i + 1) + '</div></div>';
     }).join('');
     var rankOf = {}; ur.forEach(function (x, i) { rankOf[x.u] = i + 1; });

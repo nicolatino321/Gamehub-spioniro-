@@ -107,7 +107,7 @@ window.GeoProvider = (function () {
     var maps = await loadGoogle(c.key);
     var svc = new maps.StreetViewService();
 
-    async function getPano(req, needLinks) {
+    async function getPano(req, needLinks, retried) {
       try {
         var r = await svc.getPanorama(req);
         var d = r && r.data ? r.data : r;
@@ -119,6 +119,8 @@ window.GeoProvider = (function () {
         return { pano: d.location.pano, lat: typeof ll.lat === 'function' ? ll.lat() : ll.lat, lng: typeof ll.lng === 'function' ? ll.lng() : ll.lng };
       } catch (e) {
         var code = e && (e.code || e.message || '');
+        // UNKNOWN_ERROR ist bei Google meist ein kurzer Serverfehler: einmal wiederholen, statt den Ort zu verwerfen
+        if (/UNKNOWN_ERROR/i.test(String(code)) && !retried) { await new Promise(function (ok) { setTimeout(ok, 450); }); return getPano(req, needLinks, true); }
         if (/ZERO_RESULTS|NOT_FOUND|UNKNOWN_ERROR/i.test(String(code))) return null;
         if (/OVER_QUERY_LIMIT|REQUEST_DENIED/i.test(String(code))) throw fail('Street View ist nicht erreichbar (' + code + ').', { offline: true });
         return null;
@@ -129,8 +131,17 @@ window.GeoProvider = (function () {
       // mit Anschluss an Nachbarbilder, möglichst nah am Ort (Straße statt Platz/Park).
       var src = maps.StreetViewSource.OUTDOOR || maps.StreetViewSource.GOOGLE;
       var base = { location: { lat: loc.lat, lng: loc.lng }, source: src, preference: maps.StreetViewPreference.NEAREST };
-      var hit = null, radii = [100, 500, 1500];
-      for (var ri = 0; ri < radii.length && !hit; ri++) hit = await getPano(Object.assign({ radius: radii[ri] }, base), true);
+      // Zufallspunkt (Plan mit clat/clng): bis 6 km suchen – er liegt oft zwischen Feldern; alter Plan/Pool-Ort: bis 1,5 km
+      var hit = null, radii = [100, 500, 1500], far = isFinite(loc.clat) && isFinite(loc.clng) ? [1500, 6000] : radii;
+      for (var ri = 0; ri < far.length && !hit; ri++) hit = await getPano(Object.assign({ radius: far[ri] }, base), true);
+      // Kein Bild um den zufälligen Punkt (Feld, Wald, Wasser): erst die Ersatzpunkte näher an der Stadt, dann der Pool-Ort selbst
+      for (var ai = 0; !hit && Array.isArray(loc.alt) && ai < loc.alt.length; ai++) {
+        hit = await getPano(Object.assign({}, base, { radius: 6000, location: { lat: loc.alt[ai][0], lng: loc.alt[ai][1] } }), true);
+      }
+      if (!hit && isFinite(loc.clat) && isFinite(loc.clng)) {
+        var city = Object.assign({}, base, { location: { lat: loc.clat, lng: loc.clng } });
+        for (var ci = 1; ci < radii.length && !hit; ci++) hit = await getPano(Object.assign({ radius: radii[ci] }, city), true);   // 500 m, 1,5 km
+      }
       if (!hit && lastErr) throw fail(lastErr.message, { google: true, config: true });
       return hit;
     }
@@ -199,28 +210,55 @@ window.GeoProvider = (function () {
       var mkContent = function (svg) { var d = document.createElement('div'); d.className = 'geo-pin'; d.innerHTML = svg; return d; };
       var guessMarker = new Adv({ map: null, content: mkContent(PIN_GUESS), zIndex: 2, title: 'Dein Tipp' });
       var targetMarker = new Adv({ map: null, content: mkContent(PIN_TARGET), zIndex: 3, title: 'Tatsächlicher Ort' });
-      var line = new maps.Polyline({ map: null, geodesic: true, strokeColor: '#150f2b', strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeWeight: 3, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }] });
-      var clickCb = null, multi = [], lastFit = null, fitTimer = 0;
+      var line = new maps.Polyline({ map: null, geodesic: false, strokeColor: '#150f2b', strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeWeight: 3, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }] });
+      var clickCb = null, multi = [], lastFit = null, fitTimer = 0, fitPad = 60;   // fitPad: Zahl oder {top,right,bottom,left} (freie Fläche neben Leisten)
       // Ändert sich die Kartengröße (Auflösung als Vollseite, Drehen, Fenstergröße), sonst zeigt Google nur einen Teil der Kacheln:
       // Größe neu melden und den Ausschnitt (alle Tipps + Ziel) erneut einpassen.
-      function refit() { maps.event.trigger(mapObj, 'resize'); if (lastFit) { mapObj.fitBounds(lastFit, 60); maps.event.addListenerOnce(mapObj, 'idle', function () { if (lastFit && mapObj.getZoom() > 15) mapObj.setZoom(15); }); } }
+      function refit() { maps.event.trigger(mapObj, 'resize'); if (lastFit) { mapObj.fitBounds(lastFit, fitPad); maps.event.addListenerOnce(mapObj, 'idle', function () { if (lastFit && mapObj.getZoom() > 15) mapObj.setZoom(15); }); } }
       if (window.ResizeObserver) new ResizeObserver(function () { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 90); }).observe(el);
       mapObj.addListener('click', function (e) { if (clickCb && e.latLng) clickCb({ lat: e.latLng.lat(), lng: e.latLng.lng() }); });
+      // Gerade Linie auf der Karte (Wunsch 2026-11: kein Bogen über die Erdkrümmung) als Punktfolge für die Animation.
+      // Längengrad über den kürzeren Weg (Datumsgrenze), Google bricht die Werte selbst wieder auf ±180° um.
+      function arc(a, b, n) {
+        var dl = b.lng - a.lng, out = [];
+        if (dl > 180) dl -= 360; else if (dl < -180) dl += 360;
+        for (var i = 0; i <= n; i++) { var t = i / n; out.push({ lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + dl * t }); }
+        return out;
+      }
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, animId = 0;
+      // Linien von den Tipps zum Ziel wachsen lassen (ca. 0,9 s, ease-out); bei „Bewegung reduzieren“ sofort fertig
+      function grow(lines) {
+        var id = ++animId, start = 0, dur = reduceMotion ? 0 : 900;
+        function step(ts) {
+          if (id !== animId) return;
+          if (!start) start = ts;
+          var t = dur ? Math.min(1, (ts - start) / dur) : 1, e = 1 - Math.pow(1 - t, 3);
+          lines.forEach(function (it) { var k = Math.max(1, Math.round(e * (it.pts.length - 1))); it.line.setPath(it.pts.slice(0, k + 1)); });
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+      function fitArcs(arcs) {
+        var b = new maps.LatLngBounds();
+        arcs.forEach(function (pts) { pts.forEach(function (p) { b.extend(p); }); });
+        lastFit = b; mapObj.fitBounds(b, fitPad);
+        maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 15) mapObj.setZoom(15); });
+      }
       function clearMulti() { multi.forEach(function (m) { if (m.setMap) m.setMap(null); else m.map = null; }); multi = []; }
       function avPin(color, html, me) { return '<div class="geo-av-pin' + (me ? ' me' : '') + '" style="--pc:' + color + '"><span class="geo-av-face">' + html + '</span></div>'; }
       function pinHtml(color, label, me, html) { if (html) return avPin(color, html, me); return '<svg viewBox="0 0 32 42" width="' + (me ? 36 : 30) + '" height="' + (me ? 47 : 39) + '" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="' + color + '" stroke="#150f2b" stroke-width="2.5"/><text x="16" y="19" text-anchor="middle" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="11" fill="#150f2b">' + String(label || '').replace(/[<>&]/g, '') + '</text></svg>'; }
       return {
         showResultMulti: function (items, target) {
           clearMulti(); guessMarker.map = null; line.setMap(null);
-          var b = new maps.LatLngBounds(); b.extend({ lat: target.lat, lng: target.lng });
+          var arcs = [[{ lat: target.lat, lng: target.lng }]], grows = [];
           items.forEach(function (it) {
             var m = new Adv({ map: mapObj, position: { lat: it.lat, lng: it.lng }, content: mkContent(pinHtml(it.color, it.label, it.me, it.html)), zIndex: it.me ? 4 : 2, title: it.label });
-            var l = new maps.Polyline({ map: mapObj, geodesic: true, path: [{ lat: it.lat, lng: it.lng }, { lat: target.lat, lng: target.lng }], strokeColor: it.color, strokeOpacity: .9, strokeWeight: 3 });
-            multi.push(m, l); b.extend({ lat: it.lat, lng: it.lng });
+            var pts = arc({ lat: it.lat, lng: it.lng }, target, 48);
+            var l = new maps.Polyline({ map: mapObj, geodesic: false, path: pts.slice(0, 2), strokeColor: it.color, strokeOpacity: .9, strokeWeight: 3 });
+            multi.push(m, l); arcs.push(pts); grows.push({ line: l, pts: pts });
           });
           targetMarker.position = { lat: target.lat, lng: target.lng }; targetMarker.map = mapObj;
-          lastFit = b; mapObj.fitBounds(b, 60);
-          maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 15) mapObj.setZoom(15); });
+          fitArcs(arcs); grow(grows);
         },
         onClick: function (cb) { clickCb = cb; },
         setGuess: function (ll) { if (!ll) { guessMarker.map = null; return; } guessMarker.position = { lat: ll.lat, lng: ll.lng }; guessMarker.map = mapObj; },
@@ -228,12 +266,25 @@ window.GeoProvider = (function () {
           clearMulti();
           guessMarker.position = { lat: guess.lat, lng: guess.lng }; guessMarker.map = mapObj;
           targetMarker.position = { lat: target.lat, lng: target.lng }; targetMarker.map = mapObj;
-          line.setPath([{ lat: guess.lat, lng: guess.lng }, { lat: target.lat, lng: target.lng }]); line.setMap(mapObj);
-          var b = new maps.LatLngBounds(); b.extend({ lat: guess.lat, lng: guess.lng }); b.extend({ lat: target.lat, lng: target.lng });
-          lastFit = b; mapObj.fitBounds(b, 60);
-          maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 15) mapObj.setZoom(15); });
+          var pts = arc(guess, target, 48);
+          line.setPath(pts.slice(0, 2)); line.setMap(mapObj);
+          fitArcs([pts]); grow([{ line: line, pts: pts }]);
         },
-        clearResult: function () { lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); },
+        // Übersicht: alle Runden – Tipp (pink, Nummer) → Ziel (grün, Nummer), gestrichelte Linie, Ausschnitt über alles
+        showPairs: function (pairs) {
+          clearMulti(); guessMarker.map = null; targetMarker.map = null; line.setMap(null);
+          var arcs = [], grows = [];
+          pairs.forEach(function (p) {
+            var gm = new Adv({ map: mapObj, position: p.g, content: mkContent(pinHtml('#ff5fa2', String(p.n), false)), zIndex: 2, title: 'Runde ' + p.n + ': dein Tipp' });
+            var tm = new Adv({ map: mapObj, position: p.t, content: mkContent('<div class="geo-sum-flag">' + p.n + '</div>'), zIndex: 3, title: 'Runde ' + p.n + ': Ziel' });
+            var pts = arc(p.g, p.t, 32);
+            var l = new maps.Polyline({ map: mapObj, geodesic: false, path: pts.slice(0, 2), strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeWeight: 3, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }] });
+            multi.push(gm, tm, l); arcs.push(pts); grows.push({ line: l, pts: pts });
+          });
+          if (arcs.length) { fitArcs(arcs); grow(grows); }
+        },
+        setPadding: function (p) { fitPad = p || 60; },
+        clearResult: function () { animId++; lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); },
         reset: function () { lastFit = null; mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
         resize: refit,
       };
@@ -305,6 +356,13 @@ window.GeoProvider = (function () {
         setGuess: function (ll) { lastGuess = ll ? { lat: ll.lat, lng: ll.lng } : null; redraw(); },
         showResult: function (g, t) { multiItems = []; lastGuess = g; lastTarget = t; cx = (g.lng + t.lng) / 2; cy = (g.lat + t.lat) / 2; var span = Math.max(Math.abs(g.lng - t.lng) / 360, Math.abs(g.lat - t.lat) / 180, 0.02); zoom = Math.max(1, Math.min(16, 0.6 / span)); redraw(); },
         showResultMulti: function (items, t) { multiItems = items.slice(); lastGuess = null; lastTarget = t; var lats = items.map(function (i) { return i.lat; }).concat(t.lat), lngs = items.map(function (i) { return i.lng; }).concat(t.lng); cx = (Math.min.apply(null, lngs) + Math.max.apply(null, lngs)) / 2; cy = (Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2; var span = Math.max((Math.max.apply(null, lngs) - Math.min.apply(null, lngs)) / 360, (Math.max.apply(null, lats) - Math.min.apply(null, lats)) / 180, 0.02); zoom = Math.max(1, Math.min(16, 0.6 / span)); redraw(); },
+        showPairs: function (pairs) {
+          multiItems = []; lastGuess = null; lastTarget = null; zoom = 1; cx = 0; cy = 20; redraw();
+          var svg = '<svg class="geo-mock-line on" aria-hidden="true">', pins = '';
+          pairs.forEach(function (p) { var a = toPx(p.g), b = toPx(p.t); svg += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
+            pins += '<div class="geo-mock-pin" data-mock-pair="g' + p.n + '" style="left:' + a.x + 'px;top:' + a.y + 'px">' + p.n + '</div><div class="geo-mock-pin geo-mock-target" data-mock-pair="t' + p.n + '" style="left:' + b.x + 'px;top:' + b.y + 'px"></div>'; });
+          multiLayer.innerHTML = svg + '</svg>' + pins;
+        },
         clearResult: function () { lastGuess = null; lastTarget = null; multiItems = []; redraw(); },
         reset: function () { zoom = 1; cx = 0; cy = 20; redraw(); },
         resize: function () { redraw(); },

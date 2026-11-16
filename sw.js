@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v251';
+const CACHE = 'spy-platform-v261';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -161,6 +161,8 @@ const PRECACHE = [
   '/games/shared/room-net.js',
   '/games/shared/start-menu.js',
   '/games/shared/start-menu.css',
+  '/games/shared/versus-end.js',
+  '/games/shared/versus-end.css',
   '/games/connect-four/',
   '/games/connect-four/index.html',
   '/games/connect-four/game.js',

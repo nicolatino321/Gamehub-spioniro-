@@ -20,9 +20,22 @@
 /* =====================================================================
    Cartoon-Stil (Design-System /cartoon.css) – überschreibt die Basis oben.
    ===================================================================== */
-body{background:var(--c-bg);color:var(--c-text);font-family:var(--c-font)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 0 0/44px 44px,var(--c-bg)}
-html.c-no-pattern body::before{background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%),var(--c-bg)}
+/* Hintergrund wie die Hub-Startseite (.c-backdrop), aber ruhig: eine feste Ebene ohne Daueranimation (kein Ruckeln beim
+   Scrollen, schont schwache Geräte). Die Farbe sitzt auf <html>; <body> bleibt durchsichtig – vorher deckte der Body-
+   Hintergrund die Ebene mit z-index:-1 komplett ab, Muster und Verlauf waren unsichtbar. */
+html{background:var(--c-bg)}
+body{background:transparent;color:var(--c-text);font-family:var(--c-font)}
+/* Muster/Deko nur auf der Startseite (html.sp-home, gesetzt von page-chrome.js); im Spiel eine ruhige Fläche */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--c-bg)}
+body::after{content:none}
+html.sp-home body::before{
+  background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 18%,transparent) 0%,transparent 55%),
+    radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 0 0/44px 44px,radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px) 22px 22px/44px 44px,
+    linear-gradient(180deg,var(--c-bg) 0%,var(--c-bg-2) 100%)}
+html.sp-home body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.22;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z' fill='%23ff5fa2'/%3E%3C/svg%3E") 6% 18%/46px 46px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='14' fill='none' stroke='%23ffd23f' stroke-width='6'/%3E%3C/svg%3E") 92% 30%/38px 38px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M4 18c8-12 14 12 22 0s14 12 22 0 8-6 8-6' fill='none' stroke='%232ee6c9' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") 12% 64%/54px 30px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 4v32M4 20h32' stroke='%233fa7ff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E") 86% 78%/40px 40px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='6' y='6' width='28' height='28' rx='8' fill='none' stroke='%23ff5fa2' stroke-width='6'/%3E%3C/svg%3E") 46% 94%/34px 34px no-repeat}
+html.sp-home.c-no-pattern body::before{background:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 18%,transparent) 0%,transparent 55%),linear-gradient(180deg,var(--c-bg) 0%,var(--c-bg-2) 100%)}
+html.c-no-pattern body::after{display:none}
+@media (max-width:520px){html.sp-home body::after{opacity:.16}}
 :root{--font-display:var(--c-font-display);--font-body:var(--c-font)}
 .back{min-height:42px;padding:0 15px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-paper);color:var(--c-paper-ink);font:700 14px var(--c-font-display);box-shadow:var(--c-shadow-sm);transition:transform var(--c-med) var(--c-ease-bounce),box-shadow var(--c-med) var(--c-ease-bounce)}
 .back:hover{transform:translateY(-2px) rotate(-2deg)}

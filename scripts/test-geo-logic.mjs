@@ -56,6 +56,33 @@ for (let i = 0; i < 50; i++) {
 }
 ok('Kandidaten: 10 verschiedene Orte aus 10 Ländern, ohne Namen im Plan');
 
+// ── Zufallsversatz (= private.geo_offset in 73_geoguessr.sql) ───────────────────
+{
+  const { createHash } = await import('node:crypto');
+  const off = (s, lat, lng, mx) => { const h = createHash('md5').update(s).digest('hex'); return L.offsetPoint(lat, lng, parseInt(h.slice(0, 7), 16) / 268435455, parseInt(h.slice(7, 14), 16) / 268435455, mx); };
+  // Werte aus der SQL-Funktion (Postgres 17, 2026-11-16) – JS muss identisch rechnen
+  const sql = [['daily:2026-11-16:19', 51.508, -0.1281, 35, 51.524727, 0.337879], ['game:abc:31', 64.1455, -21.927, 35, 64.071608, -21.585489],
+    ['x:1', -36.85, 174.76, 35, -36.649631, 174.872708], ['x:2', 65.0, 179.99, 35, 65.144812, -179.674636], ['x:3', 49.6116, 6.13, 10, 49.542281, 6.129493]];
+  sql.forEach(([s, lat, lng, mx, elat, elng]) => { const o = off(s, lat, lng, mx); assert.ok(Math.abs(o.lat - elat) < 1e-6 && Math.abs(o.lng - elng) < 1e-6, 'Versatz ≠ SQL: ' + s); });
+  for (let i = 0; i < 2000; i++) {
+    const p = L.offsetPoint(48 + rng() * 10, -179.9 + rng() * 359.8, rng(), rng());
+    const d = L.distanceM(p.lat, p.lng, p.lat, p.lng); assert.equal(d, 0);
+    assert.ok(p.lng >= -180 && p.lng <= 180, 'Längengrad außerhalb ±180');
+  }
+  const a = L.pickCandidates(Pool, 10, rng), b = L.pickCandidates(Pool, 10, rng);
+  a.forEach(x => { const c = Pool.find(p => p.id === x.id).country, hi = L.maxOffsetKm(c), km = L.distanceM(x.lat, x.lng, x.clat, x.clng) / 1000; assert.ok(km >= Math.min(L.OFFSET_MIN_KM, hi / 4) - 0.01 && km <= hi + 0.01, 'Versatz außerhalb des Radius: ' + km + ' km in ' + c); });
+  assert.equal(L.maxOffsetKm('Luxemburg'), 10); assert.equal(L.maxOffsetKm('Frankreich'), 35); assert.equal(L.placeName('Lyon'), 'Nähe Lyon');
+  assert.notDeepEqual(a.map(x => [x.lat, x.lng]), b.map(x => [x.lat, x.lng]), 'zwei Partien mit identischen Punkten');
+  // Ziel: Panorama am Zufallspunkt oder am Pool-Ort zählt, weiter weg nicht
+  const c0 = a[0];
+  assert.deepEqual(L.target(c0, { lat: c0.lat + 0.005, lng: c0.lng }), { lat: c0.lat + 0.005, lng: c0.lng });
+  assert.deepEqual(L.target(c0, { lat: c0.clat + 0.005, lng: c0.clng }), { lat: c0.clat + 0.005, lng: c0.clng });
+  assert.deepEqual(L.target(c0, { lat: c0.lat + 0.05, lng: c0.lng }), { lat: c0.lat + 0.05, lng: c0.lng }, 'Bild 5,5 km neben dem Zufallspunkt (Suchradius 6 km) zählt');
+  assert.deepEqual(L.target(c0, { lat: c0.lat + 1, lng: c0.lng }), { lat: c0.lat, lng: c0.lng });
+  assert.equal(L.sanitizeGame({ plan: [c0] }).plan[0].clat, c0.clat, 'clat geht beim Speichern verloren');
+}
+ok('Zufallsversatz: 1–35 km (Kleinstaaten weniger), JS = SQL, Datumsgrenze, jede Partie eigene Punkte, Rückfall auf Pool-Ort');
+
 // ── Partie: Rundenfolge, Überspringen, lokale Wertung ────────────────────────
 const plan = L.pickCandidates(Pool, 10, rng);
 const g = L.newGame({ mode: 'free', official: false, plan });

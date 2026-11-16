@@ -9646,22 +9646,83 @@ returns jsonb language sql stable set search_path = '' as $$
   join public.geo_locations l on l.id = o.id
 $$;
 
+-- Zufallsversatz um einen Pool-Ort (identisch zu GeoLogic.offsetPoint): 1–35 km (Kleinstaaten weniger, private.geo_max_km),
+-- flächengleich, Richtung 0–360°. Deterministisch aus p_seed → Daily für alle gleich, jede freie Partie eigene Punkte.
+create or replace function private.geo_max_km(p_country text)
+returns double precision language sql immutable set search_path = '' as $$
+  select (case p_country
+    when 'Monaco' then 2
+    when 'Macau' then 3
+    when 'Andorra' then 5
+    when 'Malta' then 8
+    when 'Hongkong' then 8
+    when 'Singapur' then 8
+    when 'Luxemburg' then 10
+    when 'Brunei' then 10
+    when 'Israel' then 15
+    when 'Montenegro' then 15
+    when 'Katar' then 20
+    when 'Zypern' then 20
+    when 'Slowenien' then 20
+    when 'Puerto Rico' then 25
+    when 'Ruanda' then 25
+    when 'Belgien' then 25
+    else 35 end)::double precision
+$$;
+
+create or replace function private.geo_offset(p_seed text, p_lat double precision, p_lng double precision, p_max_km double precision)
+returns double precision[] language plpgsql immutable set search_path = '' as $$
+declare
+  h text := pg_catalog.md5(p_seed);
+  u1 double precision := ('x' || pg_catalog.substr(h, 1, 7))::bit(28)::integer / 268435455.0;
+  u2 double precision := ('x' || pg_catalog.substr(h, 8, 7))::bit(28)::integer / 268435455.0;
+  hi double precision := least(35, coalesce(p_max_km, 35));
+  lo double precision := least(1, hi / 4);
+  d double precision := (lo + pg_catalog.sqrt(u1) * (hi - lo)) / 6371.0088;
+  b double precision := 2 * pg_catalog.pi() * u2;
+  la1 double precision := pg_catalog.radians(p_lat); lo1 double precision := pg_catalog.radians(p_lng);
+  la2 double precision; lo2 double precision;
+begin
+  la2 := pg_catalog.asin(pg_catalog.sin(la1) * pg_catalog.cos(d) + pg_catalog.cos(la1) * pg_catalog.sin(d) * pg_catalog.cos(b));
+  lo2 := lo1 + pg_catalog.atan2(pg_catalog.sin(b) * pg_catalog.sin(d) * pg_catalog.cos(la1), pg_catalog.cos(d) - pg_catalog.sin(la1) * pg_catalog.sin(la2));
+  return array[pg_catalog.degrees(la2), ((pg_catalog.degrees(lo2) + 540)::numeric % 360)::double precision - 180];
+end $$;
+
+-- Seed einer Partie: Daily = Tag (alle gleich), freie Partie = Partie-ID
+create or replace function private.geo_game_seed(p_mode text, p_day date, p_id uuid)
+returns text language sql immutable set search_path = '' as $$
+  select case when p_mode = 'daily' then 'daily:' || p_day::text else 'game:' || p_id::text end
+$$;
+
+-- Plan mit Zufallspunkten. Abwärtskompatibel: lat/lng = Pool-Ort wie früher (ältere Clients suchen dort),
+-- olat/olng = Zufallspunkt, alt = zwei Ersatzpunkte (neue Clients, GeoLogic.normalizePlan)
+create or replace function private.geo_plan_json_seeded(p_ids integer[], p_seed text)
+returns jsonb language sql stable set search_path = '' as $$
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'lat', l.lat, 'lng', l.lng, 'olat', o2.p[1], 'olng', o2.p[2],
+           'alt', pg_catalog.jsonb_build_array(pg_catalog.to_jsonb(o2.b), pg_catalog.to_jsonb(o2.c))) order by o.ord), '[]'::jsonb)
+  from pg_catalog.unnest(p_ids) with ordinality as o(id, ord)
+  join public.geo_locations l on l.id = o.id
+  cross join lateral (select private.geo_offset(p_seed || ':' || l.id::text, l.lat, l.lng, private.geo_max_km(l.country)) as p,
+                             private.geo_offset(p_seed || ':' || l.id::text || ':b', l.lat, l.lng, private.geo_max_km(l.country) * 0.6) as b,
+                             private.geo_offset(p_seed || ':' || l.id::text || ':c', l.lat, l.lng, private.geo_max_km(l.country) * 0.3) as c) o2
+$$;
+
 create or replace function private.geo_game_json(g public.geo_games)
 returns jsonb language sql stable set search_path = '' as $$
   select pg_catalog.jsonb_build_object(
-    'id', g.id, 'mode', g.mode, 'day', g.day, 'plan', private.geo_plan_json(g.plan), 'rounds', g.rounds,
+    'id', g.id, 'mode', g.mode, 'day', g.day, 'plan', private.geo_plan_json_seeded(g.plan, private.geo_game_seed(g.mode, g.day, g.id)), 'rounds', g.rounds,
     'skipped', pg_catalog.to_jsonb(g.skipped), 'score', g.score, 'distance_m', pg_catalog.round(g.distance_m::numeric)::integer,
     'status', g.status, 'started_at', g.started_at, 'finished_at', g.finished_at)
 $$;
 
--- Tagesplan: 10 Kandidaten, Reihenfolge aus md5(Tag:Ort) – einmal gespeichert, danach fix.
+-- Tagesplan: 20 Kandidaten, Reihenfolge aus md5(Tag:Ort) – einmal gespeichert, danach fix.
 create or replace function private.geo_daily_plan(p_day date)
 returns integer[] language plpgsql set search_path = '' as $$
 declare v_ids integer[];
 begin
   select location_ids into v_ids from public.geo_daily_plans where day = p_day;
   if v_ids is not null then return v_ids; end if;
-  v_ids := array(select id from public.geo_locations where active order by pg_catalog.md5(p_day::text || ':' || id::text) limit 10);
+  v_ids := array(select id from public.geo_locations where active order by pg_catalog.md5(p_day::text || ':' || id::text) limit 20);
   if coalesce(pg_catalog.array_length(v_ids, 1), 0) < 5 then raise exception 'geo: zu wenige Orte im Pool'; end if;
   insert into public.geo_daily_plans(day, location_ids) values (p_day, v_ids) on conflict (day) do nothing;
   select location_ids into v_ids from public.geo_daily_plans where day = p_day;
@@ -9671,7 +9732,7 @@ end $$;
 -- Zufallsplan: 10 Orte aus 10 verschiedenen Ländern.
 create or replace function private.geo_random_plan()
 returns integer[] language sql volatile set search_path = '' as $$
-  select array(select x.id from (select distinct on (country) id, country, pg_catalog.random() as r from public.geo_locations where active order by country, r) x order by pg_catalog.random() limit 10)
+  select array(select x.id from (select distinct on (country) id, country, pg_catalog.random() as r from public.geo_locations where active order by country, r) x order by pg_catalog.random() limit 20)
 $$;
 
 create or replace function private.geo_row_json(p_user uuid, p_rank bigint, p_score integer, p_distance double precision, p_at timestamptz, p_me uuid)
@@ -9688,6 +9749,10 @@ $$;
 revoke execute on function private.geo_distance_m(double precision, double precision, double precision, double precision) from public, anon, authenticated;
 revoke execute on function private.geo_points(double precision) from public, anon, authenticated;
 revoke execute on function private.geo_plan_json(integer[]) from public, anon, authenticated;
+revoke execute on function private.geo_offset(text, double precision, double precision, double precision) from public, anon, authenticated;
+revoke execute on function private.geo_max_km(text) from public, anon, authenticated;
+revoke execute on function private.geo_game_seed(text, date, uuid) from public, anon, authenticated;
+revoke execute on function private.geo_plan_json_seeded(integer[], text) from public, anon, authenticated;
 revoke execute on function private.geo_game_json(public.geo_games) from public, anon, authenticated;
 revoke execute on function private.geo_daily_plan(date) from public, anon, authenticated;
 revoke execute on function private.geo_random_plan() from public, anon, authenticated;
@@ -9749,6 +9814,7 @@ declare
   v_today date := (pg_catalog.now() at time zone 'Europe/Berlin')::date;
   v_n integer; v_idx integer; v_last integer := 0; v_i integer; v_existing jsonb;
   v_tlat double precision; v_tlng double precision; v_dist double precision; v_points integer; v_round jsonb; v_skip integer[] := '{}';
+  v_off double precision[]; v_alt_b double precision[]; v_alt_c double precision[]; v_seed text;
 begin
   v_me := public._social_require_account(p_username, p_code);
   select * into v_g from public.geo_games where id = p_game_id and user_id = v_me.id for update;
@@ -9775,9 +9841,17 @@ begin
   for v_i in (v_last + 1)..(v_idx - 1) loop v_skip := v_skip || v_g.plan[v_i]; end loop;   -- übersprungene Kandidaten (keine Abdeckung)
   select * into v_loc from public.geo_locations where id = p_location_id;
   if not found then raise exception 'geo: Ort unbekannt'; end if;
-  v_tlat := v_loc.lat; v_tlng := v_loc.lng;
+  -- Ziel = gefundenes Panorama, wenn es ≤ 6,5 km am Zufallspunkt dieser Partie (Suchradius 6 km) oder ≤ 1,5 km am Pool-Ort (Rückfall) liegt
+  v_seed := private.geo_game_seed(v_g.mode, v_g.day, v_g.id) || ':' || v_loc.id::text;
+  v_off := private.geo_offset(v_seed, v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country));
+  v_alt_b := private.geo_offset(v_seed || ':b', v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country) * 0.6);
+  v_alt_c := private.geo_offset(v_seed || ':c', v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country) * 0.3);
+  v_tlat := v_off[1]; v_tlng := v_off[2];
   if p_pano_lat is not null and p_pano_lng is not null and p_pano_lat between -90 and 90 and p_pano_lng between -180 and 180
-     and private.geo_distance_m(v_loc.lat, v_loc.lng, p_pano_lat, p_pano_lng) <= 1500 then
+     and (private.geo_distance_m(v_off[1], v_off[2], p_pano_lat, p_pano_lng) <= 6500
+          or private.geo_distance_m(v_alt_b[1], v_alt_b[2], p_pano_lat, p_pano_lng) <= 6500
+          or private.geo_distance_m(v_alt_c[1], v_alt_c[2], p_pano_lat, p_pano_lng) <= 6500
+          or private.geo_distance_m(v_loc.lat, v_loc.lng, p_pano_lat, p_pano_lng) <= 1500) then
     v_tlat := p_pano_lat; v_tlng := p_pano_lng;
   end if;
   v_dist := private.geo_distance_m(v_tlat, v_tlng, p_lat, p_lng);
@@ -10231,7 +10305,7 @@ begin
 end $$;
 
 -- Plan-Einträge [{id, pano, lat, lng}] als Runden p_first … einfügen (Ort aus dem Pool, kein Ort doppelt;
--- Koordinate vom Host zählt nur, wenn ≤ 1,5 km vom Ort entfernt)
+-- Koordinate vom Host zählt nur, wenn ≤ 42 km vom Pool-Ort entfernt: Zufallspunkt 1–35 km + Suchradius 6 km)
 create or replace function private.geo_plan_add(p_room uuid, p_first int, p_plan jsonb) returns int
 language plpgsql security definer set search_path='' as $$
 declare i int; item jsonb; loc public.geo_locations; seen int[]; v_pano text; plat double precision; plng double precision; tl double precision; tg double precision;
@@ -10249,7 +10323,8 @@ begin
     plat := case when jsonb_typeof(item->'lat') = 'number' then (item->>'lat')::double precision end;
     plng := case when jsonb_typeof(item->'lng') = 'number' then (item->>'lng')::double precision end;
     tl := loc.lat; tg := loc.lng;
-    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 1500 then
+    -- Kandidaten liegen 1–35 km um den Pool-Ort (private.geo_offset) + bis 6 km Suchradius → ≤ 42 km
+    if plat between -90 and 90 and plng between -180 and 180 and private.geo_distance_m(loc.lat, loc.lng, plat, plng) <= 42000 then
       tl := plat; tg := plng;
     end if;
     insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room, p_first + i, loc.id, v_pano, tl, tg);
@@ -10434,8 +10509,12 @@ begin
     raise exception 'Die Partie läuft bereits.';
   end if;
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng) order by x.r2)
-    from (select y.id, y.lat, y.lng, pg_catalog.random() as r2 from (
+    select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng, 'olat', x.p[1], 'olng', x.p[2],
+             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.r2)
+    from (select y.id, y.lat, y.lng, private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country)) as p,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.6) as b,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.3) as c,
+            pg_catalog.random() as r2 from (
             select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
             from public.geo_locations
             where active and (not running or id not in (select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id))

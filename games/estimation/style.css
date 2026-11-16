@@ -7,7 +7,7 @@
 .estimation-shell>.topbar{position:relative;z-index:130;justify-content:flex-start;gap:14px;margin:0;min-height:76px;padding:calc(var(--sa-top,0px) + 16px) clamp(16px,3vw,32px) 16px}
 .estimation-shell>.topbar .brand{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:clamp(20px,5vw,26px);white-space:nowrap}
 .estimation-shell>.topbar .brand .ic{width:26px;height:26px}
-.est-screen{min-height:calc(100dvh - 76px - var(--sa-top,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 14px}
+.est-screen{min-height:calc(100dvh - 104px - var(--sa-top,0px) - var(--sa-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 14px}
 .est-screen>*{width:100%}
 .est-narrow{width:min(100%,520px);margin:0 auto;display:grid;gap:14px}
 .est-h2{margin:0 0 4px;text-align:center;font:700 clamp(26px,7vw,34px)/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink)}

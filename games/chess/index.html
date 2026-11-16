@@ -218,6 +218,10 @@
     :root[data-pieces="wood"]   {--pw-fill:#f3e2c4;--pw-line:#6b4423;--pw-eye:#6b4423;--pb-fill:#4a3526;--pb-line:#1e140c;--pb-eye:#e8d8c4;}
     :root[data-pieces="neo"]    {--pw-fill:#ffffff;--pw-line:#5a5a6a;--pw-eye:#5a5a6a;--pb-fill:#4b4b58;--pb-line:#23232c;--pb-eye:#f0f0f5;}
     :root[data-pieces="ice"]    {--pw-fill:#eaf6ff;--pw-line:#3a6ea5;--pw-eye:#3a6ea5;--pb-fill:#2e4a6b;--pb-line:#16263b;--pb-eye:#dcebfb;}
+    :root[data-pieces="candy"]  {--pw-fill:#ffe6f2;--pw-line:#a8306c;--pw-eye:#a8306c;--pb-fill:#1f9a8c;--pb-line:#0b3d38;--pb-eye:#e6fff9;}
+    :root[data-pieces="toon"]   {--pw-fill:#fff4d6;--pw-line:#150f2b;--pw-eye:#150f2b;--pb-fill:#6a4fc9;--pb-line:#150f2b;--pb-eye:#fff7ea;}
+    svg.pc-toon .pc-cheek{fill:#ff8fb8;opacity:.6;stroke:none}
+    svg.pc-toon{filter:drop-shadow(0 2px 0 rgba(21,15,43,.55))}
     svg.pc-w .pc-fill{fill:var(--pw-fill);stroke:var(--pw-line);}
     svg.pc-w .pc-line{stroke:var(--pw-line);}
     svg.pc-w .pc-eye{fill:var(--pw-eye);}
@@ -704,6 +708,8 @@
           <button class="chip" data-pieces="wood"><span class="piece-swatch" style="--a:#f3e2c4;--b:#4a3526"></span>Holz</button>
           <button class="chip" data-pieces="neo"><span class="piece-swatch" style="--a:#ffffff;--b:#4b4b58"></span>Neo</button>
           <button class="chip" data-pieces="ice"><span class="piece-swatch" style="--a:#eaf6ff;--b:#2e4a6b"></span>Eis</button>
+          <button class="chip" data-pieces="candy"><span class="piece-swatch" style="--a:#ffe6f2;--b:#1f9a8c"></span>Bonbon</button>
+          <button class="chip" data-pieces="toon"><span class="piece-swatch" style="--a:#fff4d6;--b:#6a4fc9"></span>Comic</button>
         </div>
 
         <div class="settings-label">Zugverlauf</div>
@@ -759,14 +765,14 @@
   <script src="/hub-online.js?v=4"></script>
   <script src="/player-identity.js?v=3"></script>
   <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=8"></script>
+  <script src="/account-ui.js?v=9"></script>
   <script src="/social.js?v=17"></script>
-  <script src="./pieces.js"></script>
+  <script src="./pieces.js?v=2"></script>
   <script src="./engine.js"></script>
   <script src="./net.js"></script>
   <script src="./bots.js?v=1"></script>
   <script src="./bot-progress.js?v=1"></script>
-  <script src="./game.js?v=8"></script>
+  <script src="./game.js?v=9"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben

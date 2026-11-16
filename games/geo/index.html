@@ -16,10 +16,11 @@
   <link rel="manifest" href="/manifest.webmanifest?v=9">
   <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
-  <link rel="stylesheet" href="/games/shared/game-shell.css">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
   <link rel="stylesheet" href="/social.css?v=12">
-  <link rel="stylesheet" href="./lobby.css?v=4">
-  <link rel="stylesheet" href="./style.css?v=21">
+  <link rel="stylesheet" href="./lobby.css?v=5">
+  <link rel="stylesheet" href="/games/shared/versus-end.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=28">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -68,8 +69,8 @@
             </div>
           </div>
           <div class="lobby-col">
-            <details class="panel settings set-fold" id="settingsPanel">
-              <summary class="set-sum"><span class="panel-title">Einstellungen</span><span class="set-sum-text" id="setSummary"></span><i class="set-chev" aria-hidden="true"></i></summary>
+            <section class="panel settings set-open" id="settingsPanel" aria-labelledby="setTitle">
+              <div class="set-head"><span class="panel-title" id="setTitle">Einstellungen</span><span class="set-sum-text" id="setSummary"></span></div>
               <div class="set-body">
               <div class="set-row set-row--wrap">
                 <span class="set-label" id="lblMode">Modus</span>
@@ -150,7 +151,7 @@
               <p class="lobby-note" id="modeHint"></p>
               <p class="lobby-note hidden" id="lobbySettingsNote">Nur der Host ändert die Einstellungen.</p>
               </div>
-            </details>
+            </section>
             <div class="lobby-actions">
               <button type="button" class="btn hidden" id="startBtn">Spiel starten</button>
               <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
@@ -227,6 +228,7 @@
       <div id="final" class="final-wrap">
         <h2 class="dg-h2" id="finalTitle">Endstand</h2>
         <div class="podium" id="podium"></div>
+        <div class="gdf hidden" id="duelFinal" aria-live="polite"></div>
         <div class="panel final-table-wrap hidden" id="teamWrap">
           <table class="final-table" id="teamTable">
             <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Team-Punkte</th><th scope="col">Leben</th></tr></thead>
@@ -306,15 +308,16 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=8" defer></script><script src="/social.js?v=17" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=9" defer></script><script src="/social.js?v=17" defer></script>
   <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
   <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=4" defer></script>
-  <script src="./logic.js?v=3" defer></script>
+  <script src="./logic.js?v=8" defer></script>
   <script src="./locations.js?v=1" defer></script>
   <script src="./net.js?v=2" defer></script>
-  <script src="./provider.js?v=11" defer></script>
+  <script src="./provider.js?v=17" defer></script>
   <script src="./leaderboard.js?v=3" defer></script>
-  <script src="./online.js?v=9" defer></script>
-  <script src="./game.js?v=15" defer></script>
+  <script src="/games/shared/versus-end.js?v=1" defer></script>
+  <script src="./online.js?v=14" defer></script>
+  <script src="./game.js?v=20" defer></script>
 </body>
 </html>

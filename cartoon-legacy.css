@@ -38,6 +38,8 @@ html.c-legacy body{
     radial-gradient(var(--c-bg-dot) 2.4px,transparent 2.6px);
   background-size:100% 100%,44px 44px;background-attachment:fixed,fixed}
 html.c-legacy.c-no-pattern body{background-image:radial-gradient(circle at 50% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 55%)}
+/* Im Spiel (keine Startkarte sichtbar, page-chrome.js) ohne Muster: ruhige Fläche, kein fixierter Hintergrund beim Scrollen */
+html.c-legacy.sp-has-chrome:not(.sp-home) body{background-image:none;background-attachment:scroll}
 html.c-legacy :is(h1,h2,h3,h4){font-family:var(--c-font-display);font-weight:700;letter-spacing:.005em}
 html.c-legacy :is(button,input,select,textarea){font-family:inherit}
 

@@ -18,6 +18,9 @@ const PORT = Number(process.env.GEO_TEST_PORT || 3100);
 const base = (process.argv[2] || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
 const URLG = base + '/games/geo/?mock=1';
 const step = m => console.log('✓ ' + m);
+// Optional: GEO_SHOTS=<ordner> speichert Screenshots der Duell-Ansichten (Timer, Auflösung, Endstand) zur Sichtprüfung
+const SHOTS = process.env.GEO_SHOTS || '';
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: SHOTS.replace(/\/$/, '') + '/' + name + '.png' }).catch(() => {}); };
 const errors = [];
 
 let server = null;
@@ -101,7 +104,9 @@ try {
     assert.ok(await page.locator('#resultCard').isVisible()); assert.ok(await page.locator('.geo-mock-target').isVisible()); assert.ok(await page.locator('.geo-mock-line.on').isVisible());
     const r1 = s.game.rounds[0];
     assert.match(await page.locator('#resultDist').innerText(), /(m|km)$/);
-    assert.equal(await page.locator('#resultPoints').textContent(), r1.points.toLocaleString('de-DE'));
+    // Punkte zählen nach der Linien-Animation hoch (Solo-Ergebnisleiste)
+    await page.waitForFunction(t => document.getElementById('resultPoints').textContent === t, r1.points.toLocaleString('de-DE'), { timeout: 5000 });
+    assert.equal(await page.locator('.gg-app').getAttribute('data-solo'), '', 'Solo-Layout nicht aktiv');
     assert.ok((await page.locator('#resultLabel').innerText()).length > 2 && /lvl-[0-5]/.test(await page.locator('#resultMeter .gg-pm-bar').getAttribute('class')), 'Punkte-Einordnung + Balken');
     assert.ok((await page.locator('#resultPlace').textContent()).includes(r1.name), 'Ortsname fehlt im Ergebnis');
     assert.equal(await page.locator('#scoreValue').textContent(), r1.points.toLocaleString('de-DE'));
@@ -141,6 +146,8 @@ try {
     assert.ok((await page.locator('#btnNext').innerText()).includes('Übersicht'));
     await page.click('#btnNext');
     await page.waitForSelector('#summaryDialog:not(.hidden)');
+    assert.ok(await page.locator('#summaryDialog').evaluate(d => d.classList.contains('is-page') && getComputedStyle(d).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Übersicht ist ein Pop-up statt einer Seite');
+    assert.equal(await page.locator('.gg-app').getAttribute('data-phase'), 'summary');
     s = await G(page); assert.equal(s.game.status, 'finished');
     assert.equal(await page.locator('.gg-summary-row').count(), 5);
     assert.equal(await page.locator('#summaryScore').textContent(), s.game.score.toLocaleString('de-DE'));
@@ -331,7 +338,7 @@ try {
       assert.ok((await page.locator('#smDaily').innerText()).includes('1 Versuch'));
       await page.click('#smDaily'); await waitPhase(page, 'guess');
       let s = await G(page); assert.equal(s.game.mode, 'daily'); assert.equal(s.game.official, true);
-      assert.equal(await page.evaluate(() => document.querySelector('[data-geo-mock-pano]').dataset.move), 'no', 'Daily erlaubt Bewegung');
+      assert.equal(await page.evaluate(() => document.querySelector('[data-geo-mock-pano]').dataset.move), 'yes', 'Daily ohne Bewegung (soll seit 2026-11 bewegbar sein)');
       await clickMap(page, 0.45, 0.5); await page.locator('#btnGuess').dblclick(); await waitPhase(page, 'result');
       s = await G(page); assert.equal(s.game.rounds.length, 1);
       await page.waitForSelector('#dailyRank:not(.hidden)', { timeout: 15000 });
@@ -343,7 +350,7 @@ try {
       const srv = await rpc('geo_state', { p_username: acc.u, p_code: acc.code });
       assert.equal(srv.daily.rounds.length, 1, 'Server kennt die Daily-Runde nicht'); assert.equal(srv.daily.rounds[0].points, s.game.rounds[0].points);
       assert.equal(srv.daily.id, s.game.id);
-      step('Account: Daily gestartet (ohne Bewegung), Runde serverseitig gewertet, Doppelklick nur einmal');
+      step('Account: Daily gestartet (mit Bewegung), Runde serverseitig gewertet, Doppelklick nur einmal');
       // Reload → fortsetzen, Runde 2; zweites Gerät (iPad) sieht denselben Stand
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => window.__geo && window.__geo.store.daily && window.__geo.store.daily.rounds.length === 1, null, { timeout: 20000 });
@@ -408,7 +415,7 @@ try {
       const cdGone = (p, ms = 25000) => p.waitForFunction(() => { const s = window.GeoOnline.state(); return s.phase === 'round' && window.GeoOnline.now() >= s.startAt + 100 && document.getElementById('countdown').classList.contains('hidden') && window.__geo.phase === 'guess' && !window.__geo.locked; }, null, { timeout: ms });
       const lobbyCount = (p, n) => p.waitForFunction(n => document.querySelectorAll('#lobbyPlayers .lp').length === n, n, { timeout: 15000 });
       const confirmLeave = async p => { await p.click('#backLink'); await p.waitForSelector('.c-confirm [data-ok]'); await p.click('.c-confirm [data-ok]'); };
-      const openSet = p => p.evaluate(() => { document.getElementById('settingsPanel').open = true; });
+      const openSet = async p => { assert.equal(await p.evaluate(() => document.getElementById('settingsPanel').tagName), 'SECTION', 'Einstellungen sind wieder ausklappbar'); assert.ok(await p.locator('#setMode, #lblMode').first().isVisible(), 'Einstellungen nicht sofort sichtbar'); };
       const setRounds = async (p, v) => { for (let k = 0; k < 12; k++) { const cur = await p.locator('#valRounds').textContent(); if (cur === String(v)) return; const dir = cur === '∞' || Number(cur) > v ? -1 : 1; await p.click(`#lobby [data-step="rounds"][data-dir="${dir}"]`); await p.waitForFunction(c => document.getElementById('valRounds').textContent !== c, cur, { timeout: 8000 }); } assert.equal(await p.locator('#valRounds').textContent(), String(v)); };
       const guestSees = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 15000 });
       const host = await openAcc(H, { viewport: { width: 1280, height: 800 } });
@@ -537,6 +544,7 @@ try {
         assert.ok(await host.page.locator('#btnGuess').isDisabled() && (await host.page.locator('#btnGuess').innerText()).includes('gesendet'), 'Nach dem Tipp nicht erneut abgebbar');
         if (n === 1) {
           await guestSees(guest.page, () => /Letzte Chance/i.test(document.getElementById('timerLabel').textContent) && document.querySelector('.gg-timer').classList.contains('rush'));
+          await shot(guest.page, 'duel-rush-timer');
           assert.ok((await host.page.evaluate(() => window.GeoOnline.state())).rush === true, 'Eile-Timer nicht ausgelöst');
           await host.page.waitForFunction(() => document.querySelectorAll('#vsBar .vs-face.ok').length === 1);
         }
@@ -544,6 +552,7 @@ try {
         const gb = await guest.page.locator('#map').boundingBox(); await guest.page.touchscreen.tap(gb.x + gb.width * (n === 1 ? 0.1 : 0.7), gb.y + gb.height * 0.9); await guest.page.waitForTimeout(100);
         await guest.page.click('#btnGuess');
         await waitPhase(host.page, 'result', 15000); await waitPhase(guest.page, 'result', 15000);
+        if (SHOTS && n === 1) for (const [ms, nm] of [[600, 'a'], [1100, 'b'], [900, 'c'], [700, 'd'], [750, 'e'], [1100, 'f']]) { await host.page.waitForTimeout(ms); await shot(host.page, 'duel-reveal-' + nm); }
         const sH = await host.page.evaluate(() => window.GeoOnline.state()), res = sH.results[n - 1];
         // Schaden = (bester − eigener) × Multiplikator, Leben nie unter 0
         const us = Object.keys(res.units), best = Math.max(...us.map(u => res.units[u].pts));
@@ -575,7 +584,15 @@ try {
       }
       await view(host.page, 'final'); await view(guest.page, 'final');
       assert.equal(await host.page.locator('#teamWrap').isVisible(), false, 'Duell ohne Teams: keine Team-Tabelle');
-      assert.ok(await host.page.locator('#podium .pod').count() === 2 && await host.page.locator('#finalTable tbody tr').count() === 2);
+      // 1 gegen 1 im Duell: eigener Endstand (links Sieger mit Krone, rechts Verlierer mit Tränen) statt Podium
+      assert.ok(await host.page.locator('#duelFinal .gdf-side').count() === 2, 'Duell-Endstand fehlt');
+      assert.equal(await host.page.locator('#finalTable').isVisible(), false, '1 gegen 1: keine Tabelle unter dem Endstand');
+      assert.equal(await host.page.locator('#duelFinal .gdf-pts b').count(), 2, 'Punkte unter den Namen');
+      assert.equal(await host.page.locator('#podium').isVisible(), false, 'Podium im 1-gegen-1-Duell');
+      { const sides = host.page.locator('#duelFinal .gdf-side'), a = await sides.first().boundingBox(), b = await sides.nth(1).boundingBox(), ca = await sides.first().getAttribute('class');
+        assert.ok(a.x + a.width <= b.x + 2 && /\b(win|tie)\b/.test(ca), 'Sieger links');
+        if (/\bwin\b/.test(ca)) assert.ok(await host.page.locator('#duelFinal .gdf-side.lose .gdf-tear').count() === 3 && await host.page.locator('#duelFinal .gdf-side.win .gdf-crown').count() === 1, 'Tränen beim Verlierer, Krone beim Sieger'); }
+      await host.page.waitForTimeout(1500); await shot(host.page, 'duel-final-host'); await shot(guest.page, 'duel-final-guest');
       
       assert.ok(await host.page.locator('#againBtn').isVisible() && await host.page.locator('#toLobbyBtn').isVisible() && !(await guest.page.locator('#againBtn').isVisible()) && await guest.page.locator('#finalWait').isVisible(), 'Endstand-Knöpfe nur für den Host');
       step('Duell nach ' + finalAfter + ' Runde(n): Multiplikator steigt, Eile-Timer „Letzte Chance“, Punkteanzeige, Schaden = (Bester − eigener) × Multiplikator mit Leben-Balken, Endstand mit Podium');

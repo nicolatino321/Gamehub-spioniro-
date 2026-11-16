@@ -65,6 +65,9 @@
 .sp-bar-plain{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;position:relative!important}
 html.sp-has-chrome .c-bar::before,html.sp-has-chrome .c-bar::after{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
+/* Muster-Ebene von UNO/Spioniro (body::before) nur auf der Startseite */
+html.sp-has-chrome:not(.sp-home) body::before{background:var(--c-bg)!important}
+
 /* Startseite passt ins Fenster: kein Scrollen (kein Wegwackeln, kein Gummiband auf dem iPad) */
 html.sp-start-fit,html.sp-start-fit body{overflow:hidden!important;overscroll-behavior:none}
 
@@ -79,3 +82,10 @@ html.sp-start-fit,html.sp-start-fit body{overflow:hidden!important;overscroll-be
   #spChromeL .sp-chrome-back:hover::before,#spChromeR .sp-chrome-btn:hover::before,#spChromeR .soc-launch:hover::before{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit}
 }
 .sp-hit-b::before,.sp-hit-a::after{content:"";position:absolute;inset:-2px -2px -4px -2px;border-radius:inherit;pointer-events:auto}
+
+/* Spielname oben links neben dem Zurück-Knopf – in allen Spielen gleiche Größe und Position */
+#spChromeL .sp-chrome-title{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:min(40vw,380px);margin:0!important;padding:0!important;
+  font:700 22px/1.1 var(--c-font-display,'Fredoka',sans-serif)!important;letter-spacing:.01em;color:#fff!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 2px 0 var(--c-ink,#150f2b),2px 0 0 var(--c-ink,#150f2b),-2px 0 0 var(--c-ink,#150f2b),0 -2px 0 var(--c-ink,#150f2b);background:none!important;border:0!important;box-shadow:none!important;transform:none!important;position:static!important}
+#spChromeL .sp-chrome-title :is(svg,.ic,img){flex:none;width:26px;height:26px}
+@media (max-width:520px){#spChromeL .sp-chrome-title{font-size:18px!important;max-width:calc(100vw - 230px)}#spChromeL .sp-chrome-title :is(svg,.ic,img){width:22px;height:22px}}

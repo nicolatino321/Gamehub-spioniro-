@@ -49,10 +49,32 @@ window.ChessPieces = (function () {
       </g>`,
   };
 
-  function svg(color, type) {
-    const body = BODIES[type] || '';
-    const cls = color === 'w' ? 'pc pc-w' : 'pc pc-b';
-    return `<svg class="${cls}" viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg" stroke-width="1.5">${body}</svg>`;
+
+  // „Comic“-Satz (eigene Zeichnung, 2026-11): rundliche Figuren mit dicker Kontur, Gesicht (pc-eye) und Bäckchen.
+  // Gleiche Farbklassen wie oben; Sockel überall gleich, damit die Figuren auf dem Feld ruhig stehen.
+  const BASE = '<path class="pc-fill" d="M10.5 40h24a2.75 2.75 0 0 0 0-5.5h-24a2.75 2.75 0 0 0 0 5.5z"/>';
+  const FACE = (x, y, s) => `<circle class="pc-eye" cx="${x - 2.4 * s}" cy="${y}" r="${1.25 * s}"/><circle class="pc-eye" cx="${x + 2.4 * s}" cy="${y}" r="${1.25 * s}"/>` +
+    `<circle class="pc-cheek" cx="${x - 4.1 * s}" cy="${y + 2.4 * s}" r="${1.2 * s}"/><circle class="pc-cheek" cx="${x + 4.1 * s}" cy="${y + 2.4 * s}" r="${1.2 * s}"/>` +
+    `<path class="pc-line" fill="none" stroke-linecap="round" d="M${x - 1.6 * s} ${y + 2.7 * s}q${1.6 * s} ${1.5 * s} ${3.2 * s} 0"/>`;
+  const TOON = {
+    p: BASE + '<path class="pc-fill" d="M14.5 34.5c0-6.5 3.6-10 8-10s8 3.5 8 10z"/><circle class="pc-fill" cx="22.5" cy="17" r="7"/>' + FACE(22.5, 16.6, 1),
+    r: BASE + '<path class="pc-fill" stroke-linejoin="round" d="M13.5 34.5l1.8-13.5h14.4l1.8 13.5z"/><path class="pc-fill" stroke-linejoin="round" d="M12 21V11.5h4.2v3.2h3.6v-3.2h5.4v3.2h3.6v-3.2H33V21z"/>' + FACE(22.5, 26.3, 1.05),
+    b: BASE + '<path class="pc-fill" d="M14.5 34.5c1-4.5 3.6-6.5 8-6.5s7 2 8 6.5z"/><path class="pc-fill" stroke-linejoin="round" d="M22.5 8.5c-5.4 4-8.2 9-8.2 13.2 0 4.6 3.7 7.8 8.2 7.8s8.2-3.2 8.2-7.8c0-4.2-2.8-9.2-8.2-13.2z"/>' +
+       '<path class="pc-line" fill="none" stroke-linecap="round" d="M25.2 12.6l-3.6 4.8"/><circle class="pc-fill" cx="22.5" cy="6.4" r="2.3"/>' + FACE(22.5, 21.6, .95),
+    n: BASE + '<path class="pc-fill" stroke-linejoin="round" d="M14 34.5c0-6 2.6-9.6 6.4-12.4-3.4.4-6.8.6-8.8-1.8-1.6-2 .2-4.6 2.8-6.8 3.2-2.7 5.6-6.2 8.6-8.6l1.2 3.2c4.4.6 8 3.8 9.4 8.8 1.4 5.2 1.4 11 1.4 17.6z"/>' +
+       '<path class="pc-line" fill="none" stroke-linecap="round" d="M28.6 11.8c2.4 3.2 3.4 7.2 3.4 12"/><circle class="pc-eye" cx="23.6" cy="14.6" r="1.5"/><circle class="pc-cheek" cx="21.6" cy="18.6" r="1.3"/><circle class="pc-eye" cx="13.6" cy="18.4" r=".8"/>',
+    q: BASE + '<path class="pc-fill" stroke-linejoin="round" d="M13.5 34.5l2.6-13h12.8l2.6 13z"/><path class="pc-fill" stroke-linejoin="round" d="M14.6 21.5l-2.4-10 5.2 4.8 5.1-7.6 5.1 7.6 5.2-4.8-2.4 10z"/>' +
+       '<circle class="pc-fill" cx="12.2" cy="10.6" r="2.1"/><circle class="pc-fill" cx="22.5" cy="7.4" r="2.1"/><circle class="pc-fill" cx="32.8" cy="10.6" r="2.1"/>' + FACE(22.5, 26.6, 1),
+    k: BASE + '<path class="pc-fill" stroke-linejoin="round" d="M13.5 34.5l2.6-13h12.8l2.6 13z"/><path class="pc-fill" stroke-linejoin="round" d="M14.8 21.5v-7.2l3.9 3.2 3.8-4.4 3.8 4.4 3.9-3.2v7.2z"/>' +
+       '<path class="pc-line" fill="none" stroke-linecap="round" d="M22.5 4.2v6.2M19.4 7.2h6.2"/>' + FACE(22.5, 26.6, 1),
+  };
+
+  // Figurensatz folgt <html data-pieces>: „toon“ = Comic-Formen, alle anderen = klassische Formen in anderen Farben
+  function svg(color, type, set) {
+    const toon = (set || document.documentElement.getAttribute('data-pieces')) === 'toon';
+    const body = (toon ? TOON : BODIES)[type] || '';
+    const cls = (color === 'w' ? 'pc pc-w' : 'pc pc-b') + (toon ? ' pc-toon' : '');
+    return `<svg class="${cls}" viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg" stroke-width="${toon ? 2.4 : 1.5}">${body}</svg>`;
   }
 
   // Unicode-Fallback (z. B. für Avatar-Symbole in den Pillen)

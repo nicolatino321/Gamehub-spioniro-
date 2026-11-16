@@ -314,3 +314,6 @@ html.bb-reduced .bb-cell.pv-line{animation:none}
   .bb-topbar .back{min-height:36px}
   .bb-icon-btn{width:38px;height:38px}
 }
+
+/* Feld + Ablage optisch mittig (game.js → layout() setzt --bb-shift) */
+.bb-play{translate:0 var(--bb-shift,0px)}

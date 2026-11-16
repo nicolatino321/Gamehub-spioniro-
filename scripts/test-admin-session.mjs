@@ -47,6 +47,10 @@ try {
   await page.locator('#secretLabel').fill('Bleibt erhalten');
   await page.clock.fastForward(5 * 60 * 1000 + 100);
   assert.equal(await page.locator('#secretLabel').inputValue(), 'Bleibt erhalten');
+  // Fokus verlassen (z. B. nach der Dateiauswahl): Der 15-s-Refresh darf das angefangene Formular trotzdem nicht neu zeichnen
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.clock.fastForward(60 * 1000);
+  assert.equal(await page.locator('#secretLabel').inputValue(), 'Bleibt erhalten', 'Refresh hat das Formular ohne Fokus zurückgesetzt');
   assert.equal(await page.evaluate(() => window.__adminRpcCalls.filter(name => name === 'admin_console_dashboard').length >= 2), true);
   await page.locator('#secretPreset').selectOption('suika67');
   await page.locator('#createSecretCode').click();
@@ -112,6 +116,12 @@ try {
   await foreignFunctionPage.goto(baseUrl.replace(/\/$/, '') + '/admin/?_foreign_function_test=' + Date.now(), { waitUntil: 'domcontentloaded' });
   await foreignFunctionPage.locator('#console').waitFor({ state: 'visible' });
   await foreignFunctionPage.locator('[data-view="secret-codes"]').click();
+  // Seit 2026-11 ohne vorbelegte Beispielwerte: Vorlage „Privater Hintergrund“ + eigene Bezeichnung/Schlüssel
+  assert.equal(await foreignFunctionPage.locator('#secretLabel').inputValue(), '', 'Bezeichnung ist vorbelegt');
+  await foreignFunctionPage.locator('#secretPreset').selectOption('background');
+  assert.equal(await foreignFunctionPage.locator('#secretKind').inputValue(), 'background');
+  await foreignFunctionPage.locator('#secretLabel').fill('Test-Hintergrund');
+  await foreignFunctionPage.locator('#secretKey').fill('background.test');
   await foreignFunctionPage.locator('#secretAssetFile').setInputFiles({
     name: 'private.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]),
   });
