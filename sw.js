@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v262';
+const CACHE = 'spy-platform-v270';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -71,6 +71,7 @@ const PRECACHE = [
   '/ban-ui.js',
   '/account-ui.js',
   '/settings.css',
+  '/changelog.js',
   '/avatar-draw.js',
   '/online-gate.js',
   '/admin/',
@@ -208,6 +209,27 @@ const PRECACHE = [
   '/games/2048/net.js',
   '/games/2048/leaderboard.js',
   '/games/2048/game.js',
+  '/games/minesweeper/',
+  '/games/minesweeper/index.html',
+  '/games/minesweeper/style.css',
+  '/games/minesweeper/logic.js',
+  '/games/minesweeper/board.js',
+  '/games/minesweeper/net.js',
+  '/games/minesweeper/leaderboard.js',
+  '/games/minesweeper/duel.js',
+  '/games/minesweeper/game.js',
+  '/games/skyward-defense/',
+  '/games/skyward-defense/index.html',
+  '/games/skyward-defense/style.css',
+  '/games/skyward-defense/js/towers.js',
+  '/games/skyward-defense/js/enemies.js',
+  '/games/skyward-defense/js/maps.js',
+  '/games/skyward-defense/js/sim.js',
+  '/games/skyward-defense/js/art.js',
+  '/games/skyward-defense/js/render.js',
+  '/games/skyward-defense/js/audio.js',
+  '/games/skyward-defense/js/progress.js',
+  '/games/skyward-defense/js/app.js',
   '/games/geo/',
   '/games/geo/index.html',
   '/games/geo/style.css',

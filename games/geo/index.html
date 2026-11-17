@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/social.css?v=12">
   <link rel="stylesheet" href="./lobby.css?v=5">
   <link rel="stylesheet" href="/games/shared/versus-end.css?v=1">
-  <link rel="stylesheet" href="./style.css?v=28">
+  <link rel="stylesheet" href="./style.css?v=30">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -269,9 +269,6 @@
         <button class="gg-btn danger" id="setGiveUp" type="button"><span>Aufgeben</span><small>Ohne Wertung</small></button>
         <button class="gg-btn danger hidden" id="setLeave" type="button"><span>Lobby verlassen</span></button>
       </div>
-      <div class="gg-menu-actions" id="ctxMenu">
-        <button class="gg-btn danger" id="setClearAll" type="button"><span>Lokale Spielstände löschen</span></button>
-      </div>
       <details class="gg-rules" id="rules">
         <summary><i data-ic="info"></i> So geht's</summary>
         <ul>
@@ -294,6 +291,7 @@
       <div class="gg-summary-grid">
       <div class="gg-summary-score"><b id="summaryScore">0</b><small id="summarySub">von 25.000</small></div>
       <p class="gg-summary-note" id="summaryNote"></p>
+      <div class="gg-summary-legend" id="summaryLegend" aria-hidden="true"></div>
       <ol class="gg-summary-list" id="summaryList"></ol>
       <div class="gg-summary-side">
         <div class="gg-summary-board hidden" id="summaryBoardDaily" aria-label="Daily-Bestenliste"></div>
@@ -308,16 +306,14 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=9" defer></script><script src="/social.js?v=17" defer></script>
-  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
-  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=4" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=9" defer></script><script src="/social.js?v=18" defer></script>  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=4" defer></script>
   <script src="./logic.js?v=8" defer></script>
   <script src="./locations.js?v=1" defer></script>
   <script src="./net.js?v=2" defer></script>
-  <script src="./provider.js?v=17" defer></script>
+  <script src="./provider.js?v=19" defer></script>
   <script src="./leaderboard.js?v=3" defer></script>
   <script src="/games/shared/versus-end.js?v=1" defer></script>
   <script src="./online.js?v=14" defer></script>
-  <script src="./game.js?v=20" defer></script>
+  <script src="./game.js?v=21" defer></script>
 </body>
 </html>

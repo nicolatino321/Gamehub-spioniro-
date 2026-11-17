@@ -37,7 +37,7 @@ Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION
 
 ```
 /                       Hub + Core-Module + PWA (index.html, sw.js, account*.js, *-guard.js)
-games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom, 2048,
+games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom, 2048, minesweeper†,
                         memory, chess, quoridor, battleships*, skyward-defense†, devarena†)
 games/casino/<spiel>/   12 Casino-Unterspiele + shared/ (bank, cards, chips, casino-cartoon.css, casino-fx.js …); poker/ ruht (im Hub „in Bearbeitung“, nicht im Casino verlinkt)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
@@ -68,7 +68,8 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 ## Aktive Features (Live im Hub)
 
 Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
-Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom). Multiplayer via Supabase Realtime + DB-Tabellen.
+Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom) · GeoGuessr (Daily + Online-Lobby). Multiplayer via Supabase Realtime + DB-Tabellen.
+Minesweeper (Einzelspieler + Duell) vorerst nur in der DevArena.
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 
@@ -92,7 +93,8 @@ mit ihren IDs bleiben in `PROJECT_HEALTH_REPORT.md` und `CODE_AUDIT.md` erhalten
 1. **Erst analysieren, dann ändern.** Nichts löschen ohne Plan (`CLEANUP_PLAN.md`).
 2. **Neue Probleme** als GitHub-Issue oder Markdown-Aufgabe im Repository erfassen.
 3. **Bei Spiel-/Asset-Änderung** `sw.js`-Precache (+ Version hochzählen) und
-   `netlify.toml` mitpflegen.
+   `netlify.toml` mitpflegen. Jede neue `sw.js`-Version bekommt einen Eintrag in
+   `changelog.js` (Einstellungen → Versionsverlauf; `npm run ci:check` prüft das).
 4. **Keine Secrets committen**; `env.js` bleibt lokal (Vorlage: `env.example.js`).
 5. **Port 3000** überall; Tests/Smoketests dagegen laufen lassen.
 6. **Architekturentscheidungen** in `PROJEKT_DOKUMENTATION.md` oder einem dort verlinkten Repository-Dokument festhalten.

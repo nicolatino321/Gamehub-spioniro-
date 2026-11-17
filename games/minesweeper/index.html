@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Minesweeper auf Spioniro: klassisch allein mit Bestzeiten oder im fairen Online-Duell gegen zufällige Gegner und Freunde.">
+  <title>Minesweeper · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/games/geo/lobby.css?v=5">
+  <link rel="stylesheet" href="/games/shared/versus-end.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+</head>
+<body class="ms-body">
+  <main class="ms-app" id="app" data-view="menu">
+    <header class="ms-topbar" id="topbar">
+      <a class="back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <div class="brand ms-brand"><i data-ic="bomb"></i><span>Minesweeper</span></div>
+      <div class="ms-top-actions">
+        <button class="ms-icon-btn" id="btnBoard" type="button" aria-label="Bestenliste" title="Bestenliste" data-sp-dock><i data-ic="trophy"></i></button>
+        <button class="ms-icon-btn" id="btnMenu" type="button" aria-label="Menü und Regeln" aria-haspopup="dialog"><i data-ic="gear"></i></button>
+      </div>
+    </header>
+
+    <!-- Startmenü (games/shared/start-menu.js) -->
+    <section id="screenMenu" class="ms-screen ms-screen-menu">
+      <div class="ms-menu">
+        <div id="menuMount"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Einzelspieler: Schwierigkeit wählen -->
+    <section id="screenSolo" class="ms-screen ms-screen-menu hidden" aria-labelledby="soloTitle">
+      <div class="ms-pick">
+        <button type="button" class="sm-back ms-back" data-go="menu">← Zurück zur Auswahl</button>
+        <h2 class="dg-h2" id="soloTitle">Einzelspieler</h2>
+        <div class="ms-diffs" id="soloDiffs" role="radiogroup" aria-label="Schwierigkeit"></div>
+        <div class="panel ms-custom hidden" id="customPanel">
+          <div class="ms-custom-row">
+            <label for="cW">Breite</label><input class="input" id="cW" type="number" inputmode="numeric" min="5" max="50" value="20">
+            <label for="cH">Höhe</label><input class="input" id="cH" type="number" inputmode="numeric" min="5" max="50" value="12">
+            <label for="cM">Minen</label><input class="input" id="cM" type="number" inputmode="numeric" min="1" max="1999" value="40">
+          </div>
+          <p class="ms-note" id="customNote">Eigene Felder zählen nicht für die Bestenlisten.</p>
+        </div>
+        <p class="ms-note" id="soloNote" role="status"></p>
+        <div class="ms-pick-actions">
+          <button type="button" class="btn" id="soloStart"><i data-ic="play"></i> Spielen</button>
+          <div class="ms-row">
+            <button type="button" class="btn secondary" id="soloBoard"><i data-ic="trophy"></i> Bestenliste</button>
+            <button type="button" class="btn secondary" id="soloStats"><i data-ic="chart"></i> Statistik</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matchmaking -->
+    <section id="screenQueue" class="ms-screen ms-screen-menu hidden" aria-labelledby="queueTitle">
+      <div class="ms-pick">
+        <button type="button" class="sm-back ms-back" id="queueBack">← Zurück zur Auswahl</button>
+        <h2 class="dg-h2" id="queueTitle">Gegner suchen</h2>
+        <div class="ms-diffs ms-diffs--small" id="queueDiffs" role="radiogroup" aria-label="Schwierigkeit im Duell"></div>
+        <div class="panel ms-search" id="queueBox" aria-live="polite">
+          <div class="ms-radar" aria-hidden="true"><i></i><i></i><i></i><span><i data-ic="bomb"></i></span></div>
+          <div class="ms-search-text">
+            <b id="queueState">Bereit</b>
+            <small id="queueInfo">Wähle eine Schwierigkeit und starte die Suche.</small>
+          </div>
+        </div>
+        <div class="ms-pick-actions">
+          <button type="button" class="btn" id="queueGo"><i data-ic="search"></i> Suche starten</button>
+          <button type="button" class="btn secondary hidden" id="queueCancel"><i data-ic="close"></i> Suche abbrechen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privates Duell: Lobby (Aufbau wie Zeichnen & Raten / GeoGuessr) -->
+    <section id="screenLobby" class="ms-screen ms-screen-menu hidden" aria-labelledby="lobbyTitle">
+      <div id="lobby">
+        <h2 class="dg-h2" id="lobbyTitle">Privates Duell</h2>
+        <div class="lobby-grid">
+          <div class="lobby-col">
+            <div class="panel">
+              <div class="panel-title">Raumcode</div>
+              <button type="button" class="room-code" id="lobbyCode" aria-label="Raumcode kopieren"></button>
+              <p class="lobby-hint" id="lobbyHint" role="status">Tippe auf den Code, um ihn zu kopieren.</p>
+            </div>
+            <div class="panel">
+              <div class="lobby-players-head"><div class="panel-title">Spieler <span id="lobbyCount"></span></div><span class="lobby-head-actions"><button type="button" class="btn btn--sm invite-plus" id="inviteBtn" aria-label="Freunde einladen"><i data-ic="plus"></i> Einladen</button></span></div>
+              <ul class="lobby-list" id="lobbyPlayers" aria-label="Spieler im Raum"></ul>
+            </div>
+          </div>
+          <div class="lobby-col">
+            <section class="panel settings set-open" aria-labelledby="setTitle">
+              <div class="set-head"><span class="panel-title" id="setTitle">Einstellungen</span><span class="set-sum-text" id="setSummary"></span></div>
+              <div class="set-body">
+                <div class="set-row set-row--wrap">
+                  <span class="set-label" id="lblDiff">Schwierigkeit</span>
+                  <div class="chips" id="lobbyDiffs" role="group" aria-labelledby="lblDiff"></div>
+                </div>
+                <p class="set-sub" id="lobbyDiffInfo"></p>
+                <p class="lobby-note hidden" id="lobbySettingsNote">Nur der Host ändert die Einstellungen.</p>
+              </div>
+            </section>
+            <div class="lobby-actions">
+              <button type="button" class="btn" id="lobbyStart"><i data-ic="play"></i> Duell starten</button>
+              <button type="button" class="btn secondary" id="lobbyLeave">Lobby verlassen</button>
+              <p class="lobby-note" id="lobbyStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Spiel -->
+    <section id="screenPlay" class="ms-screen ms-screen-play hidden" aria-label="Spielfeld">
+      <div class="ms-duelbar hidden" id="duelBar" aria-live="polite"></div>
+      <div class="ms-hud" id="hud">
+        <div class="ms-counter" title="Minen ohne Flagge"><i data-ic="bomb"></i><b id="mineCount">10</b></div>
+        <button type="button" class="ms-face" id="btnFace" aria-label="Neue Runde" title="Neue Runde"><span id="faceIc"></span></button>
+        <div class="ms-counter ms-time" title="Spielzeit"><i data-ic="timer"></i><b id="timeValue">0,00</b></div>
+      </div>
+      <div class="ms-tools" id="tools">
+        <div class="ms-mode" role="radiogroup" aria-label="Aktion beim Tippen">
+          <button type="button" class="ms-mode-btn is-on" id="modeReveal" role="radio" aria-checked="true"><i data-ic="tap"></i><span>Aufdecken</span></button>
+          <button type="button" class="ms-mode-btn" id="modeFlag" role="radio" aria-checked="false"><i data-ic="flag"></i><span>Flagge</span></button>
+        </div>
+        <span class="ms-tag hidden" id="unofficialTag" title="Diese Runde zählt nicht für die Bestenliste">nicht gewertet</span>
+        <span class="ms-conn hidden" id="connChip" role="status"></span>
+        <div class="ms-zoom" role="group" aria-label="Zoom">
+          <button type="button" id="zoomOut" aria-label="Verkleinern">−</button>
+          <button type="button" id="zoomFit" aria-label="Ganzes Feld zeigen" title="Ganzes Feld"><i data-ic="grid"></i></button>
+          <button type="button" id="zoomIn" aria-label="Vergrößern">+</button>
+        </div>
+      </div>
+      <div class="ms-view" id="view" aria-label="Minenfeld">
+        <div class="ms-stage" id="stage"><div class="ms-grid" id="grid" role="grid" aria-label="Minenfeld"></div></div>
+        <div class="ms-countdown hidden" id="countdown" role="status" aria-live="assertive"></div>
+        <div class="ms-hint hidden" id="panHint">Zwei Finger: zoomen · ein Finger: verschieben</div>
+      </div>
+      <p class="ms-help" id="helpLine"></p>
+    </section>
+
+    <!-- Duell-Ergebnis -->
+    <section id="screenDuelEnd" class="ms-screen ms-screen-menu hidden" aria-labelledby="endTitle">
+      <div class="final-wrap ms-end">
+        <h2 class="dg-h2" id="endTitle">Ergebnis</h2>
+        <p class="ms-end-reason" id="endReason"></p>
+        <div class="gdf" id="endVersus" aria-live="polite"></div>
+        <div class="panel final-table-wrap">
+          <table class="final-table" id="endTable">
+            <thead><tr><th scope="col">Spieler</th><th scope="col">Zeit</th><th scope="col">Fortschritt</th><th scope="col">Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="ms-note ms-end-record hidden" id="endRecord"></p>
+        <div class="final-actions">
+          <button type="button" class="btn" id="endRematch"><i data-ic="refresh"></i> Revanche</button>
+          <button type="button" class="btn secondary" id="endQueue"><i data-ic="search"></i> Neuen Gegner suchen</button>
+          <button type="button" class="btn secondary" id="endLobby"><i data-ic="home"></i> Zur Lobby</button>
+          <button type="button" class="btn secondary" id="endView"><i data-ic="eye"></i> Feld ansehen</button>
+          <p class="lobby-note" id="endStatus" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Einladen (wie Zeichnen & Raten) -->
+  <section id="inviteModal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inviteTitle"><div class="dialog invite-sheet">
+    <div class="invite-head"><h2 id="inviteTitle">Einladen</h2><div class="invite-head-actions"><button type="button" class="btn btn--sm secondary" id="inviteShareToggle">Teilen</button><button type="button" class="icon-close" id="inviteClose" aria-label="Einladungen schließen">×</button></div></div>
+    <div id="inviteFriendsView"><div class="invite-group"><h3>Online</h3><div id="inviteOnline" class="invite-list"></div></div><div class="invite-group"><h3>Offline</h3><div id="inviteOffline" class="invite-list"></div></div></div>
+    <div id="inviteShareView" class="hidden"><p class="invite-help">Scanne den QR-Code oder teile den Link zur Lobby.</p><div id="inviteQr" class="invite-qr" aria-label="QR-Code zum Beitreten"></div><div class="invite-link-row"><button type="button" id="inviteCopy" class="invite-link" aria-label="Einladungslink kopieren"></button><button type="button" id="inviteNativeShare" class="invite-native-share" aria-label="Einladungslink teilen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div><button type="button" class="btn" id="inviteCopyButton">Link kopieren</button></div>
+    <p id="inviteStatus" class="invite-status" role="status"></p>
+  </div></section>
+
+  <!-- Menü / Regeln -->
+  <section class="ms-overlay hidden" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="ms-dialog">
+      <div class="ms-dlg-head"><h2 id="menuTitle"><i data-ic="bomb"></i> Minesweeper</h2><button class="ms-x" type="button" data-close="menuDialog" aria-label="Schließen">×</button></div>
+      <p class="ms-dlg-sub" id="menuInfo"></p>
+      <div class="ms-menu-actions">
+        <button class="btn" id="menuResume" type="button" data-autofocus><i data-ic="play"></i> Weiterspielen</button>
+        <button class="btn secondary" id="menuNew" type="button"><i data-ic="refresh"></i> Neue Runde</button>
+        <button class="btn secondary" id="menuPick" type="button"><i data-ic="sliders"></i> Schwierigkeit wählen</button>
+        <button class="btn danger hidden" id="menuGiveUp" type="button"><i data-ic="flag"></i> Aufgeben</button>
+        <div class="ms-row">
+          <button class="btn secondary" id="menuBoard" type="button"><i data-ic="trophy"></i> Bestenliste</button>
+          <button class="btn secondary" id="menuStats" type="button"><i data-ic="chart"></i> Statistik</button>
+        </div>
+      </div>
+      <details class="ms-rules" data-sp-rules>
+        <summary><i data-ic="info"></i> So wird gespielt</summary>
+        <ul>
+          <li>Decke alle Felder <b>ohne Mine</b> auf. Eine Zahl zeigt, wie viele Minen in den <b>8 Nachbarfeldern</b> liegen.</li>
+          <li><b>Linksklick / Tippen:</b> aufdecken. <b>Rechtsklick / lange drücken:</b> Flagge. Der Umschalter unten tauscht die beiden Aktionen.</li>
+          <li><b>Chording:</b> Stehen um eine Zahl genau so viele Flaggen, öffnet ein Doppelklick, Mittelklick, links + rechts oder Tippen auf die Zahl alle übrigen Nachbarn.</li>
+          <li>Das erste Feld ist immer sicher. Flaggen allein gewinnen nicht – alle sicheren Felder müssen offen sein.</li>
+          <li><b>Duell:</b> beide spielen dasselbe Minenfeld ab demselben Startfeld. Wer zuerst löst, gewinnt. Mine = Runde verloren (der andere spielt weiter); beide Minen = unentschieden. Zeitlimit: 4 / 10 / 20 Minuten.</li>
+          <li>Bestenlisten zählen nur gewertete Einzelspiele (mit Konto, online, Anfänger/Mittel/Experte). Jeder Zug wird dafür vom Server geprüft.</li>
+          <li>Großes Feld auf dem Handy: mit zwei Fingern zoomen, mit einem Finger verschieben. Auf Hochformat-Displays wird das Expertenfeld gedreht angezeigt.</li>
+        </ul>
+      </details>
+      <a class="btn secondary ms-home" href="/games/devarena/"><i data-ic="home"></i> Zur Spieleübersicht</a>
+    </div>
+  </section>
+
+  <!-- Bestenliste -->
+  <section class="ms-overlay sheet hidden" id="boardDialog" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="ms-dialog ms-dialog--board">
+      <div class="ms-dlg-head"><h2 id="boardTitle"><i data-ic="trophy"></i> Bestenliste</h2><button class="ms-x" type="button" data-close="boardDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="boardBody"></div>
+    </div>
+  </section>
+
+  <!-- Statistik -->
+  <section class="ms-overlay hidden" id="statsDialog" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="ms-dialog ms-dialog--board">
+      <div class="ms-dlg-head"><h2 id="statsTitle"><i data-ic="chart"></i> Statistik</h2><button class="ms-x" type="button" data-close="statsDialog" aria-label="Schließen" data-autofocus>×</button></div>
+      <div id="statsBody"></div>
+    </div>
+  </section>
+
+  <!-- Einzelspieler: Rundenende -->
+  <section class="ms-overlay hidden" id="soloEnd" role="dialog" aria-modal="true" aria-labelledby="soloEndTitle">
+    <div class="ms-dialog ms-solo-end" id="soloEndCard">
+      <div class="ms-end-ic" id="soloEndIc" aria-hidden="true"></div>
+      <h2 id="soloEndTitle">Geschafft!</h2>
+      <div class="ms-end-time" id="soloEndTime">0,00 s</div>
+      <p class="ms-end-sub" id="soloEndSub"></p>
+      <div class="ms-end-stats" id="soloEndStats"></div>
+      <div class="ms-row">
+        <button class="btn secondary" id="soloEndView" type="button"><i data-ic="eye"></i> Feld ansehen</button>
+        <button class="btn" id="soloEndAgain" type="button" data-autofocus><i data-ic="refresh"></i> Nochmal</button>
+      </div>
+      <button class="btn secondary" id="soloEndPick" type="button"><i data-ic="sliders"></i> Schwierigkeit wählen</button>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js?v=3" defer></script><script src="/account.js?v=4" defer></script><script src="/account-ui.js?v=9" defer></script><script src="/social.js?v=18" defer></script>
+  <script src="/beta-guard.js?v=3" defer></script>
+  <script src="/games/shared/start-menu.js?v=4" defer></script>
+  <script src="/games/shared/versus-end.js?v=1" defer></script>
+  <script src="./logic.js?v=1" defer></script>
+  <script src="./board.js?v=1" defer></script>
+  <script src="./net.js?v=1" defer></script>
+  <script src="./leaderboard.js?v=1" defer></script>
+  <script src="./duel.js?v=1" defer></script>
+  <script src="./game.js?v=1" defer></script>
+</body>
+</html>

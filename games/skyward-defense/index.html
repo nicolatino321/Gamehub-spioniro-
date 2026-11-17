@@ -1,299 +1,273 @@
-<!DOCTYPE html>
-<html lang="de">
+<!doctype html>
+<html lang="de" data-c-native>
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
   <link rel="stylesheet" href="/cartoon.css?v=4">
-  <link rel="stylesheet" href="/cartoon-legacy.css?v=1">
   <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=16"></script>
-  <script src="/icons.js?v=4"></script>
-  <meta name="theme-color" content="#08131f">
-  <title>Skyward Defense · Alpha</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9">
-<link rel="stylesheet" href="./style.css?v=10">
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Skyward Defense: Tower Defense über schwebenden Inseln. 13 Affen- und Maschinen-Verteidiger in vier Kategorien, je drei Upgrade-Pfade, Schichtgegner, Zeppeline und Endlosmodus.">
+  <title>Skyward Defense · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="./style.css?v=32">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
-  <link rel="manifest" href="/manifest.webmanifest?v=9">
 </head>
-<body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="back-btn" href="/games/devarena/" aria-label="Zurück zu Alpha">←</a>
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">SD</span>
-        <div>
-          <strong>Skyward Defense</strong>
-          <span>Dev Build 0.2</span>
-        </div>
-      </div>
-
-      <!-- Sternenstaub-Wallet: nur außerhalb der Mission sichtbar (Menü/Shop). -->
-      <div class="wallet" id="walletChip" title="Sternenstaub">
-        <span class="wallet-icon">✦</span><span id="walletValue">0</span>
-      </div>
-
-      <!-- Spiel-Steuerung: lebt in der oberen Leiste, nur während einer Mission
-           sichtbar. Dadurch fällt die separate HUD-Leiste über dem Feld weg und
-           das Spielfeld wird größer. -->
-      <div class="top-game" id="topGameControls">
-        <div class="top-stats">
-          <div class="stat lives-stat"><span class="stat-icon"><i data-ic="heart"></i></span><span id="livesValue">50</span></div>
-          <div class="stat credits-stat"><span class="stat-icon"><i data-ic="gem"></i></span><span id="creditsValue">650</span></div>
-        </div>
-        <div class="top-wave" id="topWaveStat"><span>Welle</span><strong id="waveValue">0 / 30</strong></div>
-        <button class="hud-next-btn" id="startWaveBtn" type="button">
-          <span id="startWaveLabel">Welle starten</span><span class="play-glyph">▶</span>
-        </button>
-        <button class="hud-btn auto-btn" id="autoBtn" type="button" aria-label="Automatische Wellen" title="Auto-Wellen"><i data-ic="next"></i> Auto</button>
-        <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause">Ⅱ</button>
-        <button class="hud-btn speed-btn" id="speedBtn" type="button" aria-label="Spielgeschwindigkeit">1×</button>
-      </div>
-
-      <div class="top-actions">
-        <button class="icon-btn" id="settingsBtn" type="button" aria-label="Einstellungen öffnen" title="Einstellungen"><i data-ic="gear"></i></button>
-      </div>
+<body class="sd-body">
+  <main class="sd-app" id="app" data-view="home">
+    <!-- Kopfzeile nur in den Menüs – im laufenden Spiel ausgeblendet -->
+    <header class="sd-top" id="topbar">
+      <a class="back back-btn" id="backLink" href="/games/devarena/" aria-label="Zurück">←</a>
+      <div class="sd-brand" id="brand"><span class="sd-brand-mark" aria-hidden="true"></span><span>Skyward Defense</span></div>
     </header>
 
-    <!-- ───────────────────────── MENÜ: Map-Auswahl + Schwierigkeit ───────── -->
-    <main class="menu-screen" id="menuScreen">
-      <div class="menu-inner">
-        <div class="menu-head">
-          <span class="eyebrow">Kampagne</span>
-          <h1>Wähle deine Route</h1>
-          <div class="menu-head-actions">
-            <button class="ghost-btn" id="openTableBtn" type="button">
-              <span class="ghost-icon"><i data-ic="book"></i></span> Upgrade-Tabelle
-            </button>
-            <button class="ghost-btn" id="openShopBtn" type="button">
-              <span class="ghost-icon">✦</span> Hangar-Shop
-            </button>
+    <!-- ───────────── Startbildschirm ───────────── -->
+    <section class="sd-screen" id="screenHome" aria-labelledby="homeTitle">
+      <canvas class="sd-home-bg" id="homeBg" aria-hidden="true"></canvas>
+      <div class="sd-home">
+        <div class="sd-logo">
+          <h1 id="homeTitle"><span>Skyward</span><span>Defense</span></h1>
+          <p>Die Wolkenwacht gegen die Rußflotte</p>
+        </div>
+        <div class="sd-home-cast" id="homeCast" aria-hidden="true"></div>
+        <div class="sd-home-actions">
+          <button class="c-btn sd-big-btn" id="btnResume" type="button" hidden><i data-ic="play"></i><span><b>Fortsetzen</b><small id="resumeInfo"></small></span></button>
+          <button class="c-btn sd-big-btn sd-primary" id="btnPlay" type="button"><i data-ic="map"></i><span><b>Spielen</b><small>Karte und Schwierigkeit wählen</small></span></button>
+          <div class="sd-home-row">
+            <button class="c-btn" id="btnCodex" type="button"><i data-ic="book"></i> Lexikon</button>
+            <button class="c-btn" id="btnAch" type="button"><i data-ic="trophy"></i> Erfolge</button>
           </div>
-        </div>
-
-        <div class="map-grid" id="mapGrid" aria-label="Karten"></div>
-
-        <div class="difficulty-bar">
-          <span class="eyebrow">Schwierigkeit</span>
-          <div class="difficulty-grid" id="difficultyGrid">
-            <button class="difficulty-option" data-difficulty="easy" type="button">
-              <span class="diff-emoji" style="color:#3ddc84"><i data-ic="circle"></i></span><strong>Entspannt</strong><span>×1.0 ✦</span>
-            </button>
-            <button class="difficulty-option active" data-difficulty="normal" type="button">
-              <span class="diff-emoji" style="color:#ffd23f"><i data-ic="circle"></i></span><strong>Normal</strong><span>×1.5 ✦</span>
-            </button>
-            <button class="difficulty-option" data-difficulty="hard" type="button">
-              <span class="diff-emoji" style="color:#ff4d5e"><i data-ic="circle"></i></span><strong>Veteran</strong><span>×2.2 ✦</span>
-            </button>
-            <button class="difficulty-option" data-difficulty="insane" type="button">
-              <span class="diff-emoji"><i data-ic="skull"></i></span><strong>Albtraum</strong><span>×3.2 ✦</span>
-            </button>
-          </div>
-        </div>
-
-        <button class="primary-btn launch-btn" id="launchBtn" type="button">
-          <span id="launchLabel">Mission starten</span><span class="play-glyph">▶</span>
-        </button>
-      </div>
-    </main>
-
-    <!-- ───────────────────────── SHOP ───────────────────────────────────── -->
-    <main class="menu-screen hidden" id="shopScreen">
-      <div class="menu-inner">
-        <div class="menu-head">
-          <div>
-            <span class="eyebrow">Hangar</span>
-            <h1>Shop</h1>
-          </div>
-          <button class="ghost-btn" id="closeShopBtn" type="button">← Zurück</button>
-        </div>
-
-        <div class="shop-section">
-          <span class="eyebrow">Karten</span>
-          <div class="shop-grid" id="shopMaps"></div>
-        </div>
-        <div class="shop-section">
-          <span class="eyebrow">Helden · einer im Einsatz pro Mission</span>
-          <div class="shop-grid" id="shopSkins"></div>
-        </div>
-        <div class="shop-section">
-          <span class="eyebrow">Einsatz-Items · einmal pro Mission</span>
-          <div class="shop-grid" id="shopItems"></div>
         </div>
       </div>
-    </main>
+    </section>
 
-    <!-- ───────────────────────── SPIEL ──────────────────────────────────── -->
-    <main class="game-layout hidden" id="gameScreen">
-      <section class="game-stage" aria-label="Spielfeld">
-        <div class="canvas-frame" id="canvasFrame">
-          <canvas id="gameCanvas" aria-label="Tower-Defense-Spielfeld"></canvas>
-          <div class="round-banner" id="roundBanner" aria-live="polite"></div>
-          <div class="placement-hint" id="placementHint">Tippe auf eine freie Fläche, um den Turm zu platzieren</div>
+    <!-- ───────────── Kartenwahl & Missionsaufbau ───────────── -->
+    <section class="sd-screen hidden" id="screenMaps" aria-labelledby="mapsTitle">
+      <div class="sd-scroll">
+        <div class="sd-wrap">
+          <h2 class="sd-h2" id="mapsTitle">Wähle eine Karte</h2>
+          <div class="sd-map-grid" id="mapGrid"></div>
+        </div>
+      </div>
+    </section>
 
-          <!-- Einsatz-Leiste unten links: Helden-Fähigkeit & Items als Icons. -->
-          <div class="item-dock" id="itemDock" aria-label="Fähigkeit & Einsatz-Items"></div>
-
-          <!-- Floatendes Turm-Panel (positioniert neben dem ausgewählten Turm) -->
-          <div class="tower-popover hidden" id="towerPopover">
-            <div class="pop-head">
-              <div class="tower-avatar" id="selectedIcon"></div>
-              <div class="pop-title">
-                <strong id="selectedName">Turm</strong>
-                <span id="selectedTier">Tier 1</span>
-              </div>
-              <button class="pop-info" id="popInfoBtn" type="button" aria-label="Upgrade-Baum anzeigen">i</button>
-              <button class="pop-close" id="popCloseBtn" type="button" aria-label="Schließen">×</button>
+    <section class="sd-screen hidden" id="screenSetup" aria-labelledby="setupTitle">
+      <div class="sd-scroll">
+        <div class="sd-wrap sd-setup">
+          <div class="sd-setup-hero">
+            <img class="sd-setup-thumb" id="setupThumb" alt="">
+            <div>
+              <span class="sd-eyebrow" id="setupTier"></span>
+              <h2 class="sd-h2" id="setupTitle">Karte</h2>
+              <p id="setupDesc"></p>
+              <p class="sd-hint" id="setupHint"></p>
             </div>
-            <div class="mini-stats">
-              <div><span>Schaden</span><strong id="selectedDamage">0</strong></div>
-              <div><span>Reichweite</span><strong id="selectedRange">0</strong></div>
-              <div><span>Tempo</span><strong id="selectedRate">0</strong></div>
-            </div>
-            <div class="path-list" id="pathList"></div>
-            <button class="ability-btn hidden" id="abilityBtn" type="button">★ Fähigkeit</button>
-            <button class="target-btn" id="targetBtn" type="button">Ziel: Erstes</button>
-            <button class="sell-btn" id="sellBtn" type="button">Verkaufen</button>
           </div>
+          <div class="sd-field">
+            <span class="sd-label">Schwierigkeit</span>
+            <div class="sd-seg" id="diffSeg" role="radiogroup" aria-label="Schwierigkeit"></div>
+            <p class="sd-note" id="diffNote"></p>
+          </div>
+          <div class="sd-field">
+            <span class="sd-label">Modus</span>
+            <div class="sd-seg" id="modeSeg" role="radiogroup" aria-label="Modus">
+              <button type="button" data-mode="campaign" class="on" role="radio" aria-checked="true"><b>Kampagne</b><small id="modeWaves">60 Wellen</small></button>
+              <button type="button" data-mode="endless" role="radio" aria-checked="false"><b>Endlos</b><small id="modeBest">Bestwert –</small></button>
+            </div>
+          </div>
+          <div class="sd-field">
+            <span class="sd-label">Herausforderungen <small>(optional, erschweren die Mission)</small></span>
+            <div class="sd-chal" id="chalList"></div>
+          </div>
+          <button class="c-btn sd-big-btn sd-primary" id="btnStart" type="button"><i data-ic="play"></i><span><b>Karte laden</b><small id="startInfo"></small></span></button>
+        </div>
+      </div>
+    </section>
 
-          <!-- Floatendes Helden-Panel (positioniert neben dem platzierten Helden) -->
-          <div class="tower-popover hero-popover hidden" id="heroPopover">
-            <div class="pop-head">
-              <div class="tower-avatar" id="heroSelIcon"></div>
-              <div class="pop-title">
-                <strong id="heroSelName">Held</strong>
-                <span id="heroSelTier">Stufe 1</span>
-              </div>
-              <button class="pop-info" id="heroSelInfoBtn" type="button" aria-label="Helden-Details">i</button>
-              <button class="pop-close" id="heroSelCloseBtn" type="button" aria-label="Schließen">×</button>
-            </div>
-            <p id="heroSelDesc"></p>
-            <div class="mini-stats">
-              <div><span>Schaden</span><strong id="heroSelDamage">0</strong></div>
-              <div><span>Reichweite</span><strong id="heroSelRange">0</strong></div>
-              <div><span>Tempo</span><strong id="heroSelRate">0</strong></div>
-            </div>
-            <div class="hero-xpbar"><div class="hero-xpfill" id="heroSelXpFill"></div></div>
-            <div class="hero-xptext" id="heroSelXpText">Stufe 1</div>
-            <div class="hero-ability-line" id="heroSelAbility"></div>
-            <button class="sell-btn" id="heroSelSellBtn" type="button">Held einpacken</button>
+    <!-- ───────────── Spiel (Vollbild) ───────────── -->
+    <section class="sd-screen hidden" id="screenGame" aria-label="Spiel">
+      <div class="sd-stage" id="stage">
+        <canvas id="gameCanvas" aria-label="Spielfeld"></canvas>
+        <div class="sd-topbar" id="topHud">
+          <div class="sd-hud" id="hud" aria-live="off">
+            <div class="sd-pill sd-lives" title="Leben"><i data-ic="heart"></i><b id="hudLives">150</b></div>
+            <div class="sd-pill sd-money" title="Geld"><i data-ic="coins"></i><b id="hudMoney">650</b></div>
+            <div class="sd-pill sd-wave" title="Welle"><span>Welle</span><b id="hudWave">0/60</b></div>
+          </div>
+          <div class="sd-wave-ctl">
+            <button class="sd-go" id="btnWave" type="button" title="Welle starten (Leertaste)"><i data-ic="play"></i><span id="waveBtnLabel">Start</span></button>
+            <button class="sd-speed" id="btnSpeed" type="button" title="Spieltempo (F)" aria-label="Spieltempo"><b id="speedLabel">1×</b></button>
+            <label class="sd-auto" title="Startet die nächste Welle automatisch, sobald das Feld frei ist (nie die erste Welle)">
+              <input type="checkbox" id="autoWave"><span class="sd-switch" aria-hidden="true"></span><span>Auto</span>
+            </label>
           </div>
         </div>
-
-      </section>
-
-      <aside class="control-panel" id="controlPanel">
-        <div class="panel-heading">
-          <div>
-            <span class="eyebrow" id="hangarMapName">Hangar</span>
-            <h1>Verteidigung</h1>
-          </div>
+        <div class="sd-bossbar hidden" id="bossBar" aria-live="polite">
+          <span id="bossName">Zeppelin</span>
+          <div class="sd-bossbar-track"><i id="bossHp"></i></div>
+        </div>
+        <div class="sd-banner" id="banner" aria-live="polite"></div>
+        <div class="sd-ready hidden" id="readyCard" role="status">
+          <b>Bereit machen!</b>
+          <span>Wähle rechts Verteidiger und platziere sie neben dem Weg. Die erste Welle startet erst, wenn du oben auf <em>Start</em> tippst.</span>
+        </div>
+        <div class="sd-intro hidden" id="introCard" role="status">
+          <img id="introImg" alt="">
+          <div><span class="sd-eyebrow" id="introEyebrow">Neuer Gegner</span><b id="introName"></b><p id="introDesc"></p><p class="sd-counter" id="introCounter"></p></div>
+          <button class="sd-x" id="introClose" type="button" aria-label="Schließen">×</button>
+        </div>
+        <div class="sd-place hidden" id="placeBar">
+          <div class="sd-place-txt"><span id="placeText">Tippe auf eine freie Inselfläche</span><span id="placeFx" class="sd-place-fx" hidden></span></div>
+          <button class="c-btn sd-ok" id="placeOk" type="button" hidden><i data-ic="check"></i> Bauen</button>
+          <button class="c-btn sd-cancel" id="placeCancel" type="button" aria-label="Abbrechen"><i data-ic="close"></i></button>
+        </div>
+        <div class="sd-dock" id="abilityDock" aria-label="Fähigkeiten"></div>
+        <div class="sd-zoom" id="zoomCtl">
+          <button class="sd-round sd-mini" id="zoomIn" type="button" aria-label="Hineinzoomen"><i data-ic="plus"></i></button>
+          <button class="sd-round sd-mini" id="zoomOut" type="button" aria-label="Herauszoomen"><i data-ic="minus"></i></button>
         </div>
 
-        <span class="panel-section-label">Held</span>
-        <div class="hero-shop" id="heroShop" aria-label="Held einsetzen"></div>
+        <!-- Separates Upgrade-Panel für platzierte Türme -->
+        <aside class="sd-up hidden" id="upPanel" aria-live="polite" aria-label="Turm-Upgrades">
+          <div class="sd-up-head">
+            <img class="sd-up-img" id="upImg" alt="">
+            <div class="sd-up-title">
+              <b id="upName">Turm</b>
+              <small id="upSub"></small>
+            </div>
+            <div class="sd-up-headbtns">
+              <button class="sd-x sd-info-btn" id="upInfo" type="button" aria-label="Informationen und Skill-Tree" title="Informationen und Skill-Tree">i</button>
+              <button class="sd-x" id="upClose" type="button" aria-label="Auswahl schließen">×</button>
+            </div>
+          </div>
+          <div class="sd-fx-box hidden" id="upEffects"></div>
+          <div class="sd-target" id="upTarget" role="radiogroup" aria-label="Zielwahl"></div>
+          <div class="sd-paths" id="upPaths"></div>
+          <div class="sd-up-actions">
+            <button class="c-btn sd-aimbtn hidden" id="upAim" type="button"><i data-ic="target"></i> <span>Schussbahn einstellen</span></button>
+            <button class="c-btn sd-ability hidden" id="upAbility" type="button"><i data-ic="star"></i> <span>Fähigkeit</span></button>
+            <button class="c-btn sd-sell" id="upSell" type="button"><i data-ic="coins"></i> <span id="upSellLabel">Verkaufen</span></button>
+          </div>
+        </aside>
+      </div>
 
-        <span class="panel-section-label">Türme</span>
-        <div class="tower-shop" id="towerShop" aria-label="Türme kaufen"></div>
+      <!-- Rechter Rand: Status, Turmshop mit Kategorien, Einstellungen, Wellensteuerung -->
+      <aside class="sd-shop" id="shop" aria-label="Turmshop">
+        <div class="sd-shop-tabs">
+          <div class="sd-cats" id="catTabs" role="tablist" aria-label="Kategorien"></div>
+          <button class="sd-gear" id="shopSettings" type="button" aria-label="Einstellungen und Pause" title="Einstellungen (P)"><i data-ic="gear"></i></button>
+        </div>
+        <div class="sd-cards" id="towerCards"></div>
+        <div class="sd-shop-foot">
+          <div class="sd-next" id="nextWave" aria-label="Nächste Welle"></div>
+        </div>
       </aside>
-    </main>
-  </div>
+    </section>
 
-  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-    <div class="modal-card settings-card">
-      <button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Einstellungen schließen">×</button>
-      <span class="eyebrow">Optionen</span>
-      <h2 id="settingsTitle">Einstellungen</h2>
-
-      <div class="settings-section">
-        <span class="set-label">Ton</span>
-        <div class="set-row">
-          <button class="toggle-pill" id="soundToggle" type="button" aria-pressed="true">
-            <span class="toggle-dot"></span><span class="toggle-text">An</span>
-          </button>
-          <input class="volume-slider" id="volumeSlider" type="range" min="0" max="100" value="70" aria-label="Lautstärke">
+    <!-- ───────────── Lexikon ───────────── -->
+    <section class="sd-screen hidden" id="screenCodex" aria-labelledby="codexTitle">
+      <div class="sd-scroll" id="codexScroll">
+        <div class="sd-wrap sd-wrap-wide">
+          <h2 class="sd-h2" id="codexTitle">Lexikon</h2>
+          <div class="sd-tabs" role="tablist">
+            <button type="button" role="tab" class="on" data-tab="towers" aria-selected="true">Verteidiger</button>
+            <button type="button" role="tab" data-tab="enemies" aria-selected="false">Gegner</button>
+            <button type="button" role="tab" data-tab="rules" aria-selected="false">Regeln</button>
+          </div>
+          <div id="codexBody"></div>
         </div>
       </div>
+    </section>
 
-      <div class="settings-section">
-        <span class="set-label">So funktioniert's</span>
-        <div class="help-grid">
-          <div><b>1</b><span><strong>Turm wählen</strong>In der Leiste rechts auswählen und auf dem Feld platzieren.</span></div>
-          <div><b>2</b><span><strong>Route schützen</strong>Türme dürfen nicht direkt auf der Flugroute stehen.</span></div>
-          <div><b>3</b><span><strong>Aufrüsten</strong>Turm antippen: 3 Pfade, aber max. 2 davon ausbauen.</span></div>
-          <div><b>4</b><span><strong>Wellen</strong>Erst platzieren, dann oben „Welle starten". „Auto" schaltet automatische Wellen ein.</span></div>
+    <!-- ───────────── Erfolge & Statistik ───────────── -->
+    <section class="sd-screen hidden" id="screenAch" aria-labelledby="achTitle">
+      <div class="sd-scroll">
+        <div class="sd-wrap">
+          <h2 class="sd-h2" id="achTitle">Erfolge &amp; Statistik</h2>
+          <p class="sd-note" id="syncNote"></p>
+          <div class="sd-ach-grid" id="achGrid"></div>
+          <h3 class="sd-h3">Karten</h3>
+          <div class="sd-medals" id="medalTable"></div>
+          <h3 class="sd-h3">Statistik</h3>
+          <div class="sd-stats" id="statGrid"></div>
         </div>
       </div>
+    </section>
+  </main>
 
-      <div class="settings-section">
-        <span class="set-label">Mission</span>
-        <button class="ghost-btn danger" id="leaveBtn" type="button">Aufgeben</button>
+  <!-- Einstellungen (pausiert das Spiel) -->
+  <div class="sd-modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+    <div class="sd-modal-card">
+      <button class="sd-x" id="setClose" type="button" aria-label="Schließen">×</button>
+      <h2 id="setTitle">Einstellungen</h2>
+      <p class="sd-note sd-paused" id="pauseInfo"><i data-ic="pause"></i> Spiel pausiert</p>
+      <label class="sd-check sd-toggle"><input type="checkbox" id="setSfxOn"><span class="sd-switch" aria-hidden="true"></span> Soundeffekte</label>
+      <label class="sd-range"><span>Effektlautstärke</span><input type="range" id="setSfx" min="0" max="100" step="5"></label>
+      <div class="sd-field">
+        <span class="sd-label">Grafik</span>
+        <div class="sd-seg sd-seg-sm" id="fxSeg"><button type="button" data-fx="high">Volle Effekte</button><button type="button" data-fx="low">Sparsam (schneller)</button></div>
       </div>
-
-      <button class="primary-btn" id="settingsOkayBtn" type="button">Fertig</button>
+      <label class="sd-check sd-toggle"><input type="checkbox" id="setTips"><span class="sd-switch" aria-hidden="true"></span> Hinweise für Einsteiger</label>
+      <p class="sd-note">Gesamtlautstärke und Stummschaltung gelten für die ganze Plattform.</p>
+      <div class="sd-modal-actions" id="gameActions">
+        <button class="c-btn sd-primary" id="btnResumeGame" type="button"><i data-ic="play"></i> Weiterspielen</button>
+        <button class="c-btn" id="btnRestart" type="button"><i data-ic="refresh"></i> Neu starten</button>
+        <button class="c-btn sd-danger" id="btnQuit" type="button"><i data-ic="logout"></i> Spiel verlassen</button>
+      </div>
+      <details class="sd-keys">
+        <summary>Tastatur</summary>
+        <span><kbd>Leertaste</kbd> Welle starten · <kbd>F</kbd> Tempo · <kbd>P</kbd> Pause/Einstellungen · <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Upgrade-Pfade · <kbd>T</kbd> Zielwahl · <kbd>A</kbd> Fähigkeit · <kbd>Entf</kbd> Verkaufen · <kbd>Esc</kbd> Abbrechen</span>
+      </details>
     </div>
   </div>
 
-  <div class="modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoName">
-    <div class="modal-card info-card">
-      <button class="modal-close" id="closeInfoBtn" type="button" aria-label="Schließen">×</button>
-      <div class="info-head">
-        <div class="info-icon" id="infoIcon"></div>
-        <div class="info-head-text">
-          <span class="eyebrow">Upgrade-Baum</span>
-          <h2 id="infoName">Turm</h2>
-          <p id="infoDesc"></p>
-        </div>
-        <span class="info-cost" id="infoCost"></span>
-      </div>
-      <div class="info-tree" id="infoTree"></div>
-      <p class="info-note" id="infoNote"></p>
-      <button class="primary-btn" id="infoOkayBtn" type="button">Schließen</button>
+  <!-- Turm-Info mit vollständigem Skill-Tree (gleiche Darstellung wie im Lexikon) -->
+  <div class="sd-modal" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle" hidden>
+    <div class="sd-modal-card sd-info-card">
+      <button class="sd-x" id="infoClose" type="button" aria-label="Schließen">×</button>
+      <p class="sd-paused sd-info-paused" id="infoPaused"><i data-ic="pause"></i> Spiel pausiert</p>
+      <div id="infoBody"></div>
     </div>
   </div>
 
-  <!-- Upgrade-Tabelle: alle Türme & alle 210 Upgrades, direkt aus towers.js -->
-  <div class="modal" id="tableModal" role="dialog" aria-modal="true" aria-labelledby="tableTitle">
-    <div class="modal-card table-card">
-      <button class="modal-close" id="closeTableBtn" type="button" aria-label="Tabelle schließen">×</button>
-      <span class="eyebrow">Alle Türme · 3 Pfade × 5 Stufen · nur <i data-ic="gem"></i>, kein XP</span>
-      <h2 id="tableTitle">Upgrade-Tabelle</h2>
-      <div class="table-filter" id="tableFilter"></div>
-      <div class="table-scroll">
-        <table class="upgrade-table" id="upgradeTable"></table>
-      </div>
-      <button class="primary-btn" id="tableOkayBtn" type="button">Schließen</button>
-    </div>
-  </div>
-
-  <div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
-    <div class="modal-card end-card">
-      <div class="end-emblem" id="endEmblem">✦</div>
-      <span class="eyebrow" id="endEyebrow">Mission beendet</span>
-      <h2 id="endTitle">Route gesichert</h2>
+  <!-- Missionsende -->
+  <div class="sd-modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden>
+    <div class="sd-modal-card sd-end">
+      <div class="sd-end-emblem" id="endEmblem"></div>
+      <span class="sd-eyebrow" id="endEyebrow"></span>
+      <h2 id="endTitle"></h2>
       <p id="endText"></p>
-      <div class="reward-chip" id="rewardChip"><span class="wallet-icon">✦</span><span id="rewardValue">0</span> Sternenstaub</div>
-      <div class="result-grid">
-        <div><span>Welle</span><strong id="resultWave">0</strong></div>
-        <div><span>Zerstört</span><strong id="resultPopped">0</strong></div>
-        <div><span>Bestwert</span><strong id="resultBest">0</strong></div>
-      </div>
-      <button class="primary-btn" id="restartBtn" type="button">Zur Kartenauswahl</button>
-      <button class="secondary-btn hidden" id="endlessBtn" type="button">Endlos weiterspielen</button>
+      <div class="sd-end-stats" id="endStats"></div>
+      <div class="sd-end-ach" id="endAch"></div>
+      <button class="c-btn sd-primary hidden" id="btnEndless" type="button"><i data-ic="hourglass"></i> Endlos weiterspielen</button>
+      <button class="c-btn" id="btnAgain" type="button"><i data-ic="refresh"></i> Nochmal</button>
+      <button class="c-btn" id="btnToMaps" type="button"><i data-ic="map"></i> Zur Kartenwahl</button>
     </div>
   </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sd-toast" id="toast" role="status" aria-live="polite"></div>
+
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="/env.js"></script>
   <script src="/player-identity.js?v=2"></script>
   <script src="/account.js?v=2"></script>
   <script src="/account-ui.js?v=9"></script>
   <script src="/beta-guard.js?v=3"></script>
-  <script src="./config.js?v=2"></script>
-  <script src="./towers.js?v=2"></script>
-  <script src="./game.js?v=12"></script>
+  <script src="/games/shared/account-game-sync.js?v=1"></script>
+  <script src="./js/towers.js?v=3"></script>
+  <script src="./js/enemies.js?v=2"></script>
+  <script src="./js/maps.js?v=2"></script>
+  <script src="./js/sim.js?v=3"></script>
+  <script src="./js/art.js?v=3"></script>
+  <script src="./js/render.js?v=3"></script>
+  <script src="./js/audio.js?v=2"></script>
+  <script src="./js/progress.js?v=2"></script>
+  <script src="./js/app.js?v=4"></script>
 </body>
 </html>

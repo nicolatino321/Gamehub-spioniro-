@@ -1,0 +1,148 @@
+/**
+ * changelog.js – Versionsverlauf der Plattform (Einstellungen → „Versionsverlauf“).
+ *
+ * Die Versionsnummer ist die Cache-Version des Service Workers (sw.js: 'spy-platform-vNNN'); sie wird bei jedem
+ * Ausliefern hochgezählt. Wer sw.js hochzählt, ergänzt hier einen Eintrag (scripts/check-changelog.mjs prüft das in `npm run ci:check`).
+ *
+ * Eintrag: { v: höchste Version, from?: niedrigste Version (bei zusammengefassten Updates), date: 'JJJJ-MM-TT', title, items: [[Art, Text], …] }
+ *   Art: 'neu' = neues Spiel/Feature · 'update' = Verbesserung · 'fix' = Fehlerbehebung · 'beta' = nur in der DevArena
+ * Neueste zuerst. Texte für Spieler: kurz, ohne Technik.
+ */
+(function () {
+  'use strict';
+  var ENTRIES = [
+    { v: 270, date: '2026-11-17', title: 'Skyward Defense: Bedienung wie im Original-Genre', items: [
+      ['beta', 'Skyward Defense: Start, Tempo und Auto-Start sowie Leben, Geld und Welle stehen jetzt oben als Pillen. Die Turmkarten sind komplett in der Kategoriefarbe eingefärbt.'],
+      ['beta', 'Das Upgrade-Fenster öffnet sich direkt neben dem Affen und zeigt nur Icon, Name und Preis – antippen zeigt, was das Upgrade macht. Alle Werte stehen im „i“, das das Spiel pausiert und auf einen Bildschirm passt.'],
+    ] },
+    { v: 269, date: '2026-11-17', title: 'Skyward Defense: großer Umbau (Beta)', items: [
+      ['beta', 'Skyward Defense komplett überarbeitet: Nach der Kartenwahl lädt die Karte im Vollbild, die erste Welle startest du selbst – optional mit Auto-Start ab Welle 2.'],
+      ['beta', '13 neue Affen- und Maschinen-Verteidiger in vier Kategorien (Basis, Militär, Magie, Support) mit je drei eigenen Upgrade-Pfaden; Info-Symbol und Lexikon zeigen den vollständigen Skill-Tree.'],
+      ['beta', 'Neue Gegner mit Schichtsystem (Farbstufen, Eisen, Schwarz, Weiß, Sturm, Prisma, Stein, Zeppeline), Tarnung, Nachwachsen und Verstärkung.'],
+      ['beta', 'Separates Upgrade-Panel, Einstellungen im Turmshop, aufgeräumte Karten ohne Häuser und Flugbahnen. Keine Hintergrundmusik und keine Garderobe mehr.'],
+    ] },
+    { v: 268, date: '2026-11-17', title: 'GeoGuessr: Freunde-Tipps in der Daily-Übersicht', items: [
+      ['update', 'GeoGuessr Daily: Nach „Daily geschafft“ siehst du die Karte mit deinen Tipps wieder. Tippst du auf eine Runde (Liste oder Pin), erscheinen die Tipps deiner Freunde dazu mit Profilbild, Entfernung und Punkten.'],
+      ['update', 'GeoGuessr: „Lokale Spielstände löschen“ aus den Einstellungen entfernt.'],
+      ['fix', 'GeoGuessr Daily: Öffnest du ein fertiges Daily direkt nach dem Seitenaufruf, wird die Karte jetzt geladen und nicht mehr leer angezeigt.'],
+    ] },
+    { v: 267, date: '2026-11-17', title: 'Versionsverlauf und GeoGuessr-Übersicht', items: [
+      ['update', 'GeoGuessr (Solo und Daily): Die Übersichtskarte zeigt die fünf richtigen Orte als Pins mit den Zahlen 1–5 und deine Tipps mit deinem Profilbild – verbunden durch eine Linie.'],
+      ['update', 'Pin antippen zeigt Runde, Entfernung und Punkte; die Rundenliste daneben ist anklickbar und zoomt auf die Runde. Liegen Tipp und Ort dicht beieinander, werden beide Pins auseinandergeschoben.'],
+      ['neu', 'Einstellungen: neuer Bereich „Versionsverlauf“ mit allen Änderungen seit Mai 2026.'],
+    ] },
+    { v: 265, from: 263, date: '2026-11-17', title: 'Neue Beta-Spiele in der DevArena', items: [
+      ['beta', 'Minesweeper (Einzelspieler und Duell) und das neu aufgebaute Skyward Defense sind in der DevArena testbar.'],
+      ['update', 'Support-Häkchen: Support-Mitglieder werden im Profil gekennzeichnet.'],
+    ] },
+    { v: 262, date: '2026-11-16', title: 'Schach: gleitende Figuren', items: [
+      ['update', 'Schach: Figuren gleiten nach jedem Zug (auch Rochade) vom Start- zum Zielfeld, ebenso beim Zurücknehmen und Zurückblättern. Bei „Bewegung reduzieren“ aus.'],
+    ] },
+    { v: 261, date: '2026-11-16', title: 'GeoGuessr-Überarbeitung und gemeinsamer Endstand', items: [
+      ['update', 'GeoGuessr: Zufallsorte 1–35 km neben den bekannten Städten (wie im Original), Daily mit Bewegung, gerade Linie zum Ziel.'],
+      ['update', 'GeoGuessr-Duell: Punkte prallen zusammen, dann fliegt der Schaden in den Verlierer; 1-gegen-1-Endstand mit Krone und Tränen. Solo: Ergebnisleiste über der Vollbildkarte, Übersicht als eigene Seite.'],
+      ['update', 'Gemeinsamer 1-gegen-1-Endstand, jetzt auch bei 4 Gewinnt.'],
+      ['update', 'Schach: neue Figurensätze „Comic“ und „Bonbon“. Block Boom: Feld mittig.'],
+      ['fix', 'Turbo Rush: Einstellungsknopf im Rennen war verdeckt; „Rennen verlassen“ fragt nach und führt zurück in die Lobby.'],
+      ['fix', 'Freundesliste: Fehler bei der Titelsuche behoben. Registrierung ohne Beispielnamen, mit Hinweis zum Benutzernamen.'],
+      ['update', 'Hub: Hintergrund nur auf den Startseiten der Spiele, im Spiel eine ruhige Fläche; Spielname einheitlich oben links.'],
+    ] },
+    { v: 251, from: 226, date: '2026-11-16', title: 'Oberflächen, Wortlisten, Spielabläufe', items: [
+      ['update', 'Spieloberflächen, Kopfzeilen und Einstellungsfenster überarbeitet; Wordle mit neuen Wortlisten.'],
+      ['update', 'Zeichnen & Raten und Schätzfragen wiederholen keine Begriffe/Fragen mehr.'],
+      ['update', 'GeoGuessr-Duell startet standardmäßig mit ∞ Runden und geht automatisch zur nächsten Runde weiter. Wordle-Daily zeigt Profilbilder.'],
+    ] },
+    { v: 225, from: 198, date: '2026-11-15', title: 'GeoGuessr, 2048, Schach-Labor und Kontosynchronisierung', items: [
+      ['neu', 'GeoGuessr: Daily, Solo und Online-Lobby mit Duell-Modus (Leben, Schadens-Multiplikator, Teams, Eile-Timer).'],
+      ['neu', '2048 mit Bestenliste (wie Block Boom, vom Server geprüft).'],
+      ['neu', 'Schach-Labor und Schach-Analyse zum Ausprobieren und Auswerten von Partien.'],
+      ['update', 'Konto-Synchronisierung: Wordle-Daily, Sudoku und Schach-Bot-Fortschritt wandern mit dem Konto auf jedes Gerät; Online-Räume lassen sich nach einem Neuladen wieder betreten.'],
+      ['update', '62 neue Profilbilder (88 insgesamt).'],
+      ['update', 'Schätzfragen: „Alleine spielen“, Daily-Ergebnisse der Freunde, kein Überspringen durch den Host mehr.'],
+      ['neu', 'Verwaltung: Konten können gesperrt werden (Bann-Bildschirm). Impressum, Datenschutz, Nutzungsbedingungen und Kontakt & Melden als eigene Seiten.'],
+    ] },
+    { v: 197, from: 192, date: '2026-11-09', title: 'Pencil-Hinweis, Solitär, Zeichenchat', items: [
+      ['neu', 'Animierter Apple-Pencil-Hinweis in den Lobbys (abschaltbar unter Aussehen bzw. Profil).'],
+      ['neu', 'Solitär ist im Hub als „in Bearbeitung“ eingetragen.'],
+      ['update', 'Zeichnen & Raten: Chat verbessert; Admin-Profile erweitert.'],
+      ['fix', 'Block Boom: Ziehen bleibt auch bei unterbrochenen Animationen bedienbar.'],
+    ] },
+    { v: 191, from: 188, date: '2026-11-08', title: 'Casino-Design, Suika und Schach-Bots', items: [
+      ['update', 'Casino: einheitliches Cartoon-Design und Effekte in allen 12 Spielen.'],
+      ['update', 'Block Boom: neue Effekte.'],
+      ['update', 'Suika: neues Design und Animationen. Schach: Bots aktualisiert.'],
+    ] },
+    { v: 181, from: 175, date: '2026-11-08', title: 'Block Boom, Bilderpost, neue Icons', items: [
+      ['neu', 'Block Boom: Block-Puzzle mit Bestenliste.'],
+      ['neu', 'Bilderpost (Stille Post) für 3–20 Spieler.'],
+      ['update', 'Neues App- und Browser-Icon „Spioniro-S“.'],
+      ['fix', 'Profilbilder erscheinen in Freundesliste und Bestenlisten; Profileinstellungen, mobile Spielansichten und Benachrichtigungen verbessert.'],
+    ] },
+    { v: 162, from: 151, date: '2026-11-08', title: '4 Gewinnt, Zeichnen & Raten, Sudoku Daily', items: [
+      ['neu', '4 Gewinnt ist freigegeben.'],
+      ['neu', 'Zeichnen & Raten (2–20 Spieler) mit Lobby und großer Wortliste.'],
+      ['neu', 'Sudoku Daily (jeden Tag ein neues Rätsel) plus Zufallsrätsel.'],
+      ['update', 'Schätzfragen: überarbeiteter Fragenkatalog mit Einheiten. Imposter: sichere Online-Räume. Kurze Raumcodes für alle Spiele.'],
+    ] },
+    { v: 150, from: 149, date: '2026-11-07', title: 'Einheitliche Startmenüs und Cartoon-Looks', items: [
+      ['update', 'Alle Spiele bekommen dasselbe Startmenü; Online-Einladungen an Freunde.'],
+      ['update', 'Cartoon-Look für Sudoku, 4 Gewinnt (mit Fallanimation), Schiffe versenken, Memory und Schach; Schach ist nicht mehr Beta.'],
+      ['update', 'Bestenlisten zeigen nur noch Spieler mit Konto. Kopfleisten laufen über die volle Breite.'],
+      ['update', 'Turbo Rush: Formel-Rennwagen. Dumpfere, angenehmere Soundeffekte, sanfter Übergang vom Hub ins Spiel.'],
+    ] },
+    { v: 148, from: 146, date: '2026-11-06', title: 'Cartoon-Redesign', items: [
+      ['update', 'Komplett neues Design für Hub, UNO, Wordle, Imposter, Freunde und Einstellungen; eigene Icons und Profilbilder statt Emojis.'],
+      ['neu', 'Einstellungen mit Tabs für Profil, Konto und Extras. Eigenes Profilbild malen (mit Konto).'],
+      ['update', 'Online-Modi nur noch mit Konto. Bessere Lesbarkeit (Kontrast) und Kopfzeilen in allen fertigen Spielen. Das schwarze Theme entfällt.'],
+      ['fix', 'Wordle: Eingabe ohne Sperre, schnelle Taps gehen nicht mehr verloren.'],
+    ] },
+    { v: 145, from: 137, date: '2026-09-27', title: 'Partyspiele und Räume', items: [
+      ['neu', 'Wordle (Daily mit Freunden), Schätzfragen, 4 Gewinnt und Partyspiele-Bereich.'],
+      ['update', 'Gemeinsames Raum-System für Online-Spiele; geheime Hintergründe sind jetzt serverseitig geschützt.'],
+    ] },
+    { v: 136, from: 120, date: '2026-09-20', title: 'Freunde, Turniere und Belohnungen', items: [
+      ['neu', 'Sudoku (Einzelspieler).'],
+      ['neu', 'Social-System: Freunde, Profile und Benachrichtigungen.'],
+      ['neu', 'Turbo Rush: Time-Trials mit Tagessieger. Geplante Turniere und persönliche Belohnungen, geheime Belohnungscodes.'],
+      ['update', 'UNO: bessere Zuganzeige und Spielbeschreibungen.'],
+    ] },
+    { v: 112, from: 103, date: '2026-06-16', title: 'Quoridor, Schach, Skyward Defense', items: [
+      ['neu', 'Quoridor (Juni), Schach (9. Juni) und Skyward Defense (Beta, 16. Juni).'],
+    ] },
+    { v: 97, from: 93, date: '2026-05-28', title: 'Casino, Schiffe versenken, Memory', items: [
+      ['neu', 'Casino (ab 19. Mai) mit mehreren Spielen, Schiffe versenken und Memory (24. Mai).'],
+      ['neu', 'DevArena: Bereich für Beta-Spiele (28. Mai).'],
+    ] },
+    { v: 75, from: 75, date: '2026-05-16', title: 'Start der Plattform', items: [
+      ['neu', 'Spioniro (Imposter), UNO (Color Clash), Turbo Rush und Suika im gemeinsamen Hub.'],
+    ] },
+  ];
+
+  var LABEL = { neu: 'Neu', update: 'Update', fix: 'Fix', beta: 'Beta' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtDate(d) { var p = String(d).split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + p[0] : esc(d); }
+  function vLabel(e) { return e.from && e.from !== e.v ? 'Version ' + e.from + '–' + e.v : 'Version ' + e.v; }
+  var SHOWN = 5;
+
+  function entryHtml(e) {
+    return '<article class="cl-entry"><header class="cl-head"><b class="cl-ver">' + esc(vLabel(e)) + '</b><time class="cl-date" datetime="' + esc(e.date) + '">' + fmtDate(e.date) + '</time></header>' +
+      '<h4 class="cl-title">' + esc(e.title) + '</h4><ul class="cl-list">' +
+      e.items.map(function (it) { return '<li><span class="cl-tag cl-' + esc(it[0]) + '">' + esc(LABEL[it[0]] || it[0]) + '</span><span class="cl-txt">' + esc(it[1]) + '</span></li>'; }).join('') +
+      '</ul></article>';
+  }
+
+  /** Versionsverlauf in einen Container schreiben (mehrfaches Aufrufen ist ungefährlich). */
+  function render(host) {
+    if (!host) return;
+    var top = ENTRIES[0], expanded = host.dataset.clAll === '1';
+    var list = expanded ? ENTRIES : ENTRIES.slice(0, SHOWN);
+    host.classList.add('cl-wrap');
+    host.innerHTML = '<div class="cl-now"><span class="cl-now-k">Aktuelle Version</span><b class="cl-now-v">' + top.v + '</b><span class="cl-now-d">vom ' + fmtDate(top.date) + '</span></div>' +
+      list.map(entryHtml).join('') +
+      (ENTRIES.length > SHOWN ? '<button class="c-btn c-btn--ghost cl-more" type="button">' + (expanded ? 'Weniger anzeigen' : 'Ältere Versionen anzeigen') + '</button>' : '');
+    var more = host.querySelector('.cl-more');
+    if (more) more.addEventListener('click', function () { host.dataset.clAll = expanded ? '0' : '1'; render(host); });
+  }
+
+  window.SpioniroChangelog = { entries: ENTRIES, version: ENTRIES[0].v, render: render };
+})();

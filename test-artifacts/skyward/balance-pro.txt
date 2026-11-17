@@ -1,0 +1,26 @@
+meadow    hard     pro        SIEG  W30 Leben  95/100 Türme 12 ausgegeben  30110  cannon:38% falcon:32% guard:17% airship:7% frost:4% engineer:0%
+meadow    extreme  pro        SIEG  W40 Leben  21/70 Türme 14 ausgegeben  59980  cannon:33% falcon:31% guard:17% airship:13% frost:3% engineer:0%
+harbor    hard     pro        SIEG  W30 Leben  66/100 Türme 12 ausgegeben  29310  cannon:36% falcon:30% guard:20% airship:8% frost:4% engineer:0%
+harbor    extreme  pro        NIEDERL. W25 Leben   0/70 Türme  6 ausgegeben  17660  cannon:44% falcon:28% guard:20% frost:6% engineer:0%
+peaks     hard     pro        SIEG  W30 Leben  34/100 Türme 12 ausgegeben  29310  falcon:35% cannon:26% airship:18% frost:14% guard:4% engineer:0%
+peaks     extreme  pro        NIEDERL. W20 Leben   0/70 Türme  6 ausgegeben  11510  falcon:40% frost:29% cannon:24% guard:4% engineer:0%
+fortress  hard     pro        SIEG  W30 Leben  72/100 Türme 12 ausgegeben  30110  cannon:33% falcon:27% guard:26% airship:7% frost:4% engineer:0%
+fortress  extreme  pro        NIEDERL. W27 Leben   0/70 Türme  9 ausgegeben  21180  cannon:34% falcon:29% guard:26% frost:5% airship:2% engineer:1%
+temple    hard     pro        SIEG  W30 Leben  28/100 Türme 12 ausgegeben  29310  cannon:37% falcon:36% guard:14% airship:7% frost:3% engineer:0%
+temple    extreme  pro        NIEDERL. W26 Leben   0/70 Türme  8 ausgegeben  19750  falcon:40% cannon:40% guard:13% frost:3% airship:0% engineer:0%
+ruins     hard     pro        SIEG  W30 Leben  72/100 Türme 12 ausgegeben  31160  cannon:37% falcon:33% guard:17% airship:7% frost:3% engineer:0%
+ruins     extreme  pro        NIEDERL. W29 Leben   0/70 Türme 11 ausgegeben  25480  cannon:40% falcon:31% guard:17% airship:5% frost:4% engineer:0%
+
+Siegquote je Schwierigkeit:
+  hard     6/6 (100 %), Ø Welle 30.0
+  extreme  1/6 (17 %), Ø Welle 27.8
+Siegquote je Strategie:
+  pro        7/12
+Ø Schaden pro investierter Münze (real, über alle Läufe):
+  falcon    8.72
+  guard     6.63
+  cannon    6.53
+  airship   5.70
+  frost     2.62
+  engineer  0.22
+Dauer 12.9 s

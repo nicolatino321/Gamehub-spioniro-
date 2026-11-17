@@ -247,6 +247,48 @@ window.GeoProvider = (function () {
       function clearMulti() { multi.forEach(function (m) { if (m.setMap) m.setMap(null); else m.map = null; }); multi = []; }
       function avPin(color, html, me) { return '<div class="geo-av-pin' + (me ? ' me' : '') + '" style="--pc:' + color + '"><span class="geo-av-face">' + html + '</span></div>'; }
       function pinHtml(color, label, me, html) { if (html) return avPin(color, html, me); return '<svg viewBox="0 0 32 42" width="' + (me ? 36 : 30) + '" height="' + (me ? 47 : 39) + '" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="' + color + '" stroke="#150f2b" stroke-width="2.5"/><text x="16" y="19" text-anchor="middle" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="11" fill="#150f2b">' + String(label || '').replace(/[<>&]/g, '') + '</text></svg>'; }
+      // ── Übersicht (Daily/Solo): Hilfen ──
+      var pairsList = [], selected = 0, pairCb = null, zoomHook = null, iw = null;
+      function dash(op, w) { return [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: op, strokeWeight: w, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }]; }
+      function sumTarget(n) { return '<svg viewBox="0 0 32 42" width="36" height="47" aria-hidden="true"><path d="M16 1C8 1 2 7 2 15c0 10 14 26 14 26s14-16 14-26C30 7 24 1 16 1z" fill="#3ddc84" stroke="#150f2b" stroke-width="2.5"/><text x="16" y="21" text-anchor="middle" font-family="Fredoka,Nunito,sans-serif" font-weight="700" font-size="15" fill="#06331c">' + n + '</text></svg>'; }
+      function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+      function closeInfo() { if (iw) iw.close(); }
+      var others = [];   // Tipps der Freunde zur gewählten Runde (Marker + Linien)
+      function clearOthers() { others.forEach(function (m) { if (m.setMap) m.setMap(null); else m.map = null; }); others = []; }
+      // Liegen Ziel und Tipp einer Runde (fast) übereinander, werden beide Pins seitlich auseinandergeschoben – so bleiben beide sicht- und klickbar
+      function spreadPairs() {
+        var proj = mapObj.getProjection && mapObj.getProjection(), z = mapObj.getZoom();
+        if (!proj || z == null) return;
+        var sc = Math.pow(2, z);
+        pairsList.forEach(function (e) {
+          var a = proj.fromLatLngToPoint(new maps.LatLng(e.p.t.lat, e.p.t.lng)), b = proj.fromLatLngToPoint(new maps.LatLng(e.p.g.lat, e.p.g.lng));
+          var dx = Math.abs(a.x - b.x); if (dx > 128) dx = 256 - dx;   // Datumsgrenze: Weltbreite 256 → kürzerer Weg
+          var near = Math.hypot(dx * sc, Math.abs(a.y - b.y) * sc) < 44;
+          e.tc.classList.toggle('near-l', near); e.gc.classList.toggle('near-r', near);
+        });
+      }
+      function selectPair(n, fromMap) {
+        if (selected === n && fromMap) n = 0;   // zweiter Klick auf denselben Pin: Auswahl aufheben
+        selected = n; closeInfo();
+        pairsList.forEach(function (e) {
+          var on = !n || e.p.n === n;
+          e.line.setOptions({ icons: dash(on ? .9 : .25, e.p.n === n ? 4 : 3) });
+          e.tc.classList.toggle('is-dim', !on); e.gc.classList.toggle('is-dim', !on);
+          e.tm.zIndex = e.p.n === n ? 8 : 3; e.gm.zIndex = e.p.n === n ? 9 : 4;
+        });
+        if (pairCb) pairCb(n);
+        if (!n) { if (lastFit) mapObj.fitBounds(lastFit, fitPad); return; }
+        var e = pairsList.filter(function (x) { return x.p.n === n; })[0]; if (!e) return;
+        if (!iw) iw = new maps.InfoWindow({ maxWidth: 260 });
+        var p = e.p, place = p.name ? esc2(p.name) + (p.country ? ' · ' + esc2(p.country) : '') : '';
+        iw.setContent('<div class="geo-iw"><b>Runde ' + p.n + '</b>' + (place ? '<span>' + place + '</span>' : '') + '<span>Entfernung: <b>' + esc2(p.distText) + '</b></span><span>Punkte: <b>' + esc2(p.pointsText) + '</b></span></div>');
+        iw.open({ map: mapObj, anchor: e.tm });
+        if (!fromMap) {
+          var b = new maps.LatLngBounds(); b.extend(p.t); b.extend(p.g);
+          mapObj.fitBounds(b, fitPad);
+          maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 12) mapObj.setZoom(12); });
+        }
+      }
       return {
         showResultMulti: function (items, target) {
           clearMulti(); guessMarker.map = null; line.setMap(null);
@@ -270,21 +312,53 @@ window.GeoProvider = (function () {
           line.setPath(pts.slice(0, 2)); line.setMap(mapObj);
           fitArcs([pts]); grow([{ line: line, pts: pts }]);
         },
-        // Übersicht: alle Runden – Tipp (pink, Nummer) → Ziel (grün, Nummer), gestrichelte Linie, Ausschnitt über alles
-        showPairs: function (pairs) {
-          clearMulti(); guessMarker.map = null; targetMarker.map = null; line.setMap(null);
+        // Übersicht: alle Runden. Ziele = grüne Pins mit Rundennummer 1–5, eigene Tipps = Avatar-Pin (ohne Zahl, immer derselbe Avatar),
+        // je Runde eine dünne gestrichelte Linie. Klick auf einen Pin → Info-Fenster (Runde, Entfernung, Punkte).
+        // pairs: [{ n, g, t, distText, pointsText, name, country }]; opts: { html: Avatar-Markup, onSelect(n) }
+        showPairs: function (pairs, opts) {
+          opts = opts || {};
+          clearMulti(); clearOthers(); closeInfo(); pairsList = []; guessMarker.map = null; targetMarker.map = null; line.setMap(null);
           var arcs = [], grows = [];
           pairs.forEach(function (p) {
-            var gm = new Adv({ map: mapObj, position: p.g, content: mkContent(pinHtml('#ff5fa2', String(p.n), false)), zIndex: 2, title: 'Runde ' + p.n + ': dein Tipp' });
-            var tm = new Adv({ map: mapObj, position: p.t, content: mkContent('<div class="geo-sum-flag">' + p.n + '</div>'), zIndex: 3, title: 'Runde ' + p.n + ': Ziel' });
+            var tc = mkContent(sumTarget(p.n)), gc = mkContent(avPin('#ff5fa2', opts.html || '<span>Du</span>', true));
+            tc.classList.add('geo-pin-click'); gc.classList.add('geo-pin-click');
+            var tm = new Adv({ map: mapObj, position: p.t, content: tc, zIndex: 3, gmpClickable: true, title: 'Runde ' + p.n + ': tatsächlicher Ort' });
+            var gm = new Adv({ map: mapObj, position: p.g, content: gc, zIndex: 4, gmpClickable: true, title: 'Runde ' + p.n + ': dein Tipp' });
             var pts = arc(p.g, p.t, 32);
-            var l = new maps.Polyline({ map: mapObj, geodesic: false, path: pts.slice(0, 2), strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeWeight: 3, strokeColor: '#150f2b', scale: 2 }, offset: '0', repeat: '12px' }] });
+            var l = new maps.Polyline({ map: mapObj, geodesic: false, path: pts.slice(0, 2), strokeOpacity: 0, icons: dash(.8, 3) });
+            tm.addListener('click', function () { selectPair(p.n, true); });
+            gm.addListener('click', function () { selectPair(p.n, true); });
+            pairsList.push({ p: p, tm: tm, gm: gm, tc: tc, gc: gc, line: l });
             multi.push(gm, tm, l); arcs.push(pts); grows.push({ line: l, pts: pts });
           });
+          pairCb = opts.onSelect || null; selected = 0;
           if (arcs.length) { fitArcs(arcs); grow(grows); }
+          if (!zoomHook) zoomHook = mapObj.addListener('zoom_changed', spreadPairs);
+          maps.event.addListenerOnce(mapObj, 'idle', spreadPairs);
         },
+        // Runde hervorheben (Pins nach vorn, Linie kräftig, Info-Fenster) bzw. 0 = alle zeigen
+        focusPair: function (n) { selectPair(n, false); },
+        // Daily-Übersicht: Tipps der Freunde zu Runde n (Avatar-Pin + Linie zum Ziel, Klick → Info). items: [{ lat, lng, color, label, html, info }]
+        showOthers: function (n, items) {
+          clearOthers();
+          var e = pairsList.filter(function (x) { return x.p.n === n; })[0]; if (!e || !items || !items.length) return;
+          var b = new maps.LatLngBounds(); b.extend(e.p.t); b.extend(e.p.g);
+          items.forEach(function (it) {
+            var c = mkContent(avPin(it.color, it.html || '<span>' + esc2(it.label) + '</span>', false)); c.classList.add('geo-pin-click');
+            var m = new Adv({ map: mapObj, position: { lat: it.lat, lng: it.lng }, content: c, zIndex: 6, gmpClickable: true, title: it.label });
+            var l = new maps.Polyline({ map: mapObj, geodesic: false, path: arc({ lat: it.lat, lng: it.lng }, e.p.t, 32), strokeColor: it.color, strokeOpacity: .85, strokeWeight: 3 });
+            m.addListener('click', function () {
+              if (!iw) iw = new maps.InfoWindow({ maxWidth: 260 });
+              iw.setContent('<div class="geo-iw"><b>' + esc2(it.label) + '</b><span>' + esc2(it.info || '') + '</span></div>'); iw.open({ map: mapObj, anchor: m });
+            });
+            others.push(m, l); b.extend({ lat: it.lat, lng: it.lng });
+          });
+          mapObj.fitBounds(b, fitPad);
+          maps.event.addListenerOnce(mapObj, 'idle', function () { if (mapObj.getZoom() > 12) mapObj.setZoom(12); });
+        },
+        clearOthers: function () { clearOthers(); },
         setPadding: function (p) { fitPad = p || 60; },
-        clearResult: function () { animId++; lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); },
+        clearResult: function () { animId++; lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); clearOthers(); closeInfo(); pairsList = []; selected = 0; },
         reset: function () { lastFit = null; mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
         resize: refit,
       };
@@ -333,8 +407,9 @@ window.GeoProvider = (function () {
       var toLL = function (px, py) { var r = box.getBoundingClientRect(); var w = r.width, h = r.height; var lng = cx + ((px - r.left) / w - 0.5) * 360 / zoom; var lat = cy - ((py - r.top) / h - 0.5) * 180 / zoom; return { lat: Math.max(-85, Math.min(85, lat)), lng: ((lng + 540) % 360) - 180 }; };
       var toPx = function (ll) { var r = box.getBoundingClientRect(); return { x: (0.5 + (ll.lng - cx) * zoom / 360) * r.width, y: (0.5 - (ll.lat - cy) * zoom / 180) * r.height }; };
       var place = function (pin, ll) { var p = toPx(ll); pin.style.left = p.x + 'px'; pin.style.top = p.y + 'px'; pin.classList.remove('hidden'); };
-      var lastGuess = null, lastTarget = null, multiItems = [];
+      var lastGuess = null, lastTarget = null, multiItems = [], pairCb = null, pairsState = null;
       var multiLayer = document.createElement('div'); multiLayer.className = 'geo-mock-multi'; box.appendChild(multiLayer);
+      var othersLayer = document.createElement('div'); othersLayer.className = 'geo-mock-multi'; box.appendChild(othersLayer);
       function redrawMulti() {
         multiLayer.innerHTML = '';
         if (!multiItems.length || !lastTarget) return;
@@ -356,16 +431,37 @@ window.GeoProvider = (function () {
         setGuess: function (ll) { lastGuess = ll ? { lat: ll.lat, lng: ll.lng } : null; redraw(); },
         showResult: function (g, t) { multiItems = []; lastGuess = g; lastTarget = t; cx = (g.lng + t.lng) / 2; cy = (g.lat + t.lat) / 2; var span = Math.max(Math.abs(g.lng - t.lng) / 360, Math.abs(g.lat - t.lat) / 180, 0.02); zoom = Math.max(1, Math.min(16, 0.6 / span)); redraw(); },
         showResultMulti: function (items, t) { multiItems = items.slice(); lastGuess = null; lastTarget = t; var lats = items.map(function (i) { return i.lat; }).concat(t.lat), lngs = items.map(function (i) { return i.lng; }).concat(t.lng); cx = (Math.min.apply(null, lngs) + Math.max.apply(null, lngs)) / 2; cy = (Math.min.apply(null, lats) + Math.max.apply(null, lats)) / 2; var span = Math.max((Math.max.apply(null, lngs) - Math.min.apply(null, lngs)) / 360, (Math.max.apply(null, lats) - Math.min.apply(null, lats)) / 180, 0.02); zoom = Math.max(1, Math.min(16, 0.6 / span)); redraw(); },
-        showPairs: function (pairs) {
-          multiItems = []; lastGuess = null; lastTarget = null; zoom = 1; cx = 0; cy = 20; redraw();
+        // Übersicht wie beim Google-Anbieter: Ziele nummeriert (t1–t5), Tipps als Avatar ohne Zahl (g1–g5), Klick → Info (data-mock-info)
+        showPairs: function (pairs, opts) {
+          opts = opts || {}; pairsState = { pairs: pairs, opts: opts }; multiItems = []; lastGuess = null; lastTarget = null; zoom = 1; cx = 0; cy = 20; redraw();
           var svg = '<svg class="geo-mock-line on" aria-hidden="true">', pins = '';
           pairs.forEach(function (p) { var a = toPx(p.g), b = toPx(p.t); svg += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + b.x + '" y2="' + b.y + '"/>';
-            pins += '<div class="geo-mock-pin" data-mock-pair="g' + p.n + '" style="left:' + a.x + 'px;top:' + a.y + 'px">' + p.n + '</div><div class="geo-mock-pin geo-mock-target" data-mock-pair="t' + p.n + '" style="left:' + b.x + 'px;top:' + b.y + 'px"></div>'; });
+            pins += '<div class="geo-mock-pin geo-av-pin geo-pin-click me" data-mock-pair="g' + p.n + '" style="left:' + a.x + 'px;top:' + a.y + 'px;--pc:#ff5fa2"><span class="geo-av-face">' + (opts.html || 'Du') + '</span></div>' +
+              '<div class="geo-mock-pin geo-mock-num geo-pin-click" data-mock-pair="t' + p.n + '" style="left:' + b.x + 'px;top:' + b.y + 'px">' + p.n + '</div>'; });
           multiLayer.innerHTML = svg + '</svg>' + pins;
+          pairCb = opts.onSelect || null;
+          multiLayer.onclick = function (e) {
+            var el = e.target.closest('[data-mock-pair]'); if (!el) return;
+            var n = Number(el.getAttribute('data-mock-pair').slice(1)), p = pairs.filter(function (x) { return x.n === n; })[0]; if (!p) return;
+            multiLayer.querySelectorAll('[data-mock-info]').forEach(function (i) { i.remove(); });
+            var info = document.createElement('div'); info.className = 'geo-iw geo-mock-info'; info.setAttribute('data-mock-info', String(n));
+            info.textContent = 'Runde ' + n + ' · Entfernung: ' + p.distText + ' · Punkte: ' + p.pointsText;
+            multiLayer.appendChild(info);
+            if (pairCb) pairCb(n);
+          };
         },
-        clearResult: function () { lastGuess = null; lastTarget = null; multiItems = []; redraw(); },
+        focusPair: function (n) { var el = multiLayer.querySelector('[data-mock-pair="t' + n + '"]'); if (el) el.click(); },
+        showOthers: function (n, items) {
+          othersLayer.innerHTML = ''; var p = pairsState && pairsState.pairs.filter(function (x) { return x.n === n; })[0]; if (!p || !items || !items.length) return;
+          var t = toPx(p.t), svg = '<svg class="geo-mock-line on" aria-hidden="true">', pins = '';
+          items.forEach(function (it) { var a = toPx(it); svg += '<line x1="' + a.x + '" y1="' + a.y + '" x2="' + t.x + '" y2="' + t.y + '" style="stroke:' + it.color + '"/>';
+            pins += '<div class="geo-mock-pin geo-av-pin" data-mock-other title="' + String(it.label || '').replace(/[<>&"]/g, '') + '" style="left:' + a.x + 'px;top:' + a.y + 'px;--pc:' + it.color + '"><span class="geo-av-face">' + (it.html || String(it.label || '').replace(/[<>&]/g, '')) + '</span></div>'; });
+          othersLayer.innerHTML = svg + '</svg>' + pins;
+        },
+        clearOthers: function () { othersLayer.innerHTML = ''; },
+        clearResult: function () { othersLayer.innerHTML = ''; pairsState = null; lastGuess = null; lastTarget = null; multiItems = []; redraw(); },
         reset: function () { zoom = 1; cx = 0; cy = 20; redraw(); },
-        resize: function () { redraw(); },
+        resize: function () { if (pairsState && multiLayer.querySelector('[data-mock-pair]')) return; redraw(); },
       };
     }
     return { name: 'mock', move: true, findPanorama: findPanorama, panorama: panorama, map: map, attribution: 'Testanbieter (Mock) – keine echten Straßenbilder' };

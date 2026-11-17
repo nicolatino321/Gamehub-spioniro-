@@ -247,13 +247,20 @@ Beim Anheben (`.daily:hover`) wachsen `margin-top` und `padding-top` gleichzeiti
 Innenschatten. Rahmenbreiten werden nicht animiert (sie rasten auf ganze Pixel ein, Abstände nicht – der Text sprang).
 Das Sekunden-Zählwerk `#dailyCountdown` hat eine feste Mindestbreite (sonst ändert sich die Breite jede Sekunde).
 
-### GeoGuessr: Beta-Zugang (Stand 2026-11-16)
+### GeoGuessr: für alle offen (Stand 2026-11-17)
 
-GeoGuessr ist **Beta**: Im Hub (Kachel mit BETA-Marke und Daily-Karte) erscheint es nur für Konten mit Rolle `verified`, `support`
-oder `dev`; im Spiel sperrt `beta-guard.js` (`data-roles="dev,support,verified"`) alle anderen mit „Beta-Bereich“. Die Sperre ist
-wie bei den anderen Beta-Spielen rein clientseitig (Server-RPCs bleiben für jedes Konto offen). Für Tests gilt lokal `?mock=1` ohne
-Sperre. Öffnen für alle: `gate:'verified'` in `GAMES`, `hidden` an `#geoDailies` und das Script in `games/geo/index.html` entfernen,
-Status auf `new` setzen.
+GeoGuessr war bis 16.11.2026 nur für Konten mit Rolle `verified`, `support` oder `dev` sichtbar. Seit 17.11.2026 ist es für alle
+offen: kein `gate` mehr im `GAMES`-Eintrag (Status `new`), Daily-Karte `#geoDailies` immer sichtbar, kein `beta-guard.js` mehr in
+`games/geo/index.html`, Eintrag in `sitemap.xml`. Die generische `gate`-Logik im Hub (`gateSync`) bleibt für künftige Beta-Spiele.
+
+### Abzeichen: Verifiziert nur im Profil (Stand 2026-11-17)
+
+Das grüne Verifiziert-Häkchen erscheint nur noch im Profil (`social.js`, Profilansicht) und im eigenen Konto bzw. in der
+Konto-Verwaltung (`SpioniroAccount.badgeHtml`). Überall sonst (Bestenlisten, Lobbys, Freundesliste, Mitteilungen) blendet
+`player-identity.js` es aus – außer bei Support- und Dev-Konten, die es weiter überall tragen (Dev zusätzlich „DEV“).
+Dafür gibt es in `user_badges` die unsichtbare Markierung `support` (`supabase/schema/79_support_badge.sql`, Migration
+`supabase/migrations/20261117130000_support_badge.sql`, auf dem Pi eingespielt am 17.11.2026). API:
+`SpioniroPlayerIdentity.badgesHtml(input, { profile: true })` bzw. `render(user, { profile: true })` für die volle Anzeige.
 
 ### GeoGuessr: Kompass und Blick nach unten
 
@@ -551,6 +558,70 @@ Backend `supabase/schema/76_g2048.sql` (Migration `supabase/migrations/202611151
   regelwidriger Züge, Rollback, psql über `G2048_PSQL`), `npm run test:2048-backend` (live, legt
   Test-Accounts an und löscht sie). Bot für Tests: `scripts/g2048-bot.mjs`.
 
+### Minesweeper
+
+`games/minesweeper/` – klassisches Minesweeper (Anfänger 9 × 9/10, Mittel 16 × 16/40, Experte 30 × 16/99, eigene Größe
+bis 2.000 Felder) allein oder im Duell. Backend `supabase/schema/78_minesweeper.sql` (Migration
+`supabase/migrations/20261117120000_minesweeper.sql`, auf dem Raspberry Pi eingespielt am 17.11.2026).
+**Vorerst nur in der DevArena** (`games/devarena/`, Karte „Beta“): nicht im Hub und nicht in der Sitemap, `beta-guard.js`
+sperrt alle außer Dev/Support, Zurück-Links führen in die DevArena. Für die Freigabe: Eintrag in `GAMES` (`index.html`,
+Szene `mines` ist schon vorhanden), Sitemap, Guard-Script entfernen und `#backLink`/`.ms-home` wieder auf `/` setzen.
+
+- **Dateien:** `logic.js` (Regeln, Generierung, Flood-Fill, Chording, `LocalRun` – Browser + Node), `board.js`
+  (Darstellung + Eingabe: Maus, Touch mit Langdruck, Pinch-Zoom/Verschieben ohne Fehlklicks, gedrehte Anzeige großer
+  Felder im Hochformat), `net.js` (RPCs per `fetch`, Uhrabgleich, Realtime-Signal), `game.js` (Bildschirme,
+  Einzelspieler, gemeinsame Spielfläche mit Zug-Warteschlange und Timer), `duel.js` (Matchmaking, privates Duell,
+  Countdown, Duell-Leiste, Ergebnis, Revanche, Wiederaufnahme), `leaderboard.js` (Bestenlisten, Statistik).
+  Wiederverwendet: Startmenü (`games/shared/start-menu.js`), Lobby-/Einladen-Design (`games/geo/lobby.css`),
+  1-gegen-1-Endstand (`games/shared/versus-end.js`), Online-Gate, Social-Einladungen (`gameId: 'minesweeper'`),
+  Sounds/Haptik/Konfetti aus `SpioniroUI`.
+- **Fairness (serverautoritativ):** Gewertete Einzelspiele (Konto, online, feste Schwierigkeit) und Duelle laufen Zug
+  für Zug über `mines_act`; die Minen liegen nur in `private.mines_runs` und kommen erst mit dem Rundenende zum Client.
+  `private.mines_apply` rechnet exakt wie `logic.js`. Züge authentifizieren sich per Lauf-Token (kein bcrypt je Klick).
+  Zeit: Client misst millisekundengenau, der Server misst mit und übernimmt die Client-Zeit nur innerhalb ±500 ms.
+  Gäste, offline und eigene Größen spielen lokal („nicht gewertet“, Statistik in `localStorage`).
+- **Duell:** gleiches Minenfeld und gleiches, garantiert leeres Startfeld für beide, Start per Serverzeitpunkt
+  (6 s Countdown). Ergebnis in `private.mines_settle`: Wer zuerst löst, gewinnt (fast gleichzeitig: erst nach dem
+  Toleranzfenster entschieden, gleiche Zeit = unentschieden); Mine = verloren, der andere spielt weiter; beide Minen =
+  unentschieden; Aufgeben oder > 40 s ohne Verbindung = verloren; Zeitlimit 4/10/20 min (wer noch lebt bzw. mehr
+  Fortschritt hat, gewinnt). Matchmaking-Warteschlange je Schwierigkeit (Advisory-Lock, Blockierte werden nicht
+  gepaart), private Räume mit 6-stelligem Code/Link/QR, Revanche (beide stimmen zu, Seiten getauscht). Neuladen setzt
+  ein laufendes Duell bzw. einen Raum fort – nur mit den schon offenen Feldern.
+- **Statistik/Bestenlisten:** `mines_stats` je Konto und Schwierigkeit (Spiele, Siege, Niederlagen, Bestzeit,
+  Ø Siegzeit, Duell-Bilanz). Bestenlisten Anfänger/Mittel/Experte (beste gewertete Zeit), Duell-Siege, Duell-Siegquote
+  (ab 5 Duellen), jeweils Alle/Freunde. Eine begonnene, abgebrochene gewertete Runde zählt als Niederlage.
+- **Tests:** `npm run test:minesweeper-logic` (auch im CI-Check), `npm run test:minesweeper-sql` (320 JS↔SQL-Paritätsfälle
+  + alle Server-Abläufe, Rollback), `npm run test:minesweeper-ui` (7 Bildschirmgrößen, Maus/Touch/Zoom, Sieg/Niederlage),
+  `npm run test:minesweeper-live` (zwei temporäre Testkonten im Browser: Matchmaking, Countdown, Revanche, Neuladen,
+  privates Duell; Konten werden danach gelöscht).
+
+### Skyward Defense
+
+`games/skyward-defense/` – Tower Defense über schwebenden Inseln. Am 17.11.2026 neu entwickelt und am selben Tag
+auf Nutzerwunsch erneut umgebaut („UI-, Gameplay- und Charakter-Rework“): Spielprinzipien nach dem Vorbild von
+Bloons TD 6 (4 Turmkategorien, 3 × 5 Upgrades mit Kreuzpfad-Regel, Schichtgegner, manueller Wellenstart), aber eigene
+Figuren, Namen, Grafik und Werte. Konzept, Bedienung, Balancing und Testergebnisse:
+[docs/SKYWARD_DEFENSE.md](docs/SKYWARD_DEFENSE.md).
+**Vorerst nur in der DevArena** (`beta-guard.js`, Zurück-Link → `/games/devarena/`), nicht im Hub und nicht in der
+Sitemap. Für die Freigabe: Eintrag in `GAMES` (`index.html`), Sitemap, Guard-Script entfernen, `#backLink` auf `/`.
+
+- **Aufbau (kein Build, `window.*`-Module, Ladereihenfolge wie in `index.html`):** `js/towers.js` (13 Verteidiger in
+  4 Kategorien, 195 Upgrades, Schadensarten – einzige Datenquelle für Spiel, Shop, Panel, Info und Lexikon),
+  `js/enemies.js` (11 Schichtstufen, 5 Zeppeline, Eigenschaften, Schwierigkeiten, 80 Wellen + Endlos),
+  `js/maps.js` (6 Karten, ohne Häuser und Höhenrouten), `js/sim.js` (komplette Spiellogik ohne DOM, deterministisch,
+  läuft auch in Node), `js/art.js` (prozedurale Figuren/Gegner/Icons, Sprite-Atlas), `js/render.js` (Einpassung,
+  Kartenebene, Effekte), `js/audio.js` (nur Soundeffekte, keine Musik), `js/progress.js` (Fortschritt, Erfolge,
+  Spielstände), `js/app.js` (Vollbild-UI, Shop, Upgrade-Panel, Skill-Tree, Eingabe, Spielschleife).
+- **Konto:** Fortschritt als Dokument `skyward` in `account_game_states` über `games/shared/account-game-sync.js`
+  (Schema `71_account_game_state.sql` um `skyward` + Dokumentprüfung erweitert, Migration
+  `supabase/migrations/20261117180000_skyward_progress.sql`, auf dem Raspberry Pi eingespielt am 17.11.2026, Backup
+  `~/backups/spioniro-skyward-progress-2026-11-17.dump`). Laufende Missionen werden nach jeder Welle lokal gesichert.
+- **Prüfungen:** `npm run test:skyward-ui` (Browser: 23 Prüfpunkte des Reworks – u. a. kein automatischer
+  Wellenstart, Einpassung ohne Abschneiden, HUD oben rechts, separates Upgrade-Panel, horizontaler Skill-Tree,
+  Schichtsystem, Touch, Bildrate unter Last – plus Speichern/Fortsetzen, Fähigkeiten, Sieg/Endlos),
+  `npm run test:skyward-sql` (Dokumentprüfung + Sync-RPC, Rollback), `npm run skyward:balance` (KI-Simulationen aller
+  Karten × Schwierigkeiten × Strategien; `--metrics` für DPS-/Kosten-Tabellen, `--endless`, `--leaks`, `--verbose`).
+
 ### Bann-System
 
 Drei Arten, gesetzt in der Admin-Konsole (Accounts → Details → „Sperren & Bann“, RPC `admin_console_set_account_ban`;
@@ -566,9 +637,9 @@ mit Account-Code als Dev: `account_admin_set_ban`). Backend `supabase/schema/77_
   Wartezeit wieder. Hebt der Admin den Bann auf, kommt der alte Name zurück.
 - **Bestenlisten-Bann (`ban_leaderboard`):** `private.purge_account_records` löscht alle Rekorde: Profil-Highscores
   (Casino, Suika …), Casino-Eintrag, Turbo-Rush-Zeiten und Turnier-Einträge, Block-Boom-/2048-Rekord und beendete Partien,
-  beendete Geo-Partien, gewonnene Solitär-Partien sowie die Daily-Ergebnisse von Schätzfragen, Wordle und Sudoku.
+  beendete Geo-Partien, gewonnene Solitär-Partien, Minesweeper-Statistik sowie die Daily-Ergebnisse von Schätzfragen, Wordle und Sudoku.
   Laufende Partien bleiben. Danach blenden alle Bestenlisten den Account aus (Filter auf `ban_leaderboard` in
-  Block Boom, 2048, Geo, Schätzfragen, Wordle, Sudoku, Solitär, Turbo Rush; Gebannte können kein Turnier gewinnen).
+  Block Boom, 2048, Minesweeper, Geo, Schätzfragen, Wordle, Sudoku, Solitär, Turbo Rush; Gebannte können kein Turnier gewinnen).
   `accounts.highscores` bleibt per Trigger leer. Spielen bleibt möglich, der Spieler sieht nur einen wegklickbaren Hinweis.
   Beim Aufheben kommen gelöschte Rekorde nicht zurück.
 - **Sperre (`locked`):** kein Login, keine RPCs. `account_login` meldet „Account gesperrt“ mit dem Grund im `DETAIL`,

@@ -128,6 +128,8 @@ damaligen externen Notiz-Plugins (Fremdcode). Befunde sind am realen Code verifi
   für echte Fehlerpfade (SW, Online) ist okay.
 
 ### P2-3 — Sehr große monolithische Spieldateien
+- **Nachtrag 17.11.2026:** Skyward Defense ist neu und modular aufgebaut
+  (`games/skyward-defense/js/`: Simulation, Grafik, Renderer, Klang, UI getrennt).
 - **Befund:** `games/skyward-defense/game.js` **163 KB**, `chess/game.js` 62 KB,
   `casino/poker/game.js` 54 KB, `blackjack/game.js` 49 KB, `turborush/game.js`
   48 KB, `suika/game.js` 44 KB. Ein-Datei-Spiele ohne Modul-Split.
@@ -158,7 +160,7 @@ damaligen externen Notiz-Plugins (Fremdcode). Befunde sind am realen Code verifi
 - **Befund:** 4 TODO/FIXME/HACK-Marker im Code. Gering, aber unverfolgt.
 - **Empfehlung:** In [[Offene Aufgaben]] überführen, damit sie sichtbar bleiben.
 
-### P3-3 — Namensklarheit `spike.svg` vs. `spikes.svg` (Skyward)
+### P3-3 — Namensklarheit `spike.svg` vs. `spikes.svg` (Skyward) — erledigt durch Neubau 17.11.2026
 - **Befund:** Beide werden in `config.js` referenziert → **kein** Duplikat, aber
   verwechslungsanfällig.
 - **Empfehlung:** Sprechendere Namen erwägen. Siehe [`CLEANUP_PLAN.md`](CLEANUP_PLAN.md) C1.

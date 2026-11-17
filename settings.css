@@ -84,3 +84,32 @@
 .set-box .set-rules-body h2,.set-box .set-rules-body h3{margin:12px 0 6px;font:700 16px var(--c-font-display)}
 .set-box .set-rules-body ol,.set-box .set-rules-body ul{margin:6px 0;padding-left:20px}
 .set-box .set-rules-body p{margin:6px 0}
+
+/* Tab „Versionsverlauf“ (changelog.js) */
+.set-box .set-tab-short{display:none}
+.set-box .cl-wrap{display:grid;gap:12px}
+.set-box .cl-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:12px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-yellow);color:var(--c-ink);box-shadow:var(--c-shadow-sm)}
+.set-box .cl-now-k{font:800 11px var(--c-font);letter-spacing:.09em;text-transform:uppercase}
+.set-box .cl-now-v{font:700 30px/1 var(--c-font-display)}
+.set-box .cl-now-d{margin-left:auto;font-weight:800;font-size:13px}
+.set-box .cl-entry{padding:12px 16px;border:var(--c-line) solid var(--c-ink);border-radius:var(--c-r);background:var(--c-surface-2);box-shadow:var(--c-shadow-sm)}
+.set-box .cl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.set-box .cl-ver{font:700 17px var(--c-font-display);color:var(--c-text)}
+.set-box .cl-date{color:var(--c-muted);font-weight:800;font-size:12px;white-space:nowrap}
+.set-box .cl-title{margin:2px 0 8px;font:800 14px var(--c-font);color:var(--c-muted)}
+.set-box .cl-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.set-box .set-side .c-tab.is-on,.set-box .set-side .c-tab.is-on:hover{color:var(--c-paper-ink)}
+.set-box .cl-list li{display:grid;grid-template-columns:68px minmax(0,1fr);align-items:start;gap:8px}
+.set-box .cl-txt{font-size:14px;line-height:1.45;font-weight:700;color:var(--c-text);user-select:text;-webkit-user-select:text}
+.set-box .cl-tag{box-sizing:border-box;width:100%;padding:2px 8px;border:2.5px solid var(--c-ink);border-radius:999px;font:800 11px/1.5 var(--c-font);text-align:center;text-transform:uppercase;letter-spacing:.04em;color:var(--c-ink);background:var(--c-surface-3)}
+.set-box .cl-tag.cl-neu{background:var(--c-green)}
+.set-box .cl-tag.cl-update{background:var(--c-blue)}
+.set-box .cl-tag.cl-fix{background:var(--c-yellow)}
+.set-box .cl-tag.cl-beta{background:var(--c-pink)}
+.set-box .cl-more{justify-self:center;min-height:46px}
+@media (max-width:680px){
+  .set-box .set-tab-long{display:none}
+  .set-box .set-tab-short{display:inline}
+  .set-box .cl-list li{grid-template-columns:minmax(0,1fr);gap:3px}
+  .set-box .cl-tag{justify-self:start}
+}

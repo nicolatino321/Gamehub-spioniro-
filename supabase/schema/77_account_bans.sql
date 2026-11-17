@@ -15,7 +15,7 @@
 -- Bedienung: Admin-Konsole (admin_console_set_account_ban) und Admin-Code-Variante (account_admin_set_ban).
 --
 -- Die Bestenlisten selbst filtern über accounts.ban_leaderboard (Blockboom, 2048, Geo, Schätzfragen, Wordle,
--- Sudoku, Solitär, Turbo Rush, Turnier-Gewinner); Rekorde im Profil/Casino/Suika laufen über accounts.highscores.
+-- Sudoku, Solitär, Turbo Rush, Minesweeper, Turnier-Gewinner); Rekorde im Profil/Casino/Suika laufen über accounts.highscores.
 --
 -- Idempotent: mehrfach ausführbar.
 -- =============================================================================
@@ -82,6 +82,11 @@ begin
   get diagnostics n = row_count; r := r || jsonb_build_object('wordle_daily', n);
   delete from public.sudoku_daily_results where user_id = p_id;
   get diagnostics n = row_count; r := r || jsonb_build_object('sudoku_daily', n);
+  -- Minesweeper (78_minesweeper.sql): Bestzeiten und Duell-Bilanz. Tabelle wird erst dort angelegt → dynamisch.
+  if pg_catalog.to_regclass('public.mines_stats') is not null then
+    execute 'delete from public.mines_stats where user_id = $1' using p_id;
+    get diagnostics n = row_count; r := r || jsonb_build_object('minesweeper', n);
+  end if;
   return r;
 end $$;
 

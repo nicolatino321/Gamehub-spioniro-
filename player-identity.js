@@ -7,6 +7,10 @@
  * `badges` kommt aus user_badges(user_id, badge_type). Alte `role`-Werte werden
  * nur als Fallback interpretiert, damit bestehende Screens waehrend der
  * Migration nicht badge-los werden.
+ *
+ * Sichtbarkeit: Das Verifiziert-Häkchen zeigt nur das Profil ({ profile: true }).
+ * Überall sonst (Bestenlisten, Lobbys, Freundesliste …) erscheint es nur bei
+ * Support- und Dev-Konten. `support` ist eine reine Markierung ohne eigenes Abzeichen.
  */
 window.SpioniroPlayerIdentity = (function () {
   'use strict';
@@ -14,6 +18,7 @@ window.SpioniroPlayerIdentity = (function () {
   const BADGE_META = {
     verified:  { label: 'Verifiziert', text: '✓', className: 'spi-badge-verified' },
     developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
+    support:   { hidden: true },
   };
   const DEFAULT_AVATARS = ['🙂','😀','😎','🤩','🥳','🐶','🐱','🐼','🦊','🐸','🐧','🦁','🐙','🦄','🐝','🚀','🎮','⚽','🍕','🌈'];
   const DEFAULT_AVATAR = '👤';
@@ -55,17 +60,27 @@ window.SpioniroPlayerIdentity = (function () {
     if (role === 'dev') {
       out.add('developer');
       out.add('verified');
-    } else if (role === 'support' || role === 'verified') {
+    } else if (role === 'support') {
+      out.add('support');
+      out.add('verified');
+    } else if (role === 'verified') {
       out.add('verified');
     }
     return Array.from(out).sort((a, b) => {
-      const order = { developer: 0, verified: 1 };
+      const order = { developer: 0, verified: 1, support: 2 };
       return (order[a] || 9) - (order[b] || 9);
     });
   }
 
-  function badgesHtml(input) {
-    return normalizeBadges(input).map(key => {
+  // opts.profile: vollständige Anzeige (Profilansicht, eigenes Konto)
+  function visibleBadges(input, opts) {
+    const list = normalizeBadges(input);
+    const staff = list.includes('developer') || list.includes('support');
+    return list.filter(key => !BADGE_META[key].hidden && (key !== 'verified' || staff || (opts && opts.profile)));
+  }
+
+  function badgesHtml(input, opts) {
+    return visibleBadges(input, opts).map(key => {
       const meta = BADGE_META[key];
       return `<span class="spi-badge ${meta.className}" title="${meta.label}" aria-label="${meta.label}">${meta.text}</span>`;
     }).join('');
@@ -127,7 +142,7 @@ window.SpioniroPlayerIdentity = (function () {
     const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar">${avatarHtml(avatar)}</span>`;
     // opts.link: Klick (auf die ganze Listenzeile) öffnet das Profil – siehe Klick-Handler unten
     const link = opts.link === false ? '' : profileAttrs(user);
-    return `<span class="spi-identity"${link}>${av}<span class="spi-name">${escapeHtml(name)}</span>${badgesHtml(user)}${sub}</span>`;
+    return `<span class="spi-identity"${link}>${av}<span class="spi-name">${escapeHtml(name)}</span>${badgesHtml(user, opts)}${sub}</span>`;
   }
 
   function mountCss() {
@@ -176,7 +191,7 @@ window.SpioniroPlayerIdentity = (function () {
     document.documentElement.classList.add('soc-lazy');
     socialLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/social.js?v=17';
+      sc.src = '/social.js?v=18';
       sc.onload = () => window.SpioniroSocial ? resolve(window.SpioniroSocial) : reject(new Error('social'));
       sc.onerror = () => reject(new Error('social'));
       document.head.appendChild(sc);
@@ -238,5 +253,5 @@ window.SpioniroPlayerIdentity = (function () {
     else mountCss();
   }
 
-  return { render, openProfile, profileId, profileAttrs, decorate, decorateLobby, friendButton, onlineId, badgesHtml, normalizeBadges, escapeHtml, avatarFor, avatarHtml, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
+  return { render, openProfile, profileId, profileAttrs, decorate, decorateLobby, friendButton, onlineId, badgesHtml, visibleBadges, normalizeBadges, escapeHtml, avatarFor, avatarHtml, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
 })();

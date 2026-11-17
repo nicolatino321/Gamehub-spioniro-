@@ -745,5 +745,32 @@ html.c-reduce-motion .gd-side.is-hit .gd-av,html.c-reduce-motion .gd-float{anima
 #summaryDialog.is-page .gg-summary-score{justify-items:center}
 #summaryDialog.is-page .gg-summary-actions{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 @media (max-width:759px){#summaryDialog.is-page{align-items:end}#summaryDialog.is-page .gg-dialog{align-self:end}}
-/* Test-Anbieter: Übersicht mit Nummern an den Tipps */
-[data-mock-pair^="g"]{display:grid;place-items:center;width:24px;height:24px;margin:-24px 0 0 -12px;border:3px solid #150f2b;border-radius:50% 50% 50% 4px;background:#ff5fa2;color:#150f2b;font:700 12px/1 sans-serif}
+/* Übersicht (Daily/Solo): Ziele = nummerierte grüne Pins, Tipps = Avatar-Pins; beide klickbar, bei Überlagerung auseinandergeschoben */
+.geo-pin.geo-pin-click,.geo-pin-click.geo-av-pin,.geo-mock-pin.geo-pin-click{pointer-events:auto;cursor:pointer}
+.geo-pin-click .geo-av-pin{pointer-events:auto}
+.geo-pin{transition:transform .18s ease,opacity .18s}
+.geo-pin.near-l{transform:translateX(-24px)}
+.geo-pin.near-r{transform:translateX(24px)}
+.geo-pin.is-dim{opacity:.45}
+.geo-iw{display:grid;gap:2px;min-width:150px;font:700 13px/1.35 var(--c-font-body,sans-serif);color:#4a3d6b}
+.geo-iw>b{font:700 16px/1.2 var(--c-font-display,sans-serif);color:#24183f}
+.geo-iw span b{color:#24183f}
+.gg-summary-row[data-n]{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.gg-summary-row[data-n]:hover{transform:translateY(-1px)}
+.gg-summary-row[data-n].is-sel{box-shadow:0 0 0 3px var(--c-green),0 3px 0 var(--c-ink)}
+.gg-summary-row[data-n]:focus-visible{outline:3px solid var(--c-blue);outline-offset:2px}
+.gg-summary-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:0 0 10px;font-weight:800;font-size:12px;color:var(--c-muted)}
+.gg-summary-legend .lg{display:inline-flex;align-items:center;gap:6px}
+.gg-summary-legend .lg-t{display:grid;place-items:center;width:18px;height:18px;border:2px solid var(--c-ink);border-radius:50% 50% 50% 3px;background:var(--c-green);color:#06331c;font:700 11px/1 var(--c-font-display);transform:rotate(-45deg)}
+.gg-summary-legend .lg-t i{transform:rotate(45deg);font-style:normal}
+.gg-summary-legend .lg-g{display:inline-grid;place-items:center;width:20px;height:20px;border:3px solid #ff5fa2;border-radius:50%;background:#fff7ea;box-shadow:0 0 0 2px var(--c-ink);overflow:hidden}
+.gg-summary-legend .lg-g svg,.gg-summary-legend .lg-g .c-emo{width:100%;height:100%}
+/* Test-Anbieter: Übersicht – Ziele nummeriert, Tipps als Avatar */
+.geo-mock-num{display:grid;place-items:center;width:28px;height:28px;border:3px solid #150f2b;border-radius:50% 50% 50% 4px;background:#3ddc84;color:#06331c;font:700 14px/1 sans-serif;margin-top:-4px}
+.geo-mock-info{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#fff7ea;border:3px solid #150f2b;z-index:5;white-space:nowrap}
+
+/* Daily-Übersicht: Tipps der Freunde zur gewählten Runde, direkt unter der Zeile */
+.gg-summary-friends{list-style:none;margin:-2px 0 4px 14px;padding:0}
+.gg-summary-friends .gg-online-rank{max-height:none}
+.gg-summary-friends .gg-sf-note{margin:0;padding:6px 10px;color:var(--c-muted);font-size:12.5px;font-weight:800}
+.geo-av-pin.geo-pin-click{cursor:pointer}

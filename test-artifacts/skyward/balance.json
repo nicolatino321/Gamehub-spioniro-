@@ -1,0 +1,8621 @@
+[
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35880,
+  "earned": 37417,
+  "leaked": 0,
+  "share": {
+   "guard": 0.294936939206269,
+   "frost": 0.038470450802254814,
+   "cannon": 0.46672302210159106,
+   "falcon": 0.1998695878898851
+  },
+  "dmgPerCoin": {
+   "guard": 3.247808769306074,
+   "frost": 1.0264206692731235,
+   "cannon": 4.108608462664759,
+   "falcon": 3.679381240258357
+  },
+  "time": 1720.999999999092,
+  "leaks": {}
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 194,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34680,
+  "earned": 37081,
+  "leaked": 6,
+  "share": {
+   "cannon": 0.4796796935088908,
+   "falcon": 0.45936912096149296,
+   "engineer": 0.008515344659591499,
+   "frost": 0.05243584087002485
+  },
+  "dmgPerCoin": {
+   "cannon": 3.2685365857325195,
+   "falcon": 7.093602901374166,
+   "engineer": 0.18116474985401476,
+   "frost": 1.346555971991549
+  },
+  "time": 1651.366666665822,
+  "leaks": {
+   "drohne@19": 5,
+   "drohne@23": 1
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 156,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35020,
+  "earned": 36887,
+  "leaked": 44,
+  "share": {
+   "guard": 0.07090602936794758,
+   "frost": 0.1432407341153958,
+   "sun": 0.7858532365166567
+  },
+  "dmgPerCoin": {
+   "guard": 1.1120569656565749,
+   "frost": 1.34791236422662,
+   "sun": 6.329255920514182
+  },
+  "time": 1805.9333333323482,
+  "leaks": {
+   "nebel@12": 6,
+   "nebel@14": 10,
+   "nebel@17": 10,
+   "nebel@20": 18
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35690,
+  "earned": 37143,
+  "leaked": 0,
+  "share": {
+   "guard": 0.1620293812321814,
+   "falcon": 0.2113295045962198,
+   "airship": 0.6142310929096205,
+   "frost": 0.012410021261978188
+  },
+  "dmgPerCoin": {
+   "guard": 2.5947502478417888,
+   "falcon": 3.6495788905251487,
+   "airship": 4.1933875703535115,
+   "frost": 0.3191140969163004
+  },
+  "time": 1675.4999999991335,
+  "leaks": {}
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 176,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34680,
+  "earned": 36848,
+  "leaked": 24,
+  "share": {
+   "wind": 0.25003736173594504,
+   "guard": 0.26077974314971397,
+   "frost": 0.12962880231909985,
+   "cannon": 0.3595540927952409
+  },
+  "dmgPerCoin": {
+   "wind": 2.045020052741753,
+   "guard": 4.467638502558306,
+   "frost": 3.2772250039405466,
+   "cannon": 6.254196073925263
+  },
+  "time": 1768.9333333323818,
+  "leaks": {
+   "nebel@28": 14,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 184,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 38677,
+  "leaked": 16,
+  "share": {
+   "guard": 0.26158926271983113,
+   "engineer": 0.17103317925849387,
+   "falcon": 0.4336125169021684,
+   "frost": 0.13376504111950668
+  },
+  "dmgPerCoin": {
+   "guard": 4.011911278063193,
+   "engineer": 1.3833076557694228,
+   "falcon": 9.02691304559275,
+   "frost": 1.8965415472721574
+  },
+  "time": 1854.8333333323037,
+  "leaks": {
+   "kaefer@8": 6,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 172,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 37159,
+  "leaked": 28,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.469867485708775
+  },
+  "time": 1764.4666666657192,
+  "leaks": {
+   "kaefer@22": 26,
+   "schild@22": 2
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 37131,
+  "leaked": 0,
+  "share": {
+   "falcon": 0.6683709947377592,
+   "cannon": 0.3316290052622407
+  },
+  "dmgPerCoin": {
+   "falcon": 4.623104007450892,
+   "cannon": 2.1409442294773324
+  },
+  "time": 1644.4999999991617,
+  "leaks": {}
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 137,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31630,
+  "earned": 33165,
+  "leaked": 13,
+  "share": {
+   "guard": 0.33650539597797385,
+   "frost": 0.0580285189131845,
+   "cannon": 0.4163368746799408,
+   "falcon": 0.18912921042890077
+  },
+  "dmgPerCoin": {
+   "guard": 5.349802031776868,
+   "frost": 1.9304338181791196,
+   "cannon": 4.947304155276211,
+   "falcon": 5.8533982237814195
+  },
+  "time": 1720.2666666657594,
+  "leaks": {
+   "koloss@28": 10,
+   "drohne@29": 3
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 125,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30830,
+  "earned": 32782,
+  "leaked": 25,
+  "share": {
+   "cannon": 0.4900646871441391,
+   "falcon": 0.43201626976993945,
+   "engineer": 0.011503893935130533,
+   "frost": 0.06641514915079104
+  },
+  "dmgPerCoin": {
+   "cannon": 5.411922232868323,
+   "falcon": 8.379050598841218,
+   "engineer": 0.30740149293217756,
+   "frost": 2.1421652077899735
+  },
+  "time": 1689.3333333324542,
+  "leaks": {
+   "drohne@19": 7,
+   "wespe@20": 1,
+   "drohne@23": 2,
+   "wespe@26": 10,
+   "drohne@26": 5
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 82,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31120,
+  "earned": 32748,
+  "leaked": 68,
+  "share": {
+   "guard": 0.06329770266121727,
+   "frost": 0.18110110654334174,
+   "sun": 0.755601190795441
+  },
+  "dmgPerCoin": {
+   "guard": 1.9113625886760013,
+   "frost": 2.1571793652026385,
+   "sun": 8.446142811734724
+  },
+  "time": 1842.8333333323146,
+  "leaks": {
+   "flitz@6": 2,
+   "drohne@7": 3,
+   "flitz@8": 11,
+   "drohne@8": 3,
+   "kaefer@8": 10,
+   "flitz@12": 9,
+   "nebel@12": 8,
+   "nebel@14": 18,
+   "nebel@20": 4
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 138,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31580,
+  "earned": 33000,
+  "leaked": 12,
+  "share": {
+   "guard": 0.25722892674586084,
+   "falcon": 0.17636381605374754,
+   "airship": 0.5492994551257394,
+   "frost": 0.017107802074652338
+  },
+  "dmgPerCoin": {
+   "guard": 5.545786027681043,
+   "falcon": 4.010949336403342,
+   "airship": 5.250440780234177,
+   "frost": 0.7544955574468126
+  },
+  "time": 1664.3666666658103,
+  "leaks": {
+   "flitz@12": 12
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 48,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29580,
+  "earned": 31985,
+  "leaked": 102,
+  "share": {
+   "wind": 0.3237801817178889,
+   "guard": 0.22665158885806563,
+   "frost": 0.13806532424553417,
+   "cannon": 0.31150290517851126
+  },
+  "dmgPerCoin": {
+   "wind": 3.995018013863822,
+   "guard": 8.585305032786323,
+   "frost": 4.541631805813833,
+   "cannon": 7.050045364986084
+  },
+  "time": 1772.9999999990448,
+  "leaks": {
+   "nebel@14": 10,
+   "nebel@20": 20,
+   "koloss@25": 20,
+   "nebel@28": 22,
+   "koloss@28": 30
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 12,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30050,
+  "earned": 32530,
+  "leaked": 138,
+  "share": {
+   "guard": 0.2741947680330592,
+   "engineer": 0.18863073919719708,
+   "falcon": 0.3895178421030862,
+   "frost": 0.14765665066665737
+  },
+  "dmgPerCoin": {
+   "guard": 6.065919064961074,
+   "engineer": 1.9932208803714555,
+   "falcon": 9.724661588856806,
+   "frost": 4.612035456146943
+  },
+  "time": 1893.0999999989356,
+  "leaks": {
+   "kaefer@8": 10,
+   "rus@9": 2,
+   "drohne@19": 2,
+   "kaefer@22": 16,
+   "prisma@24": 4,
+   "flick@24": 6,
+   "koloss@25": 20,
+   "prisma@27": 4,
+   "schild@27": 6,
+   "traeger@27": 27,
+   "koloss@28": 30,
+   "drohne@29": 1,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 67,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30720,
+  "earned": 32312,
+  "leaked": 83,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.6176321446241335
+  },
+  "time": 1744.3333333324042,
+  "leaks": {
+   "schild@22": 4,
+   "kaefer@22": 34,
+   "takt@22": 2,
+   "prisma@27": 10,
+   "rus@27": 7,
+   "traeger@27": 12,
+   "schild@27": 4,
+   "flick@28": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 139,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30950,
+  "earned": 32966,
+  "leaked": 11,
+  "share": {
+   "falcon": 0.6305942509959057,
+   "cannon": 0.36940574900409395
+  },
+  "dmgPerCoin": {
+   "falcon": 5.841909732554734,
+   "cannon": 3.500510592241312
+  },
+  "time": 1644.7333333324948,
+  "leaks": {
+   "flitz@12": 5,
+   "drohne@12": 1,
+   "nebel@28": 2,
+   "wespe@29": 1,
+   "drohne@29": 2
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 50,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 29610,
+  "earned": 31329,
+  "leaked": 50,
+  "share": {
+   "guard": 0.3449891527722183,
+   "frost": 0.06819433722305338,
+   "cannon": 0.40220317349529,
+   "falcon": 0.18461333650943829
+  },
+  "dmgPerCoin": {
+   "guard": 7.147015829875866,
+   "frost": 2.4894405012745446,
+   "cannon": 5.468284205646597,
+   "falcon": 6.269783437387972
+  },
+  "time": 1726.9666666657533,
+  "leaks": {
+   "koloss@25": 10,
+   "koloss@28": 20,
+   "drohne@29": 2,
+   "schild@29": 2,
+   "frachter@29": 6,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 13,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 28530,
+  "earned": 30418,
+  "leaked": 87,
+  "share": {
+   "cannon": 0.5174034822307481,
+   "falcon": 0.39629209445026575,
+   "engineer": 0.012964523606758725,
+   "frost": 0.0733398997122274
+  },
+  "dmgPerCoin": {
+   "cannon": 6.762584797527746,
+   "falcon": 9.800832218158725,
+   "engineer": 0.3744583541240874,
+   "frost": 2.556889611323733
+  },
+  "time": 1708.1999999991037,
+  "leaks": {
+   "drohne@19": 7,
+   "drohne@23": 6,
+   "wespe@26": 15,
+   "frachter@26": 6,
+   "koloss@28": 20,
+   "wespe@29": 15,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 24300,
+  "earned": 24080,
+  "leaked": 105,
+  "share": {
+   "guard": 0.07876410530671282,
+   "frost": 0.11182009365469983,
+   "sun": 0.8094158010385872
+  },
+  "dmgPerCoin": {
+   "guard": 2.3851158248527398,
+   "frost": 1.7524184531911466,
+   "sun": 6.709486477315417
+  },
+  "time": 1683.4333333324596,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 2,
+   "kaefer@6": 2,
+   "drohne@7": 3,
+   "flitz@8": 12,
+   "drohne@8": 4,
+   "kaefer@8": 12,
+   "rus@9": 3,
+   "nebel@11": 4,
+   "flitz@12": 2,
+   "drohne@12": 1,
+   "nebel@12": 8,
+   "nebel@14": 18,
+   "nebel@20": 12,
+   "koloss@25": 10,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 88,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 30340,
+  "earned": 31692,
+  "leaked": 12,
+  "share": {
+   "guard": 0.3019447320918809,
+   "falcon": 0.15725187704006682,
+   "airship": 0.5213934218707706,
+   "frost": 0.01940996899728163
+  },
+  "dmgPerCoin": {
+   "guard": 7.311114553634507,
+   "falcon": 4.985444833862511,
+   "airship": 5.597124559632473,
+   "frost": 0.9613911934954342
+  },
+  "time": 1660.8999999991468,
+  "leaks": {
+   "flitz@12": 10,
+   "rus@14": 2
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23250,
+  "earned": 23556,
+  "leaked": 108,
+  "share": {
+   "wind": 0.3044513496210102,
+   "guard": 0.2118387546170532,
+   "frost": 0.16028511549008653,
+   "cannon": 0.32342478027185007
+  },
+  "dmgPerCoin": {
+   "wind": 3.7024556030762676,
+   "guard": 9.88138828236364,
+   "frost": 4.32857382591628,
+   "cannon": 9.6310549614048
+  },
+  "time": 1570.4666666658957,
+  "leaks": {
+   "nebel@14": 12,
+   "nebel@17": 2,
+   "nebel@20": 26,
+   "koloss@25": 20,
+   "nebel@28": 28,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 25,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 10,
+  "spent": 17700,
+  "earned": 17989,
+  "leaked": 107,
+  "share": {
+   "guard": 0.35391509718092334,
+   "engineer": 0.1924669717498362,
+   "falcon": 0.2758605458626296,
+   "frost": 0.17775738520661094
+  },
+  "dmgPerCoin": {
+   "guard": 9.187372664924021,
+   "engineer": 1.752845377007371,
+   "falcon": 5.381444324216959,
+   "frost": 2.581652361233465
+  },
+  "time": 1493.7999999992987,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 2,
+   "kaefer@8": 12,
+   "rus@9": 3,
+   "rus@10": 2,
+   "drohne@19": 7,
+   "kaefer@22": 24,
+   "takt@22": 2,
+   "drohne@23": 4,
+   "prisma@24": 8,
+   "flick@24": 18,
+   "koloss@25": 20
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 22090,
+  "earned": 21542,
+  "leaked": 100,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.030040240149692
+  },
+  "time": 1489.5999999993026,
+  "leaks": {
+   "schild@22": 6,
+   "kaefer@22": 34,
+   "takt@22": 2,
+   "prisma@24": 2,
+   "flick@24": 2,
+   "koloss@25": 20,
+   "prisma@27": 12,
+   "schild@27": 4,
+   "traeger@27": 18
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 77,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 29800,
+  "earned": 31407,
+  "leaked": 23,
+  "share": {
+   "falcon": 0.611034405564453,
+   "cannon": 0.3889655944355471
+  },
+  "dmgPerCoin": {
+   "falcon": 6.789607533921375,
+   "cannon": 4.096064300647527
+  },
+  "time": 1651.2666666658222,
+  "leaks": {
+   "wespe@19": 1,
+   "drohne@19": 1,
+   "drohne@23": 1,
+   "rus@27": 1,
+   "traeger@27": 3,
+   "nebel@28": 6,
+   "wespe@29": 2,
+   "drohne@29": 2,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 25190,
+  "earned": 24919,
+  "leaked": 73,
+  "share": {
+   "guard": 0.3487577386662598,
+   "frost": 0.08492783631671066,
+   "cannon": 0.3877414427579294,
+   "falcon": 0.17857298225910037
+  },
+  "dmgPerCoin": {
+   "guard": 6.268445820610029,
+   "frost": 2.689801413256907,
+   "cannon": 7.175418130320073,
+   "falcon": 5.261649809005462
+  },
+  "time": 1599.3999999992027,
+  "leaks": {
+   "koloss@25": 10,
+   "prisma@27": 6,
+   "schild@27": 4,
+   "traeger@27": 18,
+   "koloss@28": 20,
+   "drohne@29": 3,
+   "frachter@29": 12
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 23480,
+  "earned": 23007,
+  "leaked": 76,
+  "share": {
+   "cannon": 0.5368919800373823,
+   "falcon": 0.3744042150639433,
+   "engineer": 0.014350103834297427,
+   "frost": 0.07435370106437704
+  },
+  "dmgPerCoin": {
+   "cannon": 5.894212523796095,
+   "falcon": 12.871291127495713,
+   "engineer": 0.3854130874999999,
+   "frost": 1.9705895099426973
+  },
+  "time": 1518.1999999992765,
+  "leaks": {
+   "flitz@12": 1,
+   "drohne@12": 1,
+   "drohne@19": 3,
+   "drohne@23": 7,
+   "koloss@25": 10,
+   "wespe@26": 14,
+   "drohne@26": 4,
+   "frachter@26": 6,
+   "koloss@28": 30
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2539,
+  "leaked": 70,
+  "share": {
+   "guard": 0.5975027532045578,
+   "frost": 0.40249724679544213
+  },
+  "dmgPerCoin": {
+   "guard": 1.6963618861788634,
+   "frost": 0.8676240987654328
+  },
+  "time": 585.8333333334579,
+  "leaks": {
+   "rus@4": 1,
+   "kaefer@5": 2,
+   "flitz@6": 6,
+   "kaefer@6": 4,
+   "drohne@7": 5,
+   "flitz@8": 13,
+   "drohne@8": 3,
+   "kaefer@8": 12,
+   "rus@9": 7,
+   "traeger@9": 12,
+   "rus@10": 5
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 14,
+  "spent": 55370,
+  "earned": 56579,
+  "leaked": 72,
+  "share": {
+   "guard": 0.27513513547284213,
+   "falcon": 0.12388757427483853,
+   "airship": 0.5762018257613034,
+   "frost": 0.024775464491015926
+  },
+  "dmgPerCoin": {
+   "guard": 14.742601873083073,
+   "falcon": 5.069549687245852,
+   "airship": 10.152958929585026,
+   "frost": 1.3991771783453144
+  },
+  "time": 2263.266666665266,
+  "leaks": {
+   "flitz@12": 12,
+   "drohne@12": 2,
+   "rus@14": 8,
+   "koloss@37": 40,
+   "koloss@39": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 20730,
+  "earned": 20541,
+  "leaked": 70,
+  "share": {
+   "wind": 0.34554413962696906,
+   "guard": 0.2170639666144664,
+   "frost": 0.15561445361072623,
+   "cannon": 0.2817774401478385
+  },
+  "dmgPerCoin": {
+   "wind": 4.394561879081483,
+   "guard": 9.121485302223789,
+   "frost": 4.746763247837454,
+   "cannon": 7.559134384232181
+  },
+  "time": 1473.7666666659836,
+  "leaks": {
+   "nebel@14": 14,
+   "nebel@17": 4,
+   "nebel@20": 26,
+   "koloss@25": 20,
+   "schild@27": 2,
+   "prisma@27": 4
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 3,
+  "spent": 3250,
+  "earned": 2992,
+  "leaked": 71,
+  "share": {
+   "guard": 0.6814495811428103,
+   "engineer": 0.3185504188571897
+  },
+  "dmgPerCoin": {
+   "guard": 3.1273767559055092,
+   "engineer": 0.9376984242424254
+  },
+  "time": 605.2333333334402,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 2,
+   "kaefer@8": 12,
+   "rus@9": 10,
+   "rus@10": 2,
+   "baron@10": 40
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 25,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 10,
+  "spent": 18020,
+  "earned": 17553,
+  "leaked": 76,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.049429616921203
+  },
+  "time": 1354.2999999994256,
+  "leaks": {
+   "schild@22": 6,
+   "kaefer@22": 34,
+   "takt@22": 2,
+   "prisma@24": 14,
+   "flick@24": 10,
+   "koloss@25": 10
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 25360,
+  "earned": 24984,
+  "leaked": 71,
+  "share": {
+   "falcon": 0.6194742456150328,
+   "cannon": 0.3805257543849673
+  },
+  "dmgPerCoin": {
+   "falcon": 6.336560724428092,
+   "cannon": 4.32665891422593
+  },
+  "time": 1545.0666666659188,
+  "leaks": {
+   "flitz@12": 3,
+   "drohne@12": 1,
+   "wespe@19": 5,
+   "drohne@19": 9,
+   "drohne@23": 12,
+   "rus@27": 8,
+   "prisma@27": 2,
+   "traeger@27": 9,
+   "schild@27": 2,
+   "nebel@28": 4,
+   "wespe@29": 2,
+   "drohne@29": 8,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35880,
+  "earned": 37367,
+  "leaked": 0,
+  "share": {
+   "guard": 0.2732047541480635,
+   "frost": 0.06350644109159488,
+   "cannon": 0.4389614481613784,
+   "falcon": 0.2243273565989633
+  },
+  "dmgPerCoin": {
+   "guard": 2.968473170751519,
+   "frost": 1.6718583688692945,
+   "cannon": 3.8128130100484694,
+   "falcon": 4.074683737806483
+  },
+  "time": 1513.399999999281,
+  "leaks": {}
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 194,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34480,
+  "earned": 37033,
+  "leaked": 6,
+  "share": {
+   "cannon": 0.4594590437270517,
+   "falcon": 0.49471096386949726,
+   "engineer": 0.005614639431043374,
+   "frost": 0.040215352972407706
+  },
+  "dmgPerCoin": {
+   "cannon": 3.4809556722726316,
+   "falcon": 6.78953739160536,
+   "engineer": 0.12233457415145998,
+   "frost": 1.0576547731497774
+  },
+  "time": 1430.5333333326896,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@8": 1,
+   "drohne@12": 2,
+   "drohne@19": 2
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 144,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35020,
+  "earned": 36723,
+  "leaked": 56,
+  "share": {
+   "guard": 0.06493058964559399,
+   "frost": 0.16522141848468105,
+   "sun": 0.7698479918697249
+  },
+  "dmgPerCoin": {
+   "guard": 0.993191309617927,
+   "frost": 1.5163559539262594,
+   "sun": 6.0472216496032765
+  },
+  "time": 1587.5666666658801,
+  "leaks": {
+   "nebel@12": 6,
+   "nebel@14": 8,
+   "nebel@17": 14,
+   "nebel@20": 28
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35240,
+  "earned": 37107,
+  "leaked": 0,
+  "share": {
+   "guard": 0.11554777990324355,
+   "falcon": 0.20493371134967248,
+   "airship": 0.6645464649882338,
+   "frost": 0.014972043758850207
+  },
+  "dmgPerCoin": {
+   "guard": 1.873080469547305,
+   "falcon": 3.582523662647928,
+   "airship": 4.716648068137508,
+   "frost": 0.3897154229074887
+  },
+  "time": 1334.7999999994433,
+  "leaks": {}
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 180,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36180,
+  "earned": 36839,
+  "leaked": 20,
+  "share": {
+   "wind": 0.4255883158354008,
+   "guard": 0.2666652675770569,
+   "frost": 0.07429286900785151,
+   "cannon": 0.2334535475796908
+  },
+  "dmgPerCoin": {
+   "wind": 3.3396887311231143,
+   "guard": 3.6352385113083145,
+   "frost": 1.8020860014372204,
+   "cannon": 3.896111396497201
+  },
+  "time": 1558.733333332573,
+  "leaks": {
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 131,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35150,
+  "earned": 37869,
+  "leaked": 69,
+  "share": {
+   "guard": 0.19866963776992816,
+   "engineer": 0.24449634476951268,
+   "falcon": 0.4462632210900097,
+   "frost": 0.11057079637054922
+  },
+  "dmgPerCoin": {
+   "guard": 3.064458914974105,
+   "engineer": 2.166688789249756,
+   "falcon": 9.34371194845951,
+   "frost": 1.5767072630375427
+  },
+  "time": 1605.8666666658635,
+  "leaks": {
+   "drohne@7": 1,
+   "kaefer@22": 14,
+   "schild@22": 2,
+   "takt@22": 2,
+   "koloss@25": 20,
+   "koloss@28": 30
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 37406,
+  "leaked": 0,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.4260407760399363
+  },
+  "time": 1536.1666666659269,
+  "leaks": {}
+ },
+ {
+  "map": "harbor",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 181,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 36817,
+  "leaked": 19,
+  "share": {
+   "falcon": 0.7505242915819748,
+   "cannon": 0.2494757084180253
+  },
+  "dmgPerCoin": {
+   "falcon": 5.205422800847216,
+   "cannon": 1.6149396518240955
+  },
+  "time": 1358.299999999422,
+  "leaks": {
+   "drohne@19": 2,
+   "wespe@19": 4,
+   "wespe@26": 8,
+   "drohne@29": 4,
+   "drohne@30": 1
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 80,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30130,
+  "earned": 32183,
+  "leaked": 70,
+  "share": {
+   "guard": 0.30052908243564663,
+   "frost": 0.08132006188690907,
+   "cannon": 0.41271329907635457,
+   "falcon": 0.20543755660108978
+  },
+  "dmgPerCoin": {
+   "guard": 5.530756456823358,
+   "frost": 2.6371198286578017,
+   "cannon": 4.780693814669874,
+   "falcon": 6.1979495335628405
+  },
+  "time": 1525.9666666659361,
+  "leaks": {
+   "koloss@25": 10,
+   "koloss@28": 30,
+   "frachter@29": 18,
+   "schild@29": 2,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 40,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29680,
+  "earned": 31274,
+  "leaked": 110,
+  "share": {
+   "cannon": 0.5082799865481334,
+   "falcon": 0.42713986501298995,
+   "engineer": 0.009656777733198688,
+   "frost": 0.05492337070567803
+  },
+  "dmgPerCoin": {
+   "cannon": 5.433855403530304,
+   "falcon": 9.461036630086465,
+   "engineer": 0.24980450652554756,
+   "frost": 1.7149439146380159
+  },
+  "time": 1479.3666666659785,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@8": 1,
+   "drohne@12": 1,
+   "drohne@14": 1,
+   "wespe@16": 2,
+   "drohne@19": 1,
+   "drohne@23": 1,
+   "koloss@25": 10,
+   "wespe@26": 3,
+   "drohne@26": 5,
+   "frachter@26": 6,
+   "koloss@28": 30,
+   "wespe@29": 4,
+   "frachter@29": 24,
+   "koloss@30": 20
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 27250,
+  "earned": 26807,
+  "leaked": 152,
+  "share": {
+   "guard": 0.06273775676805167,
+   "frost": 0.1406736110858887,
+   "sun": 0.7965886321460598
+  },
+  "dmgPerCoin": {
+   "guard": 2.131808747389335,
+   "frost": 1.7498375172009237,
+   "sun": 7.40951586332935
+  },
+  "time": 1528.2999999992674,
+  "leaks": {
+   "flitz@6": 1,
+   "drohne@7": 4,
+   "flitz@8": 7,
+   "drohne@8": 4,
+   "kaefer@8": 10,
+   "nebel@12": 8,
+   "nebel@14": 14,
+   "rochen@20": 40,
+   "koloss@25": 10,
+   "koloss@28": 30,
+   "drohne@29": 4,
+   "schild@29": 2,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 140,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31580,
+  "earned": 32857,
+  "leaked": 10,
+  "share": {
+   "guard": 0.2102168026225608,
+   "falcon": 0.1843365944754137,
+   "airship": 0.5899724786185284,
+   "frost": 0.015474124283497256
+  },
+  "dmgPerCoin": {
+   "guard": 4.635478342557704,
+   "falcon": 4.287785738888189,
+   "airship": 5.767693528190684,
+   "frost": 0.6979951051671723
+  },
+  "time": 1374.9333333327402,
+  "leaks": {
+   "flitz@12": 2,
+   "drohne@29": 2,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 63,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31080,
+  "earned": 31957,
+  "leaked": 87,
+  "share": {
+   "wind": 0.45257969091316025,
+   "guard": 0.2196082744172233,
+   "frost": 0.08860418486200909,
+   "cannon": 0.23920784980760745
+  },
+  "dmgPerCoin": {
+   "wind": 5.412479167984791,
+   "guard": 5.973888150431778,
+   "frost": 2.8249725805667465,
+   "cannon": 5.2473246458718545
+  },
+  "time": 1556.9999999992413,
+  "leaks": {
+   "nebel@14": 4,
+   "nebel@20": 8,
+   "koloss@25": 20,
+   "nebel@28": 8,
+   "koloss@28": 40,
+   "drohne@29": 1,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 22020,
+  "earned": 21948,
+  "leaked": 151,
+  "share": {
+   "guard": 0.27084550611323177,
+   "engineer": 0.2314031837304403,
+   "falcon": 0.35000822800838977,
+   "frost": 0.14774308214793844
+  },
+  "dmgPerCoin": {
+   "guard": 5.373995176493532,
+   "engineer": 1.9139198554544155,
+   "falcon": 5.840912034284029,
+   "frost": 2.4600952123347484
+  },
+  "time": 1373.266666666075,
+  "leaks": {
+   "drohne@7": 2,
+   "kaefer@8": 4,
+   "rus@9": 8,
+   "wespe@19": 2,
+   "drohne@19": 5,
+   "schild@22": 4,
+   "kaefer@22": 20,
+   "takt@22": 4,
+   "drohne@23": 6,
+   "prisma@24": 12,
+   "flick@24": 16,
+   "koloss@25": 20,
+   "wespe@26": 6,
+   "prisma@27": 12,
+   "traeger@27": 24,
+   "schild@27": 6
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 118,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30720,
+  "earned": 32763,
+  "leaked": 32,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.697248337583333
+  },
+  "time": 1529.8666666659326,
+  "leaks": {
+   "prisma@27": 4,
+   "traeger@27": 12,
+   "schild@27": 4,
+   "schild@29": 4,
+   "kaefer@29": 8
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 27,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30850,
+  "earned": 31069,
+  "leaked": 123,
+  "share": {
+   "falcon": 0.6644689621226871,
+   "cannon": 0.33553103787731287
+  },
+  "dmgPerCoin": {
+   "falcon": 6.367012381801495,
+   "cannon": 2.851306738086775
+  },
+  "time": 1398.3999999993855,
+  "leaks": {
+   "wespe@19": 4,
+   "drohne@19": 1,
+   "drohne@23": 4,
+   "wespe@26": 7,
+   "drohne@26": 13,
+   "prisma@27": 4,
+   "rus@27": 4,
+   "schild@27": 2,
+   "traeger@27": 3,
+   "koloss@28": 10,
+   "wespe@29": 13,
+   "drohne@29": 2,
+   "frachter@29": 30,
+   "drohne@30": 16,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 25190,
+  "earned": 25415,
+  "leaked": 100,
+  "share": {
+   "guard": 0.315656574768575,
+   "frost": 0.09355393096059594,
+   "cannon": 0.3903930997949659,
+   "falcon": 0.20039639447586294
+  },
+  "dmgPerCoin": {
+   "guard": 5.05329873288669,
+   "frost": 2.6391028026724803,
+   "cannon": 6.4347434191506245,
+   "falcon": 5.259206236732237
+  },
+  "time": 1405.166666666046,
+  "leaks": {
+   "koloss@25": 20,
+   "wespe@26": 2,
+   "prisma@27": 6,
+   "rus@27": 7,
+   "schild@27": 2,
+   "traeger@27": 3,
+   "koloss@28": 40,
+   "frachter@29": 12,
+   "schild@29": 4,
+   "kaefer@29": 4
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 25630,
+  "earned": 25119,
+  "leaked": 104,
+  "share": {
+   "cannon": 0.522327457457173,
+   "falcon": 0.403701348864801,
+   "engineer": 0.010968184991630834,
+   "frost": 0.06300300868639501
+  },
+  "dmgPerCoin": {
+   "cannon": 5.084294708744911,
+   "falcon": 13.596407091268322,
+   "engineer": 0.2359316535279798,
+   "frost": 1.6358272552173114
+  },
+  "time": 1377.4666666660712,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@8": 1,
+   "drohne@12": 4,
+   "flitz@12": 5,
+   "drohne@14": 1,
+   "wespe@16": 3,
+   "wespe@19": 2,
+   "drohne@19": 2,
+   "drohne@23": 3,
+   "koloss@25": 10,
+   "wespe@26": 4,
+   "frachter@26": 12,
+   "koloss@28": 30,
+   "wespe@29": 8,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 8,
+  "spent": 15710,
+  "earned": 15182,
+  "leaked": 103,
+  "share": {
+   "guard": 0.11175740365730191,
+   "frost": 0.09399967868227876,
+   "sun": 0.7942429176604191
+  },
+  "dmgPerCoin": {
+   "guard": 2.342344895588077,
+   "frost": 1.0289993677112512,
+   "sun": 4.7951823399533735
+  },
+  "time": 1179.666666666251,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 2,
+   "kaefer@6": 2,
+   "drohne@7": 4,
+   "flitz@8": 8,
+   "drohne@8": 5,
+   "kaefer@8": 10,
+   "flitz@12": 2,
+   "nebel@12": 8,
+   "nebel@14": 14,
+   "rochen@20": 40,
+   "frachter@23": 6
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 74,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 29780,
+  "earned": 31314,
+  "leaked": 26,
+  "share": {
+   "guard": 0.2515896726940607,
+   "falcon": 0.17558261529296504,
+   "airship": 0.5558711252069318,
+   "frost": 0.016956586806042742
+  },
+  "dmgPerCoin": {
+   "guard": 6.094903034722142,
+   "falcon": 5.56938767433982,
+   "airship": 5.970234618644713,
+   "frost": 1.0126627737631262
+  },
+  "time": 1386.8666666660627,
+  "leaks": {
+   "flitz@12": 3,
+   "drohne@12": 1,
+   "wespe@19": 3,
+   "drohne@19": 2,
+   "drohne@29": 5,
+   "frachter@29": 12
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 24350,
+  "earned": 23782,
+  "leaked": 100,
+  "share": {
+   "wind": 0.44090184249326975,
+   "guard": 0.21860443507614427,
+   "frost": 0.1055193521710638,
+   "cannon": 0.2349743702595222
+  },
+  "dmgPerCoin": {
+   "wind": 4.258778665950841,
+   "guard": 8.911347139039627,
+   "frost": 2.490322506207765,
+   "cannon": 6.114949947488104
+  },
+  "time": 1366.8666666660808,
+  "leaks": {
+   "nebel@14": 6,
+   "nebel@20": 22,
+   "koloss@25": 20,
+   "nebel@28": 12,
+   "koloss@28": 40
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 22,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 9,
+  "spent": 14230,
+  "earned": 13721,
+  "leaked": 101,
+  "share": {
+   "guard": 0.360045828891339,
+   "engineer": 0.2336354334973638,
+   "falcon": 0.2746828083160047,
+   "frost": 0.13163592929529241
+  },
+  "dmgPerCoin": {
+   "guard": 6.227554662294008,
+   "engineer": 1.5006385134951261,
+   "falcon": 3.5703291808047317,
+   "frost": 3.9341470585033007
+  },
+  "time": 1116.299999999642,
+  "leaks": {
+   "drohne@7": 6,
+   "drohne@8": 3,
+   "kaefer@8": 6,
+   "rus@9": 9,
+   "baron@10": 40,
+   "kaefer@15": 10,
+   "flick@17": 4,
+   "schild@17": 2,
+   "wespe@19": 2,
+   "drohne@19": 3,
+   "schild@22": 2,
+   "takt@22": 4,
+   "kaefer@22": 10
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23390,
+  "earned": 23375,
+  "leaked": 100,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.3130944806521345
+  },
+  "time": 1351.8666666660945,
+  "leaks": {
+   "kaefer@22": 12,
+   "schild@22": 2,
+   "takt@22": 2,
+   "koloss@25": 20,
+   "rus@27": 5,
+   "prisma@27": 12,
+   "traeger@27": 15,
+   "schild@27": 4,
+   "flick@28": 18,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23360,
+  "earned": 23393,
+  "leaked": 109,
+  "share": {
+   "falcon": 0.6499764619146776,
+   "cannon": 0.3500235380853224
+  },
+  "dmgPerCoin": {
+   "falcon": 5.484550202684002,
+   "cannon": 3.341579270028477
+  },
+  "time": 1265.0999999995067,
+  "leaks": {
+   "wespe@19": 4,
+   "drohne@19": 2,
+   "drohne@23": 20,
+   "prisma@24": 4,
+   "flick@24": 2,
+   "wespe@26": 7,
+   "drohne@26": 12,
+   "frachter@26": 6,
+   "prisma@27": 6,
+   "rus@27": 2,
+   "traeger@27": 12,
+   "schild@27": 2,
+   "koloss@28": 30
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 22590,
+  "earned": 22830,
+  "leaked": 77,
+  "share": {
+   "guard": 0.31328532205066456,
+   "frost": 0.10166972418150362,
+   "cannon": 0.40275651651740924,
+   "falcon": 0.18228843725042257
+  },
+  "dmgPerCoin": {
+   "guard": 6.83598502333831,
+   "frost": 2.638703584220201,
+   "cannon": 6.10768135919179,
+   "falcon": 4.401433192163933
+  },
+  "time": 1337.8999999994405,
+  "leaks": {
+   "wespe@19": 1,
+   "drohne@23": 3,
+   "koloss@25": 20,
+   "wespe@26": 3,
+   "prisma@27": 8,
+   "rus@27": 11,
+   "traeger@27": 9,
+   "schild@27": 2,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 26,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 10,
+  "spent": 19520,
+  "earned": 19183,
+  "leaked": 71,
+  "share": {
+   "cannon": 0.4603607820737919,
+   "falcon": 0.4608568353629816,
+   "engineer": 0.014263290344870963,
+   "frost": 0.06451909221835572
+  },
+  "dmgPerCoin": {
+   "cannon": 4.398278495242622,
+   "falcon": 11.070444702235703,
+   "engineer": 0.34459387747126374,
+   "frost": 1.4503864175614858
+  },
+  "time": 1213.86666666622,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@8": 2,
+   "flitz@12": 9,
+   "drohne@12": 2,
+   "drohne@14": 1,
+   "wespe@16": 4,
+   "wespe@19": 2,
+   "drohne@19": 2,
+   "drohne@23": 4,
+   "frachter@23": 6,
+   "koloss@25": 20,
+   "wespe@26": 3,
+   "drohne@26": 3,
+   "frachter@26": 12
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2539,
+  "leaked": 70,
+  "share": {
+   "guard": 0.5835819654527548,
+   "frost": 0.41641803454724524
+  },
+  "dmgPerCoin": {
+   "guard": 1.581046386991871,
+   "frost": 0.856569046913581
+  },
+  "time": 487.7000000001724,
+  "leaks": {
+   "kaefer@5": 4,
+   "flitz@6": 6,
+   "kaefer@6": 4,
+   "drohne@7": 5,
+   "rus@7": 4,
+   "flitz@8": 8,
+   "drohne@8": 5,
+   "kaefer@8": 12,
+   "rus@9": 6,
+   "traeger@9": 12,
+   "rus@10": 4
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 34,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 12,
+  "spent": 37360,
+  "earned": 38052,
+  "leaked": 73,
+  "share": {
+   "guard": 0.291109969019039,
+   "falcon": 0.14667121484530105,
+   "airship": 0.5398036952100986,
+   "frost": 0.02241512092556122
+  },
+  "dmgPerCoin": {
+   "guard": 10.843893323226263,
+   "falcon": 5.165902414339822,
+   "airship": 8.225907854840647,
+   "frost": 1.3407287432775186
+  },
+  "time": 1658.1999999991492,
+  "leaks": {
+   "flitz@12": 4,
+   "drohne@12": 1,
+   "flick@13": 2,
+   "rus@14": 3,
+   "schild@15": 2,
+   "drohne@29": 3,
+   "frachter@29": 18,
+   "kaefer@29": 14,
+   "schild@29": 6,
+   "koloss@34": 20
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 21150,
+  "earned": 20626,
+  "leaked": 71,
+  "share": {
+   "wind": 0.45367998193386205,
+   "guard": 0.2140670202332135,
+   "frost": 0.11555465982872172,
+   "cannon": 0.21669833800420277
+  },
+  "dmgPerCoin": {
+   "wind": 5.229645448688957,
+   "guard": 8.515761949538478,
+   "frost": 3.336806505360302,
+   "cannon": 5.503226001517876
+  },
+  "time": 1291.6999999994825,
+  "leaks": {
+   "nebel@14": 10,
+   "nebel@17": 4,
+   "nebel@20": 24,
+   "koloss@25": 20,
+   "prisma@27": 10,
+   "rus@27": 3
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 3,
+  "spent": 3250,
+  "earned": 2950,
+  "leaked": 70,
+  "share": {
+   "guard": 0.569278438293531,
+   "engineer": 0.43072156170646914
+  },
+  "dmgPerCoin": {
+   "guard": 2.658079395275588,
+   "engineer": 1.2899662787878785
+  },
+  "time": 501.86666666685034,
+  "leaks": {
+   "drohne@7": 6,
+   "drohne@8": 3,
+   "kaefer@8": 8,
+   "rus@9": 9,
+   "traeger@9": 3,
+   "baron@10": 40,
+   "rus@10": 1
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 25,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 10,
+  "spent": 18020,
+  "earned": 17631,
+  "leaked": 72,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.044431283955609
+  },
+  "time": 1184.8999999995797,
+  "leaks": {
+   "schild@22": 4,
+   "kaefer@22": 28,
+   "takt@22": 2,
+   "prisma@24": 12,
+   "flick@24": 6,
+   "koloss@25": 20
+  }
+ },
+ {
+  "map": "harbor",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 14670,
+  "earned": 14566,
+  "leaked": 70,
+  "share": {
+   "falcon": 0.7636929259608385,
+   "cannon": 0.23630707403916168
+  },
+  "dmgPerCoin": {
+   "falcon": 4.927523890861712,
+   "cannon": 2.253580312260133
+  },
+  "time": 994.1333333330865,
+  "leaks": {
+   "rus@14": 2,
+   "traeger@14": 3,
+   "wespe@19": 4,
+   "drohne@19": 1,
+   "rochen@20": 40,
+   "takt@22": 2,
+   "drohne@23": 18
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 189,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35880,
+  "earned": 37534,
+  "leaked": 11,
+  "share": {
+   "guard": 0.2754432751744361,
+   "frost": 0.32499371935287746,
+   "cannon": 0.12938240841635992,
+   "falcon": 0.2701805970563266
+  },
+  "dmgPerCoin": {
+   "guard": 3.3923456915333485,
+   "frost": 9.69794526456036,
+   "cannon": 1.2738474164245235,
+   "falcon": 5.5627414745288695
+  },
+  "time": 2197.3333333319924,
+  "leaks": {
+   "drohne@7": 3,
+   "schild@22": 4,
+   "drohne@23": 4
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 191,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34680,
+  "earned": 37064,
+  "leaked": 9,
+  "share": {
+   "cannon": 0.29027080942188804,
+   "falcon": 0.5270163241544435,
+   "engineer": 0.0003797386009828184,
+   "frost": 0.18233312782268554
+  },
+  "dmgPerCoin": {
+   "cannon": 2.2784462327376893,
+   "falcon": 9.374811540301327,
+   "engineer": 0.009306569343065696,
+   "frost": 5.393803978741266
+  },
+  "time": 2146.999999998705,
+  "leaks": {
+   "drohne@23": 2,
+   "frachter@23": 6,
+   "wespe@26": 1
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 154,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35020,
+  "earned": 37032,
+  "leaked": 46,
+  "share": {
+   "guard": 0.06983573078886411,
+   "frost": 0.2908295974279754,
+   "sun": 0.6393346717831606
+  },
+  "dmgPerCoin": {
+   "guard": 1.1946608099384963,
+   "frost": 2.985085587214571,
+   "sun": 5.616458240897899
+  },
+  "time": 2555.4333333316667,
+  "leaks": {
+   "drohne@7": 6,
+   "nebel@12": 6,
+   "nebel@17": 4,
+   "nebel@20": 30
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35690,
+  "earned": 37263,
+  "leaked": 0,
+  "share": {
+   "guard": 0.21121318965334018,
+   "falcon": 0.15893762388316834,
+   "airship": 0.5876305210435329,
+   "frost": 0.04221866541995867
+  },
+  "dmgPerCoin": {
+   "guard": 3.371576876954756,
+   "falcon": 2.736021967095663,
+   "airship": 3.998966758502871,
+   "frost": 1.082151853524216
+  },
+  "time": 1613.8999999991895,
+  "leaks": {}
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 146,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34080,
+  "earned": 36670,
+  "leaked": 54,
+  "share": {
+   "wind": 0.30721974738593266,
+   "guard": 0.5356230516399809,
+   "frost": 0.13419542145236113,
+   "cannon": 0.0229617795217252
+  },
+  "dmgPerCoin": {
+   "wind": 3.024516610388487,
+   "guard": 7.900653323974201,
+   "frost": 3.5221136938427295,
+   "cannon": 0.41464240947075204
+  },
+  "time": 2087.4333333320924,
+  "leaks": {
+   "nebel@17": 10,
+   "nebel@24": 22,
+   "nebel@28": 22
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 163,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 38590,
+  "leaked": 37,
+  "share": {
+   "guard": 0.22567838945635396,
+   "engineer": 0.09225099571992171,
+   "falcon": 0.47470698947562606,
+   "frost": 0.2073636253480982
+  },
+  "dmgPerCoin": {
+   "guard": 3.8412232359814324,
+   "engineer": 0.8280520588826893,
+   "falcon": 10.967590886549296,
+   "frost": 3.26287531206836
+  },
+  "time": 2612.666666664948,
+  "leaks": {
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "wespe@19": 3,
+   "drohne@19": 7,
+   "rus@27": 7,
+   "traeger@27": 6
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 37911,
+  "leaked": 0,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.67304963702847
+  },
+  "time": 2418.7666666651244,
+  "leaks": {}
+ },
+ {
+  "map": "peaks",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 37095,
+  "leaked": 0,
+  "share": {
+   "falcon": 0.907119725489995,
+   "cannon": 0.0928802745100051
+  },
+  "dmgPerCoin": {
+   "falcon": 6.85523277718055,
+   "cannon": 0.655115481081482
+  },
+  "time": 1874.4333333322859,
+  "leaks": {}
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 65,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30130,
+  "earned": 32172,
+  "leaked": 85,
+  "share": {
+   "guard": 0.25649513055438644,
+   "frost": 0.2583381010288377,
+   "cannon": 0.20294486188127644,
+   "falcon": 0.2822219065354995
+  },
+  "dmgPerCoin": {
+   "guard": 5.311246411928355,
+   "frost": 9.426271038009697,
+   "cannon": 2.6450861586175267,
+   "falcon": 9.580280224669393
+  },
+  "time": 2510.0666666650413,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "takt@22": 4,
+   "schild@22": 10,
+   "drohne@23": 6,
+   "frachter@23": 6,
+   "wespe@26": 3,
+   "drohne@26": 6,
+   "schild@27": 2,
+   "traeger@27": 27,
+   "drohne@29": 2,
+   "frachter@29": 12
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 129,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30830,
+  "earned": 32774,
+  "leaked": 21,
+  "share": {
+   "cannon": 0.35022739149306814,
+   "falcon": 0.49354553257829226,
+   "engineer": 0.0011160885519146276,
+   "frost": 0.15511098737672485
+  },
+  "dmgPerCoin": {
+   "cannon": 4.691417979497305,
+   "falcon": 11.611218989771624,
+   "engineer": 0.03617559121167895,
+   "frost": 6.068540463142121
+  },
+  "time": 2371.299999998501,
+  "leaks": {
+   "wespe@19": 2,
+   "drohne@23": 3,
+   "frachter@23": 6,
+   "drohne@29": 4,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 60,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31120,
+  "earned": 32509,
+  "leaked": 90,
+  "share": {
+   "guard": 0.04934301779407598,
+   "frost": 0.18269428311041586,
+   "sun": 0.7679626990955083
+  },
+  "dmgPerCoin": {
+   "guard": 1.6847813742685316,
+   "frost": 2.460666876129727,
+   "sun": 9.706633347733
+  },
+  "time": 2831.366666664749,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 2,
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "flitz@8": 2,
+   "kaefer@8": 10,
+   "nebel@12": 6,
+   "nebel@14": 14,
+   "rochen@20": 40
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 144,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31580,
+  "earned": 33126,
+  "leaked": 6,
+  "share": {
+   "guard": 0.19257413255771516,
+   "falcon": 0.1732744048552699,
+   "airship": 0.5960758501747963,
+   "frost": 0.03807561241221889
+  },
+  "dmgPerCoin": {
+   "guard": 4.1545173640654,
+   "falcon": 3.943223828474417,
+   "airship": 5.701215375907564,
+   "frost": 1.6803072133738353
+  },
+  "time": 1844.3333333323133,
+  "leaks": {
+   "drohne@12": 2,
+   "drohne@14": 4
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 28,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29580,
+  "earned": 31947,
+  "leaked": 122,
+  "share": {
+   "wind": 0.37703334746765566,
+   "guard": 0.30413232151738073,
+   "frost": 0.2461905984096347,
+   "cannon": 0.0726437326053289
+  },
+  "dmgPerCoin": {
+   "wind": 5.5213624762621745,
+   "guard": 13.672802962921532,
+   "frost": 9.61162427221131,
+   "cannon": 1.951308684122557
+  },
+  "time": 2409.5666666651327,
+  "leaks": {
+   "nebel@11": 2,
+   "nebel@14": 8,
+   "nebel@17": 14,
+   "nebel@24": 26,
+   "nebel@28": 32,
+   "koloss@28": 40
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 10,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30050,
+  "earned": 32630,
+  "leaked": 140,
+  "share": {
+   "guard": 0.17685852794109821,
+   "engineer": 0.12627839010026787,
+   "falcon": 0.49051182603563404,
+   "frost": 0.20635125592300005
+  },
+  "dmgPerCoin": {
+   "guard": 4.34969627420067,
+   "engineer": 1.4834314318776636,
+   "falcon": 13.614199267948374,
+   "frost": 7.165429375342581
+  },
+  "time": 2965.3999999979605,
+  "leaks": {
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "wespe@19": 4,
+   "drohne@19": 7,
+   "kaefer@22": 24,
+   "drohne@23": 5,
+   "frachter@23": 6,
+   "flick@24": 30,
+   "prisma@27": 12,
+   "schild@27": 8,
+   "traeger@27": 30
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 59,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30720,
+  "earned": 32594,
+  "leaked": 91,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.098834448939681
+  },
+  "time": 2635.6999999982604,
+  "leaks": {
+   "schild@22": 10,
+   "kaefer@22": 40,
+   "rus@27": 3,
+   "traeger@27": 3,
+   "flick@28": 30,
+   "drohne@29": 5
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 144,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30950,
+  "earned": 32962,
+  "leaked": 6,
+  "share": {
+   "falcon": 0.8628771674358781,
+   "cannon": 0.13712283256412192
+  },
+  "dmgPerCoin": {
+   "falcon": 8.879861115983147,
+   "cannon": 1.4434105758542768
+  },
+  "time": 2012.6333333321602,
+  "leaks": {
+   "drohne@26": 2,
+   "drohne@29": 2,
+   "drohne@30": 2
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 21540,
+  "earned": 21235,
+  "leaked": 102,
+  "share": {
+   "guard": 0.21398527491470257,
+   "frost": 0.28077373515880844,
+   "cannon": 0.2721830213797289,
+   "falcon": 0.2330579685467603
+  },
+  "dmgPerCoin": {
+   "guard": 4.815002261600004,
+   "frost": 7.514619460811125,
+   "cannon": 4.9215071892857045,
+   "falcon": 5.802972344530046
+  },
+  "time": 2404.299999998471,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 4,
+   "wespe@19": 2,
+   "drohne@19": 1,
+   "schild@22": 10,
+   "kaefer@22": 38,
+   "drohne@23": 9,
+   "frachter@23": 6,
+   "wespe@26": 3,
+   "drohne@26": 4,
+   "frachter@26": 6,
+   "schild@27": 8,
+   "traeger@27": 6
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 28530,
+  "earned": 28083,
+  "leaked": 104,
+  "share": {
+   "cannon": 0.39880138471646975,
+   "falcon": 0.45326731020635985,
+   "engineer": 0.002191398239068207,
+   "frost": 0.1457399068381022
+  },
+  "dmgPerCoin": {
+   "cannon": 6.377597476818035,
+   "falcon": 13.715732786373094,
+   "engineer": 0.07744356566423351,
+   "frost": 6.216804716825606
+  },
+  "time": 2502.533333331715,
+  "leaks": {
+   "wespe@19": 2,
+   "drohne@19": 3,
+   "drohne@23": 7,
+   "prisma@27": 10,
+   "schild@27": 8,
+   "traeger@27": 33,
+   "drohne@29": 5,
+   "frachter@29": 24,
+   "schild@30": 2,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 20,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 7,
+  "spent": 11860,
+  "earned": 11396,
+  "leaked": 114,
+  "share": {
+   "guard": 0.09654010513585182,
+   "frost": 0.1747400997002549,
+   "sun": 0.7287197951638934
+  },
+  "dmgPerCoin": {
+   "guard": 1.4043821853658538,
+   "frost": 1.4678971643192205,
+   "sun": 5.073528443009377
+  },
+  "time": 1990.0999999988474,
+  "leaks": {
+   "kaefer@5": 4,
+   "flitz@6": 3,
+   "kaefer@6": 2,
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "flitz@8": 6,
+   "kaefer@8": 12,
+   "rus@9": 1,
+   "traeger@9": 6,
+   "rus@10": 1,
+   "drohne@12": 1,
+   "nebel@12": 8,
+   "nebel@14": 16,
+   "rochen@20": 40
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 93,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 31580,
+  "earned": 31810,
+  "leaked": 7,
+  "share": {
+   "guard": 0.17217771952995303,
+   "falcon": 0.18327560911191432,
+   "airship": 0.6065342314001874,
+   "frost": 0.03801243995794533
+  },
+  "dmgPerCoin": {
+   "guard": 4.2245029118870985,
+   "falcon": 4.743487052537089,
+   "airship": 6.5977715152486835,
+   "frost": 1.9078471424315693
+  },
+  "time": 2020.7666666654861,
+  "leaks": {
+   "drohne@12": 2,
+   "drohne@14": 5
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 21730,
+  "earned": 21336,
+  "leaked": 100,
+  "share": {
+   "wind": 0.3451871138401355,
+   "guard": 0.288287182498011,
+   "frost": 0.207320553062739,
+   "cannon": 0.15920515059911444
+  },
+  "dmgPerCoin": {
+   "wind": 4.940507601595765,
+   "guard": 13.633523347347321,
+   "frost": 5.676285296089108,
+   "cannon": 4.806488477714322
+  },
+  "time": 2077.6666666654346,
+  "leaks": {
+   "nebel@11": 6,
+   "nebel@14": 12,
+   "nebel@17": 14,
+   "nebel@20": 16,
+   "nebel@24": 28,
+   "koloss@25": 20,
+   "prisma@27": 4
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 9,
+  "spent": 15430,
+  "earned": 15151,
+  "leaked": 100,
+  "share": {
+   "guard": 0.29552455485422624,
+   "engineer": 0.15750249741122832,
+   "falcon": 0.3106942845218461,
+   "frost": 0.2362786632126994
+  },
+  "dmgPerCoin": {
+   "guard": 6.366354915900356,
+   "engineer": 1.1903642337845302,
+   "falcon": 5.02976338387771,
+   "frost": 5.695470922901884
+  },
+  "time": 2179.333333332009,
+  "leaks": {
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "kaefer@8": 4,
+   "kaefer@15": 8,
+   "flick@17": 14,
+   "wespe@19": 4,
+   "drohne@19": 9,
+   "wespe@20": 6,
+   "kaefer@22": 26,
+   "drohne@23": 9,
+   "frachter@23": 6
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23390,
+  "earned": 23395,
+  "leaked": 106,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.026353067855785
+  },
+  "time": 2360.199999998511,
+  "leaks": {
+   "schild@22": 10,
+   "kaefer@22": 40,
+   "drohne@23": 10,
+   "prisma@27": 2,
+   "schild@27": 4,
+   "traeger@27": 18,
+   "flick@28": 22
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 63,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 29800,
+  "earned": 31250,
+  "leaked": 37,
+  "share": {
+   "falcon": 0.8366617333071641,
+   "cannon": 0.16333826669283594
+  },
+  "dmgPerCoin": {
+   "falcon": 10.312758718009068,
+   "cannon": 1.9080487431207007
+  },
+  "time": 2097.19999999875,
+  "leaks": {
+   "drohne@23": 1,
+   "drohne@26": 5,
+   "traeger@27": 9,
+   "schild@27": 2,
+   "drohne@29": 18,
+   "drohne@30": 2
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 20740,
+  "earned": 20523,
+  "leaked": 70,
+  "share": {
+   "guard": 0.2531364400969888,
+   "frost": 0.285375917885067,
+   "cannon": 0.21229905886722172,
+   "falcon": 0.24918858315072256
+  },
+  "dmgPerCoin": {
+   "guard": 5.615804274718526,
+   "frost": 9.141064510075575,
+   "cannon": 3.7846859726249966,
+   "falcon": 6.117294282311476
+  },
+  "time": 2418.499999998458,
+  "leaks": {
+   "drohne@7": 6,
+   "drohne@8": 6,
+   "wespe@19": 2,
+   "drohne@19": 1,
+   "takt@22": 4,
+   "schild@22": 8,
+   "frachter@23": 12,
+   "drohne@23": 5,
+   "wespe@26": 4,
+   "drohne@26": 2,
+   "frachter@26": 12,
+   "schild@27": 8
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 21080,
+  "earned": 20776,
+  "leaked": 71,
+  "share": {
+   "cannon": 0.3832544733632544,
+   "falcon": 0.464369438740279,
+   "engineer": 0.0025872129732852993,
+   "frost": 0.14978887492318124
+  },
+  "dmgPerCoin": {
+   "cannon": 5.209872442237594,
+   "falcon": 17.24222609119036,
+   "engineer": 0.09661636326436787,
+   "frost": 4.287671018872426
+  },
+  "time": 2260.099999998602,
+  "leaks": {
+   "schild@17": 2,
+   "drohne@23": 2,
+   "frachter@23": 6,
+   "drohne@26": 5,
+   "prisma@27": 14,
+   "schild@27": 8,
+   "traeger@27": 30,
+   "rus@27": 4
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2571,
+  "leaked": 70,
+  "share": {
+   "guard": 0.38508733126138484,
+   "frost": 0.6149126687386152
+  },
+  "dmgPerCoin": {
+   "guard": 1.149682237398374,
+   "frost": 1.3938695407407375
+  },
+  "time": 1051.6999999997008,
+  "leaks": {
+   "rus@4": 1,
+   "kaefer@5": 4,
+   "flitz@6": 7,
+   "kaefer@6": 2,
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "flitz@8": 5,
+   "kaefer@8": 12,
+   "rus@9": 9,
+   "traeger@9": 9,
+   "rus@10": 7
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 14,
+  "spent": 59370,
+  "earned": 59806,
+  "leaked": 78,
+  "share": {
+   "guard": 0.1886238826551647,
+   "falcon": 0.13579130669778675,
+   "airship": 0.6459718500038127,
+   "frost": 0.02961296064323574
+  },
+  "dmgPerCoin": {
+   "guard": 12.128277509433373,
+   "falcon": 5.7231418490872,
+   "airship": 12.6636900064067,
+   "frost": 2.0068138944844294
+  },
+  "time": 3116.6333333311563,
+  "leaks": {
+   "drohne@12": 2,
+   "drohne@14": 4,
+   "wespe@19": 2,
+   "wespe@20": 10,
+   "rochen@20": 40,
+   "koloss@40": 20
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 17,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 8,
+  "spent": 8290,
+  "earned": 8032,
+  "leaked": 70,
+  "share": {
+   "wind": 0.31828287352735796,
+   "guard": 0.5377178679846903,
+   "frost": 0.10161947907482725,
+   "cannon": 0.042379779413124256
+  },
+  "dmgPerCoin": {
+   "wind": 2.0992384110374265,
+   "guard": 7.622989401195404,
+   "frost": 1.2724210183147202,
+   "cannon": 1.2445131847619044
+  },
+  "time": 1167.566666666262,
+  "leaks": {
+   "rus@10": 4,
+   "baron@10": 40,
+   "nebel@11": 8,
+   "nebel@14": 16,
+   "nebel@17": 2
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 15,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 7,
+  "spent": 6920,
+  "earned": 6477,
+  "leaked": 71,
+  "share": {
+   "guard": 0.3265115352191857,
+   "engineer": 0.2897683950390277,
+   "falcon": 0.23207431613690624,
+   "frost": 0.15164575360488036
+  },
+  "dmgPerCoin": {
+   "guard": 2.4915893654173207,
+   "engineer": 2.0956940364179073,
+   "falcon": 6.614999609882352,
+   "frost": 2.881653364705883
+  },
+  "time": 1573.5333333325596,
+  "leaks": {
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "kaefer@8": 6,
+   "rus@10": 3,
+   "baron@10": 40,
+   "kaefer@15": 8
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 20690,
+  "earned": 20705,
+  "leaked": 70,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.271430296987926
+  },
+  "time": 2284.7666666652462,
+  "leaks": {
+   "schild@22": 10,
+   "kaefer@22": 40,
+   "drohne@23": 7,
+   "frachter@23": 6,
+   "drohne@26": 5,
+   "prisma@27": 2
+  }
+ },
+ {
+  "map": "peaks",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 12,
+  "spent": 27210,
+  "earned": 27102,
+  "leaked": 70,
+  "share": {
+   "falcon": 0.8319041009653226,
+   "cannon": 0.16809589903467734
+  },
+  "dmgPerCoin": {
+   "falcon": 10.522789354706088,
+   "cannon": 2.0480132650875773
+  },
+  "time": 1992.9666666655114,
+  "leaks": {
+   "drohne@23": 8,
+   "drohne@26": 4,
+   "rus@27": 7,
+   "traeger@27": 12,
+   "schild@27": 2,
+   "drohne@29": 28,
+   "drohne@30": 9
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34830,
+  "earned": 37249,
+  "leaked": 0,
+  "share": {
+   "guard": 0.3468317840500051,
+   "frost": 0.07694948509667521,
+   "cannon": 0.4331848074139348,
+   "falcon": 0.143033923439385
+  },
+  "dmgPerCoin": {
+   "guard": 3.7064067920000308,
+   "frost": 1.9924009659103992,
+   "cannon": 4.006402189210685,
+   "falcon": 2.5552890639817596
+  },
+  "time": 1137.7666666662892,
+  "leaks": {}
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 196,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34480,
+  "earned": 37043,
+  "leaked": 4,
+  "share": {
+   "cannon": 0.569301956285435,
+   "falcon": 0.34148111145693305,
+   "engineer": 0.017251965855505248,
+   "frost": 0.0719649664021265
+  },
+  "dmgPerCoin": {
+   "cannon": 4.234885254785323,
+   "falcon": 4.601533818464557,
+   "engineer": 0.36907379963655784,
+   "frost": 1.8583198187150978
+  },
+  "time": 1194.3666666662377,
+  "leaks": {
+   "rus@2": 4
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 136,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35020,
+  "earned": 36611,
+  "leaked": 64,
+  "share": {
+   "guard": 0.08382835618095144,
+   "frost": 0.16824183251834302,
+   "sun": 0.7479298113007055
+  },
+  "dmgPerCoin": {
+   "guard": 1.2989295841633646,
+   "frost": 1.5641554016414694,
+   "sun": 5.951450749567173
+  },
+  "time": 1290.1333333328173,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 2,
+   "kaefer@6": 4,
+   "flitz@8": 6,
+   "nebel@12": 8,
+   "nebel@14": 4,
+   "nebel@20": 28,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35240,
+  "earned": 37059,
+  "leaked": 0,
+  "share": {
+   "guard": 0.3303617525153247,
+   "falcon": 0.13292645908993267,
+   "airship": 0.5083040491766891,
+   "frost": 0.02840773921805374
+  },
+  "dmgPerCoin": {
+   "guard": 5.161292291662106,
+   "falcon": 2.2395510250936863,
+   "airship": 3.4770069038326805,
+   "frost": 0.7126512334801777
+  },
+  "time": 1070.3999999996838,
+  "leaks": {}
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 190,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34080,
+  "earned": 36925,
+  "leaked": 10,
+  "share": {
+   "wind": 0.4438273844715358,
+   "guard": 0.2907123682781488,
+   "frost": 0.057426214447308624,
+   "cannon": 0.20803403280300667
+  },
+  "dmgPerCoin": {
+   "wind": 3.8389466384573465,
+   "guard": 3.767544489448245,
+   "frost": 1.3242408929149705,
+   "cannon": 3.3006061096471715
+  },
+  "time": 1111.3999999996465,
+  "leaks": {
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 180,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 38489,
+  "leaked": 20,
+  "share": {
+   "guard": 0.22473134376138804,
+   "engineer": 0.29974871237783574,
+   "falcon": 0.40816128873056273,
+   "frost": 0.06735865513021362
+  },
+  "dmgPerCoin": {
+   "guard": 3.3834335626783725,
+   "engineer": 2.3798979562953853,
+   "falcon": 8.341263856244142,
+   "frost": 0.9375096342026252
+  },
+  "time": 1212.6999999995544,
+  "leaks": {
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 37332,
+  "leaked": 0,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.397460635905496
+  },
+  "time": 1108.2333333329827,
+  "leaks": {}
+ },
+ {
+  "map": "fortress",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 37047,
+  "leaked": 0,
+  "share": {
+   "falcon": 0.5873694884617532,
+   "cannon": 0.41263051153824687
+  },
+  "dmgPerCoin": {
+   "falcon": 4.032327191307908,
+   "cannon": 2.643884607620064
+  },
+  "time": 1101.9333333329885,
+  "leaks": {}
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 88,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31180,
+  "earned": 32456,
+  "leaked": 62,
+  "share": {
+   "guard": 0.3497891017737558,
+   "frost": 0.08581101283501424,
+   "cannon": 0.40639439469499705,
+   "falcon": 0.15800549069623285
+  },
+  "dmgPerCoin": {
+   "guard": 6.368778776453382,
+   "frost": 2.753132109450753,
+   "cannon": 4.301987574862394,
+   "falcon": 4.7162002109945105
+  },
+  "time": 1243.23333333286,
+  "leaks": {
+   "drohne@23": 2,
+   "koloss@25": 10,
+   "koloss@28": 30,
+   "drohne@29": 10,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 35,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29680,
+  "earned": 31306,
+  "leaked": 115,
+  "share": {
+   "cannon": 0.5482956006037651,
+   "falcon": 0.36131294616964,
+   "engineer": 0.017858854811386493,
+   "frost": 0.07253259841520844
+  },
+  "dmgPerCoin": {
+   "cannon": 5.886554203495606,
+   "falcon": 8.036990578895043,
+   "engineer": 0.4639412179695875,
+   "frost": 2.2744023389716856
+  },
+  "time": 1330.2999999994474,
+  "leaks": {
+   "rus@2": 4,
+   "rus@9": 2,
+   "flitz@12": 1,
+   "drohne@23": 3,
+   "koloss@25": 10,
+   "wespe@26": 1,
+   "drohne@26": 3,
+   "frachter@26": 6,
+   "rus@27": 11,
+   "prisma@27": 4,
+   "schild@27": 2,
+   "traeger@27": 3,
+   "koloss@28": 30,
+   "drohne@29": 5,
+   "frachter@29": 18,
+   "takt@30": 2,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24300,
+  "earned": 24527,
+  "leaked": 159,
+  "share": {
+   "guard": 0.09020528634294381,
+   "frost": 0.09962575801734246,
+   "sun": 0.8101689556397138
+  },
+  "dmgPerCoin": {
+   "guard": 2.3883820293224782,
+   "frost": 1.3651497078036816,
+   "sun": 5.871970661427658
+  },
+  "time": 1312.199999999464,
+  "leaks": {
+   "rus@4": 5,
+   "kaefer@5": 6,
+   "flitz@6": 7,
+   "kaefer@6": 4,
+   "drohne@7": 3,
+   "rus@7": 7,
+   "flitz@8": 14,
+   "drohne@8": 1,
+   "kaefer@8": 14,
+   "rus@9": 4,
+   "traeger@9": 3,
+   "flitz@12": 15,
+   "nebel@12": 10,
+   "nebel@14": 10,
+   "nebel@20": 14,
+   "koloss@25": 10,
+   "prisma@27": 6,
+   "schild@27": 2,
+   "traeger@27": 3,
+   "rus@27": 1,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 142,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31580,
+  "earned": 32954,
+  "leaked": 8,
+  "share": {
+   "guard": 0.41130632720690924,
+   "falcon": 0.11291224345071701,
+   "airship": 0.44938975804998676,
+   "frost": 0.026391671292386926
+  },
+  "dmgPerCoin": {
+   "guard": 8.62463179422683,
+   "falcon": 2.497529315962381,
+   "airship": 4.177742186494419,
+   "frost": 1.1320385917325193
+  },
+  "time": 1120.8666666663046,
+  "leaks": {
+   "flitz@12": 8
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 54,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31080,
+  "earned": 31859,
+  "leaked": 96,
+  "share": {
+   "wind": 0.47973620794124106,
+   "guard": 0.25806945788501107,
+   "frost": 0.06328397768056249,
+   "cannon": 0.1989103564931852
+  },
+  "dmgPerCoin": {
+   "wind": 5.328187487326742,
+   "guard": 6.519598048951063,
+   "frost": 1.8738274430445117,
+   "cannon": 4.05224529643454
+  },
+  "time": 1211.8666666662218,
+  "leaks": {
+   "nebel@14": 4,
+   "nebel@20": 12,
+   "koloss@25": 10,
+   "nebel@28": 6,
+   "koloss@28": 40,
+   "schild@29": 2,
+   "kaefer@29": 12,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24370,
+  "earned": 24497,
+  "leaked": 155,
+  "share": {
+   "guard": 0.26716637996493486,
+   "engineer": 0.29984254582733844,
+   "falcon": 0.33741129171193096,
+   "frost": 0.09557978249579574
+  },
+  "dmgPerCoin": {
+   "guard": 6.245360448916971,
+   "engineer": 2.582696632144419,
+   "falcon": 5.290685610328638,
+   "frost": 1.8750414095271228
+  },
+  "time": 1231.9666666662035,
+  "leaks": {
+   "kaefer@5": 4,
+   "kaefer@8": 4,
+   "traeger@9": 3,
+   "wespe@19": 1,
+   "drohne@19": 3,
+   "kaefer@22": 2,
+   "drohne@23": 6,
+   "prisma@24": 12,
+   "flick@24": 14,
+   "koloss@25": 20,
+   "prisma@27": 12,
+   "schild@27": 6,
+   "traeger@27": 18,
+   "rus@27": 4,
+   "flick@28": 4,
+   "takt@28": 2,
+   "koloss@28": 40
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 107,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30720,
+  "earned": 32637,
+  "leaked": 43,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.640861547828125
+  },
+  "time": 1155.466666666273,
+  "leaks": {
+   "prisma@27": 8,
+   "rus@27": 2,
+   "traeger@27": 9,
+   "schild@27": 2,
+   "takt@28": 2,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 99,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30950,
+  "earned": 32306,
+  "leaked": 51,
+  "share": {
+   "falcon": 0.5980433906700788,
+   "cannon": 0.4019566093299213
+  },
+  "dmgPerCoin": {
+   "falcon": 5.550697691997651,
+   "cannon": 3.8160755574142216
+  },
+  "time": 1197.8333333329012,
+  "leaks": {
+   "flitz@12": 3,
+   "prisma@27": 2,
+   "schild@27": 2,
+   "rus@27": 3,
+   "traeger@27": 3,
+   "koloss@28": 10,
+   "drohne@29": 10,
+   "schild@30": 4,
+   "kaefer@30": 2,
+   "takt@30": 2,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 25190,
+  "earned": 25421,
+  "leaked": 100,
+  "share": {
+   "guard": 0.35940817619877213,
+   "frost": 0.0934297504597911,
+   "cannon": 0.3911681354968319,
+   "falcon": 0.1559939378446048
+  },
+  "dmgPerCoin": {
+   "guard": 5.988101310338379,
+   "frost": 2.7429665389837816,
+   "cannon": 6.7101715740044146,
+   "falcon": 4.260681525415297
+  },
+  "time": 1170.8333333329258,
+  "leaks": {
+   "drohne@23": 9,
+   "koloss@25": 10,
+   "wespe@26": 1,
+   "prisma@27": 12,
+   "schild@27": 4,
+   "traeger@27": 12,
+   "rus@27": 4,
+   "koloss@28": 40,
+   "schild@29": 2,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 21660,
+  "earned": 21320,
+  "leaked": 100,
+  "share": {
+   "cannon": 0.5307145636602558,
+   "falcon": 0.37027855845213065,
+   "engineer": 0.02373748733482895,
+   "frost": 0.07526939055278478
+  },
+  "dmgPerCoin": {
+   "cannon": 4.75732246796413,
+   "falcon": 9.616124108425712,
+   "engineer": 0.6200047860071857,
+   "frost": 1.5069612556706815
+  },
+  "time": 1179.7333333329177,
+  "leaks": {
+   "rus@2": 4,
+   "flitz@8": 2,
+   "rus@9": 5,
+   "rus@10": 2,
+   "kaefer@10": 2,
+   "flitz@12": 9,
+   "rus@14": 4,
+   "traeger@14": 3,
+   "schild@17": 2,
+   "flick@17": 2,
+   "drohne@19": 2,
+   "rus@19": 1,
+   "drohne@23": 12,
+   "koloss@25": 10,
+   "wespe@26": 4,
+   "frachter@26": 12,
+   "prisma@27": 10,
+   "traeger@27": 12,
+   "schild@27": 2
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2499,
+  "leaked": 100,
+  "share": {
+   "guard": 0.7043171453137901,
+   "frost": 0.2956828546862099
+  },
+  "dmgPerCoin": {
+   "guard": 1.571712702439027,
+   "frost": 0.5009808691358031
+  },
+  "time": 480.7333333335002,
+  "leaks": {
+   "rus@3": 1,
+   "rus@4": 9,
+   "kaefer@5": 6,
+   "flitz@6": 6,
+   "kaefer@6": 6,
+   "drohne@7": 3,
+   "rus@7": 8,
+   "flitz@8": 13,
+   "drohne@8": 2,
+   "kaefer@8": 16,
+   "rus@9": 11,
+   "traeger@9": 12,
+   "rus@10": 7
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 69,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 31000,
+  "earned": 31439,
+  "leaked": 31,
+  "share": {
+   "guard": 0.4406189135833192,
+   "falcon": 0.10634766042210861,
+   "airship": 0.42979953698979106,
+   "frost": 0.023233889004780614
+  },
+  "dmgPerCoin": {
+   "guard": 10.416673845380842,
+   "falcon": 2.9172989906551665,
+   "airship": 4.504796396222081,
+   "frost": 1.123587780668681
+  },
+  "time": 1186.9333333329112,
+  "leaks": {
+   "flitz@12": 10,
+   "rus@14": 9,
+   "kaefer@15": 2,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23250,
+  "earned": 23684,
+  "leaked": 108,
+  "share": {
+   "wind": 0.4759604276257389,
+   "guard": 0.24751161333373467,
+   "frost": 0.07774537820936996,
+   "cannon": 0.1987825808311563
+  },
+  "dmgPerCoin": {
+   "wind": 4.784650338282583,
+   "guard": 9.54367264907226,
+   "frost": 1.7355359668016033,
+   "cannon": 4.893124853892858
+  },
+  "time": 1070.96666666635,
+  "leaks": {
+   "nebel@14": 10,
+   "nebel@17": 4,
+   "nebel@20": 26,
+   "koloss@25": 20,
+   "nebel@28": 8,
+   "koloss@28": 40
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 22,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 9,
+  "spent": 14230,
+  "earned": 13806,
+  "leaked": 101,
+  "share": {
+   "guard": 0.3703418199918747,
+   "engineer": 0.31069131220752055,
+   "falcon": 0.22831766326693678,
+   "frost": 0.09064920453366784
+  },
+  "dmgPerCoin": {
+   "guard": 6.4309936359475515,
+   "engineer": 2.0034663272514632,
+   "falcon": 2.979420836110452,
+   "frost": 2.719917320163219
+  },
+  "time": 938.0333333331375,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 2,
+   "kaefer@8": 6,
+   "rus@9": 3,
+   "traeger@9": 3,
+   "rus@10": 11,
+   "baron@10": 40,
+   "flitz@12": 1,
+   "schild@15": 2,
+   "kaefer@15": 14,
+   "flick@17": 2,
+   "schild@17": 4,
+   "wespe@19": 1,
+   "drohne@19": 2,
+   "rus@19": 1,
+   "kaefer@22": 4
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 24790,
+  "earned": 25387,
+  "leaked": 101,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.211429572146834
+  },
+  "time": 1107.2333333329836,
+  "leaks": {
+   "koloss@25": 20,
+   "prisma@27": 12,
+   "traeger@27": 15,
+   "schild@27": 4,
+   "flick@28": 8,
+   "takt@28": 2,
+   "koloss@28": 30,
+   "schild@29": 4,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 26410,
+  "earned": 25824,
+  "leaked": 102,
+  "share": {
+   "falcon": 0.6124289892889603,
+   "cannon": 0.3875710107110397
+  },
+  "dmgPerCoin": {
+   "falcon": 5.921211736212355,
+   "cannon": 3.830400855510615
+  },
+  "time": 1166.1666666662634,
+  "leaks": {
+   "flitz@12": 3,
+   "rus@14": 3,
+   "rus@19": 5,
+   "traeger@19": 3,
+   "drohne@23": 1,
+   "prisma@24": 6,
+   "flick@24": 6,
+   "prisma@27": 10,
+   "schild@27": 4,
+   "traeger@27": 12,
+   "rus@27": 1,
+   "koloss@28": 30,
+   "drohne@29": 12,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 20740,
+  "earned": 20576,
+  "leaked": 71,
+  "share": {
+   "guard": 0.3829468928959823,
+   "frost": 0.10352728218375429,
+   "cannon": 0.3566750769863173,
+   "falcon": 0.1568507479339462
+  },
+  "dmgPerCoin": {
+   "guard": 7.130044925570436,
+   "frost": 2.7831120184384437,
+   "cannon": 5.336431837940477,
+   "falcon": 3.2315750611311476
+  },
+  "time": 1073.7666666663474,
+  "leaks": {
+   "flitz@8": 3,
+   "flick@17": 2,
+   "schild@17": 2,
+   "drohne@23": 7,
+   "frachter@23": 6,
+   "koloss@25": 10,
+   "wespe@26": 4,
+   "drohne@26": 4,
+   "prisma@27": 14,
+   "schild@27": 4,
+   "traeger@27": 15
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 17,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 6,
+  "spent": 8100,
+  "earned": 7794,
+  "leaked": 70,
+  "share": {
+   "cannon": 0.41202299912376183,
+   "falcon": 0.4972334439338887,
+   "engineer": 0.03530532114436085,
+   "frost": 0.05543823579798864
+  },
+  "dmgPerCoin": {
+   "cannon": 2.9137592514904433,
+   "falcon": 6.309342992365705,
+   "engineer": 0.45056014459770216,
+   "frost": 0.8374404244897993
+  },
+  "time": 700.4000000000203,
+  "leaks": {
+   "rus@2": 3,
+   "flitz@8": 3,
+   "rus@9": 9,
+   "rus@10": 3,
+   "kaefer@10": 2,
+   "flitz@12": 15,
+   "rus@14": 12,
+   "traeger@14": 6,
+   "schild@15": 2,
+   "kaefer@15": 8,
+   "flitz@16": 1,
+   "flick@17": 6
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 8,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2150,
+  "earned": 1655,
+  "leaked": 70,
+  "share": {
+   "guard": 0.7507335010428109,
+   "frost": 0.2492664989571891
+  },
+  "dmgPerCoin": {
+   "guard": 1.4340438040816317,
+   "frost": 0.3988235076923076
+  },
+  "time": 334.1666666667169,
+  "leaks": {
+   "rus@3": 2,
+   "rus@4": 15,
+   "kaefer@5": 6,
+   "flitz@6": 9,
+   "kaefer@6": 6,
+   "drohne@7": 5,
+   "rus@7": 12,
+   "flitz@8": 14,
+   "drohne@8": 1
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 7,
+  "spent": 22180,
+  "earned": 22894,
+  "leaked": 77,
+  "share": {
+   "guard": 0.45189440615987075,
+   "falcon": 0.12630030923159774,
+   "airship": 0.4013074859098226,
+   "frost": 0.02049779869870893
+  },
+  "dmgPerCoin": {
+   "guard": 9.129503944505082,
+   "falcon": 2.909036203190655,
+   "airship": 5.3322117584194375,
+   "frost": 1.0690282889867821
+  },
+  "time": 1102.766666666321,
+  "leaks": {
+   "rus@9": 1,
+   "flitz@12": 9,
+   "flick@13": 4,
+   "rus@14": 13,
+   "rus@15": 2,
+   "schild@15": 4,
+   "kaefer@15": 12,
+   "flick@17": 6,
+   "schild@17": 2,
+   "prisma@27": 6,
+   "schild@27": 2,
+   "traeger@27": 6,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 25,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 10,
+  "spent": 17610,
+  "earned": 17630,
+  "leaked": 74,
+  "share": {
+   "wind": 0.515499002740941,
+   "guard": 0.26814913305057786,
+   "frost": 0.07711140902404201,
+   "cannon": 0.13924045518443942
+  },
+  "dmgPerCoin": {
+   "wind": 5.256880903770802,
+   "guard": 7.0083316801119,
+   "frost": 1.96053947755101,
+   "cannon": 2.3232273063749953
+  },
+  "time": 913.8999999998262,
+  "leaks": {
+   "nebel@14": 16,
+   "nebel@17": 10,
+   "nebel@20": 28,
+   "koloss@25": 20
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 3,
+  "spent": 3250,
+  "earned": 2848,
+  "leaked": 86,
+  "share": {
+   "guard": 0.558771005566426,
+   "engineer": 0.441228994433574
+  },
+  "dmgPerCoin": {
+   "guard": 2.217511017322833,
+   "engineer": 1.1231415595959613
+  },
+  "time": 440.50000000013483,
+  "leaks": {
+   "kaefer@6": 2,
+   "drohne@7": 5,
+   "drohne@8": 2,
+   "kaefer@8": 12,
+   "rus@9": 9,
+   "traeger@9": 6,
+   "rus@10": 10,
+   "baron@10": 40
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 20690,
+  "earned": 20537,
+  "leaked": 70,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.722813130714359
+  },
+  "time": 1023.6999999997263,
+  "leaks": {
+   "kaefer@15": 2,
+   "kaefer@22": 12,
+   "schild@22": 4,
+   "takt@22": 2,
+   "nebel@24": 4,
+   "flick@24": 10,
+   "prisma@24": 10,
+   "koloss@25": 20,
+   "prisma@27": 6
+  }
+ },
+ {
+  "map": "fortress",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 15290,
+  "earned": 14844,
+  "leaked": 70,
+  "share": {
+   "falcon": 0.7243267188589719,
+   "cannon": 0.27567328114102785
+  },
+  "dmgPerCoin": {
+   "falcon": 4.739605977446854,
+   "cannon": 2.4134189191284388
+  },
+  "time": 908.4999999998311,
+  "leaks": {
+   "flitz@12": 4,
+   "rus@14": 19,
+   "schild@15": 2,
+   "kaefer@15": 8,
+   "schild@17": 4,
+   "flick@17": 4,
+   "rus@19": 10,
+   "traeger@19": 3,
+   "prisma@21": 2,
+   "drohne@23": 6,
+   "flick@23": 8
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 193,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35880,
+  "earned": 37385,
+  "leaked": 7,
+  "share": {
+   "guard": 0.5855001950363349,
+   "frost": 0.03233113629769953,
+   "cannon": 0.13966569704823462,
+   "falcon": 0.2425029716177309
+  },
+  "dmgPerCoin": {
+   "guard": 6.696164235559047,
+   "frost": 0.8958944653671091,
+   "cannon": 1.2769181421330122,
+   "falcon": 4.63642148037994
+  },
+  "time": 1719.5333333324268,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@23": 3
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 195,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34480,
+  "earned": 36975,
+  "leaked": 5,
+  "share": {
+   "cannon": 0.4439568567876211,
+   "falcon": 0.5400147476569798,
+   "engineer": 0,
+   "frost": 0.01602839555539916
+  },
+  "dmgPerCoin": {
+   "cannon": 3.5679119545880953,
+   "falcon": 7.861690488002872,
+   "engineer": 0,
+   "frost": 0.44716084966960534
+  },
+  "time": 1604.599999999198,
+  "leaks": {
+   "drohne@23": 5
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 73,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 35690,
+  "leaked": 127,
+  "share": {
+   "guard": 0.10879597079373729,
+   "frost": 0.5081999754988892,
+   "sun": 0.38300405370737367
+  },
+  "dmgPerCoin": {
+   "guard": 2.287707106314202,
+   "frost": 5.313520606542402,
+   "sun": 3.427418932745995
+  },
+  "time": 2044.7666666654643,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 1,
+   "drohne@12": 1,
+   "nebel@12": 6,
+   "nebel@14": 8,
+   "nebel@17": 10,
+   "rochen@20": 40,
+   "nebel@20": 28,
+   "frachter@23": 6,
+   "drohne@23": 4,
+   "drohne@26": 1,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36410,
+  "earned": 37155,
+  "leaked": 0,
+  "share": {
+   "guard": 0.2056994053894463,
+   "falcon": 0.21014510619209908,
+   "airship": 0.5680364286266929,
+   "frost": 0.016119059791761692
+  },
+  "dmgPerCoin": {
+   "guard": 3.3153655268747264,
+   "falcon": 3.6525695493022687,
+   "airship": 3.74536715783538,
+   "frost": 0.4171668237885549
+  },
+  "time": 1323.8333333327867,
+  "leaks": {}
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 194,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36180,
+  "earned": 37148,
+  "leaked": 6,
+  "share": {
+   "wind": 0.5096249882878834,
+   "guard": 0.13372310830031706,
+   "frost": 0.33836351583696966,
+   "cannon": 0.018288387574829805
+  },
+  "dmgPerCoin": {
+   "wind": 4.98025559713817,
+   "guard": 2.270165621729237,
+   "frost": 10.22107405316547,
+   "cannon": 0.3800939241968431
+  },
+  "time": 1888.4999999989398,
+  "leaks": {
+   "drohne@7": 3,
+   "drohne@8": 2,
+   "drohne@12": 1
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 145,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 38033,
+  "leaked": 55,
+  "share": {
+   "guard": 0.25046024932508865,
+   "engineer": 0.050240955168621454,
+   "falcon": 0.47349534787586045,
+   "frost": 0.22580344763042953
+  },
+  "dmgPerCoin": {
+   "guard": 4.304851459431503,
+   "engineer": 0.45539080246234204,
+   "falcon": 11.04691775584801,
+   "frost": 3.5878828809951284
+  },
+  "time": 1767.6666666657163,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "wespe@19": 2,
+   "kaefer@22": 14,
+   "takt@22": 2,
+   "traeger@27": 24,
+   "schild@27": 2,
+   "drohne@29": 4
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 198,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 37478,
+  "leaked": 2,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.506551046833728
+  },
+  "time": 1222.7333333328786,
+  "leaks": {
+   "drohne@23": 1,
+   "drohne@29": 1
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 189,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 36891,
+  "leaked": 11,
+  "share": {
+   "falcon": 0.8672510308945199,
+   "cannon": 0.13274896910548
+  },
+  "dmgPerCoin": {
+   "falcon": 6.499496480301585,
+   "cannon": 0.9285447138296439
+  },
+  "time": 1430.1999999993566,
+  "leaks": {
+   "drohne@23": 2,
+   "wespe@26": 1,
+   "drohne@26": 4,
+   "drohne@30": 4
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 71,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30130,
+  "earned": 32264,
+  "leaked": 79,
+  "share": {
+   "guard": 0.477402263638177,
+   "frost": 0.048594415391884326,
+   "cannon": 0.24700843042054232,
+   "falcon": 0.22699489054939648
+  },
+  "dmgPerCoin": {
+   "guard": 9.328830560773275,
+   "frost": 1.6732592212863249,
+   "cannon": 3.0380781666069154,
+   "falcon": 7.271583204633883
+  },
+  "time": 1810.2999999990109,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 3,
+   "wespe@29": 3,
+   "drohne@29": 8,
+   "frachter@29": 12
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 90,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31980,
+  "earned": 32192,
+  "leaked": 60,
+  "share": {
+   "cannon": 0.4964297114267402,
+   "falcon": 0.47926114893012095,
+   "engineer": 0.0010153023848575745,
+   "frost": 0.023293837258281287
+  },
+  "dmgPerCoin": {
+   "cannon": 5.421515700621675,
+   "falcon": 9.989694506573063,
+   "engineer": 0.02915692919708043,
+   "frost": 0.807443454899048
+  },
+  "time": 1704.3333333324406,
+  "leaks": {
+   "drohne@23": 8,
+   "drohne@26": 10,
+   "koloss@28": 20,
+   "drohne@29": 10,
+   "frachter@29": 12
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 2,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29820,
+  "earned": 31248,
+  "leaked": 148,
+  "share": {
+   "guard": 0.09103096893508239,
+   "frost": 0.3516338850328487,
+   "sun": 0.5573351460320689
+  },
+  "dmgPerCoin": {
+   "guard": 3.9176539379475366,
+   "frost": 4.414316463613277,
+   "sun": 6.565832659358374
+  },
+  "time": 2069.0666666654424,
+  "leaks": {
+   "flitz@6": 3,
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "kaefer@8": 8,
+   "drohne@12": 1,
+   "nebel@12": 8,
+   "drohne@14": 1,
+   "nebel@14": 18,
+   "rochen@20": 40,
+   "frachter@23": 12,
+   "frachter@26": 12,
+   "koloss@28": 10,
+   "frachter@29": 18,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 107,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 32410,
+  "earned": 32596,
+  "leaked": 43,
+  "share": {
+   "guard": 0.22930408584878975,
+   "falcon": 0.17791425198852662,
+   "airship": 0.5823232272974896,
+   "frost": 0.010458434865193805
+  },
+  "dmgPerCoin": {
+   "guard": 5.26219258225852,
+   "falcon": 4.064751987917151,
+   "airship": 5.924645243739575,
+   "frost": 0.4318819989304815
+  },
+  "time": 1542.2666666659213,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@29": 3
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 22,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29580,
+  "earned": 31403,
+  "leaked": 128,
+  "share": {
+   "wind": 0.4532281203666396,
+   "guard": 0.12712322545021107,
+   "frost": 0.3274806868247049,
+   "cannon": 0.09216796735844447
+  },
+  "dmgPerCoin": {
+   "wind": 6.594489466177664,
+   "guard": 5.678291942787874,
+   "frost": 12.703074637223358,
+   "cannon": 2.4598332731290578
+  },
+  "time": 1981.9666666655214,
+  "leaks": {
+   "drohne@7": 3,
+   "drohne@8": 3,
+   "drohne@12": 2,
+   "drohne@14": 6,
+   "nebel@14": 2,
+   "rochen@20": 40,
+   "drohne@23": 4,
+   "schild@27": 8,
+   "prisma@27": 10,
+   "traeger@27": 18,
+   "koloss@28": 20,
+   "drohne@29": 6,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24370,
+  "earned": 24489,
+  "leaked": 150,
+  "share": {
+   "guard": 0.2544532372725205,
+   "engineer": 0.08780727429724092,
+   "falcon": 0.38775579305497265,
+   "frost": 0.269983695375266
+  },
+  "dmgPerCoin": {
+   "guard": 6.83968443343485,
+   "engineer": 0.8696870780463827,
+   "falcon": 6.991381792622072,
+   "frost": 6.090244728922414
+  },
+  "time": 1713.7666666657653,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "kaefer@8": 6,
+   "drohne@19": 6,
+   "wespe@19": 2,
+   "kaefer@22": 28,
+   "takt@22": 2,
+   "drohne@23": 6,
+   "flick@24": 12,
+   "prisma@24": 4,
+   "koloss@25": 10,
+   "drohne@26": 1,
+   "prisma@27": 12,
+   "schild@27": 6,
+   "traeger@27": 24,
+   "rus@27": 4,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 114,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30720,
+  "earned": 32915,
+  "leaked": 36,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.055348565239584
+  },
+  "time": 1425.7666666660273,
+  "leaks": {
+   "drohne@23": 3,
+   "drohne@26": 6,
+   "schild@27": 4,
+   "prisma@27": 4,
+   "traeger@27": 9,
+   "rus@27": 2,
+   "drohne@29": 8
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 101,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30950,
+  "earned": 32297,
+  "leaked": 49,
+  "share": {
+   "falcon": 0.7851824447423574,
+   "cannon": 0.21481755525764282
+  },
+  "dmgPerCoin": {
+   "falcon": 7.601105251278913,
+   "cannon": 2.1271535751733315
+  },
+  "time": 1469.5999999993207,
+  "leaks": {
+   "drohne@23": 2,
+   "wespe@26": 2,
+   "drohne@26": 6,
+   "schild@27": 2,
+   "traeger@27": 3,
+   "wespe@29": 3,
+   "drohne@29": 20,
+   "frachter@29": 6,
+   "drohne@30": 5
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23890,
+  "earned": 23772,
+  "leaked": 106,
+  "share": {
+   "guard": 0.4669277215601702,
+   "frost": 0.06255364819960509,
+   "cannon": 0.2590488259103316,
+   "falcon": 0.21146980432989307
+  },
+  "dmgPerCoin": {
+   "guard": 8.47334437678404,
+   "frost": 1.6752390652745848,
+   "cannon": 4.053597382747352,
+   "falcon": 5.268761535792344
+  },
+  "time": 1645.3999999991609,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 4,
+   "koloss@25": 10,
+   "wespe@26": 4,
+   "drohne@26": 5,
+   "koloss@28": 30
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 27380,
+  "earned": 27197,
+  "leaked": 100,
+  "share": {
+   "cannon": 0.5360970693217318,
+   "falcon": 0.4275367255006677,
+   "engineer": 0.002336102286368272,
+   "frost": 0.034030102891232206
+  },
+  "dmgPerCoin": {
+   "cannon": 6.736660454631979,
+   "falcon": 12.392516095497445,
+   "engineer": 0.06487190693430663,
+   "frost": 1.140650979450441
+  },
+  "time": 1668.1999999991401,
+  "leaks": {
+   "drohne@23": 5,
+   "frachter@23": 12,
+   "drohne@26": 2,
+   "frachter@26": 12,
+   "koloss@28": 30,
+   "frachter@29": 36,
+   "drohne@30": 3
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 20,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 7,
+  "spent": 11860,
+  "earned": 11252,
+  "leaked": 101,
+  "share": {
+   "guard": 0.17023066097691714,
+   "frost": 0.14648493911954927,
+   "sun": 0.6832843999035336
+  },
+  "dmgPerCoin": {
+   "guard": 2.20453263757182,
+   "frost": 1.0954617810328655,
+   "sun": 4.2349885544800205
+  },
+  "time": 1264.3333333328408,
+  "leaks": {
+   "flitz@6": 2,
+   "kaefer@6": 2,
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "flitz@8": 2,
+   "kaefer@8": 10,
+   "nebel@11": 6,
+   "drohne@12": 1,
+   "nebel@12": 8,
+   "drohne@14": 1,
+   "nebel@14": 18,
+   "wespe@16": 2,
+   "wespe@20": 2,
+   "rochen@20": 40
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 43,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 29780,
+  "earned": 31153,
+  "leaked": 57,
+  "share": {
+   "guard": 0.25805315360638215,
+   "falcon": 0.17974905478888725,
+   "airship": 0.5502780730954256,
+   "frost": 0.011919718509305038
+  },
+  "dmgPerCoin": {
+   "guard": 6.7100075103496515,
+   "falcon": 6.119731892370943,
+   "airship": 6.34365178797388,
+   "frost": 0.7640684234432279
+  },
+  "time": 1595.6333333325395,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@23": 8,
+   "drohne@29": 9
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 20,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 9,
+  "spent": 11590,
+  "earned": 11268,
+  "leaked": 103,
+  "share": {
+   "wind": 0.4084250344106496,
+   "guard": 0.1308120051529198,
+   "frost": 0.40141885400930777,
+   "cannon": 0.05934410642712276
+  },
+  "dmgPerCoin": {
+   "wind": 2.8903213918134836,
+   "guard": 2.814412878681991,
+   "frost": 5.111400266440036,
+   "cannon": 1.3713617602962969
+  },
+  "time": 1198.2666666662342,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "baron@10": 40,
+   "drohne@12": 4,
+   "drohne@14": 6,
+   "nebel@14": 6,
+   "rochen@20": 40
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 22,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 9,
+  "spent": 14230,
+  "earned": 13641,
+  "leaked": 103,
+  "share": {
+   "guard": 0.3680261818434311,
+   "engineer": 0.1188315464738311,
+   "falcon": 0.2801826574073518,
+   "frost": 0.23295961427538614
+  },
+  "dmgPerCoin": {
+   "guard": 7.043792437952838,
+   "engineer": 0.84457300871345,
+   "falcon": 4.029824197857987,
+   "frost": 7.704152207437891
+  },
+  "time": 1356.7333333327567,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "kaefer@8": 6,
+   "rus@9": 3,
+   "flick@17": 6,
+   "schild@17": 2,
+   "wespe@19": 4,
+   "drohne@19": 5,
+   "wespe@20": 2,
+   "rochen@20": 40,
+   "kaefer@22": 26,
+   "takt@22": 2
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 20690,
+  "earned": 21167,
+  "leaked": 101,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.766646306913487
+  },
+  "time": 1252.1333333328519,
+  "leaks": {
+   "rochen@20": 40,
+   "schild@22": 10,
+   "kaefer@22": 30,
+   "takt@22": 2,
+   "drohne@23": 7,
+   "drohne@26": 10,
+   "prisma@27": 2
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 28130,
+  "earned": 28007,
+  "leaked": 108,
+  "share": {
+   "falcon": 0.7415593720012216,
+   "cannon": 0.25844062799877826
+  },
+  "dmgPerCoin": {
+   "falcon": 9.043492638535074,
+   "cannon": 2.8468060541152744
+  },
+  "time": 1502.0666666659579,
+  "leaks": {
+   "drohne@23": 8,
+   "wespe@26": 1,
+   "drohne@26": 7,
+   "prisma@27": 6,
+   "rus@27": 8,
+   "traeger@27": 12,
+   "schild@27": 2,
+   "drohne@29": 7,
+   "frachter@29": 18,
+   "drohne@30": 17,
+   "schild@30": 2,
+   "koloss@30": 20
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 14860,
+  "earned": 14555,
+  "leaked": 70,
+  "share": {
+   "guard": 0.5164219970560037,
+   "frost": 0.07780527956276638,
+   "cannon": 0.1982005621231738,
+   "falcon": 0.20757216125805605
+  },
+  "dmgPerCoin": {
+   "guard": 7.755211442285717,
+   "frost": 1.641348108843526,
+   "cannon": 2.015180763626225,
+   "falcon": 7.6176561376331415
+  },
+  "time": 1302.0666666661398,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "wespe@19": 4,
+   "drohne@19": 4,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 9
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 22480,
+  "earned": 22617,
+  "leaked": 72,
+  "share": {
+   "cannon": 0.5334862219304302,
+   "falcon": 0.4258909090712383,
+   "engineer": 0.003748891309493375,
+   "frost": 0.03687397768883794
+  },
+  "dmgPerCoin": {
+   "cannon": 6.438053652030571,
+   "falcon": 16.09430634697716,
+   "engineer": 0.1424838178160919,
+   "frost": 1.0742517599118946
+  },
+  "time": 1580.833333332553,
+  "leaks": {
+   "drohne@23": 6,
+   "frachter@23": 12,
+   "koloss@25": 10,
+   "drohne@26": 4,
+   "frachter@26": 12,
+   "prisma@27": 4,
+   "schild@27": 2,
+   "rus@27": 3,
+   "traeger@27": 9,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2657,
+  "leaked": 71,
+  "share": {
+   "guard": 0.5790037116334436,
+   "frost": 0.42099628836655645
+  },
+  "dmgPerCoin": {
+   "guard": 1.8291006829268335,
+   "frost": 1.009775032098767
+  },
+  "time": 640.1666666667418,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 5,
+   "kaefer@6": 4,
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "flitz@8": 4,
+   "kaefer@8": 12,
+   "rus@9": 6,
+   "traeger@9": 12,
+   "rus@10": 11,
+   "kaefer@10": 8
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 7,
+  "spent": 20680,
+  "earned": 20595,
+  "leaked": 75,
+  "share": {
+   "guard": 0.26017873382028917,
+   "falcon": 0.2314427675197601,
+   "airship": 0.48921323760024227,
+   "frost": 0.01916526105970851
+  },
+  "dmgPerCoin": {
+   "guard": 6.543341414972464,
+   "falcon": 4.937359718715958,
+   "airship": 6.020530637021656,
+   "frost": 0.9257701145374472
+  },
+  "time": 1452.9999999993358,
+  "leaks": {
+   "rus@14": 3,
+   "wespe@19": 3,
+   "wespe@20": 2,
+   "rochen@20": 40,
+   "drohne@23": 6,
+   "frachter@23": 6,
+   "traeger@27": 9,
+   "prisma@27": 4,
+   "schild@27": 2
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 17,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 8,
+  "spent": 8290,
+  "earned": 7750,
+  "leaked": 70,
+  "share": {
+   "wind": 0.38099192503537405,
+   "guard": 0.17124597936580135,
+   "frost": 0.4038954054808501,
+   "cannon": 0.04386669011797446
+  },
+  "dmgPerCoin": {
+   "wind": 2.522025697090909,
+   "guard": 2.436556428781609,
+   "frost": 5.075841183756328,
+   "cannon": 1.2928880433333338
+  },
+  "time": 1014.1999999997349,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "baron@10": 40,
+   "drohne@12": 5,
+   "drohne@14": 6,
+   "nebel@14": 10,
+   "nebel@17": 2
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 15,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 7,
+  "spent": 6620,
+  "earned": 6247,
+  "leaked": 70,
+  "share": {
+   "guard": 0.4155427302491497,
+   "engineer": 0.2190902032400911,
+   "falcon": 0.21258485302814256,
+   "frost": 0.15278221348261667
+  },
+  "dmgPerCoin": {
+   "guard": 2.9652698229921253,
+   "engineer": 1.6685078211764677,
+   "falcon": 5.6663794018823515,
+   "frost": 2.714906464
+  },
+  "time": 929.0999999998123,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "kaefer@8": 8,
+   "rus@9": 8,
+   "rus@10": 1,
+   "baron@10": 40,
+   "kaefer@15": 6
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 22,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 13990,
+  "earned": 13525,
+  "leaked": 70,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.7786637437941395
+  },
+  "time": 1022.566666666394,
+  "leaks": {
+   "rochen@20": 40,
+   "schild@22": 6,
+   "kaefer@22": 24
+  }
+ },
+ {
+  "map": "temple",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 24310,
+  "earned": 24484,
+  "leaked": 73,
+  "share": {
+   "falcon": 0.7774926107942004,
+   "cannon": 0.22250738920579957
+  },
+  "dmgPerCoin": {
+   "falcon": 7.958396270728095,
+   "cannon": 2.7742426197308387
+  },
+  "time": 1414.633333332704,
+  "leaks": {
+   "drohne@23": 10,
+   "wespe@26": 2,
+   "drohne@26": 7,
+   "prisma@27": 6,
+   "schild@27": 4,
+   "traeger@27": 15,
+   "rus@27": 2,
+   "drohne@29": 9,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 199,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35880,
+  "earned": 37422,
+  "leaked": 1,
+  "share": {
+   "guard": 0.23355843685534325,
+   "frost": 0.11123860589773463,
+   "cannon": 0.4104045208199046,
+   "falcon": 0.2447984364270175
+  },
+  "dmgPerCoin": {
+   "guard": 2.587597334812126,
+   "frost": 2.9860254498825123,
+   "cannon": 3.634858613049941,
+   "falcon": 4.533948327877403
+  },
+  "time": 1330.4999999994473,
+  "leaks": {
+   "drohne@7": 1
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 173,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34480,
+  "earned": 36726,
+  "leaked": 27,
+  "share": {
+   "cannon": 0.5001619312672911,
+   "falcon": 0.44242610868285587,
+   "engineer": 0.005078730585727991,
+   "frost": 0.05233322946412501
+  },
+  "dmgPerCoin": {
+   "cannon": 3.772580701063488,
+   "falcon": 6.045129570025618,
+   "engineer": 0.11016882951642339,
+   "frost": 1.3702689016152643
+  },
+  "time": 1249.1333333328546,
+  "leaks": {
+   "wespe@19": 1,
+   "drohne@19": 10,
+   "drohne@23": 6,
+   "wespe@26": 10
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "magic",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 122,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 36210,
+  "leaked": 78,
+  "share": {
+   "guard": 0.05618696757896098,
+   "frost": 0.2866201252301683,
+   "sun": 0.6571929071908708
+  },
+  "dmgPerCoin": {
+   "guard": 1.1127643331531636,
+   "frost": 2.822502950421843,
+   "sun": 5.5390678146889565
+  },
+  "time": 1421.333333332698,
+  "leaks": {
+   "drohne@7": 1,
+   "nebel@12": 4,
+   "nebel@20": 26,
+   "rochen@20": 40,
+   "drohne@29": 1,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 200,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 35240,
+  "earned": 37083,
+  "leaked": 0,
+  "share": {
+   "guard": 0.1335127103327627,
+   "falcon": 0.21783602875573324,
+   "airship": 0.6360670282285011,
+   "frost": 0.01258423268300299
+  },
+  "dmgPerCoin": {
+   "guard": 2.1749318349885565,
+   "falcon": 3.826780756094675,
+   "airship": 4.536691127092779,
+   "frost": 0.32917091387665304
+  },
+  "time": 1252.266666666185,
+  "leaks": {}
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 199,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34080,
+  "earned": 37082,
+  "leaked": 1,
+  "share": {
+   "wind": 0.5057025238014935,
+   "guard": 0.18856492567198135,
+   "frost": 0.06057848116690408,
+   "cannon": 0.24515406935962114
+  },
+  "dmgPerCoin": {
+   "wind": 4.614301184859527,
+   "guard": 2.577915225255973,
+   "frost": 1.4736285393927064,
+   "cannon": 4.103091997692652
+  },
+  "time": 1350.8666666660954,
+  "leaks": {
+   "drohne@29": 1
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "drones",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 187,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 38638,
+  "leaked": 13,
+  "share": {
+   "guard": 0.197219861989564,
+   "engineer": 0.22172529985951256,
+   "falcon": 0.47299470522760234,
+   "frost": 0.10806013292332095
+  },
+  "dmgPerCoin": {
+   "guard": 3.061457238644644,
+   "engineer": 1.8150968518068045,
+   "falcon": 9.966435689671375,
+   "frost": 1.550712801207006
+  },
+  "time": 1406.7999999993779,
+  "leaks": {
+   "drohne@7": 2,
+   "drohne@8": 1,
+   "koloss@28": 10
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 155,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 33720,
+  "earned": 36700,
+  "leaked": 45,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.4596561922123366
+  },
+  "time": 1339.2999999994393,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@29": 5
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "easy",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 194,
+  "maxLives": 200,
+  "towers": 12,
+  "spent": 34800,
+  "earned": 36975,
+  "leaked": 6,
+  "share": {
+   "falcon": 0.6613742775365253,
+   "cannon": 0.33862572246347467
+  },
+  "dmgPerCoin": {
+   "falcon": 4.612118257693449,
+   "cannon": 2.20399119651484
+  },
+  "time": 1230.1999999995385,
+  "leaks": {
+   "wespe@29": 4,
+   "drohne@30": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 117,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31180,
+  "earned": 32862,
+  "leaked": 33,
+  "share": {
+   "guard": 0.25674104568570505,
+   "frost": 0.10685606190770597,
+   "cannon": 0.41384553113196426,
+   "falcon": 0.22255736127462442
+  },
+  "dmgPerCoin": {
+   "guard": 4.8765357347800125,
+   "frost": 3.5764273222026013,
+   "cannon": 4.570102369313998,
+   "falcon": 6.9299202032404414
+  },
+  "time": 1357.533333332756,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@23": 6,
+   "wespe@26": 1,
+   "koloss@28": 10,
+   "drohne@29": 9,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 74,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29680,
+  "earned": 31999,
+  "leaked": 76,
+  "share": {
+   "cannon": 0.5129356443315178,
+   "falcon": 0.42214834346561103,
+   "engineer": 0.008006769315502586,
+   "frost": 0.05690924288736849
+  },
+  "dmgPerCoin": {
+   "cannon": 5.678952424134388,
+   "falcon": 9.683536419417448,
+   "engineer": 0.21449917813017044,
+   "frost": 1.8402457771615093
+  },
+  "time": 1300.1333333328082,
+  "leaks": {
+   "wespe@19": 2,
+   "drohne@19": 11,
+   "drohne@23": 8,
+   "wespe@26": 14,
+   "koloss@28": 10,
+   "drohne@29": 5,
+   "frachter@29": 6,
+   "koloss@30": 20
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 27250,
+  "earned": 26780,
+  "leaked": 152,
+  "share": {
+   "guard": 0.06014583401143841,
+   "frost": 0.17004341007376783,
+   "sun": 0.7698107559147938
+  },
+  "dmgPerCoin": {
+   "guard": 2.025300075208671,
+   "frost": 2.09608778570888,
+   "sun": 7.095847547637824
+  },
+  "time": 1379.1666666660697,
+  "leaks": {
+   "drohne@7": 5,
+   "rus@7": 11,
+   "drohne@8": 3,
+   "kaefer@8": 10,
+   "nebel@12": 10,
+   "nebel@14": 6,
+   "rochen@20": 40,
+   "drohne@23": 2,
+   "frachter@23": 6,
+   "frachter@26": 6,
+   "koloss@28": 20,
+   "frachter@29": 30,
+   "drohne@29": 3
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 141,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 31400,
+  "earned": 32837,
+  "leaked": 9,
+  "share": {
+   "guard": 0.23265716291906186,
+   "falcon": 0.1888044386053626,
+   "airship": 0.5638675584303322,
+   "frost": 0.014670840045243152
+  },
+  "dmgPerCoin": {
+   "guard": 5.11282738252205,
+   "falcon": 4.503812243765589,
+   "airship": 5.493702075450736,
+   "frost": 0.6595061517325258
+  },
+  "time": 1276.999999999496,
+  "leaks": {
+   "frachter@29": 6,
+   "drohne@29": 3
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29580,
+  "earned": 29017,
+  "leaked": 1135,
+  "share": {
+   "wind": 0.4818655707893982,
+   "guard": 0.17575772849817578,
+   "frost": 0.08275982975988705,
+   "cannon": 0.2596168709525391
+  },
+  "dmgPerCoin": {
+   "wind": 5.508116486903557,
+   "guard": 6.167655857451435,
+   "frost": 2.5220612747475872,
+   "cannon": 5.443415192451243
+  },
+  "time": 1383.066666666066,
+  "leaks": {
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "koloss@25": 10,
+   "koloss@28": 40,
+   "frachter@29": 30,
+   "koloss@30": 10,
+   "schmiede@30": 999
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 26870,
+  "earned": 26689,
+  "leaked": 150,
+  "share": {
+   "guard": 0.22171993999372763,
+   "engineer": 0.22725248829802733,
+   "falcon": 0.40170423766309404,
+   "frost": 0.14932333404515113
+  },
+  "dmgPerCoin": {
+   "guard": 4.906445753565654,
+   "engineer": 2.226824483954797,
+   "falcon": 7.997260205999997,
+   "frost": 3.719246599676978
+  },
+  "time": 1357.433333332756,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 1,
+   "kaefer@8": 2,
+   "rus@9": 2,
+   "wespe@19": 1,
+   "drohne@19": 2,
+   "schild@22": 2,
+   "kaefer@22": 14,
+   "takt@22": 2,
+   "prisma@24": 2,
+   "flick@24": 4,
+   "koloss@25": 20,
+   "wespe@26": 1,
+   "prisma@27": 2,
+   "schild@27": 6,
+   "traeger@27": 24,
+   "koloss@28": 40,
+   "wespe@29": 1,
+   "drohne@29": 3,
+   "frachter@29": 12,
+   "kaefer@29": 4
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 45,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29320,
+  "earned": 31524,
+  "leaked": 105,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.791478241773537
+  },
+  "time": 1347.299999999432,
+  "leaks": {
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@26": 3,
+   "rus@27": 6,
+   "schild@27": 4,
+   "prisma@27": 6,
+   "traeger@27": 6,
+   "frachter@29": 24,
+   "kaefer@29": 8,
+   "schild@29": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 74,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 30950,
+  "earned": 32019,
+  "leaked": 76,
+  "share": {
+   "falcon": 0.6175792396022388,
+   "cannon": 0.3824207603977615
+  },
+  "dmgPerCoin": {
+   "falcon": 5.693325759173162,
+   "cannon": 3.6060995957666107
+  },
+  "time": 1269.3666666661695,
+  "leaks": {
+   "flitz@12": 5,
+   "drohne@12": 1,
+   "drohne@23": 7,
+   "wespe@26": 3,
+   "wespe@29": 15,
+   "drohne@29": 12,
+   "schild@30": 6,
+   "takt@30": 2,
+   "kaefer@30": 4,
+   "koloss@30": 20,
+   "flitz@30": 1
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 26540,
+  "earned": 26004,
+  "leaked": 103,
+  "share": {
+   "guard": 0.24234585682581422,
+   "frost": 0.11100830942762369,
+   "cannon": 0.4339051900399569,
+   "falcon": 0.21274064370660511
+  },
+  "dmgPerCoin": {
+   "guard": 4.27336082621668,
+   "frost": 3.4492413831599866,
+   "cannon": 6.71156744308778,
+   "falcon": 6.149709472775957
+  },
+  "time": 1261.3666666661768,
+  "leaks": {
+   "drohne@7": 2,
+   "rochen@20": 40,
+   "drohne@23": 10,
+   "koloss@25": 10,
+   "koloss@28": 20,
+   "drohne@29": 3,
+   "frachter@29": 18
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 28530,
+  "earned": 27968,
+  "leaked": 102,
+  "share": {
+   "cannon": 0.5434920526149719,
+   "falcon": 0.3885239221671368,
+   "engineer": 0.008908297034724375,
+   "frost": 0.05907572818316692
+  },
+  "dmgPerCoin": {
+   "cannon": 6.739136010877878,
+   "falcon": 9.115761565088407,
+   "engineer": 0.2441008534489053,
+   "frost": 1.9539272849353657
+  },
+  "time": 1301.8999999994733,
+  "leaks": {
+   "wespe@19": 3,
+   "drohne@19": 7,
+   "wespe@20": 1,
+   "drohne@23": 2,
+   "wespe@26": 12,
+   "drohne@26": 5,
+   "koloss@28": 20,
+   "wespe@29": 14,
+   "drohne@29": 4,
+   "frachter@29": 24,
+   "koloss@30": 10
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 20,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 7,
+  "spent": 11860,
+  "earned": 11636,
+  "leaked": 104,
+  "share": {
+   "guard": 0.12350573696271105,
+   "frost": 0.0963634324741778,
+   "sun": 0.7801308305631113
+  },
+  "dmgPerCoin": {
+   "guard": 1.6633778306233113,
+   "frost": 0.7494480719874804,
+   "sun": 5.0285550280365
+  },
+  "time": 908.1999999998313,
+  "leaks": {
+   "drohne@7": 6,
+   "rus@7": 14,
+   "drohne@8": 4,
+   "flitz@8": 4,
+   "kaefer@8": 12,
+   "drohne@12": 2,
+   "nebel@12": 10,
+   "nebel@14": 8,
+   "wespe@16": 1,
+   "drohne@19": 1,
+   "wespe@20": 2,
+   "rochen@20": 40
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": true,
+  "wave": 30,
+  "lives": 68,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 29780,
+  "earned": 31092,
+  "leaked": 32,
+  "share": {
+   "guard": 0.2627307851892099,
+   "falcon": 0.17093877195399587,
+   "airship": 0.5480676960546716,
+   "frost": 0.018262746802122688
+  },
+  "dmgPerCoin": {
+   "guard": 6.3858791078335875,
+   "falcon": 5.4400420122360575,
+   "airship": 5.90591546497107,
+   "frost": 1.0942794514285683
+  },
+  "time": 1280.3999999994928,
+  "leaks": {
+   "rus@14": 8,
+   "frachter@29": 24
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 23250,
+  "earned": 23352,
+  "leaked": 108,
+  "share": {
+   "wind": 0.48381198849642215,
+   "guard": 0.15836982884264367,
+   "frost": 0.10154743516185381,
+   "cannon": 0.2562707474990802
+  },
+  "dmgPerCoin": {
+   "wind": 4.825991477475539,
+   "guard": 6.059307137062933,
+   "frost": 2.2493578993170877,
+   "cannon": 6.259470171547617
+  },
+  "time": 1191.0666666662407,
+  "leaks": {
+   "nebel@14": 2,
+   "nebel@20": 14,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 2,
+   "koloss@25": 20,
+   "drohne@26": 4,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 20870,
+  "earned": 21018,
+  "leaked": 101,
+  "share": {
+   "guard": 0.28517187179123354,
+   "engineer": 0.22298829449742558,
+   "falcon": 0.3242980079428002,
+   "frost": 0.1675418257685405
+  },
+  "dmgPerCoin": {
+   "guard": 6.357281004791011,
+   "engineer": 2.072170888757107,
+   "falcon": 8.14924319844181,
+   "frost": 3.1344192722466966
+  },
+  "time": 1252.2333333328518,
+  "leaks": {
+   "drohne@7": 6,
+   "drohne@8": 3,
+   "kaefer@8": 4,
+   "rus@9": 2,
+   "wespe@19": 2,
+   "drohne@19": 5,
+   "schild@22": 2,
+   "kaefer@22": 16,
+   "takt@22": 2,
+   "drohne@23": 2,
+   "prisma@24": 8,
+   "flick@24": 10,
+   "koloss@25": 20,
+   "wespe@26": 2,
+   "drohne@26": 5,
+   "frachter@26": 6,
+   "prisma@27": 4,
+   "schild@27": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 11,
+  "spent": 21690,
+  "earned": 21349,
+  "leaked": 100,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 4.130539102769944
+  },
+  "time": 1151.933333332943,
+  "leaks": {
+   "rochen@20": 40,
+   "kaefer@22": 10,
+   "schild@22": 2,
+   "frachter@23": 6,
+   "drohne@23": 5,
+   "drohne@26": 6,
+   "rus@27": 2,
+   "prisma@27": 10,
+   "traeger@27": 15,
+   "schild@27": 4
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "hard",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 100,
+  "towers": 12,
+  "spent": 28130,
+  "earned": 28012,
+  "leaked": 101,
+  "share": {
+   "falcon": 0.5990274618786641,
+   "cannon": 0.4009725381213359
+  },
+  "dmgPerCoin": {
+   "falcon": 6.661748255229836,
+   "cannon": 4.027754072171546
+  },
+  "time": 1271.2666666661678,
+  "leaks": {
+   "flitz@12": 2,
+   "drohne@12": 1,
+   "flitz@16": 9,
+   "nebel@20": 2,
+   "wespe@26": 3,
+   "drohne@26": 3,
+   "rus@27": 5,
+   "koloss@28": 10,
+   "wespe@29": 12,
+   "drohne@29": 9,
+   "frachter@29": 18,
+   "schild@29": 2,
+   "kaefer@29": 6,
+   "drohne@30": 15,
+   "flitz@30": 2,
+   "schild@30": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "mix",
+  "seed": 1000,
+  "win": false,
+  "wave": 25,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 10,
+  "spent": 17920,
+  "earned": 17478,
+  "leaked": 73,
+  "share": {
+   "guard": 0.274991194428198,
+   "frost": 0.1406781122588525,
+   "cannon": 0.40830322020180565,
+   "falcon": 0.1760274731111437
+  },
+  "dmgPerCoin": {
+   "guard": 5.164343713656193,
+   "frost": 3.711296097006704,
+   "cannon": 4.712593017488102,
+   "falcon": 3.305801758789344
+  },
+  "time": 1039.7666666663783,
+  "leaks": {
+   "drohne@7": 3,
+   "drohne@8": 2,
+   "drohne@19": 6,
+   "rochen@20": 40,
+   "drohne@23": 6,
+   "frachter@23": 6,
+   "koloss@25": 10
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "machines",
+  "seed": 1000,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 23480,
+  "earned": 22881,
+  "leaked": 73,
+  "share": {
+   "cannon": 0.5583623790654011,
+   "falcon": 0.3622033794652505,
+   "engineer": 0.011450697603520249,
+   "frost": 0.06798354386582835
+  },
+  "dmgPerCoin": {
+   "cannon": 6.030001495963751,
+   "falcon": 12.248877145479282,
+   "engineer": 0.3025281257008921,
+   "frost": 1.772391962929499
+  },
+  "time": 1179.099999999585,
+  "leaks": {
+   "wespe@19": 4,
+   "drohne@19": 10,
+   "wespe@20": 1,
+   "drohne@23": 4,
+   "koloss@25": 10,
+   "wespe@26": 13,
+   "drohne@26": 5,
+   "frachter@26": 6,
+   "koloss@28": 20
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "magic",
+  "seed": 1000,
+  "win": false,
+  "wave": 10,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 2,
+  "spent": 2850,
+  "earned": 2605,
+  "leaked": 70,
+  "share": {
+   "guard": 0.5638906146748807,
+   "frost": 0.4361093853251193
+  },
+  "dmgPerCoin": {
+   "guard": 1.65689726178862,
+   "frost": 0.9729404148148162
+  },
+  "time": 457.2000000001481,
+  "leaks": {
+   "kaefer@5": 2,
+   "flitz@6": 3,
+   "kaefer@6": 2,
+   "drohne@7": 5,
+   "rus@7": 15,
+   "drohne@8": 5,
+   "flitz@8": 3,
+   "kaefer@8": 12,
+   "rus@9": 2,
+   "traeger@9": 12,
+   "rus@10": 7,
+   "kaefer@10": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "fleet",
+  "seed": 1000,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 8,
+  "spent": 24580,
+  "earned": 24647,
+  "leaked": 72,
+  "share": {
+   "guard": 0.3028198814675696,
+   "falcon": 0.1747672353383465,
+   "airship": 0.503942962261845,
+   "frost": 0.018469920932239252
+  },
+  "dmgPerCoin": {
+   "guard": 7.00905354136521,
+   "falcon": 4.6117898119377445,
+   "airship": 6.043539820618341,
+   "frost": 1.103600243171798
+  },
+  "time": 1214.0666666662198,
+  "leaks": {
+   "flitz@12": 1,
+   "drohne@12": 2,
+   "rus@14": 5,
+   "traeger@14": 3,
+   "schild@15": 2,
+   "kaefer@15": 4,
+   "wespe@19": 1,
+   "rochen@20": 40,
+   "drohne@23": 6,
+   "drohne@26": 2,
+   "frachter@29": 6
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "rapid",
+  "seed": 1000,
+  "win": false,
+  "wave": 23,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 14420,
+  "earned": 14749,
+  "leaked": 70,
+  "share": {
+   "wind": 0.5631531684063296,
+   "guard": 0.19008872927310455,
+   "frost": 0.11602767579121824,
+   "cannon": 0.13073042652934763
+  },
+  "dmgPerCoin": {
+   "wind": 5.059272920965519,
+   "guard": 3.8095404482937103,
+   "frost": 2.2620203991156194,
+   "cannon": 3.3451139357142745
+  },
+  "time": 936.7333333331387,
+  "leaks": {
+   "drohne@7": 1,
+   "nebel@14": 2,
+   "nebel@20": 18,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 3
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "drones",
+  "seed": 1000,
+  "win": false,
+  "wave": 15,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 7,
+  "spent": 6620,
+  "earned": 6270,
+  "leaked": 71,
+  "share": {
+   "guard": 0.45461403522285904,
+   "engineer": 0.29218584343501613,
+   "falcon": 0.14589433853305825,
+   "frost": 0.10730578280906654
+  },
+  "dmgPerCoin": {
+   "guard": 3.030016940346454,
+   "engineer": 2.0783474213109194,
+   "falcon": 3.632164089411764,
+   "frost": 1.780979370980392
+  },
+  "time": 670.5000000000475,
+  "leaks": {
+   "drohne@7": 6,
+   "drohne@8": 4,
+   "kaefer@8": 8,
+   "traeger@9": 3,
+   "rus@9": 4,
+   "baron@10": 40,
+   "kaefer@15": 6
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "monoGuard",
+  "seed": 1000,
+  "win": false,
+  "wave": 22,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 9,
+  "spent": 13990,
+  "earned": 13453,
+  "leaked": 70,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 3.4683505440972118
+  },
+  "time": 890.9333333331804,
+  "leaks": {
+   "drohne@14": 1,
+   "wespe@16": 1,
+   "rochen@20": 40,
+   "schild@22": 6,
+   "kaefer@22": 20,
+   "takt@22": 2
+  }
+ },
+ {
+  "map": "ruins",
+  "diff": "extreme",
+  "strat": "sniper",
+  "seed": 1000,
+  "win": false,
+  "wave": 27,
+  "lives": 0,
+  "maxLives": 70,
+  "towers": 11,
+  "spent": 21010,
+  "earned": 20856,
+  "leaked": 70,
+  "share": {
+   "falcon": 0.6000729715825518,
+   "cannon": 0.3999270284174482
+  },
+  "dmgPerCoin": {
+   "falcon": 5.841473870708581,
+   "cannon": 3.569888373906823
+  },
+  "time": 1101.433333332989,
+  "leaks": {
+   "flitz@12": 1,
+   "drohne@12": 2,
+   "nebel@14": 2,
+   "drohne@14": 1,
+   "rus@14": 2,
+   "flitz@16": 5,
+   "wespe@19": 4,
+   "drohne@19": 8,
+   "rus@19": 6,
+   "drohne@23": 18,
+   "wespe@26": 3,
+   "drohne@26": 5,
+   "prisma@27": 8,
+   "traeger@27": 3,
+   "schild@27": 2
+  }
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 63080,
+  "earned": 64791,
+  "leaked": 1098,
+  "share": {
+   "guard": 0.37729351224133023,
+   "frost": 0.04259172896785879,
+   "cannon": 0.44326473997246735,
+   "falcon": 0.13685001881834394
+  },
+  "dmgPerCoin": {
+   "guard": 9.19102377633594,
+   "frost": 1.5036623195145002,
+   "cannon": 8.103051750970813,
+   "falcon": 7.2995633336570025
+  },
+  "time": 2462.299999998418,
+  "leaks": {
+   "koloss@28": 10,
+   "drohne@29": 2,
+   "koloss@37": 20,
+   "drohne@39": 7,
+   "frachter@39": 6,
+   "koloss@40": 50,
+   "wespe@40": 2,
+   "schild@40": 2,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 70,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 175360,
+  "earned": 231212,
+  "leaked": 1146,
+  "share": {
+   "cannon": 0.43924292829093653,
+   "falcon": 0.5191724969898716,
+   "engineer": 0.0007406062002055683,
+   "frost": 0.0408439685189863
+  },
+  "dmgPerCoin": {
+   "cannon": 43.089260024259815,
+   "falcon": 108.91241276342522,
+   "engineer": 0.18130559500528884,
+   "frost": 17.10147940941392
+  },
+  "time": 4341.6000000000595,
+  "leaks": {
+   "drohne@19": 5,
+   "drohne@23": 3,
+   "wespe@26": 12,
+   "drohne@26": 5,
+   "wespe@40": 6,
+   "koloss@68": 70,
+   "wespe@70": 6,
+   "koloss@70": 40,
+   "schmiedeO@70": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 62360,
+  "earned": 64469,
+  "leaked": 1137,
+  "share": {
+   "guard": 0.03948024461941988,
+   "frost": 0.24116414550513798,
+   "sun": 0.7193556098754419
+  },
+  "dmgPerCoin": {
+   "guard": 2.3888956305137343,
+   "frost": 4.586218296453726,
+   "sun": 10.78940674093007
+  },
+  "time": 2623.0666666649386,
+  "leaks": {
+   "flitz@6": 1,
+   "kaefer@6": 2,
+   "drohne@7": 3,
+   "flitz@8": 10,
+   "drohne@8": 3,
+   "kaefer@8": 10,
+   "flitz@12": 3,
+   "nebel@12": 8,
+   "nebel@14": 18,
+   "nebel@20": 6,
+   "koloss@30": 10,
+   "koloss@40": 60,
+   "wespe@40": 4,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 65870,
+  "earned": 65937,
+  "leaked": 1031,
+  "share": {
+   "guard": 0.22316401369351363,
+   "falcon": 0.1400992778936111,
+   "airship": 0.6193255303868221,
+   "frost": 0.01741117802605317
+  },
+  "dmgPerCoin": {
+   "guard": 11.730425475266642,
+   "falcon": 4.827092209641522,
+   "airship": 8.099418167127961,
+   "frost": 0.9645851720863479
+  },
+  "time": 2376.366666665163,
+  "leaks": {
+   "flitz@12": 12,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 49850,
+  "earned": 49854,
+  "leaked": 154,
+  "share": {
+   "wind": 0.2996771491745919,
+   "guard": 0.250900563968749,
+   "frost": 0.10398012060531543,
+   "cannon": 0.34544216625134366
+  },
+  "dmgPerCoin": {
+   "wind": 3.592590944029277,
+   "guard": 9.057760767150523,
+   "frost": 4.452871805783408,
+   "cannon": 15.267185686183774
+  },
+  "time": 2279.799999998584,
+  "leaks": {
+   "nebel@14": 8,
+   "nebel@20": 20,
+   "koloss@25": 20,
+   "nebel@28": 24,
+   "koloss@28": 30,
+   "nebel@32": 8,
+   "nebel@36": 24,
+   "koloss@37": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 34,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 13,
+  "spent": 41140,
+  "earned": 41998,
+  "leaked": 156,
+  "share": {
+   "guard": 0.25805405521580993,
+   "engineer": 0.24190057028461295,
+   "falcon": 0.36845366375340355,
+   "frost": 0.13159171074617357
+  },
+  "dmgPerCoin": {
+   "guard": 7.316700547787263,
+   "engineer": 2.7243965872759572,
+   "falcon": 14.180564329809819,
+   "frost": 3.449224427210192
+  },
+  "time": 2196.8999999986595,
+  "leaks": {
+   "kaefer@8": 8,
+   "rus@9": 2,
+   "drohne@19": 2,
+   "kaefer@22": 12,
+   "prisma@24": 6,
+   "flick@24": 6,
+   "koloss@25": 20,
+   "prisma@27": 2,
+   "schild@27": 4,
+   "traeger@27": 27,
+   "koloss@28": 30,
+   "wespe@29": 3,
+   "drohne@29": 1,
+   "koloss@30": 10,
+   "rus@32": 4,
+   "traeger@32": 9,
+   "koloss@34": 10
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 38,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 51820,
+  "earned": 53277,
+  "leaked": 150,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.989507880959219
+  },
+  "time": 2294.533333331904,
+  "leaks": {
+   "schild@22": 6,
+   "kaefer@22": 32,
+   "takt@22": 2,
+   "prisma@27": 10,
+   "traeger@27": 18,
+   "schild@27": 2,
+   "flick@28": 6,
+   "schild@32": 2,
+   "traeger@32": 12,
+   "rus@32": 4,
+   "koloss@37": 30,
+   "prisma@38": 8,
+   "rus@38": 1,
+   "flick@38": 8,
+   "traeger@38": 9
+  },
+  "endless": true
+ },
+ {
+  "map": "meadow",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 63710,
+  "earned": 63627,
+  "leaked": 1125,
+  "share": {
+   "falcon": 0.60238203596481,
+   "cannon": 0.39761796403518984
+  },
+  "dmgPerCoin": {
+   "falcon": 8.000343229211008,
+   "cannon": 5.639061152015387
+  },
+  "time": 2371.733333331834,
+  "leaks": {
+   "flitz@12": 5,
+   "drohne@12": 1,
+   "rus@27": 3,
+   "wespe@29": 1,
+   "nebel@36": 12,
+   "frachter@36": 12,
+   "drohne@36": 2,
+   "nebel@39": 38,
+   "frachter@39": 24,
+   "drohne@39": 4,
+   "wespe@40": 4,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 58880,
+  "earned": 59708,
+  "leaked": 159,
+  "share": {
+   "guard": 0.32979263272317383,
+   "frost": 0.06387640869319605,
+   "cannon": 0.4566362873296145,
+   "falcon": 0.1496946712540155
+  },
+  "dmgPerCoin": {
+   "guard": 8.974038030908446,
+   "frost": 1.9354468686437085,
+   "cannon": 7.164263701377921,
+   "falcon": 6.852894982727852
+  },
+  "time": 2082.66666666543,
+  "leaks": {
+   "koloss@25": 10,
+   "wespe@26": 1,
+   "koloss@28": 30,
+   "frachter@29": 18,
+   "schild@29": 2,
+   "koloss@30": 10,
+   "koloss@37": 50,
+   "wespe@39": 6,
+   "drohne@39": 4,
+   "frachter@39": 18,
+   "koloss@39": 10
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 49410,
+  "earned": 49096,
+  "leaked": 150,
+  "share": {
+   "cannon": 0.4847622581601911,
+   "falcon": 0.4647035682290794,
+   "engineer": 0.006741686182359517,
+   "frost": 0.04379248742837011
+  },
+  "dmgPerCoin": {
+   "cannon": 6.9971774975272805,
+   "falcon": 14.918728651955952,
+   "engineer": 0.14462141579320276,
+   "frost": 1.4665896765025819
+  },
+  "time": 1873.999999998953,
+  "leaks": {
+   "drohne@7": 1,
+   "drohne@14": 2,
+   "wespe@16": 2,
+   "drohne@19": 2,
+   "koloss@25": 10,
+   "wespe@26": 2,
+   "drohne@26": 4,
+   "frachter@26": 6,
+   "koloss@28": 30,
+   "wespe@29": 9,
+   "frachter@29": 30,
+   "schild@29": 2,
+   "koloss@30": 20,
+   "koloss@37": 30
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 27250,
+  "earned": 26802,
+  "leaked": 151,
+  "share": {
+   "guard": 0.06559949732883134,
+   "frost": 0.1326637519957074,
+   "sun": 0.8017367506754612
+  },
+  "dmgPerCoin": {
+   "guard": 2.177047567602523,
+   "frost": 1.611704864423186,
+   "sun": 7.2834253330386085
+  },
+  "time": 1524.8999999992704,
+  "leaks": {
+   "flitz@6": 1,
+   "drohne@7": 4,
+   "flitz@8": 6,
+   "drohne@8": 4,
+   "kaefer@8": 10,
+   "nebel@12": 8,
+   "nebel@14": 14,
+   "rochen@20": 40,
+   "koloss@25": 10,
+   "koloss@28": 30,
+   "drohne@29": 2,
+   "schild@29": 4,
+   "frachter@29": 18
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 63570,
+  "earned": 65188,
+  "leaked": 1032,
+  "share": {
+   "guard": 0.20799521362685736,
+   "falcon": 0.13633676854794963,
+   "airship": 0.6376878353915492,
+   "frost": 0.017980182433643837
+  },
+  "dmgPerCoin": {
+   "guard": 10.773939953745987,
+   "falcon": 4.629075914116314,
+   "airship": 8.790420356135899,
+   "frost": 0.9816080877697883
+  },
+  "time": 1983.0666666655204,
+  "leaks": {
+   "flitz@12": 3,
+   "drohne@29": 4,
+   "frachter@29": 6,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 49850,
+  "earned": 49937,
+  "leaked": 150,
+  "share": {
+   "wind": 0.3944068713231084,
+   "guard": 0.2778010483731958,
+   "frost": 0.07552807563945571,
+   "cannon": 0.2522640046642399
+  },
+  "dmgPerCoin": {
+   "wind": 4.555815418415381,
+   "guard": 9.6631916741919,
+   "frost": 3.1164904497561943,
+   "cannon": 10.742526418020507
+  },
+  "time": 2001.599999998837,
+  "leaks": {
+   "nebel@14": 4,
+   "nebel@20": 8,
+   "koloss@25": 20,
+   "nebel@28": 12,
+   "koloss@28": 40,
+   "nebel@36": 26,
+   "koloss@37": 40
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24370,
+  "earned": 24312,
+  "leaked": 152,
+  "share": {
+   "guard": 0.25656330857860415,
+   "engineer": 0.23720179797753985,
+   "falcon": 0.350230284753098,
+   "frost": 0.15600460869075816
+  },
+  "dmgPerCoin": {
+   "guard": 5.857686723079724,
+   "engineer": 1.9955104543004254,
+   "falcon": 5.363668530166665,
+   "frost": 2.9890841736886795
+  },
+  "time": 1444.0333333326773,
+  "leaks": {
+   "drohne@7": 2,
+   "kaefer@8": 2,
+   "rus@9": 7,
+   "wespe@19": 3,
+   "drohne@19": 4,
+   "takt@22": 4,
+   "kaefer@22": 16,
+   "schild@22": 2,
+   "drohne@23": 2,
+   "prisma@24": 12,
+   "flick@24": 12,
+   "koloss@25": 20,
+   "wespe@26": 3,
+   "prisma@27": 12,
+   "rus@27": 1,
+   "schild@27": 6,
+   "traeger@27": 24,
+   "koloss@28": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 60220,
+  "earned": 63347,
+  "leaked": 1140,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 6.972166047732074
+  },
+  "time": 2179.9333333320083,
+  "leaks": {
+   "schild@22": 2,
+   "takt@22": 2,
+   "rus@27": 2,
+   "prisma@27": 10,
+   "traeger@27": 12,
+   "schild@27": 4,
+   "koloss@28": 10,
+   "rus@38": 14,
+   "prisma@38": 8,
+   "flick@38": 20,
+   "traeger@38": 27,
+   "drohne@39": 10,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "harbor",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 36,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 13,
+  "spent": 45800,
+  "earned": 45865,
+  "leaked": 155,
+  "share": {
+   "falcon": 0.6853783351952516,
+   "cannon": 0.3146216648047484
+  },
+  "dmgPerCoin": {
+   "falcon": 6.542871183506102,
+   "cannon": 3.7396432310136936
+  },
+  "time": 1718.3333333324279,
+  "leaks": {
+   "drohne@19": 2,
+   "wespe@19": 3,
+   "drohne@23": 2,
+   "wespe@26": 6,
+   "drohne@26": 10,
+   "wespe@29": 8,
+   "drohne@29": 2,
+   "frachter@29": 30,
+   "drohne@30": 10,
+   "flitz@30": 1,
+   "koloss@30": 10,
+   "drohne@33": 35,
+   "frachter@33": 12,
+   "nebel@36": 6,
+   "frachter@36": 18
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 55980,
+  "earned": 56823,
+  "leaked": 151,
+  "share": {
+   "guard": 0.3304903246398156,
+   "frost": 0.22948325067949038,
+   "cannon": 0.2088335264422683,
+   "falcon": 0.23119289823842568
+  },
+  "dmgPerCoin": {
+   "guard": 9.167617938577605,
+   "frost": 7.088307603551074,
+   "cannon": 3.79564716412814,
+   "falcon": 10.789293939323654
+  },
+  "time": 3424.7999999975427,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "takt@22": 4,
+   "schild@22": 10,
+   "drohne@23": 6,
+   "frachter@23": 6,
+   "wespe@26": 3,
+   "drohne@26": 5,
+   "rus@27": 4,
+   "traeger@27": 24,
+   "drohne@29": 2,
+   "frachter@29": 12,
+   "frachter@33": 18,
+   "drohne@33": 3,
+   "wespe@36": 3,
+   "drohne@36": 4,
+   "frachter@36": 12,
+   "wespe@39": 4,
+   "frachter@39": 24
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 68,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 175360,
+  "earned": 211007,
+  "leaked": 154,
+  "share": {
+   "cannon": 0.3210709835757345,
+   "falcon": 0.6159111468102652,
+   "engineer": 0.00009030870004442465,
+   "frost": 0.062927560913956
+  },
+  "dmgPerCoin": {
+   "cannon": 27.519961852575697,
+   "falcon": 112.89280834017543,
+   "engineer": 0.01931683476959717,
+   "frost": 23.021263673892456
+  },
+  "time": 5219.1666666779,
+  "leaks": {
+   "wespe@19": 2,
+   "schild@27": 8,
+   "traeger@27": 33,
+   "drohne@29": 6,
+   "frachter@29": 6,
+   "wespe@40": 2,
+   "drohne@60": 17,
+   "frachter@60": 6,
+   "koloss@68": 50,
+   "flick@68": 24
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 65360,
+  "earned": 65371,
+  "leaked": 1109,
+  "share": {
+   "guard": 0.03449233660264654,
+   "frost": 0.3644874758967995,
+   "sun": 0.6010201875005537
+  },
+  "dmgPerCoin": {
+   "guard": 2.282170836131694,
+   "frost": 7.579364383212967,
+   "sun": 8.977567145885248
+  },
+  "time": 3801.2999999972003,
+  "leaks": {
+   "kaefer@5": 4,
+   "flitz@6": 1,
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "flitz@8": 1,
+   "kaefer@8": 10,
+   "nebel@12": 6,
+   "nebel@14": 14,
+   "rochen@20": 40,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 70,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 210070,
+  "earned": 233020,
+  "leaked": 1051,
+  "share": {
+   "guard": 0.10619159455217288,
+   "falcon": 0.031400619471883336,
+   "airship": 0.8331731893938582,
+   "frost": 0.0292345965820855
+  },
+  "dmgPerCoin": {
+   "guard": 35.01631338272059,
+   "falcon": 7.644539102012893,
+   "airship": 46.87065216288916,
+   "frost": 11.440725688623838
+  },
+  "time": 4318.666666666434,
+  "leaks": {
+   "drohne@12": 2,
+   "drohne@14": 4,
+   "wespe@70": 2,
+   "koloss@70": 40,
+   "schild@70": 2,
+   "takt@70": 2,
+   "schmiedeO@70": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 36,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 13,
+  "spent": 45750,
+  "earned": 47212,
+  "leaked": 150,
+  "share": {
+   "wind": 0.3378697651741594,
+   "guard": 0.4081544210017947,
+   "frost": 0.17341740686554968,
+   "cannon": 0.08055840695849602
+  },
+  "dmgPerCoin": {
+   "wind": 4.885151127954799,
+   "guard": 15.018628949551697,
+   "frost": 7.56953388957511,
+   "cannon": 3.628950823370499
+  },
+  "time": 2894.5666666646916,
+  "leaks": {
+   "nebel@11": 2,
+   "nebel@14": 8,
+   "nebel@17": 14,
+   "nebel@24": 26,
+   "nebel@28": 32,
+   "koloss@28": 40,
+   "nebel@36": 28
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 32,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 36350,
+  "earned": 36264,
+  "leaked": 152,
+  "share": {
+   "guard": 0.1781296692602357,
+   "engineer": 0.15462528065279443,
+   "falcon": 0.4761661076796775,
+   "frost": 0.19107894240729245
+  },
+  "dmgPerCoin": {
+   "guard": 4.6010838813055654,
+   "engineer": 2.106257165349725,
+   "falcon": 16.695076439190107,
+   "frost": 4.5627328943134815
+  },
+  "time": 3239.0666666643783,
+  "leaks": {
+   "drohne@7": 8,
+   "drohne@8": 6,
+   "kaefer@8": 2,
+   "wespe@19": 4,
+   "drohne@19": 8,
+   "kaefer@22": 22,
+   "drohne@23": 4,
+   "frachter@23": 6,
+   "flick@24": 28,
+   "prisma@27": 12,
+   "schild@27": 8,
+   "traeger@27": 30,
+   "schild@32": 2,
+   "traeger@32": 12
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 65020,
+  "earned": 65131,
+  "leaked": 1109,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 7.267387602082524
+  },
+  "time": 3742.499999997254,
+  "leaks": {
+   "schild@22": 10,
+   "kaefer@22": 40,
+   "flick@28": 30,
+   "drohne@29": 1,
+   "drohne@39": 9,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "peaks",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 60,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 147210,
+  "earned": 148420,
+  "leaked": 152,
+  "share": {
+   "falcon": 0.7593555357914468,
+   "cannon": 0.2406444642085532
+  },
+  "dmgPerCoin": {
+   "falcon": 26.937947392516737,
+   "cannon": 11.281880054818146
+  },
+  "time": 4573.366666669677,
+  "leaks": {
+   "drohne@29": 13,
+   "drohne@30": 2,
+   "drohne@33": 9,
+   "drohne@39": 18,
+   "wespe@40": 4,
+   "drohne@55": 5,
+   "frachter@55": 12,
+   "koloss@57": 10,
+   "drohne@58": 5,
+   "frachter@58": 6,
+   "frachter@60": 30,
+   "drohne@60": 8,
+   "prisma@60": 24,
+   "takt@60": 4,
+   "schild@60": 2
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 48880,
+  "earned": 49938,
+  "leaked": 158,
+  "share": {
+   "guard": 0.38283392025795776,
+   "frost": 0.06641817407561301,
+   "cannon": 0.4178508853987001,
+   "falcon": 0.1328970202677289
+  },
+  "dmgPerCoin": {
+   "guard": 7.894492326955735,
+   "frost": 1.7981936551542133,
+   "cannon": 7.473786691780805,
+   "falcon": 4.610519036652968
+  },
+  "time": 1625.166666665846,
+  "leaks": {
+   "drohne@23": 3,
+   "koloss@25": 10,
+   "rus@27": 2,
+   "prisma@27": 6,
+   "schild@27": 4,
+   "traeger@27": 6,
+   "koloss@28": 30,
+   "drohne@29": 1,
+   "frachter@29": 12,
+   "koloss@30": 10,
+   "drohne@33": 4,
+   "koloss@37": 70
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 49410,
+  "earned": 49064,
+  "leaked": 158,
+  "share": {
+   "cannon": 0.5596624522163882,
+   "falcon": 0.36930876356926784,
+   "engineer": 0.014076659774115947,
+   "frost": 0.0569521244402278
+  },
+  "dmgPerCoin": {
+   "cannon": 8.093644743897215,
+   "falcon": 11.878710469625531,
+   "engineer": 0.30254331836251985,
+   "frost": 1.9109213577643618
+  },
+  "time": 1683.599999999126,
+  "leaks": {
+   "rus@2": 4,
+   "flitz@12": 4,
+   "drohne@23": 3,
+   "wespe@26": 1,
+   "drohne@26": 3,
+   "frachter@26": 6,
+   "koloss@28": 30,
+   "drohne@29": 8,
+   "frachter@29": 12,
+   "takt@30": 2,
+   "koloss@30": 10,
+   "schild@32": 2,
+   "traeger@32": 3,
+   "koloss@34": 30,
+   "koloss@37": 40
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 25250,
+  "earned": 24650,
+  "leaked": 152,
+  "share": {
+   "guard": 0.09020722291097996,
+   "frost": 0.09866299818125789,
+   "sun": 0.8111297789077623
+  },
+  "dmgPerCoin": {
+   "guard": 2.3840865503739685,
+   "frost": 1.1908306902640395,
+   "sun": 5.868235368233713
+  },
+  "time": 1302.099999999473,
+  "leaks": {
+   "rus@4": 4,
+   "kaefer@5": 4,
+   "flitz@6": 7,
+   "kaefer@6": 4,
+   "drohne@7": 3,
+   "rus@7": 7,
+   "flitz@8": 13,
+   "drohne@8": 1,
+   "kaefer@8": 14,
+   "rus@9": 4,
+   "flitz@12": 20,
+   "nebel@12": 10,
+   "nebel@14": 10,
+   "nebel@20": 14,
+   "koloss@25": 10,
+   "rus@27": 4,
+   "traeger@27": 3,
+   "koloss@28": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 63570,
+  "earned": 64408,
+  "leaked": 1074,
+  "share": {
+   "guard": 0.30158023306385773,
+   "falcon": 0.09485739930537661,
+   "airship": 0.5765515025550508,
+   "frost": 0.027010865075714794
+  },
+  "dmgPerCoin": {
+   "guard": 14.73186184019731,
+   "falcon": 3.0372887074769856,
+   "airship": 7.495026529714807,
+   "frost": 1.390644372661881
+  },
+  "time": 1632.9666666658388,
+  "leaks": {
+   "flitz@12": 9,
+   "koloss@37": 30,
+   "wespe@40": 2,
+   "koloss@40": 30,
+   "schild@40": 2,
+   "takt@40": 2,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 36,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 13,
+  "spent": 45750,
+  "earned": 46760,
+  "leaked": 150,
+  "share": {
+   "wind": 0.43318855668300904,
+   "guard": 0.30260651358382606,
+   "frost": 0.05289300004687443,
+   "cannon": 0.21131192968629037
+  },
+  "dmgPerCoin": {
+   "wind": 4.925310522979028,
+   "guard": 8.756126390722805,
+   "frost": 1.815526604834876,
+   "cannon": 7.485523819493017
+  },
+  "time": 1502.9999999992904,
+  "leaks": {
+   "nebel@14": 2,
+   "nebel@17": 2,
+   "nebel@20": 10,
+   "koloss@25": 10,
+   "nebel@28": 10,
+   "koloss@28": 40,
+   "koloss@30": 10,
+   "koloss@34": 30,
+   "nebel@36": 36
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24370,
+  "earned": 24041,
+  "leaked": 152,
+  "share": {
+   "guard": 0.2748097878979881,
+   "engineer": 0.2827386658946808,
+   "falcon": 0.33921893234466216,
+   "frost": 0.10323261386266892
+  },
+  "dmgPerCoin": {
+   "guard": 6.207231195223184,
+   "engineer": 2.3531811774210003,
+   "falcon": 5.13951866285446,
+   "frost": 1.9568240224492939
+  },
+  "time": 1186.4999999995782,
+  "leaks": {
+   "flitz@8": 5,
+   "kaefer@8": 4,
+   "rus@9": 2,
+   "traeger@9": 3,
+   "takt@22": 2,
+   "kaefer@22": 6,
+   "drohne@23": 7,
+   "prisma@24": 16,
+   "flick@24": 20,
+   "koloss@25": 20,
+   "takt@25": 2,
+   "kaefer@25": 2,
+   "prisma@27": 12,
+   "schild@27": 6,
+   "traeger@27": 21,
+   "flick@28": 12,
+   "takt@28": 2,
+   "koloss@28": 10
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 38,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 51820,
+  "earned": 53490,
+  "leaked": 150,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 6.094597764887172
+  },
+  "time": 1561.8333333325702,
+  "leaks": {
+   "rus@27": 6,
+   "prisma@27": 8,
+   "schild@27": 4,
+   "traeger@27": 6,
+   "koloss@28": 30,
+   "rus@32": 8,
+   "traeger@32": 9,
+   "koloss@37": 50,
+   "rus@38": 4,
+   "prisma@38": 12,
+   "flick@38": 10,
+   "traeger@38": 3
+  },
+  "endless": true
+ },
+ {
+  "map": "fortress",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 56210,
+  "earned": 56947,
+  "leaked": 151,
+  "share": {
+   "falcon": 0.571494084639284,
+   "cannon": 0.42850591536071586
+  },
+  "dmgPerCoin": {
+   "falcon": 7.873881226400251,
+   "cannon": 4.867163771722203
+  },
+  "time": 1645.6666666658273,
+  "leaks": {
+   "flitz@12": 3,
+   "prisma@27": 2,
+   "schild@27": 2,
+   "traeger@27": 6,
+   "koloss@28": 10,
+   "drohne@29": 9,
+   "schild@30": 4,
+   "koloss@30": 10,
+   "nebel@36": 26,
+   "drohne@36": 1,
+   "koloss@37": 40,
+   "nebel@39": 32,
+   "frachter@39": 6
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 55980,
+  "earned": 57737,
+  "leaked": 150,
+  "share": {
+   "guard": 0.5001423001914869,
+   "frost": 0.04539820438712408,
+   "cannon": 0.2848663006065869,
+   "falcon": 0.16959319481480212
+  },
+  "dmgPerCoin": {
+   "guard": 13.416987341749657,
+   "frost": 1.3561068366149764,
+   "cannon": 5.0071471523529505,
+   "falcon": 7.654038177299525
+  },
+  "time": 2338.1666666651977,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "rochen@20": 40,
+   "frachter@23": 6,
+   "drohne@23": 3,
+   "wespe@26": 1,
+   "wespe@29": 4,
+   "drohne@29": 11,
+   "frachter@29": 12,
+   "drohne@33": 19,
+   "wespe@36": 5,
+   "drohne@36": 2,
+   "frachter@36": 6,
+   "wespe@39": 5,
+   "frachter@39": 24,
+   "drohne@39": 5
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 60660,
+  "earned": 62027,
+  "leaked": 159,
+  "share": {
+   "cannon": 0.49139205842134204,
+   "falcon": 0.4882801856797838,
+   "engineer": 0.0010567386557190294,
+   "frost": 0.01927101724315518
+  },
+  "dmgPerCoin": {
+   "cannon": 10.93284036905702,
+   "falcon": 13.881273322307585,
+   "engineer": 0.03156155844487686,
+   "frost": 1.0641768532524072
+  },
+  "time": 2360.0666666651778,
+  "leaks": {
+   "drohne@23": 5,
+   "drohne@26": 12,
+   "koloss@28": 10,
+   "drohne@29": 13,
+   "frachter@29": 12,
+   "drohne@33": 4,
+   "drohne@36": 3,
+   "koloss@37": 30,
+   "drohne@39": 16,
+   "frachter@39": 12,
+   "wespe@40": 2,
+   "koloss@40": 40
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 26250,
+  "earned": 25697,
+  "leaked": 151,
+  "share": {
+   "guard": 0.10330347833198616,
+   "frost": 0.24821232313050182,
+   "sun": 0.6484841985375119
+  },
+  "dmgPerCoin": {
+   "guard": 3.310120679476026,
+   "frost": 3.2321591682936504,
+   "sun": 5.688067673027917
+  },
+  "time": 1897.1999999989318,
+  "leaks": {
+   "flitz@6": 2,
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "flitz@8": 1,
+   "kaefer@8": 8,
+   "drohne@12": 1,
+   "nebel@12": 8,
+   "nebel@14": 18,
+   "rochen@20": 40,
+   "frachter@23": 12,
+   "frachter@26": 12,
+   "prisma@27": 4,
+   "rus@27": 10,
+   "traeger@27": 12,
+   "koloss@28": 10,
+   "frachter@29": 6
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 65870,
+  "earned": 65277,
+  "leaked": 1060,
+  "share": {
+   "guard": 0.23642227801913326,
+   "falcon": 0.1298093513761483,
+   "airship": 0.6159481362540058,
+   "frost": 0.017820234350712623
+  },
+  "dmgPerCoin": {
+   "guard": 12.74694668913844,
+   "falcon": 4.5875820940959215,
+   "airship": 8.26241785923483,
+   "frost": 1.0126375028777004
+  },
+  "time": 2087.9666666654252,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@29": 1,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 37,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 48300,
+  "earned": 48973,
+  "leaked": 151,
+  "share": {
+   "wind": 0.46410599998398855,
+   "guard": 0.19740548090750157,
+   "frost": 0.2647561342336771,
+   "cannon": 0.07373238487483261
+  },
+  "dmgPerCoin": {
+   "wind": 7.054585280151557,
+   "guard": 8.506926378282913,
+   "frost": 13.53412446335375,
+   "cannon": 3.8898797858607104
+  },
+  "time": 2472.299999998409,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "drohne@12": 3,
+   "drohne@14": 4,
+   "nebel@14": 2,
+   "rochen@20": 40,
+   "drohne@23": 5,
+   "prisma@27": 6,
+   "traeger@27": 12,
+   "schild@27": 6,
+   "rus@27": 2,
+   "koloss@28": 20,
+   "drohne@29": 4,
+   "frachter@29": 6,
+   "koloss@37": 30,
+   "takt@37": 4
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 28,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 24370,
+  "earned": 24444,
+  "leaked": 150,
+  "share": {
+   "guard": 0.24997608502310165,
+   "engineer": 0.09807450720816924,
+   "falcon": 0.38741101158467234,
+   "frost": 0.26453839618405683
+  },
+  "dmgPerCoin": {
+   "guard": 6.789227423804033,
+   "engineer": 0.9814822870392965,
+   "falcon": 7.057818656161978,
+   "frost": 6.02947826182109
+  },
+  "time": 1706.2999999991055,
+  "leaks": {
+   "drohne@7": 4,
+   "drohne@8": 3,
+   "schild@17": 2,
+   "wespe@19": 3,
+   "drohne@19": 5,
+   "kaefer@22": 28,
+   "takt@22": 2,
+   "drohne@23": 5,
+   "flick@24": 18,
+   "koloss@25": 10,
+   "drohne@26": 3,
+   "prisma@27": 14,
+   "schild@27": 6,
+   "traeger@27": 24,
+   "rus@27": 3,
+   "koloss@28": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 60220,
+  "earned": 63988,
+  "leaked": 1104,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 7.47745269302511
+  },
+  "time": 2095.3666666654185,
+  "leaks": {
+   "drohne@23": 3,
+   "drohne@26": 7,
+   "prisma@27": 4,
+   "traeger@27": 12,
+   "schild@27": 4,
+   "drohne@29": 6,
+   "drohne@33": 6,
+   "frachter@33": 6,
+   "flick@38": 10,
+   "rus@38": 17,
+   "traeger@38": 9,
+   "drohne@39": 1,
+   "koloss@40": 20,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "temple",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 63710,
+  "earned": 63835,
+  "leaked": 1138,
+  "share": {
+   "falcon": 0.6839257251496158,
+   "cannon": 0.3160742748503845
+  },
+  "dmgPerCoin": {
+   "falcon": 10.01070841450674,
+   "cannon": 4.940253357680398
+  },
+  "time": 2152.2999999987,
+  "leaks": {
+   "wespe@19": 1,
+   "drohne@19": 1,
+   "drohne@23": 3,
+   "wespe@26": 1,
+   "drohne@26": 6,
+   "drohne@29": 17,
+   "drohne@30": 6,
+   "drohne@33": 23,
+   "drohne@39": 26,
+   "frachter@39": 12,
+   "koloss@40": 40,
+   "wespe@40": 3,
+   "schmiedeO@40": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "mix",
+  "seed": 7,
+  "win": false,
+  "wave": 39,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 58880,
+  "earned": 59291,
+  "leaked": 158,
+  "share": {
+   "guard": 0.3443168780459208,
+   "frost": 0.08339742851126493,
+   "cannon": 0.41317269772358034,
+   "falcon": 0.15911299571923385
+  },
+  "dmgPerCoin": {
+   "guard": 9.3196305971343,
+   "frost": 2.5135460899343887,
+   "cannon": 6.44801722460823,
+   "falcon": 7.2454742751996735
+  },
+  "time": 1850.899999998974,
+  "leaks": {
+   "wespe@19": 1,
+   "rochen@20": 40,
+   "drohne@23": 7,
+   "koloss@28": 10,
+   "drohne@29": 8,
+   "frachter@29": 12,
+   "drohne@33": 5,
+   "koloss@37": 20,
+   "wespe@39": 2,
+   "drohne@39": 9,
+   "frachter@39": 24,
+   "koloss@39": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "machines",
+  "seed": 7,
+  "win": false,
+  "wave": 68,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 175360,
+  "earned": 208922,
+  "leaked": 156,
+  "share": {
+   "cannon": 0.5092332568385118,
+   "falcon": 0.4314517875983299,
+   "engineer": 0.0009058192826923102,
+   "frost": 0.058409136280465984
+  },
+  "dmgPerCoin": {
+   "cannon": 37.46193026307466,
+   "falcon": 67.87457272870229,
+   "engineer": 0.16629322620092304,
+   "frost": 18.339845294041154
+  },
+  "time": 3232.1666666643846,
+  "leaks": {
+   "wespe@19": 3,
+   "drohne@19": 9,
+   "drohne@23": 10,
+   "wespe@26": 14,
+   "koloss@28": 10,
+   "wespe@29": 7,
+   "drohne@29": 7,
+   "frachter@29": 6,
+   "wespe@36": 7,
+   "wespe@39": 1,
+   "wespe@40": 2,
+   "koloss@40": 40,
+   "drohne@60": 11,
+   "frachter@60": 12,
+   "wespe@68": 4,
+   "drohne@68": 3,
+   "koloss@68": 10
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "magic",
+  "seed": 7,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 28870,
+  "earned": 28976,
+  "leaked": 158,
+  "share": {
+   "guard": 0.056221473034148435,
+   "frost": 0.18615543295352122,
+   "sun": 0.7576230940123302
+  },
+  "dmgPerCoin": {
+   "guard": 2.134482754298107,
+   "frost": 2.228982455441565,
+   "sun": 7.873722571354828
+  },
+  "time": 1457.1333333326654,
+  "leaks": {
+   "drohne@7": 6,
+   "rus@7": 8,
+   "drohne@8": 5,
+   "kaefer@8": 10,
+   "nebel@12": 10,
+   "nebel@14": 4,
+   "wespe@19": 2,
+   "wespe@20": 1,
+   "rochen@20": 40,
+   "drohne@23": 2,
+   "frachter@23": 6,
+   "drohne@26": 2,
+   "koloss@28": 10,
+   "frachter@29": 30,
+   "drohne@29": 2,
+   "koloss@30": 20
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "fleet",
+  "seed": 7,
+  "win": false,
+  "wave": 70,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 210070,
+  "earned": 231548,
+  "leaked": 1058,
+  "share": {
+   "guard": 0.09399760161109297,
+   "falcon": 0.05760062917081292,
+   "airship": 0.8366393556568157,
+   "frost": 0.011762413561278499
+  },
+  "dmgPerCoin": {
+   "guard": 30.58259780906956,
+   "falcon": 13.83622578263426,
+   "airship": 46.438835686847625,
+   "frost": 4.541823311250074
+  },
+  "time": 3340.666666664286,
+  "leaks": {
+   "frachter@29": 6,
+   "drohne@29": 4,
+   "koloss@40": 10,
+   "frachter@60": 12,
+   "prisma@60": 8,
+   "schild@60": 6,
+   "wespe@70": 1,
+   "koloss@70": 10,
+   "schild@70": 2,
+   "schmiedeO@70": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "rapid",
+  "seed": 7,
+  "win": false,
+  "wave": 30,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 12,
+  "spent": 29580,
+  "earned": 29230,
+  "leaked": 1124,
+  "share": {
+   "wind": 0.4881520846549403,
+   "guard": 0.17784712800785493,
+   "frost": 0.08209357462699497,
+   "cannon": 0.25190721271020955
+  },
+  "dmgPerCoin": {
+   "wind": 5.519034979143496,
+   "guard": 6.172816081137529,
+   "frost": 2.4744346641133133,
+   "cannon": 5.224081354512532
+  },
+  "time": 1380.7666666660682,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@23": 4,
+   "koloss@25": 10,
+   "drohne@26": 1,
+   "koloss@28": 40,
+   "frachter@29": 30,
+   "schmiede@30": 999
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "drones",
+  "seed": 7,
+  "win": false,
+  "wave": 29,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 11,
+  "spent": 26870,
+  "earned": 26741,
+  "leaked": 155,
+  "share": {
+   "guard": 0.22440737492160612,
+   "engineer": 0.22754554154575063,
+   "falcon": 0.3970156045535604,
+   "frost": 0.15103147897908312
+  },
+  "dmgPerCoin": {
+   "guard": 4.966591080498471,
+   "engineer": 2.229999165840396,
+   "falcon": 7.9049917330657244,
+   "frost": 3.7623032810749173
+  },
+  "time": 1354.1999999994257,
+  "leaks": {
+   "drohne@7": 5,
+   "drohne@8": 2,
+   "kaefer@8": 4,
+   "rus@9": 6,
+   "wespe@19": 1,
+   "drohne@19": 2,
+   "kaefer@22": 10,
+   "takt@22": 2,
+   "drohne@23": 5,
+   "prisma@24": 4,
+   "flick@24": 6,
+   "koloss@25": 20,
+   "wespe@26": 1,
+   "drohne@26": 1,
+   "prisma@27": 6,
+   "schild@27": 4,
+   "traeger@27": 21,
+   "koloss@28": 30,
+   "wespe@29": 1,
+   "drohne@29": 4,
+   "frachter@29": 12,
+   "kaefer@29": 6,
+   "schild@29": 2
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "monoGuard",
+  "seed": 7,
+  "win": false,
+  "wave": 38,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 51820,
+  "earned": 53430,
+  "leaked": 150,
+  "share": {
+   "guard": 1
+  },
+  "dmgPerCoin": {
+   "guard": 5.999371490180368
+  },
+  "time": 1772.699999999045,
+  "leaks": {
+   "rochen@20": 40,
+   "drohne@23": 5,
+   "drohne@26": 4,
+   "rus@27": 2,
+   "schild@27": 4,
+   "prisma@27": 6,
+   "traeger@27": 9,
+   "frachter@29": 24,
+   "kaefer@29": 14,
+   "schild@29": 2,
+   "drohne@33": 5,
+   "koloss@37": 10,
+   "prisma@38": 4,
+   "flick@38": 10,
+   "traeger@38": 9,
+   "rus@38": 2
+  },
+  "endless": true
+ },
+ {
+  "map": "ruins",
+  "diff": "normal",
+  "strat": "sniper",
+  "seed": 7,
+  "win": false,
+  "wave": 40,
+  "lives": 0,
+  "maxLives": 150,
+  "towers": 14,
+  "spent": 61210,
+  "earned": 61357,
+  "leaked": 158,
+  "share": {
+   "falcon": 0.5887842201758108,
+   "cannon": 0.41121577982418905
+  },
+  "dmgPerCoin": {
+   "falcon": 7.814500848128598,
+   "cannon": 5.385136766784826
+  },
+  "time": 1800.7999999990195,
+  "leaks": {
+   "flitz@12": 5,
+   "drohne@12": 1,
+   "wespe@26": 1,
+   "wespe@29": 14,
+   "drohne@29": 12,
+   "frachter@29": 6,
+   "schild@30": 4,
+   "takt@30": 2,
+   "kaefer@30": 4,
+   "koloss@30": 20,
+   "wespe@31": 2,
+   "drohne@33": 8,
+   "drohne@36": 1,
+   "nebel@39": 16,
+   "drohne@39": 14,
+   "frachter@39": 36,
+   "wespe@40": 2,
+   "koloss@40": 10
+  },
+  "endless": true
+ }
+]

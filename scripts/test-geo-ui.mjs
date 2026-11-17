@@ -159,6 +159,17 @@ try {
     assert.equal(await page.locator('#summaryHome').isVisible(), false, 'Nach einem normalen Spiel kein Hub-Knopf');
     { const bb = await page.locator('#summaryAgain').boundingBox(), dd = await page.locator('#summaryDialog .gg-summary').boundingBox(); assert.ok(bb.width < dd.width * 0.75, 'Knopf Nochmal ist kleiner und nicht über die ganze Breite'); }
     assert.equal(await page.locator('#summaryBoardBest').count(), 0, 'Im freien Spiel gibt es keine Bestenliste'); assert.equal(await page.locator('#summaryBoardDaily').isVisible(), false, 'Im freien Spiel keine Daily-Bestenliste');
+    // Kartenübersicht: Ziele nummeriert 1–5, Tipps als Avatar ohne Zahl, Klick zeigt Runde/Entfernung/Punkte
+    for (let n = 1; n <= 5; n++) {
+      assert.equal((await page.locator(`[data-mock-pair="t${n}"]`).innerText()).trim(), String(n), `Ziel ${n} trägt die Rundennummer`);
+      assert.ok(!/\d/.test(await page.locator(`[data-mock-pair="g${n}"]`).innerText()), `Tipp ${n} hat keine Zahl`);
+    }
+    assert.equal(await page.locator('[data-mock-pair^="g"] .geo-av-face').count(), 5, 'fünf Avatar-Marker für die eigenen Tipps');
+    await page.locator('[data-mock-pair="t2"]').evaluate(el => el.click());   // Mock-Karte kennt kein Fit-Padding: Pin kann unter dem Übersichtsfenster liegen
+    { const info = await page.locator('[data-mock-info]').innerText(), r2 = s.game.rounds[1];
+      assert.ok(info.includes('Runde 2') && info.includes('Entfernung') && info.includes('Punkte'), 'Info-Fenster mit Runde, Entfernung, Punkten');
+      assert.ok(info.includes(r2.points.toLocaleString('de-DE')), 'Info zeigt die erreichten Punkte'); }
+    assert.equal(await page.locator('.gg-summary-row.is-sel').count(), 1, 'angeklickte Runde ist in der Liste markiert');
     step(`5 Runden gespielt: ${s.game.score} Punkte, Übersicht mit allen Orten, keine Bestenliste im freien Spiel, kein Hub-Knopf, kleiner Nochmal-Knopf`);
 
     // Erneut spielen → neue Partie mit anderen Orten; Bestenliste als Gast
@@ -387,6 +398,21 @@ try {
       await two.page.click('#smDaily'); await two.page.waitForSelector('#summaryDialog:not(.hidden)');
       assert.equal((await G(two.page)).game.rounds.length, 5);
       step('Daily geschafft: kein zweiter gewerteter Versuch, nur Übersicht');
+      // Frisch geladene Seite: „Daily geschafft“ muss die Karte mit allen 5 Orten + Tipps zeigen (Karte wird erst beim Öffnen angelegt)
+      await two.page.reload({ waitUntil: 'domcontentloaded' });
+      await two.page.waitForFunction(() => window.__geo && document.querySelector('#smLocal') && window.__geo.store.daily, null, { timeout: 20000 });
+      await two.page.click('#smDaily'); await two.page.waitForSelector('#summaryDialog:not(.hidden)');
+      await two.page.waitForSelector('[data-mock-pair^="t"]', { timeout: 10000 });
+      assert.equal(await two.page.locator('[data-mock-pair^="t"]').count(), 5, 'Übersichtskarte nach Neuladen ohne die 5 Orte');
+      // Runde in der Übersicht antippen → Tipps der Freunde (Liste unter der Zeile + Pins auf der Karte); Runde 3 hat der Freund nicht gespielt
+      await two.page.click('#summaryList [data-n="1"]');
+      await two.page.waitForSelector('#summaryList .gg-summary-friends li', { timeout: 15000 });
+      assert.ok((await two.page.locator('#summaryList .gg-summary-friends').innerText()).includes('QA Freund'), 'Freund fehlt unter Runde 1');
+      await two.page.waitForSelector('[data-mock-other]', { timeout: 5000 });
+      await two.page.click('#summaryList [data-n="3"]');
+      await two.page.waitForSelector('#summaryList .gg-summary-friends .gg-sf-note:has-text("Noch kein Freund")', { timeout: 15000 });
+      assert.equal(await two.page.locator('[data-mock-other]').count(), 0, 'Freund-Pins bleiben nach Rundenwechsel stehen');
+      step('Daily-Übersicht: Runde antippen zeigt die Tipps der Freunde (Liste + Karte), ohne Freund-Tipp ein Hinweis');
       await two.ctx.close(); await ctx.close();
     } finally { for (const a of [acc, fr]) { try { await rpc('account_delete', { p_username: a.u, p_code: a.code }); } catch (_) {} } }
   }

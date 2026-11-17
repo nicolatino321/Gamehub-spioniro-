@@ -119,7 +119,8 @@ window.SpioniroAccount = (function () {
     const out = new Set(arr.map(b => String(b || '').toLowerCase().trim()).filter(Boolean));
     const role = payload.role ? String(payload.role).toLowerCase().trim() : '';
     if (role === 'dev') { out.add('developer'); out.add('verified'); }
-    else if (role === 'support' || role === 'verified') out.add('verified');
+    else if (role === 'support') { out.add('support'); out.add('verified'); }
+    else if (role === 'verified') out.add('verified');
     return Array.from(out);
   }
   function getBadges() {
@@ -970,14 +971,16 @@ window.SpioniroAccount = (function () {
     if (badges.includes('verified')) return 'verified';
     return (snapshot && snapshot.role) ? String(snapshot.role).toLowerCase() : null;
   }
+  // Wird im eigenen Konto und in der Konto-Verwaltung genutzt → vollständige
+  // Profil-Anzeige inkl. Verifiziert-Häkchen (anderswo blendet render() es aus).
   function badgeHtml(source) {
     const payload = Array.isArray(source) ? { badges: source }
       : typeof source === 'string' ? { role: source }
       : source || snapshot || {};
     if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.badgesHtml) {
-      return window.SpioniroPlayerIdentity.badgesHtml(payload);
+      return window.SpioniroPlayerIdentity.badgesHtml(payload, { profile: true });
     }
-    return normalizeBadges(payload).map(b => {
+    return normalizeBadges(payload).filter(b => b !== 'support').map(b => {
       const text = b === 'developer' ? 'DEV' : '✓';
       const color = b === 'developer' ? '#7c5cfc' : '#2f9d68';
       return '<span class="sa-badge sa-badge-' + b + '" style="display:inline-flex;align-items:center;justify-content:center;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;background:' + color + ';color:#fff;">' + text + '</span>';

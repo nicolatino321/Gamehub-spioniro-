@@ -81,7 +81,7 @@
     view = v; app.setAttribute('data-view', v);
     ['menu', 'lobby', 'game', 'final'].forEach(function (n) { $('#screen' + n[0].toUpperCase() + n.slice(1)).classList.toggle('hidden', v !== n); });
     $('#topMeta').classList.toggle('hidden', v !== 'game');
-    $('#ctxGame').classList.toggle('hidden', v === 'menu' || (v !== 'game' && !onlineMode)); $('#ctxMenu').classList.toggle('hidden', v !== 'menu');
+    $('#ctxGame').classList.toggle('hidden', v === 'menu' || (v !== 'game' && !onlineMode));
     if (v === 'menu' || !onlineMode) { $('#roster').classList.add('hidden'); $('#vsBar').classList.add('hidden'); $('#countdown').classList.add('hidden'); }
     if (v === 'game') setTimeout(function () { if (map) map.resize(); if (pano) pano.resize(); }, 50);
   }
@@ -231,8 +231,18 @@
     if (key !== cacheKey) { panoCache = {}; cacheKey = key; }
     game = g; guess = null; lastRound = null; onlineMode = false; guessLocked = false;
     setView('game'); hud();
-    if (g.status === 'finished') { cover(null); setPhase('idle'); showSummary(); return; }
+    if (g.status === 'finished') { showFinished(g); return; }
     startRound();
+  }
+  // Fertige Partie (z. B. „Daily geschafft“ nach Neuladen): Karte erst anlegen, sonst bleibt die Übersicht ohne Karte
+  async function showFinished(g) {
+    var token = ++roundToken;
+    if (!map) {
+      setPhase('idle'); cover('loading', 'Karte wird geladen …');
+      try { await ensureProvider(); } catch (e) { providerError = e; }
+      if (token !== roundToken || game !== g) return;
+    }
+    cover(null); setPhase('idle'); showSummary();
   }
 
   // ── Solo-Runde ─────────────────────────────────────────────────────────────
@@ -454,9 +464,11 @@
     $('#summarySub').textContent = 'von ' + Logic.formatPoints(Logic.MAX_GAME) + ' · ' + Logic.formatDistance(g.distance_m);
     var best = serverState && serverState.best;
     $('#summaryNote').textContent = !g.official ? 'Nicht gewertet (ohne Account).' : g.mode === 'daily' ? 'Gewertet · morgen gibt es neue Orte.' : (best && g.score >= best.score ? 'Neuer Rekord!' : '');
+    var avHtml = myAvatarHtml();
+    $('#summaryLegend').innerHTML = '<span class="lg"><span class="lg-t"><i>1</i></span>Richtiger Ort</span><span class="lg"><span class="lg-g">' + avHtml + '</span>Dein Tipp</span>';
     $('#summaryList').innerHTML = g.rounds.map(function (r) {
       var loc = locOf(r.loc), name = r.name || (loc && loc.name) ? Logic.placeName(r.name || loc.name) : 'Ort', country = r.country || (loc && loc.country) || '';
-      return '<li class="gg-summary-row"><span class="n">' + r.n + '</span><span class="place"><b>' + esc(name) + '</b><small>' + esc(country) + '</small></span>' +
+      return '<li class="gg-summary-row" data-n="' + r.n + '" tabindex="0" role="button" aria-label="Runde ' + r.n + ' auf der Karte zeigen"><span class="n">' + r.n + '</span><span class="place"><b>' + esc(name) + '</b><small>' + esc(country) + '</small></span>' +
         '<span class="pts"><b>' + Logic.formatPoints(r.points) + '</b><small>' + esc(Logic.formatDistance(r.dist_m)) + '</small></span></li>';
     }).join('');
     $('#summaryAgain').innerHTML = ic('play') + (g.mode === 'daily' ? ' Freie Partie' : ' Nochmal');
@@ -467,9 +479,63 @@
     // Kein Pop-up: Übersicht als eigene Seite – Karte mit allen Runden (Tipp ↔ Ziel, nummeriert), daneben/darunter die Wertung
     var el = $('#summaryDialog'); el.classList.add('is-page'); el.setAttribute('aria-modal', 'false'); el.classList.remove('hidden'); requestAnimationFrame(function () { el.classList.add('on'); });
     setView('game'); setPhase('summary'); app.classList.add('map-open'); cover(null);
-    var pairs = g.rounds.filter(function (r) { return isFinite(r.glat) && isFinite(r.lat); }).map(function (r) { return { n: r.n, g: { lat: r.glat, lng: r.glng }, t: { lat: r.lat, lng: r.lng } }; });
+    var pairs = g.rounds.filter(function (r) { return isFinite(r.glat) && isFinite(r.lat); }).map(function (r) {
+      var loc = locOf(r.loc), nm = r.name || (loc && loc.name) || '';
+      return { n: r.n, g: { lat: r.glat, lng: r.glng }, t: { lat: r.lat, lng: r.lng }, name: nm ? Logic.placeName(nm) : '', country: r.country || (loc && loc.country) || '',
+        distText: Logic.formatDistance(r.dist_m), pointsText: Logic.formatPoints(r.points) + ' / ' + Logic.formatPoints(Logic.MAX_ROUND) };
+    });
+    var rows = $('#summaryList').querySelectorAll('[data-n]');
+    // Daily (gewertet): eine Runde wählen → Tipps der Freunde dazu auf der Karte und in der Liste (Server liefert sie erst nach eigenem Tipp)
+    var withFriends = g.mode === 'daily' && g.official && !!g.id, fToken = ++summaryFriendsToken, fCache = {};
+    var mark = function (n) {
+      rows.forEach(function (li) { li.classList.toggle('is-sel', Number(li.dataset.n) === n); });
+      if (withFriends) showSummaryFriends(n, g, fCache, fToken);
+    };
+    var pick = function (n) { if (!map || !map.focusPair) return; var same = rows.length && $('#summaryList').querySelector('.is-sel[data-n="' + n + '"]'); map.focusPair(same ? 0 : n); };
+    rows.forEach(function (li) {
+      li.onclick = function () { pick(Number(li.dataset.n)); };
+      li.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(Number(li.dataset.n)); } };
+    });
     if (map && map.setPadding) map.setPadding(fitPadding('summary'));
-    if (map && map.showPairs) { map.showPairs(pairs); setTimeout(function () { if (phase === 'summary' && map) { map.resize(); map.showPairs(pairs); } }, 320); }
+    // Marker erst nach dem Rendern der Seite setzen; der zweite Aufruf passt nur den Ausschnitt neu an (keine neuen Marker/Animation)
+    if (map && map.showPairs) { map.showPairs(pairs, { html: avHtml, onSelect: mark }); setTimeout(function () { if (phase === 'summary' && map) map.resize(); }, 320); }
+  }
+  var summaryFriendsToken = 0;
+  function clearSummaryFriends() {
+    var old = $('#summaryList').querySelector('.gg-summary-friends'); if (old) old.remove();
+    if (map && map.clearOthers) map.clearOthers();
+  }
+  async function showSummaryFriends(n, g, cache, token) {
+    clearSummaryFriends();
+    if (!n) return;
+    var li = $('#summaryList').querySelector('.gg-summary-row[data-n="' + n + '"]'); if (!li) return;
+    var box = document.createElement('li'); box.className = 'gg-summary-friends'; box.innerHTML = '<p class="gg-sf-note">Freunde werden geladen …</p>';
+    li.insertAdjacentElement('afterend', box);
+    var rows = cache[n];
+    if (!rows) {
+      try { var res = await Net.dailyRound(n); rows = cache[n] = (res && res.rows) || []; }
+      catch (e) { rows = null; }
+    }
+    if (token !== summaryFriendsToken || phase !== 'summary' || game !== g || !box.isConnected) return;
+    if (!rows) { box.innerHTML = '<p class="gg-sf-note">Tipps der Freunde gerade nicht erreichbar.</p>'; return; }
+    if (!rows.length) { box.innerHTML = '<p class="gg-sf-note">Noch kein Freund hat diese Runde gespielt.</p>'; return; }
+    var P = window.SpioniroPlayerIdentity;
+    var avOf = function (v) { return window.SpioniroUI && window.SpioniroUI.avatar ? window.SpioniroUI.avatar(v || '', '') : ''; };
+    var items = rows.map(function (r, i) {
+      var nm = r.display_name || r.username || '?', rd = r.round || {};
+      return { r: r, lat: rd.glat, lng: rd.glng, color: COLORS[(i % (COLORS.length - 1)) + 1], label: nm, html: avOf(r.avatar),
+        info: Logic.formatDistance(rd.dist_m) + ' · ' + Logic.formatPoints(rd.points) + ' Punkte' };
+    }).filter(function (x) { return isFinite(x.lat) && isFinite(x.lng); });
+    box.innerHTML = '<ol class="gg-online-rank gg-daily-rank">' + items.map(function (x) {
+      var who = P && P.render ? P.render(x.r, { link: true }) : esc(x.label), rd = x.r.round;
+      return '<li style="--pc:' + x.color + '"><span class="gg-player-dot"></span><span class="nm">' + who + '</span><span class="d">' + esc(Logic.formatDistance(rd.dist_m)) + '</span><b>' + Logic.formatPoints(rd.points) + '</b></li>';
+    }).join('') + '</ol>';
+    if (map && map.showOthers) map.showOthers(n, items);
+  }
+  // Eigener Avatar als Markup (Konto-Profilbild); ohne Konto der Standard-Avatar bzw. leer → Pin zeigt „Du“
+  function myAvatarHtml() {
+    var av = ''; try { var snap = window.SpioniroAccount && window.SpioniroAccount.getSnapshot && window.SpioniroAccount.getSnapshot(); av = (snap && snap.avatar) || ''; } catch (_) {}
+    try { return window.SpioniroUI && window.SpioniroUI.avatar ? (window.SpioniroUI.avatar(av, '') || '') : ''; } catch (_) { return ''; }
   }
 
   // ── Online-Spielfläche (für online.js) ─────────────────────────────────────
@@ -567,7 +633,6 @@
   }
   async function restart() { closeDialog('settingsDialog'); await abandonCurrent(); game = null; startFree(); }
   async function giveUp() { closeDialog('settingsDialog'); await abandonCurrent(); showMenu(); }
-  function clearAll() { store = { free: null, daily: null }; try { localStorage.removeItem(KEY(owner)); } catch (_) {} $('#settingsNote').textContent = 'Gelöscht.'; refreshMenu(); }
   async function leaveOnline() {
     if (!Online() || !Online().active()) return showMenu();
     var ok = await UI().confirm({ title: view === 'lobby' ? 'Lobby verlassen?' : 'Partie verlassen?', ok: 'Verlassen', cancel: 'Bleiben' });
@@ -609,7 +674,6 @@
     $('#setLeave').addEventListener('click', function () { closeDialog('settingsDialog'); leaveOnline(); });
     $('#setRestart').addEventListener('click', function (e) { confirmTap(e.currentTarget, restart); });
     $('#setGiveUp').addEventListener('click', function (e) { confirmTap(e.currentTarget, giveUp); });
-    $('#setClearAll').addEventListener('click', function (e) { confirmTap(e.currentTarget, clearAll); });
     $('#summaryAgain').addEventListener('click', function () { closeDialog('summaryDialog'); game = null; startFree(); });
     $('#backLink').addEventListener('click', function (e) { if (Online() && Online().active()) { e.preventDefault(); leaveOnline(); } });
     var closeSummary = function () { if (onlineMode) return; if (game && game.status === 'finished') showMenu(); };

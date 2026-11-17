@@ -23,6 +23,7 @@ window.SpioniroSocial = (function () {
     blockboom: { name: 'Block Boom', url: '/games/blockboom/' },
     g2048: { name: '2048', url: '/games/2048/' },
     geo: { name: 'GeoGuessr', url: '/games/geo/' },
+    minesweeper: { name: 'Minesweeper', url: '/games/minesweeper/' },
     solitaire: { name: 'Solitär', url: '/games/solitaire/' },
   };
   const HEARTBEAT_MS = 15000;
@@ -1233,7 +1234,7 @@ window.SpioniroSocial = (function () {
       const timeTrialWins = profile.turborush_time_trial_wins || {};
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
-        <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges)}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
+        <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges, { profile: true })}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
         <section class="soc-stats"><h3>Turbo Rush · 1. Plätze</h3>
           <div><span>Daily</span><strong>${esc(Number(timeTrialWins.daily) || 0)}</strong></div>
@@ -1576,10 +1577,14 @@ window.SpioniroSocial = (function () {
       ? window.SpioniroPlayerIdentity.avatarHtml(value)
       : window.SpioniroAvatars?.svg ? window.SpioniroAvatars.svg(value) : `<span data-avatar>${esc(value)}</span>`;
   }
-  function badgesHtml(badges) {
+  // Verifiziert-Häkchen nur im Profil (opts.profile) – sonst nur bei Support/Dev, siehe player-identity.js
+  function badgesHtml(badges, opts) {
     const renderer = window.SpioniroPlayerIdentity;
-    if (renderer && renderer.badgesHtml) return renderer.badgesHtml(Array.isArray(badges) ? badges : []);
-    return (badges || []).map(b => `<span class="soc-badge">${b === 'developer' ? 'DEV' : '✓'}</span>`).join('');
+    if (renderer && renderer.badgesHtml) return renderer.badgesHtml(Array.isArray(badges) ? badges : [], opts);
+    const list = Array.isArray(badges) ? badges : [];
+    const staff = list.includes('developer') || list.includes('support');
+    return list.filter(b => b === 'developer' || (b === 'verified' && (staff || (opts && opts.profile))))
+      .map(b => `<span class="soc-badge">${b === 'developer' ? 'DEV' : '✓'}</span>`).join('');
   }
   function statusOf(friend) { return friend && friend.presence && friend.presence.status || 'OFFLINE'; }
   function statusClass(status) { return String(status || 'OFFLINE').toLowerCase().replace('_', '-'); }

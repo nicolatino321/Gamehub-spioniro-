@@ -64,7 +64,7 @@ in neun Spielen.
 
 | Bereich | Was lokal bleibt | Was bereits auf dem Server liegt / Einschränkung |
 | --- | --- | --- |
-| Skyward Defense | Gesamter dauerhafter Fortschritt: Staub, freigeschaltete Karten und Helden, Items, ausgewählter Held, Bestwert und Optionen | Keine Konto-/Serveranbindung des Spielstands gefunden. Quelle: `games/skyward-defense/game.js`, `skyward.save.v3`. |
+| Skyward Defense | Die laufende Mission (Stand nach der letzten abgeschlossenen Welle, `skyward2.mission.<Konto>`) | Seit 17.11.2026 wird der dauerhafte Fortschritt (Kartenmedaillen, Endlos-Bestwerte, Herausforderungen, Erfolge, Statistik, Optionen; das Feld `skins` bleibt seit dem Umbau leer, wird aber für die Server-Prüfung mitgeschickt) als Kontodokument `skyward` über `games/shared/account-game-sync.js` abgeglichen (Schema 71, auf dem Pi aktiv). Quelle: `games/skyward-defense/js/progress.js`. |
 | Casino-Verlauf | Die letzten 100 Runden und daraus berechnete lokale Verlaufsstatistiken | Konto-Guthaben und Casino-Highscore werden separat übertragen. Der Verlauf selbst hat keinen Server-Abgleich. Quelle: `games/casino/shared/history.js`, `casinoHistoryV1`. |
 | Mines | Karriere-Statistiken und freigeschaltete Mines-Erfolge | Cashout-/Bestenlistenwerte sind davon getrennt. Quelle: `games/casino/mines/minesAchievements.js`, `minesStatsV1`. |
 | Aktuelle lokale Spielrunden | Einzelspieler-/Offline-Partien, etwa eine laufende Schachbot-, lokale Schach-, Quoridor- oder Suika-Partie und einzelne Casino-Runden | Manche Runden existieren nur im Arbeitsspeicher und werden nicht einmal vollständig nach einem Neuladen wiederhergestellt. Die Schachbot-Siegmarkierung bzw. ein Suika-Bestwert ist davon getrennt. Ein Online-Raum ist ein anderer Speicherweg. |
@@ -92,4 +92,4 @@ Zusätzlich bleiben Geräte-/Gastkennungen, lokale Raumtokens, Login-Zustand, Ad
 - Offizielle Block-Boom- und Solitaire-Partien.
 - Schachbot-Siege mit diesem Update.
 
-Diese Liste beschreibt die implementierten Speicherwege. Sie garantiert keine Übertragung, solange das Gerät offline ist, eine Anfrage fehlschlägt oder die aktualisierte Website-Version noch nicht veröffentlicht wurde. Als nächste größere Fortschrittslücken bleiben Skyward Defense und Mines-Erfolge.
+Diese Liste beschreibt die implementierten Speicherwege. Sie garantiert keine Übertragung, solange das Gerät offline ist, eine Anfrage fehlschlägt oder die aktualisierte Website-Version noch nicht veröffentlicht wurde. Als nächste größere Fortschrittslücke bleiben die Mines-Erfolge; bei Skyward Defense bleibt nur die laufende Mission gerätegebunden.

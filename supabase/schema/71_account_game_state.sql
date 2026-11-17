@@ -1,12 +1,17 @@
--- Full Sudoku boards and personal Imposter libraries. Only the credential-checked RPC is exposed.
+-- Full Sudoku boards, personal Imposter libraries and Skyward Defense progress. Only the credential-checked RPC is exposed.
 create table if not exists public.account_game_states (
   user_id uuid not null references public.accounts(id) on delete cascade,
-  game text not null check (game in ('sudoku','spioniro')),
+  game text not null check (game in ('sudoku','spioniro','skyward')),
   revision bigint not null default 0 check (revision>=0),
   state jsonb,
   updated_at timestamptz not null default now(),
   primary key(user_id,game)
 );
+-- Bestehende Datenbanken: erlaubte Spiele erweitern (idempotent)
+do $$ begin
+  alter table public.account_game_states drop constraint if exists account_game_states_game_check;
+  alter table public.account_game_states add constraint account_game_states_game_check check (game in ('sudoku','spioniro','skyward'));
+end $$;
 alter table public.account_game_states enable row level security;
 revoke all on public.account_game_states from public,anon,authenticated;
 
@@ -53,6 +58,38 @@ begin
     if coalesce(p_state->>'spyCount','') !~ '^[0-9]{1,2}$' or (p_state->>'spyCount')::integer not between 1 and 10
       or pg_catalog.jsonb_typeof(p_state->'hint') is distinct from 'boolean' or pg_catalog.jsonb_typeof(p_state->'voting') is distinct from 'boolean' then return false; end if;
     if p_state->>'minutes' is null or not (p_state->>'minutes'='∞' or (p_state->>'minutes' ~ '^[0-9]{1,3}$' and (p_state->>'minutes')::integer between 1 and 120)) then return false; end if;
+  elsif p_game='skyward' then
+    -- Skyward Defense: Kartenmedaillen, Erfolge, Zähler, Skins, Optionen (games/skyward-defense/js/progress.js)
+    if pg_catalog.octet_length(p_state::text)>65536 then return false; end if;
+    if exists(select from pg_catalog.jsonb_object_keys(p_state) k where k not in ('v','maps','ach','stats','skins','prefs')) then return false; end if;
+    if pg_catalog.jsonb_typeof(p_state->'maps') is distinct from 'object' or pg_catalog.jsonb_typeof(p_state->'ach') is distinct from 'object'
+      or pg_catalog.jsonb_typeof(p_state->'stats') is distinct from 'object' or pg_catalog.jsonb_typeof(p_state->'skins') is distinct from 'object'
+      or pg_catalog.jsonb_typeof(p_state->'prefs') is distinct from 'object' then return false; end if;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'maps') loop
+      n:=n+1; if n>20 or r.key !~ '^[a-z]{1,16}$' or pg_catalog.jsonb_typeof(r.value)<>'object' then return false; end if;
+      if exists(select from pg_catalog.jsonb_object_keys(r.value) k where k not in ('easy','normal','hard','extreme','endless','chal')) then return false; end if;
+      if exists(select from pg_catalog.jsonb_each(r.value) e where e.key<>'chal' and (pg_catalog.jsonb_typeof(e.value)<>'number' or (e.value)::numeric<0 or (e.value)::numeric>100000)) then return false; end if;
+      if r.value ? 'chal' and (pg_catalog.jsonb_typeof(r.value->'chal')<>'array' or pg_catalog.jsonb_array_length(r.value->'chal')>8
+        or exists(select from pg_catalog.jsonb_array_elements(r.value->'chal') c where pg_catalog.jsonb_typeof(c)<>'string' or length(c #>> '{}')>16)) then return false; end if;
+    end loop;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'ach') loop
+      n:=n+1; if n>64 or r.key !~ '^[A-Za-z0-9]{1,24}$' or pg_catalog.jsonb_typeof(r.value)<>'number' then return false; end if;
+    end loop;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'stats') loop
+      n:=n+1; if n>32 or r.key !~ '^[A-Za-z]{1,16}$' or pg_catalog.jsonb_typeof(r.value)<>'number' or (r.value)::numeric<0 or (r.value)::numeric>1000000000000 then return false; end if;
+    end loop;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'skins') loop
+      n:=n+1; if n>16 or r.key !~ '^[a-z]{1,16}$' or pg_catalog.jsonb_typeof(r.value)<>'string' or length(r.value #>> '{}')>16 then return false; end if;
+    end loop;
+    n:=0;
+    for r in select * from pg_catalog.jsonb_each(p_state->'prefs') loop
+      n:=n+1; if n>16 or r.key !~ '^[A-Za-z]{1,16}$' or pg_catalog.jsonb_typeof(r.value) not in ('number','boolean','string')
+        or (pg_catalog.jsonb_typeof(r.value)='string' and length(r.value #>> '{}')>12) then return false; end if;
+    end loop;
   else return false; end if;
   return true;
 exception when others then return false;
@@ -64,7 +101,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare v_me public.accounts%rowtype; v_row public.account_game_states%rowtype;
 begin
   v_me:=public._social_require_account(p_username,p_code);
-  if p_game is null or p_game not in ('sudoku','spioniro') then raise exception 'invalid game'; end if;
+  if p_game is null or p_game not in ('sudoku','spioniro','skyward') then raise exception 'invalid game'; end if;
   if p_state is null then
     select * into v_row from public.account_game_states where user_id=v_me.id and game=p_game;
     return pg_catalog.jsonb_build_object('state',v_row.state,'revision',coalesce(v_row.revision,0),'conflict',false);

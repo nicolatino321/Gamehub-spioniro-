@@ -244,7 +244,7 @@
     }
     @media(max-width:370px){.cat-grid{grid-auto-rows:136px;gap:12px}.tile-name{font-size:18px}.daily-mini{display:none}.daily{grid-template-columns:minmax(0,1fr)}}
   </style>
-  <link rel="stylesheet" href="/settings.css?v=3">
+  <link rel="stylesheet" href="/settings.css?v=5">
   <link rel="stylesheet" href="/hub-online.css">
   <link rel="stylesheet" href="/social.css?v=12">
   <script src="/theme-guard.js"></script>
@@ -292,7 +292,7 @@
       </a>
     </div>
 
-    <div class="dailies dailies--solo" id="geoDailies" hidden>
+    <div class="dailies dailies--solo" id="geoDailies">
       <a class="daily daily--geo" id="geoBanner" href="/games/geo/" data-launch data-name="GeoGuessr" data-color="#2bb3a3" aria-label="GeoGuessr öffnen: Daily, Freies Spiel oder Lobby">
         <div class="daily-art" id="geoArt" aria-hidden="true"></div>
         <div class="daily-copy">
@@ -322,12 +322,13 @@
   <!-- ================= Einstellungen ================= -->
   <div class="c-modal" id="hubOverlay" aria-hidden="true">
     <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
-      <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:5">
+      <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:6">
         <h2>Einstellungen</h2>
         <button class="c-tab is-on" type="button" data-pane="profil"><i class="c-tab-ico" data-ic="user"></i>Profil</button>
         <button class="c-tab" type="button" data-pane="aussehen"><i class="c-tab-ico" data-ic="palette"></i>Aussehen</button>
         <button class="c-tab" type="button" data-pane="sound"><i class="c-tab-ico" data-ic="sound"></i>Sound</button>
         <button class="c-tab" type="button" data-pane="konto"><i class="c-tab-ico" data-ic="lock"></i>Konto</button>
+        <button class="c-tab" type="button" data-pane="versionen"><i class="c-tab-ico" data-ic="book"></i><span class="set-tab-long">Versionsverlauf</span><span class="set-tab-short">Versionen</span></button>
         <button class="c-tab" type="button" data-pane="extras"><i class="c-tab-ico" data-ic="gift"></i>Extras</button>
         <button class="c-btn c-btn--primary c-btn--sm set-close" id="hubCloseSettings" type="button" aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true" data-ic="close"></i><span class="set-close-txt">Fertig</span></button>
       </nav>
@@ -403,6 +404,11 @@
           </div>
         </section>
 
+        <section class="set-pane" data-pane="versionen">
+          <h3>Versionsverlauf</h3>
+          <div data-sa-host="versionen"><p class="set-hint sa-loading">Versionsverlauf wird geladen …</p></div>
+        </section>
+
         <section class="set-pane" data-pane="extras">
           <h3>Extras</h3>
           <div data-sa-host="extras"><p class="set-hint sa-loading">Extras werden geladen …</p></div>
@@ -449,7 +455,7 @@
       {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    icon:'sudoku', color:['#ffd23f','#c98a12'], status:'new',  size:'normal', scene:'sudoku',  players:'Daily · Zufall'},
       {id:'blockboom', name:'Block Boom',       category:'brain', url:'/games/blockboom/', icon:'blocks', color:['#4fa8ff','#5a3fa8'], status:'new',  size:'normal', scene:'blocks',  players:'1 Spieler · Bestenliste', desc:'Platziere Blöcke, fülle Reihen und knacke den Highscore!'},
       {id:'g2048',     name:'2048',             category:'brain', url:'/games/2048/',      icon:'t2048', color:['#ffb03f','#c2410c'], status:'new',  size:'normal', scene:'g2048',   players:'1 Spieler · Bestenliste', desc:'Schiebe gleiche Zahlen zusammen und knacke die 2048!'},
-      {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'beta', gate:'verified',  size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
+      {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'new', size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'12 Spiele'},
       {id:'poker',     name:'Poker',            category:'casino',icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'wip',  size:'normal', scene:'poker'},
     ];
@@ -566,6 +572,11 @@
         return wrap(`<g transform="translate(122 102) rotate(-6)"><rect x="-58" y="-58" width="116" height="116" rx="14" fill="#3b2f73"/>${[0,1,2,3].map(r=>[0,1,2,3].map(c=>`<rect x="${o+c*P}" y="${o+r*P}" width="${S}" height="${S}" rx="6" fill="rgba(10,6,24,.42)" stroke="none"/>`).join('')).join('')}${tile(0,0,'#ffd23f','2048',8,'#3a2600')}${tile(0,1,'#ff4d5e','64',12,'#fff')}${tile(1,0,'#ff9442','16',12,'#fff')}${tile(2,0,'#ffe9b8','4',14)}${tile(3,0,'#fff7ea','2',14)}<g class="an a-g2slide">${tile(3,3,'#fff7ea','2',14)}</g><g class="an a-g2merge">${tile(3,0,'#ffe9b8','4',14)}</g></g>`);},
       sudoku:()=>wrap(`
         <g class="an a-wobble" style="--dur:5s"><g transform="translate(120 104) rotate(-6)"><rect x="-54" y="-54" width="108" height="108" rx="10" fill="#fff"/><path d="M-18-54v108M18-54v108M-54-18h108M-54 18h108" stroke-width="3"/>${T(-36,-28,22,'#c98a12','5','stroke-width="0"')}${T(0,8,22,'#3fa7ff','3','stroke-width="0"')}${T(36,44,22,'#ff5fa2','9','stroke-width="0"')}${T(36,-28,22,'#3ddc84','1','stroke-width="0"')}</g></g>`),
+      // Minesweeper: Feld mit Zahlen, eine Flagge weht, daneben eine Mine
+      mines:()=>{const P=25,S=21,o=-50,open=[[2,0],[2,1],[2,2],[1,0],[1,1],[0,0]],isO=(r,c)=>open.some(x=>x[0]===r&&x[1]===c),nums={'0,0':['1','#2563eb'],'1,1':['2','#15803d'],'2,2':['1','#2563eb'],'1,0':['1','#2563eb']};
+        return wrap(`<g class="an a-wobble" style="--dur:6s"><g transform="translate(104 108) rotate(-5)"><rect x="-58" y="-58" width="116" height="116" rx="14" fill="#2a2150"/>${[0,1,2,3].map(r=>[0,1,2,3].map(c=>`<rect x="${o+c*P}" y="${o+r*P}" width="${S}" height="${S}" rx="5" fill="${isO(r,c)?'#f3ecff':'#7462cf'}" stroke-width="2.5"/>${nums[r+','+c]?T(o+c*P+S/2,o+r*P+S/2+6,17,nums[r+','+c][1],nums[r+','+c][0],'stroke-width="0"'):''}`).join('')).join('')}</g></g>
+        <g class="an a-bob" style="--d:-.6s"><path d="M150 24v40" stroke-width="4"/><path d="M152 25l26 10-26 10z" fill="#ff4d5e"/></g>
+        <g class="an a-bob" style="--d:-1.5s"><circle cx="174" cy="128" r="18" fill="#2a2046"/><path d="M174 102v7M174 147v7M148 128h7M193 128h7M156 110l5 5M187 141l5 5M156 146l5-5M187 115l5-5" stroke-linecap="round"/><circle cx="168" cy="122" r="4.5" fill="#fff" stroke="none" opacity=".8"/></g>`);},
       // GeoGuessr: Globus mit Kontinenten, darüber fällt eine Stecknadel auf den Ort
       geo:()=>wrap(`
         <g class="an a-wobble" style="--dur:6s"><circle cx="112" cy="104" r="52" fill="#3fa7ff"/><path d="M72 84c12-10 28-8 34 4s-2 22 12 28 28 4 34-10M66 110c14-2 26 8 28 20M130 60c-6 10 4 18 14 16s14 10 8 18" fill="none" stroke="#3ddc84" stroke-width="11" stroke-linecap="round"/><circle cx="112" cy="104" r="52" fill="none"/></g>
@@ -601,7 +612,6 @@
     function gateSync(){
       const role=String(window.SpioniroAccount?.getSnapshot?.()?.role||'').toLowerCase();
       const ok=role==='verified'||role==='support'||role==='dev';
-      const box=$('#geoDailies');if(box)box.hidden=!ok;
       if(ok!==gateOk){gateOk=ok;renderCats();renderGames()}
     }
     function renderCats(){
@@ -829,7 +839,7 @@
       $('#setName').textContent=name||'Gast';
       $('#setUser').textContent=logged?'@'+acc.getUsername():'Nicht angemeldet';
     }
-    const PANES=['profil','aussehen','sound','konto','extras'];
+    const PANES=['profil','aussehen','sound','konto','versionen','extras'];
     let curPane='profil';
     const canLeave=()=>!(window.SpioniroAccountUI&&window.SpioniroAccountUI.canLeave)||window.SpioniroAccountUI.canLeave();
     function showPane(id,force){
@@ -877,7 +887,7 @@
             inject('/account.js?v=4',function(){
               inject('/account-ui.js?v=9',function(){
                   refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
-                inject('/social.js?v=17',function(){
+                inject('/social.js?v=18',function(){
                   if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
                 });
                 // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.

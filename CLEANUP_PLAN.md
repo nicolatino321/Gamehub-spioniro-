@@ -84,12 +84,13 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 
 ## C) Zu prüfen (KEINE Löschempfehlung ohne Klärung)
 
-### C1 — `spike.svg` vs. `spikes.svg` (Skyward)
-- **Befund:** **Beide** werden in `config.js` referenziert (`spike` 11×,
-  `spikes` 2×) → **kein** sicheres Duplikat. Es sind vermutlich zwei verschiedene
-  Türme/Stufen.
-- **Empfehlung:** **Behalten.** Nur Namensklarheit prüfen (Verwechslungsgefahr).
-- **Betroffen:** `games/skyward-defense/assets/towers/spike.svg`, `spikes.svg`.
+### C1 — `spike.svg` vs. `spikes.svg` (Skyward) — erledigt (17.11.2026)
+- **Erledigt durch Neubau:** Skyward Defense wurde vollständig neu entwickelt
+  (siehe [docs/SKYWARD_DEFENSE.md](docs/SKYWARD_DEFENSE.md)). Entfernt wurden die
+  alten Dateien `games/skyward-defense/game.js`, `towers.js`, `config.js` und der
+  Ordner `assets/` (22 SVGs). Keine Datei außerhalb des Spielordners referenzierte
+  sie; Sitemap, Service Worker und Netlify-Routing enthielten sie nicht. Die alte
+  Version bleibt über die Git-Historie wiederherstellbar.
 
 ### C2 — `fix_*.sql` Migrationen
 - **Befund:** `supabase/fix_admin_list_ambiguous.sql`, `fix_chess_*.sql` sind

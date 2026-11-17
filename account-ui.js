@@ -382,7 +382,7 @@ window.SpioniroAccountUI = (function () {
   const avatarHtml = v => avatarSvg(v);
   const fmtDateDe = d => d ? d.toLocaleDateString('de-DE') : '—';
   const WEEK = 7 * 24 * 3600 * 1000;
-  const PANES = ['spiel', 'profil', 'konto', 'extras'];
+  const PANES = ['spiel', 'profil', 'konto', 'versionen', 'extras'];
   const S = { dirty: false, pane: 'profil', editCode: false, saving: false, gen: 0, logged: null, user: null };
   let gameModal = null;
 
@@ -408,9 +408,9 @@ window.SpioniroAccountUI = (function () {
   }
 
   function ensureSettingsCss() {
-    if (document.querySelector('link[href^="/settings.css"]')) return;
+    if (document.querySelector('link[href^="/settings.css"]')) return;   // (Version in der Adresse: ?v=4)
     const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = '/settings.css?v=3';
+    link.rel = 'stylesheet'; link.href = '/settings.css?v=5';
     document.head.appendChild(link);
   }
 
@@ -432,9 +432,9 @@ window.SpioniroAccountUI = (function () {
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
       <div class="c-modal-box c-panel set-box" role="dialog" aria-modal="true" aria-label="Einstellungen">
-        <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:4">
+        <nav class="set-side" aria-label="Einstellungs-Bereiche" style="--set-tabs:5">
           <h2>Einstellungen</h2>
-          ${tab('spiel', 'book', 'Spiel')}${tab('profil', 'user', 'Profil')}${tab('konto', 'lock', 'Konto')}${tab('extras', 'gift', 'Extras')}
+          ${tab('spiel', 'book', 'Spiel')}${tab('profil', 'user', 'Profil')}${tab('konto', 'lock', 'Konto')}${tab('versionen', 'book', '<span class="set-tab-long">Versionsverlauf</span><span class="set-tab-short">Versionen</span>')}${tab('extras', 'gift', 'Extras')}
           <button class="c-btn c-btn--primary c-btn--sm set-close" type="button" data-sa-close aria-label="Einstellungen schließen"><i class="set-close-x" aria-hidden="true">${icon('close')}</i><span class="set-close-txt">Fertig</span></button>
         </nav>
         <div class="set-main">
@@ -458,6 +458,10 @@ window.SpioniroAccountUI = (function () {
               <a class="c-btn c-btn--ghost" href="/datenschutz.html">Datenschutz</a>
               <a class="c-btn c-btn--ghost" href="/kontakt.html">Kontakt &amp; Melden</a>
             </div>
+          </section>
+          <section class="set-pane" data-pane="versionen">
+            <h3>Versionsverlauf</h3>
+            <div data-sa-host="versionen"></div>
           </section>
           <section class="set-pane" data-pane="extras">
             <h3>Extras</h3>
@@ -542,6 +546,16 @@ window.SpioniroAccountUI = (function () {
     if (ava) ava.innerHTML = html;
   }
 
+  // Versionsverlauf (changelog.js): Daten + Darstellung liegen zentral in /changelog.js und werden erst beim ersten Öffnen nachgeladen
+  function renderVersions(host) {
+    const show = () => { if (window.SpioniroChangelog) window.SpioniroChangelog.render(host); else host.innerHTML = '<p class="set-hint">Versionsverlauf nicht verfügbar.</p>'; };
+    if (window.SpioniroChangelog) { show(); return; }
+    host.innerHTML = '<p class="set-hint sa-loading">Versionsverlauf wird geladen …</p>';
+    const s = document.createElement('script');
+    s.src = '/changelog.js?v=1'; s.onload = show; s.onerror = show;
+    document.head.appendChild(s);
+  }
+
   function renderPane(pane, root) {
     S.pane = pane;
     S.gen++;
@@ -553,6 +567,7 @@ window.SpioniroAccountUI = (function () {
     const host = root.querySelector(`[data-sa-host="${pane}"]`);
     if (!host) return;
     if (pane === 'spiel') { renderGameTab(host, root); return; }
+    if (pane === 'versionen') { renderVersions(host); return; }   // für alle sichtbar, auch ohne Konto
     const logged = !!(A() && A().isLoggedIn && A().isLoggedIn());
     S.logged = logged; S.user = logged ? A().getUsername() : null;
     S.dirty = false;

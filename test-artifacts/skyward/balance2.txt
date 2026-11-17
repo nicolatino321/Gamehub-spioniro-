@@ -1,0 +1,168 @@
+meadow    normal   mix        SIEG  W30 Leben 137/150 Türme 12 ausgegeben  31630  cannon:41% guard:33% falcon:18% frost:5%
+meadow    normal   machines   SIEG  W30 Leben 125/150 Türme 12 ausgegeben  30830  cannon:49% falcon:43% frost:6% engineer:1%
+meadow    normal   magic      SIEG  W30 Leben  82/150 Türme 12 ausgegeben  31120  sun:75% frost:18% guard:6%
+meadow    normal   fleet      SIEG  W30 Leben 138/150 Türme 12 ausgegeben  31580  airship:54% guard:25% falcon:17% frost:1%
+meadow    normal   rapid      SIEG  W30 Leben  48/150 Türme 12 ausgegeben  29580  wind:32% cannon:31% guard:22% frost:13%
+meadow    normal   drones     SIEG  W30 Leben  12/150 Türme 12 ausgegeben  30050  falcon:38% guard:27% engineer:18% frost:14%
+meadow    normal   monoGuard  SIEG  W30 Leben  67/150 Türme 12 ausgegeben  30720  guard:100%
+meadow    normal   sniper     SIEG  W30 Leben 139/150 Türme 12 ausgegeben  30950  falcon:63% cannon:36%
+meadow    hard     mix        SIEG  W30 Leben  50/100 Türme 12 ausgegeben  29610  cannon:40% guard:34% falcon:18% frost:6%
+meadow    hard     machines   SIEG  W30 Leben  13/100 Türme 12 ausgegeben  28530  cannon:51% falcon:39% frost:7% engineer:1%
+meadow    hard     magic      NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  24300  sun:80% frost:11% guard:7%
+meadow    hard     fleet      SIEG  W30 Leben  88/100 Türme 11 ausgegeben  30340  airship:52% guard:30% falcon:15% frost:1%
+meadow    hard     rapid      NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23250  cannon:32% wind:30% guard:21% frost:16%
+meadow    hard     drones     NIEDERL. W25 Leben   0/100 Türme 10 ausgegeben  17700  guard:35% falcon:27% engineer:19% frost:17%
+meadow    hard     monoGuard  NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  22090  guard:100%
+meadow    hard     sniper     SIEG  W30 Leben  77/100 Türme 12 ausgegeben  29800  falcon:61% cannon:38%
+meadow    extreme  mix        NIEDERL. W29 Leben   0/60 Türme 11 ausgegeben  25190  cannon:38% guard:34% falcon:17% frost:8%
+meadow    extreme  machines   NIEDERL. W28 Leben   0/60 Türme 11 ausgegeben  23480  cannon:53% falcon:37% frost:7% engineer:1%
+meadow    extreme  magic      NIEDERL. W 9 Leben   0/60 Türme  2 ausgegeben   2150  guard:60% frost:39%
+meadow    extreme  fleet      NIEDERL. W37 Leben   0/60 Türme 14 ausgegeben  47550  airship:54% guard:30% falcon:13% frost:2%
+meadow    extreme  rapid      NIEDERL. W25 Leben   0/60 Türme 10 ausgegeben  17610  wind:37% guard:25% cannon:21% frost:15%
+meadow    extreme  drones     NIEDERL. W10 Leben   0/60 Türme  3 ausgegeben   3250  guard:68% engineer:31%
+meadow    extreme  monoGuard  NIEDERL. W24 Leben   0/60 Türme 10 ausgegeben  16720  guard:100%
+meadow    extreme  sniper     NIEDERL. W29 Leben   0/60 Türme 11 ausgegeben  25360  falcon:61% cannon:38%
+harbor    normal   mix        SIEG  W30 Leben  80/150 Türme 12 ausgegeben  30130  cannon:41% guard:30% falcon:20% frost:8%
+harbor    normal   machines   SIEG  W30 Leben  40/150 Türme 12 ausgegeben  29680  cannon:50% falcon:42% frost:5% engineer:0%
+harbor    normal   magic      NIEDERL. W29 Leben   0/150 Türme 11 ausgegeben  26250  sun:80% frost:13% guard:6%
+harbor    normal   fleet      SIEG  W30 Leben 140/150 Türme 12 ausgegeben  31580  airship:58% guard:21% falcon:18% frost:1%
+harbor    normal   rapid      SIEG  W30 Leben  63/150 Türme 12 ausgegeben  31080  wind:45% cannon:23% guard:21% frost:8%
+harbor    normal   drones     NIEDERL. W27 Leben   0/150 Türme 11 ausgegeben  22020  falcon:35% guard:27% engineer:23% frost:14%
+harbor    normal   monoGuard  SIEG  W30 Leben 118/150 Türme 12 ausgegeben  30720  guard:100%
+harbor    normal   sniper     SIEG  W30 Leben  27/150 Türme 12 ausgegeben  30850  falcon:66% cannon:33%
+harbor    hard     mix        NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  25190  cannon:39% guard:31% falcon:20% frost:9%
+harbor    hard     machines   NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  25630  cannon:52% falcon:40% frost:6% engineer:1%
+harbor    hard     magic      NIEDERL. W20 Leben   0/100 Türme  7 ausgegeben  11860  sun:78% guard:13% frost:8%
+harbor    hard     fleet      SIEG  W30 Leben  74/100 Türme 11 ausgegeben  29780  airship:55% guard:25% falcon:17% frost:1%
+harbor    hard     rapid      NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  24350  wind:44% cannon:23% guard:21% frost:10%
+harbor    hard     drones     NIEDERL. W22 Leben   0/100 Türme  9 ausgegeben  14230  guard:36% falcon:27% engineer:23% frost:13%
+harbor    hard     monoGuard  NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23390  guard:100%
+harbor    hard     sniper     NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23360  falcon:64% cannon:35%
+harbor    extreme  mix        NIEDERL. W28 Leben   0/60 Türme 11 ausgegeben  22590  cannon:40% guard:31% falcon:18% frost:10%
+harbor    extreme  machines   NIEDERL. W26 Leben   0/60 Türme 10 ausgegeben  19520  cannon:46% falcon:45% frost:6% engineer:1%
+harbor    extreme  magic      NIEDERL. W 9 Leben   0/60 Türme  2 ausgegeben   2150  guard:58% frost:41%
+harbor    extreme  fleet      NIEDERL. W34 Leben   0/60 Türme 12 ausgegeben  37360  airship:54% guard:28% falcon:14% frost:2%
+harbor    extreme  rapid      NIEDERL. W27 Leben   0/60 Türme 11 ausgegeben  21150  wind:45% cannon:21% guard:21% frost:11%
+harbor    extreme  drones     NIEDERL. W10 Leben   0/60 Türme  3 ausgegeben   3250  guard:56% engineer:43%
+harbor    extreme  monoGuard  NIEDERL. W25 Leben   0/60 Türme 10 ausgegeben  18020  guard:100%
+harbor    extreme  sniper     NIEDERL. W20 Leben   0/60 Türme  8 ausgegeben  11760  falcon:79% cannon:20%
+peaks     normal   mix        SIEG  W30 Leben  65/150 Türme 12 ausgegeben  30130  falcon:28% frost:25% guard:25% cannon:20%
+peaks     normal   machines   SIEG  W30 Leben 129/150 Türme 12 ausgegeben  30830  falcon:49% cannon:35% frost:15% engineer:0%
+peaks     normal   magic      SIEG  W30 Leben  50/150 Türme 12 ausgegeben  31120  sun:76% frost:18% guard:4%
+peaks     normal   fleet      SIEG  W30 Leben 144/150 Türme 12 ausgegeben  31580  airship:59% guard:19% falcon:17% frost:3%
+peaks     normal   rapid      SIEG  W30 Leben  28/150 Türme 12 ausgegeben  29580  wind:37% guard:30% frost:24% cannon:7%
+peaks     normal   drones     SIEG  W30 Leben  10/150 Türme 12 ausgegeben  30050  falcon:49% frost:20% guard:17% engineer:12%
+peaks     normal   monoGuard  SIEG  W30 Leben  59/150 Türme 12 ausgegeben  30720  guard:100%
+peaks     normal   sniper     SIEG  W30 Leben 144/150 Türme 12 ausgegeben  30950  falcon:86% cannon:13%
+peaks     hard     mix        NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  21540  frost:28% cannon:27% falcon:23% guard:21%
+peaks     hard     machines   NIEDERL. W30 Leben   0/100 Türme 12 ausgegeben  28530  falcon:45% cannon:39% frost:14% engineer:0%
+peaks     hard     magic      NIEDERL. W20 Leben   0/100 Türme  7 ausgegeben  11860  sun:72% frost:17% guard:9%
+peaks     hard     fleet      SIEG  W30 Leben  93/100 Türme 12 ausgegeben  31580  airship:60% falcon:18% guard:17% frost:3%
+peaks     hard     rapid      NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  21730  wind:34% guard:28% frost:20% cannon:15%
+peaks     hard     drones     NIEDERL. W23 Leben   0/100 Türme  9 ausgegeben  15430  falcon:31% guard:29% frost:23% engineer:15%
+peaks     hard     monoGuard  NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23390  guard:100%
+peaks     hard     sniper     SIEG  W30 Leben  63/100 Türme 12 ausgegeben  29800  falcon:83% cannon:16%
+peaks     extreme  mix        NIEDERL. W26 Leben   0/60 Türme 10 ausgegeben  19470  frost:31% falcon:26% guard:24% cannon:17%
+peaks     extreme  machines   NIEDERL. W27 Leben   0/60 Türme 11 ausgegeben  21080  falcon:46% cannon:38% frost:14% engineer:0%
+peaks     extreme  magic      NIEDERL. W 9 Leben   0/60 Türme  2 ausgegeben   2150  frost:57% guard:42%
+peaks     extreme  fleet      NIEDERL. W20 Leben   0/60 Türme  3 ausgegeben  10120  falcon:48% airship:40% guard:10%
+peaks     extreme  rapid      NIEDERL. W14 Leben   0/60 Türme  5 ausgegeben   6070  guard:57% wind:31% frost:9% cannon:0%
+peaks     extreme  drones     NIEDERL. W10 Leben   0/60 Türme  4 ausgegeben   3690  engineer:57% guard:39% falcon:2%
+peaks     extreme  monoGuard  NIEDERL. W23 Leben   0/60 Türme  9 ausgegeben  15290  guard:100%
+peaks     extreme  sniper     NIEDERL. W29 Leben   0/60 Türme 11 ausgegeben  25360  falcon:84% cannon:15%
+fortress  normal   mix        SIEG  W30 Leben  88/150 Türme 12 ausgegeben  31180  cannon:40% guard:34% falcon:15% frost:8%
+fortress  normal   machines   SIEG  W30 Leben  35/150 Türme 12 ausgegeben  29680  cannon:54% falcon:36% frost:7% engineer:1%
+fortress  normal   magic      NIEDERL. W28 Leben   0/150 Türme 11 ausgegeben  24300  sun:81% frost:9% guard:9%
+fortress  normal   fleet      SIEG  W30 Leben 142/150 Türme 12 ausgegeben  31580  airship:44% guard:41% falcon:11% frost:2%
+fortress  normal   rapid      SIEG  W30 Leben  54/150 Türme 12 ausgegeben  31080  wind:47% guard:25% cannon:19% frost:6%
+fortress  normal   drones     NIEDERL. W28 Leben   0/150 Türme 11 ausgegeben  24370  falcon:33% engineer:29% guard:26% frost:9%
+fortress  normal   monoGuard  SIEG  W30 Leben 107/150 Türme 12 ausgegeben  30720  guard:100%
+fortress  normal   sniper     SIEG  W30 Leben  99/150 Türme 12 ausgegeben  30950  falcon:59% cannon:40%
+fortress  hard     mix        NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  25190  cannon:39% guard:35% falcon:15% frost:9%
+fortress  hard     machines   NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  21660  cannon:53% falcon:37% frost:7% engineer:2%
+fortress  hard     magic      NIEDERL. W10 Leben   0/100 Türme  2 ausgegeben   2850  guard:70% frost:29%
+fortress  hard     fleet      SIEG  W30 Leben  69/100 Türme 12 ausgegeben  31000  guard:44% airship:42% falcon:10% frost:2%
+fortress  hard     rapid      NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23250  wind:47% guard:24% cannon:19% frost:7%
+fortress  hard     drones     NIEDERL. W22 Leben   0/100 Türme  9 ausgegeben  14230  guard:37% engineer:31% falcon:22% frost:9%
+fortress  hard     monoGuard  NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  24790  guard:100%
+fortress  hard     sniper     NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  26410  falcon:61% cannon:38%
+fortress  extreme  mix        NIEDERL. W27 Leben   0/60 Türme 11 ausgegeben  20740  guard:38% cannon:35% falcon:15% frost:10%
+fortress  extreme  machines   NIEDERL. W15 Leben   0/60 Türme  5 ausgegeben   6560  falcon:54% cannon:37% frost:4% engineer:3%
+fortress  extreme  magic      NIEDERL. W 8 Leben   0/60 Türme  2 ausgegeben   2150  guard:75% frost:24%
+fortress  extreme  fleet      NIEDERL. W27 Leben   0/60 Türme  7 ausgegeben  20680  guard:44% airship:40% falcon:13% frost:1%
+fortress  extreme  rapid      NIEDERL. W25 Leben   0/60 Türme 10 ausgegeben  17610  wind:51% guard:26% cannon:13% frost:7%
+fortress  extreme  drones     NIEDERL. W10 Leben   0/60 Türme  3 ausgegeben   3250  guard:55% engineer:44%
+fortress  extreme  monoGuard  NIEDERL. W25 Leben   0/60 Türme 10 ausgegeben  18020  guard:100%
+fortress  extreme  sniper     NIEDERL. W23 Leben   0/60 Türme  9 ausgegeben  14670  falcon:72% cannon:27%
+temple    normal   mix        SIEG  W30 Leben  61/150 Türme 12 ausgegeben  30130  guard:47% cannon:24% falcon:22% frost:4%
+temple    normal   machines   SIEG  W30 Leben  90/150 Türme 12 ausgegeben  31980  cannon:49% falcon:47% frost:2% engineer:0%
+temple    normal   magic      NIEDERL. W30 Leben   0/150 Türme 12 ausgegeben  28870  sun:54% frost:35% guard:9%
+temple    normal   fleet      SIEG  W30 Leben  97/150 Türme 12 ausgegeben  32410  airship:58% guard:22% falcon:17% frost:1%
+temple    normal   rapid      SIEG  W30 Leben  12/150 Türme 12 ausgegeben  29580  wind:45% frost:32% guard:12% cannon:9%
+temple    normal   drones     NIEDERL. W28 Leben   0/150 Türme 11 ausgegeben  24370  falcon:38% frost:26% guard:25% engineer:8%
+temple    normal   monoGuard  SIEG  W30 Leben 114/150 Türme 12 ausgegeben  30720  guard:100%
+temple    normal   sniper     SIEG  W30 Leben 101/150 Türme 12 ausgegeben  30950  falcon:78% cannon:21%
+temple    hard     mix        NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23890  guard:46% cannon:25% falcon:21% frost:6%
+temple    hard     machines   NIEDERL. W30 Leben   0/100 Türme 12 ausgegeben  27380  cannon:53% falcon:42% frost:3% engineer:0%
+temple    hard     magic      NIEDERL. W20 Leben   0/100 Türme  7 ausgegeben  11860  sun:68% guard:17% frost:14%
+temple    hard     fleet      SIEG  W30 Leben  33/100 Türme 11 ausgegeben  29780  airship:55% guard:25% falcon:17% frost:1%
+temple    hard     rapid      NIEDERL. W20 Leben   0/100 Türme  9 ausgegeben  11590  wind:40% frost:40% guard:13% cannon:5%
+temple    hard     drones     NIEDERL. W22 Leben   0/100 Türme  9 ausgegeben  14230  guard:36% falcon:28% frost:23% engineer:11%
+temple    hard     monoGuard  NIEDERL. W26 Leben   0/100 Türme 10 ausgegeben  19420  guard:100%
+temple    hard     sniper     NIEDERL. W30 Leben   0/100 Türme 12 ausgegeben  28130  falcon:74% cannon:25%
+temple    extreme  mix        NIEDERL. W20 Leben   0/60 Türme  9 ausgegeben  11460  guard:55% falcon:25% cannon:12% frost:6%
+temple    extreme  machines   NIEDERL. W27 Leben   0/60 Türme 11 ausgegeben  21160  cannon:49% falcon:45% frost:3% engineer:0%
+temple    extreme  magic      NIEDERL. W10 Leben   0/60 Türme  2 ausgegeben   2850  guard:58% frost:41%
+temple    extreme  fleet      NIEDERL. W23 Leben   0/60 Türme  7 ausgegeben  14900  airship:45% falcon:27% guard:26% frost:0%
+temple    extreme  rapid      NIEDERL. W14 Leben   0/60 Türme  4 ausgegeben   5530  frost:41% wind:37% guard:21%
+temple    extreme  drones     NIEDERL. W10 Leben   0/60 Türme  3 ausgegeben   3250  engineer:52% guard:47%
+temple    extreme  monoGuard  NIEDERL. W22 Leben   0/60 Türme  9 ausgegeben  13990  guard:100%
+temple    extreme  sniper     NIEDERL. W29 Leben   0/60 Türme 11 ausgegeben  24310  falcon:77% cannon:22%
+ruins     normal   mix        SIEG  W30 Leben 117/150 Türme 12 ausgegeben  31180  cannon:41% guard:25% falcon:22% frost:10%
+ruins     normal   machines   SIEG  W30 Leben  74/150 Türme 12 ausgegeben  29680  cannon:51% falcon:42% frost:5% engineer:0%
+ruins     normal   magic      NIEDERL. W29 Leben   0/150 Türme 11 ausgegeben  27250  sun:76% frost:16% guard:6%
+ruins     normal   fleet      SIEG  W30 Leben 141/150 Türme 12 ausgegeben  31400  airship:56% guard:23% falcon:18% frost:1%
+ruins     normal   rapid      NIEDERL. W30 Leben   0/150 Türme 12 ausgegeben  29580  wind:48% cannon:25% guard:17% frost:8%
+ruins     normal   drones     NIEDERL. W29 Leben   0/150 Türme 11 ausgegeben  26870  falcon:40% engineer:22% guard:22% frost:14%
+ruins     normal   monoGuard  SIEG  W30 Leben  35/150 Türme 12 ausgegeben  29320  guard:100%
+ruins     normal   sniper     SIEG  W30 Leben  74/150 Türme 12 ausgegeben  30950  falcon:61% cannon:38%
+ruins     hard     mix        NIEDERL. W29 Leben   0/100 Türme 11 ausgegeben  26540  cannon:43% guard:24% falcon:21% frost:11%
+ruins     hard     machines   NIEDERL. W30 Leben   0/100 Türme 12 ausgegeben  28530  cannon:54% falcon:38% frost:5% engineer:0%
+ruins     hard     magic      NIEDERL. W20 Leben   0/100 Türme  7 ausgegeben  11860  sun:78% guard:12% frost:9%
+ruins     hard     fleet      SIEG  W30 Leben  68/100 Türme 11 ausgegeben  29780  airship:54% guard:26% falcon:17% frost:1%
+ruins     hard     rapid      NIEDERL. W28 Leben   0/100 Türme 11 ausgegeben  23250  wind:48% cannon:25% guard:15% frost:10%
+ruins     hard     drones     NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  20870  falcon:32% guard:28% engineer:22% frost:16%
+ruins     hard     monoGuard  NIEDERL. W27 Leben   0/100 Türme 11 ausgegeben  21690  guard:100%
+ruins     hard     sniper     NIEDERL. W30 Leben   0/100 Türme 12 ausgegeben  28130  falcon:59% cannon:40%
+ruins     extreme  mix        NIEDERL. W20 Leben   0/60 Türme  9 ausgegeben  12020  cannon:32% guard:32% falcon:21% frost:14%
+ruins     extreme  machines   NIEDERL. W28 Leben   0/60 Türme 11 ausgegeben  23480  cannon:55% falcon:36% frost:6% engineer:1%
+ruins     extreme  magic      NIEDERL. W 9 Leben   0/60 Türme  2 ausgegeben   2150  guard:57% frost:42%
+ruins     extreme  fleet      NIEDERL. W20 Leben   0/60 Türme  4 ausgegeben  11770  guard:45% airship:27% falcon:27%
+ruins     extreme  rapid      NIEDERL. W20 Leben   0/60 Türme  9 ausgegeben  11590  wind:57% guard:19% frost:11% cannon:11%
+ruins     extreme  drones     NIEDERL. W10 Leben   0/60 Türme  3 ausgegeben   3250  guard:53% engineer:46%
+ruins     extreme  monoGuard  NIEDERL. W22 Leben   0/60 Türme  9 ausgegeben  13990  guard:100%
+ruins     extreme  sniper     NIEDERL. W27 Leben   0/60 Türme 11 ausgegeben  21010  falcon:60% cannon:39%
+
+Siegquote je Schwierigkeit:
+  normal   39/48 (81 %), Ø Welle 29.8
+  hard     10/48 (21 %), Ø Welle 26.8
+  extreme  0/48 (0 %), Ø Welle 20.8
+Siegquote je Strategie:
+  mix        7/18
+  machines   7/18
+  magic      2/18
+  fleet      12/18
+  rapid      5/18
+  drones     2/18
+  monoGuard  6/18
+  sniper     8/18
+Ø Schaden pro investierter Münze (real, über alle Läufe):
+  falcon    6.86
+  sun       6.39
+  airship   5.39
+  guard     5.25
+  cannon    4.39
+  wind      4.39
+  frost     2.68
+  engineer  0.92
+Dauer 138.4 s
