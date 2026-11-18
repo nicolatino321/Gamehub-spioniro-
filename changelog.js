@@ -11,6 +11,19 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 272, date: '2026-11-18', title: 'Skyward Defense: Helden, neue Verteidiger, Minigun-Dauerfeuer', items: [
+      ['beta', 'Minigun: Mecki feuert jetzt dauerhaft in die eingestellte Richtung – auch ohne Gegner. Die Kugeln fliegen unbegrenzt weit und streuen dabei immer breiter. Mit der Zielautomatik richtet sich die Minigun selbst aus, der Knopf für die Richtung verschwindet.'],
+      ['beta', 'Vier neue Verteidiger: Bumerangwerfer Kori, Mörserschützin Pippa, Dornendruidin Flora und Klebeschleuder Gummo – jeweils mit drei eigenen Upgrade-Pfaden.'],
+      ['beta', 'Zwei Helden zur Auswahl vor der Partie: Pyra (Feuer) und Tonk (Zeit). Der gewählte Held sammelt automatisch Erfahrung, steigt bis Level 10 auf und verändert dabei sichtbar sein Aussehen.'],
+      ['beta', 'Effektsymbole: Verstärkte Türme zeigen das Symbol der unterstützenden Einheit. Antippen erklärt, was der Effekt bewirkt und wie stark er ist.'],
+      ['beta', 'Spielfeld ohne Zoom: Der spielbare Bereich wird in jedem Format so groß wie möglich eingepasst, der Hintergrund füllt den Rest.'],
+      ['beta', 'Neue Optik: keine Bodenscheiben mehr, ein neues Affenzelt, Figuren verändern sich mit den Upgrades und der Handelsposten wird mit „Großbank“ zum Bankgebäude.'],
+      ['fix', 'Skyward Defense: Upgrades wie „Doppelsterne“ oder „Wirbelwurf“ feuern jetzt tatsächlich mehrere Geschosse.']
+    ] },
+    { v: 271, date: '2026-11-18', title: 'GeoGuessr wieder offen, Memory aufgeräumt', items: [
+      ['fix', 'GeoGuessr: Das Spiel war versehentlich nur für verifizierte Accounts offen und ist wieder für alle spielbar.'],
+      ['update', 'Memory: Die Häkchen auf gefundenen Paaren und die Zeile „… ist dran“ sind weg. Wer dran ist, ist oben im Spielerfeld deutlich umkreist, und online erscheint unten „Du bist dran“, sobald dein Zug beginnt.'],
+    ] },
     { v: 270, date: '2026-11-17', title: 'Skyward Defense: Bedienung wie im Original-Genre', items: [
       ['beta', 'Skyward Defense: Start, Tempo und Auto-Start sowie Leben, Geld und Welle stehen jetzt oben als Pillen. Die Turmkarten sind komplett in der Kategoriefarbe eingefärbt.'],
       ['beta', 'Das Upgrade-Fenster öffnet sich direkt neben dem Affen und zeigt nur Icon, Name und Preis – antippen zeigt, was das Upgrade macht. Alle Werte stehen im „i“, das das Spiel pausiert und auf einen Bildschirm passt.'],

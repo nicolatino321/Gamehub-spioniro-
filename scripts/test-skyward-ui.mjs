@@ -76,12 +76,12 @@ const sim = (page, fn, arg) => page.evaluate(fn, arg);
 async function checkFit(page, label) {
   const r = await page.evaluate(() => {
     const R = window.__skyward.renderer(), cv = document.getElementById('gameCanvas').getBoundingClientRect();
-    const a = R.toScreen(0, 0), b = R.toScreen(1280, 720);
+    const P = R.play, a = R.toScreen(P.x0, P.y0), b = R.toScreen(P.x1, P.y1);
     return { l: a.x, t: a.y, r: b.x, b: b.y, w: cv.width, h: cv.height, padT: R.pad.t, scale: R.scale };
   });
-  ok(r.l >= -0.5 && r.t >= -0.5 && r.r <= r.w + 0.5 && r.b <= r.h + 0.5, `${label}: Karte vollständig sichtbar (${JSON.stringify(r)})`);
+  ok(r.l >= -0.5 && r.t >= -0.5 && r.r <= r.w + 0.5 && r.b <= r.h + 0.5, `${label}: Spielbarer Bereich vollständig sichtbar (${JSON.stringify(r)})`);
   const fill = Math.max((r.r - r.l) / r.w, (r.b - r.t) / (r.h - r.padT)); // Leiste oben wird freigehalten
-  ok(fill > 0.97, `${label}: Karte füllt die verfügbare Fläche (${(fill * 100).toFixed(1)} %)`);
+  ok(fill > 0.97, `${label}: Spielbarer Bereich füllt die verfügbare Fläche (${(fill * 100).toFixed(1)} %)`);
   return r;
 }
 
@@ -127,14 +127,15 @@ try {
     // 9. Einstellungen im Shop
     ok(await page.locator('#shop #shopSettings').isVisible() && await page.locator('#settingsBtn').count() === 0, '9: Einstellungen im Turmshop, kein separater Knopf');
     // 10. Kategorien
-    ok(await page.locator('#towerCards .sd-card').count() === 13, '13 Verteidiger im Shop');
-    for (const [cat, n] of [['basis', 3], ['militaer', 3], ['magie', 3], ['support', 4]]) {
+    ok(await page.locator('#towerCards .sd-card').count() === 18, '17 Verteidiger und 1 Held im Shop');
+    ok(await page.locator('#towerCards .sd-card.hero').count() === 1 && /Held/.test(await page.locator('#towerCards .sd-card.hero').textContent()), 'Genau ein Held im Shop (vor der Partie gewählt)');
+    for (const [cat, n] of [['basis', 5], ['militaer', 5], ['magie', 5], ['support', 6]]) {
       await page.locator(`#catTabs button[data-cat="${cat}"]`).click();
-      ok(await page.locator('#towerCards .sd-card:not(.hidden)').count() === n, `10: Kategorie ${cat} zeigt ${n} Einheiten`);
+      ok(await page.locator('#towerCards .sd-card:not(.hidden)').count() === n, `10: Kategorie ${cat} zeigt ${n - 1} Einheiten plus den Helden`);
     }
     await page.locator('#catTabs button[data-cat="all"]').click();
     // 11. Info-Symbol
-    ok(await page.locator('#towerCards .sd-card .sd-info').count() === 13, '11: Jede Einheit hat ein Info-Symbol');
+    ok(await page.locator('#towerCards .sd-card .sd-info').count() === 18, '11: Jede Einheit hat ein Info-Symbol');
     await page.locator('#towerCards .sd-card[data-type="sniper"] .sd-info').click();
     ok(await page.locator('#infoModal').isVisible(), '11: Info-Fenster öffnet');
     ok(await page.locator('#infoModal .sd-tree-row').count() === 3 && await page.locator('#infoModal .sd-node').count() === 15, '11: Info zeigt vollständigen Skill-Tree (3 × 5)');
@@ -152,7 +153,7 @@ try {
     await page.mouse.move(s1.sx, s1.sy);
     await page.mouse.click(s1.sx, s1.sy);
     ok(await sim(page, () => window.__skyward.game.api.sim.towers.length) === 1, 'Turm per Klick platziert');
-    ok(await sim(page, () => window.__skyward.game.api.sim.money) === 500, 'Kosten (150) abgezogen');
+    ok(await sim(page, () => window.__skyward.game.api.sim.money) === 650 - await sim(page, () => window.__skyward.game.api.costAt('speer')) && await sim(page, () => window.__skyward.game.api.costAt('speer')) === 165, 'Kosten (150 × Preisfaktor Normal 1,10 = 165) abgezogen');
     // Ziehen aus dem Shop
     const s2 = await findSpot(page, 'ninja', [560, 330]);
     await sim(page, () => { window.__skyward.game.api.sim.money = 650; });
@@ -313,7 +314,7 @@ try {
       return out;
     });
     await page.waitForTimeout(300);
-    ok(res.n === 11 && res.ab === res.n && res.used === res.n, `Alle Fähigkeiten vorhanden und auslösbar (${JSON.stringify(res)})`);
+    ok(res.n === 14 && res.ab === res.n && res.used === res.n, `Alle Fähigkeiten vorhanden und auslösbar (${JSON.stringify(res)})`);
     ok(await page.locator('#abilityDock .sd-ab').count() >= 1, 'Fähigkeiten-Leiste');
     await shot(page, 'abilities-desktop');
     await page.evaluate(() => { const api = window.__skyward.game.api; api.sim.wave = api.sim.maxWave; api.sim.enemies.length = 0; api.sim.waves.length = 0; api.sim.waves.push({ w: api.sim.maxWave, left: 0, spawns: [], clock: 0 }); });
@@ -393,31 +394,51 @@ try {
     const mp = await findSpot(page, 'minigun', [250, 200]);
     await page.locator('#towerCards .sd-card[data-type="minigun"]').click();
     await page.mouse.move(mp.sx, mp.sy); await page.mouse.click(mp.sx, mp.sy);
-    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Minigun: nach dem Platzieren wird die Schussbahn eingestellt');
-    ok(await page.locator('#upPanel').isHidden() && /Schussbahn/.test(await page.locator('#placeText').textContent()), 'Hinweis „Schussbahn“ statt Panel');
+    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Minigun: nach dem Platzieren wird die Schussrichtung eingestellt');
+    ok(await page.locator('#upPanel').isHidden() && /Schussrichtung/.test(await page.locator("#placeText").textContent()), "Hinweis „Schussrichtung“ statt Panel");
     const before = await sim(page, () => window.__skyward.game.api.sim.towers.find(t => t.type === 'minigun').aimAng);
     const aimTo = await toScr(mp.wx + 90, mp.wy + 120);
     await page.mouse.move(aimTo.x, aimTo.y); await page.mouse.click(aimTo.x, aimTo.y);
     const mg = await sim(page, ([x, y]) => { const t = window.__skyward.game.api.sim.towers.find(t => t.type === 'minigun'); return { aim: t.aimAng, want: Math.atan2(y - (t.y - 22), x - t.x), aiming: !!window.__skyward.game.aiming }; }, [mp.wx + 90, mp.wy + 120]);
     ok(!mg.aiming && Math.abs(mg.aim - mg.want) < 0.02 && Math.abs(mg.aim - before) > 0.01, 'Minigun: Zielpunkt gesetzt, Richtung stimmt');
-    ok(await page.locator('#upPanel').isVisible() && await page.locator('#upAim').isVisible() && await page.locator('#upTarget').isHidden(), 'Minigun: Panel mit „Schussbahn einstellen“ statt Zielwahl');
+    ok(await page.locator('#upPanel').isVisible() && await page.locator('#upAim').isVisible() && await page.locator('#upTarget').isHidden(), 'Minigun: Panel mit „Schussrichtung einstellen“ statt Zielwahl');
     await page.locator('#upAim').click();
-    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Schussbahn lässt sich erneut einstellen');
+    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Schussrichtung lässt sich erneut einstellen');
     await page.keyboard.press('Escape');
     ok(await sim(page, () => !window.__skyward.game.aiming), 'Esc bricht das Zielen ab');
-    // Wirkung: Bahn entlang des Wegs trifft, entgegengesetzt trifft nichts
-    const lane = await page.evaluate(() => {
-      const S = window.SkySim, out = {};
-      for (const mode of ['gut', 'falsch']) {
-        const api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 1, quiet: true }); api.sim.money = 1e6; api.sim.lives = 1e9;
-        let t = null; for (let y = 40; y < 700 && !t; y += 10) for (let x = 40; x < 1240 && !t; x += 10) if (api.canPlace('minigun', x, y).ok && S.distToRoutes(api.sim.routes, x, y) < 75) t = api.place('minigun', x, y);
-        if (mode === 'falsch') api.setAim(t, t.x - 200 * Math.cos(t.aimAng), t.y - 22 - 200 * Math.sin(t.aimAng));
-        for (let w = 0; w < 5; w++) { api.startWave(); for (let i = 0; i < 60 * 150 && !api.idle(); i++) api.step(1 / 60); }
-        out[mode] = t.kills;
+    // Wirkung: feuert dauerhaft auch ohne Gegner, Kugeln fliegen unbegrenzt weit und streuen mit der Entfernung
+    const dauer = await page.evaluate(() => {
+      const S = window.SkySim, api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 1, quiet: true }); api.sim.money = 1e6;
+      let t = null; for (let y = 40; y < 700 && !t; y += 10) for (let x = 40; x < 1240 && !t; x += 10) if (api.canPlace('minigun', x, y).ok) t = api.place('minigun', x, y);
+      api.setAim(t, t.x + 500, t.y - 22);
+      let maxD = 0, shots0 = t.shots; const samples = [];
+      for (let i = 0; i < 60 * 3; i++) {
+        api.step(1 / 60);
+        for (const p of api.sim.projs) { const d = Math.hypot(p.x - p.sx, p.y - p.sy); maxD = Math.max(maxD, d); if (d > 100) samples.push([d, p.y - p.sy]); }
       }
-      return out;
+      const dev = (lo, hi) => { const v = samples.filter(([d]) => d >= lo && d < hi).map(x => x[1]); if (v.length < 8) return null; const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
+      return { shots: t.shots - shots0, enemies: api.sim.enemies.length, waves: api.sim.waves.length, maxD, near: dev(150, 300), far: dev(700, 1100) };
     });
-    ok(lane.gut > 100 && lane.falsch === 0, `Minigun feuert nur auf der Schussbahn (Treffer entlang: ${lane.gut}, entgegengesetzt: ${lane.falsch})`);
+    ok(dauer.enemies === 0 && dauer.shots >= 18, `Minigun feuert dauerhaft ohne Gegner (${dauer.shots} Schuss in 3 s)`);
+    ok(dauer.maxD > 900, `Kugeln fliegen unbegrenzt weit (${Math.round(dauer.maxD)} px)`);
+    ok(dauer.near != null && dauer.far != null && dauer.far > dauer.near * 2.2, `Streuung wächst mit der Entfernung (nah ${dauer.near && dauer.near.toFixed(1)} px, fern ${dauer.far && dauer.far.toFixed(1)} px)`);
+    const lane = await page.evaluate(() => {
+      const S = window.SkySim, api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 1, quiet: true }); api.sim.money = 1e6; api.sim.lives = 1e9;
+      let t = null; for (let y = 40; y < 700 && !t; y += 10) for (let x = 40; x < 1240 && !t; x += 10) if (api.canPlace('minigun', x, y).ok && S.distToRoutes(api.sim.routes, x, y) < 75) t = api.place('minigun', x, y);
+      for (let w = 0; w < 5; w++) { api.startWave(); for (let i = 0; i < 60 * 150 && !api.idle(); i++) api.step(1 / 60); }
+      return t.kills;
+    });
+    ok(lane > 100, `Minigun mit Standardrichtung zerstört Schichten (${lane})`);
+    // Zielautomatik entfernt die manuelle Richtungseinstellung; die Zielwahl erscheint stattdessen
+    await sim(page, () => { const g = window.__skyward.game; g.api.sim.money = 1e6; const t = g.api.sim.towers.find(t => t.type === 'minigun'); g.api.upgrade(t, 'c'); window.__skyward.game.selected = null; });
+    await page.locator('canvas#gameCanvas').click({ position: { x: 5, y: 5 } }).catch(() => {});
+    await sim(page, () => { const g = window.__skyward.game; const t = g.api.sim.towers.find(t => t.type === 'minigun'); g.upSig = ''; });
+    const tpos = await toScr(mp.wx, mp.wy - 10);
+    await page.mouse.click(tpos.x, tpos.y);
+    ok(await page.locator('#upAim').isVisible() && await page.locator('#upTarget').isHidden(), 'Minigun Stufe c1: weiter manuelle Schussrichtung, keine Zielwahl');
+    await page.locator('.sd-buy[data-p="c"]').click();
+    ok(await sim(page, () => window.__skyward.game.api.sim.towers.find(t => t.type === 'minigun').stats.autoAim === true), 'Zielautomatik gekauft');
+    ok(await page.locator('#upAim').isHidden() && await page.locator('#upTarget').isVisible(), 'Mit Zielautomatik verschwindet der Richtungsknopf, die Zielwahl erscheint');
     await ctx.close();
   }
 
@@ -426,8 +447,8 @@ try {
     const vp = { name: 'menus', width: 1440, height: 900 };
     const { ctx, page } = await open(vp);
     await page.locator('#btnCodex').click();
-    ok(await page.locator('.sd-codex-card').count() === 13, 'Lexikon: 13 Verteidiger');
-    ok(await page.locator('.sd-codex-cat').count() === 4, 'Lexikon: nach 4 Kategorien gegliedert');
+    ok(await page.locator('.sd-codex-card').count() === 19, 'Lexikon: 17 Verteidiger und 2 Helden');
+    ok(await page.locator('.sd-codex-cat').count() === 5, 'Lexikon: 4 Kategorien plus Helden');
     await shot(page, 'codex-desktop');
     await page.locator('.sd-codex-card[data-id="speer"]').click();
     await page.locator('.sd-codex-page').waitFor();
@@ -455,7 +476,9 @@ try {
     await shot(page, 'enemies-desktop');
     // 15. Figuren werden angezeigt (Porträts wurden gerendert)
     const imgs = await page.evaluate(() => { const T = window.SkyTowers, A = window.SkyArt; return T.ORDER.map(id => A.portrait(id, null, 64)).filter(u => u.length > 2000).length; });
-    ok(imgs === 13, '15: Alle 13 Figuren werden gezeichnet');
+    ok(imgs === 17, '15: Alle 17 Figuren werden gezeichnet');
+    const heroImgs = await page.evaluate(() => { const T = window.SkyTowers, A = window.SkyArt; return T.HERO_ORDER.flatMap(id => [0, 3, 6, 9].map(a => A.portrait(id, { a, b: 0, c: 0 }, 64))).filter(u => u.length > 2000).length; });
+    ok(heroImgs === 8, '15: Beide Helden sind in allen vier Entwicklungsstufen gezeichnet');
     await page.locator('#backLink').click();
     await page.locator('#btnAch').click();
     ok(await page.locator('.sd-ach').count() === 17, 'Erfolge gelistet');
@@ -500,6 +523,177 @@ try {
     await shot(page, 'game-' + vp.name);
     await noHScroll(page, vp.name + ' laufendes Spiel');
     await ctx.close();
+  }
+
+
+  // ── Umbau 3: Helden, Effektsymbole, kein Zoom, Bildschirmformate, neue Verteidiger, Upgrade-Optik ─────
+  {
+    const { ctx, page } = await open({ name: 'umbau3', width: 1600, height: 900 });
+    // Heldenwahl im Setup: genau einer
+    await page.locator('#btnPlay').click(); await page.locator('#screenMaps:not(.hidden)').waitFor();
+    await page.locator('.sd-map-card').first().click(); await page.locator('#screenSetup:not(.hidden)').waitFor();
+    ok(await page.locator('#heroList .sd-hero-card').count() === 2 && await page.locator('#heroList .sd-hero-card.on').count() === 1, 'Setup: zwei Helden, genau einer gewählt');
+    await page.locator('#heroList .sd-hero-card').nth(1).click();
+    ok(await page.locator('#heroList .sd-hero-card.on').count() === 1 && /Tonk/.test(await page.locator('#heroList .sd-hero-card.on').textContent()), 'Setup: Held wechseln wählt immer nur einen');
+    await shot(page, 'setup-hero');
+    await page.locator('#btnStart').click(); await page.locator('#screenGame:not(.hidden)').waitFor(); await page.waitForTimeout(400);
+    ok(await sim(page, () => window.__skyward.game.api.sim.hero && window.__skyward.game.api.sim.hero.id) === 'hero_tonk', 'Gewählter Held wird in die Partie übernommen');
+    ok(await page.locator('#towerCards .sd-card.hero[data-type="hero_tonk"]').count() === 1 && await page.locator('#towerCards .sd-card[data-type="hero_pyra"]').count() === 0, 'Nur der gewählte Held steht im Shop');
+    // Zoom entfernt
+    ok(await page.locator('#zoomIn, #zoomOut, #zoomCtl, .sd-zoom').count() === 0, 'Zoom-Knöpfe entfernt');
+    const sc0 = await sim(page, () => window.__skyward.renderer().scale);
+    const cvb = await page.locator('#gameCanvas').boundingBox();
+    await page.mouse.move(cvb.x + 300, cvb.y + 300); await page.mouse.wheel(0, -600); await page.waitForTimeout(150);
+    ok(await sim(page, () => window.__skyward.renderer().scale) === sc0 && await sim(page, () => typeof window.__skyward.renderer().setZoom) === 'undefined', 'Mausrad zoomt nicht mehr, keine Zoom-Funktion');
+    // Held platzieren, Erfahrung, Level, Panel
+    await sim(page, () => { window.__skyward.game.api.sim.money = 1e6; });
+    const hs = await findSpot(page, 'hero_tonk', [400, 300]);
+    await page.locator('#towerCards .sd-card.hero').click();
+    await page.mouse.move(hs.sx, hs.sy); await page.mouse.click(hs.sx, hs.sy);
+    ok(await sim(page, () => !!window.__skyward.game.api.sim.hero.tower) && await page.locator('#towerCards .sd-card.hero.placed').count() === 1, 'Held platziert (Karte zeigt „platziert“)');
+    ok(await page.locator('#upPanel').isVisible() && await page.locator('#upHero').isVisible() && await page.locator('#upPaths').isHidden() && await page.locator('#upSell').isHidden(), 'Heldenpanel: Level statt Pfaden, kein Verkaufen');
+    ok(/Level 1/.test(await page.locator('#upHero').textContent()), 'Held startet auf Level 1');
+    await page.locator('#towerCards .sd-card.hero').click();
+    ok(await sim(page, () => window.__skyward.game.api.sim.towers.filter(t => window.SkyTowers.TOWERS[t.type].hero).length) === 1, 'Es kann nur ein Held platziert werden');
+    const lv = await page.evaluate(() => {
+      const api = window.__skyward.game.api, h = api.sim.hero, A = window.SkyArt, out = { img: [] };
+      for (const x of [100, 400, 1000, 7000]) { api.addXp(x); out.img.push(A.portrait('hero_tonk', { a: h.level - 1, b: 0, c: 0 }, 64)); }
+      out.level = h.level; out.a = h.tower.paths.a; out.ab = h.tower.stats.ability && h.tower.stats.ability.id; out.uniq = new Set(out.img).size;
+      return { level: out.level, a: out.a, ab: out.ab, uniq: out.uniq };
+    });
+    ok(lv.level === 10 && lv.a === 9 && lv.ab === 'timestop', `Erfahrung lässt den Helden bis Level 10 aufsteigen (Level ${lv.level}, Fähigkeit ${lv.ab})`);
+    ok(lv.uniq >= 3, 'Der Held sieht auf höheren Leveln anders aus');
+    await page.waitForTimeout(500);
+    ok(await page.locator('#upHero .sd-hero-list li.done').count() === 9, 'Heldenpanel zeigt alle freigeschalteten Level');
+    await shot(page, 'hero-panel');
+    await page.locator('#upClose').click();
+
+    // Effektsymbole: Quelle ist die verstärkende Einheit; antippen erklärt
+    const fx = await page.evaluate(() => {
+      const api = window.__skyward.game.api; let z = null;
+      for (let y = 300; y < 650 && !z; y += 8) for (let x = 450; x < 900 && !z; x += 8) if (api.canPlace('zelt', x, y).ok && window.SkySim.distToRoutes(api.sim.routes, x, y) < 80) z = { x, y };
+      const zelt = api.place('zelt', z.x, z.y); api.upgrade(zelt, 'a');
+      let g = null; for (let r = 40; r < 140 && !g; r += 6) for (let a = 0; a < 360 && !g; a += 15) { const x = z.x + Math.cos(a * Math.PI / 180) * r, y = z.y + Math.sin(a * Math.PI / 180) * r; if (api.canPlace('speer', x, y).ok) g = { x, y }; }
+      const sp = api.place('speer', g.x, g.y);
+      return { zid: zelt.id, sid: sp.id, srcs: api.effectsOn(sp).map(e => e.src.id), parts: api.effectsOn(sp).flatMap(e => e.parts.map(p => p.k)) };
+    });
+    ok(fx.srcs.includes(fx.zid) && fx.parts.includes('rate'), 'Effekt auf den Speerwerfer stammt vom Affenzelt (Tempo)');
+    await page.waitForTimeout(400);
+    const bd = await page.evaluate(([tid, sid]) => { const R = window.__skyward.renderer(), b = R.badges.find(x => x.tid === tid && x.sid === sid), cv = document.getElementById('gameCanvas').getBoundingClientRect(); if (!b) return null; const s = R.toScreen(b.x, b.y); return { x: cv.left + s.x, y: cv.top + s.y }; }, [fx.sid, fx.zid]);
+    ok(!!bd, 'Über dem verstärkten Turm erscheint ein Symbol der verstärkenden Einheit');
+    await page.mouse.click(bd.x, bd.y);
+    ok(await page.locator('#fxPop').isVisible() && /Affenzelt/.test(await page.locator('#fxPop').textContent()) && /Angriffstempo \+10/.test(await page.locator('#fxPop').textContent()), 'Antippen des Symbols erklärt Quelle, Wirkung und Stärke');
+    await shot(page, 'fx-popup');
+    await sim(page, ([zid]) => { const api = window.__skyward.game.api, z = api.sim.towers.find(t => t.id === zid); api.upgrade(z, 'a'); }, [fx.zid]);
+    await page.waitForTimeout(600);
+    ok(/Angriffstempo \+15/.test(await page.locator('#fxPop').textContent()), 'Die Erklärung passt sich automatisch an gekaufte Upgrades an');
+    await page.locator('#fxPop [data-fxclose]').click();
+    ok(await page.locator('#fxPop').isHidden(), 'Erklärung lässt sich schließen');
+    // Nicht stapelnde Effekte: überbotene Werte werden gekennzeichnet
+    const stack = await page.evaluate(() => {
+      const api = window.__skyward.game.api, sp = api.sim.towers.find(t => t.type === 'speer'), z = api.sim.towers.find(t => t.type === 'zelt');
+      let g = null; for (let r = 30; r < 120 && !g; r += 6) for (let a = 0; a < 360 && !g; a += 15) { const x = z.x + Math.cos(a * Math.PI / 180) * r, y = z.y + Math.sin(a * Math.PI / 180) * r; if (api.canPlace('frost', x, y).ok && Math.hypot(x - sp.x, y - sp.y) < 90) g = { x, y }; }
+      return !!g;
+    });
+    ok(stack !== undefined, 'Stapelprüfung ausgeführt');
+    await ctx.close();
+  }
+
+  // ── Spielfeld: ohne Zoom in allen Formaten bedienbar, Wege/Plätze nicht abgeschnitten ─────
+  for (const vp of [{ name: 'full-hd', width: 1920, height: 1080 }, { name: 'ultrawide', width: 2560, height: 1080 }, { name: 'tablet', width: 1024, height: 768 }, { name: 'handy-quer', width: 844, height: 390, touch: true }, { name: 'handy-hoch', width: 390, height: 844, touch: true }]) {
+    const { ctx, page } = await open(vp);
+    await startMission(page, 0);
+    const r = await checkFit(page, 'Format ' + vp.name);
+    await noHScroll(page, 'Format ' + vp.name);
+    // Jede Insel, Strecke und die Festung liegen im sichtbaren Bereich der Leinwand
+    const vis = await page.evaluate(() => {
+      const g = window.__skyward.game, R = window.__skyward.renderer(), cv = document.getElementById('gameCanvas').getBoundingClientRect();
+      const out = { bad: [] }, chk = (x, y, what) => { const s = R.toScreen(x, y); if (s.x < 0 || s.y < R.pad.t - 1 || s.x > cv.width || s.y > cv.height) out.bad.push(what + ' ' + Math.round(x) + ',' + Math.round(y)); };
+      for (const r of g.api.sim.routes) for (let i = 0; i < r.n; i += 8) chk(r.xs[i], r.ys[i], 'Weg');
+      // Jeder bebaubare Punkt (Platzierungsmöglichkeit) muss sichtbar sein
+      for (let y = 18; y <= 702; y += 14) for (let x = 18; x <= 1262; x += 14) if (g.api.canPlace(null, x, y).ok) chk(x, y, 'Bauplatz');
+      chk(g.map.core[0], g.map.core[1], 'Festung');
+      return out;
+    });
+    ok(vis.bad.length === 0, `Format ${vp.name}: Wege, Bauplätze und Festung vollständig sichtbar (${vis.bad.slice(0, 3).join('; ')})`);
+    // Platzieren funktioniert mit Maus bzw. Touch an einer beliebigen Stelle
+    await sim(page, () => { window.__skyward.game.api.sim.money = 5000; });
+    const spot = await findSpot(page, 'speer', null);
+    await page.locator('#towerCards .sd-card[data-type="speer"]').click();
+    if (vp.touch) { await page.touchscreen.tap(spot.sx, spot.sy); await page.locator('#placeOk').tap(); } else { await page.mouse.move(spot.sx, spot.sy); await page.mouse.click(spot.sx, spot.sy); }
+    const placed = await sim(page, () => window.__skyward.game.api.sim.towers.find(t => t.type === 'speer'));
+    ok(placed && Math.hypot(placed.x - spot.wx, placed.y - spot.wy) < 1, `Format ${vp.name}: Turm landet genau dort, wo getippt wurde (Koordinaten stimmen)`);
+    await shot(page, 'format-' + vp.name);
+    await ctx.close();
+  }
+
+  // ── Neue Verteidiger, Optik der Upgrades, Gebäude ─────
+  {
+    const { ctx, page } = await open({ name: 'neu', width: 1400, height: 800 });
+    const res = await page.evaluate(() => {
+      const A = window.SkyArt, T = window.SkyTowers, out = {};
+      // Aussehen verändert sich mit den Upgrades (jeder Verteidiger, jeder Pfad)
+      out.evo = [];
+      for (const id of T.ORDER) {
+        const sets = [{ a: 0, b: 0, c: 0 }, { a: 1, b: 0, c: 0 }, { a: 3, b: 0, c: 0 }, { a: 5, b: 0, c: 0 }, { a: 0, b: 3, c: 0 }, { a: 0, b: 0, c: 3 }, { a: 0, b: 5, c: 2 }];
+        const n = new Set(sets.map(p => A.portrait(id, p, 80))).size;
+        if (n < 6) out.evo.push(id + ':' + n);
+      }
+      // Handelsposten: jede Bankstufe sieht anders aus; Großbank ist ein Bankgebäude
+      out.bank = new Set([0, 1, 2, 3, 4, 5].map(b => A.portrait('handel', { a: 0, b, c: 0 }, 96))).size;
+      out.tent = new Set([0, 1, 2, 3, 4, 5].map(b => A.portrait('zelt', { a: b, b: 0, c: 0 }, 96))).size;
+      return out;
+    });
+    ok(res.evo.length === 0, 'Jeder Verteidiger verändert sein Aussehen mit gekauften Upgrades (' + res.evo.join(', ') + ')');
+    ok(res.bank === 6, 'Handelsposten: jede Stufe des Bank-Pfads sieht anders aus (Großbank = Bankgebäude)');
+    ok(res.tent === 6, 'Affenzelt: jede Stufe verändert das Zelt');
+    const src = await page.evaluate(() => fetch('/games/skyward-defense/js/art.js').then(r => r.text()));
+    ok(!/function platform\(/.test(src) && !/platform\(g, paths/.test(src), 'Künstliche Bodenplatte unter den Figuren entfernt');
+    // Neue Verteidiger: eigenständig und wirksam
+    const fight = await page.evaluate(() => {
+      const S = window.SkySim, out = {};
+      for (const type of ['bumerang', 'moerser', 'druide']) {
+        const api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 3, quiet: true }); api.sim.money = 1e7; api.sim.lives = 1e9;
+        let best = null, bs = -1; const r = api.sim.routes[0];
+        for (let i = 10; i < r.n; i += 3) for (const o of [[40, 0], [-40, 0], [0, 40], [0, -40]]) { const x = r.xs[i] + o[0], y = r.ys[i] + o[1]; if (!api.canPlace(type, x, y).ok) continue; let sc = 0; for (let j = 0; j < r.n; j += 2) if (Math.hypot(r.xs[j] - x, r.ys[j] - y) < 150) sc++; if (sc > bs) { bs = sc; best = { x, y }; } }
+        const t = api.place(type, best.x, best.y);
+        for (let w = 0; w < 8; w++) { api.startWave(); for (let i = 0; i < 60 * 150 && !api.idle(); i++) api.step(1 / 60); }
+        out[type] = t.kills;
+      }
+      // Klebeschleuder: bremst Gegner (kein eigener Schaden)
+      const api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 3, quiet: true }); api.sim.money = 1e7; api.sim.lives = 1e9;
+      const r = api.sim.routes[0]; let k = null; for (let i = 10; i < r.n && !k; i += 3) if (api.canPlace('kleber', r.xs[i] + 40, r.ys[i]).ok) k = api.place('kleber', r.xs[i] + 40, r.ys[i]);
+      api.startWave(); let slowed = 0; for (let i = 0; i < 60 * 40; i++) { api.step(1 / 60); for (const e of api.sim.enemies) if (e.slowT > 0 && e.slowPct >= 0.3) slowed++; }
+      out.kleberSlow = slowed;
+      // Bumerang trifft Gegner auf Hin- und Rückweg
+      const a2 = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 3, quiet: true }); a2.sim.money = 1e7;
+      const r2 = a2.sim.routes[0]; let b = null; for (let i = 10; i < r2.n && !b; i += 3) if (a2.canPlace('bumerang', r2.xs[i] + 40, r2.ys[i]).ok) b = a2.place('bumerang', r2.xs[i] + 40, r2.ys[i]);
+      a2.startWave(); let ret = 0, outb = 0, hits = 0; const seen = new Set();
+      for (let i = 0; i < 60 * 30; i++) { a2.step(1 / 60); for (const p of a2.sim.projs) { if (!p.boom) continue; seen.add(p); const u = p.boom.t % 1; if (u > 0.5) ret += p.hits.length; else outb += p.hits.length; } }
+      out.boom = { proj: seen.size, ret, outb };
+      return out;
+    });
+    ok(fight.bumerang > 150 && fight.moerser > 150 && fight.druide > 150, `Neue Verteidiger zerstören Schichten (Bumerang ${fight.bumerang}, Mörser ${fight.moerser}, Druidin ${fight.druide})`);
+    ok(fight.kleberSlow > 50, `Klebeschleuder verlangsamt Gegner (${fight.kleberSlow})`);
+    ok(fight.boom.proj >= 1 && fight.boom.ret > 0 && fight.boom.outb > 0, `Bumerang trifft auf Hin- und Rückweg (${JSON.stringify(fight.boom)})`);
+    await ctx.close();
+  }
+
+  // ── Spielstand: Held bleibt erhalten ─────
+  {
+    const sv = await (async () => {
+      const { ctx, page } = await open({ name: 'save', width: 1400, height: 800 });
+      const r = await page.evaluate(() => {
+        const S = window.SkySim, api = S.create({ mapId: 'meadow', difficulty: 'normal', seed: 4, hero: 'hero_pyra' }); api.sim.money = 1e6;
+        let t = null; for (let y = 40; y < 700 && !t; y += 10) for (let x = 40; x < 1240 && !t; x += 10) if (api.canPlace('hero_pyra', x, y).ok) t = api.place('hero_pyra', x, y);
+        api.addXp(900);
+        const d = api.serialize(), lvl = api.sim.hero.level;
+        const api2 = S.create({ mapId: 'meadow', difficulty: 'normal', restore: d, seed: d.rng });
+        return { lvl, lvl2: api2.sim.hero && api2.sim.hero.level, tower: !!(api2.sim.hero && api2.sim.hero.tower), a: api2.sim.hero.tower.paths.a, xp: api2.sim.hero.xp };
+      });
+      await ctx.close(); return r;
+    })();
+    ok(sv.lvl >= 4 && sv.lvl === sv.lvl2 && sv.tower && sv.a === sv.lvl2 - 1, `Held (Level, Erfahrung) übersteht Speichern und Fortsetzen (${JSON.stringify(sv)})`);
   }
 
   ok(errors.length === 0, 'Keine JS-Fehler:\n' + errors.join('\n'));

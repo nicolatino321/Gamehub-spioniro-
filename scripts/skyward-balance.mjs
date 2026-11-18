@@ -25,7 +25,9 @@ const STRATS = {
   economy:  { name: 'Wirtschaft', mix: [['speer', 'a', 'c'], ['handel', 'a', 'b'], ['ninja', 'a', 'c'], ['kanone', 'b', 'c'], ['handel', 'b', 'a'], ['sniper', 'a', 'b'], ['minigun', 'a', 'c'], ['zelt', 'a', 'c']] },
   support:  { name: 'Unterstützung', mix: [['speer', 'c', 'a'], ['frost', 'b', 'c'], ['ingenieur', 'a', 'c'], ['bogen', 'c', 'a'], ['ingenieur', 'b', 'c'], ['alchemist', 'b', 'a'], ['zelt', 'c', 'b'], ['kanone', 'a', 'c']] }
 };
+STRATS.neu = { name: 'Neue Einheiten', mix: [['bumerang', 'a', 'c'], ['druide', 'a', 'b'], ['moerser', 'a', 'b'], ['kleber', 'a', 'b'], ['minigun', 'c', 'a'], ['bumerang', 'c', 'b'], ['moerser', 'c', 'a'], ['druide', 'b', 'a'], ['kleber', 'b', 'c']] };
 const STRAT_IDS = opt('strat', Object.keys(STRATS).join(',')).split(',');
+const HERO = opt('hero', 'alt');   // alt = abwechselnd Pyra/Tonk je Durchlauf, none = ohne Held, pyra | tonk
 
 const candCache = new Map();
 function candidates(api) {
@@ -69,7 +71,8 @@ function bestSpot(api, type) {
 
 function runOne(mapId, diff, stratId, seed, opts = {}) {
   const strat = STRATS[stratId];
-  const api = SkySim.create({ mapId, difficulty: diff, seed, quiet: false, mode: opts.endless ? 'endless' : 'campaign' });
+  const heroId = HERO === 'none' ? null : HERO === 'pyra' ? 'hero_pyra' : HERO === 'tonk' ? 'hero_tonk' : (seed + stratId.length) % 2 ? 'hero_tonk' : 'hero_pyra';
+  const api = SkySim.create({ mapId, difficulty: diff, seed, quiet: false, mode: opts.endless ? 'endless' : 'campaign', hero: heroId });
   const sim = api.sim;
   const leaks = {};
   const plan = new Map();
@@ -103,6 +106,11 @@ function runOne(mapId, diff, stratId, seed, opts = {}) {
         const info = api.upgradeInfo(t, p);
         if (info.state === 'ok' || info.state === 'money') if (!bestUp || info.cost < bestUp.cost) bestUp = { t, p, cost: info.cost };
       }
+    }
+    if (sim.hero && !sim.hero.tower && sim.towers.length >= 2) {
+      const hc = api.costAt(sim.hero.id);
+      if (sim.money >= hc) return () => { const spot = bestSpot(api, sim.hero.id); const t = spot && api.place(sim.hero.id, spot.x, spot.y); if (t) plan.set(t, ['a', 'b']); return !!t; };
+      if (sim.money < hc * 0.9) { /* sparen, bis der Held bezahlbar ist */ }
     }
     const [type] = strat.mix[mixIdx % strat.mix.length];
     const cost = api.costAt(type);

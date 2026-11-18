@@ -457,6 +457,7 @@
 
   // ── Game Render ───────────────────────────────────────────────────────────
   function renderGame() {
+    state.turnToastFor = -1;
     renderPlayersBar();
     renderTurnBanner();
     renderGrid();
@@ -472,12 +473,12 @@
     `).join('');
   }
 
+  // Online: unten kurz „Du bist dran“, sobald der Zug zu dir wechselt (der aktive Spieler ist oben umkreist)
   function renderTurnBanner() {
     const p = state.players[state.currentPlayer];
-    const banner = $('turnBanner');
-    banner.innerHTML = `<strong style="color:${p.color}">${escHtml(p.name)}</strong> ist dran`;
-    banner.style.borderColor = p.color + '55';
-    banner.style.background = p.color + '14';
+    const mine = state.mode === 'online' && p && p.id === state.myId;
+    if (mine && state.turnToastFor !== state.currentPlayer) toast('Du bist dran');
+    state.turnToastFor = mine ? state.currentPlayer : -1;
   }
 
   // Spielfeld nutzt die ganze Gerätegröße: Kartengröße aus dem verfügbaren

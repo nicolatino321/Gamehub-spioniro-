@@ -1,6 +1,7 @@
 # Skyward Defense – Spielkonzept, Bedienung, Technik und Balancing
 
-Stand: 17. November 2026 (zweiter Umbau, „UI-, Gameplay- und Charakter-Rework“). Das Spiel liegt weiterhin nur in der
+Stand: 18. November 2026 (dritter Umbau: Minigun-Dauerfeuer, vier neue Verteidiger, zwei Helden, Effektsymbole,
+Upgrade-Optik, Spielfeld ohne Zoom; Abschnitt 10). Vorher: 17. November 2026 (zweiter Umbau, „UI-, Gameplay- und Charakter-Rework“). Das Spiel liegt weiterhin nur in der
 DevArena (Beta, `beta-guard.js`); Freigabeschritte stehen in
 [PROJEKT_DOKUMENTATION.md](../PROJEKT_DOKUMENTATION.md#skyward-defense).
 
@@ -23,9 +24,12 @@ Kapseldrohnen statt Ballons), eigene Upgrade-Bäume und Werte.
 3. Erst ein Klick auf **„Welle 1 starten“** (oder Leertaste) startet die erste Welle. Der Schalter **Auto-Start**
    startet Wellen automatisch, sobald das Feld frei ist – nie die erste Welle und nie nach dem Fortsetzen eines Spielstands.
    Während einer Welle kann die nächste früh gestartet werden; Tempo 1×/2×/3×.
-4. **Skalierung:** Die 1280 × 720 große Welt wird immer vollständig in die tatsächlich verfügbare Fläche (Bildschirm
-   minus Shop) eingepasst und zentriert (`render.js` → `view()`); Randstreifen werden mit dem Himmel der Karte gefüllt.
-   Zoomen (Mausrad, zwei Finger) ist nur zusätzlich möglich, nie unter die Einpassung.
+4. **Skalierung (seit Umbau 3, ohne Zoom):** Der **spielbare Bereich** (`R.play`: alle Inseln, Wege, Portale, Festung,
+   Sockel – automatisch aus den Kartendaten berechnet) wird immer vollständig und so groß wie möglich in die verfügbare
+   Fläche (Bildschirm minus Shop und Leiste) eingepasst (`render.js` → `view()`). Der **dekorative Hintergrund**
+   (Himmel, Wolken, überstehende Inselränder) ist davon getrennt: Er füllt den Rest bei breiten Bildschirmen und wird
+   auf kleinen Displays seitlich bzw. oben/unten abgeschnitten. Zoomen (Mausrad, Pinch, Knöpfe) und Verschieben gibt
+   es nicht mehr; jeder Bauplatz bleibt in jedem Format sichtbar und mit Maus wie Touch exakt treffbar.
 5. **Oben auf dem Spielfeld** (Pillen): Leben ❤, Geld, „Welle x/y“, **Start** (während einer Welle „Nächste“),
    Tempo 1×/2×/3× und Auto-Start. **Rechter Rand:** Kategorien (Alle, Basis, Militär, Magie, Support), Zahnrad für die
    Einstellungen, Turmkarten (komplett in der Kategoriefarbe, Bild, Name, Preis, „i“ – ohne Kategorie-Text) und die
@@ -68,27 +72,38 @@ Kapseldrohnen statt Ballons), eigene Upgrade-Bäume und Werte.
 - **Wirtschaft:** 1 Münze je Schicht (ab Welle 51 halbiert, ab 61 stark reduziert), Wellenbonus `110 + 3·Welle`,
   Zeppelin-Prämien, Einkommens-Upgrades (Handelsposten, Alchemistin, Scharfschütze, Trommelmajor).
 
-## 4. Verteidiger (13 Einheiten, 195 Upgrades)
+## 4. Verteidiger (17 Einheiten, 255 Upgrades, 2 Helden)
 
 Alle Einheiten sind eigene Cartoon-Figuren (Affen mit individueller Kleidung, Ausrüstung und Waffe; das
-Sturmelementar ist ein Gewitterwesen, das Dampfgeschütz eine Maschine mit Bediener). Upgrades verändern das Aussehen
-(Ausrüstung ab Stufe 3, goldene Meister-Varianten auf Stufe 5, Pfad-Edelsteine am Sockel).
+Sturmelementar ist ein Gewitterwesen). **Es gibt keine Bodenscheibe unter den Figuren mehr.** Upgrades verändern das
+Aussehen sichtbar: je Pfad ein Edelstein in der Pfadfarbe auf der Brust (wächst mit der Stufe), ab Stufe 3 ein
+Schulterstück, Stufe 5 goldene Funken; dazu die eigenen Ausbauten jeder Einheit (Waffe, Hut, Rucksack, Kleidung).
 
 | Kategorie | Einheit | Preis (Normal) | Rolle | Pfade |
 |---|---|---|---|---|
 | Basis | Speerwerfer „Kiko“ | 150 | günstiger Startverteidiger | Speerspitze · Wurftechnik · Reichweite |
 | Basis | Bogenschützin „Lia“ | 225 | schneller Einzelschaden | Feuerpfeile · Schnellschuss · Adlerauge |
+| Basis | **Bumerangwerfer „Kori“** | 280 | trifft auf Hin- und Rückweg | Flugbahn · Schärfe · Wurfkunst |
 | Basis | Schattenaffe „Ren“ | 340 | Tarnungsentdeckung | Klingenkunst · Ablenkung · Mondpfad |
 | Militär | Scharfschütze „Oskar“ | 260 | große Reichweite, Wucht | Kaliber · Splitter · Schnellladen |
 | Militär | Kanonier „Bruno“ | 375 | Flächenschaden | Sprengkraft · Streuung · Spezialmunition |
-| Militär | Dampfgeschütz „Mecki & Ratterbrumm“ | 525 | Dauerfeuer, Endspiel | Lauf-Werk · Raketenturm · Kessel |
+| Militär | Minigun „Mecki“ | 525 | Dauerfeuer mit wachsender Streuung | Lauf-Werk · Raketenturm · Zielsystem |
+| Militär | **Mörserschützin „Pippa“** | 600 | Artillerie über die halbe Karte | Kaliber · Munition · Feuerleitstand |
 | Magie | Wolkenmagier „Merlo“ | 340 | magischer Verteidiger | Arkane Kraft · Feuerzauber · Weisheit |
+| Magie | **Dornendruidin „Flora“** | 390 | Dornenfächer, Wurzelfallen, Segen | Dornen · Wurzeln · Segen |
 | Magie | Alchemistin „Ziva“ | 410 | Säure, Verstärkung, Gold | Säure · Elixiere · Goldkunst |
 | Magie | Sturmelementar „Volta“ | 675 | Kettenblitz, Kontrolle | Hochspannung · Wirbelwind · Statik |
 | Support | Frostaffe „Yuki“ | 340 | Verlangsamung | Kältewelle · Eisfelder · Raureif |
+| Support | **Klebeschleuder „Gummo“** | 285 | Verlangsamung durch Kleber | Klebstoff · Streuung · Chemie |
 | Support | Ingenieurin „Nell“ | 300 | Geschütze, Fallen, Technik | Geschütze · Nagelfallen · Technik |
-| Support | Trommelmajor „Bongo“ | 750 | Buffs, Rabatte | Rhythmus · Leuchtfeuer · Versorgung |
+| Support | Affenzelt „Mama Bongo“ | 750 | Buffs, Rabatte | Lagerfeuer · Wachposten · Versorgung |
 | Support | Handelsposten „Goldie“ | 825 | Ressourcenproduktion | Ernte · Bank · Markt |
+
+**Gebäude:** Das **Affenzelt** ist ein gestreiftes Rundzelt mit Zackenborte, Mama Bongo im Kopftuch am Eingang,
+Lichterkette, Laterne, Amboss, Fahnen, Kisten und Geldsack – jede Stufe fügt sichtbar etwas hinzu. Der **Handelsposten**
+wächst mit dem Bank-Pfad: Marktstand → Laden → zweistöckiges Kontor → ab **Großbank (b4)** ein steinernes
+**Bankgebäude** mit Säulen, Giebel, „BANK“-Fries, Tresortür und Münzemblem → ab Goldreserve (b5) mit goldener Kuppel.
+Der Ernte-Pfad (a) stellt Säcke, Kisten und Wagen daneben, der Markt-Pfad (c) hängt Wimpelketten und Fahnen auf.
 
 Jedes Upgrade hat einen eigenen Namen (keine Dopplungen zwischen Charakteren, vom Test geprüft) und eigene Effekte.
 Beispiel Speerwerfer: *Geschärfte Spitze → Doppelklinge → Panzerbrecher → Sturmspieße → Legendärer Himmelsspeer*,
@@ -126,10 +141,10 @@ danach ein deterministischer Endlos-Generator (Tempo +2 %/Welle, Zeppelin-/Stein
 
 | Stufe | Leben | Startgeld | Preise | Wellen |
 |---|---|---|---|---|
-| Einfach | 200 | 650 | ×0,85 | 40 |
-| Normal | 150 | 650 | ×1,00 | 60 |
-| Schwer | 100 | 650 | ×1,08 | 80 |
-| Extrem | 50 | 650 | ×1,20 (Einkommen ×0,9) | 80 |
+| Einfach | 200 | 650 | ×0,90 | 40 |
+| Normal | 150 | 650 | ×1,10 | 60 |
+| Schwer | 100 | 650 | ×1,22 | 80 |
+| Extrem | 50 | 650 | ×1,35 (Einkommen ×0,9) | 80 |
 
 ## 7. Technik
 
@@ -186,3 +201,79 @@ Resistenzen verlangen Kombinationen. Nächste Schritte: Spieltests mit Menschen,
 - `npm run test:skyward-sql` – Dokumentprüfung und Sync-RPC in PostgreSQL (Rollback).
 - `npm run test:skyward-live` – zwei Browser mit temporärem Konto gegen die öffentliche API.
 - `npm run skyward:balance` – Balancing-Simulationen.
+
+
+## 10. Umbau 3 (18. November 2026)
+
+### Minigun: Dauerfeuer mit wachsender Streuung
+- Feuert **ununterbrochen** in die eingestellte Richtung – auch ohne Gegner und zwischen den Wellen (`fireLane`).
+- Die Kugeln haben **unbegrenzte Reichweite** (sie verschwinden erst am Rand der Spielwelt) und treffen alles, auch
+  getarnte Gegner. Jede Kugel erhält eine zufällige Richtung innerhalb eines Kegels (`spread`, Dreiecksverteilung);
+  dadurch verteilen sich die Kugeln mit der Entfernung auf eine immer größere Fläche (der Test misst: Streuung bei
+  ~900 px mehr als doppelt so breit wie bei ~220 px). Der Kegel ist im Spiel sichtbar (gelber Streukegel, Griff am Zielpunkt).
+- Upgrades verändern Feuerrate (`rateX`) und Streuung: **Fokuslinse** halbiert den Kegel, die **Strahlkanone** schießt
+  einen gebündelten Strahl ohne Streuung. **Zielautomatik** (Pfad „Zielsystem“, Stufe 2): Die Minigun richtet sich
+  selbst auf Gegner aus – der Knopf „Schussrichtung einstellen“ **verschwindet**, dafür erscheint die Zielwahl.
+- Die Waffenanimation (rotierende Läufe, Rückstoß, Mündungsfeuer) läuft mit dem tatsächlichen Schussverhalten.
+
+### Dynamische Bedienelemente
+Das Upgrade-Fenster zeigt nur Elemente mit Funktion: Schussrichtung nur ohne Zielautomatik, Zielwahl nur, wenn der Turm
+selbst Ziele wählt (nicht bei Zelt/Handelsposten/Minigun ohne Automatik), gesperrte Pfade ohne Kaufknopf (nur ein kurzer
+Hinweis), Fähigkeit nur mit Fähigkeit, Verkaufen nicht beim Helden. Info- und Lexikonfenster zeigen für die Minigun
+„Reichweite: unbegrenzt“ und die Streuung, für den Mörser Mindest- und Höchstreichweite.
+
+### Vier neue Verteidiger (orientiert an Prinzipien des Genres, eigene Figuren/Namen/Werte)
+- **Bumerangwerfer** (Basis): Ellipsenbahn hinaus und zurück, **jeder halbe Umlauf trifft jeden Gegner neu**; Upgrades:
+  mehrere Umläufe pro Wurf (Doppelflug → Dauerkreisel → Sturmwirbel), Sägeblatt/Feuer/Gold-Bumerang, 2–5 Bumerangs.
+- **Mörserschützin** (Militär): Granaten im hohen Bogen auf den **vorausberechneten Ankunftsort**, große Reichweite,
+  Mindestreichweite; Streu-/Schockgranaten, **Napalm-Einschläge** (Feuerfelder), Sperrfeuer-Fähigkeit.
+- **Dornendruidin** (Magie): Dornenfächer (Schrotschuss), **Wurzelfelder** (bremsen, verletzen, ab Stufe 3 halten normale
+  Gegner fest), Segen: Münzen, Tempo-Aura, Ernte-Fähigkeit.
+- **Klebeschleuder** (Support): Kleber bremst jeden Gegnertyp (auch immune), Klebefelder, Ätzharz/Gift,
+  „Spröde“-Debuff, Klebe-Regen (alle Gegner −60 %), später Erstarrung.
+
+### Zwei Helden (Auswahl vor der Partie, genau einer)
+- **Pyra, Phönixflüglerin** (Feuer, Brand, Phönix, Glutaura, Feuerregen, Wiedergeburt) und **Tonk, Uhrwerk-Meister**
+  (Bremsen, Tarnsicht-/Reichweitenaura, Zeitblase, Kettentreffer, Zeitstopp). Der Held wird im Setup gewählt (wird
+  als Einstellung gemerkt), kostet einmalig Geld (850/800), steht im Shop ganz oben, kann nicht verkauft werden und
+  nur einmal platziert werden.
+- **Erfahrung automatisch:** 0,3 je zerstörter Schicht und 20 + 2·Welle je geschaffter Welle; Level 1–10 bei
+  0/150/400/800/1.350/2.050/3.000/4.200/5.700/7.500 Erfahrung (`HERO_XP`). Jedes Level schaltet eine Verbesserung oder
+  Fähigkeit frei (Liste im Heldenpanel, Info-Fenster und Lexikon). Intern ist jedes Level eine Stufe des Pfads `a` des
+  Helden – dadurch gelten dieselben Werteberechnungen, Anzeigen und Speicherung wie bei Verteidigern.
+- **Entwicklung sichtbar:** vier Stufen (Level 1–3, 4–6, 7–9, 10): Pyra bekommt Schwingen, Flammenkamm, Flammen und
+  zuletzt goldenes Gefieder mit Heiligenschein; Tonk erhält Zahnräder, Antenne, Rotlicht und einen goldenen
+  Chrono-Reif. Level-Anzeige mit Erfahrungsring am Helden, Level-Up-Effekt mit Banner.
+- Der Held wird mit dem Spielstand gesichert (`hero: {id, xp, level}` in der Mission, Wahl als Pref `hero`).
+
+### Effektsymbole
+- Jeder verstärkte Turm zeigt über dem Kopf **das Symbol der verstärkenden Einheit** (Porträt mit Kategoriering), nicht
+  die Wirkungsart. Zeitlich begrenzte Effekte (Elixier, Überladung) haben einen gelben Punkt.
+- **Antippen/Anklicken** öffnet eine Erklärung: Quelle, Art (Aura/Elixier/Fähigkeit mit Restzeit) und jede Wirkung mit
+  Stärke und tatsächlichem Wert (z. B. „Angriffstempo +10 % (1,25 → 1,38 Angriffe pro Sekunde)“). Gleiche Auren
+  stapeln nicht – überbotene Werte werden durchgestrichen gekennzeichnet. Die Anzeige liest dieselben Mods wie die
+  Simulation (`api.effectsOn`) und aktualisiert sich bei jedem Upgrade und jedem Zeitablauf.
+
+### Weitere Änderungen
+- **Fehlerbehebung `multi`:** „Zwei/Drei Geschosse“-Upgrades (Doppelsterne, Wirbelwurf, Gewitterfront …) wirkten nicht,
+  weil `multi` als Gesamtzahl statt als Zusatzgeschosse gezählt wurde. Jetzt gilt `multi` = zusätzliche Geschosse,
+  passend zu den Beschreibungen.
+- **Portale:** Wege beginnen am Portal am Spielfeldrand (Startpunkt auf 22 px Randabstand gekürzt), damit Gegner bei
+  jedem Bildschirmformat dort erscheinen, wo das Portal steht.
+- **Kartenebene** mit 90 px Randzugabe (Inselränder ragen sauber über die Weltgrenze), Himmel in Weltkoordinaten,
+  ziehende Wolken im Dekorbereich.
+- Neue Fähigkeiten: `slowAll` (Klebe-Regen), `freezeArea` (Zeitblase), `timestop` (Zeitstopp), `rebirth`
+  (Wiedergeburt), `rain` mit Radius/Art (Sperrfeuer, Feuerregen).
+- Tests: `npm run test:skyward-ui` prüft zusätzlich Helden (Wahl, Platzieren, Level, Aussehen, Speichern), Effektsymbole
+  (Quelle, Erklärung, Aktualisierung), fehlenden Zoom, fünf Bildschirmformate (sichtbare Bauplätze, exakte Treffer),
+  Aussehen je Upgrade, Bankgebäude, neue Verteidiger und Minigun (Dauerfeuer, Reichweite, Streuung, Zielautomatik).
+
+### Balancing nach dem Umbau
+- Die Korrektur von `multi` und die Helden machten das Spiel deutlich leichter (Normal ~98 %, Schwer ~74 % Siege in der
+  KI-Simulation, vorher 83 %/36 %). Gegengesteuert wurde mit **höheren Preisfaktoren** (Einfach ×0,90, Normal ×1,10,
+  Schwer ×1,22, Extrem ×1,35), langsamerem Erfahrungsgewinn, höheren Heldenpreisen und abgeschwächten Heldenwerten.
+- Ergebnis (`npm run skyward:balance -- --diff normal,hard --strat mix,magic,basis,neu,military`, mit Held, 5 Strategien ×
+  6 Karten): Normal 24/30 (80 %), Schwer 10/30 (33 %). Die neue Strategie „Neue Einheiten“ (Bumerang, Mörser, Druidin,
+  Kleber, Minigun) gewinnt 5 von 12 Partien; die Helden tragen je nach Lauf 15–25 Schichten pro investierter Münze
+  (sie steigen kostenlos auf und stehen früh).
+- `npm run skyward:balance` kennt jetzt `--hero alt|none|pyra|tonk` und die Strategie `neu`.

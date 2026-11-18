@@ -37,7 +37,18 @@
   }
 
   /* ------------------------------------------------------------ Geometrie */
-  function buildRoute(raw) {
+  /* Der Weg beginnt am Portal am Spielfeldrand (nicht weit außerhalb): Der Startpunkt wird auf den Rand der Spielfläche gekürzt,
+     damit Gegner bei jedem Bildschirmformat dort erscheinen, wo das Portal steht. */
+  function trimStart(raw) {
+    const ins = 22, inside = q => q[0] >= ins && q[0] <= W - ins && q[1] >= ins && q[1] <= H - ins;
+    if (raw.length < 2 || inside(raw[0]) || !inside(raw[1])) return raw;
+    const a = raw[0], b = raw[1];
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (inside([a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m])) hi = m; else lo = m; }
+    return [[a[0] + (b[0] - a[0]) * hi, a[1] + (b[1] - a[1]) * hi]].concat(raw.slice(1));
+  }
+  function buildRoute(raw0) {
+    const raw = trimStart(raw0);
     const xs = [raw[0][0]], ys = [raw[0][1]];
     const lineTo = (x, y) => {
       const x0 = xs[xs.length - 1], y0 = ys[ys.length - 1];
@@ -131,7 +142,7 @@
     }
     if (s.spread < 0) s.spread = 0;
     if (s.bossSlow) s.bossSlow = Math.min(0.75, s.bossSlow);
-    s.multi = s.multi || 1;
+    s.multi = 1 + (s.multi || 0);   // multi in den Daten = zusätzliche Geschosse
     if (s.sacks) s.sacks = Object.assign({}, s.sacks, { n: s.sacks.n + (s.sacksExtra || 0) });
     return s;
   }
@@ -171,6 +182,7 @@
     const rng = makeRng(opts.seed != null ? opts.seed : (Math.random() * 1e9) | 0);
     const routes = map.routes.map(buildRoute);
     const quiet = !!opts.quiet;
+    const heroId = opts.hero || (opts.restore && opts.restore.hero && opts.restore.hero.id) || null;
 
     const sim = {
       map, diff, chal, rng, routes, quiet,
@@ -181,7 +193,7 @@
       events: [], over: false, victory: false, autoWave: false, autoTimer: 0,
       waves: [], nextId: 1, cashFrac: 0,
       stats: { kills: 0, leaked: 0, bossKills: 0, camoKills: 0, earned: 0, spent: 0, placed: 0, upgrades: 0, frozen: 0, abilities: 0, maxTowers: 0 },
-      introduced: {}
+      introduced: {}, hero: heroId && TOWERS[heroId] && TOWERS[heroId].hero ? { id: heroId, xp: 0, level: 1, tower: null } : null
     };
     const P = { x: 0, y: 0, a: 0 };
     const emit = ev => { if (!quiet) sim.events.push(ev); };
@@ -234,7 +246,7 @@
       if (Math.hypot(x - map.core[0], y - map.core[1]) < 58) return { ok: false, reason: 'Zu nah an der Festung' };
       for (const d of map.deco) if (d.block && Math.hypot(x - d.x, y - d.y) < d.block + FOOT - 4) return { ok: false, reason: 'Hindernis im Weg' };
       for (const t of sim.towers) if (t !== ignore && Math.hypot(x - t.x, y - t.y) < FOOT * 2 + 2) return { ok: false, reason: 'Zu nah an einem Turm' };
-      if (type && TOWERS[type] && !ignore && chal.garrison && sim.towers.length >= 10) return { ok: false, reason: 'Garnison voll (10 Türme)' };
+      if (type && TOWERS[type] && !TOWERS[type].hero && !ignore && chal.garrison && sim.towers.filter(o => !TOWERS[o.type].hero).length >= 10) return { ok: false, reason: 'Garnison voll (10 Türme)' };
       return { ok: true };
     }
 
@@ -248,20 +260,22 @@
         id: sim.nextId++, type, x, y, paths: { a: 0, b: 0, c: 0 }, invested: 0,
         target: 'first', cd: 0.15, aim: -Math.PI / 2, face: 1, stats: null, eff: null, pad: padAt(x, y),
         kills: 0, dmg: 0, shots: 0, hitCount: 0, abilityCd: 0,
-        buffs: { frenzy: 0, frenzyMul: 1, overdrive: 0, overMul: 1 }, brew: null,
+        buffs: { frenzy: 0, frenzyMul: 1, overdrive: 0, overMul: 1, overSrc: null }, brew: null,
         rocketCd: 1, sentryCd: 2, spikeCd: 1, patchCd: 1, brewCd: 1, shrinkCd: 1, tornadoCd: 1, flameCd: 0, blizTick: 0, sackQueue: 0, sackCd: 0,
-        recoil: 0, lastFire: -9, placedAt: sim.t, aimAng: null, aimX: 0, aimY: 0
+        recoil: 0, lastFire: -9, placedAt: sim.t, aimAng: null, aimX: 0, aimY: 0, fxIn: []
       };
     }
     function place(type, x, y) {
       const def = TOWERS[type];
       if (!def || sim.over) return null;
+      if (def.hero && (!sim.hero || sim.hero.id !== type || sim.hero.tower)) return null;
       const cost = costAt(type, x, y);
       if (sim.money < cost) return null;
       if (!canPlace(type, x, y).ok) return null;
       sim.money -= cost; sim.stats.spent += cost;
       const t = newTower(type, x, y);
       t.invested = cost;
+      if (def.hero) { sim.hero.tower = t; t.paths.a = Math.max(0, sim.hero.level - 1); }
       sim.towers.push(t);
       sim.stats.placed++; sim.stats.maxTowers = Math.max(sim.stats.maxTowers, sim.towers.length);
       refresh();
@@ -271,6 +285,7 @@
     function upgradeInfo(t, p) {
       const def = TOWERS[t.type];
       const lv = t.paths[p];
+      if (def.hero) return { state: 'hero', lv };
       const st = pathState(t.paths, p);
       if (st === 'max') return { state: 'max', lv };
       const up = def.paths[p].ups[lv];
@@ -290,7 +305,7 @@
     }
     function sellValue(t) { return Math.round(t.invested * TW.SELL_REFUND); }
     function sell(t) {
-      if (chal.nosell || sim.over) return false;
+      if (chal.nosell || sim.over || TOWERS[t.type].hero) return false;
       const i = sim.towers.indexOf(t); if (i < 0) return false;
       const v = sellValue(t);
       sim.money += v;
@@ -306,7 +321,7 @@
     /* Schussbahn der Minigun: Richtung (aimAng) und Zielpunkt (nur zur Anzeige) */
     const LANE_W = 18;
     function setAim(t, x, y) {
-      if (!t || !t.stats || t.stats.behavior !== 'gatling') return false;
+      if (!t || !t.stats || t.stats.behavior !== 'gatling' || t.stats.autoAim) return false;
       const ox = t.x, oy = t.y - 22;
       if (Math.hypot(x - ox, y - oy) < 14) return false;
       t.aimAng = Math.atan2(y - oy, x - ox); t.aimX = x; t.aimY = y;
@@ -369,6 +384,7 @@
           if (st.auraWhite) a.white = true;
         }
         const s = t.stats;
+        t.fxIn = effectSources(t, a);
         t.eff = {
           rate: (s.rate || 0) * (1 + a.auraRate) * (t.pad === 'pylon' ? 1.15 : 1),
           range: s.range * (1 + a.auraRange),
@@ -382,6 +398,48 @@
       cashTowers = sim.towers.filter(t => t.stats.auraCash);
       discountTowers = sim.towers.filter(t => t.stats.auraDiscount);
       for (const t of sim.towers) { syncUnits(t); if (t.stats.behavior === 'gatling' && t.aimAng == null) setDefaultAim(t); }
+    }
+    /* Welche Türme verstärken t gerade, mit welchen Werten? `on` = der Wert gilt tatsächlich (Auren stapeln nicht, die stärkste zählt). */
+    const AURA_NUM = { auraRate: 'rate', auraRange: 'range', auraPierce: 'pierce', auraDmg: 'dmg' };
+    function effectSources(t, a) {
+      const out = [];
+      let bestDisc = 0, bestCash = 0;
+      for (const s of sim.towers) {
+        if (s === t) continue;
+        const st = s.stats;
+        if (Math.hypot(s.x - t.x, s.y - t.y) > st.range) continue;
+        if (st.auraDiscount > bestDisc) bestDisc = st.auraDiscount;
+        if (st.auraCash > bestCash) bestCash = st.auraCash;
+      }
+      for (const s of sim.towers) {
+        if (s === t) continue;
+        const st = s.stats;
+        if (Math.hypot(s.x - t.x, s.y - t.y) > st.range) continue;
+        const parts = [];
+        for (const k in AURA_NUM) if (st[k]) parts.push({ k: AURA_NUM[k], v: st[k], on: st[k] >= a[k] - 1e-9 });
+        if (st.auraCamo) parts.push({ k: 'camo', v: true, on: true });
+        if (st.auraIron) parts.push({ k: 'iron', v: true, on: true });
+        if (st.auraDark) parts.push({ k: 'dark', v: true, on: true });
+        if (st.auraWhite) parts.push({ k: 'white', v: true, on: true });
+        if (st.auraDiscount) parts.push({ k: 'discount', v: st.auraDiscount, on: st.auraDiscount >= bestDisc - 1e-9 });
+        if (st.auraCash) parts.push({ k: 'cash', v: st.auraCash, on: st.auraCash >= bestCash - 1e-9 });
+        if (parts.length) out.push({ src: s, kind: 'aura', parts });
+      }
+      return out;
+    }
+    /* Alle aktiven Effekte auf t inkl. zeitlich begrenzter (Elixier, Überladung) für Anzeige und Erklärung */
+    function effectsOn(t) {
+      const out = t.fxIn.filter(f => sim.towers.includes(f.src));
+      if (t.brew && t.brew.until > sim.t && t.brew.src && sim.towers.includes(t.brew.src)) {
+        const b = t.brew, parts = [];
+        if (b.rate) parts.push({ k: 'rate', v: b.rate, on: true });
+        if (b.dmg) parts.push({ k: 'dmg', v: b.dmg, on: true });
+        if (b.pierce) parts.push({ k: 'pierce', v: b.pierce, on: true });
+        out.push({ src: b.src, kind: 'brew', parts, remain: b.until - sim.t });
+      }
+      if (t.buffs.overdrive > 0 && t.buffs.overSrc && sim.towers.includes(t.buffs.overSrc))
+        out.push({ src: t.buffs.overSrc, kind: 'overdrive', parts: [{ k: 'rateMul', v: t.buffs.overMul, on: true }], remain: t.buffs.overdrive });
+      return out;
     }
     function syncUnits(t) {
       const s = t.stats;
@@ -510,7 +568,21 @@
       }
       return pops;
     }
+    /* ---------- Held: Erfahrung & Level ---------- */
+    function addXp(n) {
+      const h = sim.hero; if (!h || !h.tower || n <= 0) return;
+      h.xp += n;
+      const XP = TW.HERO_XP;
+      let lv = h.level;
+      while (lv < XP.length && h.xp >= XP[lv]) lv++;
+      if (lv !== h.level) {
+        h.level = lv; h.tower.paths.a = lv - 1;
+        refresh();
+        emit({ k: 'level', t: h.tower, lv });
+      }
+    }
     function popReward(e, src) {
+      if (sim.hero) addXp(0.3);
       sim.stats.kills++;
       if (e.camo) sim.stats.camoKills++;
       if (src) src.kills++;
@@ -551,6 +623,10 @@
       if (s.stripCamo && e.camo && !e.def.camo) e.camo = false;
       if (s.stripRegen) e.regen = false;
       if (s.slow) applySlow(e, s.slow.pct, s.slow.dur);
+      if (s.behavior === 'thrower') {
+        if (s.freeze && !e.boss) { e.frozenT = Math.max(e.frozenT, s.freeze.dur); sim.stats.frozen++; }
+        if (s.bossSlow && e.boss) applySlow(e, s.bossSlow * 2, 1.5);
+      }
       if (s.brittle) { e.brittleAdd = Math.max(e.brittleAdd, s.brittle.add || 1); e.brittleT = Math.max(e.brittleT, s.brittle.dur || 2); }
       if (s.burn && e.alive) {
         if (s.burn.dps >= e.burnDps || e.burnT <= 0) { e.burnDps = s.burn.dps; e.burnSrc = t; }
@@ -614,7 +690,7 @@
       p.target = o.target || null; p.homing = !!o.homing; p.lob = !!o.lob;
       p.tx = o.tx != null ? o.tx : fx; p.ty = o.ty != null ? o.ty : fy;
       p.maxDist = o.maxDist || 600; p.dist = 0; p.burst = o.burst || null; p.cluster = !!o.cluster; p.vsBoss = o.vsBoss || 0;
-      p.opts = o.opts || null;
+      p.opts = o.opts || null; p.boom = null; p.arc = o.arc || 0; p.pierce0 = p.pierce; p.half = 0;
       sim.projs.push(p);
       return p;
     }
@@ -628,6 +704,7 @@
       }
     }
     function moveProj(p, dt) {
+      if (p.boom) { moveBoom(p, dt); return; }
       if (p.lob) {
         if (p.target && p.target.alive) { p.tx = p.target.x; p.ty = p.target.y; }
         const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy), stepLen = p.speed * dt;
@@ -665,13 +742,35 @@
         if (p.dist > p.maxDist || p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) p.alive = false;
       }
     }
+    /* Bumerang: Ellipsenbahn hinaus und zurück; jeder halbe Umlauf trifft jeden Gegner neu */
+    function moveBoom(p, dt) {
+      const b = p.boom;
+      b.t += dt / b.T;
+      if (b.t >= b.loops) { p.alive = false; return; }
+      const half = Math.floor(b.t * 2);
+      if (half !== p.half) { p.half = half; p.hits.length = 0; p.pierce = p.pierce0; }
+      const ang = (b.t % 1) * TAU, along = b.reach * (1 - Math.cos(ang)) / 2, lat = b.side * b.reach * 0.32 * Math.sin(ang);
+      const px = b.ox + b.dx * along - b.dy * lat, py = b.oy + b.dy * along + b.dx * lat;
+      const dist = Math.hypot(px - p.x, py - p.y), steps = Math.max(1, Math.ceil(dist / 10));
+      p.vx = (px - p.x) / dt; p.vy = (py - p.y) / dt;
+      for (let k = 1; k <= steps && p.pierce > 0; k++) {
+        const x = p.x + (px - p.x) * k / steps, y = p.y + (py - p.y) * k / steps;
+        query(x, y, 8, tmpP);
+        for (const e of tmpP) {
+          if (p.pierce <= 0) break;
+          if (p.hits.includes(e) || Math.hypot(e.x - x, e.y - y) > e.r + 8) continue;
+          projHit(p, e);
+        }
+      }
+      p.x = px; p.y = py; p.dist += dist;
+    }
     function projHit(p, e) {
       const t = p.t, s = p.s;
       p.hits.push(e);
       const opts = p.vsBoss ? hitOpts(t, s, { vsBoss: (s.vsBoss || 0) + p.vsBoss }) : null;
       const ok = hit(t, e, p.dmg, s, { dtype: p.dtype, opts });
       p.pierce--;
-      if (!ok) { p.pierce = 0; return; } // abgeprallt
+      if (!ok) { if (p.boom) p.pierce++; else p.pierce = 0; return; } // abgeprallt
       emit({ k: 'hit', x: e.x, y: e.y, kind: p.kind });
       if (p.burst) {
         const b = p.burst;
@@ -684,6 +783,13 @@
       const t = p.t, s = p.s;
       const n = explodeAt(t, p.x, p.y, p.splash, p.dmg, s, { dtype: p.dtype, max: p.max || 999, opts: null });
       emit({ k: 'boom', x: p.x, y: p.y, r: p.splash, kind: p.kind });
+      if (s.napalm && s.behavior === 'mortar') {
+        const nz = s.napalm;
+        sim.patches.push({ x: p.x, y: p.y, r: nz.r || 40, t: nz.dur || 4, max: nz.dur || 4, slow: 0, dps: nz.dps || 2, kind: 'fire', src: t, acc: new Map(), dtype: 'feuer', own: 'napalm' });
+        let cnt = 0;
+        for (const q of sim.patches) if (q.src === t && q.own === 'napalm') cnt++;
+        for (let i = 0; cnt > 10 && i < sim.patches.length; i++) if (sim.patches[i].src === t && sim.patches[i].own === 'napalm') { sim.patches.splice(i, 1); cnt--; i--; }
+      }
       if (p.cluster && s.cluster) {
         const c = s.cluster;
         for (let i = 0; i < c.n; i++) {
@@ -735,8 +841,10 @@
 
       const rate = currentRate(t);
       t.cd -= dt;
+      if (s.behavior === 'gatling') { fireLane(t, rate); return; }   // Dauerfeuer: unabhängig davon, ob Gegner da sind
       if (t.cd > 0 || rate <= 0) return;
-      if (s.behavior === 'gatling') { fireLane(t, rate); return; }
+      if (s.behavior === 'boomer') { fireBoomer(t, rate); return; }
+      if (s.behavior === 'mortar') { fireMortar(t, rate); return; }
       const range = eff.range;
       const multi = s.multi || 1;
       const nT = s.behavior === 'tesla' ? multi : (s.homing ? multi : 1);
@@ -811,32 +919,73 @@
         }
       }
     }
-    /* Minigun: feuert nur, wenn ein sichtbarer Gegner in der eingestellten Schussbahn steht */
+    /* Minigun: feuert dauerhaft in die eingestellte Richtung (oder mit Zielautomatik auf Gegner). Die Kugeln fliegen unbegrenzt weit;
+       ihre Richtung streut innerhalb eines Kegels (spread) – je weiter sie fliegen, desto größer die Fläche, auf die sie sich verteilen. */
     function fireLane(t, rate) {
       const s = t.stats, eff = t.eff;
-      if (t.aimAng == null) setDefaultAim(t);
-      const ang = t.aimAng, ox = t.x, oy = t.y - 22, range = eff.range, cs = Math.cos(ang), sn = Math.sin(ang);
-      query(ox + cs * range / 2, oy + sn * range / 2, range / 2 + 30, tmpA);
-      let any = false;
-      for (const e of tmpA) {
-        const dx = e.x - ox, dy = e.y - oy, along = dx * cs + dy * sn;
-        if (along < 0 || along > range + e.r) continue;
-        if (Math.abs(-dx * sn + dy * cs) <= LANE_W + e.r * 0.7 && seen(t, e)) { any = true; break; }
+      const ox = t.x, oy = t.y - 22;
+      if (s.autoAim) {
+        const ts = pickTargets(t, ox, oy, eff.range, 1, tmpA);
+        if (ts.length) {
+          const e = ts[0], d = Math.hypot(e.x - ox, e.y - oy), a = predict(e, d / (s.projSpeed || 1000));
+          t.aimAng = Math.atan2(a.y - oy, a.x - ox);
+        } else if (t.aimAng == null) setDefaultAim(t);
+      } else if (t.aimAng == null) setDefaultAim(t);
+      const ang = t.aimAng, cs = Math.cos(ang), sn = Math.sin(ang);
+      t.aim = ang; t.face = cs < 0 ? -1 : 1;
+      if (rate <= 0) return;
+      let n = 0;
+      while (t.cd <= 0 && n < 4) {
+        t.cd += 1 / rate; n++; t.shots++;
+        const dmg = shotDamage(t), pierce = shotPierce(t);
+        if (s.line) { fireBeam(t, ang, dmg, pierce, 2200); continue; }
+        const shots = s.multi || 1, spread = Math.max(0.004, s.spread || 0);
+        for (let i = 0; i < shots; i++) {
+          const a = ang + (rng() + rng() - 1) * spread;   // Dreiecksverteilung: meist nah an der Mitte, selten am Rand
+          spawnProj(t, ox + cs * 26, oy + sn * 26, a, s, { dmg, pierce, maxDist: Infinity });
+        }
       }
-      if (!any) { t.cd = 0.05; return; }
+      if (t.cd < -0.1) t.cd = -0.1;
+      if (n) { t.recoil = 1; t.lastFire = sim.t; if (s.line || t.shots % 3 === 0) emit({ k: 'shot', t, kind: s.proj }); }
+    }
+    /* Bumerang: fliegt in einer Kurve hinaus und zurück (moveBoom) und trifft auf beiden Wegen */
+    function fireBoomer(t, rate) {
+      const s = t.stats, eff = t.eff, range = eff.range, multi = s.multi || 1;
+      const ts = pickTargets(t, t.x, t.y, range, 1, tmpA);
+      if (!ts.length) { t.cd = 0.05; return; }
       t.cd = Math.max(t.cd, -0.1) + 1 / rate;
-      t.shots++; t.aim = ang; t.face = cs < 0 ? -1 : 1; t.recoil = 1; t.lastFire = sim.t;
-      const dmg = shotDamage(t), pierce = shotPierce(t);
-      if (s.line) { fireBeam(t, ang, dmg, pierce); return; }
-      const shots = s.multi || 1, spread = Math.max(0.01, s.spread || 0);
-      for (let i = 0; i < shots; i++) {
-        const a = ang + (rng() - 0.5) * spread * 2;
-        spawnProj(t, ox + cs * 26, oy + sn * 26, a, s, { dmg, pierce, maxDist: range + 40 });
+      t.shots++;
+      const lead = ts[0], fx = t.x, fy = t.y - 22, dist = Math.hypot(lead.x - fx, lead.y - fy);
+      const base = Math.atan2(lead.y - fy, lead.x - fx);
+      const reach = Math.max(110, Math.min(range * 1.15, dist * 1.2 + 25));
+      t.aim = base; t.face = lead.x < t.x ? -1 : 1; t.recoil = 1; t.lastFire = sim.t;
+      const dmg = shotDamage(t), pierce = shotPierce(t), loops = Math.max(1, Math.round(s.loops || 1)), speed = s.projSpeed || 520;
+      for (let i = 0; i < multi; i++) {
+        const ang = base + (i - (multi - 1) / 2) * (s.spread || 0.4);
+        const p = spawnProj(t, fx, fy, ang, s, { dmg, pierce, speed, maxDist: Infinity });
+        p.boom = { ox: fx, oy: fy, dx: Math.cos(ang), dy: Math.sin(ang), reach, side: (t.shots + i) % 2 ? -1 : 1, loops, t: 0, T: reach * 2.5 / speed };
       }
       emit({ k: 'shot', t, kind: s.proj });
     }
-    function fireBeam(t, ang, dmg, pierce) {
-      const s = t.stats, L = t.eff.range + 40;
+    /* Mörser: Granaten im hohen Bogen auf den Ort, an dem der Gegner ankommen wird; nahe Ziele (minRange) sind tabu */
+    function fireMortar(t, rate) {
+      const s = t.stats, eff = t.eff, range = eff.range, multi = s.multi || 1, minR = s.minRange || 0;
+      const ts = pickTargets(t, t.x, t.y, range, 12, tmpA).filter(e => Math.hypot(e.x - t.x, e.y - t.y) >= minR);
+      if (!ts.length) { t.cd = 0.1; return; }
+      t.cd = Math.max(t.cd, -0.1) + 1 / rate;
+      t.shots++; t.recoil = 1; t.lastFire = sim.t;
+      const dmg = shotDamage(t), pierce = shotPierce(t), speed = s.projSpeed || 330, fx = t.x, fy = t.y - 30;
+      t.aim = Math.atan2(ts[0].y - fy, ts[0].x - t.x); t.face = ts[0].x < t.x ? -1 : 1;
+      for (let i = 0; i < multi; i++) {
+        const e = ts[i % ts.length], d = Math.hypot(e.x - fx, e.y - fy), at = predict(e, d / speed);
+        const j = i >= ts.length ? 14 : 0;   // mehrere Granaten auf dasselbe Ziel fallen leicht versetzt
+        const tx = at.x + (j ? (rng() - 0.5) * j * 2 : 0), ty = at.y + (j ? (rng() - 0.5) * j * 2 : 0);
+        spawnProj(t, fx, fy, 0, s, { dmg, pierce: 1, splash: s.splash, max: pierce, lob: true, target: null, tx, ty, maxDist: range * 1.5, cluster: !!s.cluster, arc: Math.min(130, d * 0.5) });
+      }
+      emit({ k: 'shot', t, kind: s.proj });
+    }
+    function fireBeam(t, ang, dmg, pierce, len) {
+      const s = t.stats, L = len || t.eff.range + 40;
       const x1 = t.x, y1 = t.y - 22, x2 = x1 + Math.cos(ang) * L, y2 = y1 + Math.sin(ang) * L;
       query((x1 + x2) / 2, (y1 + y2) / 2, L / 2 + 20, tmpB);
       const list = tmpB.slice();
@@ -953,8 +1102,8 @@
       t.patchCd = pa.every;
       const e = ts[0];
       const ahead = predict(e, 0.6);
-      sim.patches.push({ x: ahead.x, y: ahead.y, r: pa.r, t: pa.dur, max: pa.dur, slow: pa.slow || 0, dps: pa.dps || 0, kind: pa.kind, src: t, acc: new Map() });
-      const mine = sim.patches.filter(p => p.src === t);
+      sim.patches.push({ x: ahead.x, y: ahead.y, r: pa.r, t: pa.dur, max: pa.dur, slow: pa.slow || 0, dps: pa.dps || 0, kind: pa.kind, src: t, acc: new Map(), root: !!pa.root, dtype: pa.dtype || 'feuer', own: 'patch' });
+      const mine = sim.patches.filter(p => p.src === t && p.own === 'patch');
       if (mine.length > 4) sim.patches.splice(sim.patches.indexOf(mine[0]), 1);
     }
     function stepBrew(t, dt) {
@@ -966,7 +1115,7 @@
         .sort((a, c) => ((a.brew && a.brew.until) || 0) - ((c.brew && c.brew.until) || 0) || c.invested - a.invested);
       for (let i = 0; i < Math.min(b.n || 1, cands.length); i++) {
         const o = cands[i];
-        o.brew = { until: sim.t + (b.dur || 8), rate: b.rate || 0, dmg: b.dmg || 0, pierce: b.pierce || 0 };
+        o.brew = { until: sim.t + (b.dur || 8), rate: b.rate || 0, dmg: b.dmg || 0, pierce: b.pierce || 0, src: t };
         emit({ k: 'brew', from: t, to: o });
       }
     }
@@ -1084,7 +1233,7 @@
       switch (ab.id) {
         case 'frenzy': t.buffs.frenzy = ab.dur; t.buffs.frenzyMul = ab.mult || 3; break;
         case 'overdrive':
-          for (const o of sim.towers) if (Math.hypot(o.x - t.x, o.y - t.y) <= t.eff.range) { o.buffs.overdrive = ab.dur; o.buffs.overMul = ab.mult || 2; }
+          for (const o of sim.towers) if (Math.hypot(o.x - t.x, o.y - t.y) <= t.eff.range) { o.buffs.overdrive = ab.dur; o.buffs.overMul = ab.mult || 2; o.buffs.overSrc = t; }
           break;
         case 'freezeAll':
           for (const e of sim.enemies) {
@@ -1099,13 +1248,35 @@
             const e = alive.length ? alive[Math.floor(rng() * alive.length)] : null;
             const p = e ? { x: e.x, y: e.y } : pathSpots(t, 1)[0];
             if (!p) continue;
-            sim.strikes.push({ at: 0.2 + i * (1.6 / ab.n), x: p.x + (rng() - 0.5) * 30, y: p.y + (rng() - 0.5) * 30, r: 24, dmg: ab.dmg, max: ab.pierce || 4, src: t, dtype: s.dtype, kind: 'spear' });
+            sim.strikes.push({ at: 0.2 + i * (1.6 / ab.n), x: p.x + (rng() - 0.5) * 30, y: p.y + (rng() - 0.5) * 30, r: ab.r || 24, dmg: ab.dmg, max: ab.pierce || 4, src: t, dtype: s.dtype, kind: ab.kind || 'spear' });
           }
           break;
         }
         case 'storm': {
           const list = sim.enemies.filter(e => e.alive).sort((a, b) => strength(b) - strength(a)).slice(0, ab.n);
           list.forEach((e, i) => sim.strikes.push({ at: 0.1 + i * 0.05, target: e, x: e.x, y: e.y, r: 0, dmg: ab.dmg, max: 1, src: t, dtype: 'energie', kind: ab.kind || 'bolt' }));
+          break;
+        }
+        case 'slowAll':
+          for (const e of sim.enemies) if (e.alive) applySlow(e, ab.pct || 0.6, ab.dur);
+          break;
+        case 'freezeArea':
+          for (const e of sim.enemies) {
+            if (!e.alive || Math.hypot(e.x - t.x, e.y - t.y) > (ab.r || 180)) continue;
+            if (e.boss) applySlow(e, 1, ab.dur); else { e.frozenT = Math.max(e.frozenT, ab.dur); sim.stats.frozen++; }
+          }
+          break;
+        case 'timestop':
+          for (const e of sim.enemies) {
+            if (!e.alive) continue;
+            if (e.boss) applySlow(e, 1.8, ab.dur); else { e.frozenT = Math.max(e.frozenT, ab.dur); sim.stats.frozen++; }
+          }
+          for (const o of sim.towers) { o.buffs.overdrive = Math.max(o.buffs.overdrive, ab.dur); o.buffs.overMul = ab.mult || 1.5; o.buffs.overSrc = t; }
+          break;
+        case 'rebirth': {
+          const list = sim.enemies.filter(e => e.alive);
+          for (const e of list) if (e.alive) hit(t, e, ab.dmg, Object.assign({}, s, { burst: null, chain: null, crit: null }), { dtype: 'feuer', noCrit: true });
+          sim.lives = Math.min(sim.maxLives, sim.lives + (ab.lives || 0));
           break;
         }
         case 'gold': {
@@ -1202,6 +1373,7 @@
       let interest = 0;
       for (const t of sim.towers) if (t.stats.interest) interest += Math.min(t.stats.interest.cap, Math.floor(sim.money * t.stats.interest.pct));
       sim.money += bonus + income + interest; sim.stats.earned += bonus + income + interest;
+      addXp(20 + 2 * w);
       emit({ k: 'waveEnd', w, bonus, income: income + interest });
       if (sim.mode === 'campaign' && sim.wave >= sim.maxWave && !sim.waves.length && !sim.enemies.some(e => e.alive)) {
         sim.over = true; sim.victory = true;
@@ -1256,9 +1428,10 @@
           const dx = e.x - p.x, dy = e.y - p.y;
           if (dx * dx + dy * dy < p.r * p.r) {
             if (p.slow) applySlow(e, p.slow, 0.3);
+            if (p.root && !e.boss) e.stunT = Math.max(e.stunT, 0.2);
             if (p.dps > 0) {
               const acc = (p.acc.get(e) || 0) + p.dps * dt;
-              if (acc >= 1) { p.acc.set(e, acc - 1); hit(p.src, e, 1, p.src.stats, { dtype: 'feuer', noFx: true, noCrit: true }); }
+              if (acc >= 1) { p.acc.set(e, acc - 1); hit(p.src, e, 1, p.src.stats, { dtype: p.dtype || 'feuer', noFx: true, noCrit: true }); }
               else p.acc.set(e, acc);
             }
           }
@@ -1335,6 +1508,7 @@
       return {
         v: 3, mapId: map.id, difficulty: diff.id, mode: sim.mode, chal, wave: sim.wave, money: sim.money, lives: sim.lives,
         rng: rng.get(), t: sim.t, stats: sim.stats, introduced: sim.introduced, endlessFromCampaign: !!sim.endlessFromCampaign,
+        hero: sim.hero ? { id: sim.hero.id, xp: Math.round(sim.hero.xp), level: sim.hero.level } : null,
         towers: sim.towers.map(t => ({ type: t.type, x: t.x, y: t.y, paths: t.paths, target: t.target, invested: t.invested, kills: t.kills, dmg: Math.round(t.dmg), abilityCd: Math.max(0, t.abilityCd), aimAng: t.aimAng }))
       };
     }
@@ -1342,7 +1516,7 @@
     const api = {
       sim, step, place, canPlace, costAt, upgrade, upgradeInfo, sell, sellValue, setTargeting,
       startWave, canStartWave, nextWaveGroups, useAbility, abilityReady, continueEndless, idle, serialize,
-      routeAt: (r, d) => routeAt(r, d, { x: 0, y: 0, a: 0 }), refresh, discountAt, setAim, auraSourcesAt,
+      routeAt: (r, d) => routeAt(r, d, { x: 0, y: 0, a: 0 }), refresh, discountAt, setAim, auraSourcesAt, effectsOn, addXp,
       drainEvents() { const ev = sim.events; sim.events = []; return ev; }
     };
     if (opts.restore) {
@@ -1357,6 +1531,11 @@
         t.invested = td.invested; t.target = td.target || 'first'; t.kills = td.kills || 0; t.dmg = td.dmg || 0; t.abilityCd = td.abilityCd || 0;
         if (typeof td.aimAng === 'number') { t.aimAng = td.aimAng; t.aim = td.aimAng; t.face = Math.cos(td.aimAng) < 0 ? -1 : 1; }
         sim.towers.push(t);
+      }
+      if (s.hero && sim.hero) {
+        sim.hero.xp = s.hero.xp || 0; sim.hero.level = Math.max(1, Math.min(TW.HERO_XP.length, s.hero.level | 0 || 1));
+        sim.hero.tower = sim.towers.find(t => t.type === sim.hero.id) || null;
+        if (sim.hero.tower) sim.hero.tower.paths.a = sim.hero.level - 1;
       }
       refresh();
     }

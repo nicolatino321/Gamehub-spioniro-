@@ -82,10 +82,10 @@
   }
 
   const DIFFICULTIES = {
-    easy:    { id: 'easy',    name: 'Einfach', lives: 200, cash: 650, cost: 0.85, waves: 40, income: 1.0,  color: '#3ddc84' },
-    normal:  { id: 'normal',  name: 'Normal',  lives: 150, cash: 650, cost: 1.0,  waves: 60, income: 1.0,  color: '#ffd23f' },
-    hard:    { id: 'hard',    name: 'Schwer',  lives: 100, cash: 650, cost: 1.08, waves: 80, income: 1.0,  color: '#ff8f3d' },
-    extreme: { id: 'extreme', name: 'Extrem',  lives: 50,  cash: 650, cost: 1.2,  waves: 80, income: 0.9,  color: '#ff4d5e' }
+    easy:    { id: 'easy',    name: 'Einfach', lives: 200, cash: 650, cost: 0.9, waves: 40, income: 1.0,  color: '#3ddc84' },
+    normal:  { id: 'normal',  name: 'Normal',  lives: 150, cash: 650, cost: 1.1,  waves: 60, income: 1.0,  color: '#ffd23f' },
+    hard:    { id: 'hard',    name: 'Schwer',  lives: 100, cash: 650, cost: 1.22, waves: 80, income: 1.0,  color: '#ff8f3d' },
+    extreme: { id: 'extreme', name: 'Extrem',  lives: 50,  cash: 650, cost: 1.35, waves: 80, income: 0.9,  color: '#ff4d5e' }
   };
 
   const CHALLENGES = {

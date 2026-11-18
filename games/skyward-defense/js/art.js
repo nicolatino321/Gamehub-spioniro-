@@ -148,26 +148,6 @@
   /* ---------------------------------------------------------- Sockel */
   const PATH_COL = { a: '#ff7a3d', b: '#2ee6c9', c: '#b36bff' };
   const GOLD = '#ffd23f';
-  function platform(g, vis, cat) {
-    const top = Math.max(vis.a, vis.b, vis.c);
-    const mat = top >= 5 ? ['#ffd75e', '#b98a1f'] : top >= 3 ? ['#d9b26a', '#8d6427'] : ['#b88a5c', '#77502f'];
-    ell(g, 0, 6, 24, 11, mat[1], 2);
-    g.fillStyle = mat[1]; g.fillRect(-24, 0, 48, 6);
-    ell(g, 0, 0, 24, 11, grad(g, 0, 0, 24, mat[0]), 2);
-    ell(g, 0, -0.5, 17, 7.2, rgba('#ffffff', 0.16), 0);
-    const catCol = { basis: '#3ddc84', militaer: '#ff8f3d', magie: '#b36bff', support: '#3fa7ff' }[cat] || '#ffffff';
-    g.save(); g.beginPath(); g.ellipse(0, 0, 24, 11, 0, 0.25, Math.PI - 0.25); g.strokeStyle = catCol; g.lineWidth = 2.2; g.stroke(); g.restore();
-    const slots = [['a', -12], ['b', 0], ['c', 12]];
-    for (const [p, x] of slots) {
-      const lv = vis[p];
-      const y = 8 - Math.abs(x) * 0.13;
-      if (!lv) { ell(g, x, y, 2.2, 1.7, dk(mat[1], 0.3), 1); continue; }
-      const r = 2 + lv * 0.38;
-      ell(g, x, y, r, r * 0.8, PATH_COL[p], 1.2);
-      ell(g, x - r * 0.3, y - r * 0.3, r * 0.35, r * 0.3, '#ffffff', 0);
-    }
-    if (top >= 5) { g.save(); g.globalAlpha = 0.9; sparkle(g, -19, -3, 3, '#fffbe0'); sparkle(g, 18, 3, 2.6, '#fffbe0'); g.restore(); }
-  }
 
   /* ========================================================== AFFEN ===== */
   /* Grundfigur (Blick nach rechts, ¾-Ansicht). c = Palette, o = Optionen */
@@ -440,8 +420,16 @@
       if (v.b >= 3) { box(g, -10, -16, 14, 7, 2, '#c4362a', 1.4); for (const x of [-7, -3, 1]) ell(g, x, -12.5, 1.4, 1.4, '#ffd23f', 0); }
     },
     extra(g, v, c, t) {
+      // Zielautomatik: kleine Radarschüssel auf dem Rücken
+      if (v.c >= 2) {
+        inkLine(g, -14, -26, -14, -36, '#5a6278', 1.8);
+        g.save(); g.translate(-14, -38); g.rotate(Math.sin(t / 0.233 * TAU / 2) * 0.5);
+        g.beginPath(); g.ellipse(0, 0, 8, 3.4, 0, 0, TAU); g.fillStyle = '#c0c6d6'; g.fill(); ink(g, 1.3); g.stroke();
+        inkLine(g, 0, 0, 5, -5, '#5a6278', 1.2); ell(g, 5.4, -5.4, 1.5, 1.5, '#ff4d5e', 0.8);
+        g.restore();
+      }
       // Dampfwolken
-      if (v.c >= 2) { g.save(); g.globalAlpha = 0.5; const o = (t * 20) % 12; ell(g, -18, -46 - o, 4 + o * 0.3, 3 + o * 0.25, '#e6e6f0', 0); g.restore(); }
+      if (v.c >= 3) { g.save(); g.globalAlpha = 0.5; const o = (t * 20) % 12; ell(g, -18, -46 - o, 4 + o * 0.3, 3 + o * 0.25, '#e6e6f0', 0); g.restore(); }
     }
   };
   TD.magier = {
@@ -546,117 +534,428 @@
   };
   /* Affenzelt: ein echtes Zelt (kein Affe mit Instrument). Ausbauten je Pfad: A = Lagerfeuer & Kochtopf, B = Laterne,
      Schmiedefeuer & Fahnen, C = Kisten, Fässer & Schatztruhe. Animiert (Fahne, Feuer) über TD.zelt.extra. */
-  function tentBody(g, v) {
-    const top = Math.max(v.a, v.b, v.c), gold = top >= 5;
-    const c1 = v.b >= 5 ? '#2a4fa0' : v.a >= 5 ? '#c4362a' : '#e8473a', c2 = '#fff1dc';
-    // Seile und Heringe
-    for (const sx of [-1, 1]) {
-      inkLine(g, sx * 15, -22, sx * 36, 5, '#c79c63', 1.1);
-      poly(g, [sx * 36 - 2, 5, sx * 36 + 2, 5, sx * 36, 9], '#8a5a3a', 1);
+  /* ========================================================== NEUE FIGUREN, HELDEN, GEBÄUDE ===== */
+  PAL.bumerang = { fur: '#b9794a', furDk: '#7a4a28', skin: '#f8d9ad', o1: '#d9a441', o2: '#7a4a28', band: '#2f8a7a' };
+  PAL.moerser  = { fur: '#8a5a3a', furDk: '#523216', skin: '#f1cfa0', o1: '#4d6b3a', o2: '#c9a24a', band: '#2c3a24' };
+  PAL.druide   = { fur: '#7e9a4e', furDk: '#4a5e2a', skin: '#f3dcb0', o1: '#3f8a5a', o2: '#d9f2a0', band: '#2e6b3e' };
+  PAL.kleber   = { fur: '#a35f45', furDk: '#6b3a2a', skin: '#f6d3b3', o1: '#e8a31c', o2: '#7e57c2', band: '#e8a31c' };
+  PAL.hero_pyra = { fur: '#d98a4a', furDk: '#9a5428', skin: '#ffe0b8', o1: '#e8473a', o2: '#ffd23f', band: '#ff8f3d' };
+  PAL.hero_tonk = { fur: '#9a7a5a', furDk: '#5e4630', skin: '#f3d9b0', o1: '#b8862f', o2: '#3f8fe0', band: '#7a5a1f' };
+
+  /* Stufe eines Helden aus dem Level (paths.a = Level − 1): 0 = Level 1–3, 1 = 4–6, 2 = 7–9, 3 = Level 10 */
+  const heroStage = v => (v.a >= 9 ? 3 : v.a >= 6 ? 2 : v.a >= 3 ? 1 : 0);
+
+  /* Zahnrad (Tonk, Bumerang-Säge, Geschosse) */
+  function gearShape(g, x, y, r, teeth, rot, col, hole) {
+    g.save(); g.translate(x, y); g.rotate(rot || 0);
+    g.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i / teeth * TAU, a1 = (i + 0.28) / teeth * TAU, a2 = (i + 0.5) / teeth * TAU, a3 = (i + 0.78) / teeth * TAU;
+      const ro = r, ri = r * 0.76;
+      g.lineTo(Math.cos(a0) * ri, Math.sin(a0) * ri); g.lineTo(Math.cos(a1) * ro, Math.sin(a1) * ro);
+      g.lineTo(Math.cos(a2) * ro, Math.sin(a2) * ro); g.lineTo(Math.cos(a3) * ri, Math.sin(a3) * ri);
     }
-    // Zeltbahn mit Streifen
-    const tri = () => { g.beginPath(); g.moveTo(-28, 4); g.lineTo(0, -46); g.lineTo(28, 4); g.closePath(); };
-    tri(); g.fillStyle = c2; g.fill();
-    g.save(); tri(); g.clip();
-    for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(0, -46); g.lineTo(-28 + i * 7, 4); g.lineTo(-28 + (i + 1) * 7, 4); g.closePath(); g.fillStyle = c1; g.fill(); }
-    g.beginPath(); g.moveTo(0, -46); g.lineTo(28, 4); g.lineTo(8, 4); g.closePath(); g.fillStyle = 'rgba(20,12,36,.16)'; g.fill();
-    g.beginPath(); g.moveTo(-28, -4); g.quadraticCurveTo(0, 12, 28, -4); g.lineTo(28, 6); g.lineTo(-28, 6); g.closePath(); g.fillStyle = 'rgba(20,12,36,.10)'; g.fill();
+    g.closePath(); g.fillStyle = col; g.fill(); ink(g, 1.2); g.stroke();
+    ell(g, 0, 0, r * 0.34, r * 0.34, hole || '#3a3346', 1);
     g.restore();
-    tri(); ink(g, 2.2); g.stroke();
-    if (gold) { tri(); g.strokeStyle = GOLD; g.lineWidth = 1.6; g.stroke(); }
-    // Eingang mit herausschauendem Affen
-    poly(g, [-12, 4, 0, -28, 12, 4], '#2b1f3a', 1.6);
-    blob(g, 0, -7, 6.6, 6, '#a8693a', 1.5);
-    ell(g, -6.4, -8.5, 2.2, 2.4, '#a8693a', 1.2); ell(g, 6.4, -8.5, 2.2, 2.4, '#a8693a', 1.2);
-    ell(g, 0, -5.4, 4.8, 3.9, '#f5d1a0', 0);
-    eye(g, -2.2, -8.2, 1.8, 0.4); eye(g, 2.4, -8.2, 1.8, 0.4);
-    ell(g, 0.1, -4.6, 0.9, 0.7, dk('#f5d1a0', 0.55), 0);
-    g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(-1.6, -2.8); g.quadraticCurveTo(0.1, -1.4, 1.9, -2.8); g.stroke();
-    // Zeltklappen (seitlich aufgerollt)
-    poly(g, [-12, 4, -0.5, -27, -4.5, -27, -17, 4], c1, 1.4);
-    poly(g, [12, 4, 0.5, -27, 4.5, -27, 17, 4], c1, 1.4);
-    inkLine(g, -14, -6, -10, -5, '#c79c63', 1); inkLine(g, 14, -6, 10, -5, '#c79c63', 1);
-    // Mast
-    inkLine(g, 0, -46, 0, -60, '#8a5a3a', 1.8);
-    ell(g, 0, -61, 2.6, 2.6, gold ? GOLD : '#c0c6d6', 1.2);
-    // Ausbauten
-    if (v.a >= 1) { // Feuerstelle links vorne
-      ell(g, -24, 8, 8, 3.4, '#6f6a80', 1.4);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ell(g, -24 + Math.cos(a) * 6.6, 8 + Math.sin(a) * 2.6, 1.8, 1.4, '#9a93ad', 1); }
-      inkLine(g, -28, 8, -20, 6, '#6b4532', 2); inkLine(g, -28, 6, -20, 9, '#8a5a3a', 2);
-    }
-    if (v.a >= 2) { // Kochtopf über dem Feuer
-      inkLine(g, -30, 8, -30, -4, '#6b4532', 1.2); inkLine(g, -18, 8, -18, -4, '#6b4532', 1.2); inkLine(g, -30, -4, -18, -4, '#6b4532', 1.2);
-      blob(g, -24, -1, 5, 4, '#4a4a5a', 1.4);
-    }
-    if (v.a >= 3) { // Sitzbaumstämme
-      ell(g, -10, 12, 6, 2.6, '#8a5a3a', 1.2); ell(g, 8, 13, 6, 2.6, '#8a5a3a', 1.2);
-    }
-    if (v.b >= 2) { // Laterne rechts
-      inkLine(g, 31, 7, 31, -22, '#8a5a3a', 1.6);
-      box(g, 28, -30, 6, 9, 1.5, '#ffd23f', 1.3);
-    }
-    if (v.b >= 3) { // Schmiedeamboss
-      poly(g, [14, 11, 17, 6, 28, 6, 30, 8, 24, 9, 26, 12], '#4a536b', 1.4);
-    }
-    if (v.b >= 4) { // Fahnen am Zelt
-      inkLine(g, -34, 5, -34, -22, '#8a5a3a', 1.4); poly(g, [-34, -22, -24, -19, -34, -15], gold ? GOLD : '#3fa7ff', 1.3);
-    }
-    if (v.c >= 1) { // Kisten
-      box(g, 14, -4, 12, 10, 1.5, '#c08a58', 1.5); box(g, 18, -11, 9, 8, 1.5, '#a8743f', 1.4);
-    }
-    if (v.c >= 3) { // Fässer
-      ell(g, 33, 4, 4, 5, '#8a5a3a', 1.4); ell(g, 33, 1, 4, 1.8, '#a8743f', 1);
-    }
-    if (v.c >= 4) { // Geldsack
-      ell(g, -2, 12, 5, 4.2, '#c79c63', 1.4); poly(g, [-4, 9, -2, 6, 0, 9], '#c79c63', 1.2);
-      ell(g, -2, 12, 1.8, 1.8, GOLD, 0.8);
-    }
-    if (v.c >= 5) { box(g, 6, 8, 12, 8, 2, GOLD, 1.5); box(g, 6, 8, 12, 3, 1.5, lt(GOLD, 0.4), 1); }
   }
-  TD.zelt = {
-    /* Animierte Teile: Fahne und Feuer (Periode 1,6 s, alle Bewegungen ganzzahlige Vielfache) */
-    extra(g, v, c, t) {
-      const ph = t * TAU / 1.6, gold = Math.max(v.a, v.b, v.c) >= 5;
-      // Fahne
-      const f = Math.sin(ph) * 2;
-      poly(g, [1, -59, 16 + f, -55 + Math.sin(ph * 2) * 1.5, 1, -50], gold ? GOLD : (v.b >= 5 ? '#fff1dc' : '#3fa7ff'), 1.3);
-      star(g, 6, -54.5, 2, '#ffffff');
-      // Lagerfeuer
-      if (v.a >= 1) {
-        const h = 8 + Math.sin(ph * 3) * 1.8 + (v.a >= 4 ? 3 : 0);
-        glow(g, -24, 5, 14 + Math.sin(ph * 2) * 2, '#ff8f3d', 0.5);
-        poly(g, [-28, 7, -26, 7 - h * 0.7, -24, 7 - h, -22, 7 - h * 0.6, -20, 7], '#ff6b2d', 1.1);
-        poly(g, [-26, 7, -24, 7 - h * 0.55, -22, 7], '#ffd23f', 0);
-        if (v.a >= 2) { g.save(); g.globalAlpha = 0.5 - ((ph * 1.5 / TAU) % 1) * 0.4; ell(g, -24 + Math.sin(ph * 2) * 2, -9 - ((ph * 1.5 / TAU) % 1) * 10, 3, 2.4, '#e6e6f0', 0); g.restore(); }
-      }
-      // Laterne
-      if (v.b >= 2) glow(g, 31, -26, 9 + Math.sin(ph * 2) * 1.5, '#ffd23f', 0.6);
+  /* Bumerang in Wurfhaltung/Flug; kind bestimmt Aussehen (Holz, Stahl/Säge, Feuer, Gold) */
+  function boomShape(g, kind, sz, spin) {
+    g.save(); g.rotate(spin || 0); g.scale(sz, sz);
+    if (kind === 'boomFire') glow(g, 0, 0, 13, '#ff8f3d', 0.75);
+    if (kind === 'boomGold') glow(g, 0, 0, 12, GOLD, 0.6);
+    if (kind === 'boomSaw') {
+      gearShape(g, 0, 0, 7.5, 10, 0, '#c0c6d6', '#5a6278');
+    } else {
+      const col = kind === 'boomGold' ? GOLD : kind === 'boomFire' ? '#d9692a' : kind === 'boomSteel' ? '#9aa3b5' : '#c9915a';
+      poly(g, [-7, -6, -3.4, -7.4, 7.2, 0, -3.4, 7.4, -7, 6, 2, 0], col, 1.3);
+      line(g, -5.5, -4.8, 4.6, -0.4, lt(col, 0.4), 1);
     }
+    g.restore();
+  }
+  /* Ausbau-Zeichen auf der Brust: je Pfad ein Edelstein (Größe = Stufe), ab Stufe 3 Schulterstück, Stufe 5 goldene Funken */
+  function evolve(g, v) {
+    const top = Math.max(v.a, v.b, v.c);
+    if (!top) return;
+    const gems = [['a', -5.5, -10.5], ['b', 0, -7.5], ['c', 5.5, -10.5]];
+    for (const [p, x, y] of gems) {
+      const lv = v[p];
+      if (!lv) continue;
+      const r = 1.7 + lv * 0.32;
+      ell(g, x, y, r, r * 0.86, PATH_COL[p], 1.1);
+      ell(g, x - r * 0.3, y - r * 0.32, r * 0.34, r * 0.3, '#ffffff', 0);
+    }
+    if (top >= 3) {
+      const main = v.a >= v.b && v.a >= v.c ? 'a' : v.b >= v.c ? 'b' : 'c';
+      g.save(); g.translate(8.5, -24.5);
+      g.beginPath(); g.ellipse(0, 0, 5.4, 3.2, -0.4, Math.PI, TAU); g.closePath(); g.fillStyle = top >= 5 ? GOLD : PATH_COL[main]; g.fill(); ink(g, 1.2); g.stroke();
+      g.restore();
+    }
+    if (top >= 5) { g.save(); g.globalAlpha = 0.85; sparkle(g, -12, -30, 2.6, '#fffbe0'); sparkle(g, 13, -4, 2.2, '#fffbe0'); g.restore(); }
+  }
+
+  /* ---------- Bumerangwerfer Kori ---------- */
+  TD.bumerang = {
+    look(v, c) {
+      const kind = v.b >= 5 ? 'boomGold' : v.b >= 4 ? 'boomFire' : v.b >= 3 ? 'boomSaw' : v.b >= 2 ? 'boomSteel' : 'boom';
+      return {
+        outfit: tunic(v.a >= 3 ? '#2f7d6a' : c.o1, v.b >= 5 ? GOLD : c.o2),
+        hat: both(headband(v.c >= 5 ? GOLD : c.band, v.a >= 2), (g, hy) => { poly(g, [10, hy - 8, 16, hy - 20 - Math.min(6, v.a * 2), 14, hy - 8], v.a >= 4 ? '#ff5fa2' : '#ffffff', 1.2); }, v.c >= 3 ? goggles('#7fe3ff', '#2b2f3a') : null),
+        back: v.c >= 2 ? g => { g.save(); g.translate(-8, -22); const n = v.c >= 5 ? 3 : v.c >= 4 ? 2 : 1; for (let i = 0; i < n; i++) { g.save(); g.translate(-i * 3, i * 2); g.rotate(-0.7 + i * 0.35); boomShape(g, kind === 'boom' ? 'boom' : kind, 0.8, 0); g.restore(); } g.restore(); } : null,
+        mouth: 'grin'
+      };
+    },
+    pivot: [7, -20],
+    weapon(g, v, c, recoil) {
+      const kind = v.b >= 5 ? 'boomGold' : v.b >= 4 ? 'boomFire' : v.b >= 3 ? 'boomSaw' : v.b >= 2 ? 'boomSteel' : 'boom';
+      g.rotate(-0.5 * recoil);
+      arm(g, c, 7);
+      if (recoil < 0.45) { g.save(); g.translate(13, -3); boomShape(g, kind, 1.05, -0.4); g.restore(); }
+    },
+    extra() {}
   };
-  TD.handel = {
+
+  /* ---------- Mörserschützin Pippa ---------- */
+  TD.moerser = {
     look(v, c) {
       return {
-        outfit: g => { vest(v.b >= 5 ? '#b98a1f' : c.o1, GOLD)(g); g.fillStyle = c.band; poly(g, [0, -25, -3, -28, -3, -22, 3, -28, 3, -22], c.band, 0); },
-        hat: v.b >= 3 ? tophat('#2b2f3a', GOLD) : cap(c.o1, dk(c.o1, 0.25)),
-        back: null, mouth: 'grin'
+        outfit: jacket(v.a >= 5 ? '#7a1f2a' : c.o1, c.o2),
+        hat: both(v.a >= 5 ? helmet(GOLD, '#b98a1f') : helmet('#6b7f3a', '#4a5a2a'), v.c >= 2 ? goggles('#7fe3ff', '#2b2f3a') : null),
+        back: null, mouth: 'focus'
+      };
+    },
+    pivot: [10, -12],
+    weapon(g, v, c, recoil) {
+      // Rohr, schräg nach oben; Rückstoß schiebt es zurück
+      g.translate(-5 * recoil, 0);
+      const col = v.a >= 5 ? GOLD : v.a >= 3 ? '#5a6278' : '#3a3f55';
+      const tubes = v.c >= 4 ? [-5, 5] : [0];
+      for (const y of tubes) {
+        box(g, -8, y - 5.4, 30, 10.8, 3, col, 1.8);
+        ell(g, 22, y, 3.4, 5.8, dk(col, 0.25), 1.5); ell(g, 22.6, y, 1.9, 3.8, '#140c24', 0);
+        g.fillStyle = v.a >= 3 ? '#ffd23f' : '#8d6427'; g.fillRect(6, y - 5.4, 2.6, 10.8); g.fillRect(14, y - 5.4, 2.2, 10.8);
+      }
+      if (v.b >= 3) glow(g, 23, 0, 8 + recoil * 8, '#ff8f3d', 0.7);
+      if (v.c >= 2) { box(g, 2, -12, 11, 4.4, 1.5, '#9aa3b5', 1.2); ell(g, 13, -9.8, 1.8, 1.8, '#7fe3ff', 0.8); }
+    },
+    extra(g, v) {
+      // Munitionskisten und Granaten neben dem Mörser
+      box(g, 8, -8, 14, 10, 1.5, '#7a5a34', 1.4);
+      for (const x of [11, 15, 19]) ell(g, x, -9.6, 1.9, 2.2, v.b >= 2 ? '#ff8f3d' : '#c0c6d6', 1);
+      if (v.b >= 2) { box(g, 16, -16, 9, 8, 1.5, '#5a3a3a', 1.2); }
+    }
+  };
+
+  /* ---------- Dornendruidin Flora ---------- */
+  TD.druide = {
+    look(v, c) {
+      return {
+        outfit: robe(v.c >= 3 ? '#2f7d6a' : c.o1, v.a >= 5 ? GOLD : c.o2),
+        hat: both((g, hy) => {
+          // Blätterkranz, wächst mit den Wurzel-Upgrades
+          const n = 3 + v.b; for (let i = 0; i < n; i++) { const a = Math.PI * (1.05 + i / Math.max(1, n - 1) * 0.9); g.save(); g.translate(0.5 + Math.cos(a) * 12, hy - 4 + Math.sin(a) * 11); g.rotate(a + 1.6); ell(g, 0, -3, 2.6, 4.6, v.b >= 5 ? GOLD : '#5cbf6a', 1.1); g.restore(); }
+          if (v.c >= 2) for (const x of [-6, 4, 11]) ell(g, x, hy - 14 + Math.abs(x) * 0.15, 2.3, 2.3, v.c >= 4 ? '#ff5fa2' : '#ffd23f', 1);
+        }),
+        back: v.c >= 3 ? cape('#2f7d4a') : null, mouth: 'smile'
+      };
+    },
+    pivot: [7, -20],
+    weapon(g, v, c, recoil) {
+      g.rotate(-0.25 * recoil);
+      arm(g, c, 7);
+      // Dornenstab
+      inkLine(g, 4, 6, 26, -8, '#7a5a34', 2.4);
+      const n = 2 + Math.min(4, v.a);
+      for (let i = 0; i < n; i++) { const t = 0.3 + i / n * 0.7, x = 4 + 22 * t, y = 6 - 14 * t; poly(g, [x - 1, y, x + 1.2, y - 6, x + 2.6, y + 0.6], v.a >= 5 ? GOLD : '#9be15d', 0.9); }
+      ell(g, 26, -8, 4.2, 4.2, v.a >= 5 ? '#fff3a0' : '#5cbf6a', 1.3); glow(g, 26, -8, 6 + recoil * 5, '#9be15d', 0.55);
+    },
+    extra(g, v, c, t) {
+      if (v.c >= 2) { const ph = t * TAU / 2; for (let i = 0; i < 3; i++) { const a = ph + i * TAU / 3; ell(g, Math.cos(a) * 20, -24 + Math.sin(a) * 6, 2, 1.4, v.c >= 4 ? '#ff9ac8' : '#fff3a0', 0.6); } }
+    }
+  };
+
+  /* ---------- Klebeschleuder Gummo ---------- */
+  TD.kleber = {
+    look(v, c) {
+      const tank = v.b >= 3 ? '#7fe36a' : v.a >= 3 ? '#9be15d' : '#e8c35a';
+      return {
+        outfit: overall(c.o2, c.o1),
+        hat: both(hardhat(v.c >= 5 ? GOLD : '#ffb02e'), goggles(v.c >= 2 ? '#9be15d' : '#7fe3ff', '#2b2f3a')),
+        back: g => { box(g, -17, -30, 10, 18 + Math.min(6, v.b * 2), 4, tank, 1.6); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-15, -28, 2, 12); inkLine(g, -10, -22, -3, -18, '#5a6278', 2); if (v.a >= 4) ell(g, -12, -34, 3, 2, '#c7e86b', 1); },
+        mouth: 'grin'
+      };
+    },
+    pivot: [7, -20],
+    weapon(g, v, c, recoil) {
+      g.translate(-3 * recoil, 0);
+      arm(g, c, 7);
+      const glue = v.a >= 4 ? '#7fe36a' : v.a >= 3 ? '#c7e86b' : '#f2e08a';
+      box(g, 6, -4, 16, 8, 2.5, '#5a6278', 1.6);
+      box(g, 20, -2.5, 9, 5, 1.5, v.b >= 2 ? '#7e57c2' : '#9aa3b5', 1.4);
+      ell(g, 29, 0, 2.4, 2.6, glue, 1.1);
+      if (v.b >= 2) { box(g, 8, -9, 8, 5, 1.5, '#9aa3b5', 1.2); }
+      glow(g, 29, 0, 4 + recoil * 5, glue, 0.7);
+    },
+    extra(g, v, c, t) {
+      // Tropfender Kleber am Lauf
+      const ph = (t % 1.2) / 1.2, glue = v.a >= 4 ? '#7fe36a' : '#e6d86a';
+      ell(g, 18, -12 + ph * 8, 1.8, 2.4 + ph, glue, 0.9);
+    }
+  };
+
+  /* ---------- Held Pyra: Phönixflüglerin ---------- */
+  TD.hero_pyra = {
+    look(v, c) {
+      const st = heroStage(v);
+      return {
+        outfit: vest(st >= 3 ? '#b98a1f' : '#e8473a', GOLD),
+        hat: (g, hy) => {
+          // Flammenkamm, wächst mit dem Level
+          const cols = st >= 3 ? ['#ffd23f', '#fff3a0'] : ['#ff5a1f', '#ffd23f'];
+          const h = 9 + st * 5;
+          for (const [x, k] of [[-5, 0.7], [1, 1], [7, 0.75]]) poly(g, [x - 3, hy - 9, x, hy - 9 - h * k, x + 3.4, hy - 9], cols[0], 1.2);
+          poly(g, [-1.5, hy - 9, 1, hy - 9 - h * 0.6, 3.4, hy - 9], cols[1], 0.8);
+          if (st >= 3) { g.save(); g.beginPath(); g.ellipse(0.5, hy - 17, 14, 4, 0, 0, TAU); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke(); g.restore(); }
+        },
+        back: st >= 1 ? g => {
+          // Flügel hinter dem Körper
+          const f = st >= 3 ? ['#ffd23f', '#fff3a0'] : st >= 2 ? ['#ff5a1f', '#ffc83a'] : ['#ff8f3d', '#ffd23f'];
+          const n = 3 + st;
+          g.save(); g.translate(-7, -22);
+          for (let k = 0; k < n; k++) {
+            const a = -1.9 - k * 0.32, L = 18 + st * 4 - k * 1.5;
+            poly(g, [0, 0, Math.cos(a - 0.2) * L, Math.sin(a - 0.2) * L, Math.cos(a + 0.14) * L * 0.95, Math.sin(a + 0.14) * L * 0.95], k % 2 ? f[1] : f[0], 1.3);
+          }
+          g.restore();
+        } : null,
+        mouth: 'grin'
       };
     },
     pivot: [7, -20],
     weapon(g, v, c, recoil, t) {
-      g.rotate(-0.3 + Math.sin(t * 2) * 0.15);
-      arm(g, c, 6);
-      ell(g, 11, -1, 3.4, 3.4, GOLD, 1.2); ell(g, 11, -1, 1.6, 1.6, lt(GOLD, 0.5), 0);
+      const st = heroStage(v);
+      g.rotate(-0.3 * recoil);
+      arm(g, c, 7);
+      const r = 4 + st * 1.2 + recoil * 1.5;
+      glow(g, 14, 0, r + 6, st >= 3 ? '#ffd23f' : '#ff8f3d', 0.7);
+      ell(g, 14, 0, r, r, st >= 3 ? '#fff3a0' : '#ffb02e', 1.2); ell(g, 14, 0, r * 0.5, r * 0.5, '#ffffff', 0);
     },
     extra(g, v, c, t) {
-      // Marktstand mit Kisten und Geldsack
-      g.save(); g.translate(-2, 0);
-      box(g, 9, -12, 15, 10, 2, '#c08a58', 1.5);
-      for (const [x, col] of [[12, '#ff8f3d'], [16, '#ffd23f'], [20, '#9be15d']]) ell(g, x, -13, 2.4, 2.2, col, 1);
-      if (v.a >= 3) { box(g, -24, -11, 13, 10, 2, '#a8743f', 1.5); for (const x of [-21, -17, -14]) ell(g, x, -12, 2.2, 2, '#ff5fa2', 1); }
-      if (v.b >= 2) { box(g, -24, -12, 12, 11, 2, '#5a6278', 1.5); ell(g, -18, -6.5, 2.4, 2.4, '#c0c6d6', 1.2); }
-      ell(g, 4, -4, 5.5, 5, '#c79c63', 1.5); g.fillStyle = INK; g.font = 'bold 6px sans-serif'; g.textAlign = 'center'; g.fillText('$', 4, -2);
+      const st = heroStage(v);
+      if (st >= 2) {
+        const ph = t * TAU / 1.0;
+        for (let i = 0; i < 4; i++) { const a = ph + i * TAU / 4; glow(g, -14 + Math.cos(a) * 3, -34 + Math.sin(a * 2) * 6 - i * 3, 5, '#ffd23f', 0.5); }
+      }
+      if (st >= 3) glow(g, 0, -24, 28 + Math.sin(t * TAU) * 2, '#ffd23f', 0.22);
+    }
+  };
+
+  /* ---------- Held Tonk: Uhrwerk-Meister ---------- */
+  TD.hero_tonk = {
+    look(v, c) {
+      const st = heroStage(v);
+      return {
+        outfit: overall(st >= 3 ? '#d9a830' : '#b8862f', '#7a5a1f'),
+        hat: both(tophat(st >= 2 ? '#2b2f3a' : '#5a3a1f', st >= 3 ? GOLD : '#c79c63'), goggles(st >= 1 ? '#7fe3ff' : '#c0c6d6', '#2b2f3a')),
+        back: g => {
+          box(g, -17, -32, 12, 20, 3, '#8d6427', 1.6);
+          if (st >= 1) { inkLine(g, -11, -32, -11, -44, '#9aa3b5', 1.2); ell(g, -11, -45, 2, 2, st >= 2 ? '#ff4d5e' : '#7fe3ff', 1); }
+        },
+        eyes: (g, hy) => { eye(g, -2.4, hy - 2, 2.9, 0.3); eye(g, 6.4, hy - 2, 2.8, 0.3); },
+        mouth: 'smile'
+      };
+    },
+    pivot: [7, -20],
+    weapon(g, v, c, recoil, t) {
+      const st = heroStage(v);
+      g.translate(-3 * recoil, 0);
+      arm(g, c, 7);
+      box(g, 6, -4.5, 18, 9, 3, '#b8862f', 1.6);
+      box(g, 22, -3.2, 8, 6.4, 1.5, '#7a5a1f', 1.4);
+      ell(g, 30, 0, 2.6, 3.2, '#7fe3ff', 1.1);
+      gearShape(g, 14, -7, 3.6, 8, t * 3, '#d9a441');
+      glow(g, 30, 0, 5 + recoil * 6 + st * 1.5, '#7fe3ff', 0.75);
+    },
+    extra(g, v, c, t) {
+      const st = heroStage(v), ph = t / 1.2 * (TAU / 8) * 2;
+      gearShape(g, -13, -22, 6.5, 8, ph, '#d9a441');
+      if (st >= 1) gearShape(g, -7, -31, 4.4, 8, -ph * 1.5, '#c79c63');
+      if (st >= 2) { gearShape(g, -19, -13, 3.6, 8, ph * 2, '#e8c35a'); }
+      if (st >= 3) {
+        g.save(); g.translate(0, -48); g.globalAlpha = 0.9; g.beginPath(); g.ellipse(0, 0, 15, 5, 0, 0, TAU); g.strokeStyle = GOLD; g.lineWidth = 2; g.stroke();
+        for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; line(g, Math.cos(a) * 13, Math.sin(a) * 4.2, Math.cos(a) * 15, Math.sin(a) * 5, GOLD, 1.2); }
+        g.restore();
+        glow(g, 0, -24, 26 + Math.sin(t / 1.2 * TAU) * 2, '#7fe3ff', 0.2);
+      }
+      if (st >= 2) { glow(g, -11, -45, 6 + Math.sin(t / 1.2 * TAU * 2) * 1.5, '#ff4d5e', 0.5); }
+    }
+  };
+
+  /* ========================================================== ZELT & BANK ===== */
+  function tentBody(g, v) {
+    const top = Math.max(v.a, v.b, v.c), gold = top >= 5;
+    const c1 = v.b >= 5 ? '#2a4fa0' : v.a >= 5 ? '#c4362a' : '#e8473a', c2 = '#fff1dc';
+    g.save(); g.globalAlpha = 0.16; ell(g, 0, 7, 42, 7, '#140c24', 0); g.restore();
+    // Halteseile mit Heringen
+    for (const sx of [-1, 1]) {
+      inkLine(g, sx * 27, -24, sx * 45, 6, '#c79c63', 1.1);
+      poly(g, [sx * 45 - 2, 6, sx * 45 + 2, 6, sx * 45, 10], '#8a5a3a', 1);
+    }
+    // Wände mit Streifen
+    const walls = () => { g.beginPath(); g.moveTo(-25, -24); g.lineTo(25, -24); g.lineTo(27, 4); g.quadraticCurveTo(0, 11, -27, 4); g.closePath(); };
+    walls(); g.fillStyle = c2; g.fill();
+    g.save(); walls(); g.clip();
+    for (let i = 0; i < 8; i += 2) { g.fillStyle = c1; g.fillRect(-27 + i * 6.8, -26, 6.8, 42); }
+    g.fillStyle = 'rgba(20,12,36,.14)'; g.fillRect(8, -26, 22, 42);
+    g.restore(); walls(); ink(g, 2.2); g.stroke();
+    // Eingang mit Mama Bongo im Kopftuch
+    g.beginPath(); g.moveTo(-9.5, 5); g.lineTo(-9.5, -8); g.quadraticCurveTo(0, -23, 9.5, -8); g.lineTo(9.5, 5); g.closePath(); g.fillStyle = '#2b1f3a'; g.fill(); ink(g, 1.6); g.stroke();
+    blob(g, 0, -6, 6.8, 6.4, '#a8693a', 1.5);
+    ell(g, -6.6, -7.6, 2.2, 2.4, '#a8693a', 1.2); ell(g, 6.6, -7.6, 2.2, 2.4, '#a8693a', 1.2);
+    ell(g, 0, -4.4, 4.8, 3.9, '#f5d1a0', 0);
+    g.beginPath(); g.ellipse(0, -10.4, 7.4, 3.6, 0, Math.PI, TAU); g.fillStyle = v.c >= 3 ? '#3fa7ff' : '#ffd23f'; g.fill(); ink(g, 1.2); g.stroke();
+    eye(g, -2.2, -7.4, 1.8, 0.4); eye(g, 2.4, -7.4, 1.8, 0.4);
+    ell(g, 0.1, -3.8, 0.9, 0.7, dk('#f5d1a0', 0.55), 0);
+    g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.moveTo(-1.6, -2); g.quadraticCurveTo(0.1, -0.6, 1.9, -2); g.stroke();
+    // Zeltklappen
+    poly(g, [-9.5, 5, -8.5, -8, -4.5, -12, -15, 5], c1, 1.4);
+    poly(g, [9.5, 5, 8.5, -8, 4.5, -12, 15, 5], c1, 1.4);
+    // Dach (Kegel) mit Streifen
+    const roof = () => { g.beginPath(); g.moveTo(-33, -22); g.quadraticCurveTo(-19, -34, 0, -58); g.quadraticCurveTo(19, -34, 33, -22); g.closePath(); };
+    roof(); g.fillStyle = c2; g.fill();
+    g.save(); roof(); g.clip();
+    for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(0, -58); g.lineTo(-33 + i * 8.25, -20); g.lineTo(-33 + (i + 1) * 8.25, -20); g.closePath(); g.fillStyle = c1; g.fill(); }
+    g.beginPath(); g.moveTo(0, -58); g.lineTo(33, -20); g.lineTo(11, -20); g.closePath(); g.fillStyle = 'rgba(20,12,36,.18)'; g.fill();
+    g.restore(); roof(); ink(g, 2.2); g.stroke();
+    if (gold) { roof(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke(); }
+    // Zackenborte
+    for (let i = 0; i < 8; i++) { const x = -33 + i * 8.25; g.beginPath(); g.moveTo(x, -22); g.quadraticCurveTo(x + 4.1, -13, x + 8.25, -22); g.closePath(); g.fillStyle = i % 2 ? c2 : c1; g.fill(); ink(g, 1.2); g.stroke(); }
+    // Mast
+    inkLine(g, 0, -58, 0, -72, '#8a5a3a', 1.8);
+    ell(g, 0, -73, 2.8, 2.8, gold ? GOLD : '#c0c6d6', 1.2);
+    // Lichterkette (Wachposten ab Stufe 2)
+    if (v.b >= 2) {
+      g.save(); g.beginPath(); g.moveTo(-31, -20); g.quadraticCurveTo(0, -8, 31, -20); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+      for (let i = 0; i < 7; i++) { const u = (i + 0.5) / 7, x = -31 + 62 * u, y = -20 + 12 * 4 * u * (1 - u) * 0.5 + 3; ell(g, x, y, 1.6, 1.9, ['#ffd23f', '#ff5fa2', '#7fe3ff'][i % 3], 0.8); }
       g.restore();
+    }
+    // Ausbauten
+    if (v.a >= 1) { // Feuerstelle vorn links
+      ell(g, -30, 9, 8, 3.4, '#6f6a80', 1.4);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ell(g, -30 + Math.cos(a) * 6.6, 9 + Math.sin(a) * 2.6, 1.8, 1.4, '#9a93ad', 1); }
+      inkLine(g, -34, 9, -26, 7, '#6b4532', 2); inkLine(g, -34, 7, -26, 10, '#8a5a3a', 2);
+    }
+    if (v.a >= 2) { // Kochtopf
+      inkLine(g, -36, 9, -36, -3, '#6b4532', 1.2); inkLine(g, -24, 9, -24, -3, '#6b4532', 1.2); inkLine(g, -36, -3, -24, -3, '#6b4532', 1.2);
+      blob(g, -30, 0, 5, 4, '#4a4a5a', 1.4);
+    }
+    if (v.a >= 3) { ell(g, -12, 13, 6, 2.6, '#8a5a3a', 1.2); ell(g, 8, 14, 6, 2.6, '#8a5a3a', 1.2); }   // Sitzstämme
+    if (v.b >= 2) { inkLine(g, 36, 8, 36, -20, '#8a5a3a', 1.6); box(g, 33, -28, 6, 9, 1.5, '#ffd23f', 1.3); }   // Laterne
+    if (v.b >= 3) poly(g, [20, 12, 23, 7, 34, 7, 36, 9, 30, 10, 32, 13], '#4a536b', 1.4);   // Amboss
+    if (v.b >= 4) { inkLine(g, -41, 5, -41, -24, '#8a5a3a', 1.4); poly(g, [-41, -24, -31, -21, -41, -17], gold ? GOLD : '#3fa7ff', 1.3); }
+    if (v.c >= 1) { box(g, 19, -2, 12, 10, 1.5, '#c08a58', 1.5); box(g, 23, -9, 9, 8, 1.5, '#a8743f', 1.4); }
+    if (v.c >= 3) { ell(g, 40, 5, 4, 5, '#8a5a3a', 1.4); ell(g, 40, 2, 4, 1.8, '#a8743f', 1); }
+    if (v.c >= 4) { ell(g, 2, 13, 5, 4.2, '#c79c63', 1.4); poly(g, [0, 10, 2, 7, 4, 10], '#c79c63', 1.2); ell(g, 2, 13, 1.8, 1.8, GOLD, 0.8); }
+    if (v.c >= 5) { box(g, 10, 9, 12, 8, 2, GOLD, 1.5); box(g, 10, 9, 12, 3, 1.5, lt(GOLD, 0.4), 1); }
+  }
+  TD.zelt = {
+    /* Animierte Teile: Fahne, Feuer, Laternenlicht (Periode 1,6 s) */
+    extra(g, v, c, t) {
+      const ph = t * TAU / 1.6, gold = Math.max(v.a, v.b, v.c) >= 5;
+      const f = Math.sin(ph) * 2;
+      poly(g, [1, -72, 17 + f, -68 + Math.sin(ph * 2) * 1.5, 1, -63], gold ? GOLD : (v.b >= 5 ? '#fff1dc' : '#3fa7ff'), 1.3);
+      star(g, 7, -67.5, 2, '#ffffff');
+      if (v.a >= 1) {
+        const h = 8 + Math.sin(ph * 3) * 1.8 + (v.a >= 4 ? 3 : 0);
+        glow(g, -30, 6, 14 + Math.sin(ph * 2) * 2, '#ff8f3d', 0.5);
+        poly(g, [-34, 8, -32, 8 - h * 0.7, -30, 8 - h, -28, 8 - h * 0.6, -26, 8], '#ff6b2d', 1.1);
+        poly(g, [-32, 8, -30, 8 - h * 0.55, -28, 8], '#ffd23f', 0);
+        if (v.a >= 2) { g.save(); g.globalAlpha = 0.5 - ((ph * 1.5 / TAU) % 1) * 0.4; ell(g, -30 + Math.sin(ph * 2) * 2, -10 - ((ph * 1.5 / TAU) % 1) * 10, 3, 2.4, '#e6e6f0', 0); g.restore(); }
+      }
+      if (v.b >= 2) glow(g, 36, -24, 9 + Math.sin(ph * 2) * 1.5, '#ffd23f', 0.6);
+    }
+  };
+
+  /* Handelsposten: Marktstand → Laden → Kontor → (Großbank, Stufe b ≥ 4) Bankgebäude → goldene Reservebank */
+  function handelBody(g, v) {
+    const lvl = v.b, big = lvl >= 4, gold = lvl >= 5;
+    g.save(); g.globalAlpha = 0.16; ell(g, 0, 8, big ? 44 : 38, 7, '#140c24', 0); g.restore();
+    if (!big) {
+      const shop = lvl >= 2, two = lvl >= 3;
+      const bw = shop ? 42 : 36, bh = two ? 46 : shop ? 32 : 18, wall = two ? '#d9b98a' : '#c08a58', y0 = 6 - bh;
+      box(g, -bw / 2, y0, bw, bh, 2, wall, 1.8);
+      g.save(); g.beginPath(); g.rect(-bw / 2 + 1, y0 + 1, bw - 2, bh - 2); g.clip();
+      for (let y = y0 + 6; y < 6; y += 6) { g.strokeStyle = 'rgba(60,30,10,.25)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-bw / 2, y); g.lineTo(bw / 2, y); g.stroke(); }
+      g.restore();
+      if (shop) {
+        poly(g, [-bw / 2 - 5, y0 + 1, 0, y0 - 17, bw / 2 + 5, y0 + 1], '#b5472f', 1.8);
+        for (let i = -3; i <= 3; i++) line(g, i * 6, y0 - 15 + Math.abs(i) * 2.4, i * 6.6, y0, 'rgba(255,255,255,.16)', 1.2);
+        box(g, -7, y0 + 8, 14, 17, 2, '#5a3a24', 1.5);   // Tür
+        box(g, -bw / 2 + 4, y0 + 9, 9, 8, 1.2, '#bfe8ff', 1.3); box(g, bw / 2 - 13, y0 + 9, 9, 8, 1.2, '#bfe8ff', 1.3);
+        if (two) { box(g, -bw / 2 + 4, y0 + 22, 9, 8, 1.2, '#bfe8ff', 1.3); box(g, bw / 2 - 13, y0 + 22, 9, 8, 1.2, '#bfe8ff', 1.3); ell(g, 0, y0 - 5, 3.2, 3.2, GOLD, 1.2); }
+      } else {
+        // Marktstand mit gestreifter Markise
+        for (let i = 0; i < 6; i++) poly(g, [-18 + i * 6, y0 - 1, -18 + (i + 1) * 6, y0 - 1, -19 + (i + 1) * 6.4, y0 + 8, -19 + i * 6.4, y0 + 8], i % 2 ? '#fff1dc' : '#2f8a5a', 1.1);
+        for (const x of [-17, 17]) inkLine(g, x, y0 + 8, x, 6, '#8a5a3a', 2);
+        for (const [x, col] of [[-9, '#ff8f3d'], [-3, '#ffd23f'], [3, '#9be15d'], [9, '#ff5fa2']]) ell(g, x, y0 + 12, 2.8, 2.5, col, 1);
+      }
+      // Goldie hinter dem Tresen
+      const gy = shop ? y0 + 19 : y0 + 11;
+      if (!shop) { blob(g, 0, gy - 3, 6.4, 6, '#c99a5a', 1.5); ell(g, 0, gy - 1.4, 4.6, 3.8, '#fde2bd', 0); eye(g, -2, gy - 4, 1.7, 0.4); eye(g, 2.4, gy - 4, 1.7, 0.4); g.beginPath(); g.ellipse(0.4, gy - 8, 6.5, 3.2, 0, Math.PI, TAU); g.fillStyle = '#2f8a5a'; g.fill(); ink(g, 1.1); g.stroke(); }
+      box(g, -bw / 2 - 1, 0, bw + 2, 7, 2, '#8a5a3a', 1.6);
+      if (lvl >= 1) { ell(g, -bw / 2 - 9, 2, 5.6, 4.4, '#ff9ac8', 1.3); ell(g, -bw / 2 - 6.4, -1.6, 1.7, 2.1, '#ff9ac8', 1); ell(g, -bw / 2 - 11.5, 1, 1.4, 1.1, '#e8749e', 0.8); line(g, -bw / 2 - 9.4, -1.8, -bw / 2 - 8, -1.8, INK, 1.2); }   // Spardose
+      // Schild mit Münze
+      inkLine(g, bw / 2 + 5, 6, bw / 2 + 5, y0 - 2, '#8a5a3a', 1.6);
+      box(g, bw / 2 + 1, y0 - 8, 10, 9, 2, '#fff1dc', 1.3); ell(g, bw / 2 + 6, y0 - 3.5, 3, 3, GOLD, 1.1);
+      if (two) { box(g, -bw / 2 - 12, -12, 10, 18, 2, '#5a6278', 1.5); ell(g, -bw / 2 - 7, -3, 3, 3, '#c0c6d6', 1.1); }   // Tresor
+    } else {
+      // Bankgebäude
+      const st = '#efe9da', stDk = '#c9c3b2';
+      for (let i = 0; i < 3; i++) box(g, -34 + i * 3, 5 - i * 2.6, 68 - i * 6, 3.4, 1, i % 2 ? stDk : '#e2dccb', 1.3);   // Stufen
+      box(g, -28, -34, 56, 36, 1.5, st, 1.9);
+      box(g, -28, -34, 56, 4, 1, stDk, 1.3);
+      for (const x of [-22, -8, 8, 22]) { box(g, x - 3.2, -31, 6.4, 33, 1.4, '#fbf7ec', 1.4); box(g, x - 4.6, -32.5, 9.2, 3.4, 1, stDk, 1.1); box(g, x - 4.6, 0, 9.2, 3, 1, stDk, 1.1); }
+      // Giebel
+      poly(g, [-33, -35, 0, -54, 33, -35], st, 1.9);
+      poly(g, [-26, -37, 0, -50, 26, -37], '#e4ddc9', 1.2);
+      ell(g, 0, -42, 6.4, 6.4, gold ? GOLD : '#c79c63', 1.5); ell(g, 0, -42, 4.2, 4.2, lt(gold ? GOLD : '#c79c63', 0.4), 0);
+      g.fillStyle = INK; g.font = 'bold 6px sans-serif'; g.textAlign = 'center'; g.fillText('$', 0, -39.8);
+      // Fries mit Schrift
+      box(g, -30, -37, 60, 5, 1, gold ? '#6a4a12' : '#5a6278', 1.3);
+      g.fillStyle = gold ? GOLD : '#ffe9a0'; g.font = 'bold 4.6px sans-serif'; g.textAlign = 'center'; g.fillText('BANK', 0, -33);
+      // Tresortür im Eingang
+      g.beginPath(); g.moveTo(-9, 2); g.lineTo(-9, -14); g.quadraticCurveTo(0, -24, 9, -14); g.lineTo(9, 2); g.closePath(); g.fillStyle = '#2b2f3a'; g.fill(); ink(g, 1.6); g.stroke();
+      ell(g, 0, -9, 7.6, 7.6, gold ? GOLD : '#9aa3b5', 1.6); ell(g, 0, -9, 5, 5, gold ? '#fff3a0' : '#c0c6d6', 1);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI; line(g, Math.cos(a) * 4.4, -9 + Math.sin(a) * 4.4, -Math.cos(a) * 4.4, -9 - Math.sin(a) * 4.4, INK, 1.3); }
+      ell(g, 0, -9, 1.6, 1.6, GOLD, 0.8);
+      // Fenster mit Gittern
+      for (const x of [-15, 15]) { box(g, x - 3.6, -22, 7.2, 12, 1.2, '#bfe8ff', 1.3); for (const k of [-1.2, 1.2]) line(g, x + k, -22, x + k, -10, INK, 0.9); }
+      if (gold) {
+        // goldene Kuppel und Fahnen
+        g.beginPath(); g.ellipse(0, -54, 12, 11, 0, Math.PI, TAU); g.closePath(); g.fillStyle = GOLD; g.fill(); ink(g, 1.6); g.stroke();
+        shine(g, -4, -60, 4, 2.4, 0.6);
+        inkLine(g, 0, -65, 0, -73, '#8a5a3a', 1.6); poly(g, [0, -73, 10, -70, 0, -67], '#ff4d5e', 1.2);
+        for (const x of [-27, 27]) { box(g, x - 3, -44, 6, 9, 1, GOLD, 1.3); ell(g, x, -46, 3.4, 3, GOLD, 1.2); }
+      } else {
+        ell(g, 0, -58, 4.6, 4.6, GOLD, 1.5); inkLine(g, 0, -54, 0, -53, INK, 1);
+      }
+    }
+    // Pfad A „Ernte“: Säcke, Kisten und Wagen neben dem Gebäude
+    const side = big ? 38 : 31;
+    if (v.a >= 1) { ell(g, -side, 4, 6, 5.4, '#c79c63', 1.4); poly(g, [-side - 2, 0, -side, -4, -side + 2, 0], '#c79c63', 1.2); }
+    if (v.a >= 2) { box(g, -side - 14, -4, 12, 10, 1.5, '#a8743f', 1.5); ell(g, -side - 8, -4.6, 3, 1.6, '#ffd23f', 0.8); }
+    if (v.a >= 3) { ell(g, side, 5, 6, 5.4, '#c79c63', 1.4); ell(g, side + 10, 5, 5, 4.6, '#c79c63', 1.4); }
+    if (v.a >= 4) { box(g, side + 12, -6, 14, 10, 1.5, '#8a5a3a', 1.5); ell(g, side + 15, 6.4, 3.2, 3.2, '#6b4532', 1.2); ell(g, side + 24, 6.4, 3.2, 3.2, '#6b4532', 1.2); }
+    if (v.a >= 5) { for (let i = 0; i < 3; i++) ell(g, side + 14 + i * 4, -9 - i, 2.6, 2.6, GOLD, 0.9); }
+    // Pfad C „Markt“: Wimpelketten
+    if (v.c >= 2) { g.save(); g.beginPath(); g.moveTo(-34, big ? -30 : -18); g.quadraticCurveTo(0, big ? -22 : -8, 34, big ? -30 : -18); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); for (let i = 0; i < 6; i++) { const u = (i + 0.5) / 6; poly(g, [-34 + 68 * u - 2.4, (big ? -30 : -18) + (big ? 8 : 10) * 4 * u * (1 - u) * 0.5, -34 + 68 * u + 2.4, (big ? -30 : -18) + (big ? 8 : 10) * 4 * u * (1 - u) * 0.5, -34 + 68 * u, (big ? -30 : -18) + (big ? 8 : 10) * 4 * u * (1 - u) * 0.5 + 6], ['#ff5fa2', '#ffd23f', '#3fa7ff'][i % 3], 0.8); } g.restore(); }
+    if (v.c >= 4) { inkLine(g, -side - 4, 6, -side - 4, -26, '#8a5a3a', 1.6); poly(g, [-side - 4, -26, -side + 8, -22, -side - 4, -18], gold ? GOLD : '#2f8a5a', 1.3); }
+  }
+  TD.handel = {
+    extra(g, v, c, t) {
+      // Fliegende Münzen über dem Gebäude, Fähnchen
+      const ph = (t % 3.14) / 3.14, big = v.b >= 4, top = big ? -60 : v.b >= 2 ? -34 : -24;
+      for (let i = 0; i < 2; i++) { const u = (ph + i * 0.5) % 1; g.save(); g.globalAlpha = Math.sin(u * Math.PI); ell(g, (i ? 9 : -8) + Math.sin(u * TAU) * 2, top - u * 14, 2.8, 2.8, GOLD, 1); g.restore(); }
     }
   };
 
@@ -694,34 +993,41 @@
     const withExtra = d0 && d0.extra && type !== 'kanone' && fr;
     const key = 't:' + type + ':' + visKey(paths) + (withExtra ? ':' + fr.f : '');
     return sprite(key, 96, 104, 48, 80, g => {
-      platform(g, paths, catOf(type));
       if (type === 'sturm') return;
       if (type === 'zelt') { tentBody(g, paths); if (withExtra) d0.extra(g, paths, null, fr.tq); return; }
-      const c = PAL[type], d = TD[type], L = d.look(paths, c);
+      if (type === 'handel') { handelBody(g, paths); if (withExtra) d0.extra(g, paths, null, fr.tq); return; }
+      const c = PAL[type], d = TD[type], L = d.look(paths, c), hero = catOf(type) === 'hero';
       if (type === 'kanone') {
         // Lafette
         box(g, -4, -11, 30, 9, 3, '#8a5a3a', 1.8);
         for (const x of [2, 22]) { ell(g, x, -3, 6, 6, '#6b4532', 1.8); ell(g, x, -3, 2, 2, GOLD, 1); }
         g.save(); g.translate(-10, 0); g.scale(0.92, 0.92);
-        monkeyBack(g, c, L); monkeyBody(g, c, L); monkeyHead(g, c, L);
+        monkeyBack(g, c, L); monkeyBody(g, c, L); evolve(g, paths); monkeyHead(g, c, L);
         g.restore();
+        return;
+      }
+      if (type === 'moerser') {
+        // Bodenplatte mit Granaten, Pippa dahinter
+        box(g, -6, -5, 34, 6, 2, paths.a >= 5 ? '#d9a830' : '#5a6278', 1.6);
+        g.save(); g.translate(-12, -2); g.scale(0.9, 0.9); monkeyBack(g, c, L); monkeyBody(g, c, L); evolve(g, paths); monkeyHead(g, c, L); g.restore();
+        if (withExtra) d.extra(g, paths, c, fr.tq);
         return;
       }
       if (type === 'minigun') {
         // Lafette mit Affe dahinter
-        g.save(); g.translate(-12, -6); g.scale(0.8, 0.8); monkeyBack(g, c, L); monkeyBody(g, c, L); monkeyHead(g, c, L); g.restore();
+        g.save(); g.translate(-12, -6); g.scale(0.8, 0.8); monkeyBack(g, c, L); monkeyBody(g, c, L); evolve(g, paths); monkeyHead(g, c, L); g.restore();
         box(g, -8, -22, 26, 22, 6, paths.a >= 5 ? '#d9a830' : '#8a5a3a', 2);
         rivets(g, [-4, -18, 14, -18, -4, -4, 14, -4]);
         box(g, 10, -32, 5, 12, 1.5, '#5a6278', 1.4);
         if (withExtra) d.extra(g, paths, c, fr.tq);
         return;
       }
-      monkeyBack(g, c, L); monkeyBody(g, c, L); monkeyHead(g, c, L);
+      monkeyBack(g, c, L); monkeyBody(g, c, L); if (!hero) evolve(g, paths); monkeyHead(g, c, L);
       if (withExtra) d.extra(g, paths, c, fr.tq);
     });
   }
   /* Animierte Teile werden als Bildfolgen gecacht (Periode P, Anzahl Bilder N) */
-  const ANIM = { ninja: [0.196, 6], minigun: [0.233, 6], alchemist: [0.5, 6], frost: [1.12, 8], zelt: [1.6, 8], handel: [3.14, 10], magier: [3.93, 12], sturm: [3.14, 16] };
+  const ANIM = { ninja: [0.196, 6], minigun: [0.233, 6], alchemist: [0.5, 6], frost: [1.12, 8], zelt: [1.6, 8], handel: [3.14, 10], magier: [3.93, 12], sturm: [3.14, 16], druide: [2, 8], kleber: [1.2, 8], hero_pyra: [1, 8], hero_tonk: [1.2, 12] };
   function animFrame(type, t) {
     const A = ANIM[type];
     if (!A) return { f: 0, tq: 0.7 };
@@ -753,7 +1059,7 @@
       ctx.restore();
       return;
     }
-    if (type === 'zelt') { if (s) blit(ctx, s, 0, 0); ctx.restore(); return; }
+    if (type === 'zelt' || type === 'handel') { if (s) blit(ctx, s, 0, 0); ctx.restore(); return; }
     const d = TD[type];
     ctx.save();
     if (face < 0 && type !== 'kanone' && type !== 'minigun') ctx.scale(-1, 1);
@@ -772,7 +1078,8 @@
       dd = Math.max(-1.2, Math.min(1.2, dd));
       a = base + dd;
     }
-    if (type === 'frost' || type === 'magier' || type === 'alchemist' || type === 'handel' || type === 'ninja') a = face > 0 ? 0 : Math.PI;
+    if (type === 'frost' || type === 'magier' || type === 'alchemist' || type === 'ninja') a = face > 0 ? 0 : Math.PI;
+    if (type === 'moerser') a = face > 0 ? -1.05 : -Math.PI + 1.05;
     ctx.rotate(a);
     if (Math.cos(a) < 0) ctx.scale(1, -1);
     const rec = (o.recoil || 0) > 0.45 ? 1 : 0;
@@ -783,7 +1090,7 @@
 
   /* Porträt für Shop/Menüs → Data-URL */
   const portraits = new Map();
-  const CAT_BG = { basis: '#7fe0a2', militaer: '#ffb47a', magie: '#c8a2ff', support: '#8fc8ff' };
+  const CAT_BG = { basis: '#7fe0a2', militaer: '#ffb47a', magie: '#c8a2ff', support: '#8fc8ff', hero: '#ffe08a' };
   function portrait(type, paths, size, plain) {
     size = size || 160;
     const p = paths || { a: 0, b: 0, c: 0 };
@@ -803,7 +1110,7 @@
     }
     const saveScale = SCALE; SCALE = Math.max(2, k * 2.2);
     const aim = type === 'kanone' || type === 'minigun' ? -0.25 : 0.1;
-    drawTower(g, type, p, { x: type === 'kanone' ? 44 : 50, y: type === 'zelt' ? 84 : 93, aim, face: 1, t: 0.7, scale: type === 'sturm' ? 1.45 : type === 'zelt' ? 1.2 : 1.55 });
+    drawTower(g, type, p, { x: type === 'kanone' ? 44 : 50, y: type === 'zelt' ? 84 : type === 'handel' ? 82 : 93, aim, face: 1, t: 0.7, scale: type === 'sturm' ? 1.45 : type === 'zelt' ? 1.05 : type === 'handel' ? 1.15 : catOf(type) === 'hero' ? 1.3 : 1.55 });
     SCALE = saveScale;
     const url = cv.toDataURL('image/png');
     portraits.set(key, url);
@@ -1053,6 +1360,10 @@
       }
       case 'shuriken': g.save(); g.rotate(t * 20); poly(g, [0, -5, 1.4, -1.4, 5, 0, 1.4, 1.4, 0, 5, -1.4, 1.4, -5, 0, -1.4, -1.4], '#c0c6d6', 1); g.restore(); break;
       case 'nail': box(g, -4, -1.2, 8, 2.4, 1, '#c0c6d6', 0.9); break;
+      case 'boomerang': case 'boomSaw': case 'boomFire': case 'boomGold': case 'boomSteel': boomShape(g, p.kind, 1.15, t * 16); break;
+      case 'thorn': poly(g, [-5, -1.6, 6, 0, -5, 1.6], '#7fd36a', 0.9); line(g, -5, 0, 1, 0, '#3f8a5a', 1); break;
+      case 'glue': { const w = 1 + Math.sin(t * 20 + p.x) * 0.12; ell(g, 0, 0, 5 * w, 4.4 / w, '#e6d86a', 1.2); ell(g, -1.4, -1.4, 1.6, 1.2, '#ffffff', 0); ell(g, -6, 0.6, 2, 1.6, '#e6d86a', 0.8); break; }
+      case 'gearBolt': gearShape(g, 0, 0, 4.6, 8, t * 14, '#d9a441'); glow(g, 0, 0, 7, '#7fe3ff', 0.4); break;
       case 'pellet': inkLine(g, -3, 0, 3, 0, '#ffd23f', 1.4); break;
       case 'laser': line(g, -10, 0, 6, 0, '#7fe3ff', 4); line(g, -10, 0, 6, 0, '#ffffff', 1.6); break;
       case 'orb': case 'orbGold': { const c = p.kind === 'orbGold' ? GOLD : '#d9a8ff'; glow(g, 0, 0, 9, c, 0.8); ell(g, 0, 0, 3.6, 3.6, '#ffffff', 1); break; }
@@ -1068,6 +1379,7 @@
   /* ========================================================== ICONS ======= */
   /* Upgrade-Symbole: Glyphe auf Pfadfarbe, Stufe als Punkte */
   const GLYPH = {
+    timer(g) { ell(g, 0, 1, 8, 8, '#ffffff', 1.6); inkLine(g, 0, 1, 0, -5, INK, 1.6); inkLine(g, 0, 1, 4, 3, INK, 1.6); inkLine(g, -2, -9, 2, -9, INK, 2); },
     spear(g) { inkLine(g, -8, 8, 6, -6, '#f4e2b0', 2); poly(g, [6, -6, 9, -9, 4, -9], '#ffffff', 1.2); poly(g, [4, -10, 10, -10, 10, -4], '#ffffff', 1.2); },
     blade(g) { poly(g, [-2, 9, -2, -6, 0, -10, 2, -6, 2, 9], '#ffffff', 1.4); inkLine(g, -5, 4, 5, 4, '#ffd23f', 1.6); },
     armor(g) { poly(g, [0, -9, 8, -6, 7, 3, 0, 9, -7, 3, -8, -6], '#c0c6d6', 1.5); g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-3, -6); g.lineTo(1, -1); g.lineTo(-2, 2); g.lineTo(2, 7); g.stroke(); },
@@ -1152,7 +1464,7 @@
   const api = {
     setScale, sprite, blit, drawTower, portrait, enemySprite, enemyPortrait, enemyKey, upgradeIcon,
     drawSentry, drawSpikes, drawPhoenix, drawDeco, drawCore, drawPortal, drawProj, DECO,
-    glow, ell, blob, box, poly, star, sparkle, grad, rr, mix, lt, dk, rgba, line, INK, PATH_COL, GOLD, BOSS_LOOK
+    glow, ell, blob, box, poly, star, sparkle, grad, rr, mix, lt, dk, rgba, line, INK, PATH_COL, GOLD, BOSS_LOOK, heroStage, gearShape, boomShape
   };
   root.SkyArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

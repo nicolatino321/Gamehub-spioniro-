@@ -605,18 +605,22 @@ Figuren, Namen, Grafik und Werte. Konzept, Bedienung, Balancing und Testergebnis
 **Vorerst nur in der DevArena** (`beta-guard.js`, Zurück-Link → `/games/devarena/`), nicht im Hub und nicht in der
 Sitemap. Für die Freigabe: Eintrag in `GAMES` (`index.html`), Sitemap, Guard-Script entfernen, `#backLink` auf `/`.
 
-- **Aufbau (kein Build, `window.*`-Module, Ladereihenfolge wie in `index.html`):** `js/towers.js` (13 Verteidiger in
-  4 Kategorien, 195 Upgrades, Schadensarten – einzige Datenquelle für Spiel, Shop, Panel, Info und Lexikon),
+- **Aufbau (kein Build, `window.*`-Module, Ladereihenfolge wie in `index.html`):** `js/towers.js` (17 Verteidiger in
+  4 Kategorien, 255 Upgrades, 2 Helden mit 10 Leveln, Schadensarten – einzige Datenquelle für Spiel, Shop, Panel, Info und Lexikon),
   `js/enemies.js` (11 Schichtstufen, 5 Zeppeline, Eigenschaften, Schwierigkeiten, 80 Wellen + Endlos),
   `js/maps.js` (6 Karten, ohne Häuser und Höhenrouten), `js/sim.js` (komplette Spiellogik ohne DOM, deterministisch,
-  läuft auch in Node), `js/art.js` (prozedurale Figuren/Gegner/Icons, Sprite-Atlas), `js/render.js` (Einpassung,
-  Kartenebene, Effekte), `js/audio.js` (nur Soundeffekte, keine Musik), `js/progress.js` (Fortschritt, Erfolge,
+  läuft auch in Node), `js/art.js` (prozedurale Figuren/Gegner/Icons, Sprite-Atlas), `js/render.js` (Einpassung des
+  spielbaren Bereichs ohne Zoom, Kartenebene, Effekte, Effektsymbole), `js/audio.js` (nur Soundeffekte, keine Musik), `js/progress.js` (Fortschritt, Erfolge,
   Spielstände), `js/app.js` (Vollbild-UI, Shop, Upgrade-Panel, Skill-Tree, Eingabe, Spielschleife).
+- **Umbau 3 (18.11.2026):** Minigun mit Dauerfeuer und wachsender Streuung, vier neue Verteidiger, zwei Helden mit
+  automatischem Level-Aufstieg, Effektsymbole mit Erklärung, Upgrade-Optik (Bankgebäude, neues Zelt, keine Bodenscheiben),
+  Spielfeld ohne Zoom. Entscheidung: `multi` in den Turmdaten bedeutet *zusätzliche* Geschosse (Fehlerkorrektur);
+  Preisfaktoren der Schwierigkeiten wurden daraufhin angehoben. Details: [docs/SKYWARD_DEFENSE.md](docs/SKYWARD_DEFENSE.md) Abschnitt 10.
 - **Konto:** Fortschritt als Dokument `skyward` in `account_game_states` über `games/shared/account-game-sync.js`
   (Schema `71_account_game_state.sql` um `skyward` + Dokumentprüfung erweitert, Migration
   `supabase/migrations/20261117180000_skyward_progress.sql`, auf dem Raspberry Pi eingespielt am 17.11.2026, Backup
   `~/backups/spioniro-skyward-progress-2026-11-17.dump`). Laufende Missionen werden nach jeder Welle lokal gesichert.
-- **Prüfungen:** `npm run test:skyward-ui` (Browser: 23 Prüfpunkte des Reworks – u. a. kein automatischer
+- **Prüfungen:** `npm run test:skyward-ui` (Browser, 231 Prüfungen: die 23 Prüfpunkte des Reworks – u. a. kein automatischer
   Wellenstart, Einpassung ohne Abschneiden, HUD oben rechts, separates Upgrade-Panel, horizontaler Skill-Tree,
   Schichtsystem, Touch, Bildrate unter Last – plus Speichern/Fortsetzen, Fähigkeiten, Sieg/Endlos),
   `npm run test:skyward-sql` (Dokumentprüfung + Sync-RPC, Rollback), `npm run skyward:balance` (KI-Simulationen aller

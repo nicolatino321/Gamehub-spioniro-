@@ -25,7 +25,7 @@
   let game = null;
   let renderer = null, homeR = null;
   let shopCat = 'all';
-  const setup = { mapId: 'meadow', diff: 'normal', mode: 'campaign', chal: {} };
+  const setup = { mapId: 'meadow', diff: 'normal', mode: 'campaign', chal: {}, hero: null };
 
   /* ================================================================ Bildschirme */
   const SCREENS = { home: 'screenHome', maps: 'screenMaps', setup: 'screenSetup', game: 'screenGame', codex: 'screenCodex', ach: 'screenAch' };
@@ -111,7 +111,7 @@
     r.setMap(map, map.routes.map(SIM.buildRoute));
     const g = cv.getContext('2d');
     const k = w / MP.W;
-    if (r.layers) g.drawImage(r.layers.base, 0, 0, w, h);
+    if (r.layers) r.drawBase(g, w, h);
     g.save(); g.scale(k, k);
     for (const d of map.deco) if (d.t === 'crystal') A.drawDeco(g, d, 0);
     g.translate(map.core[0], map.core[1]); A.drawCore(g, 0, 0); g.restore();
@@ -161,6 +161,18 @@
     for (const b of $('modeSeg').querySelectorAll('button')) { const on = b.dataset.mode === setup.mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
     $('modeWaves').textContent = d.waves + ' Wellen';
     $('modeBest').textContent = 'Bestwert: ' + (PR.state.maps[map.id].endless ? 'Welle ' + PR.state.maps[map.id].endless : '–');
+    // Held: genau einer pro Partie
+    if (!TW.HERO_ORDER.includes(setup.hero)) setup.hero = TW.HERO_ORDER.includes(PR.state.prefs.hero) ? PR.state.prefs.hero : TW.HERO_ORDER[0];
+    const hl = $('heroList'); hl.innerHTML = '';
+    for (const id of TW.HERO_ORDER) {
+      const h = TW.TOWERS[id], on = setup.hero === id;
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'radio'); b.className = 'sd-hero-card' + (on ? ' on' : '');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.innerHTML = `<img alt="" src="${A.portrait(id, { a: 0, b: 0, c: 0 }, 112)}"><span class="sd-hero-evo" aria-hidden="true"><img alt="" src="${A.portrait(id, { a: 9, b: 0, c: 0 }, 56)}"><small>Lv 10</small></span>
+        <span class="sd-hero-txt"><b>${esc(h.name)}</b><em>${esc(h.title)}</em><small>${esc(h.strengths.join(' · '))}</small></span>`;
+      b.addEventListener('click', () => { setup.hero = id; PR.setPref('hero', id); AU.play('click'); renderSetup(); });
+      hl.appendChild(b);
+    }
     const cl = $('chalList'); cl.innerHTML = '';
     for (const c of Object.values(EN.CHALLENGES)) {
       const done = PR.state.maps[map.id].chal.includes(c.id);
@@ -180,16 +192,15 @@
   /* ================================================================ Spielstart: Karte laden, KEINE Welle */
   function startGame(restore) {
     const opts = restore
-      ? { mapId: restore.mapId, difficulty: restore.difficulty, mode: restore.mode, challenges: restore.chal || {}, seed: restore.rng, restore }
-      : { mapId: setup.mapId, difficulty: setup.diff, mode: setup.mode, challenges: Object.assign({}, setup.chal), seed: (Date.now() % 1e9) | 0 };
+      ? { mapId: restore.mapId, difficulty: restore.difficulty, mode: restore.mode, challenges: restore.chal || {}, seed: restore.rng, restore, hero: restore.hero && restore.hero.id }
+      : { mapId: setup.mapId, difficulty: setup.diff, mode: setup.mode, challenges: Object.assign({}, setup.chal), seed: (Date.now() % 1e9) | 0, hero: setup.hero };
     const api = SIM.create(opts);
     api.sim.autoWave = !!PR.state.prefs.autoWave;
     api.sim._typesUsed = [];
     if (!renderer) { renderer = RD.create($('gameCanvas')); setupInput(); }
     renderer.quality = PR.state.prefs.fx;
     renderer.reduced = !!(window.SpioniroUI && window.SpioniroUI.prefs && window.SpioniroUI.prefs.motion === 'reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    renderer.zoom = 1; renderer.panX = 0; renderer.panY = 0;
-    game = { api, map: api.sim.map, speed: 1, paused: false, ended: false, selected: null, placing: null, playSec: 0, abilitySig: '', upSig: '', nextSig: '', tipStep: 0 };
+    closeFxPop(); game = { api, map: api.sim.map, speed: 1, paused: false, ended: false, selected: null, placing: null, playSec: 0, abilitySig: '', upSig: '', nextSig: '', tipStep: 0 };
     show('game');
     layoutGame();
     renderer.setMap(game.map, api.sim.routes);
@@ -205,7 +216,7 @@
     if (restore) banner(`Weiter ab Welle <b>${api.sim.wave + 1}</b><small>Starte die Welle, wenn du bereit bist</small>`);
     else banner(`<b>${esc(game.map.name)}</b><small>${esc(api.sim.diff.name)}${api.sim.mode === 'endless' ? ' · Endlos' : ''} · ${fmt(api.sim.money)} Startgeld</small>`, 'big');
     if (PR.state.prefs.tips && PR.state.stats.games < 2 && !restore) game.tipStep = 1;
-    if (matchMedia('(orientation: portrait) and (max-width: 900px)').matches) setTimeout(() => toast('Tipp: Gerät quer halten für eine größere Karte – oder mit zwei Fingern zoomen.'), 2400);
+    if (matchMedia('(orientation: portrait) and (max-width: 900px)').matches) setTimeout(() => toast('Tipp: Quer gehalten wird das Spielfeld größer.'), 2400);
   }
 
   /* Spielfläche an die verfügbare Größe anpassen */
@@ -233,19 +244,20 @@
     buildCats(); filterCards();
   });
   function filterCards() {
-    for (const c of $('towerCards').children) c.classList.toggle('hidden', shopCat !== 'all' && TW.TOWERS[c.dataset.type].cat !== shopCat);
+    for (const c of $('towerCards').children) c.classList.toggle('hidden', shopCat !== 'all' && TW.TOWERS[c.dataset.type].cat !== shopCat && !TW.TOWERS[c.dataset.type].hero);
   }
   function buildShop() {
     buildCats();
     const box = $('towerCards'); box.innerHTML = '';
-    for (const id of TW.ORDER) {
+    const heroId = game.api.sim.hero && game.api.sim.hero.id;
+    for (const id of (heroId ? [heroId] : []).concat(TW.ORDER)) {
       const def = TW.TOWERS[id], cat = TW.CATS[def.cat];
       const card = document.createElement('div');
-      card.className = 'sd-card'; card.dataset.type = id; card.style.setProperty('--cat', cat.color);
+      card.className = 'sd-card' + (def.hero ? ' hero' : ''); card.dataset.type = id; card.style.setProperty('--cat', cat.color);
       card.setAttribute('role', 'button'); card.tabIndex = 0;
       card.setAttribute('aria-label', `${def.name} kaufen`);
       card.title = `${def.name} – ${def.role}`;
-      card.innerHTML = `<img alt="" src="${A.portrait(id, null, 112)}"><span class="sd-card-name">${esc(def.name)}</span>
+      card.innerHTML = `${def.hero ? '<span class="sd-card-tag">Held</span>' : ''}<img alt="" src="${A.portrait(id, null, 112)}"><span class="sd-card-name">${esc(def.name)}</span>
         <span class="sd-card-cost">${icon('coins')}<b data-cost>${fmt(game.api.costAt(id))}</b></span>
         <button type="button" class="sd-info" aria-label="Info zu ${esc(def.name)}" title="Eigenschaften und Skill-Tree">i</button>`;
       card.querySelector('.sd-info').addEventListener('pointerdown', e => e.stopPropagation());
@@ -260,10 +272,14 @@
   function updateShop() {
     const money = game.api.sim.money;
     for (const c of $('towerCards').children) {
+      const def = TW.TOWERS[c.dataset.type], h = game.api.sim.hero;
+      const placed = !!(def.hero && h && h.tower);
       const cost = game.api.costAt(c.dataset.type);
       const el = c.querySelector('[data-cost]');
-      if (el.textContent !== fmt(cost)) el.textContent = fmt(cost);
-      c.classList.toggle('poor', money < cost);
+      const txt = placed ? 'Lv ' + h.level : fmt(cost);
+      if (el.textContent !== txt) el.textContent = txt;
+      c.classList.toggle('placed', placed);
+      c.classList.toggle('poor', !placed && money < cost);
       c.classList.toggle('active', !!(game.placing && game.placing.type === c.dataset.type));
     }
   }
@@ -272,6 +288,7 @@
   function beginPlace(type, drag) {
     if (!game || game.ended) return;
     const def = TW.TOWERS[type];
+    if (def.hero && game.api.sim.hero && game.api.sim.hero.tower) { AU.play('error'); toast(`${def.name} steht schon auf dem Feld – er steigt von selbst im Level auf.`); selectTower(game.api.sim.hero.tower); return; }
     const cost = game.api.costAt(type);
     if (game.api.sim.money < cost) { AU.play('error'); toast(`Zu wenig Geld für ${def.name} (${fmt(cost)}).`); return; }
     selectTower(null);
@@ -320,7 +337,8 @@
     if (!t) { AU.play('error'); return false; }
     if (!game.api.sim._typesUsed.includes(P.type)) game.api.sim._typesUsed.push(P.type);
     endPlace();
-    if (t.stats.behavior === 'gatling') { selectTower(t); startAim(t); }  // Minigun: gleich die Schussbahn einstellen
+    if (t.stats.behavior === 'gatling' && !t.stats.autoAim) { selectTower(t); startAim(t); }  // Minigun: gleich die Schussrichtung einstellen
+    else if (TW.TOWERS[P.type].hero) selectTower(t);
     return true;
   }
   $('placeOk').addEventListener('click', () => commitPlace());
@@ -328,12 +346,12 @@
 
   /* ---------- Minigun: Schussbahn einstellen ---------- */
   function startAim(t) {
-    if (!game || !t || t.stats.behavior !== 'gatling') return;
+    if (!game || !t || t.stats.behavior !== 'gatling' || t.stats.autoAim) return;
     game.aiming = t; game.aimCursor = null;
     $('upPanel').classList.add('hidden');
     $('placeBar').classList.remove('hidden'); $('placeOk').hidden = true;
-    $('placeText').textContent = touchUI() ? 'Schussbahn: Zielpunkt auf dem Spielfeld antippen' : 'Schussbahn: Zielpunkt auf dem Spielfeld anklicken';
-    setPlaceFx('Die Minigun feuert dauerhaft in diese Richtung, sobald ein Gegner in der Bahn steht.', false);
+    $('placeText').textContent = touchUI() ? 'Schussrichtung: Zielpunkt auf dem Spielfeld antippen' : 'Schussrichtung: Zielpunkt auf dem Spielfeld anklicken';
+    setPlaceFx('Die Minigun feuert dauerhaft in diese Richtung. Die Kugeln fliegen unbegrenzt weit und streuen dabei immer breiter.', false);
   }
   function stopAim(keepPanelClosed) {
     if (!game || !game.aiming) return;
@@ -394,54 +412,36 @@
   function setupInput() {
     const cv = $('gameCanvas');
     const ptrs = new Map();
-    let gesture = null;
     const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     cv.addEventListener('pointerdown', e => {
       AU.unlock();
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
       const p = local(e);
       ptrs.set(e.pointerId, { x: p.x, y: p.y, sx: p.x, sy: p.y, t: performance.now(), type: e.pointerType });
-      if (ptrs.size === 2) {
-        const [a, b] = [...ptrs.values()];
-        gesture = { d0: Math.hypot(a.x - b.x, a.y - b.y), z0: renderer.zoom, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
-      }
     });
     cv.addEventListener('pointermove', e => {
       const p = local(e);
       const q = ptrs.get(e.pointerId);
       if (!q) {
         if (e.pointerType === 'mouse' && game && game.placing) { const w = renderer.toWorld(p.x, p.y); updateGhost(w.x, w.y); }
-        if (e.pointerType === 'mouse' && game) { const w = renderer.toWorld(p.x, p.y); if (game.aiming) game.aimCursor = w; cv.style.cursor = game.aiming ? 'crosshair' : towerAt(w.x, w.y) ? 'pointer' : ''; }
+        if (e.pointerType === 'mouse' && game) { const w = renderer.toWorld(p.x, p.y); if (game.aiming) game.aimCursor = w; cv.style.cursor = game.aiming ? 'crosshair' : (renderer.badgeAt(w.x, w.y) || towerAt(w.x, w.y)) ? 'pointer' : game.placing ? 'copy' : 'default'; }
         return;
       }
-      const dx = p.x - q.x, dy = p.y - q.y;
       q.x = p.x; q.y = p.y;
-      if (ptrs.size >= 2 && gesture) {
-        const [a, b] = [...ptrs.values()];
-        const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-        renderer.setZoom(gesture.z0 * d / Math.max(20, gesture.d0), cx, cy);
-        renderer.pan(cx - gesture.cx, cy - gesture.cy);
-        gesture.cx = cx; gesture.cy = cy;
-        q.moved = true;
-        return;
-      }
       if (Math.hypot(p.x - q.sx, p.y - q.sy) > 8) q.moved = true;
       if (game && game.aiming) game.aimCursor = renderer.toWorld(p.x, p.y);
       if (game && game.placing && (e.pointerType === 'mouse' || q.moved)) {
         const w = renderer.toWorld(p.x, p.y - (e.pointerType === 'mouse' ? 0 : 40));
         updateGhost(w.x, w.y);
         if (e.pointerType !== 'mouse') { const P = game.placing; P.set = true; $('placeOk').hidden = false; $('placeOk').disabled = !P.ok; }
-        return;
       }
-      if (q.moved && renderer.zoom > 1) renderer.pan(dx, dy);
     });
     const end = e => {
       const q = ptrs.get(e.pointerId);
       ptrs.delete(e.pointerId);
-      if (ptrs.size < 2) gesture = null;
       if (!q || e.type === 'pointercancel' || !game) return;
       const p = local(e);
-      if (game.aiming && !(q.moved && renderer.zoom > 1)) {
+      if (game.aiming) {
         const w = renderer.toWorld(p.x, p.y);
         if (towerAt(w.x, w.y) === game.aiming) stopAim(); else finishAim(w.x, w.y);
         return;
@@ -460,20 +460,17 @@
         return;
       }
       if (performance.now() - q.t > 700) return;
+      // Effektsymbol über einem Turm: Erklärung öffnen
+      const wb = renderer.toWorld(p.x, p.y), bd = renderer.badgeAt(wb.x, wb.y);
+      if (bd) { AU.play('click'); openFxPop(bd.tid, bd.sid); return; }
+      closeFxPop();
       const t = towerAt(w.x, w.y);
       if (t) { AU.play('click'); selectTower(t); } else if (game.selected) selectTower(null);
     };
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && game && game.placing && !game.placing.drag) game.placing.x = -999; });
-    cv.addEventListener('wheel', e => {
-      e.preventDefault();
-      const p = local(e);
-      renderer.setZoom(renderer.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), p.x, p.y);
-    }, { passive: false });
-    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (game && game.aiming) stopAim(); else if (game && game.placing) endPlace(); else selectTower(null); });
-    $('zoomIn').addEventListener('click', () => renderer.setZoom(renderer.zoom * 1.25));
-    $('zoomOut').addEventListener('click', () => renderer.setZoom(renderer.zoom / 1.25));
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); closeFxPop(); if (game && game.aiming) stopAim(); else if (game && game.placing) endPlace(); else selectTower(null); });
   }
   function towerAt(x, y) {
     if (!game) return null;
@@ -504,9 +501,12 @@
     num('range', 'Reichweite', v => fmt(v));
     num('multi', 'Geschosse pro Angriff');
     num('splash', 'Explosionsradius', v => fmt(v));
+    num('spread', 'Streuung (Kegel)', v => dec(v * 2 * 57.2958, 1) + '°');
+    num('loops', 'Umläufe pro Wurf');
+    num('minRange', 'Mindestreichweite', v => fmt(v));
     if (a.dtype !== b.dtype) out.push(`Schadensart: ${TW.DTYPES[a.dtype].name} → ${TW.DTYPES[b.dtype].name}`);
     const flag = (k, label) => { if (!a[k] && b[k]) out.push(label); };
-    flag('camo', 'Erkennt Tarnung'); flag('ironPop', 'Trifft Eisen'); flag('darkPop', 'Explosionen treffen Schwarz/Sturm'); flag('homing', 'Zielsuchend'); flag('line', 'Strahl trifft alles auf einer Linie');
+    flag('camo', 'Erkennt Tarnung'); flag('ironPop', 'Trifft Eisen'); flag('darkPop', 'Explosionen treffen Schwarz/Sturm'); flag('homing', 'Zielsuchend'); flag('line', 'Strahl trifft alles auf einer Linie'); flag('autoAim', 'Richtet sich selbst auf Gegner aus – keine manuelle Schussrichtung nötig');
     flag('stripCamo', 'Entfernt Tarnung bei Treffern'); flag('stripRegen', 'Stoppt Nachwachsen');
     flag('auraCamo', 'Aura: Tarnsicht für Türme in Reichweite'); flag('auraIron', 'Aura: Türme treffen Eisen'); flag('auraDark', 'Aura: Explosionen treffen Schwarz/Sturm'); flag('auraWhite', 'Aura: Frost trifft Weiß/Sturm');
     num('vsBoss', 'Schaden gegen Zeppeline', v => '×' + dec(1 + v, 1));
@@ -528,7 +528,11 @@
     obj('rockets', y => `${y.n} Raketen à ${y.dmg} Schaden alle ${dec(y.every, 1)} s`);
     obj('sentry', y => `Geschütze: max. ${y.max}, alle ${y.every} s, ${y.dmg} Schaden`);
     obj('spikes', y => `Fallen: alle ${y.every} s, ${y.pierce} Treffer à ${y.dmg} Schaden`);
-    obj('patch', y => y.dps ? `Feuerfeld: ${y.dps} Schaden/s, ${y.dur} s` : `Eisfeld: −${pct(y.slow)} für ${y.dur} s`);
+    obj('patch', y => y.root ? `Wurzelfeld alle ${dec(y.every, 1)} s: Gegner sitzen fest (${y.dur} s${y.dps ? ', ' + y.dps + ' Schaden/s' : ''})`
+      : y.kind === 'glue' ? `Klebefeld alle ${dec(y.every, 1)} s: −${pct(y.slow)} für ${y.dur} s`
+      : y.kind === 'vine' ? `Wurzelfeld alle ${dec(y.every, 1)} s: −${pct(y.slow)}${y.dps ? ', ' + y.dps + ' Schaden/s' : ''}`
+      : y.dps ? `Feuerfeld: ${y.dps} Schaden/s, ${y.dur} s` : `Eisfeld: −${pct(y.slow)} für ${y.dur} s`);
+    obj('napalm', y => `Napalm: jeder Einschlag brennt ${y.dur} s lang (${y.dps} Schaden/s)`);
     obj('flame', y => `Flammenstrahl: ${y.dmg} Schaden, ${y.rate}× pro s, Reichweite ${y.range}`);
     obj('phoenix', y => `Phönix: ${y.dmg} Schaden, ${y.rate}× pro s`);
     obj('tornado', y => `Wirbelsturm alle ${dec(y.every, 1)} s: ${y.n} Gegner ${y.dist} px zurück`);
@@ -539,7 +543,7 @@
     obj('sacks', y => `${y.n} Münzsäcke à ${y.amt} pro Welle`);
     if ((b.sacksExtra || 0) > (a.sacksExtra || 0)) out.push(`+${b.sacksExtra - (a.sacksExtra || 0)} Münzsack pro Welle`);
     obj('interest', y => `${pct(y.pct)} Zinsen nach jeder Welle (max. ${fmt(y.cap)})`);
-    if (b.ability && (!a.ability || a.ability.name !== b.ability.name)) out.push(`Fähigkeit „${b.ability.name}“ (Abklingzeit ${b.ability.cd} s)`);
+    if (b.ability && (!a.ability || a.ability.name !== b.ability.name || a.ability.cd !== b.ability.cd)) out.push(`Fähigkeit „${b.ability.name}“ (Abklingzeit ${b.ability.cd} s)`);
     num('projSpeed', 'Geschosstempo', v => fmt(v));
     return out;
   }
@@ -596,13 +600,14 @@
       ['Angriffstyp', `<span class="sd-dt" style="--dt:${dt.color}">${esc(dt.name)}</span>`, 'target'],
       ['Schaden', fmt(dmg) + (s.multi > 1 ? ` × ${s.multi}` : ''), 'sword'],
       ['Angriffstempo', attackSpeed(rate), 'timer'],
-      ['Reichweite', fmt(range), 'eye'],
+      s.behavior === 'gatling' ? ['Reichweite', s.autoAim ? 'Zielerfassung ' + fmt(range) : 'unbegrenzt', 'eye'] : s.behavior === 'mortar' ? ['Reichweite', `${fmt(s.minRange || 0)}–${fmt(range)}`, 'eye'] : ['Reichweite', fmt(range), 'eye'],
       ['Durchschlag', fmt(pierce), 'bolt']
-    ] : [['Wirkung', s.behavior === 'merchant' ? 'Einkommen' : 'Verstärkung', 'users'], ['Reichweite', fmt(range), 'eye']];
+    ].concat(s.behavior === 'gatling' && !s.line ? [['Streuung', dec((s.spread || 0) * 2 * 57.2958, 1) + '° Kegel', 'target']] : []) : [['Wirkung', s.behavior === 'merchant' ? 'Einkommen' : 'Verstärkung', 'users'], ['Reichweite', fmt(range), 'eye']];
     const flags = [];
     if (attack) {
       const camo = eff ? eff.camo : s.camo;
-      flags.push(`<span class="${camo ? 'yes' : 'no'}">${icon('eye')} ${camo ? 'Erkennt Tarnung' : 'Keine Tarnsicht'}</span>`);
+      if (s.behavior === 'gatling') flags.push(`<span class="yes">${icon('eye')} Kugeln treffen auch Getarnte</span>`);
+      else flags.push(`<span class="${camo ? 'yes' : 'no'}">${icon('eye')} ${camo ? 'Erkennt Tarnung' : 'Keine Tarnsicht'}</span>`);
       flags.push(dt.blocked.length && !(eff && eff.ironPop && dt.blocked.length === 1 && dt.blocked[0] === 'Eisen') ? `<span class="no" title="Diese Gegner sind immun gegen ${esc(dt.name)}">${icon('shield')} Prallt ab: ${esc(dt.blocked.join(', '))}</span>` : `<span class="yes">${icon('shield')} Trifft alle Typen</span>`);
     }
     return `<div class="sd-stat-grid">${rows.map(r => `<div>${icon(r[2])}<span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}</div><div class="sd-flags">${flags.join('')}</div>`;
@@ -612,15 +617,15 @@
   /* Jeder Knoten zeigt nur Icon und Namen. Antippen zeigt darunter Wirkung, genaue Werte und Preis. */
   function skillTreeHtml(id, owned) {
     const def = TW.TOWERS[id];
-    return `<div class="sd-tree" data-tower="${id}">${['a', 'b', 'c'].map(p => {
+    return `<div class="sd-tree${def.hero ? ' is-hero' : ''}" data-tower="${id}">${['a', 'b', 'c'].filter(p => def.paths[p].ups.length).map(p => {
       const path = def.paths[p];
       const nodes = path.ups.map((u, i) => {
         const have = owned && owned[p] > i;
-        return `<button type="button" class="sd-node${have ? ' have' : ''}${i === 4 ? ' tier5' : ''}" data-p="${p}" data-i="${i}" title="${esc(u.n)}">
+        return `<button type="button" class="sd-node${have ? ' have' : ''}${i === 4 && !def.hero ? ' tier5' : ''}" data-p="${p}" data-i="${i}" title="${esc(u.n)}">
           <img alt="" src="${A.upgradeIcon(u.i, TW.PATH_COL[p], i + 1, 64)}"><b>${esc(u.n)}</b></button>`;
       }).join('<i class="sd-link" aria-hidden="true"></i>');
       return `<section class="sd-tree-row p-${p}"><header><b>${esc(path.name)}</b></header><div class="sd-tree-nodes">${nodes}</div></section>`;
-    }).join('')}<div class="sd-tree-detail" aria-live="polite"><p class="sd-note">${icon('info')} Tippe auf ein Upgrade: darunter steht, was es macht und was es kostet. Ein Pfad bis Stufe 5, ein zweiter bis Stufe 2.</p></div></div>`;
+    }).join('')}<div class="sd-tree-detail" aria-live="polite"><p class="sd-note">${icon('info')} ${def.hero ? 'Tippe auf ein Level: darunter steht, was es freischaltet. Der Held steigt automatisch auf – durch zerstörte Schichten und abgeschlossene Wellen.' : 'Tippe auf ein Upgrade: darunter steht, was es macht und was es kostet. Ein Pfad bis Stufe 5, ein zweiter bis Stufe 2.'}</p></div></div>`;
   }
   function bindTree(root) {
     const tree = root.querySelector('.sd-tree'); if (!tree) return;
@@ -635,9 +640,9 @@
       const before = { a: 0, b: 0, c: 0 }, after = { a: 0, b: 0, c: 0 }; before[p] = i; after[p] = i + 1;
       const delta = statDelta(SIM.foldStats(id, before), SIM.foldStats(id, after));
       tree.querySelector('.sd-tree-detail').innerHTML = `<img alt="" src="${A.upgradeIcon(u.i, TW.PATH_COL[p], i + 1, 64)}">
-        <div><span class="sd-eyebrow">${esc(def.paths[p].name)} · Stufe ${i + 1}</span><b>${esc(u.n)}</b><p>${esc(u.d)}</p>
+        <div><span class="sd-eyebrow">${def.hero ? 'Level ' + (i + 2) : esc(def.paths[p].name) + ' · Stufe ' + (i + 1)}</span><b>${esc(u.n)}</b><p>${esc(u.d)}</p>
         ${delta.length ? `<ul>${delta.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
-        <span class="sd-cost sd-big-cost">${icon('coins')} ${fmt(SIM.priceRound(u.c * costMul))}</span>`;
+        ${def.hero ? '' : `<span class="sd-cost sd-big-cost">${icon('coins')} ${fmt(SIM.priceRound(u.c * costMul))}</span>`}`;
       hydrate(tree.querySelector('.sd-tree-detail'));
     });
   }
@@ -675,6 +680,7 @@
   /* ================================================================ Auswahl & Upgrade-Panel */
   function selectTower(t) {
     if (!game) return;
+    if (t) closeFxPop();
     if (game.aiming && game.aiming !== t) stopAim(true);
     game.selected = t;
     if (!t) { hideUp(); return; }
@@ -715,36 +721,45 @@
   function renderUp() {
     const t = game.selected; if (!t) return;
     const api = game.api, sim = api.sim, def = TW.TOWERS[t.type];
+    const isHero = !!def.hero;
     const states = ['a', 'b', 'c'].map(p => api.upgradeInfo(t, p));
-    const sig = [t.id, t.paths.a, t.paths.b, t.paths.c, t.target, states.map(s => s.state + s.cost).join(), t.abilityCd > 0 ? Math.ceil(t.abilityCd) : 0, Math.round(t.kills / 25), sim.chal.nosell ? 1 : 0, game.upOpen || '', hashStr(effectsHtml(t.stats, t)), t.aimAng == null ? '' : Math.round(t.aimAng * 100)].join('|');
+    const sig = [t.id, t.paths.a, t.paths.b, t.paths.c, t.target, states.map(s => s.state + s.cost).join(), t.abilityCd > 0 ? Math.ceil(t.abilityCd) : 0, Math.round(t.kills / 25), sim.chal.nosell ? 1 : 0, game.upOpen || '', hashStr(effectsHtml(t.stats, t)), t.aimAng == null ? '' : Math.round(t.aimAng * 100), t.stats.autoAim ? 1 : 0, def.hero ? heroSig(sim) : ''].join('|');
     if (sig === game.upSig) return;
     const full = game.upSig.split('|').slice(0, 4).join() !== [t.id, t.paths.a, t.paths.b, t.paths.c].join();
     game.upSig = sig;
     if (full) $('upImg').src = A.portrait(t.type, t.paths, 160);
     $('upName').textContent = def.name;
-    $('upSub').textContent = `${def.char} · Stufe ${t.paths.a}-${t.paths.b}-${t.paths.c} · ${fmt(t.kills)} Schichten`;
+    $('upSub').textContent = isHero ? `${def.title} · Level ${sim.hero.level} · ${fmt(t.kills)} Schichten` : `${def.char} · Stufe ${t.paths.a}-${t.paths.b}-${t.paths.c} · ${fmt(t.kills)} Schichten`;
     const s = t.stats;
     const attack = s.behavior !== 'support' && s.behavior !== 'merchant';
     const lane = s.behavior === 'gatling';
     const fx = effectsHtml(s, t);
     $('upEffects').innerHTML = fx; $('upEffects').classList.toggle('hidden', !fx);
-    $('upAim').classList.toggle('hidden', !lane);
+    // Bedienelemente nur, wenn sie eine Funktion haben: Schussrichtung entfällt mit Zielautomatik, Zielwahl gibt es nur, wenn der Turm selbst Ziele wählt
+    $('upAim').classList.toggle('hidden', !(lane && !s.autoAim));
     const tg = $('upTarget'); tg.innerHTML = '';
-    tg.classList.toggle('hidden', !attack || lane);
-    if (attack && !lane) for (const m of TW.TARGETING) {
+    const picks = attack && s.behavior !== 'pulse' && (!lane || s.autoAim);   // Frost-Wellen treffen alles in Reichweite: keine Zielwahl nötig
+    tg.classList.toggle('hidden', !picks);
+    if (picks) for (const m of TW.TARGETING) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = m.name; b.setAttribute('role', 'radio');
       b.className = t.target === m.id ? 'on' : ''; b.setAttribute('aria-checked', t.target === m.id ? 'true' : 'false');
       b.addEventListener('click', () => { api.setTargeting(t, m.id); AU.play('click'); game.upSig = ''; renderUp(); });
       tg.appendChild(b);
     }
     const box = $('upPaths'); box.innerHTML = '';
+    box.classList.toggle('hidden', isHero);
+    const hb = $('upHero'); hb.classList.toggle('hidden', !isHero);
+    if (isHero) hb.innerHTML = heroPanelHtml(def, sim.hero);
     ['a', 'b', 'c'].forEach((p, i) => {
+      if (isHero) return;
       const path = def.paths[p], info = states[i], lv = t.paths[p];
       const el = document.createElement('div'); el.className = 'sd-path p-' + p + ' st-' + info.state;
       const pips = [0, 1, 2, 3, 4].map(k => `<i class="${k < lv ? 'on' : ''}" title="${esc(path.ups[k].n)}"></i>`).join('');
       let body = '';
       if (info.state === 'max') body = `<div class="sd-up-max">${icon('crown')} ${esc(path.ups[4].n)} – höchste Stufe</div>`;
-      else {
+      else if (info.state === 'locked' || info.state === 'capped') {
+        body = `<div class="sd-up-locked">${icon('lock')} ${info.state === 'locked' ? 'Gesperrt: nur zwei Pfade pro Turm.' : 'Nebenpfad: höchstens Stufe 2.'}</div>`;
+      } else {
         const up = info.up;
         const open = game.upOpen === p;
         const before = SIM.foldStats(t.type, t.paths), nx = Object.assign({}, t.paths); nx[p]++;
@@ -769,10 +784,55 @@
       ab.disabled = t.abilityCd > 0;
       ab.querySelector('span').textContent = t.abilityCd > 0 ? `${s.ability.name} (${Math.ceil(t.abilityCd)} s)` : s.ability.name;
     } else ab.classList.add('hidden');
+    $('upSell').classList.toggle('hidden', isHero);
     $('upSell').disabled = !!sim.chal.nosell;
     $('upSellLabel').textContent = sim.chal.nosell ? 'Kein Verkauf' : `Verkaufen für ${fmt(api.sellValue(t))}`;
     hydrate($('upPanel'));
   }
+  const heroSig = sim => { const h = sim.hero, XP = TW.HERO_XP, a = XP[h.level - 1] || 0, b = XP[h.level] || a + 1; return h.level + ':' + (h.level >= XP.length ? 'max' : Math.floor((h.xp - a) / (b - a) * 50)); };
+  function heroPanelHtml(def, h) {
+    const XP = TW.HERO_XP, lv = h.level, a = XP[lv - 1] || 0, b = XP[lv] || a + 1, f = lv >= XP.length ? 1 : Math.max(0, Math.min(1, (h.xp - a) / (b - a)));
+    return `<div class="sd-hero-lv"><b>Level ${lv}<small> von ${XP.length}</small></b><span>${lv >= XP.length ? 'Höchstes Level' : fmt(Math.floor(h.xp)) + ' / ' + fmt(b) + ' Erfahrung'}</span></div>
+      <div class="sd-xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f * 100)}"><i style="width:${(f * 100).toFixed(1)}%"></i></div>
+      <ol class="sd-hero-list">${def.paths.a.ups.map((u, i) => `<li class="${lv >= i + 2 ? 'done' : i === lv - 1 ? 'next' : ''}"><em>${i + 2}</em><div><b>${esc(u.n)}</b>${i === lv - 1 ? `<small>${esc(u.d.replace(/^Level \d+: /, ''))}</small>` : ''}</div>${lv >= i + 2 ? icon('check') : ''}</li>`).join('')}</ol>
+      <p class="sd-note">Erfahrung sammelt der Held automatisch: durch zerstörte Schichten und jede geschaffte Welle.</p>`;
+  }
+
+  /* ================================================================ Effektsymbole: Erklärung */
+  const PART_TXT = {
+    rate: p => `Angriffstempo +${pct(p.v)}`, range: p => `Reichweite +${pct(p.v)}`, pierce: p => `Durchschlag +${dec(p.v, 0)}`, dmg: p => `Schaden +${dec(p.v, 0)}`,
+    camo: () => 'Erkennt getarnte Gegner', iron: () => 'Trifft auch Eisen', dark: () => 'Explosionen treffen Schwarz und Sturm', white: () => 'Frost trifft Weiß und Sturm',
+    discount: p => `Preise −${pct(p.v)}`, cash: p => `Münzen je zerstörter Schicht +${pct(p.v)}`, rateMul: p => `Angriffstempo ×${dec(p.v, 1)}`
+  };
+  function fxDetail(p, t) {
+    if (!p.on) return '';
+    if (p.k === 'rate' && t.stats.rate > 0) return ` (${dec(t.stats.rate, 2)} → ${dec(t.eff.rate, 2)} Angriffe pro Sekunde)`;
+    if (p.k === 'range') return ` (${fmt(t.stats.range)} → ${fmt(t.eff.range)})`;
+    return '';
+  }
+  function openFxPop(tid, sid) { if (!game) return; if (game.selected) selectTower(null); game.fxPop = { tid, sid }; $('fxPop').classList.remove('hidden'); renderFxPop(); }
+  function closeFxPop() { if (game) game.fxPop = null; const el = $('fxPop'); if (el) el.classList.add('hidden'); }
+  function renderFxPop() {
+    const f = game && game.fxPop; if (!f) return;
+    const sim = game.api.sim, t = sim.towers.find(x => x.id === f.tid), src = sim.towers.find(x => x.id === f.sid);
+    const list = t && src ? game.api.effectsOn(t).filter(e => e.src === src) : [];
+    if (!list.length) { closeFxPop(); return; }
+    const sd = TW.TOWERS[src.type], td = TW.TOWERS[t.type], el = $('fxPop');
+    const kind = e => e.kind === 'brew' ? `Elixier · noch ${Math.ceil(e.remain)} s` : e.kind === 'overdrive' ? `${src.stats.ability ? esc(src.stats.ability.name) : 'Überladung'} · noch ${Math.ceil(e.remain)} s` : 'Aura · wirkt, solange der Turm in Reichweite steht';
+    const html = `<header><img alt="" src="${A.portrait(src.type, src.paths, 72)}"><div><b>${esc(sd.name)}</b><small>${esc(sd.char)} verstärkt ${esc(td.name)}</small></div><button type="button" class="sd-x" data-fxclose aria-label="Schließen">×</button></header>`
+      + list.map(e => `<section><h4>${kind(e)}</h4><ul>${e.parts.map(p => `<li class="${p.on ? '' : 'off'}">${esc((PART_TXT[p.k] || (() => p.k))(p))}${esc(fxDetail(p, t))}${p.on ? '' : ' <em>– wird von einem stärkeren gleichen Effekt überboten</em>'}</li>`).join('')}</ul></section>`).join('')
+      + `<p class="sd-note">Gleiche Effekte stapeln nicht – es zählt der stärkste.</p>`;
+    if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; hydrate(el); }
+    const b = renderer.badges.find(x => x.tid === f.tid && x.sid === f.sid);
+    const st = $('stage'), W = st.clientWidth, H = st.clientHeight, pw = el.offsetWidth, ph = el.offsetHeight;
+    const sp = b ? renderer.toScreen(b.x, b.y) : renderer.toScreen(t.x, t.y - 70);
+    let x = sp.x - pw / 2, y = sp.y + 22;
+    if (y + ph > H - 6) y = Math.max(renderer.pad.t + 4, sp.y - ph - 22);
+    el.style.left = Math.round(Math.max(6, Math.min(W - pw - 6, x))) + 'px'; el.style.top = Math.round(Math.max(renderer.pad.t + 4, Math.min(H - ph - 6, y))) + 'px';
+  }
+  $('fxPop').addEventListener('click', e => { if (e.target.closest('[data-fxclose]')) { AU.play('click'); closeFxPop(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.fxPop) closeFxPop(); });
+
   function doUpgrade(p) {
     const t = game && game.selected; if (!t) return;
     const info = game.api.upgradeInfo(t, p);
@@ -839,6 +899,7 @@
       $('bossHp').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
     } else bb.classList.add('hidden');
     if (game.selected) renderUp();
+    if (game.fxPop) renderFxPop();
   }
   function updateNext() {
     if (!game) return;
@@ -926,7 +987,7 @@
   }
 
   /* ================================================================ Ereignisse */
-  const SHOT_SFX = { spear: 'spear', spearIron: 'spear', spearStorm: 'spear', spearSky: 'spear', arrow: 'arrow', arrowFire: 'arrow', arrowPhoenix: 'arrow', shuriken: 'shuriken', bomb: 'bomb', rocket: 'rocket', pellet: 'pellet', laser: 'laser', orb: 'orb', orbGold: 'orb', potion: 'potion', nail: 'nail', tesla: 'tesla', sentry: 'sentry' };
+  const SHOT_SFX = { spear: 'spear', spearIron: 'spear', spearStorm: 'spear', spearSky: 'spear', arrow: 'arrow', arrowFire: 'arrow', arrowPhoenix: 'arrow', shuriken: 'shuriken', bomb: 'bomb', rocket: 'rocket', pellet: 'pellet', laser: 'laser', orb: 'orb', orbGold: 'orb', potion: 'potion', nail: 'nail', tesla: 'tesla', sentry: 'sentry', boomerang: 'shuriken', boomSaw: 'shuriken', boomFire: 'shuriken', boomGold: 'shuriken', boomSteel: 'shuriken', thorn: 'nail', glue: 'potion', gearBolt: 'orb', shell: 'bomb', fireball: 'orb' };
   function handleEvents() {
     const api = game.api;
     const evs = api.drainEvents();
@@ -949,6 +1010,7 @@
         case 'sell': AU.play('sell'); break;
         case 'sack': AU.play('coin'); break;
         case 'ability': AU.play('ability'); game.upSig = ''; break;
+        case 'level': { AU.play('upgrade'); const hd = TW.TOWERS[ev.t.type], up = hd.paths.a.ups[ev.lv - 2]; banner(`${icon('star')} <b>${esc(hd.name)} – Level ${ev.lv}</b>${up ? `<small>${esc(up.n)}</small>` : ''}`, 'gold'); game.upSig = ''; break; }
         case 'phase': AU.play('boss'); banner(`<b>${esc(ev.e.def.name)}</b><small>ruft Verstärkung!</small>`, 'danger'); break;
         case 'boss': AU.play('boss'); banner(`${icon('skull')} <b>${esc(ev.e.def.name)}</b><small>${esc(ev.e.def.desc)}</small>`, 'danger big'); break;
         case 'intro': showIntro(ev.type); break;
@@ -1122,6 +1184,7 @@
           return `<button type="button" class="sd-codex-card" data-id="${id}"><img alt="" src="${A.portrait(id, null, 140)}"><b>${esc(d.name)}</b><small>${esc(d.char)} · ${esc(d.role)}</small><span class="sd-cost">${icon('coins')} ${fmt(d.cost)}</span></button>`;
         }).join('')}</div></section>`;
       }).join('');
+      body.insertAdjacentHTML('beforeend', `<section class="sd-codex-cat" style="--cat:${TW.CATS.hero.color}"><h3 class="sd-h3"><i class="sd-dot"></i>Helden <small>${esc(TW.CATS.hero.desc)}</small></h3><div class="sd-codex-grid">${TW.HERO_ORDER.map(id => { const d = TW.TOWERS[id]; return `<button type="button" class="sd-codex-card" data-id="${id}"><img alt="" src="${A.portrait(id, { a: 9, b: 0, c: 0 }, 140)}"><b>${esc(d.name)}</b><small>${esc(d.title)} · ${esc(d.role)}</small></button>`; }).join('')}</div></section>`);
       body.querySelectorAll('.sd-codex-card').forEach(b => b.addEventListener('click', () => { AU.play('click'); codexState.detail = b.dataset.id; renderCodex('towers'); $('codexScroll').scrollTop = 0; }));
     } else if (tab === 'enemies') {
       const layerRow = type => {
@@ -1146,6 +1209,8 @@
         <section><h3>${icon('star')} Upgrades</h3><p>Jeder Verteidiger hat drei eigene Pfade mit je fünf Stufen. Ein Pfad darf bis Stufe 5, ein zweiter bis Stufe 2, der dritte bleibt gesperrt. Verkaufen erstattet 70 % aller Ausgaben.</p></section>
         <section><h3>${icon('shield')} Schadensarten</h3><ul>${Object.values(TW.DTYPES).map(d => `<li><b>${d.name}:</b> ${esc(d.note)}</li>`).join('')}</ul></section>
         <section><h3>${icon('eye')} Tarnung</h3><p>Getarnte Gegner können nur von Türmen mit Tarnsicht anvisiert werden. Explosionen, Frost-Wellen und Fallen treffen sie trotzdem. Der Schattenaffe sieht immer; viele Upgrades geben Tarnsicht – teils auch benachbarten Türmen.</p></section>
+        <section><h3>${icon('crown')} Helden</h3><p>Vor jeder Partie wählst du genau einen Helden. Er kostet einmalig Geld, kann nicht verkauft werden und steigt automatisch im Level auf (zerstörte Schichten und geschaffte Wellen geben Erfahrung). Jedes Level verbessert ihn oder schaltet Fähigkeiten frei; sein Aussehen entwickelt sich mit.</p></section>
+        <section><h3>${icon('gift')} Effektsymbole</h3><p>Über einem verstärkten Turm erscheint das Bild der Einheit, die ihn verstärkt. Antippen erklärt, welche Wirkung der Effekt hat und wie stark er ist.</p></section>
         <section><h3>${icon('users')} Unterstützung</h3><p>Auren wirken auf alle Türme in Reichweite. Gleiche Auren stapeln nicht – die stärkste zählt. Unterschiedliche Auren ergänzen sich.</p></section>
         <section><h3>${icon('coins')} Wirtschaft</h3><p>Jede zerstörte Schicht bringt Geld, dazu kommt ein Bonus am Wellenende. Nach Welle 50 sinkt die Prämie je Schicht – dann zahlen sich Handelsposten und Bank aus.</p></section>
         <section><h3>${icon('skull')} Schwierigkeit</h3><ul>${PR.DIFFS.map(k => { const d = EN.DIFFICULTIES[k]; return `<li><b>${d.name}:</b> ${d.lives} Leben, ${d.cash} Startgeld, Preise ×${String(d.cost).replace('.', ',')}, ${d.waves} Wellen</li>`; }).join('')}</ul><p>Endlos: Nach Welle 80 werden Gegner schneller und Zeppeline zäher.</p></section>

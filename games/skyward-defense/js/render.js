@@ -5,13 +5,13 @@
  * (Himmel, Inseln, Strecke, wenige Details), tiefensortierte Türme und
  * Gegner, Geschosse, Effekte (Partikel-Pool), Reichweiten und Vorschau.
  *
- * Skalierung: Die 1280 × 720 große Welt wird immer VOLLSTÄNDIG in die
- * tatsächliche Zeichenfläche eingepasst (contain) und zentriert. Zoomen ist
- * nur zusätzlich möglich (Handy), nie unter die Einpassung.
+ * Skalierung: Der spielbare Bereich (R.play) wird immer vollständig in die
+ * Zeichenfläche eingepasst und zentriert – ohne Zoom. Der dekorative Hintergrund
+ * (Himmel, Wolken) füllt den Rest bzw. wird je nach Bildschirmformat abgeschnitten.
  * ========================================================================== */
 (function (root) {
   'use strict';
-  const A = root.SkyArt, S = root.SkySim, MP = root.SkyMaps, EN = root.SkyEnemies;
+  const A = root.SkyArt, S = root.SkySim, MP = root.SkyMaps, EN = root.SkyEnemies, TW = root.SkyTowers;
   const W = MP.W, H = MP.H, TAU = Math.PI * 2;
 
   function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -20,7 +20,7 @@
     opts = opts || {};
     const ctx = canvas.getContext('2d');
     const R = {
-      canvas, ctx, zoom: 1, panX: 0, panY: 0, scale: 1, ox: 0, oy: 0, dpr: 1, cssW: 1, cssH: 1,
+      canvas, ctx, scale: 1, ox: 0, oy: 0, dpr: 1, cssW: 1, cssH: 1, play: null, badges: [],
       quality: 'high', reduced: false, shake: 0, map: null, routes: [], layers: null, layerK: 0,
       now: 0, coreHurt: 0, pad: { l: 0, r: 0, t: 0, b: 0 }
     };
@@ -28,6 +28,7 @@
     const fx = [];
     const POOL = [];
     const MAX_FX = 650;
+    const EX = 90;   // Randzugabe der Kartenebene (Inselränder über die Weltgrenze hinaus)
 
     /* ---------------------------------------------------------- Ansicht */
     function resize() {
@@ -40,52 +41,59 @@
     }
     /* Verfügbare Fläche abzüglich überlagernder Leisten (pad) */
     function avail() { return { w: Math.max(50, R.cssW - R.pad.l - R.pad.r), h: Math.max(50, R.cssH - R.pad.t - R.pad.b) }; }
-    function baseScale() {
-      const a = avail();
-      return opts.cover ? Math.max(R.cssW / W, R.cssH / H) : Math.min(a.w / W, a.h / H);
-    }
+    /* Der spielbare Bereich (R.play: alle Inseln, Wege, Festung, Portale) wird immer vollständig und so groß wie möglich in die
+       verfügbare Fläche eingepasst. Alles außerhalb (Himmel, Wolken, Inselränder) ist nur Dekoration und darf je nach
+       Bildschirmformat sichtbar werden oder seitlich/oben/unten abgeschnitten sein – ohne Zoom, ohne Scrollen. */
     function view() {
-      const b = baseScale();
-      R.scale = b * R.zoom;
-      const vw = W * R.scale, vh = H * R.scale;
-      const a = avail();
-      const maxX = Math.max(0, (vw - a.w) / 2), maxY = Math.max(0, (vh - a.h) / 2);
-      R.panX = Math.max(-maxX, Math.min(maxX, R.panX)); R.panY = Math.max(-maxY, Math.min(maxY, R.panY));
-      R.ox = R.pad.l + (a.w - vw) / 2 + R.panX; R.oy = R.pad.t + (a.h - vh) / 2 + R.panY;
-      if (opts.cover) { R.ox = (R.cssW - vw) / 2; R.oy = (R.cssH - vh) / 2; }
-      const k = Math.min(3, R.scale * R.dpr);
+      const a = avail(), P = R.play || { x0: 0, y0: 0, x1: W, y1: H };
+      const pw = P.x1 - P.x0, ph = P.y1 - P.y0;
+      if (opts.cover) {
+        R.scale = Math.max(R.cssW / W, R.cssH / H);
+        R.ox = (R.cssW - W * R.scale) / 2; R.oy = (R.cssH - H * R.scale) / 2;
+      } else {
+        R.scale = Math.min(a.w / pw, a.h / ph);
+        R.ox = R.pad.l + (a.w - pw * R.scale) / 2 - P.x0 * R.scale;
+        R.oy = R.pad.t + (a.h - ph * R.scale) / 2 - P.y0 * R.scale;
+      }
+      const k = Math.min(2.6, R.scale * R.dpr);
       A.setScale(Math.max(1, k * 1.1));
       if (R.map && (!R.layers || Math.abs(k - R.layerK) / R.layerK > 0.2)) scheduleLayers(k);
+    }
+    /* Kleinstes Rechteck, das alles Spielrelevante enthält (plus Rand) */
+    function playRect(map, routes) {
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      const add = (x, y, rx, ry) => { x0 = Math.min(x0, x - rx); x1 = Math.max(x1, x + rx); y0 = Math.min(y0, y - (ry == null ? rx : ry)); y1 = Math.max(y1, y + (ry == null ? rx : ry)); };
+      for (const i of map.islands) {
+        if (i.dock) add(i.x, i.y + 16, i.w / 2 + 10, i.h / 2 + 30);
+        else add(i.x, i.y + i.ry * 0.25, i.rx * 1.1 + 8, i.ry * 1.1 + i.ry * 0.25 + 14);
+      }
+      for (const r of routes) { const px = Math.max(16, Math.min(W - 16, r.xs[0] < 0 ? 22 : r.xs[0])), py = Math.max(16, Math.min(H - 16, r.ys[0])); add(px, py, 34, 40); }
+      add(map.core[0], map.core[1], 64, 70);
+      for (const p of map.pads) add(p.x, p.y, 30, 30);
+      for (const d of map.deco) if (d.block) add(d.x, d.y, d.block + 10);
+      const pad = 12;
+      return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: Math.min(W, x1 + pad), y1: Math.min(H, y1 + pad) };
     }
     function setPad(p) { R.pad = Object.assign({ l: 0, r: 0, t: 0, b: 0 }, p); view(); }
     let layerTimer = 0;
     function scheduleLayers(k) {
       if (!R.layers) { buildLayers(k); return; }
-      clearTimeout(layerTimer); layerTimer = setTimeout(() => buildLayers(Math.min(3, R.scale * R.dpr)), 160);
+      clearTimeout(layerTimer); layerTimer = setTimeout(() => buildLayers(Math.min(2.6, R.scale * R.dpr)), 160);
     }
-    function setZoom(z, cx, cy) {
-      const old = R.scale;
-      const wx = cx != null ? (cx - R.ox) / old : W / 2, wy = cy != null ? (cy - R.oy) / old : H / 2;
-      R.zoom = Math.max(1, Math.min(2.6, z));
-      view();
-      if (cx != null) { R.panX += cx - (wx * R.scale + R.ox); R.panY += cy - (wy * R.scale + R.oy); view(); }
-      if (R.zoom === 1) { R.panX = 0; R.panY = 0; view(); }
-    }
-    function pan(dx, dy) { R.panX += dx; R.panY += dy; view(); }
     function toWorld(cx, cy) { return { x: (cx - R.ox) / R.scale, y: (cy - R.oy) / R.scale }; }
     function toScreen(x, y) { return { x: x * R.scale + R.ox, y: y * R.scale + R.oy }; }
 
     /* ---------------------------------------------------------- Kartenebenen */
     const clouds = [], snow = [];
     function setMap(map, routes) {
-      R.map = map; R.routes = routes; R.layers = null;
+      R.map = map; R.routes = routes; R.layers = null; R.play = playRect(map, routes); R._skyG = null;
       clouds.length = 0;
       const rnd = seeded(map.id.length * 977 + 13);
       for (let i = 0; i < 6; i++) clouds.push({ x: rnd() * (W + 400) - 200, y: 40 + rnd() * (H - 60), s: 0.6 + rnd() * 1.1, v: 5 + rnd() * 8, a: 0.25 + rnd() * 0.3 });
       snow.length = 0;
       if (map.theme.kind === 'snow') for (let i = 0; i < 50; i++) snow.push({ x: rnd() * W, y: rnd() * H, v: 12 + rnd() * 20, s: 0.8 + rnd() * 1.6, ph: rnd() * TAU });
       view();
-      buildLayers(Math.min(3, R.scale * R.dpr));
+      buildLayers(Math.min(2.6, R.scale * R.dpr));
     }
     function islandPts(isl, n) {
       const pts = [];
@@ -101,16 +109,16 @@
       const map = R.map; if (!map || typeof document === 'undefined') return;
       k = Math.max(0.6, k);
       R.layerK = k;
-      const mk = () => { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); const g = c.getContext('2d'); g.scale(k, k); return [c, g]; };
+      const mk = () => { const c = document.createElement('canvas'); c.width = Math.round((W + 2 * EX) * k); c.height = Math.round((H + 2 * EX) * k); const g = c.getContext('2d'); g.scale(k, k); g.translate(EX, EX); return [c, g]; };
       const [bg, gb] = mk(), [fg, gf] = mk();
       const th = map.theme;
       // Himmel
       const sky = gb.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, th.sky[0]); sky.addColorStop(0.75, th.sky[1]); sky.addColorStop(1, th.horizon);
-      gb.fillStyle = sky; gb.fillRect(0, 0, W, H);
+      gb.fillStyle = sky; gb.fillRect(-EX, -EX, W + 2 * EX, H + 2 * EX);
       const rnd = seeded(map.id.length * 131 + 7);
       for (let i = 0; i < 22; i++) {
-        const x = rnd() * W, y = H - 30 + rnd() * 60, r = 50 + rnd() * 80;
+        const x = rnd() * (W + 2 * EX) - EX, y = H - 30 + rnd() * 60, r = 50 + rnd() * 80;
         gb.fillStyle = A.rgba(th.kind === 'storm' ? '#8d90b8' : '#ffffff', th.kind === 'storm' ? 0.3 : 0.5);
         gb.beginPath(); gb.arc(x, y, r, 0, TAU); gb.fill();
       }
@@ -216,7 +224,7 @@
       for (const d of decos) if (d.t !== 'waterfall' && d.t !== 'icefall' && d.t !== 'crystal') A.drawDeco(gf, d, 0);
       // eine einzige Kartenebene (spart ein Vollbild-Zeichnen pro Bild)
       gb.setTransform(1, 0, 0, 1, 0, 0); gb.drawImage(fg, 0, 0);
-      R.layers = { bg, fg, base: bg };
+      R.layers = { base: bg, k };
     }
 
     /* ---------------------------------------------------------- Effekte */
@@ -260,6 +268,7 @@
           if (ev.unit) { flash(ev.x, ev.y - 8, 7, '#ffd23f', 0.07); break; }
           if (t.type === 'kanone') { const x = t.x + 12 + Math.cos(t.aim) * 24, y = t.y - 14 + Math.sin(t.aim) * 24; flash(x, y, 14, '#ffb02e', 0.1); smoke(x, y, 2, '#9aa3b5', 6); shakeIt(0.4); }
           else if (t.type === 'minigun') { const x = t.x + Math.cos(t.aim) * 30, y = t.y - 26 + Math.sin(t.aim) * 30; flash(x, y, 8, t.paths.a >= 3 ? '#7fe3ff' : '#ffd23f', 0.05); }
+          else if (t.type === 'moerser') { const x = t.x + 14 * t.face, y = t.y - 40; flash(x, y, 12, '#ffb02e', 0.1); smoke(x, y, 3, '#9aa3b5', 7); shakeIt(0.5); }
           else if (t.type === 'sniper') { flash(t.x + Math.cos(t.aim) * 34 * (t.face), t.y - 19, 9, '#fff3a0', 0.06); }
           break;
         }
@@ -306,7 +315,8 @@
         case 'sell': for (let i = 0; i < 8; i++) spawn({ k: 'coin', x: ev.t.x, y: ev.t.y - 10, vx: (Math.random() - 0.5) * 120, vy: -120 - Math.random() * 80, life: 0.7 }); text(ev.t.x, ev.t.y - 40, '+' + ev.v, '#ffd23f', 15); break;
         case 'build': smoke(ev.x, ev.y, 3, '#d9d2c0', 5); ring(ev.x, ev.y, 18, '#ffd23f', 0.3, 2); break;
         case 'poof': smoke(ev.x, ev.y, 3, '#9aa3b5', 5); break;
-        case 'ability': ring(ev.t.x, ev.t.y - 20, 90, '#ffffff', 0.5, 5); flash(ev.t.x, ev.t.y - 20, 70, '#fff3a0', 0.3); if (ev.id === 'freezeAll') flash(W / 2, H / 2, 900, '#bff3ff', 0.6); break;
+        case 'level': { const t = ev.t; ring(t.x, t.y - 20, 60, '#ffd23f', 0.6, 5); flash(t.x, t.y - 22, 54, '#fff3a0', 0.35); text(t.x, t.y - 78, 'Level ' + ev.lv + '!', '#ffd23f', 17); for (let i = 0; i < 12; i++) spawn({ k: 'star', x: t.x + (Math.random() - 0.5) * 50, y: t.y - 20 - Math.random() * 40, vy: -50 - Math.random() * 40, life: 0.8 }); break; }
+        case 'ability': ring(ev.t.x, ev.t.y - 20, 90, '#ffffff', 0.5, 5); flash(ev.t.x, ev.t.y - 20, 70, '#fff3a0', 0.3); if (ev.id === 'freezeAll' || ev.id === 'timestop') flash(W / 2, H / 2, 900, '#bff3ff', 0.6); if (ev.id === 'rebirth') { flash(W / 2, H / 2, 1000, '#ffb02e', 0.6); shakeIt(5); } if (ev.id === 'slowAll') flash(W / 2, H / 2, 900, '#e6e07a', 0.5); break;
       }
     }
 
@@ -324,6 +334,25 @@
       }
     }
     function pl(g, pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
+    function th0x() { return R.map.theme; }
+    /* Wolken außerhalb der Karte: füllen den Dekorbereich, wenn der Bildschirm breiter/höher als der Spielbereich ist */
+    const farClouds = [];
+    function drawFarClouds(g, th) {
+      if (!farClouds.length || farClouds.map !== R.map.id) {
+        farClouds.length = 0; farClouds.map = R.map.id;
+        const rnd = seeded(R.map.id.length * 4099 + 31);
+        for (let i = 0; i < 44; i++) farClouds.push({ x: -1500 + rnd() * (W + 3000), y: -1100 + rnd() * (H + 2200), s: 0.7 + rnd() * 1.4, v: 3 + rnd() * 6, a: 0.28 + rnd() * 0.3 });
+      }
+      const storm = th.kind === 'storm';
+      g.fillStyle = storm ? '#8d90b8' : '#ffffff';
+      for (const c of farClouds) {
+        const x = ((c.x + R.now * c.v + 1500) % (W + 3000)) - 1500;
+        if (x > -EX && x < W + EX && c.y > -EX && c.y < H + EX) continue;   // innerhalb der Karte übernimmt das Kartenbild
+        g.globalAlpha = c.a * (storm ? 0.7 : 1);
+        g.beginPath(); g.ellipse(x, c.y, 70 * c.s, 24 * c.s, 0, 0, TAU); g.ellipse(x - 38 * c.s, c.y + 6 * c.s, 44 * c.s, 18 * c.s, 0, 0, TAU); g.ellipse(x + 42 * c.s, c.y + 7 * c.s, 48 * c.s, 17 * c.s, 0, 0, TAU); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
     function drawFx(g) {
       for (const p of fx) {
         const t = p.age / p.life, a = 1 - t;
@@ -400,42 +429,39 @@
       if (R.coreHurt > 0) R.coreHurt -= dt;
       const g = ctx;
       g.setTransform(R.dpr, 0, 0, R.dpr, 0, 0);
-      // Hintergrund über die ganze Fläche (keine leeren Ränder)
-      if (R.map) {
-        const th0 = R.map.theme;
-        if (!R._lb || R._lb.h !== R.cssH || R._lb.map !== R.map.id) {
-          const lg = g.createLinearGradient(0, 0, 0, R.cssH);
-          lg.addColorStop(0, th0.sky[0]); lg.addColorStop(0.75, th0.sky[1]); lg.addColorStop(1, th0.horizon);
-          R._lb = { h: R.cssH, map: R.map.id, g: lg };
-        }
-        g.fillStyle = R._lb.g;
-      } else g.fillStyle = '#7cc8ff';
       let sx = 0, sy = 0;
       if (R.shake > 0) { sx = (Math.random() - 0.5) * R.shake; sy = (Math.random() - 0.5) * R.shake; R.shake = Math.max(0, R.shake - dt * 30); }
-      // Hintergrund nur dort füllen, wo die Karte nicht liegt (Randstreifen)
-      const mx = R.ox + sx, my = R.oy + sy, mw = W * R.scale, mh = H * R.scale;
-      if (!R.layers || sx || sy || R.zoom > 1) g.fillRect(0, 0, R.cssW, R.cssH);
-      else {
-        if (mx > 0) g.fillRect(0, 0, Math.ceil(mx) + 1, R.cssH);
-        if (mx + mw < R.cssW) g.fillRect(Math.floor(mx + mw) - 1, 0, R.cssW, R.cssH);
-        if (my > 0) g.fillRect(0, 0, R.cssW, Math.ceil(my) + 1);
-        if (my + mh < R.cssH) g.fillRect(0, Math.floor(my + mh) - 1, R.cssW, R.cssH);
-      }
+      const mx = R.ox + sx, my = R.oy + sy;
       g.translate(mx, my); g.scale(R.scale, R.scale);
+      // Himmel in Weltkoordinaten über die gesamte Fläche (nahtlos zum Kartenbild), darüber ziehende Wolken im Dekorbereich
+      if (R.map) {
+        const th0 = R.map.theme;
+        if (!R._skyG) { const lg = g.createLinearGradient(0, 0, 0, H); lg.addColorStop(0, th0.sky[0]); lg.addColorStop(0.75, th0.sky[1]); lg.addColorStop(1, th0.horizon); R._skyG = lg; }
+        g.fillStyle = R._skyG;
+      } else g.fillStyle = '#7cc8ff';
+      g.fillRect(-3000, -3000, W + 6000, H + 6000);
+      if (R.map && R.map.theme && !R.reduced) drawFarClouds(g, th0x());
       if (!R.layers) return;
-      g.drawImage(R.layers.base, 0, 0, W, H);
+      g.drawImage(R.layers.base, -EX, -EX, W + 2 * EX, H + 2 * EX);
       const th = R.map.theme;
       for (const d of R.map.deco) if (d.t === 'crystal') A.drawDeco(g, d, R.now);
       // Portale an den Streckenanfängen
       const starts = new Set();
       for (const r of R.routes) { const key = Math.round(r.ys[0]) + ':' + Math.round(r.xs[0]); if (starts.has(key)) continue; starts.add(key); g.save(); g.translate(Math.max(16, Math.min(W - 16, r.xs[0] < 0 ? 22 : r.xs[0])), Math.max(16, Math.min(H - 16, r.ys[0] < 0 ? 22 : r.ys[0]))); A.drawPortal(g, R.now); g.restore(); }
 
-      // Feuer-/Eisfelder
+      // Feld-Effekte: Feuer, Eis, Wurzeln, Kleber
       for (const p of sim.patches) {
-        const fire = p.kind === 'fire';
-        g.globalAlpha = Math.min(1, p.t / 0.5) * 0.55;
-        A.ell(g, p.x, p.y, p.r, p.r * 0.7, fire ? '#ff8f3d' : '#cdefff', 0);
-        if (fire) { for (let i = 0; i < 3; i++) A.glow(g, p.x + (i - 1) * p.r * 0.5, p.y - ((R.now * 25 + i * 9) % 14), 8, '#ffd23f', 0.8); }
+        const k = p.kind, fade = Math.min(1, p.t / 0.5);
+        g.globalAlpha = fade * 0.55;
+        A.ell(g, p.x, p.y, p.r, p.r * 0.7, k === 'fire' ? '#ff8f3d' : k === 'vine' ? '#4e9a3a' : k === 'glue' ? '#e6d86a' : '#cdefff', 0);
+        if (k === 'fire') { for (let i = 0; i < 3; i++) A.glow(g, p.x + (i - 1) * p.r * 0.5, p.y - ((R.now * 25 + i * 9) % 14), 8, '#ffd23f', 0.8); }
+        else if (k === 'vine') {
+          g.globalAlpha = fade * 0.95;
+          for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + p.x, rr = p.r * (0.25 + (i % 3) * 0.22), x = p.x + Math.cos(a) * rr, y = p.y + Math.sin(a) * rr * 0.7, sw = Math.sin(R.now * 3 + i) * 2; A.poly(g, [x - 2, y + 2, x + sw, y - 9 - (i % 2) * 3, x + 2, y + 2], '#5cbf6a', 1); }
+        } else if (k === 'glue') {
+          g.globalAlpha = fade * 0.9;
+          for (let i = 0; i < 4; i++) { const a = i * 1.7 + p.y, rr = p.r * 0.5, bob = Math.abs(Math.sin(R.now * 2 + i)) * 3; A.ell(g, p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * 0.6 - bob, 3, 3, '#f7ecA0', 0.8); }
+        }
         g.globalAlpha = 1;
       }
       for (const t of sim.towers) if (t.stats.blizzard) { g.globalAlpha = 0.14; A.ell(g, t.x, t.y, t.eff.range, t.eff.range, '#e6fbff', 0); g.globalAlpha = 1; }
@@ -444,8 +470,8 @@
       // Effektbereiche (Auren) aller Verstärker – sichtbar beim Platzieren und wenn ein Turm gewählt ist
       const selT = ui && ui.selected && sim.towers.includes(ui.selected) ? ui.selected : null;
       if (ui && (ui.ghost || selT)) for (const t of sim.towers) if (hasAura(t.stats)) drawAura(g, t.x, t.y, t.stats.brew ? t.eff.range : t.stats.range, t === selT);
-      // Schussbahnen der Minigun
-      for (const t of sim.towers) if (t.stats.behavior === 'gatling') drawLane(g, t, t === selT || (ui && ui.aiming === t), ui && ui.aiming === t ? ui.aimCursor : null);
+      // Streukegel der Minigun
+      for (const t of sim.towers) if (t.stats.behavior === 'gatling') drawCone(g, t, t === selT || (ui && ui.aiming === t), ui && ui.aiming === t ? ui.aimCursor : null);
       // Reichweite der Auswahl
       if (selT) {
         const s = selT;
@@ -461,15 +487,19 @@
       for (const e of sim.enemies) if (e.alive && !e.boss) list.push({ y: e.y, k: 1, o: e });
       for (const u of sim.units) if (u.kind === 'sentry') list.push({ y: u.y, k: 2, o: u });
       list.push({ y: R.map.core[1], k: 3 });
+      R.badges.length = 0;
       list.sort((a, b) => a.y - b.y);
       for (const it of list) {
         if (it.k === 0) {
           const t = it.o;
           if (t.buffs.overdrive > 0 || t.buffs.frenzy > 0) A.glow(g, t.x, t.y - 20, 34, '#ff8f3d', 0.35);
           if (t.brew && t.brew.until > sim.t) A.glow(g, t.x, t.y - 20, 30, '#ff5fa2', 0.3);
-          A.drawTower(g, t.type, t.paths, { x: t.x, y: t.y, aim: t.aim, face: t.face, recoil: t.recoil, t: R.now, seed: t.id });
+          const hero = TW.TOWERS[t.type].hero;
+          A.drawTower(g, t.type, t.paths, { x: t.x, y: t.y, aim: t.aim, face: t.face, recoil: t.recoil, t: R.now, seed: t.id, scale: hero ? 1.12 : 0 });
+          if (hero) drawHeroBadge(g, t, sim);
           if (ui && ui.selected === t) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.lineDashOffset = -R.now * 20; g.beginPath(); g.ellipse(t.x, t.y + 1, 28, 13, 0, 0, TAU); g.stroke(); g.setLineDash([]); }
           if (t.stats.ability && t.abilityCd <= 0) { A.glow(g, t.x + 18, t.y - 58, 9 + Math.sin(R.now * 5) * 2, '#ffd23f', 0.8); A.star(g, t.x + 18, t.y - 58, 5, '#ffffff'); }
+          drawBadges(g, api, t);
         } else if (it.k === 1) drawEnemy(g, it.o);
         else if (it.k === 2) { const u = it.o; g.save(); g.translate(u.x, u.y); A.drawSentry(g, u.owner.stats.sentry && u.owner.stats.sentry.kind, u.aim, u.life / u.max); g.restore(); }
         else { g.save(); g.translate(R.map.core[0], R.map.core[1]); A.drawCore(g, R.now, R.coreHurt); g.restore(); }
@@ -477,10 +507,12 @@
       // Zeppeline über allem anderen (folgen trotzdem exakt der Strecke)
       for (const e of sim.enemies) if (e.alive && e.boss) drawEnemy(g, e);
       for (const u of sim.units) if (u.kind === 'phoenix') { g.save(); g.translate(u.x, u.y); A.drawPhoenix(g, R.now, u.owner.paths.b >= 5); g.restore(); }
+      // Landemarkierung der Mörser-Granaten
+      for (const p of sim.projs) if (p.lob && p.arc && !p.target) { g.globalAlpha = 0.55; g.strokeStyle = '#ff6b2d'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(p.tx, p.ty, p.splash * 0.9, p.splash * 0.6, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       // Geschosse
       for (const p of sim.projs) {
         let y = p.y;
-        if (p.lob) { const L = Math.hypot(p.tx - p.sx, p.ty - p.sy) || 1, done = Math.min(1, p.dist / L); y -= Math.sin(done * Math.PI) * Math.min(50, L * 0.28); }
+        if (p.lob) { const L = Math.hypot(p.tx - p.sx, p.ty - p.sy) || 1, done = Math.min(1, p.dist / L); y -= Math.sin(done * Math.PI) * (p.arc || Math.min(50, L * 0.28)); }
         g.save(); g.translate(p.x, y); g.rotate(Math.atan2(p.vy, p.vx)); A.drawProj(g, p, R.now); g.restore();
       }
       drawFx(g);
@@ -533,29 +565,85 @@
       A.poly(g, [x - 6, y - 70 + b, x, y - 78 + b, x + 6, y - 70 + b], '#7dffb8', 1.2);
       g.restore();
     }
-    /* Schussbahn der Minigun: Streifen von der Waffe bis zur Reichweite mit Fadenkreuz am Zielpunkt */
-    function drawLane(g, t, strong, cursor) {
-      const ox = t.x, oy = t.y - 22, range = t.eff.range, W2 = 18;
+    /* Minigun: Streukegel. Die Kugeln fliegen unbegrenzt weit; der Kegel zeigt, wie sich ihre Streuung mit der Entfernung vergrößert.
+       Mit Zielautomatik gibt es keine feste Richtung und damit keinen Kegel. */
+    function drawCone(g, t, strong, cursor) {
+      if (t.stats.autoAim) return;
+      const ox = t.x, oy = t.y - 22;
       let ang = t.aimAng == null ? t.aim : t.aimAng;
       if (cursor) ang = Math.atan2(cursor.y - oy, cursor.x - ox);
-      const cs = Math.cos(ang), sn = Math.sin(ang);
-      g.save(); g.translate(ox, oy); g.rotate(ang);
-      g.fillStyle = strong ? 'rgba(255,210,63,.20)' : 'rgba(255,210,63,.08)';
-      g.fillRect(0, -W2, range, W2 * 2);
-      g.strokeStyle = strong ? 'rgba(255,232,130,.95)' : 'rgba(255,232,130,.4)';
-      g.lineWidth = strong ? 2 : 1.4; g.setLineDash([10, 7]); g.lineDashOffset = -R.now * 30;
-      g.beginPath(); g.moveTo(0, -W2); g.lineTo(range, -W2); g.moveTo(0, W2); g.lineTo(range, W2); g.moveTo(range, -W2); g.lineTo(range, W2); g.stroke();
-      g.restore();
-      // Fadenkreuz
-      let d = range * 0.8;
-      if (cursor) d = Math.min(range, Math.hypot(cursor.x - ox, cursor.y - oy));
-      else if (t.aimX || t.aimY) d = Math.min(range, Math.hypot(t.aimX - ox, t.aimY - oy));
-      const cx = ox + cs * d, cy = oy + sn * d, rr = 9 + (cursor ? Math.sin(R.now * 8) * 1.5 : 0);
-      g.save(); g.globalAlpha = strong ? 1 : 0.55; g.strokeStyle = '#ffe14d'; g.lineWidth = 2.2; g.lineCap = 'round';
+      const sp = Math.max(0.004, t.stats.spread || 0), L = 1700, line = t.stats.line;
+      const mx = ox + Math.cos(ang) * 26, my = oy + Math.sin(ang) * 26;
+      g.save();
+      const gr = g.createLinearGradient(mx, my, mx + Math.cos(ang) * L, my + Math.sin(ang) * L);
+      const a0 = strong ? 0.3 : 0.12;
+      gr.addColorStop(0, `rgba(255,210,63,${a0})`); gr.addColorStop(0.5, `rgba(255,210,63,${a0 * 0.45})`); gr.addColorStop(1, `rgba(255,210,63,${a0 * 0.12})`);
+      g.fillStyle = gr;
+      g.beginPath(); g.moveTo(mx, my);
+      if (line) { const nx = -Math.sin(ang) * 6, ny = Math.cos(ang) * 6; g.lineTo(mx + Math.cos(ang) * L + nx, my + Math.sin(ang) * L + ny); g.lineTo(mx + Math.cos(ang) * L - nx, my + Math.sin(ang) * L - ny); }
+      else { g.lineTo(mx + Math.cos(ang - sp) * L, my + Math.sin(ang - sp) * L); g.lineTo(mx + Math.cos(ang + sp) * L, my + Math.sin(ang + sp) * L); }
+      g.closePath(); g.fill();
+      g.strokeStyle = strong ? 'rgba(255,232,130,.9)' : 'rgba(255,232,130,.35)'; g.lineWidth = strong ? 1.8 : 1.2; g.setLineDash([10, 8]); g.lineDashOffset = -R.now * 40;
+      g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(ang) * L, my + Math.sin(ang) * L); g.stroke();
+      if (!line) { g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(ang - sp) * L, my + Math.sin(ang - sp) * L); g.moveTo(mx, my); g.lineTo(mx + Math.cos(ang + sp) * L, my + Math.sin(ang + sp) * L); g.stroke(); }
+      g.setLineDash([]);
+      // Griff: Zielpunkt zum Ziehen/Antippen
+      const d = cursor ? Math.min(900, Math.hypot(cursor.x - ox, cursor.y - oy)) : 110;
+      const cx = ox + Math.cos(ang) * d, cy = oy + Math.sin(ang) * d, rr = 9 + (cursor ? Math.sin(R.now * 8) * 1.5 : 0);
+      g.globalAlpha = strong ? 1 : 0.55; g.strokeStyle = '#ffe14d'; g.lineWidth = 2.2; g.lineCap = 'round';
       g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.moveTo(cx - rr - 5, cy); g.lineTo(cx - 3, cy); g.moveTo(cx + 3, cy); g.lineTo(cx + rr + 5, cy); g.moveTo(cx, cy - rr - 5); g.lineTo(cx, cy - 3); g.moveTo(cx, cy + 3); g.lineTo(cx, cy + rr + 5); g.stroke();
       g.restore();
     }
 
+    /* Level-Plakette und Erfahrungsring des Helden */
+    function drawHeroBadge(g, t, sim) {
+      const h = sim.hero; if (!h) return;
+      const XP = TW.HERO_XP, lv = h.level, a = XP[lv - 1] || 0, b = XP[lv] || a + 1;
+      const f = lv >= XP.length ? 1 : Math.max(0, Math.min(1, (h.xp - a) / (b - a)));
+      const x = t.x - 22, y = t.y - 6;
+      g.save();
+      g.beginPath(); g.arc(x, y, 11, 0, TAU); g.fillStyle = '#2b1f4a'; g.fill();
+      g.beginPath(); g.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + TAU * f); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.stroke();
+      g.beginPath(); g.arc(x, y, 11, 0, TAU); g.strokeStyle = A.INK; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = '#ffffff'; g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(lv), x, y + 0.5);
+      g.restore();
+    }
+    /* Effektsymbole: pro Quelle ein Symbol (Bild der verstärkenden Einheit) über dem Turm; antippen erklärt den Effekt */
+    const iconCache = new Map();
+    function iconImg(type, paths) {
+      const key = type + ':' + (paths.a | 0) + (paths.b | 0) + (paths.c | 0);
+      let im = iconCache.get(key);
+      if (!im) { im = new Image(); im.src = A.portrait(type, paths, 48); iconCache.set(key, im); }
+      return im;
+    }
+    function drawBadges(g, api, t) {
+      const list = api.effectsOn(t);
+      if (!list.length) return;
+      const seen = new Map();
+      for (const e of list) { const o = seen.get(e.src.id) || { src: e.src, on: false, timed: false }; if (e.parts.some(p => p.on)) o.on = true; if (e.remain != null) o.timed = true; seen.set(e.src.id, o); }
+      const items = [...seen.values()].slice(0, 4);
+      const r = Math.max(8.5, 9 / Math.max(0.35, R.scale)), gap = 2.5;
+      const w = items.length * (2 * r + gap) - gap, y = t.y - 76 - (r - 8.5) * 0.4;
+      items.forEach((it, i) => {
+        const x = t.x - w / 2 + r + i * (2 * r + gap), cat = TW.CATS[TW.TOWERS[it.src.type].cat];
+        g.save();
+        g.globalAlpha = it.on ? 1 : 0.45;
+        g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fff7ea'; g.fill();
+        g.save(); g.beginPath(); g.arc(x, y, r - 1.2, 0, TAU); g.clip();
+        const im = iconImg(it.src.type, it.src.paths);
+        if (im.complete && im.naturalWidth) g.drawImage(im, x - r, y - r - 1, 2 * r, 2 * r + 1);
+        g.restore();
+        g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = cat.color; g.lineWidth = 2.4; g.stroke();
+        g.beginPath(); g.arc(x, y, r + 1.2, 0, TAU); g.strokeStyle = A.INK; g.lineWidth = 1; g.stroke();
+        if (it.timed) { g.beginPath(); g.arc(x + r * 0.78, y - r * 0.78, 2.6, 0, TAU); g.fillStyle = '#ffd23f'; g.fill(); }
+        g.restore();
+        R.badges.push({ x, y, r, tid: t.id, sid: it.src.id });
+      });
+    }
+    function badgeAt(x, y) {
+      for (let i = R.badges.length - 1; i >= 0; i--) { const b = R.badges[i]; if (Math.hypot(x - b.x, y - b.y) <= b.r + 5) return b; }
+      return null;
+    }
     function drawRange(g, x, y, r, ok) {
       g.save();
       g.fillStyle = ok ? 'rgba(255,255,255,.14)' : 'rgba(255,77,94,.16)';
@@ -568,7 +656,9 @@
     function hasAura(s) { return s.auraRate || s.auraRange || s.auraPierce || s.auraDmg || s.auraCamo || s.auraIron || s.auraDark || s.auraWhite || s.auraDiscount || s.auraCash || s.brew; }
 
     R.resize = resize; R.setMap = setMap; R.frame = frame; R.consume = consume; R.toWorld = toWorld; R.toScreen = toScreen;
-    R.setZoom = setZoom; R.pan = pan; R.view = view; R.setPad = setPad; R.hasAura = hasAura; R.fx = fx;
+    R.view = view; R.setPad = setPad; R.hasAura = hasAura; R.fx = fx; R.badgeAt = badgeAt;
+    /* Genau das Kartenbild (ohne Randzugabe) für Vorschaubilder */
+    R.drawBase = (g, w, h) => { if (R.layers) { const k = R.layers.k; g.drawImage(R.layers.base, EX * k, EX * k, W * k, H * k, 0, 0, w, h); } };
     return R;
   }
 

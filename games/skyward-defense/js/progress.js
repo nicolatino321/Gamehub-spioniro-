@@ -64,6 +64,7 @@
       if ([1, 2, 3].includes(p.speed)) d.prefs.speed = p.speed;
       if (typeof p.autoWave === 'boolean') d.prefs.autoWave = p.autoWave;
       if (typeof p.tips === 'boolean') d.prefs.tips = p.tips;
+      if (typeof p.hero === 'string' && /^hero_[a-z]{1,6}$/.test(p.hero)) d.prefs.hero = p.hero;
     }
     return d;
   }
@@ -132,9 +133,9 @@
   function checkLive(api, out) {
     const sim = api.sim;
     if (sim.money >= 5000) grant('rich', out);
-    if (sim.towers.some(t => Math.max(t.paths.a, t.paths.b, t.paths.c) >= 5)) grant('tier5', out);
+    if (sim.towers.some(t => !TW.TOWERS[t.type].hero && Math.max(t.paths.a, t.paths.b, t.paths.c) >= 5)) grant('tier5', out);   // der Held steigt automatisch auf und zählt nicht
     if (sim.towers.some(t => t.type === 'ingenieur' && Math.max(t.paths.a, t.paths.b, t.paths.c) >= 5)) grant('support', out);
-    const kinds = new Set(sim.towers.map(t => t.type).concat(sim._typesUsed || []));
+    const kinds = new Set(sim.towers.map(t => t.type).concat(sim._typesUsed || []).filter(id => !TW.TOWERS[id].hero));
     if (kinds.size >= 8) grant('allTowers', out);
     if (out.length) persist();
   }
