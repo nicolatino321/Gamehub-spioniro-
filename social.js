@@ -935,6 +935,15 @@ window.SpioniroSocial = (function () {
           <button type="button" data-soc-tab="news">Neu</button>
         </nav>
         <div class="soc-body"></div>
+        <section class="soc-activity" aria-label="Online-Aktivität" hidden>
+          <header>
+            <strong>Online-Aktivität</strong>
+            <div class="soc-act-seg" role="group" aria-label="Zeitraum"><button type="button" data-act-range="day" class="on" aria-pressed="true">24 Std</button><button type="button" data-act-range="week" aria-pressed="false">Ø Woche</button></div>
+          </header>
+          <p class="soc-act-read" aria-live="polite"></p>
+          <div class="soc-act-chart" data-act-chart></div>
+          <p class="soc-act-note"></p>
+        </section>
       </aside>
       <section class="soc-chat" aria-label="Quick Chat" hidden></section>
       <div class="soc-toasts" aria-live="polite"></div>`;
@@ -948,6 +957,7 @@ window.SpioniroSocial = (function () {
       tab: 'friends', profileId: null, chatUser: null, searchQuery: '', searchResults: null, rewardReveal: null,
     };
 
+    bindActivity();
     ui.launch.addEventListener('click', openPanel);
     root.querySelector('.soc-close').addEventListener('click', closePanel);
     root.querySelector('.soc-scrim').addEventListener('click', closePanel);
@@ -1036,8 +1046,90 @@ window.SpioniroSocial = (function () {
     ui.animTimer = setTimeout(() => ui && ui.panel.classList.remove('soc-anim'), 750);
   }
 
+  /* ---------- Online-Aktivität: Balkendiagramm nach Uhrzeit (echte, aggregierte Werte vom Server) ---------- */
+  const ACT = { data: null, range: 'day', at: 0, loading: false, timer: 0 };
+  const berlinHour = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Berlin' });   // nur die Zahl (de-DE ergäbe „14 Uhr“)
+  const berlinDay = new Intl.DateTimeFormat('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
+  const berlinDate = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' });
+  const hourOf = sec => parseInt(berlinHour.format(new Date(sec * 1000)), 10) % 24;
+  /* Nur für angemeldete Spieler (das Freunde-Panel ist nur dann nutzbar); es werden ausschließlich Summen geladen, keine Namen */
+  function activityAllowed() { return loggedIn(); }
+  async function loadActivity(force) {
+    if (!ui || ACT.loading || !activityAllowed()) return;
+    if (!force && ACT.data && Date.now() - ACT.at < 60000) return;
+    const c = getClient(); if (!c) return;
+    ACT.loading = true;
+    try {
+      const { data, error } = await c.rpc('online_activity_overview');
+      if (!error && data && Array.isArray(data.hours)) { ACT.data = data; ACT.at = Date.now(); }
+    } catch (_) { /* Diagramm bleibt auf dem letzten Stand */ }
+    ACT.loading = false;
+    renderActivity();
+  }
+  /* Balkenwerte: 24 Std = die letzten 24 Stunden (älter als die Erfassung = keine Daten); Woche = Mittel der Tagesspitzen je Uhrzeit */
+  function activityBars() {
+    const d = ACT.data; if (!d) return null;
+    const map = new Map(d.hours.map(h => [h.t, h.n]));
+    const nowH = Math.floor(d.now / 3600) * 3600, first = d.first_hour;
+    if (ACT.range === 'day') {
+      const out = [];
+      for (let i = 23; i >= 0; i--) {
+        const t = nowH - i * 3600, has = first != null && t >= first && map.has(t);
+        out.push({ t, hour: hourOf(t), n: has ? map.get(t) : null, now: i === 0, label: `${berlinDay.format(new Date(t * 1000))} ${String(hourOf(t)).padStart(2, '0')}–${String((hourOf(t) + 1) % 24).padStart(2, '0')} Uhr` });
+      }
+      return out;
+    }
+    const sum = Array(24).fill(0), cnt = Array(24).fill(0);
+    for (const h of d.hours) { const hr = hourOf(h.t); sum[hr] += h.n; cnt[hr]++; }
+    return sum.map((v, hr) => ({ hour: hr, n: cnt[hr] ? v / cnt[hr] : null, days: cnt[hr], now: hr === hourOf(nowH), label: `${String(hr).padStart(2, '0')}–${String((hr + 1) % 24).padStart(2, '0')} Uhr` }));
+  }
+  function renderActivity() {
+    if (!ui) return;
+    const box = ui.root.querySelector('.soc-activity'); if (!box) return;
+    const ok = activityAllowed();
+    box.hidden = !ok || !ACT.data;
+    if (box.hidden) return;
+    const bars = activityBars(), chart = box.querySelector('[data-act-chart]');
+    const vals = bars.map(b => b.n).filter(v => v != null);
+    const max = Math.max(3, Math.ceil(Math.max(0, ...vals)));
+    const hasAny = vals.length > 0 && Math.max(...vals) > 0;
+    const showLbl = i => ACT.range === 'day' ? (bars[i].hour % 6 === 0) : (i % 6 === 0);
+    chart.innerHTML = `<div class="soc-act-y"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div><div class="soc-act-bars" role="list">${bars.map((b, i) => {
+      const h = b.n == null ? 0 : Math.max(b.n > 0 ? 4 : 0, Math.round(b.n / max * 100));
+      const val = b.n == null ? 'noch keine Daten' : ACT.range === 'week' ? `Ø ${(Math.round(b.n * 10) / 10).toLocaleString('de-DE')} gleichzeitig (Spitze, ${b.days} Tage)` : `${b.n} gleichzeitig (Spitze)`;
+      return `<button type="button" class="soc-act-bar${b.now ? ' now' : ''}${b.n == null ? ' none' : ''}" role="listitem" data-act-i="${i}" aria-label="${attr(b.label + ': ' + val)}"><i style="height:${h}%"></i><span>${showLbl(i) ? String(b.hour).padStart(2, '0') : ''}</span></button>`;
+    }).join('')}</div>`;
+    const d = ACT.data;
+    const since = d.first_hour ? berlinDate.format(new Date(d.first_hour * 1000)) : null;
+    box.querySelector('.soc-act-note').textContent = !hasAny && !vals.length ? 'Noch keine Aktivität erfasst.'
+      : `Angemeldete Spieler, gleichzeitig aktiv (Spitze je Stunde), Uhrzeit Berlin${since ? ' · erfasst seit ' + since : ''}`;
+    ui.actBars = bars;
+    const cur = bars.find(b => b.now);
+    setActivityReadout(cur, true);
+    for (const b of box.querySelectorAll('[data-act-range]')) { const on = b.dataset.actRange === ACT.range; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  }
+  function setActivityReadout(b, isNow) {
+    const el = ui && ui.root.querySelector('.soc-act-read'); if (!el || !b) return;
+    const d = ACT.data;
+    const val = b.n == null ? 'noch keine Daten erfasst' : ACT.range === 'week' ? `Ø ${(Math.round(b.n * 10) / 10).toLocaleString('de-DE')} gleichzeitig` : `bis zu ${b.n} gleichzeitig`;
+    el.innerHTML = `<b>${esc(isNow && ACT.range === 'day' ? 'Jetzt (' + b.label + ')' : b.label)}</b> · ${esc(val)}${isNow && d && d.online_now != null ? ` · gerade online: <b>${d.online_now}</b>` : ''}`;
+  }
+  function bindActivity() {
+    const box = ui.root.querySelector('.soc-activity');
+    box.addEventListener('click', e => {
+      const r = e.target.closest('[data-act-range]');
+      if (r) { ACT.range = r.dataset.actRange; renderActivity(); return; }
+      const b = e.target.closest('[data-act-i]');
+      if (b && ui.actBars) { const bar = ui.actBars[+b.dataset.actI]; for (const x of box.querySelectorAll('.soc-act-bar.sel')) x.classList.remove('sel'); b.classList.add('sel'); setActivityReadout(bar, false); }
+    });
+    box.addEventListener('mouseover', e => { const b = e.target.closest('[data-act-i]'); if (b && ui.actBars) setActivityReadout(ui.actBars[+b.dataset.actI], false); });
+    box.addEventListener('mouseleave', () => { if (ui.actBars) setActivityReadout(ui.actBars.find(x => x.now), true); });
+  }
+
   function openPanel() {
     if (!ui) return;
+    loadActivity(false);
+    clearInterval(ACT.timer); ACT.timer = setInterval(() => loadActivity(true), 120000);
     playPanelIntro();
     ui.panel.classList.add('open');
     ui.panel.setAttribute('aria-hidden', 'false');
@@ -1050,6 +1142,7 @@ window.SpioniroSocial = (function () {
     ui.rewardReveal = null;
     closeChat(immediate === true);
     if (immediate === true) ui.panel.style.transition = 'none';
+    clearInterval(ACT.timer);
     ui.panel.classList.remove('open');
     ui.panel.setAttribute('aria-hidden', 'true');
     ui.root.querySelector('.soc-scrim').hidden = true;

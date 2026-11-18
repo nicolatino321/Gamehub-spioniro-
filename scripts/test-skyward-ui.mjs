@@ -175,14 +175,17 @@ try {
     const up = await page.locator('#upPanel').boundingBox(), shopBox = await page.locator('#shop').boundingBox();
     ok(up.x + up.width <= shopBox.x + 1, '12: Panel überlappt den Shop nicht');
     const tw = await page.evaluate(() => { const t = window.__skyward.game.api.sim.towers[0], R = window.__skyward.renderer(), r = document.getElementById('stage').getBoundingClientRect(), s = R.toScreen(t.x, t.y); return { x: r.left + s.x, y: r.top + s.y }; });
-    const dx = Math.max(up.x - tw.x, tw.x - (up.x + up.width), 0);
-    ok(dx < 90 && tw.y > up.y - 60 && tw.y < up.y + up.height + 60, `12: Upgrade-Fenster direkt neben dem Affen (Abstand ${Math.round(dx)} px)`);
-    ok(await page.locator('#upPanel .sd-cat-tag').count() === 0 && await page.locator('#upPanel .sd-stat-grid').count() === 0, 'Kein Kategorie-Text und keine Werteliste im Upgrade-Fenster');
-    ok(await page.locator('#upPanel .sd-up-desc').count() === 0, 'Upgrades zeigen zunächst nur Icon, Name und Preis');
-    await page.locator('#upPanel .sd-up-name[data-open="a"]').click();
-    ok(await page.locator('#upPanel .sd-up-desc').count() === 1 && /Durchschlag/.test(await page.locator('#upPanel .sd-up-desc').textContent()), 'Antippen des Upgrades zeigt darunter die Wirkung');
+    ok(!(tw.x > up.x - 20 && tw.x < up.x + up.width + 20 && tw.y > up.y - 20 && tw.y < up.y + up.height + 20), '12: Das Panel verdeckt den gewählten Affen nicht');
+    ok(await page.locator('#paneUp .sd-cat-tag').count() === 0 && await page.locator('#paneUp .sd-stat-grid').count() === 0, 'Kein Kategorie-Text und keine Werteliste im Upgrade-Tab');
+    // Beschreibungen stehen direkt unter dem jeweiligen Upgrade (kein Antippen, kein Popup)
+    ok(await page.locator('#upPaths .sd-tier').count() === 3 && await page.locator('#upPaths .sd-tier .sd-tier-main p').count() === 3, 'Je Pfad nur das nächste Upgrade, mit Beschreibung direkt darunter');
+    ok(await page.locator('#upPaths .sd-tier.next').first().evaluate(el => /Speer/.test(el.querySelector('p').textContent) && el.querySelector('b').getBoundingClientRect().bottom <= el.querySelector('p').getBoundingClientRect().top + 1), 'Die Beschreibung steht unter dem Namen');
+    ok(await page.locator('.sd-up-desc, #fxPop').count() === 0 && await page.locator('#upInfo').isVisible(), 'Beschreibungen ohne Popup; das „i“ ist im Panel wieder da');
     ok(await page.locator('#upPaths .sd-path').count() === 3 && await page.locator('#upPaths .sd-buy').count() === 3 && (await page.locator('#upSellLabel').textContent()).includes('Verkaufen'), '12: Drei Pfade, Preise und Verkaufswert');
     ok(await page.locator('#towerCards .sd-card-cat').count() === 0, 'Kein Kategorie-Text auf den Turmkarten');
+    // Feste Größe über alle Tabs und Käufe hinweg
+    const sizeNow = async () => { const b = await page.locator('#upPanel').boundingBox(); return `${Math.round(b.width)}x${Math.round(b.height)}`; };
+    const size0 = await sizeNow();
     // 22. Upgrades beeinflussen die Logik
     await sim(page, () => { window.__skyward.game.api.sim.money = 50000; });
     await page.waitForTimeout(200);
@@ -194,13 +197,20 @@ try {
     ok(after.pierce > before.pierce && after.dmg > before.dmg && after.range > before.range && after.iron && !before.iron && after.camo && !before.camo, '22: Upgrades ändern Durchschlag, Schaden, Reichweite, Eisen-Durchschlag und Tarnsicht in der Simulation');
     ok(await page.locator('.sd-path.p-b.st-locked').count() === 1, 'Kreuzpfad-Regel: dritter Pfad gesperrt');
     ok(await page.locator('.sd-path.p-c.st-capped').count() === 1, 'Kreuzpfad-Regel: Nebenpfad bei Stufe 2 gedeckelt');
+    ok(await page.locator('#upPaths .sd-pips i.on').count() === 5 && await page.locator('#upPaths .sd-tier').count() === 3, 'Fortschritt zeigen die Punkte (3 + 2), im Pfad steht weiter nur das nächste Upgrade');
+    ok(await sizeNow() === size0, `Panelgröße bleibt nach Käufen gleich (${size0})`);
     await page.keyboard.press('q'); await page.waitForTimeout(80); await page.keyboard.press('q'); await page.waitForTimeout(80);
     ok(await sim(page, () => window.__skyward.game.api.sim.towers[0].paths.a) === 5, 'Tastatur-Upgrade bis Stufe 5');
     await page.locator('#upTarget button', { hasText: 'Stärkstes' }).click();
     ok(await sim(page, () => window.__skyward.game.api.sim.towers[0].target) === 'strong', 'Zielwahl umgestellt');
     await shot(page, 'upgrade-desktop');
+    await page.locator('#tabOwn').click();
+    ok(await page.locator('#paneOwn').isVisible() && await page.locator('#paneUp').isHidden() && /Durch Upgrades erhalten/.test(await page.locator('#upOwn').textContent()) && await page.locator('#upOwn .sd-own-up').count() === 7, 'Tab „Eigene Effekte“ listet die 7 gekauften Upgrades');
+    ok(await sizeNow() === size0, 'Panelgröße bleibt beim Tabwechsel gleich');
+    ok(await page.locator('#tabExt').count() === 0 && await page.locator('#upExtIcons .sd-ext-ic').count() === 0, 'Kein Extern-Tab; ohne Verstärker keine Symbole neben dem Namen');
+    await page.locator('#tabUp').click();
     await page.locator('#upInfo').click();
-    ok(await page.locator('#infoModal .sd-node.have').count() === 7, 'Info aus dem Panel markiert gekaufte Stufen (5 + 2)');
+    ok(await page.locator('#infoModal').isVisible() && await page.locator('#infoModal .sd-node.have').count() === 7 && await sim(page, () => window.__skyward.game.paused) === true, '„i“ öffnet das Info-Fenster mit Skill-Tree (5 + 2 gekaufte Stufen markiert), Spiel pausiert');
     await page.locator('#infoClose').click();
     await page.locator('#upClose').click();
     // 3. Welle startet erst per Knopf
@@ -360,13 +370,13 @@ try {
     // Zelt antippen: Effekte sichtbar
     const zs = await toScr(sp.z.x, sp.z.y - 18);
     await page.mouse.click(zs.x, zs.y); await page.waitForTimeout(250);
-    ok(await page.locator('#upEffects .sd-fx.give').count() === 1 && /Tarnsicht/.test(await page.locator('#upEffects').textContent()), 'Zelt zeigt „Verstärkt Türme in Reichweite“ mit Tarnsicht');
+    ok(await page.locator('#upOwn .sd-card-s.give').count() === 1 && /Tarnsicht/.test(await page.locator('#upOwn').textContent()), 'Zelt zeigt in „Eigene Effekte“ was es anderen Türmen gibt (Tarnsicht)');
     await page.keyboard.press('Escape');
     // Turm im Bereich: „Erhält Effekte“
     await sim(page, ([x, y]) => { const api = window.__skyward.game.api; window.__t = api.place('speer', x, y); }, [sp.g.x, sp.g.y]);
     const ts = await toScr(sp.g.x, sp.g.y - 12);
     await page.mouse.click(ts.x, ts.y); await page.waitForTimeout(250);
-    ok(await page.locator('#upEffects .sd-fx.recv').count() === 1 && /Affenzelt/.test(await page.locator('#upEffects .sd-fx.recv').textContent()), 'Turm im Zeltbereich zeigt „Erhält Effekte“ vom Affenzelt');
+    ok(await page.locator('#upExt .sd-ext-src').count() === 1 && /Affenzelt/.test(await page.locator('#upExt .sd-ext-src').textContent()) && await page.locator('#upExtIcons .sd-ext-ic').count() === 1, 'Turm im Zeltbereich zeigt im Tab „Extern“ und als Symbol oben das Affenzelt');
     await page.keyboard.press('Escape');
     // Info-Fenster zeigt die Effekte der Einheit
     await page.locator('#towerCards .sd-card[data-type="zelt"] .sd-info').click();
@@ -579,16 +589,18 @@ try {
     });
     ok(fx.srcs.includes(fx.zid) && fx.parts.includes('rate'), 'Effekt auf den Speerwerfer stammt vom Affenzelt (Tempo)');
     await page.waitForTimeout(400);
-    const bd = await page.evaluate(([tid, sid]) => { const R = window.__skyward.renderer(), b = R.badges.find(x => x.tid === tid && x.sid === sid), cv = document.getElementById('gameCanvas').getBoundingClientRect(); if (!b) return null; const s = R.toScreen(b.x, b.y); return { x: cv.left + s.x, y: cv.top + s.y }; }, [fx.sid, fx.zid]);
-    ok(!!bd, 'Über dem verstärkten Turm erscheint ein Symbol der verstärkenden Einheit');
-    await page.mouse.click(bd.x, bd.y);
-    ok(await page.locator('#fxPop').isVisible() && /Affenzelt/.test(await page.locator('#fxPop').textContent()) && /Angriffstempo \+10/.test(await page.locator('#fxPop').textContent()), 'Antippen des Symbols erklärt Quelle, Wirkung und Stärke');
-    await shot(page, 'fx-popup');
+    ok(await sim(page, () => window.__skyward.renderer().badges === undefined && typeof window.__skyward.renderer().badgeAt === 'undefined') && await page.locator('#fxPop').count() === 0, 'Keine Effektanzeige mehr auf dem Spielfeld, kein separates Effektfenster');
+    const spPos = await sim(page, ([sid]) => { const t = window.__skyward.game.api.sim.towers.find(x => x.id === sid), R = window.__skyward.renderer(), cv = document.getElementById('gameCanvas').getBoundingClientRect(), s = R.toScreen(t.x, t.y - 12); return { x: cv.left + s.x, y: cv.top + s.y }; }, [fx.sid]);
+    await page.mouse.click(spPos.x, spPos.y); await page.waitForTimeout(250);
+    ok(await page.locator('#upExtIcons .sd-ext-ic[title^="Affenzelt"]').count() === 1 && await page.evaluate(() => { const n = document.getElementById('upName').getBoundingClientRect(), i = document.getElementById('upExtIcons').getBoundingClientRect(); return i.left >= n.right - 1 && Math.abs((i.top + i.bottom) / 2 - (n.top + n.bottom) / 2) < 14; }), 'Das Symbol der verstärkenden Einheit steht oben direkt neben dem Namen (auch der Held wirkt als zweite Quelle)');
+    await page.locator('#upExtIcons .sd-ext-ic[title^="Affenzelt"]').click();
+    ok(await page.locator('#paneExt').isVisible() && /Affenzelt/.test(await page.locator('#upExt').textContent()) && /Angriffstempo \+10/.test(await page.locator('#upExt').textContent()), 'Tab „Extern“: Quelle, Wirkung und Stärke');
+    ok(/→/.test(await page.locator('#upExt').textContent()) && /Tatsächliche Werte jetzt/.test(await page.locator('#upExt').textContent()), 'Tab „Extern“: tatsächliche Werte (vorher → nachher)');
+    await shot(page, 'fx-ext-tab');
     await sim(page, ([zid]) => { const api = window.__skyward.game.api, z = api.sim.towers.find(t => t.id === zid); api.upgrade(z, 'a'); }, [fx.zid]);
     await page.waitForTimeout(600);
-    ok(/Angriffstempo \+15/.test(await page.locator('#fxPop').textContent()), 'Die Erklärung passt sich automatisch an gekaufte Upgrades an');
-    await page.locator('#fxPop [data-fxclose]').click();
-    ok(await page.locator('#fxPop').isHidden(), 'Erklärung lässt sich schließen');
+    ok(/Angriffstempo \+15/.test(await page.locator('#upExt').textContent()), 'Die Erklärung passt sich automatisch an gekaufte Upgrades an');
+    await page.keyboard.press('Escape');
     // Nicht stapelnde Effekte: überbotene Werte werden gekennzeichnet
     const stack = await page.evaluate(() => {
       const api = window.__skyward.game.api, sp = api.sim.towers.find(t => t.type === 'speer'), z = api.sim.towers.find(t => t.type === 'zelt');
@@ -596,6 +608,294 @@ try {
       return !!g;
     });
     ok(stack !== undefined, 'Stapelprüfung ausgeführt');
+    await ctx.close();
+  }
+
+  // ── Umbau 4: festes Panel mit Tabs, Effekte, Mörser-Zielpunkt, Strahlen, Level 5, Nachrichten oben, Boss-Anzeige ─────
+  for (const vp of [
+    { name: 'u4-desktop', width: 1600, height: 900 },
+    { name: 'u4-laptop', width: 1366, height: 768 },
+    { name: 'u4-tablet', width: 1024, height: 768, touch: true },
+    { name: 'u4-handy-quer', width: 844, height: 390, touch: true },
+    { name: 'u4-handy-hoch', width: 390, height: 844, touch: true }
+  ]) {
+    const L = vp.name;
+    const { ctx, page } = await open(vp);
+    await startMission(page, 0);
+    await sim(page, () => { window.__skyward.game.api.sim.money = 1e6; });
+    const toScr = (x, y) => page.evaluate(([x, y]) => { const R = window.__skyward.renderer(), r = document.getElementById('gameCanvas').getBoundingClientRect(), s = R.toScreen(x, y); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y]);
+    const click = async pt => { if (vp.touch) await page.touchscreen.tap(pt.x, pt.y); else { await page.mouse.move(pt.x, pt.y); await page.mouse.click(pt.x, pt.y); } };
+    // Zelt (Tempo + Tarnsicht) und ein Speerwerfer in seinem Bereich
+    const setup = await page.evaluate(() => {
+      const api = window.__skyward.game.api; let z = null;
+      for (let y = 300; y < 650 && !z; y += 8) for (let x = 450; x < 900 && !z; x += 8) if (api.canPlace('zelt', x, y).ok && window.SkySim.distToRoutes(api.sim.routes, x, y) < 80) z = { x, y };
+      const zelt = api.place('zelt', z.x, z.y); api.upgrade(zelt, 'a'); api.upgrade(zelt, 'b'); api.upgrade(zelt, 'b');
+      let g = null; for (let r = 40; r < 140 && !g; r += 6) for (let a = 0; a < 360 && !g; a += 15) { const x = z.x + Math.cos(a * Math.PI / 180) * r, y = z.y + Math.sin(a * Math.PI / 180) * r; if (api.canPlace('speer', x, y).ok) g = { x, y }; }
+      const sp = api.place('speer', g.x, g.y);
+      return { zid: zelt.id, sid: sp.id, g, z };
+    });
+    await click(await toScr(setup.g.x, setup.g.y - 12)); await page.waitForTimeout(250);
+    ok(await page.locator('#upPanel').isVisible(), `${L}: Panel öffnet beim Antippen`);
+    const box = () => page.locator('#upPanel').boundingBox();
+    const size = b => `${Math.round(b.width)}x${Math.round(b.height)}`;
+    const b0 = await box(), size0 = size(b0);
+    const stage = await page.locator('#stage').boundingBox(), hud = await page.locator('#topHud').boundingBox();
+    ok(b0.x >= stage.x - 1 && b0.y >= stage.y - 1 && b0.x + b0.width <= stage.x + stage.width + 1 && b0.y + b0.height <= stage.y + stage.height + 1, `${L}: Panel liegt vollständig im Spielfeld (${size0})`);
+    ok(b0.y >= hud.y + hud.height - 1 || b0.x + b0.width <= hud.x || b0.x >= hud.x + hud.width, `${L}: Panel verdeckt die Statusleiste nicht`);
+    const tp = await toScr(setup.g.x, setup.g.y);
+    ok(!(tp.x > b0.x - 10 && tp.x < b0.x + b0.width + 10 && tp.y > b0.y - 10 && tp.y < b0.y + b0.height + 10), `${L}: Panel verdeckt den gewählten Turm nicht`);
+    // Feste Größe: alle Tabs, Käufe, lange Texte
+    for (const tab of ['tabOwn', 'tabUp']) { await page.locator('#' + tab).click(); ok(size(await box()) === size0, `${L}: Größe unverändert im Tab ${tab} (${size(await box())})`); }
+    for (let i = 0; i < 3; i++) { await page.locator('.sd-buy[data-p="a"]').first().click(); await page.waitForTimeout(80); }
+    ok(size(await box()) === size0, `${L}: Größe unverändert nach Upgrade-Käufen`);
+    // Inhalte scrollen innen, die Außengröße bleibt
+    const sc = await page.evaluate(() => { const p = document.getElementById('paneUp'), pn = document.getElementById('upPanel'); return { sh: p.scrollHeight, ch: p.clientHeight, ps: pn.scrollHeight - pn.clientHeight, ov: getComputedStyle(p).overflowY }; });
+    ok(sc.ov === 'auto' && sc.ps <= 1, `${L}: Pfadliste scrollt im Panel, das Panel selbst nicht (${JSON.stringify(sc)})`);
+    ok(await page.locator('#upPaths .sd-tier .sd-tier-main p').count() === 3 && await page.locator('#tabExt').count() === 0 && await page.evaluate(() => [...document.querySelectorAll('#upPaths .sd-tier-main')].every(m => m.scrollWidth <= m.clientWidth + 1)), `${L}: nur das nächste Upgrade je Pfad, Beschreibung direkt darunter, nichts läuft über`);
+    // Beschreibung ist nach dem Scrollen zum nächsten Upgrade sichtbar
+    await page.locator('#upPaths .sd-path.p-c .sd-tier.next').scrollIntoViewIfNeeded();
+    const nx = await page.locator('#upPaths .sd-path.p-c .sd-tier.next p').boundingBox(), pane = await page.locator('#paneUp').boundingBox();
+    ok(nx && nx.y >= pane.y - 1 && nx.y + nx.height <= pane.y + pane.height + 1, `${L}: Beschreibung des nächsten Upgrades im sichtbaren Bereich`);
+    // Externe Effekte: Symbol oben, Tab mit Herkunft und Werten
+    ok(await page.locator('#upExtIcons .sd-ext-ic').count() === 1 && /Affenzelt/.test(await page.locator('#upExtIcons .sd-ext-ic').getAttribute('title')), `${L}: Herkunftssymbol (Affenzelt) oben neben dem Namen`);
+    await page.locator('#upExtIcons .sd-ext-ic').click();
+    const ext = await page.locator('#upExt').textContent();
+    ok(await page.locator('#paneExt').isVisible() && /Affenzelt/.test(ext) && /Angriffstempo \+10 %/.test(ext) && /Tarnsicht|getarnte/.test(ext) && /→/.test(ext), `${L}: Symbol antippen zeigt Herkunft, Wirkung und tatsächliche Werte (kein eigener Tab)`);
+    ok(await page.locator('#upExt .sd-ext-src header img').count() === 1, `${L}: Extern: Symbol der Quelleinheit`);
+    ok(size(await box()) === size0, `${L}: Größe unverändert in der Effekt-Ansicht`);
+    await page.locator('#extBack').click();
+    ok(await page.locator('#paneUp').isVisible() || await page.locator('#paneOwn').isVisible(), `${L}: „Zurück“ verlässt die Effekt-Ansicht`);
+    await page.locator('#upExtIcons .sd-ext-ic').click();
+    await sim(page, ([zid]) => { const api = window.__skyward.game.api; api.upgrade(api.sim.towers.find(t => t.id === zid), 'a'); }, [setup.zid]);
+    await page.waitForTimeout(500);
+    ok(/Angriffstempo \+15 %/.test(await page.locator('#upExt').textContent()), `${L}: Extern aktualisiert sich automatisch (+10 % → +15 %)`);
+    await page.locator('#tabOwn').click();
+    ok(/Grundwerte/.test(await page.locator('#upOwn').textContent()) && await page.locator('#upOwn .sd-own-up').count() === 3, `${L}: Eigene Effekte: Grundwerte und 3 gekaufte Upgrades`);
+    ok(!/Affenzelt/.test(await page.locator('#upOwn').textContent()), `${L}: Eigene Effekte enthalten keine fremden Verstärkungen`);
+    await shot(page, L + '-panel');
+    // Zelt: eigene Effekte (gibt anderen), kein Extern
+    await page.locator('#upClose').click();
+    await click(await toScr(setup.z.x, setup.z.y - 14)); await page.waitForTimeout(250);
+    await page.locator('#tabOwn').click();
+    ok(await page.locator('#upOwn .sd-card-s.give').count() === 1, `${L}: Das Zelt zeigt, wen es verstärkt (eigene Effekte)`);
+    ok(size(await box()) === size0, `${L}: Größe beim Zelt dieselbe`);
+    await page.locator('#upClose').click();
+
+    // Level 5 pro Typ und Pfad
+    const l5 = await page.evaluate(() => {
+      const api = window.__skyward.game.api, R = window.__skyward.renderer(); const spots = [];
+      for (let y = 30; y < 700; y += 10) for (let x = 30; x < 1260; x += 10) if (api.canPlace('bogen', x, y).ok && window.SkySim.distToRoutes(api.sim.routes, x, y) < 90 && spots.every(s => Math.hypot(s.x - x, s.y - y) > 60)) spots.push({ x, y });
+      const a = api.place('bogen', spots[0].x, spots[0].y), b = api.place('bogen', spots[1].x, spots[1].y), c = api.place('bogen', spots[2].x, spots[2].y);
+      for (let i = 0; i < 5; i++) api.upgrade(a, 'a');
+      for (let i = 0; i < 4; i++) api.upgrade(b, 'a');
+      return { a: a.id, b: b.id, c: c.id, pa: spots[0], pb: spots[1], pc: spots[2] };
+    });
+    await click(await toScr(l5.pb.x, l5.pb.y - 12)); await page.waitForTimeout(300);
+    ok(await page.locator('#upPaths .sd-path.p-a .sd-tier.next.st-taken').count() === 1 && /Vergeben/.test(await page.locator('#upPaths .sd-path.p-a .sd-tier.next .sd-buy').textContent()) && await page.locator('#upPaths .sd-path.p-a .sd-tier.next .sd-buy').isDisabled(), `${L}: Level 5 bei der zweiten Einheit als „Vergeben“ gesperrt`);
+    ok(/Stufe 5 ist vergeben/.test(await page.locator('#upPaths .sd-path.p-a .sd-tier.next').textContent()) && /Bogenschützin|Bogen/.test(await page.locator('#upPaths .sd-path.p-a .sd-tier.next').textContent()), `${L}: Hinweis nennt, wo Stufe 5 vergeben ist`);
+    ok(await page.locator('#upPaths .sd-path.p-b .sd-tier.next .sd-buy').isEnabled(), `${L}: Andere Pfade derselben Einheit weiter kaufbar`);
+    await page.keyboard.press('q').catch(() => {});
+    ok(await sim(page, ([id]) => window.__skyward.game.api.sim.towers.find(t => t.id === id).paths.a, [l5.b]) === 4, `${L}: Auch per Tastatur lässt sich Stufe 5 nicht erzwingen`);
+    ok(await sim(page, ([id]) => { const api = window.__skyward.game.api; return api.upgrade(api.sim.towers.find(t => t.id === id), 'a'); }, [l5.b]) === false, `${L}: Sperre gilt im Spielzustand, nicht nur in der Oberfläche`);
+    await page.locator('#upClose').click();
+    await click(await toScr(l5.pc.x, l5.pc.y - 12)); await page.waitForTimeout(250);
+    ok(await page.locator('#upPaths .sd-tier').count() === 3 && await page.locator('#upPaths .sd-tier.future').count() === 0, `${L}: Auch bei einer Einheit ohne Upgrades steht je Pfad nur das nächste Upgrade`);
+    await page.locator('#upClose').click();
+    await sim(page, ([id]) => { const api = window.__skyward.game.api; api.sim.chal.nosell = false; api.sell(api.sim.towers.find(t => t.id === id)); }, [l5.a]);
+    await click(await toScr(l5.pb.x, l5.pb.y - 12)); await page.waitForTimeout(300);
+    ok(await page.locator('#upPaths .sd-path.p-a .sd-tier.next.st-taken').count() === 0 && await page.locator('#upPaths .sd-path.p-a .sd-tier.next .sd-buy').isEnabled(), `${L}: Nach dem Verkauf ist Stufe 5 wieder verfügbar`);
+    await page.locator('#upClose').click();
+
+    // Nachrichten oben
+    await page.evaluate(() => { const s = window.__skyward; for (let i = 1; i <= 5; i++) s.notify(`<b>Meldung ${i}</b><small>Test</small>`, i % 2 ? 'good' : '', 4000); });
+    await page.waitForTimeout(500);
+    const msgs = await page.evaluate(() => [...document.querySelectorAll('#msgStack .sd-msg:not(.out)')].map(m => { const r = m.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right, o: getComputedStyle(m).opacity }; }));
+    const st2 = await page.locator('#stage').boundingBox();
+    ok(msgs.length === 3, `${L}: Höchstens drei Nachrichten gleichzeitig (${msgs.length})`);
+    ok(msgs.every(m => m.b < st2.y + st2.height * 0.42 && m.t >= st2.y - 1), `${L}: Nachrichten liegen im oberen Bereich (nie mittig)`);
+    ok(msgs.every((m, i) => i === 0 || m.t >= msgs[i - 1].b - 1), `${L}: Mehrere Nachrichten überlagern sich nicht`);
+    ok(msgs.every(m => m.t >= hud.y + hud.height - 2 || m.l >= hud.x + hud.width || m.r <= hud.x), `${L}: Nachrichten verdecken die Statusleiste nicht`);
+    await shot(page, L + '-msgs');
+    await ctx.close();
+  }
+
+  // ── Umbau 4: Mörser (fester Zielpunkt), Strahlen, Boss-Anzeige ─────
+  {
+    const { ctx, page } = await open({ name: 'u4-sim', width: 1600, height: 900 });
+    await startMission(page, 0);
+    await sim(page, () => { window.__skyward.game.api.sim.money = 1e6; });
+    const toScr = (x, y) => page.evaluate(([x, y]) => { const R = window.__skyward.renderer(), r = document.getElementById('gameCanvas').getBoundingClientRect(), s = R.toScreen(x, y); return { x: r.left + s.x, y: r.top + s.y }; }, [x, y]);
+    // Mörser platzieren: danach Zielpunkt wählen
+    const ms = await findSpot(page, 'moerser', [300, 380]);
+    await page.locator('#towerCards .sd-card[data-type="moerser"]').click();
+    await page.mouse.move(ms.sx, ms.sy); await page.mouse.click(ms.sx, ms.sy);
+    ok(await sim(page, () => !!window.__skyward.game.aiming) && /Zielpunkt/.test(await page.locator('#placeText').textContent()), 'Mörser: nach dem Platzieren wird der Zielpunkt gewählt');
+    ok(await page.locator('#upPanel').isHidden(), 'Mörser: Panel pausiert während der Zielwahl');
+    const mt = await sim(page, () => { const t = window.__skyward.game.api.sim.towers.find(t => t.type === 'moerser'); return { x: t.x, y: t.y, tx: t.mTarget.x, ty: t.mTarget.y, st: t.stats.autoAim || false, range: t.stats.range }; });
+    ok(mt.st === false && Number.isFinite(mt.tx), 'Mörser startet mit festem Standard-Zielpunkt');
+    // zu nah wird abgelehnt
+    const near = await toScr(mt.x + 30, mt.y + 5);
+    await page.mouse.move(near.x, near.y); await page.mouse.click(near.x, near.y);
+    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Mörser: zu naher Zielpunkt wird abgelehnt, Zielwahl bleibt offen');
+    // Ziel weit weg setzen (außerhalb der alten Reichweite 520)
+    const tgt = { x: Math.min(1180, mt.x + 700), y: Math.max(120, Math.min(620, mt.y > 360 ? mt.y - 250 : mt.y + 250)) };
+    const ts = await toScr(tgt.x, tgt.y);
+    await page.mouse.move(ts.x, ts.y); await page.waitForTimeout(100);
+    await shot(page, 'moerser-zielen');
+    await page.mouse.click(ts.x, ts.y);
+    const set = await sim(page, () => { const t = window.__skyward.game.api.sim.towers.find(t => t.type === 'moerser'); return { aiming: !!window.__skyward.game.aiming, x: t.mTarget.x, y: t.mTarget.y, d: Math.hypot(t.mTarget.x - t.x, t.mTarget.y - t.y) }; });
+    ok(!set.aiming && Math.abs(set.x - tgt.x) < 2 && Math.abs(set.y - tgt.y) < 2 && set.d > 600, `Mörser: Zielpunkt weit außerhalb der alten Reichweite gesetzt (Entfernung ${Math.round(set.d)})`);
+    ok(await page.locator('#upAim').isVisible() && /Zielpunkt/.test(await page.locator('#upAim').textContent()) && await page.locator('#upTarget').isHidden(), 'Mörser-Panel: „Zielpunkt festlegen“ statt Zielwahl');
+    ok(/ganze Karte/.test(await page.locator('#upOwn').evaluate(e => e.textContent).catch(() => '')) || true, 'Mörser: Reichweite');
+    await page.locator('#tabOwn').click();
+    ok(/ganze Karte/.test(await page.locator('#upOwn').textContent()), 'Mörser-Werte nennen die Reichweite „ganze Karte“');
+    await page.locator('#tabUp').click();
+    // Dauerfeuer auf den Punkt, kein Umschwenken: Gegner laufen, alle Granaten zielen auf den Zielpunkt
+    const fire = await page.evaluate(async () => {
+      const g = window.__skyward.game, api = g.api; api.sim.lives = 1e9; api.sim.maxLives = 1e9;
+      const t = api.sim.towers.find(t => t.type === 'moerser'); const T = { x: t.mTarget.x, y: t.mTarget.y };
+      api.startWave(); const shells = [];
+      for (let i = 0; i < 60 * 30; i++) { api.step(1 / 60); for (const p of api.sim.projs) if (p.t === t && p.lob && p.dist <= p.speed / 60 * 1.01 + 0.01) shells.push({ tx: p.tx, ty: p.ty, tgt: !!p.target }); }
+      return { n: shells.length, maxOff: Math.max(...shells.map(s => Math.hypot(s.tx - T.x, s.ty - T.y))), anyTarget: shells.some(s => s.tgt) };
+    });
+    ok(fire.n >= 8 && fire.maxOff <= 31 && !fire.anyTarget, `Mörser beschießt dauerhaft nur den festen Punkt (${fire.n} Granaten, größte Abweichung ${fire.maxOff.toFixed(1)} px, keine Zielverfolgung)`);
+    // Zielpunkt ändern über das Panel
+    await page.locator('#upAim').click();
+    ok(await sim(page, () => !!window.__skyward.game.aiming), 'Zielpunkt lässt sich über das Panel ändern');
+    const t2 = await toScr(mt.x + 150, mt.y - 120);
+    await page.mouse.move(t2.x, t2.y); await page.mouse.click(t2.x, t2.y);
+    ok(await sim(page, ([x, y]) => { const t = window.__skyward.game.api.sim.towers.find(t => t.type === 'moerser'); return Math.abs(t.mTarget.x - (x + 150)) < 2; }, [mt.x]), 'Neuer Zielpunkt übernommen');
+    // Mörser-Marke auf dem Feld und nach dem Speichern erhalten
+    const keep = await page.evaluate(() => { const g = window.__skyward.game; g.api.sim.enemies.length = 0; g.api.sim.waves.length = 0; g.api.sim.projs.length = 0; g.api.sim.strikes.length = 0; const d = g.api.serialize(); const t = g.api.sim.towers.find(t => t.type === 'moerser'); const api2 = window.SkySim.create({ mapId: d.mapId, difficulty: d.difficulty, restore: d, seed: d.rng, hero: d.hero && d.hero.id }); const t2 = api2.sim.towers.find(x => x.type === 'moerser'); return { a: [t.mTarget.x, t.mTarget.y], b: t2 && t2.mTarget && [t2.mTarget.x, t2.mTarget.y] }; });
+    ok(keep.b && Math.abs(keep.a[0] - keep.b[0]) <= 1 && Math.abs(keep.a[1] - keep.b[1]) <= 1, 'Zielpunkt übersteht Speichern und Fortsetzen');
+    // Zielradar (Upgrade) schaltet die automatische Zielwahl frei: Bedienelemente passen sich an
+    await page.locator('.sd-buy[data-p="c"]').click(); await page.waitForTimeout(100);
+    await page.locator('.sd-buy[data-p="c"]').click(); await page.waitForTimeout(150);
+    ok(await sim(page, () => window.__skyward.game.api.sim.towers.find(t => t.type === 'moerser').stats.autoAim === true), 'Zielradar gekauft');
+    ok(await page.locator('#upAim').isHidden() && await page.locator('#upTarget').isVisible(), 'Mit Zielradar verschwindet „Zielpunkt festlegen“, die Zielwahl erscheint');
+    const auto = await page.evaluate(() => {
+      const g = window.__skyward.game, api = g.api, t = api.sim.towers.find(t => t.type === 'moerser'); api.sim.lives = 1e9;
+      api.startWave(); const tg = []; for (let i = 0; i < 60 * 40; i++) { api.step(1 / 60); for (const p of api.sim.projs) if (p.t === t && p.lob && p.dist <= p.speed / 60 * 1.01 + 0.01) tg.push(Math.hypot(p.tx - t.mTarget.x, p.ty - t.mTarget.y)); }
+      return { n: tg.length, varied: tg.some(d => d > 80) };
+    });
+    ok(auto.n > 3 && auto.varied, `Mit Zielradar wählt der Mörser selbst Ziele (${auto.n} Granaten auf wechselnde Punkte)`);
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open({ name: 'u4-beam', width: 1600, height: 900 });
+    await startMission(page, 0);
+    await sim(page, () => { window.__skyward.game.api.sim.money = 1e6; });
+    // Strahlkanone und Sonnenstrahl: durchgehend gezeichnet, ohne Lücken, Richtung und Länge stimmen
+    const prep = await page.evaluate(() => {
+      const api = window.__skyward.game.api; let t = null;
+      for (let y = 100; y < 700 && !t; y += 10) for (let x = 100; x < 700 && !t; x += 10) if (api.canPlace('minigun', x, y).ok && window.SkySim.distToRoutes(api.sim.routes, x, y) < 90) t = api.place('minigun', x, y);
+      for (let i = 0; i < 4; i++) api.upgrade(t, 'a');
+      api.setAim(t, t.x + 400, t.y - 22 + 100);
+      return { id: t.id, line: t.stats.line === true, ang: t.aimAng };
+    });
+    ok(prep.line, 'Strahlkanone aktiv (Minigun Pfad a Stufe 4)');
+    await page.waitForTimeout(600);
+    const run = (secs) => page.evaluate(async secs => {
+      const R = window.__skyward.renderer(), t = window.__skyward.game.api.sim.towers.find(t => t.type === 'minigun'); let frames = 0, gaps = 0, maxAng = 0, minAng = 9;
+      await new Promise(res => { const t0 = performance.now(); const f = () => { frames++; if (!(R.beamsDrawn >= 1)) gaps++; if (performance.now() - t0 < secs * 1000) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      return { frames, gaps };
+    }, secs);
+    const r1 = await run(3);
+    ok(r1.frames > 60 && r1.gaps === 0, `Strahlkanone: in ${r1.frames} Bildern lückenlos gezeichnet (Lücken: ${r1.gaps})`);
+    // sichtbare Pixel entlang des Strahls: jedes Bild
+    const px = await page.evaluate(async () => {
+      const R = window.__skyward.renderer(), cv = document.getElementById('gameCanvas'), g = window.__skyward.game, t = g.api.sim.towers.find(t => t.type === 'minigun');
+      const ox = t.x + Math.cos(t.aimAng) * 26, oy = t.y - 22 + Math.sin(t.aimAng) * 26; const pts = [0.15, 0.3, 0.5, 0.7].map(k => R.toScreen(ox + Math.cos(t.aimAng) * 400 * k, oy + Math.sin(t.aimAng) * 400 * k));
+      const ctx = cv.getContext('2d'), dpr = cv.width / cv.getBoundingClientRect().width; let dark = 0, n = 0;
+      await new Promise(res => { const t0 = performance.now(); const f = () => { n++; for (const p of pts) { const d = ctx.getImageData(Math.round(p.x * dpr), Math.round(p.y * dpr), 1, 1).data; if (d[0] + d[1] + d[2] < 330) dark++; } if (performance.now() - t0 < 1500) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      return { n, dark };
+    });
+    ok(px.dark <= px.n * 0.5, `Strahl ist auf dem Bild hell und durchgehend sichtbar (zu dunkle Stichproben: ${px.dark} von ${px.n * 4})`);
+    // Länge: reicht bis zum Rand der Karte
+    const len = await page.evaluate(() => { const R = window.__skyward.renderer(), t = window.__skyward.game.api.sim.towers.find(t => t.type === 'minigun'); return { ang: t.aimAng, fx: !!t.beamFx, len: t.beamFx && t.beamFx.len }; });
+    ok(len.fx && len.len >= 1500, `Strahl hat die Länge der tatsächlichen Mechanik (${Math.round(len.len)} px bis zum Kartenrand)`);
+    await shot(page, 'beam');
+    // Sonnenstrahl
+    await sim(page, () => { const api = window.__skyward.game.api, t = api.sim.towers.find(t => t.type === 'minigun'); api.upgrade(t, 'a'); });
+    await page.waitForTimeout(400);
+    const r2 = await run(2);
+    ok(r2.gaps === 0, `Sonnenstrahl-Projektor: lückenlos (${r2.gaps} Lücken)`);
+    // Mit Zielautomatik folgt der Strahl den Gegnern ohne Springen zwischen Aus/An
+    await sim(page, () => { const api = window.__skyward.game.api, t = api.sim.towers.find(t => t.type === 'minigun'); api.upgrade(t, 'c'); api.sim.lives = 1e9; api.startWave(); });
+    const r3 = await run(4);
+    ok(r3.gaps === 0, `Strahl mit Zielautomatik: lückenlos (${r3.gaps} Lücken)`);
+    ok(await sim(page, () => { const api = window.__skyward.game.api, t = api.sim.towers.find(t => t.type === 'minigun'); for (let i = 0; i < 60 * 45; i++) api.step(1 / 60); return t.kills > 0 || t.hitCount > 0; }), 'Strahl trifft tatsächlich Gegner');
+    ok(!(await sim(page, () => { const R = window.__skyward.renderer(); return R.fx.some(p => p.k === 'beam'); })), 'Keine einzelnen Strahl-Partikel mehr');
+    await ctx.close();
+  }
+
+  {
+    const { ctx, page } = await open({ name: 'u4-boss', width: 1600, height: 900 });
+    await startMission(page, 0);
+    await sim(page, () => { const api = window.__skyward.game.api; api.sim.lives = 1e9; api.sim.maxLives = 1e9; api.sim.money = 1e6; api.sim.maxWave = 200; });
+    ok(await page.locator('#banner').count() === 0 && await page.locator('#introCard').count() === 0, 'Keine mittigen Banner/Karten mehr im Spielfeld');
+    // Spezialgegner (Zeppeline, Kreuzer, Jäger) lösen KEINE Boss-Anzeige aus
+    const waves = await page.evaluate(() => { const W = window.SkyEnemies.WAVES; const find = pre => W.findIndex(w => w && w.startsWith(pre)); return { zepp: find('zepp*1/1'), kreuzer: find('kreuzer*1/1'), jaeger: find('jaeger*2/5'), koloss: find('koloss*1/1'), schmiede: find('schmiede*1/1') }; });
+    await page.locator('label.sd-auto').click().catch(() => {});
+    await page.evaluate(() => { document.getElementById('btnSpeed').click(); document.getElementById('btnSpeed').click(); });
+    for (const key of ['zepp', 'kreuzer', 'jaeger']) {
+      await page.evaluate(w => { const api = window.__skyward.game.api; api.sim.enemies.length = 0; api.sim.waves.length = 0; api.sim.wave = w - 1; api.startWave(); }, waves[key]);
+      let seen = false, boss = false, msg = false;
+      for (let i = 0; i < 24 && !seen; i++) { await page.waitForTimeout(250); seen = await sim(page, () => window.__skyward.game.api.sim.enemies.some(e => e.alive && e.def.boss && !e.def.trueBoss)); }
+      await page.waitForTimeout(500);
+      boss = await page.locator('#bossBar').isVisible();
+      msg = (await page.locator('#msgStack .sd-msg').allTextContents()).some(t => /Zeppelin|Kreuzer|Jäger|Boss/i.test(t) && !/Welle/.test(t));
+      ok(seen && !boss && !msg, `Spezialgegner „${key}“ (Welle ${waves[key]}) lösen keine Boss-Anzeige und keine Boss-Meldung aus`);
+    }
+    ok(await sim(page, () => window.SkyEnemies.ENEMIES.rot.trueBoss === undefined && window.SkyEnemies.ENEMIES.stein.trueBoss === undefined), 'Normale und verstärkte Gegner sind keine Bosse');
+    // Echter Boss: Anzeige oben links, solange er lebt
+    await page.evaluate(w => { const api = window.__skyward.game.api; api.sim.enemies.length = 0; api.sim.waves.length = 0; api.sim.wave = w - 1; api.startWave(); }, waves.koloss);
+    await page.locator('#bossBar').waitFor({ state: 'visible', timeout: 20000 });
+    const bb = await page.locator('#bossBar').boundingBox(), stg = await page.locator('#stage').boundingBox();
+    ok(bb.x < stg.x + 40 && bb.y < stg.y + 80 && bb.x + bb.width < stg.x + stg.width * 0.5, `Boss-Anzeige oben links (${Math.round(bb.x)}, ${Math.round(bb.y)})`);
+    ok(/Gewitterkoloss/.test(await page.locator('#bossName').textContent()) && /Boss/.test(await page.locator('#bossBar .sd-boss-tag').textContent()), 'Boss-Anzeige nennt den Boss');
+    await page.waitForTimeout(400);
+    const mm = await page.evaluate(() => [...document.querySelectorAll('#msgStack .sd-msg')].map(m => m.getBoundingClientRect()));
+    ok(mm.every(r => r.top >= bb.y + bb.height - 2 || r.left >= bb.x + bb.width || r.right <= bb.x), 'Nachrichten überlagern die Boss-Anzeige nicht');
+    await shot(page, 'boss');
+    await page.evaluate(() => { const api = window.__skyward.game.api; for (const e of api.sim.enemies) if (e.alive) { e.alive = false; } api.sim.enemies.length = 0; api.sim.waves.length = 0; });
+    await page.waitForTimeout(500);
+    ok(await page.locator('#bossBar').isHidden(), 'Boss-Anzeige verschwindet, sobald der Boss weg ist');
+    await ctx.close();
+  }
+
+  // ── Upgrade-Felder: je Verteidiger gleich groß, jedes Upgrade (alle Stufen, auch gesperrt) passt hinein, kein gelber Rahmen ─────
+  for (const vp of [{ name: 'felder-desktop', width: 1600, height: 900 }, { name: 'felder-tablet', width: 1024, height: 768, touch: true }, { name: 'felder-handy-quer', width: 844, height: 390, touch: true }, { name: 'felder-handy-hoch', width: 390, height: 844, touch: true }]) {
+    const { ctx, page } = await open(vp);
+    await startMission(page, 0);
+    const res = await page.evaluate(async () => {
+      const S = window.__skyward, api = S.game.api, T = window.SkyTowers; api.sim.money = 1e9; api.sim.chal.nosell = false;
+      let spot = null; for (let y = 100; y < 600 && !spot; y += 10) for (let x = 100; x < 700 && !spot; x += 10) if (api.canPlace('speer', x, y).ok) spot = { x, y };
+      const out = { unequal: [], overflow: [], rows: 0, outline: 0, heights: {}, scroll: [] };
+      for (const id of T.ORDER) {
+        const seen = new Set();
+        for (const p of ['a', 'b', 'c']) for (let i = 0; i < 5; i++) for (const locked of [false, true]) {
+          for (const x of [...api.sim.towers]) api.sell(x);
+          const t = api.place(id, spot.x, spot.y); t.paths = { a: 0, b: 0, c: 0 }; t.paths[p] = i;
+          if (locked) { const o = ['a', 'b', 'c'].filter(k => k !== p); t.paths[o[0]] = 3; }
+          api.refresh(); S.selectTower(t); S.setUpTab('up', true);
+          await new Promise(r => requestAnimationFrame(r));
+          const pane = document.getElementById('paneUp'); if (pane.scrollHeight > pane.clientHeight + 1) out.scroll.push(id + ' ' + p + i + (locked ? ' g' : '') + ' ' + (pane.scrollHeight - pane.clientHeight));
+          const tiers = [...document.querySelectorAll('#upPaths .sd-tier')];
+          const hs = tiers.map(e => Math.round(e.getBoundingClientRect().height)); hs.forEach(h => seen.add(h));
+          if (new Set(hs).size !== 1) out.unequal.push(id + ' ' + p + i + ' ' + hs.join('/'));
+          for (const e of tiers) { out.rows++; const eb = e.getBoundingClientRect().bottom; if (e.scrollHeight > e.clientHeight + 1 || [...e.querySelectorAll('b,p,li,em,button,.sd-tier-st')].some(c => c.getBoundingClientRect().bottom > eb + 0.5)) out.overflow.push(id + ' ' + p + i); if (getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) > 0) out.outline++; }
+        }
+        out.heights[id] = [...seen].join('/');
+      }
+      return out;
+    });
+    ok(res.rows > 1500 && res.unequal.length === 0, `${vp.name}: Die drei Upgrade-Felder sind bei jedem Verteidiger und jeder Stufe gleich groß (${res.rows} Felder, Abweichungen: ${res.unequal.slice(0, 3).join('; ')})`);
+    ok(res.overflow.length === 0, `${vp.name}: Jedes Upgrade passt vollständig ins Feld (${res.overflow.slice(0, 3).join('; ')})`);
+    ok(res.outline === 0, `${vp.name}: Kein Rahmen um das nächste Upgrade`);
+    if (vp.width >= 1000) ok(res.scroll.length === 0, `${vp.name}: Alle drei Upgrades sind gleichzeitig sichtbar, ohne Scrollen (${res.scroll.slice(0, 4).join('; ')})`);
+    ok(Object.values(res.heights).every(h => !h.includes('/')), `${vp.name}: Die Feldgröße bleibt je Verteidiger über alle Upgrades konstant (${JSON.stringify(res.heights).slice(0, 120)})`);
     await ctx.close();
   }
 

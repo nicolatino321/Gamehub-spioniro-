@@ -38,7 +38,7 @@ Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION
 ```
 /                       Hub + Core-Module + PWA (index.html, sw.js, account*.js, *-guard.js)
 games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom, 2048, minesweeper†,
-                        memory, chess, quoridor, battleships*, skyward-defense†, devarena†)
+                        memory, chess, quoridor, battleships*, skyward-defense†, turborush-evolution†, devarena†)
 games/casino/<spiel>/   12 Casino-Unterspiele + shared/ (bank, cards, chips, casino-cartoon.css, casino-fx.js …); poker/ ruht (im Hub „in Bearbeitung“, nicht im Casino verlinkt)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
 supabase/               schema/ als SQL-Quelle; SETUP_COMPLETE.sql daraus generiert

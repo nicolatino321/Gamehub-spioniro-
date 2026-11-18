@@ -514,11 +514,11 @@
 
   T.moerser = {
     id: 'moerser', name: 'Mörserschützin', char: 'Pippa', cat: 'militaer', cost: 600,
-    role: 'Artillerie mit riesiger Reichweite',
-    desc: 'Pippa schießt Granaten in hohem Bogen über die halbe Karte. Sie zielt auf den Ort, an dem der Gegner ankommen wird – die Explosion trifft ganze Gruppen. Nahe Ziele (unter 80) kann sie nicht erreichen.',
-    strengths: ['Riesige Reichweite', 'Großer Flächenschaden', 'Sagt Bewegungen voraus'],
-    weaknesses: ['Langsam', 'Kann nahe Gegner nicht treffen', 'Wirkt nicht gegen Schwarz und Sturm (bis Sprengkopf)'],
-    base: { behavior: 'mortar', dmg: 2, pierce: 18, splash: 48, rate: 0.42, range: 520, minRange: 80, dtype: 'expl', proj: 'shell', projSpeed: 330 },
+    role: 'Artillerie mit Zielpunkt auf der ganzen Karte',
+    desc: 'Pippa schießt Granaten in hohem Bogen – ihre Reichweite umfasst die gesamte Karte. Du legst einen festen Zielpunkt fest, den sie dauerhaft beschießt, solange Gegner angreifen. Sie schwenkt nicht von allein auf andere Gegner um; das Zielradar (Pfad Feuerleitstand, Stufe 2) schaltet die automatische Zielwahl frei. Nähere Punkte als 80 kann sie nicht erreichen.',
+    strengths: ['Reichweite: ganze Karte', 'Großer Flächenschaden', 'Zielpunkt frei wählbar'],
+    weaknesses: ['Langsam', 'Trifft nur den gewählten Punkt', 'Wirkt nicht gegen Schwarz und Sturm (bis Sprengkopf)'],
+    base: { behavior: 'mortar', dmg: 2, pierce: 18, splash: 48, rate: 0.42, range: 520, minRange: 80, scatter: 30, dtype: 'expl', proj: 'shell', projSpeed: 330 },
     paths: {
       a: { name: 'Kaliber', theme: 'Sprengkraft', ups: [
         { n: 'Größere Granaten', d: 'Größerer Explosionsradius, +1 Schaden.', c: 280, i: 'bomb', m: { splash: 12, dmg: 1 } },
@@ -535,8 +535,8 @@
         { n: 'Feuerhagel', d: '14 Streugranaten, starkes Napalm und +50 % Tempo.', c: 18000, i: 'crown', m: { cluster: { n: 14, dmg: 3 }, napalm: { dps: 8, dur: 5, r: 54 }, rateX: 1.5 } }
       ] },
       c: { name: 'Feuerleitstand', theme: 'Reichweite & Sperrfeuer', ups: [
-        { n: 'Langes Rohr', d: '+25 % Reichweite.', c: 180, i: 'range', m: { rangeX: 1.25 } },
-        { n: 'Zielfernrohr', d: 'Pippa erkennt getarnte Gegner.', c: 420, i: 'eye', m: { camo: true } },
+        { n: 'Richtlafette', d: 'Genauere Granaten: Die Streuung um den Zielpunkt halbiert sich.', c: 180, i: 'range', m: { scatterX: 0.5 } },
+        { n: 'Zielradar', d: 'Automatische Zielwahl: Pippa sucht sich selbst Gegner (Reichweite 520), der feste Zielpunkt entfällt. Erkennt Getarnte.', c: 420, i: 'radar', m: { camo: true, autoAim: true } },
         { n: 'Sperrfeuer', d: 'Fähigkeit: 14 Granaten gehen auf die Gegner nieder (6 Schaden, Fläche).', c: 2400, i: 'rain', m: {}, ab: { id: 'rain', name: 'Sperrfeuer', cd: 40, n: 14, dmg: 6, pierce: 12, r: 40, kind: 'shell' } },
         { n: 'Doppelrohr', d: 'Zwei Granaten pro Schuss.', c: 5100, i: 'cluster', m: { multi: 1 } },
         { n: 'Artilleriekommandantin', d: 'Drei Granaten pro Schuss, Sperrfeuer mit 32 Granaten.', c: 19500, i: 'crown', m: { multi: 1, rateX: 1.3 }, ab: { id: 'rain', name: 'Vernichtungsfeuer', cd: 35, n: 32, dmg: 14, pierce: 16, r: 46, kind: 'shell' } }

@@ -40,6 +40,7 @@
     if (v === 'codex') { codexState.detail = null; renderCodex(codexState.tab || 'towers'); }
     if (v === 'ach') renderAch();
     if (v === 'game' && renderer) requestAnimationFrame(layoutGame);
+    positionMsgs();
     try { if (window.SpioniroChrome && window.SpioniroChrome.sync) window.SpioniroChrome.sync(); } catch (_) {}
     window.scrollTo(0, 0);
   }
@@ -51,18 +52,42 @@
     show(PARENT[view] || 'home');
   });
 
-  /* ================================================================ Toast & Banner */
-  let toastTimer = 0;
-  function toast(msg) {
-    const t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  /* ================================================================ Nachrichten (Stapel oben) */
+  /* Alle Meldungen erscheinen oben am Rand (nie mitten auf dem Spielfeld), höchstens drei gleichzeitig, mit sanftem Ein- und Ausblenden. */
+  const MAX_MSGS = 3;
+  function positionMsgs() {
+    const box = $('msgStack');
+    if (view === 'game') {
+      const st = $('stage').getBoundingClientRect();
+      let top = st.top + hudBottom() + 6;
+      const bb = $('bossBar');
+      if (!bb.classList.contains('hidden')) top = Math.max(top, bb.getBoundingClientRect().bottom + 6);
+      box.style.left = Math.round(st.left) + 'px'; box.style.width = Math.round(st.width) + 'px'; box.style.top = Math.round(top) + 'px';
+    } else { box.style.left = '0px'; box.style.width = '100%'; box.style.top = 'calc(10px + env(safe-area-inset-top))'; }
   }
-  let bannerTimer = 0;
-  function banner(html, cls) {
-    const b = $('banner'); b.innerHTML = html; b.className = 'sd-banner show ' + (cls || '');
-    hydrate(b);
-    clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 2300);
+  function dismissMsg(el) {
+    if (!el || el._gone) return;
+    el._gone = true; clearTimeout(el._t); el.classList.remove('in'); el.classList.add('out');
+    setTimeout(() => el.remove(), 280);
   }
+  function notify(html, cls, ms) {
+    const box = $('msgStack');
+    const live = [...box.children].filter(c => !c._gone);
+    const same = live.find(c => c._html === html);
+    if (same) { clearTimeout(same._t); same._t = setTimeout(() => dismissMsg(same), ms || 2600); return same; }
+    const el = document.createElement('div');
+    el.className = 'sd-msg ' + (cls || ''); el.innerHTML = html; el._html = html; hydrate(el);
+    box.appendChild(el);
+    const cur = [...box.children].filter(c => !c._gone);
+    while (cur.length > MAX_MSGS) dismissMsg(cur.shift());
+    positionMsgs();
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    el._t = setTimeout(() => dismissMsg(el), ms || 2600);
+    return el;
+  }
+  const toast = msg => notify(`<span>${esc(msg)}</span>`, 'plain', 3000);
+  const banner = (html, cls) => notify(html, cls || '', 2600);
+  $('msgStack').addEventListener('click', e => { if (e.target.closest('.sd-msg-x')) dismissMsg(e.target.closest('.sd-msg')); });
 
   /* ================================================================ Start */
   function renderHome() {
@@ -200,7 +225,7 @@
     if (!renderer) { renderer = RD.create($('gameCanvas')); setupInput(); }
     renderer.quality = PR.state.prefs.fx;
     renderer.reduced = !!(window.SpioniroUI && window.SpioniroUI.prefs && window.SpioniroUI.prefs.motion === 'reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    closeFxPop(); game = { api, map: api.sim.map, speed: 1, paused: false, ended: false, selected: null, placing: null, playSec: 0, abilitySig: '', upSig: '', nextSig: '', tipStep: 0 };
+    game = { api, map: api.sim.map, speed: 1, paused: false, ended: false, selected: null, placing: null, playSec: 0, abilitySig: '', upHtml: {}, upKey: '', upTab: 'up', nextSig: '', tipStep: 0 };
     show('game');
     layoutGame();
     renderer.setMap(game.map, api.sim.routes);
@@ -209,7 +234,6 @@
     $('speedLabel').textContent = '1×';
     $('autoWave').checked = api.sim.autoWave;
     $('bossBar').classList.add('hidden');
-    $('introCard').classList.add('hidden');
     $('readyCard').classList.toggle('hidden', api.sim.wave > 0);
     updateHud(true);
     updateNext();
@@ -224,9 +248,9 @@
     if (!renderer || view !== 'game') return;
     renderer.resize();
     // Die Leiste oben (Status, Start, Tempo) überdeckt die Karte nicht
-    const hr = $('topHud').getBoundingClientRect(), sr = $('stage').getBoundingClientRect();
-    const padT = hr.height ? Math.max(0, hr.bottom - sr.top) + 4 : 0;
+    const padT = hudBottom() ? hudBottom() + 4 : 0;
     renderer.setPad({ t: padT });
+    placeBoss(); positionMsgs();
     if (game && game.selected) placeUpPanel();
   }
   window.addEventListener('resize', () => { if (view === 'game') layoutGame(); if (homeR && view === 'home') homeR.resize(); });
@@ -337,31 +361,36 @@
     if (!t) { AU.play('error'); return false; }
     if (!game.api.sim._typesUsed.includes(P.type)) game.api.sim._typesUsed.push(P.type);
     endPlace();
-    if (t.stats.behavior === 'gatling' && !t.stats.autoAim) { selectTower(t); startAim(t); }  // Minigun: gleich die Schussrichtung einstellen
+    if (aimable(t)) { selectTower(t); startAim(t); }  // Minigun/Mörser: gleich Schussrichtung bzw. Zielpunkt einstellen
     else if (TW.TOWERS[P.type].hero) selectTower(t);
     return true;
   }
   $('placeOk').addEventListener('click', () => commitPlace());
   $('placeCancel').addEventListener('click', () => { AU.play('click'); if (game && game.aiming) stopAim(); else endPlace(); });
 
-  /* ---------- Minigun: Schussbahn einstellen ---------- */
+  /* ---------- Minigun: Schussbahn / Mörser: fester Zielpunkt ---------- */
+  const aimable = t => t && t.stats && ((t.stats.behavior === 'gatling' && !t.stats.autoAim) || (t.stats.behavior === 'mortar' && !t.stats.autoAim));
   function startAim(t) {
-    if (!game || !t || t.stats.behavior !== 'gatling' || t.stats.autoAim) return;
+    if (!game || !aimable(t)) return;
+    const mortar = t.stats.behavior === 'mortar';
     game.aiming = t; game.aimCursor = null;
     $('upPanel').classList.add('hidden');
     $('placeBar').classList.remove('hidden'); $('placeOk').hidden = true;
-    $('placeText').textContent = touchUI() ? 'Schussrichtung: Zielpunkt auf dem Spielfeld antippen' : 'Schussrichtung: Zielpunkt auf dem Spielfeld anklicken';
-    setPlaceFx('Die Minigun feuert dauerhaft in diese Richtung. Die Kugeln fliegen unbegrenzt weit und streuen dabei immer breiter.', false);
+    $('placeText').textContent = mortar ? (touchUI() ? 'Zielpunkt: Stelle auf dem Spielfeld antippen' : 'Zielpunkt: Stelle auf dem Spielfeld anklicken')
+      : (touchUI() ? 'Schussrichtung: Zielpunkt auf dem Spielfeld antippen' : 'Schussrichtung: Zielpunkt auf dem Spielfeld anklicken');
+    setPlaceFx(mortar ? 'Der Mörser beschießt diesen Punkt dauerhaft – über die ganze Karte, ohne auf andere Gegner umzuschwenken. Du kannst ihn jederzeit ändern.'
+      : 'Die Minigun feuert dauerhaft in diese Richtung. Die Kugeln fliegen unbegrenzt weit und streuen dabei immer breiter.', false);
   }
   function stopAim(keepPanelClosed) {
     if (!game || !game.aiming) return;
     game.aiming = null; game.aimCursor = null;
     $('placeBar').classList.add('hidden'); setPlaceFx('', false);
-    if (game.selected && !keepPanelClosed) { $('upPanel').classList.remove('hidden'); game.upSig = ''; renderUp(); placeUpPanel(); }
+    if (game.selected && !keepPanelClosed) { $('upPanel').classList.remove('hidden'); game.upHtml = {}; renderUp(); placeUpPanel(); }
   }
   function finishAim(x, y) {
-    const t = game.aiming;
-    if (!game.api.setAim(t, x, y)) { AU.play('error'); toast('Zu nah an der Minigun – weiter weg zielen.'); return; }
+    const t = game.aiming, mortar = t.stats.behavior === 'mortar';
+    const ok = mortar ? game.api.setMortarTarget(t, x, y) : game.api.setAim(t, x, y);
+    if (!ok) { AU.play('error'); toast(mortar ? 'Zu nah am Mörser (mindestens 80) oder außerhalb der Karte – anderen Punkt wählen.' : 'Zu nah an der Minigun – weiter weg zielen.'); return; }
     AU.play('place'); stopAim();
   }
 
@@ -424,7 +453,7 @@
       const q = ptrs.get(e.pointerId);
       if (!q) {
         if (e.pointerType === 'mouse' && game && game.placing) { const w = renderer.toWorld(p.x, p.y); updateGhost(w.x, w.y); }
-        if (e.pointerType === 'mouse' && game) { const w = renderer.toWorld(p.x, p.y); if (game.aiming) game.aimCursor = w; cv.style.cursor = game.aiming ? 'crosshair' : (renderer.badgeAt(w.x, w.y) || towerAt(w.x, w.y)) ? 'pointer' : game.placing ? 'copy' : 'default'; }
+        if (e.pointerType === 'mouse' && game) { const w = renderer.toWorld(p.x, p.y); if (game.aiming) game.aimCursor = w; cv.style.cursor = game.aiming ? 'crosshair' : towerAt(w.x, w.y) ? 'pointer' : game.placing ? 'copy' : 'default'; }
         return;
       }
       q.x = p.x; q.y = p.y;
@@ -460,17 +489,13 @@
         return;
       }
       if (performance.now() - q.t > 700) return;
-      // Effektsymbol über einem Turm: Erklärung öffnen
-      const wb = renderer.toWorld(p.x, p.y), bd = renderer.badgeAt(wb.x, wb.y);
-      if (bd) { AU.play('click'); openFxPop(bd.tid, bd.sid); return; }
-      closeFxPop();
       const t = towerAt(w.x, w.y);
       if (t) { AU.play('click'); selectTower(t); } else if (game.selected) selectTower(null);
     };
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
     cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && game && game.placing && !game.placing.drag) game.placing.x = -999; });
-    cv.addEventListener('contextmenu', e => { e.preventDefault(); closeFxPop(); if (game && game.aiming) stopAim(); else if (game && game.placing) endPlace(); else selectTower(null); });
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (game && game.aiming) stopAim(); else if (game && game.placing) endPlace(); else selectTower(null); });
   }
   function towerAt(x, y) {
     if (!game) return null;
@@ -504,9 +529,10 @@
     num('spread', 'Streuung (Kegel)', v => dec(v * 2 * 57.2958, 1) + '°');
     num('loops', 'Umläufe pro Wurf');
     num('minRange', 'Mindestreichweite', v => fmt(v));
+    num('scatter', 'Streuung um den Zielpunkt', v => '±' + fmt(v));
     if (a.dtype !== b.dtype) out.push(`Schadensart: ${TW.DTYPES[a.dtype].name} → ${TW.DTYPES[b.dtype].name}`);
     const flag = (k, label) => { if (!a[k] && b[k]) out.push(label); };
-    flag('camo', 'Erkennt Tarnung'); flag('ironPop', 'Trifft Eisen'); flag('darkPop', 'Explosionen treffen Schwarz/Sturm'); flag('homing', 'Zielsuchend'); flag('line', 'Strahl trifft alles auf einer Linie'); flag('autoAim', 'Richtet sich selbst auf Gegner aus – keine manuelle Schussrichtung nötig');
+    flag('camo', 'Erkennt Tarnung'); flag('ironPop', 'Trifft Eisen'); flag('darkPop', 'Explosionen treffen Schwarz/Sturm'); flag('homing', 'Zielsuchend'); flag('line', 'Strahl trifft alles auf einer Linie'); flag('autoAim', 'Zielautomatik: wählt Ziele selbst');
     flag('stripCamo', 'Entfernt Tarnung bei Treffern'); flag('stripRegen', 'Stoppt Nachwachsen');
     flag('auraCamo', 'Aura: Tarnsicht für Türme in Reichweite'); flag('auraIron', 'Aura: Türme treffen Eisen'); flag('auraDark', 'Aura: Explosionen treffen Schwarz/Sturm'); flag('auraWhite', 'Aura: Frost trifft Weiß/Sturm');
     num('vsBoss', 'Schaden gegen Zeppeline', v => '×' + dec(1 + v, 1));
@@ -600,7 +626,7 @@
       ['Angriffstyp', `<span class="sd-dt" style="--dt:${dt.color}">${esc(dt.name)}</span>`, 'target'],
       ['Schaden', fmt(dmg) + (s.multi > 1 ? ` × ${s.multi}` : ''), 'sword'],
       ['Angriffstempo', attackSpeed(rate), 'timer'],
-      s.behavior === 'gatling' ? ['Reichweite', s.autoAim ? 'Zielerfassung ' + fmt(range) : 'unbegrenzt', 'eye'] : s.behavior === 'mortar' ? ['Reichweite', `${fmt(s.minRange || 0)}–${fmt(range)}`, 'eye'] : ['Reichweite', fmt(range), 'eye'],
+      s.behavior === 'gatling' ? ['Reichweite', s.autoAim ? 'Zielerfassung ' + fmt(range) : 'unbegrenzt', 'eye'] : s.behavior === 'mortar' ? (s.autoAim ? ['Reichweite', `Zielerfassung ${fmt(s.minRange || 0)}–${fmt(range)}`, 'eye'] : ['Reichweite', 'ganze Karte (fester Zielpunkt)', 'eye']) : ['Reichweite', fmt(range), 'eye'],
       ['Durchschlag', fmt(pierce), 'bolt']
     ].concat(s.behavior === 'gatling' && !s.line ? [['Streuung', dec((s.spread || 0) * 2 * 57.2958, 1) + '° Kegel', 'target']] : []) : [['Wirkung', s.behavior === 'merchant' ? 'Einkommen' : 'Verstärkung', 'users'], ['Reichweite', fmt(range), 'eye']];
     const flags = [];
@@ -625,7 +651,7 @@
           <img alt="" src="${A.upgradeIcon(u.i, TW.PATH_COL[p], i + 1, 64)}"><b>${esc(u.n)}</b></button>`;
       }).join('<i class="sd-link" aria-hidden="true"></i>');
       return `<section class="sd-tree-row p-${p}"><header><b>${esc(path.name)}</b></header><div class="sd-tree-nodes">${nodes}</div></section>`;
-    }).join('')}<div class="sd-tree-detail" aria-live="polite"><p class="sd-note">${icon('info')} ${def.hero ? 'Tippe auf ein Level: darunter steht, was es freischaltet. Der Held steigt automatisch auf – durch zerstörte Schichten und abgeschlossene Wellen.' : 'Tippe auf ein Upgrade: darunter steht, was es macht und was es kostet. Ein Pfad bis Stufe 5, ein zweiter bis Stufe 2.'}</p></div></div>`;
+    }).join('')}<div class="sd-tree-detail" aria-live="polite"><p class="sd-note">${icon('info')} ${def.hero ? 'Tippe auf ein Level: darunter steht, was es freischaltet. Der Held steigt automatisch auf – durch zerstörte Schichten und abgeschlossene Wellen.' : 'Tippe auf ein Upgrade: darunter steht, was es macht und was es kostet. Ein Pfad bis Stufe 5, ein zweiter bis Stufe 2; Stufe 5 gibt es pro Typ und Pfad nur einmal.'}</p></div></div>`;
   }
   function bindTree(root) {
     const tree = root.querySelector('.sd-tree'); if (!tree) return;
@@ -678,106 +704,249 @@
   $('infoModal').addEventListener('click', e => { if (e.target === $('infoModal')) closeInfo(); });
 
   /* ================================================================ Auswahl & Upgrade-Panel */
+  /* Das Panel hat eine feste Größe (CSS). Inhalte wechseln nur in den drei Tabs und scrollen dort innen. */
   function selectTower(t) {
     if (!game) return;
-    if (t) closeFxPop();
     if (game.aiming && game.aiming !== t) stopAim(true);
     game.selected = t;
     if (!t) { hideUp(); return; }
     endPlace();
-    game.upSig = ''; game.upOpen = '';
+    game.upHtml = {};
     $('upPanel').classList.remove('hidden');
+    setUpTab(game.upTab || 'up', true);
     renderUp();
     placeUpPanel();
   }
   function hideUp() {
     $('upPanel').classList.add('hidden');
-    if (game) game.selected = null;
+    if (game) { game.selected = null; game.upHtml = {}; }
   }
-  /* Upgrade-Fenster immer direkt neben dem Affen (rechts davon, sonst links; auf schmalen Bildschirmen darüber/darunter) */
+  /* Höhe der Statusleiste im Spielfeld: darunter beginnt alles Weitere (Panel, Nachrichten) */
+  function hudBottom() {
+    const hr = $('topHud').getBoundingClientRect(), sr = $('stage').getBoundingClientRect();
+    return hr.height ? Math.max(0, hr.bottom - sr.top) : 0;
+  }
+  /* Dockt das Panel an einer Seite des Spielfelds an – möglichst dort, wo der gewählte Turm NICHT steht */
   function placeUpPanel() {
-    const t = game && game.selected; if (!t) return;
+    const t = game && game.selected; if (!t || !renderer) return;
     const el = $('upPanel'), st = $('stage');
     const W = st.clientWidth, H = st.clientHeight;
-    const top0 = renderer.pad.t + 6;
-    el.style.maxHeight = Math.max(160, H - top0 - 6) + 'px';
+    const top0 = Math.round(hudBottom() + 6);
+    st.style.setProperty('--sd-up-top', top0 + 'px');
     const pw = el.offsetWidth, ph = el.offsetHeight;
-    const s = renderer.toScreen(t.x, t.y - 24), gap = 34 * Math.max(0.6, renderer.scale);
-    let x, y;
-    if (W >= pw * 1.7) {
-      x = s.x + gap + pw <= W - 6 ? s.x + gap : s.x - gap - pw;
-      y = s.y - ph / 2;
-    } else {
-      x = (W - pw) / 2;
-      y = s.y - gap - ph >= top0 ? s.y - gap - ph : s.y + gap;
-    }
-    x = Math.max(6, Math.min(W - pw - 6, x));
-    y = Math.max(top0, Math.min(H - ph - 6, y));
-    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+    if (!pw || !ph) return;
+    const s = renderer.toScreen(t.x, t.y - 24), M = pw > W * 0.8 ? 22 : 34;
+    const stack = pw > W * 0.8;      // schmales Spielfeld (Handy hoch): Panel über die ganze Breite oben oder unten
+    const covers = key => {
+      if (stack) { const y0 = key === 'dock-b' ? H - ph - 6 : top0, y1 = y0 + ph; return s.y > y0 - M && s.y < y1 + M; }
+      const x0 = key === 'dock-r' ? W - pw - 8 : 8, x1 = x0 + pw; return s.x > x0 - M && s.x < x1 + M && s.y > top0 - M && s.y < top0 + ph + M;
+    };
+    const order = stack ? (s.y > H / 2 ? ['dock-t', 'dock-b'] : ['dock-b', 'dock-t']) : (s.x > W / 2 ? ['dock-l', 'dock-r'] : ['dock-r', 'dock-l']);
+    const key = !covers(order[0]) ? order[0] : !covers(order[1]) ? order[1] : order[0];
+    for (const k of ['dock-l', 'dock-r', 'dock-t', 'dock-b']) el.classList.toggle(k, k === key);
   }
   $('upClose').addEventListener('click', () => { AU.play('click'); selectTower(null); });
+
+  function setUpTab(tab, silent) {
+    if (!game) return;
+    game.upTab = tab;
+    for (const b of $('upPanel').querySelectorAll('.sd-up-tabs button')) { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
+    if (tab !== 'ext') game.upTabLast = tab;
+    $('paneUp').classList.toggle('hidden', tab !== 'up');
+    $('paneOwn').classList.toggle('hidden', tab !== 'own');
+    $('paneExt').classList.toggle('hidden', tab !== 'ext');
+    if (!silent) AU.play('click');
+  }
+  $('upPanel').querySelector('.sd-up-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setUpTab(b.dataset.tab); });
+  $('extBack').addEventListener('click', () => setUpTab((game && game.upTabLast) || 'up'));
   $('upInfo').addEventListener('click', () => { const t = game && game.selected; if (t) { AU.play('click'); openInfo(t.type, t); } });
 
+  /* ---------- Beschreibungstexte für Verstärkungen ---------- */
+  const PART_WHAT = {
+    rate: 'Der Turm feuert schneller.', range: 'Der Turm reicht weiter.', pierce: 'Jedes Geschoss trifft mehr Gegner.', dmg: 'Jeder Treffer richtet mehr Schaden an.',
+    camo: 'Der Turm kann getarnte Gegner anvisieren.', iron: 'Spitze Geschosse und Magie prallen nicht mehr an Eisen ab.', dark: 'Explosionen wirken auch gegen Schwarz und Sturm.', white: 'Frost wirkt auch gegen Weiß und Sturm.',
+    discount: 'Neue Türme und Upgrades kosten hier weniger.', cash: 'Zerstörte Schichten bringen mehr Münzen.', rateMul: 'Kurzzeitig stark erhöhtes Angriffstempo.'
+  };
+  const ord = (sim, tw) => { const same = sim.towers.filter(o => o.type === tw.type); return same.length > 1 ? same.indexOf(tw) + 1 : 0; };
+  const unitName = (sim, tw) => TW.TOWERS[tw.type].name + (ord(sim, tw) ? ' Nr. ' + ord(sim, tw) : '');
+
+  /* ---------- Tab „Upgrades“ ---------- */
+  function tierRow(t, p, i, info, sim) {
+    const def = TW.TOWERS[t.type], path = def.paths[p], u = path.ups[i], lv = t.paths[p];
+    const ic = `<img class="sd-tier-ic" alt="" src="${A.upgradeIcon(u.i, TW.PATH_COL[p], i + 1, 64)}">`;
+    const t5 = i === 4 ? '<em class="sd-t5">Stufe 5</em>' : '';
+    if (i < lv) return `<div class="sd-tier done" data-tier="${p}${i}">${ic}<div class="sd-tier-main"><b>${esc(u.n)}${t5}</b><p>${esc(u.d)}</p></div><span class="sd-tier-st done">${icon('check')} Gekauft</span></div>`;
+    const holder = i === 4 ? game.api.level5Holder(t.type, p, t) : null;
+    if (i === lv && info.state !== 'max') {
+      const blocked = info.state === 'locked' || info.state === 'capped' || info.state === 'taken';
+      const why = info.state === 'locked' ? 'Gesperrt: nur zwei Pfade pro Turm.' : info.state === 'capped' ? 'Nebenpfad: höchstens Stufe 2.'
+        : info.state === 'taken' ? `Stufe 5 ist vergeben: ${unitName(sim, info.holder)}.` : '';
+      const btn = info.state === 'taken' ? `<span class="sd-buy-wrap"><button type="button" class="sd-buy" disabled aria-label="${esc(u.n)}: nicht verfügbar">${icon('lock')} Vergeben</button></span>`
+        : `<span class="sd-buy-wrap"><button type="button" class="sd-buy" data-p="${p}" data-cost="${info.cost}" ${info.state === 'ok' ? '' : 'disabled'} aria-label="${esc(path.name)}: ${esc(u.n)} für ${fmt(info.cost)} kaufen">${blocked ? icon('lock') : icon('coins') + ' ' + fmt(info.cost)}</button></span>`;
+      return `<div class="sd-tier next st-${info.state}" data-tier="${p}${i}">${ic}<div class="sd-tier-main"><b>${esc(u.n)}${t5}</b><p>${esc(u.d)}</p>${why ? `<em class="sd-why">${esc(why)}</em>` : info.state === 'money' ? `<em class="sd-why sd-need" data-need="${info.cost}"></em>` : ''}</div>${btn}</div>`;
+    }
+    // künftige Stufe: Beschreibung + Preis, grau; Stufe 5 zeigt klar, wenn sie anderweitig vergeben ist
+    const price = SIM.priceRound(u.c * sim.diff.cost);
+    const gone = holder ? `<span class="sd-tier-st gone">${icon('lock')} Vergeben</span>` : `<span class="sd-tier-st">${icon('coins')} ${fmt(price)}</span>`;
+    return `<div class="sd-tier future${holder ? ' gone' : ''}" data-tier="${p}${i}">${ic}<div class="sd-tier-main"><b>${esc(u.n)}${t5}</b><p>${esc(u.d)}</p>${holder ? `<em class="sd-why">Stufe 5 bereits bei ${esc(unitName(sim, holder))}.</em>` : ''}</div>${gone}</div>`;
+  }
+  /* Einheitliche Feldhöhe: Alle 15 Upgrade-Felder des gewählten Verteidigers (auch mit Sperr-/Hinweistext) werden einmal unsichtbar in der
+     aktuellen Breite gemessen; die höchste Höhe gilt für jedes Feld. So sind die drei Felder immer gleich groß – beim Upgraden ändert sich
+     nichts – und jeder Text passt hinein. */
+  const tierHCache = new Map();
+  function tierHeight(type) {
+    const w = Math.round($('upPaths').clientWidth); if (!w) return 0;
+    const key = type + ':' + w + ':' + (window.devicePixelRatio || 1);
+    if (tierHCache.has(key)) return tierHCache.get(key);
+    const sim = game.api.sim, probe = document.createElement('div');
+    probe.className = 'sd-paths sd-probe'; probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = `position:absolute;left:0;top:0;width:${w}px;visibility:hidden;pointer-events:none;`;
+    const rows = [];
+    for (const id of [type]) for (const p of ['a', 'b', 'c']) for (let i = 0; i < 5; i++) {
+      const t = { type: id, paths: { a: 0, b: 0, c: 0 } }; t.paths[p] = i;
+      const up = TW.TOWERS[id].paths[p].ups[i];
+      const cost = SIM.priceRound(up.c * sim.diff.cost * 1.35);   // teuerster Preisfaktor (Extrem) – längste Zahl
+      for (const info of [{ state: 'ok', lv: i, up, cost }, { state: 'money', lv: i, up, cost }, { state: 'capped', lv: i, up, cost }, { state: 'locked', lv: i, up, cost }].concat(i === 4 ? [{ state: 'taken', lv: i, up, cost, holder: { type: id } }] : [])) rows.push(`<section class="sd-path p-${p}">${tierRow(t, p, i, info, sim)}</section>`);
+    }
+    probe.innerHTML = rows.join('');
+    for (const el of probe.querySelectorAll('[data-need]')) el.textContent = 'Es fehlen 99.999 Münzen.';
+    $('upPanel').appendChild(probe);
+    let h = 0; for (const el of probe.querySelectorAll('.sd-tier')) h = Math.max(h, el.getBoundingClientRect().height);
+    probe.remove();
+    h = Math.ceil(h) + 1;
+    tierHCache.set(key, h);
+    return h;
+  }
+  function pathsHtml(t, states) {
+    const def = TW.TOWERS[t.type], sim = game.api.sim;
+    return ['a', 'b', 'c'].map((p, k) => {
+      const path = def.paths[p], info = states[k], lv = t.paths[p];
+      const pips = [0, 1, 2, 3, 4].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
+      const badge = info.state === 'locked' ? `<span class="sd-badge lock">${icon('lock')} gesperrt</span>` : info.state === 'capped' ? `<span class="sd-badge lock">${icon('lock')} max. Stufe 2</span>` : info.state === 'max' ? `<span class="sd-badge max">${icon('crown')} Stufe 5</span>` : info.state === 'taken' ? `<span class="sd-badge lock">${icon('lock')} Stufe 5 vergeben</span>` : '';
+      // Es wird immer nur das nächste Upgrade gezeigt; ist der Pfad voll, die höchste gekaufte Stufe
+      const row = lv >= 5 ? tierRow(t, p, 4, info, sim) : tierRow(t, p, lv, info, sim);
+      return `<section class="sd-path p-${p} st-${info.state}"><div class="sd-path-head"><b>${esc(path.name)}</b><small>${esc(path.theme)}</small>${badge}<span class="sd-pips">${pips}</span><kbd>${'QWE'[k]}</kbd></div>${row}</section>`;
+    }).join('');
+  }
+
+  /* ---------- Tab „Eigene Effekte“ ---------- */
+  function ownHtml(t) {
+    const def = TW.TOWERS[t.type], s = t.stats, sim = game.api.sim, parts = [];
+    parts.push(`<section class="sd-card-s"><h4>${icon('target')} Grundwerte</h4>${baseStatsHtml(s, null)}</section>`);
+    const base = SIM.foldStats(t.type, { a: 0, b: 0, c: 0 }), baseTx = ownTexts(base);
+    if (baseTx.length) parts.push(`<section class="sd-card-s"><h4>${icon('star')} Eigenschaften der Einheit</h4><div class="sd-chips">${chips(baseTx)}</div></section>`);
+    if (s.ability) {
+      let src = null;
+      for (const p of ['a', 'b', 'c']) for (let i = 0; i < t.paths[p]; i++) { const u = def.paths[p].ups[i]; if (u.ab && u.ab.id === s.ability.id) src = u; }
+      parts.push(`<section class="sd-card-s ab"><h4>${icon('star')} Fähigkeit: ${esc(s.ability.name)}</h4><p>${esc(src ? src.d : '')}</p><div class="sd-chips"><span>Abklingzeit ${esc(String(s.ability.cd))} s</span>${t.abilityCd > 0 ? `<span>noch ${Math.ceil(t.abilityCd)} s</span>` : '<span>bereit</span>'}</div></section>`);
+    }
+    const give = auraTexts(s);
+    if (give.length) {
+      const r = s.brew ? t.eff.range : s.range;
+      const n = sim.towers.filter(o => o !== t && Math.hypot(o.x - t.x, o.y - t.y) <= r).length;
+      parts.push(`<section class="sd-card-s give"><h4>${icon('users')} Verstärkt andere Türme <small>gerade ${n}</small></h4><div class="sd-chips">${chips(give)}</div></section>`);
+    }
+    const rows = [];
+    ['a', 'b', 'c'].forEach(p => {
+      for (let i = 0; i < t.paths[p]; i++) {
+        const u = def.paths[p].ups[i];
+        const b0 = { a: 0, b: 0, c: 0 }, b1 = { a: 0, b: 0, c: 0 }; b0[p] = i; b1[p] = i + 1;
+        const d = statDelta(SIM.foldStats(t.type, b0), SIM.foldStats(t.type, b1));
+        rows.push(`<div class="sd-own-up p-${p}"><img alt="" src="${A.upgradeIcon(u.i, TW.PATH_COL[p], i + 1, 48)}"><div><b>${esc(u.n)}</b><small>${esc(def.hero ? 'Level ' + (i + 2) : def.paths[p].name + ' · Stufe ' + (i + 1))}</small>${d.length ? `<ul>${d.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>${esc(u.d)}</p>`}</div></div>`);
+      }
+    });
+    parts.push(`<section class="sd-card-s"><h4>${icon('gear')} Durch Upgrades erhalten</h4>${rows.length ? rows.join('') : '<p class="sd-muted">Noch keine Upgrades gekauft.</p>'}</section>`);
+    return parts.join('');
+  }
+
+  /* ---------- Tab „Externe Effekte“ ---------- */
+  function extSources(t) {
+    const by = new Map();
+    for (const e of game.api.effectsOn(t)) { const o = by.get(e.src.id) || { src: e.src, list: [] }; o.list.push(e); by.set(e.src.id, o); }
+    return [...by.values()];
+  }
+  function extHtml(t, srcs) {
+    const sim = game.api.sim;
+    if (!srcs.length) return `<div class="sd-empty">${icon('gift')}<b>Keine externen Effekte</b><p>Dieser Turm wird gerade von keiner anderen Einheit verstärkt. Unterstützer wie das Affenzelt, der Alchemist oder Held Tonk wirken auf Türme in ihrer Reichweite.</p></div>`;
+    const cards = srcs.map(o => {
+      const sd = TW.TOWERS[o.src.type], cat = TW.CATS[sd.cat], dist = Math.round(Math.hypot(o.src.x - t.x, o.src.y - t.y));
+      const body = o.list.map(e => {
+        const kind = e.kind === 'brew' ? `Elixier · noch ${Math.ceil(e.remain)} s` : e.kind === 'overdrive' ? `${o.src.stats.ability ? o.src.stats.ability.name : 'Überladung'} · noch ${Math.ceil(e.remain)} s` : `Aura · wirkt, solange dieser Turm in Reichweite steht`;
+        return `<div class="sd-ext-eff"><h5>${esc(kind)}</h5><ul>${e.parts.map(p => `<li class="${p.on ? '' : 'off'}"><b>${esc((PART_TXT[p.k] || (() => p.k))(p))}${esc(fxDetail(p, t))}</b><span>${esc(PART_WHAT[p.k] || '')}${p.on ? '' : ' Wird gerade von einer stärkeren gleichen Verstärkung überboten.'}</span></li>`).join('')}</ul></div>`;
+      }).join('');
+      return `<section class="sd-ext-src" data-src="${o.src.id}" style="--cat:${cat.color}"><header><img alt="" src="${A.portrait(o.src.type, o.src.paths, 72)}"><div><b>${esc(unitName(sim, o.src))}</b><small>${esc(sd.char)} · Stufe ${o.src.paths.a}-${o.src.paths.b}-${o.src.paths.c} · ${dist} px entfernt</small></div></header>${body}</section>`;
+    }).join('');
+    // tatsächliche Gesamtwerte
+    const e = t.eff, s = t.stats, rows = [];
+    if (s.rate > 0) rows.push(['Angriffstempo', `${dec(s.rate, 2)} → ${dec(e.rate, 2)} pro s`]);
+    if (e.range !== s.range) rows.push(['Reichweite', `${fmt(s.range)} → ${fmt(e.range)}`]);
+    if (e.pierce !== s.pierce) rows.push(['Durchschlag', `${fmt(s.pierce)} → ${fmt(e.pierce)}`]);
+    if (e.dmgAdd) rows.push(['Schaden', `${fmt(s.dmg || 0)} → ${fmt((s.dmg || 0) + e.dmgAdd)}`]);
+    if (e.camo && !s.camo) rows.push(['Tarnsicht', 'durch Verstärkung']);
+    if (e.ironPop && !s.ironPop) rows.push(['Eisen', 'wird getroffen']);
+    if (e.darkPop && !s.darkPop) rows.push(['Schwarz/Sturm', 'Explosionen wirken']);
+    if (e.whitePop && !s.whitePop) rows.push(['Weiß/Sturm', 'Frost wirkt']);
+    const sum = rows.length ? `<section class="sd-card-s"><h4>${icon('bolt')} Tatsächliche Werte jetzt</h4><div class="sd-stat-grid">${rows.map(r => `<div><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}</div></section>` : '';
+    return cards + sum + '<p class="sd-note">Gleiche Verstärkungen stapeln nicht – es zählt die stärkste. Verschiedene Verstärkungen ergänzen sich.</p>';
+  }
+  /* Kompakte Herkunftssymbole im Kopf des Panels */
+  function extIconsHtml(srcs) {
+    if (!srcs.length) return '';
+    const sim = game.api.sim;
+    const shown = srcs.slice(0, 4).map(o => {
+      const sd = TW.TOWERS[o.src.type], cat = TW.CATS[sd.cat], on = o.list.some(e => e.parts.some(p => p.on));
+      return `<button type="button" class="sd-ext-ic${on ? '' : ' off'}" data-src="${o.src.id}" style="--cat:${cat.color}" title="${esc(unitName(sim, o.src))}: verstärkt diesen Turm" aria-label="Effekt von ${esc(unitName(sim, o.src))}"><img alt="" src="${A.portrait(o.src.type, o.src.paths, 56)}">${o.list.some(e => e.remain != null) ? '<i></i>' : ''}</button>`;
+    }).join('');
+    return `${shown}${srcs.length > 4 ? `<span class="sd-ext-more">+${srcs.length - 4}</span>` : ''}`;
+  }
+  $('upExtIcons').addEventListener('click', e => {
+    const b = e.target.closest('.sd-ext-ic'); if (!b || !game) return;
+    setUpTab('ext');
+    $('paneExt').scrollTop = 0;
+    const card = $('upExt').querySelector(`[data-src="${b.dataset.src}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  /* Teilbereich nur ersetzen, wenn sich sein Inhalt wirklich geändert hat (Klicks gehen nie an neu gebauten Knoten verloren) */
+  function setPane(key, el, html) {
+    if (game.upHtml[key] === html) return;
+    const sc = el.closest('.sd-pane') || el, y = sc.scrollTop;
+    el.innerHTML = html; game.upHtml[key] = html; hydrate(el);
+    sc.scrollTop = y;
+  }
   function renderUp() {
     const t = game.selected; if (!t) return;
     const api = game.api, sim = api.sim, def = TW.TOWERS[t.type];
     const isHero = !!def.hero;
     const states = ['a', 'b', 'c'].map(p => api.upgradeInfo(t, p));
-    const sig = [t.id, t.paths.a, t.paths.b, t.paths.c, t.target, states.map(s => s.state + s.cost).join(), t.abilityCd > 0 ? Math.ceil(t.abilityCd) : 0, Math.round(t.kills / 25), sim.chal.nosell ? 1 : 0, game.upOpen || '', hashStr(effectsHtml(t.stats, t)), t.aimAng == null ? '' : Math.round(t.aimAng * 100), t.stats.autoAim ? 1 : 0, def.hero ? heroSig(sim) : ''].join('|');
-    if (sig === game.upSig) return;
-    const full = game.upSig.split('|').slice(0, 4).join() !== [t.id, t.paths.a, t.paths.b, t.paths.c].join();
-    game.upSig = sig;
-    if (full) $('upImg').src = A.portrait(t.type, t.paths, 160);
-    $('upName').textContent = def.name;
-    $('upSub').textContent = isHero ? `${def.title} · Level ${sim.hero.level} · ${fmt(t.kills)} Schichten` : `${def.char} · Stufe ${t.paths.a}-${t.paths.b}-${t.paths.c} · ${fmt(t.kills)} Schichten`;
     const s = t.stats;
     const attack = s.behavior !== 'support' && s.behavior !== 'merchant';
-    const lane = s.behavior === 'gatling';
-    const fx = effectsHtml(s, t);
-    $('upEffects').innerHTML = fx; $('upEffects').classList.toggle('hidden', !fx);
-    // Bedienelemente nur, wenn sie eine Funktion haben: Schussrichtung entfällt mit Zielautomatik, Zielwahl gibt es nur, wenn der Turm selbst Ziele wählt
-    $('upAim').classList.toggle('hidden', !(lane && !s.autoAim));
-    const tg = $('upTarget'); tg.innerHTML = '';
-    const picks = attack && s.behavior !== 'pulse' && (!lane || s.autoAim);   // Frost-Wellen treffen alles in Reichweite: keine Zielwahl nötig
+    const lane = s.behavior === 'gatling', mortarFix = s.behavior === 'mortar' && !s.autoAim;
+    const key = [t.id, t.paths.a, t.paths.b, t.paths.c].join();
+    if (game.upKey !== key) { game.upKey = key; $('upImg').src = A.portrait(t.type, t.paths, 160); }
+    $('upName').textContent = def.name;
+    const nr = ord(sim, t);
+    $('upSub').textContent = (isHero ? `${def.title} · Level ${sim.hero.level} · ` : `${def.char}${nr ? ' Nr. ' + nr : ''} · Stufe ${t.paths.a}-${t.paths.b}-${t.paths.c} · `) + `${fmt(t.kills)} Schichten`;
+    // Externe Effekte: Symbole oben, Details im Tab
+    const srcs = extSources(t);
+    setPane('ico', $('upExtIcons'), extIconsHtml(srcs));
+    // Bedienelemente nur, wenn sie eine Funktion haben
+    const aim = $('upAim');
+    aim.classList.toggle('hidden', !((lane && !s.autoAim) || mortarFix));
+    aim.querySelector('span').textContent = mortarFix ? 'Zielpunkt festlegen' : 'Schussrichtung einstellen';
+    const tg = $('upTarget');
+    const picks = attack && s.behavior !== 'pulse' && (!lane || s.autoAim) && !mortarFix;
     tg.classList.toggle('hidden', !picks);
-    if (picks) for (const m of TW.TARGETING) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = m.name; b.setAttribute('role', 'radio');
-      b.className = t.target === m.id ? 'on' : ''; b.setAttribute('aria-checked', t.target === m.id ? 'true' : 'false');
-      b.addEventListener('click', () => { api.setTargeting(t, m.id); AU.play('click'); game.upSig = ''; renderUp(); });
-      tg.appendChild(b);
-    }
-    const box = $('upPaths'); box.innerHTML = '';
-    box.classList.toggle('hidden', isHero);
-    const hb = $('upHero'); hb.classList.toggle('hidden', !isHero);
-    if (isHero) hb.innerHTML = heroPanelHtml(def, sim.hero);
-    ['a', 'b', 'c'].forEach((p, i) => {
-      if (isHero) return;
-      const path = def.paths[p], info = states[i], lv = t.paths[p];
-      const el = document.createElement('div'); el.className = 'sd-path p-' + p + ' st-' + info.state;
-      const pips = [0, 1, 2, 3, 4].map(k => `<i class="${k < lv ? 'on' : ''}" title="${esc(path.ups[k].n)}"></i>`).join('');
-      let body = '';
-      if (info.state === 'max') body = `<div class="sd-up-max">${icon('crown')} ${esc(path.ups[4].n)} – höchste Stufe</div>`;
-      else if (info.state === 'locked' || info.state === 'capped') {
-        body = `<div class="sd-up-locked">${icon('lock')} ${info.state === 'locked' ? 'Gesperrt: nur zwei Pfade pro Turm.' : 'Nebenpfad: höchstens Stufe 2.'}</div>`;
-      } else {
-        const up = info.up;
-        const open = game.upOpen === p;
-        const before = SIM.foldStats(t.type, t.paths), nx = Object.assign({}, t.paths); nx[p]++;
-        const delta = open ? statDelta(before, SIM.foldStats(t.type, nx)) : [];
-        const why = info.state === 'locked' ? 'Gesperrt: nur zwei Pfade pro Turm.' : info.state === 'capped' ? 'Nebenpfad: höchstens Stufe 2.' : info.state === 'money' ? `Es fehlen ${fmt(info.cost - sim.money)} Münzen.` : '';
-        body = `<button type="button" class="sd-up-name" data-open="${p}" aria-expanded="${open}" title="Antippen: Wirkung anzeigen"><img class="sd-up-icon" alt="" src="${A.upgradeIcon(up.i, TW.PATH_COL[p], lv + 1, 64)}"><b>${esc(up.n)}</b></button>
-          <button type="button" class="sd-buy" data-p="${p}" ${info.state === 'ok' ? '' : 'disabled'} aria-label="${esc(path.name)}: ${esc(up.n)} für ${fmt(info.cost)} kaufen">${info.state === 'locked' || info.state === 'capped' ? icon('lock') : icon('coins') + ' ' + fmt(info.cost)}</button>
-          ${open ? `<div class="sd-up-desc"><p>${esc(up.d)}</p>${delta.length ? `<ul>${delta.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<span class="sd-cost">${icon('coins')} ${fmt(info.cost)}</span>${why ? `<em>${esc(why)}</em>` : ''}</div>` : ''}`;
-      }
-      el.innerHTML = `<div class="sd-path-head"><b>${esc(path.name)}</b><span class="sd-pips">${pips}</span><kbd>${'QWE'[i]}</kbd></div><div class="sd-path-body">${body}</div>`;
-      box.appendChild(el);
-    });
-    box.querySelectorAll('.sd-up-name').forEach(b => b.addEventListener('click', () => { AU.play('click'); game.upOpen = game.upOpen === b.dataset.open ? '' : b.dataset.open; game.upSig = ''; renderUp(); placeUpPanel(); }));
-    box.querySelectorAll('.sd-buy').forEach(b => {
-      b.addEventListener('click', () => doUpgrade(b.dataset.p));
-      b.addEventListener('pointerenter', () => { const p = b.dataset.p; const nx = Object.assign({}, t.paths); nx[p]++; $('upImg').src = A.portrait(t.type, nx, 160); });
-      b.addEventListener('pointerleave', () => { $('upImg').src = A.portrait(t.type, t.paths, 160); });
-    });
+    const tgHtml = picks ? TW.TARGETING.map(m => `<button type="button" role="radio" data-mode="${m.id}" class="${t.target === m.id ? 'on' : ''}" aria-checked="${t.target === m.id}">${esc(m.name)}</button>`).join('') : '';
+    if (game.upHtml.tg !== tgHtml) { tg.innerHTML = tgHtml; game.upHtml.tg = tgHtml; }
+    $('upHero').classList.toggle('hidden', !isHero);
+    $('upPaths').classList.toggle('hidden', isHero);
+    if (isHero) setPane('hero', $('upHero'), heroPanelHtml(def, sim.hero)); else { const th = tierHeight(t.type); if (th && $('upPaths').dataset.th !== String(th)) { $('upPaths').dataset.th = th; $('upPaths').style.setProperty('--tier-h', th + 'px'); game.upHtml.paths = null; } setPane('paths', $('upPaths'), pathsHtml(t, states)); }
+    setPane('own', $('upOwn'), ownHtml(t));
+    setPane('ext', $('upExt'), extHtml(t, srcs));
+    if (!srcs.length && game.upTab === 'ext') setUpTab(game.upTabLast || 'up', true);
+    // Zahlen, die sich laufend ändern, ohne Neuaufbau aktualisieren
+    for (const el of $('upPaths').querySelectorAll('[data-need]')) { const miss = +el.dataset.need - sim.money; el.textContent = miss > 0 ? `Es fehlen ${fmt(miss)} Münzen.` : ''; }
     const ab = $('upAbility');
     if (s.ability) {
       ab.classList.remove('hidden');
@@ -787,18 +956,30 @@
     $('upSell').classList.toggle('hidden', isHero);
     $('upSell').disabled = !!sim.chal.nosell;
     $('upSellLabel').textContent = sim.chal.nosell ? 'Kein Verkauf' : `Verkaufen für ${fmt(api.sellValue(t))}`;
-    hydrate($('upPanel'));
+    hydrate($('upSell')); hydrate(aim); hydrate(ab);
   }
+  $('upTarget').addEventListener('click', e => {
+    const b = e.target.closest('button'); const t = game && game.selected; if (!b || !t) return;
+    game.api.setTargeting(t, b.dataset.mode); AU.play('click'); renderUp();
+  });
+  $('upPaths').addEventListener('click', e => {
+    const b = e.target.closest('.sd-buy[data-p]'); if (b && !b.disabled) doUpgrade(b.dataset.p);
+  });
+  $('upPaths').addEventListener('pointerover', e => {
+    const b = e.target.closest('.sd-buy[data-p]'), t = game && game.selected; if (!b || !t) return;
+    const nx = Object.assign({}, t.paths); nx[b.dataset.p]++; $('upImg').src = A.portrait(t.type, nx, 160);
+  });
+  $('upPaths').addEventListener('pointerout', e => { const t = game && game.selected; if (t && e.target.closest('.sd-buy[data-p]')) $('upImg').src = A.portrait(t.type, t.paths, 160); });
   const heroSig = sim => { const h = sim.hero, XP = TW.HERO_XP, a = XP[h.level - 1] || 0, b = XP[h.level] || a + 1; return h.level + ':' + (h.level >= XP.length ? 'max' : Math.floor((h.xp - a) / (b - a) * 50)); };
   function heroPanelHtml(def, h) {
     const XP = TW.HERO_XP, lv = h.level, a = XP[lv - 1] || 0, b = XP[lv] || a + 1, f = lv >= XP.length ? 1 : Math.max(0, Math.min(1, (h.xp - a) / (b - a)));
     return `<div class="sd-hero-lv"><b>Level ${lv}<small> von ${XP.length}</small></b><span>${lv >= XP.length ? 'Höchstes Level' : fmt(Math.floor(h.xp)) + ' / ' + fmt(b) + ' Erfahrung'}</span></div>
       <div class="sd-xp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(f * 100)}"><i style="width:${(f * 100).toFixed(1)}%"></i></div>
-      <ol class="sd-hero-list">${def.paths.a.ups.map((u, i) => `<li class="${lv >= i + 2 ? 'done' : i === lv - 1 ? 'next' : ''}"><em>${i + 2}</em><div><b>${esc(u.n)}</b>${i === lv - 1 ? `<small>${esc(u.d.replace(/^Level \d+: /, ''))}</small>` : ''}</div>${lv >= i + 2 ? icon('check') : ''}</li>`).join('')}</ol>
+      <ol class="sd-hero-list">${def.paths.a.ups.map((u, i) => `<li class="${lv >= i + 2 ? 'done' : i === lv - 1 ? 'next' : ''}"><em>${i + 2}</em><div><b>${esc(u.n)}</b><small>${esc(u.d.replace(/^Level \d+: /, ''))}</small></div>${lv >= i + 2 ? icon('check') : ''}</li>`).join('')}</ol>
       <p class="sd-note">Erfahrung sammelt der Held automatisch: durch zerstörte Schichten und jede geschaffte Welle.</p>`;
   }
 
-  /* ================================================================ Effektsymbole: Erklärung */
+  /* ================================================================ Effekt-Texte (Wert je Verstärkung) */
   const PART_TXT = {
     rate: p => `Angriffstempo +${pct(p.v)}`, range: p => `Reichweite +${pct(p.v)}`, pierce: p => `Durchschlag +${dec(p.v, 0)}`, dmg: p => `Schaden +${dec(p.v, 0)}`,
     camo: () => 'Erkennt getarnte Gegner', iron: () => 'Trifft auch Eisen', dark: () => 'Explosionen treffen Schwarz und Sturm', white: () => 'Frost trifft Weiß und Sturm',
@@ -806,39 +987,16 @@
   };
   function fxDetail(p, t) {
     if (!p.on) return '';
-    if (p.k === 'rate' && t.stats.rate > 0) return ` (${dec(t.stats.rate, 2)} → ${dec(t.eff.rate, 2)} Angriffe pro Sekunde)`;
+    if (p.k === 'rate' && t.stats.rate > 0) return ` (${dec(t.stats.rate, 2)} → ${dec(t.eff.rate, 2)} pro s)`;
     if (p.k === 'range') return ` (${fmt(t.stats.range)} → ${fmt(t.eff.range)})`;
     return '';
   }
-  function openFxPop(tid, sid) { if (!game) return; if (game.selected) selectTower(null); game.fxPop = { tid, sid }; $('fxPop').classList.remove('hidden'); renderFxPop(); }
-  function closeFxPop() { if (game) game.fxPop = null; const el = $('fxPop'); if (el) el.classList.add('hidden'); }
-  function renderFxPop() {
-    const f = game && game.fxPop; if (!f) return;
-    const sim = game.api.sim, t = sim.towers.find(x => x.id === f.tid), src = sim.towers.find(x => x.id === f.sid);
-    const list = t && src ? game.api.effectsOn(t).filter(e => e.src === src) : [];
-    if (!list.length) { closeFxPop(); return; }
-    const sd = TW.TOWERS[src.type], td = TW.TOWERS[t.type], el = $('fxPop');
-    const kind = e => e.kind === 'brew' ? `Elixier · noch ${Math.ceil(e.remain)} s` : e.kind === 'overdrive' ? `${src.stats.ability ? esc(src.stats.ability.name) : 'Überladung'} · noch ${Math.ceil(e.remain)} s` : 'Aura · wirkt, solange der Turm in Reichweite steht';
-    const html = `<header><img alt="" src="${A.portrait(src.type, src.paths, 72)}"><div><b>${esc(sd.name)}</b><small>${esc(sd.char)} verstärkt ${esc(td.name)}</small></div><button type="button" class="sd-x" data-fxclose aria-label="Schließen">×</button></header>`
-      + list.map(e => `<section><h4>${kind(e)}</h4><ul>${e.parts.map(p => `<li class="${p.on ? '' : 'off'}">${esc((PART_TXT[p.k] || (() => p.k))(p))}${esc(fxDetail(p, t))}${p.on ? '' : ' <em>– wird von einem stärkeren gleichen Effekt überboten</em>'}</li>`).join('')}</ul></section>`).join('')
-      + `<p class="sd-note">Gleiche Effekte stapeln nicht – es zählt der stärkste.</p>`;
-    if (el.dataset.sig !== html) { el.innerHTML = html; el.dataset.sig = html; hydrate(el); }
-    const b = renderer.badges.find(x => x.tid === f.tid && x.sid === f.sid);
-    const st = $('stage'), W = st.clientWidth, H = st.clientHeight, pw = el.offsetWidth, ph = el.offsetHeight;
-    const sp = b ? renderer.toScreen(b.x, b.y) : renderer.toScreen(t.x, t.y - 70);
-    let x = sp.x - pw / 2, y = sp.y + 22;
-    if (y + ph > H - 6) y = Math.max(renderer.pad.t + 4, sp.y - ph - 22);
-    el.style.left = Math.round(Math.max(6, Math.min(W - pw - 6, x))) + 'px'; el.style.top = Math.round(Math.max(renderer.pad.t + 4, Math.min(H - ph - 6, y))) + 'px';
-  }
-  $('fxPop').addEventListener('click', e => { if (e.target.closest('[data-fxclose]')) { AU.play('click'); closeFxPop(); } });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.fxPop) closeFxPop(); });
 
   function doUpgrade(p) {
     const t = game && game.selected; if (!t) return;
     const info = game.api.upgradeInfo(t, p);
-    if (info.state !== 'ok') { AU.play('error'); if (info.state === 'money') toast(`Es fehlen ${fmt(info.cost - game.api.sim.money)} Münzen.`); return; }
+    if (info.state !== 'ok') { AU.play('error'); if (info.state === 'money') toast(`Es fehlen ${fmt(info.cost - game.api.sim.money)} Münzen.`); else if (info.state === 'taken') toast('Stufe 5 dieses Pfades ist bei einer anderen Einheit schon vergeben.'); return; }
     game.api.upgrade(t, p);
-    game.upSig = '';
     renderUp();
   }
   function doSell() {
@@ -847,7 +1005,7 @@
   }
   $('upSell').addEventListener('click', doSell);
   $('upAim').addEventListener('click', () => { const t = game && game.selected; if (t) { AU.play('click'); startAim(t); } });
-  $('upAbility').addEventListener('click', () => { const t = game && game.selected; if (t && game.api.useAbility(t)) { game.upSig = ''; renderUp(); } });
+  $('upAbility').addEventListener('click', () => { const t = game && game.selected; if (t && game.api.useAbility(t)) renderUp(); });
 
   /* ================================================================ HUD & Wellensteuerung */
   let hudTimer = 0;
@@ -889,17 +1047,26 @@
       b.classList.toggle('ready', f <= 0);
       b.disabled = f > 0;
     }
-    // Zeppelin-Leiste
+    // Boss-Anzeige: nur bei echten Bossen (oben links), nur solange einer lebt
     let boss = null;
-    for (const e of sim.enemies) if (e.alive && e.boss && (!boss || e.maxHp > boss.maxHp)) boss = e;
+    for (const e of sim.enemies) if (e.alive && e.def.trueBoss && (!boss || e.maxHp > boss.maxHp)) boss = e;
     const bb = $('bossBar');
     if (boss) {
-      bb.classList.remove('hidden');
-      $('bossName').textContent = boss.def.name + (boss.fortEff ? ' (verstärkt)' : '') + (boss.invuln > 0 ? ' – ruft Verstärkung' : '');
+      if (bb.classList.contains('hidden')) { bb.classList.remove('hidden'); placeBoss(); positionMsgs(); }
+      $('bossName').textContent = boss.def.name + (boss.fortEff ? ' (verstärkt)' : '');
+      $('bossNote').textContent = boss.invuln > 0 ? 'ruft Verstärkung!' : boss.def.desc.replace(/\s*\([^)]*TP\)/, '');
       $('bossHp').style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
-    } else bb.classList.add('hidden');
+    } else if (!bb.classList.contains('hidden')) { bb.classList.add('hidden'); positionMsgs(); }
     if (game.selected) renderUp();
-    if (game.fxPop) renderFxPop();
+  }
+  /* Boss-Anzeige oben links; liegt die Statusleiste im Weg (schmales Feld), rutscht sie darunter */
+  function placeBoss() {
+    const bb = $('bossBar'), st = $('stage');
+    const hr = $('topHud').getBoundingClientRect(), sr = st.getBoundingClientRect();
+    const w = Math.min(250, sr.width - 16);
+    bb.style.width = w + 'px';
+    const overlap = hr.height && (hr.left - sr.left) < w + 16;
+    bb.style.top = (overlap ? Math.round(hudBottom() + 6) : 8) + 'px';
   }
   function updateNext() {
     if (!game) return;
@@ -917,7 +1084,7 @@
       const mods = (g.camo ? 'c' : '') + (g.regen ? 'r' : '') + (g.fort && (e.iron || g.type === 'stein' || e.boss) ? 'f' : '');
       const isNew = !sim.introduced[g.type];
       const tags = [g.camo ? 'getarnt' : '', g.regen ? 'wächst nach' : '', mods.includes('f') ? 'verstärkt' : ''].filter(Boolean).join(', ');
-      return `<span class="sd-next-chip${e.boss ? ' boss' : ''}${isNew ? ' new' : ''}" title="${esc(e.name)}${tags ? ' (' + tags + ')' : ''}: ${esc(e.desc)}"><img alt="" src="${A.enemyPortrait(g.type, 56, mods)}"><b>${e.boss ? '' : '×'}${n}</b>${isNew ? '<em>neu</em>' : ''}</span>`;
+      return `<span class="sd-next-chip${e.trueBoss ? ' boss' : ''}${isNew ? ' new' : ''}" title="${esc(e.name)}${tags ? ' (' + tags + ')' : ''}: ${esc(e.desc)}"><img alt="" src="${A.enemyPortrait(g.type, 56, mods)}"><b>${e.boss ? '' : '×'}${n}</b>${isNew ? '<em>neu</em>' : ''}</span>`;
     }).join('');
   }
 
@@ -1003,16 +1170,16 @@
         case 'chain': AU.play('tesla'); break;
         case 'pop': AU.play('pop'); break;
         case 'immune': AU.play('immune'); break;
-        case 'kill': if (ev.boss) { AU.play('bosskill'); banner(`${icon('trophy')} <b>${esc(EN.ENEMIES[ev.type].name)} zerstört!</b>`, 'gold'); } break;
+        case 'kill': if (ev.tb) { AU.play('bosskill'); banner(`${icon('trophy')} <b>${esc(EN.ENEMIES[ev.type].name)} besiegt!</b>`, 'gold'); } else if (ev.boss) AU.play('bosskill'); break;
         case 'leak': AU.play('leak'); $('hud').classList.remove('hurt'); void $('hud').offsetWidth; $('hud').classList.add('hurt'); break;
         case 'place': AU.play('place'); break;
         case 'upgrade': AU.play('upgrade'); break;
         case 'sell': AU.play('sell'); break;
         case 'sack': AU.play('coin'); break;
-        case 'ability': AU.play('ability'); game.upSig = ''; break;
-        case 'level': { AU.play('upgrade'); const hd = TW.TOWERS[ev.t.type], up = hd.paths.a.ups[ev.lv - 2]; banner(`${icon('star')} <b>${esc(hd.name)} – Level ${ev.lv}</b>${up ? `<small>${esc(up.n)}</small>` : ''}`, 'gold'); game.upSig = ''; break; }
-        case 'phase': AU.play('boss'); banner(`<b>${esc(ev.e.def.name)}</b><small>ruft Verstärkung!</small>`, 'danger'); break;
-        case 'boss': AU.play('boss'); banner(`${icon('skull')} <b>${esc(ev.e.def.name)}</b><small>${esc(ev.e.def.desc)}</small>`, 'danger big'); break;
+        case 'ability': AU.play('ability'); break;
+        case 'level': { AU.play('upgrade'); const hd = TW.TOWERS[ev.t.type], up = hd.paths.a.ups[ev.lv - 2]; banner(`${icon('star')} <b>${esc(hd.name)} – Level ${ev.lv}</b>${up ? `<small>${esc(up.n)}</small>` : ''}`, 'gold'); break; }
+        case 'phase': AU.play('boss'); break;   // steht in der Boss-Anzeige oben links
+        case 'boss': { AU.play('boss'); const bb = $('bossBar'); $('bossName').textContent = ev.e.def.name; $('bossNote').textContent = ev.e.def.desc.replace(/\s*\([^)]*TP\)/, ''); $('bossHp').style.width = '100%'; bb.classList.remove('hidden', 'alert'); void bb.offsetWidth; bb.classList.add('alert'); placeBoss(); positionMsgs(); break; }
         case 'intro': showIntro(ev.type); break;
         case 'waveStart': AU.play('waveStart'); banner(`Welle <b>${ev.w}</b>${game.api.sim.mode !== 'endless' ? `<small>von ${game.api.sim.maxWave}</small>` : ''}`); updateNext(); break;
         case 'waveEnd':
@@ -1033,7 +1200,6 @@
     d.chal = game.api.sim.chal;
     return d;
   }
-  let introTimer = 0;
   function counterFor(type) {
     const e = EN.ENEMIES[type];
     if (e.iron) return 'Konter: Wucht, Explosionen, Feuer, Säure, Energie oder Panzerbrecher-Upgrades.';
@@ -1056,15 +1222,10 @@
       name = e.name; desc = e.desc; counter = counterFor(key); img = A.enemyPortrait(key, 96);
     }
     AU.play('intro');
-    $('introImg').src = img; $('introEyebrow').textContent = eyebrow;
-    $('introName').textContent = name; $('introDesc').textContent = desc; $('introCounter').textContent = counter;
-    $('introCard').classList.remove('hidden');
-    clearTimeout(introTimer); introTimer = setTimeout(() => $('introCard').classList.add('hidden'), 8000);
+    notify(`<img alt="" src="${img}"><div><span class="sd-eyebrow">${esc(eyebrow)}</span><b>${esc(name)}</b><p>${esc(desc)}</p>${counter ? `<p class="sd-counter">${esc(counter)}</p>` : ''}</div><button type="button" class="sd-msg-x" aria-label="Hinweis schließen">×</button>`, 'intro', 9000);
   }
-  $('introClose').addEventListener('click', () => $('introCard').classList.add('hidden'));
   function achievementToast(a) {
-    if (window.SpioniroUI && window.SpioniroUI.toast) window.SpioniroUI.toast('Erfolg: ' + a.name);
-    else toast('Erfolg freigeschaltet: ' + a.name);
+    notify(`${icon('trophy')} <b>Erfolg: ${esc(a.name)}</b>`, 'gold', 3500);   // wie alle Meldungen oben, nicht unten in der Mitte
   }
 
   /* ================================================================ Missionsende */
@@ -1120,8 +1281,9 @@
     else if (k === 'f') cycleSpeed();
     else if (k === 'p') openSettings();
     else if ((k === 'q' || k === 'w' || k === 'e') && game.selected) doUpgrade({ q: 'a', w: 'b', e: 'c' }[k]);
-    else if (k === 't' && game.selected) { const t = game.selected, i = TW.TARGETING.findIndex(m => m.id === t.target); game.api.setTargeting(t, TW.TARGETING[(i + 1) % 4].id); game.upSig = ''; renderUp(); toast('Ziel: ' + TW.TARGETING[(i + 1) % 4].name); }
-    else if (k === 'a' && game.selected) { if (game.api.useAbility(game.selected)) { game.upSig = ''; renderUp(); } }
+    else if ((k === '1' || k === '2') && game.selected) setUpTab({ 1: 'up', 2: 'own' }[k]);
+    else if (k === 't' && game.selected) { const t = game.selected, i = TW.TARGETING.findIndex(m => m.id === t.target); game.api.setTargeting(t, TW.TARGETING[(i + 1) % 4].id); renderUp(); toast('Ziel: ' + TW.TARGETING[(i + 1) % 4].name); }
+    else if (k === 'a' && game.selected) { if (game.api.useAbility(game.selected)) renderUp(); }
     else if ((k === 'delete' || k === 'backspace') && game.selected) doSell();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && game && view === 'game' && !game.ended && !game.paused && game.api.sim.wave > 0) openSettings(); });
@@ -1195,22 +1357,23 @@
         if (e.hp > 1) traits.push(`${fmt(e.hp)} Trefferpunkte`);
         traits.push(`${fmt(EN.rbe(type))} Schichten gesamt`);
         const kids = e.children.length ? 'Zerfällt in: ' + Object.entries(e.children.reduce((m, c) => (m[c] = (m[c] || 0) + 1, m), {})).map(([c, n]) => `${n} × ${EN.ENEMIES[c].name}`).join(', ') : (e.final ? 'Endgegner' : 'Letzte Schicht');
-        return `<div class="sd-enemy${e.boss ? ' boss' : ''}"><img alt="" src="${A.enemyPortrait(type, 96)}"><div><b>${esc(e.name)}</b><small>ab Welle ${EN.INTRO[type] || '–'} · ${esc(kids)}</small>
+        return `<div class="sd-enemy${e.trueBoss ? ' boss' : ''}"><img alt="" src="${A.enemyPortrait(type, 96)}"><div><b>${esc(e.name)}${e.trueBoss ? ' <span class="sd-boss-tag">Boss</span>' : ''}</b><small>ab Welle ${EN.INTRO[type] || '–'} · ${esc(kids)}</small>
           <div class="sd-traits">${traits.map(t => `<span>${esc(t)}</span>`).join('')}</div><p>${esc(e.desc)}</p>${counterFor(type) ? `<p class="sd-counter">${esc(counterFor(type))}</p>` : ''}</div></div>`;
       };
       body.innerHTML = `<h3 class="sd-h3">Schichtkapseln</h3><p class="sd-note">Jede Kapsel ist eine Hülle um kleinere Kapseln. Zerstörst du die äußere Schicht, kommt die nächste zum Vorschein – überschüssiger Schaden trifft sofort die innere Schicht.</p>
         <div class="sd-layer-chain">${EN.LAYERS.slice(0, 5).map(t => `<img alt="${esc(EN.ENEMIES[t].name)}" title="${esc(EN.ENEMIES[t].name)}" src="${A.enemyPortrait(t, 56)}">`).join('<i>›</i>')}</div>
         <div class="sd-enemy-grid">${EN.LAYERS.map(layerRow).join('')}</div>
         <h3 class="sd-h3">Eigenschaften</h3><div class="sd-enemy-grid">${['c', 'r', 'f'].map(k => `<div class="sd-enemy"><img alt="" src="${A.enemyPortrait(k === 'f' ? 'stein' : 'blau', 96, k)}"><div><b>${esc(EN.MODS[k].name)}</b><small>ab Welle ${EN.INTRO['mod:' + k] || '–'}</small><p>${esc(EN.MODS[k].desc)}</p></div></div>`).join('')}</div>
-        <h3 class="sd-h3">Zeppeline</h3><div class="sd-enemy-grid">${EN.BOSSES.map(layerRow).join('')}</div>`;
+        <h3 class="sd-h3">Zeppeline und Bosse</h3><p class="sd-note">Rußzeppelin, Panzerkreuzer und Schattenjäger sind starke Spezialgegner. Echte Bosse sind nur der Gewitterkoloss und die Sturmschmiede – nur sie lösen die Boss-Anzeige oben links aus.</p><div class="sd-enemy-grid">${EN.BOSSES.map(layerRow).join('')}</div>`;
     } else {
       body.innerHTML = `<div class="sd-rules">
         <section><h3>${icon('map')} Grundprinzip</h3><p>Die Rußflotte folgt dem sichtbaren Weg zur Festung. Jede durchgebrochene Schicht kostet ein Leben – ein Zeppelin kostet alle seine Schichten. Gebaut wird nur auf Inseln neben dem Weg. Die erste Welle startest du selbst, wenn deine Verteidigung steht.</p></section>
-        <section><h3>${icon('star')} Upgrades</h3><p>Jeder Verteidiger hat drei eigene Pfade mit je fünf Stufen. Ein Pfad darf bis Stufe 5, ein zweiter bis Stufe 2, der dritte bleibt gesperrt. Verkaufen erstattet 70 % aller Ausgaben.</p></section>
+        <section><h3>${icon('star')} Upgrades</h3><p>Jeder Verteidiger hat drei eigene Pfade mit je fünf Stufen. Ein Pfad darf bis Stufe 5, ein zweiter bis Stufe 2, der dritte bleibt gesperrt. Stufe 5 gibt es pro Verteidiger-Typ und Pfad nur bei einer Einheit gleichzeitig – wird sie verkauft, ist die Stufe wieder frei. Verkaufen erstattet 70 % aller Ausgaben.</p></section>
         <section><h3>${icon('shield')} Schadensarten</h3><ul>${Object.values(TW.DTYPES).map(d => `<li><b>${d.name}:</b> ${esc(d.note)}</li>`).join('')}</ul></section>
         <section><h3>${icon('eye')} Tarnung</h3><p>Getarnte Gegner können nur von Türmen mit Tarnsicht anvisiert werden. Explosionen, Frost-Wellen und Fallen treffen sie trotzdem. Der Schattenaffe sieht immer; viele Upgrades geben Tarnsicht – teils auch benachbarten Türmen.</p></section>
         <section><h3>${icon('crown')} Helden</h3><p>Vor jeder Partie wählst du genau einen Helden. Er kostet einmalig Geld, kann nicht verkauft werden und steigt automatisch im Level auf (zerstörte Schichten und geschaffte Wellen geben Erfahrung). Jedes Level verbessert ihn oder schaltet Fähigkeiten frei; sein Aussehen entwickelt sich mit.</p></section>
-        <section><h3>${icon('gift')} Effektsymbole</h3><p>Über einem verstärkten Turm erscheint das Bild der Einheit, die ihn verstärkt. Antippen erklärt, welche Wirkung der Effekt hat und wie stark er ist.</p></section>
+        <section><h3>${icon('gift')} Effekte</h3><p>Wähle einen Turm: Im Upgrade-Panel zeigt der Tab „Eigene Effekte“, was er selbst kann, und „Extern“, welche Einheiten ihn verstärken – samt Bild der Quelle und den genauen Werten. Oben im Panel stehen die Quellen als kleine Symbole.</p></section>
+        <section><h3>${icon('target')} Mörser</h3><p>Der Mörser erreicht die ganze Karte. Du legst einen festen Zielpunkt fest, den er dauerhaft beschießt – er schwenkt nicht von allein auf andere Gegner um. Erst das Zielradar (Feuerleitstand, Stufe 2) schaltet die automatische Zielwahl frei.</p></section>
         <section><h3>${icon('users')} Unterstützung</h3><p>Auren wirken auf alle Türme in Reichweite. Gleiche Auren stapeln nicht – die stärkste zählt. Unterschiedliche Auren ergänzen sich.</p></section>
         <section><h3>${icon('coins')} Wirtschaft</h3><p>Jede zerstörte Schicht bringt Geld, dazu kommt ein Bonus am Wellenende. Nach Welle 50 sinkt die Prämie je Schicht – dann zahlen sich Handelsposten und Bank aus.</p></section>
         <section><h3>${icon('skull')} Schwierigkeit</h3><ul>${PR.DIFFS.map(k => { const d = EN.DIFFICULTIES[k]; return `<li><b>${d.name}:</b> ${d.lives} Leben, ${d.cash} Startgeld, Preise ×${String(d.cost).replace('.', ',')}, ${d.waves} Wellen</li>`; }).join('')}</ul><p>Endlos: Nach Welle 80 werden Gegner schneller und Zeppeline zäher.</p></section>
@@ -1245,5 +1408,5 @@
   if (document.readyState === 'complete') setTimeout(mountSync, 0); else window.addEventListener('load', () => setTimeout(mountSync, 0));
   document.addEventListener('pointerdown', () => AU.unlock(), { once: true });
   show('home');
-  window.__skyward = { get game() { return game; }, show, startGame, setup, renderer: () => renderer, statDelta, openInfo };
+  window.__skyward = { get game() { return game; }, show, startGame, setup, renderer: () => renderer, statDelta, openInfo, notify, toast, selectTower, setUpTab };
 })();

@@ -595,6 +595,16 @@ Szene `mines` ist schon vorhanden), Sitemap, Guard-Script entfernen und `#backLi
   `npm run test:minesweeper-live` (zwei temporäre Testkonten im Browser: Matchmaking, Countdown, Revanche, Neuladen,
   privates Duell; Konten werden danach gelöscht).
 
+### Turbo Rush Evolution
+
+`games/turborush-evolution/` – komplett neue Fun-Racer-Version von Turbo Rush (18.11.2026): prozedural generierte
+3D-Strecken (Höhenprofil, Kuppen, Sprungschanzen über Kiesgruben, Steilkurven, Tunnel, Talbrücken, Achterkurse mit
+Brückenkreuzung), vier Landschaften, Schwerkraft-Fahrphysik mit Drift-Turbo, fünf Alltagsautos, neun eigene Items,
+Solo gegen Bots und Mehrspieler über Supabase Realtime (ohne Tabelle, getrennt von `race_lobbies`). Das Original
+bleibt unverändert; Evolution importiert nur dessen Streckengenerator lesend. ES-Module ohne Build wie
+`games/turborush/src/`. **Vorerst nur in der DevArena** (`beta-guard.js`). Architektur, Algorithmen, Physik, Items,
+Netzprotokoll und Prüfungen (`test:turborush-evolution-tracks`, `-ui`, `-mp`): [docs/TURBORUSH_EVOLUTION.md](docs/TURBORUSH_EVOLUTION.md).
+
 ### Skyward Defense
 
 `games/skyward-defense/` – Tower Defense über schwebenden Inseln. Am 17.11.2026 neu entwickelt und am selben Tag

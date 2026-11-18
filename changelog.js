@@ -11,6 +11,24 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 275, date: '2026-11-18', title: 'Neu in der DevArena: Turbo Rush Evolution', items: [
+      ['beta', 'Turbo Rush Evolution: eine komplett neue Fun-Racer-Version von Turbo Rush, vorerst nur in der DevArena. Jede Strecke wird aus einem Seed neu gebaut – jetzt in echtem 3D mit Bergauf- und Bergabpassagen, Kuppen, Sprungschanzen über Kiesgruben, Buckelpisten, Steilkurven, Tunneln durch Berge, Talbrücken über Flüsse und Achterkursen, die sich auf einer Brücke selbst überqueren.'],
+      ['beta', 'Vier Landschaften (Alpenpass, Rotfels-Canyon, Sonnenküste, Gletscherpass), Gelände passend zur Strecke, Boost-Felder, Item-Kapseln und Startportal mit Ampel.'],
+      ['beta', 'Neue Fahrphysik mit Schwerkraft: Autos werden bergauf langsamer, fliegen über Kuppen und Schanzen und landen sauber. Drift mit drei Turbo-Stufen, Tricks in der Luft, Raketenstart beim Countdown.'],
+      ['beta', 'Fünf Alltagsautos (Flitzer, Limousine, Coupé, Pickup, Kleinbus) und neun eigene Items wie Schockpuck, Suchdrohne, Ölfleck, Schutzblase, Windmagnet und Orbitalstrahl. Solo gegen bis zu 11 Computergegner oder online per Lobby-Code, auf Wunsch mit Bots.'],
+      ['update', 'Das bisherige Turbo Rush bleibt unverändert; Evolution nutzt nur dessen Streckengenerator als Grundlage.']
+    ] },
+    { v: 274, date: '2026-11-18', title: 'Skyward Defense: ruhigere Upgrade-Felder', items: [
+      ['beta', 'Upgrade-Panel: Alle drei nächsten Upgrades sind gleichzeitig sichtbar, ohne Scrollen (Desktop und Tablet). Die Felder haben immer dieselbe Größe und fassen jedes Upgrade samt Beschreibung; beim Upgraden springt nichts. Der gelbe Rahmen ist weg. Die genauen Zahlen stehen im „i“ und unter „Eigene Effekte“.']
+    ] },
+    { v: 273, date: '2026-11-18', title: 'Skyward Defense: festes Upgrade-Panel, Mörser-Zielpunkt, Aktivitätsdiagramm', items: [
+      ['beta', 'Neues Upgrade-Panel mit fester Größe: Die Beschreibung steht direkt unter jedem Upgrade, gekaufte Stufen sind markiert. Je Pfad steht nur das nächste Upgrade, gekaufte Stufen stehen im Tab „Eigene Effekte“. Verstärkende Einheiten erscheinen als kleine Symbole neben dem Namen (Antippen zeigt Herkunft und Werte). Das „i“ öffnet wie gewohnt den Skill-Tree. Auf dem Spielfeld gibt es keine Effektsymbole mehr.'],
+      ['beta', 'Mörser: Reichweite über die ganze Karte, dazu ein fester Zielpunkt, den Pippa dauerhaft beschießt. Das Zielradar (Feuerleitstand, Stufe 2) schaltet die automatische Zielwahl wieder frei.'],
+      ['beta', 'Strahlkanone und Sonnenstrahl-Projektor zeigen einen durchgehenden, ruhigen Strahl statt einzelner Blitze.'],
+      ['beta', 'Stufe 5 gibt es pro Verteidiger-Typ und Upgrade-Pfad nur bei einer Einheit. Wird sie verkauft, ist die Stufe wieder frei.'],
+      ['beta', 'Meldungen erscheinen oben am Bildschirmrand (höchstens drei, mit sanftem Ein- und Ausblenden). Die Boss-Anzeige oben links gibt es nur noch bei echten Bossen (Gewitterkoloss, Sturmschmiede).'],
+      ['update', 'Freunde-Panel: Unten zeigt ein Diagramm, zu welchen Uhrzeiten wie viele angemeldete Spieler gleichzeitig online waren (letzte 24 Stunden oder Durchschnitt je Uhrzeit). Es zählt nur, was tatsächlich erfasst wurde.']
+    ] },
     { v: 272, date: '2026-11-18', title: 'Skyward Defense: Helden, neue Verteidiger, Minigun-Dauerfeuer', items: [
       ['beta', 'Minigun: Mecki feuert jetzt dauerhaft in die eingestellte Richtung – auch ohne Gegner. Die Kugeln fliegen unbegrenzt weit und streuen dabei immer breiter. Mit der Zielautomatik richtet sich die Minigun selbst aus, der Knopf für die Richtung verschwindet.'],
       ['beta', 'Vier neue Verteidiger: Bumerangwerfer Kori, Mörserschützin Pippa, Dornendruidin Flora und Klebeschleuder Gummo – jeweils mit drei eigenen Upgrade-Pfaden.'],

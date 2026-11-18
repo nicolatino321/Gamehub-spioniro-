@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Turbo Rush Evolution: Arcade-Rennen auf prozedural generierten 3D-Strecken mit Sprüngen, Tunneln, Brücken und Items. Alpha in der DevArena.">
+  <title>Turbo Rush Evolution · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="evo">
+  <canvas id="glc" aria-label="Rennansicht"></canvas>
+
+  <div id="app">
+    <header class="evo-top">
+      <a class="evo-back" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <div class="evo-brand"><i data-ic="car"></i><span>Turbo Rush <b>Evolution</b></span><span class="c-badge c-badge--beta">Alpha</span></div>
+      <button class="evo-icon" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+    </header>
+
+    <!-- START -->
+    <section class="evo-screen" data-screen="home">
+      <div class="home-card">
+        <div class="home-hero" aria-hidden="true">
+          <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
+            <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fd6"/><stop offset="1" stop-color="#cfe6f5"/></linearGradient></defs>
+            <rect width="400" height="170" fill="url(#hsky)"/>
+            <path d="M0 96l50-38 34 22 46-44 52 40 40-24 60 46 42-30 76 34v68H0z" fill="#8fa6c2"/>
+            <path d="M118 52l12-16 14 14-10 0zM226 66l10-10 12 12z" fill="#f2f4f6"/>
+            <path d="M0 118q70-26 140-6t140-14 120 8v64H0z" fill="#6e9a4c"/>
+            <path class="hh-road" d="M-20 150c80-6 120-44 200-46s120 26 240 10v60H-20z" fill="#4a4b52"/>
+            <path d="M-20 150c80-6 120-44 200-46s120 26 240 10" fill="none" stroke="#f4f1e6" stroke-width="2.5" stroke-dasharray="14 18" class="hh-dash"/>
+            <g class="hh-car"><g transform="translate(176 92)">
+              <path d="M-34 22v-9c0-4 2-6 6-6h10l9-10c2-2 5-3 8-3h18c3 0 5 1 7 3l8 10h10c5 0 8 3 8 7v8z" fill="#d9473f" stroke="#150f2b" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M-14 7l7-8h12v8zM9 7V-1h8l6 8z" fill="#1f2a36"/>
+              <circle cx="-20" cy="23" r="7" fill="#1d1d22" stroke="#150f2b" stroke-width="2.5"/><circle cx="-20" cy="23" r="3" fill="#c9ccd4"/>
+              <circle cx="22" cy="23" r="7" fill="#1d1d22" stroke="#150f2b" stroke-width="2.5"/><circle cx="22" cy="23" r="3" fill="#c9ccd4"/>
+            </g></g>
+            <circle cx="350" cy="34" r="16" fill="#fff1d6" opacity=".9"/>
+          </svg>
+        </div>
+        <h1 class="home-title">Turbo Rush <span>Evolution</span></h1>
+        <p class="home-sub">Arcade-Rennen auf generierten 3D-Strecken – Sprünge, Tunnel, Brücken, Steilkurven und Items.</p>
+        <div class="home-actions">
+          <button class="c-btn c-btn--primary c-btn--lg" id="btnSolo" type="button"><i data-ic="car"></i> Solo-Rennen</button>
+          <button class="c-btn c-btn--blue c-btn--lg" id="btnCreate" type="button"><i data-ic="globe"></i> Lobby erstellen</button>
+        </div>
+        <div class="home-join">
+          <input class="c-input" id="joinCode" type="text" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Lobby-Code" aria-label="Lobby-Code">
+          <button class="c-btn" id="btnJoin" type="button">Beitreten</button>
+        </div>
+        <ul class="home-facts">
+          <li>Jede Strecke neu aus einem Seed</li><li>Echte Höhen &amp; Gravitation</li><li>9 eigene Items</li><li>5 Alltagsautos</li><li>Bis 12 Autos</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SOLO-EINRICHTUNG -->
+    <section class="evo-screen" data-screen="setup" hidden>
+      <div class="cols">
+        <div class="panel" id="setupCar">
+          <h2>Dein Auto</h2>
+          <div class="car-stage"><canvas id="setupCarCanvas"></canvas></div>
+          <div class="car-types"></div>
+          <div class="car-colors"></div>
+          <div class="car-desc"></div>
+          <label class="field"><span>Name</span><input class="c-input car-name" maxlength="16" placeholder="Dein Name"></label>
+        </div>
+        <div class="panel" id="setupRace">
+          <h2>Rennen</h2>
+          <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
+          <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
+          <div class="opt"><span>Streckenart</span><div class="seg" data-opt="layout"></div></div>
+          <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
+          <div class="opt"><span>Gegner</span><div class="seg" data-opt="bots"></div></div>
+          <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
+          <div class="track-box" id="setupTrack">
+            <canvas class="track-canvas"></canvas>
+            <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="setupReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
+          </div>
+          <div class="row-actions">
+            <button class="c-btn c-btn--ghost" id="setupBack" type="button">Zurück</button>
+            <button class="c-btn c-btn--primary c-btn--lg" id="setupStart" type="button"><i data-ic="flag"></i> Start</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOBBY: links Spieler, rechts Einstellungen -->
+    <section class="evo-screen" data-screen="lobby" hidden>
+      <div class="cols">
+        <div class="panel">
+          <h2>Spieler <small id="lobbyCount"></small> <span id="netStatus" class="net-dot" data-state="online" title="Verbindung"></span></h2>
+          <button class="lobby-code" id="lobbyCode" type="button" title="Code kopieren">––––––</button>
+          <ul class="lobby-players" id="lobbyPlayers"></ul>
+          <div id="lobbyCar" class="lobby-car">
+            <div class="car-stage small"><canvas id="lobbyCarCanvas"></canvas></div>
+            <div class="car-types"></div>
+            <div class="car-colors"></div>
+            <div class="car-desc"></div>
+          </div>
+        </div>
+        <div class="panel" id="lobbyRace">
+          <h2>Einstellungen</h2>
+          <p class="hint" id="lobbyHostHint">Der Host legt die Einstellungen fest.</p>
+          <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
+          <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
+          <div class="opt"><span>Streckenart</span><div class="seg" data-opt="layout"></div></div>
+          <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
+          <div class="opt"><span>Computergegner</span><div class="seg" data-opt="bots"></div></div>
+          <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
+          <div class="track-box" id="lobbyTrack">
+            <canvas class="track-canvas"></canvas>
+            <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="lobbyReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
+          </div>
+          <div class="row-actions">
+            <button class="c-btn c-btn--ghost" id="lobbyLeave" type="button">Verlassen</button>
+            <button class="c-btn c-btn--yellow" id="lobbyReady" type="button">Bereit</button>
+            <button class="c-btn c-btn--primary c-btn--lg" id="lobbyStart" type="button">Rennen starten</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" aria-live="polite">
+    <div class="hud-tl">
+      <div class="hud-pos" id="hudPos"></div>
+      <div class="hud-meta"><span id="hudLap"></span><span id="hudTime"></span></div>
+    </div>
+    <div class="hud-tr">
+      <button class="hud-item" id="hudItem" type="button" aria-label="Item"><span id="hudItemIcon"></span><b id="hudItemCount"></b></button>
+      <canvas class="hud-mini" id="hudMini"></canvas>
+    </div>
+    <ol class="hud-board" id="hudBoard"></ol>
+    <div class="hud-speed"><b id="hudSpeed">0</b><small>km/h</small><span class="hud-pips"><i class="hud-pip"></i><i class="hud-pip"></i><i class="hud-pip"></i></span></div>
+    <div class="hud-center"><div class="hud-msg" id="hudMsg"></div><div class="hud-sub" id="hudSub"></div></div>
+    <div class="hud-count" id="hudCount"></div>
+    <div class="hud-wrong" id="hudWrong">Falsche Richtung</div>
+    <div id="speedFx"></div>
+    <div id="hudDanger"></div>
+    <div id="hudLapTimes"></div>
+    <button class="hud-pause" id="btnPause" type="button" aria-label="Pause">❚❚</button>
+    <div class="intro" id="intro"><b id="introTitle"></b><span id="introSub"></span><em>Tipp: Gas genau bei „1“ für den Raketenstart</em></div>
+  </div>
+
+  <!-- Touch -->
+  <div id="touch" hidden>
+    <div class="t-left"><button id="touchLeft" type="button" aria-label="Links">◀</button><button id="touchRight" type="button" aria-label="Rechts">▶</button></div>
+    <div class="t-right">
+      <button id="touchItem" class="t-item" type="button" aria-label="Item">Item</button>
+      <button id="touchBrake" class="t-brake" type="button" aria-label="Bremse">▼</button>
+      <button id="touchDrift" class="t-drift" type="button" aria-label="Drift">Drift</button>
+      <button id="touchGas" class="t-gas" type="button" aria-label="Gas">▲</button>
+    </div>
+  </div>
+
+  <div id="loading" hidden><div class="spin"></div><p id="loadingText">Strecke wird gebaut …</p></div>
+
+  <div id="pause" class="evo-modal" hidden>
+    <div class="evo-dialog">
+      <h2>Pause</h2>
+      <button class="c-btn c-btn--primary c-btn--block" id="pauseResume" type="button">Weiterfahren</button>
+      <button class="c-btn c-btn--block" id="pauseRestart" type="button">Neu starten</button>
+      <button class="c-btn c-btn--block" id="pauseSettings" type="button">Einstellungen</button>
+      <button class="c-btn c-btn--red c-btn--block" id="pauseLeave" type="button">Rennen verlassen</button>
+    </div>
+  </div>
+
+  <div id="settings" class="evo-modal" hidden>
+    <div class="evo-dialog wide">
+      <h2>Einstellungen</h2>
+      <div class="opt"><span>Grafik</span><div class="seg" data-pref="quality"></div></div>
+      <div class="opt"><span>Kamera</span><div class="seg" data-pref="camera"></div></div>
+      <div class="opt"><span>Namensschilder</span><div class="seg" data-pref="names"></div></div>
+      <div class="opt"><span>Auto-Gas (Touch)</span><div class="seg" data-pref="autoGas"></div></div>
+      <label class="opt"><span>Lautstärke</span><input type="range" id="prefVolume" min="0" max="100" class="c-slider"></label>
+      <div class="opt keys"><span>Tastatur</span><div id="prefKeys"></div></div>
+      <p class="hint">Gamepad: RT Gas · LT Bremse · A/RB Drift · X/LB Item · Y Rückblick · Start Pause</p>
+      <button class="c-btn c-btn--primary c-btn--block" id="settingsClose" type="button">Fertig</button>
+    </div>
+  </div>
+
+  <div id="results" class="evo-modal" hidden>
+    <div class="evo-dialog wide results">
+      <h2 id="resTitle">Ergebnis</h2>
+      <p class="hint" id="resSub"></p>
+      <div class="podium" id="resPodium"></div>
+      <ol class="res-list" id="resList"></ol>
+      <div class="row-actions" id="resSolo">
+        <button class="c-btn c-btn--ghost" id="resMenu" type="button">Menü</button>
+        <button class="c-btn" id="resAgain" type="button">Gleiche Strecke</button>
+        <button class="c-btn c-btn--primary" id="resNew" type="button">Neue Strecke</button>
+      </div>
+      <div class="row-actions" id="resMulti" hidden>
+        <button class="c-btn c-btn--ghost" id="resLeave" type="button">Lobby verlassen</button>
+        <span class="hint" id="resWait">Warte auf den Host …</span>
+        <button class="c-btn c-btn--primary" id="resHostBack" type="button">Zurück zur Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="evo-toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=9"></script>
+  <script src="/beta-guard.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=1"></script>
+</body>
+</html>

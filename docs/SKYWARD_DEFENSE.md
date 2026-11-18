@@ -246,8 +246,8 @@ Hinweis), Fähigkeit nur mit Fähigkeit, Verkaufen nicht beim Helden. Info- und 
   Chrono-Reif. Level-Anzeige mit Erfahrungsring am Helden, Level-Up-Effekt mit Banner.
 - Der Held wird mit dem Spielstand gesichert (`hero: {id, xp, level}` in der Mission, Wahl als Pref `hero`).
 
-### Effektsymbole
-- Jeder verstärkte Turm zeigt über dem Kopf **das Symbol der verstärkenden Einheit** (Porträt mit Kategoriering), nicht
+### Effektsymbole (ersetzt in Umbau 4, siehe Abschnitt 11)
+- Jeder verstärkte Turm zeigte über dem Kopf **das Symbol der verstärkenden Einheit** (Porträt mit Kategoriering), nicht
   die Wirkungsart. Zeitlich begrenzte Effekte (Elixier, Überladung) haben einen gelben Punkt.
 - **Antippen/Anklicken** öffnet eine Erklärung: Quelle, Art (Aura/Elixier/Fähigkeit mit Restzeit) und jede Wirkung mit
   Stärke und tatsächlichem Wert (z. B. „Angriffstempo +10 % (1,25 → 1,38 Angriffe pro Sekunde)“). Gleiche Auren
@@ -277,3 +277,67 @@ Hinweis), Fähigkeit nur mit Fähigkeit, Verkaufen nicht beim Helden. Info- und 
   Kleber, Minigun) gewinnt 5 von 12 Partien; die Helden tragen je nach Lauf 15–25 Schichten pro investierter Münze
   (sie steigen kostenlos auf und stehen früh).
 - `npm run skyward:balance` kennt jetzt `--hero alt|none|pyra|tonk` und die Strategie `neu`.
+
+## 11. Umbau 4 (18. November 2026): festes Panel, Mörser-Zielpunkt, Strahlen, Stufe-5-Regel, Nachrichten, Bosse
+
+### Upgrade-Panel (`#upPanel`)
+- **Feste Größe** je Bildschirmklasse (CSS: Breite `clamp(290px, 36 %, 410px)`, Höhe = Spielfeld abzüglich Statusleiste, höchstens
+  700 px; Handy hoch: volle Breite, 43 % der Höhe). Der Inhalt scrollt in `.sd-pane`, das Panel selbst wächst/schrumpft nie.
+  Es dockt links oder rechts (Handy hoch: oben/unten) an – auf der Seite, auf der der gewählte Turm **nicht** steht, und
+  beginnt unter der Statusleiste (`placeUpPanel`, Variable `--sd-up-top`).
+- **Zwei Tabs:** *Upgrades* (Zielwahl, drei Pfade – je Pfad **nur das nächste Upgrade**, bei vollem Pfad die höchste Stufe; Fortschritt zeigen die Punkte), *Eigene Effekte* (Grundwerte, Eigenschaften, Fähigkeit,
+  „Verstärkt andere“, je gekauftem Upgrade die genauen Wertänderungen). Externe Effekte sind **kein Tab**: Die Symbole der Quellen
+  stehen oben neben dem Namen; Antippen öffnet eine Detailansicht (mit „Zurück“) mit Porträt, Entfernung, Art – Aura/Elixier/
+  Überladung mit Restzeit –, jeder Wirkung samt Wert und Erklärung und „Tatsächliche Werte jetzt“. Tasten `1`/`2` wechseln den Tab.
+- **Felder gleich groß:** Alle 15 Felder des gewählten Verteidigers werden einmal unsichtbar in der aktuellen Panelbreite gemessen (`tierHeight`, auch mit Sperr-/Vergeben-Hinweis); die größte Höhe gilt als `min-height` für jedes Feld – keine Rahmenhervorhebung, nichts springt beim Upgraden. Die Felder enthalten nur Name, Beschreibung, Preis/Status (keine Werte-Chips mehr, die stehen im „i“ und im Tab „Eigene Effekte“), damit alle drei Felder ohne Scrollen ins Panel passen (Desktop/Tablet getestet; auf Handys scrollt der Tab bei Bedarf). Wichtig: `.sd-pane` ist `grid-template-columns: minmax(0, 1fr)` und hat `scrollbar-gutter: stable`, sonst ändert sich die Messbreite. Test: Abschnitt „Upgrade-Felder“ in `test-skyward-ui.mjs` (alle Verteidiger × Stufen × 4 Formate).
+- **Beschreibung direkt unter dem Upgrade** (`sd-tier`): die nächste Stufe mit Verbesserungen und Kaufknopf (bei belegter Stufe 5
+  „Vergeben“). Das **„i“** im Panelkopf öffnet wieder das Info-Fenster mit Skill-Tree.
+- Teilbereiche werden nur ersetzt, wenn sich ihr HTML ändert (`setPane`); laufende Zahlen („Es fehlen N Münzen“) werden in
+  place aktualisiert. So gehen Klicks nicht verloren und die Scrollposition bleibt.
+- Entfernt: Effekt-Symbole über den Türmen (`drawBadges`, `badgeAt`), `#fxPop`, `i`-Knopf-Entfernung (wieder eingebaut). Das Info-Fenster mit
+  Skill-Tree bleibt über den Shop und das Lexikon erreichbar.
+
+### Mörser
+- Standard: **Reichweite = ganze Karte**, fester Zielpunkt `t.mTarget` (Anfangswert = Wegstelle mit der größten Abdeckung).
+  Gesetzt wird er direkt nach dem Platzieren oder über „Zielpunkt festlegen“ (`api.setMortarTarget`, Mindestabstand 80,
+  innerhalb der Karte). Der Mörser feuert, solange ein Angriff läuft, **nur auf diesen Punkt** (Streuung `scatter` 30, halbiert
+  durch die Richtlafette) und schwenkt nie auf Gegner um. Flugzeit höchstens ~2 s, Bogen entsprechend der Entfernung.
+- Zielmarke am Boden (Ring in Explosionsgröße, Fadenkreuz, Flugbahn bei Auswahl), Zielpunkt wird mit dem Spielstand gesichert.
+- **Ausnahme-Upgrade:** *Zielradar* (Feuerleitstand, Stufe 2) setzt `autoAim`: der Mörser wählt wieder selbst Ziele in
+  Reichweite 520 (Zielwahl erscheint, „Zielpunkt festlegen“ verschwindet). *Langes Rohr* wurde zur *Richtlafette* (Streuung).
+
+### Strahlen
+- Betroffen sind Strahlkanone und Sonnenstrahl-Projektor (`line: true`). Der Strahl wird nicht mehr pro Schuss als Partikel
+  erzeugt, sondern vom Renderer **durchgehend** gezeichnet (`t.beamFx`, `drawBeam`): feste Breite ohne Zufall, sanftes
+  Ein-/Ausblenden, beim Dauerfeuer live der Schussrichtung folgend und bis zum Kartenrand (so weit reicht die Logik).
+  Schaden bleibt tickweise (Tempo des Turms), Treffer zeigen Funken. Test-Hook: `renderer.beamsDrawn`.
+
+### Stufe 5 nur einmal je Typ und Pfad
+- `api.upgradeInfo` liefert den Zustand `taken` (mit `holder`), wenn ein anderer platzierter Turm desselben Typs auf diesem Pfad
+  Stufe 5 besitzt; `upgrade` verweigert den Kauf – die Regel gilt im Spielzustand, nicht nur in der Oberfläche. Verkauf gibt
+  die Stufe sofort wieder frei. Die Oberfläche markiert Stufe 5 bei allen anderen Einheiten als „Vergeben“ (mit Hinweis, bei
+  welcher Einheit). Helden sind ausgenommen (es gibt nur einen).
+
+### Nachrichten und Bosse
+- Alle Meldungen laufen über `notify` in `#msgStack`: oben am Spielfeldrand unter der Statusleiste, höchstens drei, mit
+  Ein-/Ausblenden, mausdurchlässig (außer dem Schließen-Kreuz der Gegner-Hinweise). Gleiche Meldungen werden zusammengelegt.
+  Auch Erfolgs-Meldungen und Hinweise („Zu wenig Geld“) erscheinen dort.
+- `enemies.js`: `trueBoss: true` nur bei **Gewitterkoloss** und **Sturmschmiede**. Rußzeppelin, Panzerkreuzer und
+  Schattenjäger sind Spezialgegner (`boss: true`, Lebensleiste am Schiff, aber keine Boss-Anzeige/-Meldung). Die Boss-Anzeige
+  `#bossBar` (oben links, rutscht unter die Statusleiste, wenn der Platz fehlt) erscheint nur, solange ein echter Boss lebt;
+  Phasenwechsel („ruft Verstärkung!“) stehen in ihr.
+
+### Online-Aktivität (Freunde-Panel)
+- `supabase/schema/80_online_activity.sql` (live auf dem Pi, Migration `20261118120000_online_activity.sql`): RPC
+  `online_activity_overview()` liefert nur Summen – je Stunde die Spitze gleichzeitig aktiver **angemeldeter** Spieler (5-Minuten-
+  Raster über `private.account_activity`, 7 Tage), `first_hour`, `online_now`. Keine neue Erfassung, keine Namen, nichts vor dem
+  Erfassungsbeginn erfunden (Gäste senden keinen Heartbeat und fehlen daher).
+- `social.js`/`social.css`: unten im Freunde-Panel (nur angemeldet) ein Balkendiagramm „24 Std“ / „Ø Woche“ (Mittel je Uhrzeit),
+  Uhrzeit Berlin, aktuelle Stunde hervorgehoben, Antippen eines Balkens zeigt Uhrzeit + Anzahl, schraffierte Balken = noch keine Daten.
+- Hinweis: Der anonyme Echtzeit-Zähler (`hub-online.js`) ist plattformweit durch `privacy.js` abgeschaltet; das Diagramm hängt
+  davon nicht ab.
+
+### Tests
+- `npm run test:skyward-ui` (Abschnitt „Umbau 4“): feste Größe über Tabs/Käufe in fünf Formaten, Beschreibungen, Extern/Eigene,
+  Stufe-5-Sperre, Nachrichten oben, Mörser (Zielpunkt, Dauerfeuer ohne Umschwenken, Zielradar), Strahl ohne Lücken, Boss-Anzeige.
+  `npm run test:online-activity`: Diagramm gegen die echten Serverwerte (Desktop, Handy hoch/quer).

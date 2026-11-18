@@ -14,7 +14,7 @@
   <link rel="manifest" href="/manifest.webmanifest?v=9">
   <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
-  <link rel="stylesheet" href="./style.css?v=33">
+  <link rel="stylesheet" href="./style.css?v=34">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -112,19 +112,16 @@
             </label>
           </div>
         </div>
-        <div class="sd-bossbar hidden" id="bossBar" aria-live="polite">
-          <span id="bossName">Zeppelin</span>
+        <!-- Nur bei echten Bossen (Gewitterkoloss, Sturmschmiede): oben links -->
+        <div class="sd-bossbar hidden" id="bossBar" role="status" aria-live="polite">
+          <span class="sd-boss-tag">Boss</span>
+          <b id="bossName">Boss</b>
+          <small id="bossNote"></small>
           <div class="sd-bossbar-track"><i id="bossHp"></i></div>
         </div>
-        <div class="sd-banner" id="banner" aria-live="polite"></div>
         <div class="sd-ready hidden" id="readyCard" role="status">
           <b>Bereit machen!</b>
           <span>Wähle rechts Verteidiger und platziere sie neben dem Weg. Die erste Welle startet erst, wenn du oben auf <em>Start</em> tippst.</span>
-        </div>
-        <div class="sd-intro hidden" id="introCard" role="status">
-          <img id="introImg" alt="">
-          <div><span class="sd-eyebrow" id="introEyebrow">Neuer Gegner</span><b id="introName"></b><p id="introDesc"></p><p class="sd-counter" id="introCounter"></p></div>
-          <button class="sd-x" id="introClose" type="button" aria-label="Schließen">×</button>
         </div>
         <div class="sd-place hidden" id="placeBar">
           <div class="sd-place-txt"><span id="placeText">Tippe auf eine freie Inselfläche</span><span id="placeFx" class="sd-place-fx" hidden></span></div>
@@ -132,14 +129,13 @@
           <button class="c-btn sd-cancel" id="placeCancel" type="button" aria-label="Abbrechen"><i data-ic="close"></i></button>
         </div>
         <div class="sd-dock" id="abilityDock" aria-label="Fähigkeiten"></div>
-        <div class="sd-fxpop hidden" id="fxPop" role="dialog" aria-label="Effekt-Erklärung"></div>
 
-        <!-- Separates Upgrade-Panel für platzierte Türme -->
-        <aside class="sd-up hidden" id="upPanel" aria-live="polite" aria-label="Turm-Upgrades">
+        <!-- Upgrade-Panel: feste Größe, Inhalte scrollen innen; Tabs für Upgrades, eigene und externe Effekte -->
+        <aside class="sd-up hidden" id="upPanel" aria-label="Turm-Upgrades">
           <div class="sd-up-head">
             <img class="sd-up-img" id="upImg" alt="">
             <div class="sd-up-title">
-              <b id="upName">Turm</b>
+              <div class="sd-up-nameline"><b id="upName">Turm</b><span class="sd-up-ext" id="upExtIcons" aria-label="Externe Effekte (Herkunft)"></span></div>
               <small id="upSub"></small>
             </div>
             <div class="sd-up-headbtns">
@@ -147,10 +143,19 @@
               <button class="sd-x" id="upClose" type="button" aria-label="Auswahl schließen">×</button>
             </div>
           </div>
-          <div class="sd-fx-box hidden" id="upEffects"></div>
-          <div class="sd-target" id="upTarget" role="radiogroup" aria-label="Zielwahl"></div>
-          <div class="sd-hero-box hidden" id="upHero"></div>
-          <div class="sd-paths" id="upPaths"></div>
+          <div class="sd-up-tabs" role="tablist" aria-label="Bereiche">
+            <button type="button" role="tab" id="tabUp" data-tab="up" class="on" aria-selected="true" aria-controls="paneUp">Upgrades</button>
+            <button type="button" role="tab" id="tabOwn" data-tab="own" aria-selected="false" aria-controls="paneOwn">Eigene Effekte</button>
+          </div>
+          <div class="sd-up-body">
+            <div class="sd-pane" id="paneUp" role="tabpanel" aria-labelledby="tabUp">
+              <div class="sd-target" id="upTarget" role="radiogroup" aria-label="Zielwahl"></div>
+              <div class="sd-hero-box hidden" id="upHero"></div>
+              <div class="sd-paths" id="upPaths"></div>
+            </div>
+            <div class="sd-pane hidden" id="paneOwn" role="tabpanel" aria-labelledby="tabOwn"><div id="upOwn"></div></div>
+            <div class="sd-pane hidden" id="paneExt" role="region" aria-label="Externe Effekte"><button type="button" class="c-btn sd-ext-back" id="extBack"><i data-ic="back"></i> Zurück</button><div id="upExt"></div></div>
+          </div>
           <div class="sd-up-actions">
             <button class="c-btn sd-aimbtn hidden" id="upAim" type="button"><i data-ic="target"></i> <span>Schussrichtung einstellen</span></button>
             <button class="c-btn sd-ability hidden" id="upAbility" type="button"><i data-ic="star"></i> <span>Fähigkeit</span></button>
@@ -224,7 +229,7 @@
       </div>
       <details class="sd-keys">
         <summary>Tastatur</summary>
-        <span><kbd>Leertaste</kbd> Welle starten · <kbd>F</kbd> Tempo · <kbd>P</kbd> Pause/Einstellungen · <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Upgrade-Pfade · <kbd>T</kbd> Zielwahl · <kbd>A</kbd> Fähigkeit · <kbd>Entf</kbd> Verkaufen · <kbd>Esc</kbd> Abbrechen</span>
+        <span><kbd>Leertaste</kbd> Welle starten · <kbd>F</kbd> Tempo · <kbd>P</kbd> Pause/Einstellungen · <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> Upgrade-Pfade · <kbd>1</kbd><kbd>2</kbd> Panel-Tabs · <kbd>T</kbd> Zielwahl · <kbd>A</kbd> Fähigkeit · <kbd>Entf</kbd> Verkaufen · <kbd>Esc</kbd> Abbrechen</span>
       </details>
     </div>
   </div>
@@ -253,7 +258,7 @@
     </div>
   </div>
 
-  <div class="sd-toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sd-msgs" id="msgStack" role="status" aria-live="polite" aria-relevant="additions"></div>
 
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <script src="/env.js"></script>
@@ -262,14 +267,14 @@
   <script src="/account-ui.js?v=9"></script>
   <script src="/beta-guard.js?v=3"></script>
   <script src="/games/shared/account-game-sync.js?v=1"></script>
-  <script src="./js/towers.js?v=4"></script>
-  <script src="./js/enemies.js?v=2"></script>
+  <script src="./js/towers.js?v=5"></script>
+  <script src="./js/enemies.js?v=3"></script>
   <script src="./js/maps.js?v=2"></script>
-  <script src="./js/sim.js?v=4"></script>
+  <script src="./js/sim.js?v=5"></script>
   <script src="./js/art.js?v=4"></script>
-  <script src="./js/render.js?v=4"></script>
+  <script src="./js/render.js?v=5"></script>
   <script src="./js/audio.js?v=2"></script>
   <script src="./js/progress.js?v=3"></script>
-  <script src="./js/app.js?v=5"></script>
+  <script src="./js/app.js?v=6"></script>
 </body>
 </html>

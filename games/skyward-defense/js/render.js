@@ -20,7 +20,7 @@
     opts = opts || {};
     const ctx = canvas.getContext('2d');
     const R = {
-      canvas, ctx, scale: 1, ox: 0, oy: 0, dpr: 1, cssW: 1, cssH: 1, play: null, badges: [],
+      canvas, ctx, scale: 1, ox: 0, oy: 0, dpr: 1, cssW: 1, cssH: 1, play: null,
       quality: 'high', reduced: false, shake: 0, map: null, routes: [], layers: null, layerK: 0,
       now: 0, coreHurt: 0, pad: { l: 0, r: 0, t: 0, b: 0 }
     };
@@ -257,7 +257,6 @@
       jag.push(pts[pts.length - 1]);
       spawn({ k: 'bolt', pts: jag, color: color || '#7fe3ff', life: life || 0.2, w: w || 2.5 });
     }
-    function beam(x1, y1, x2, y2, color, life, w) { spawn({ k: 'beam', x1, y1, x2, y2, color, life: life || 0.14, w: w || 6 }); }
     function shakeIt(v) { if (!R.reduced) R.shake = Math.min(10, R.shake + v); }
 
     let popBudget = 0;
@@ -273,7 +272,7 @@
           break;
         }
         case 'snipe': { const t = ev.t; spawn({ k: 'line', x1: t.x + t.face * 30, y1: t.y - 20, x2: ev.x, y2: ev.y, color: '#fff3a0', life: 0.08, w: 1.6 }); sparks(ev.x, ev.y, 3, '#fff3a0', 80, 0.2); break; }
-        case 'hit': if (R.quality !== 'low' && Math.random() < 0.5) sparks(ev.x, ev.y, 2, '#ffe9a0', 60, 0.2); break;
+        case 'hit': if (R.quality !== 'low' && Math.random() < 0.5) sparks(ev.x, ev.y, 2, ev.kind === 'beam' ? '#bff3ff' : '#ffe9a0', 60, 0.2); break;
         case 'pop': {
           if (popBudget <= 0) break;
           popBudget--;
@@ -291,7 +290,6 @@
           if (ev.kind === 'big') shakeIt(1.5);
           break;
         }
-        case 'beam': { const col = ev.kind === 'sun' ? '#ffd23f' : '#7fe3ff'; beam(ev.x1, ev.y1, ev.x2, ev.y2, col, 0.12, ev.kind === 'sun' ? 10 : 6); break; }
         case 'chain': bolt(ev.pts, ev.kind === 'bolt' ? '#ffe14d' : '#d9a8ff', 0.2, 2.2); break;
         case 'strike': {
           if (ev.kind === 'ghost') { spawn({ k: 'ghost', x: ev.x, y: ev.y, life: 0.5 }); flash(ev.x, ev.y, 22, '#bff3ff', 0.2); }
@@ -366,9 +364,6 @@
           case 'star': g.globalAlpha = a; A.sparkle(g, p.x, p.y, 3.8, p.color); break;
           case 'text': g.globalAlpha = Math.min(1, a * 1.6); g.font = `800 ${p.s}px Fredoka, Nunito, system-ui, sans-serif`; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = A.INK; g.strokeText(p.str, p.x, p.y); g.fillStyle = p.color; g.fillText(p.str, p.x, p.y); break;
           case 'bolt': g.strokeStyle = p.color; g.lineWidth = p.w + 3; g.globalAlpha = a * 0.4; pl(g, p.pts); g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = p.w * 0.6; pl(g, p.pts); break;
-          case 'beam':
-            g.globalAlpha = a * 0.5; g.strokeStyle = p.color; g.lineWidth = p.w * 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke();
-            g.globalAlpha = a; g.strokeStyle = '#ffffff'; g.lineWidth = p.w * 0.45; g.beginPath(); g.moveTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke(); break;
           case 'line': g.globalAlpha = a; g.strokeStyle = p.color; g.lineWidth = p.w; g.beginPath(); g.moveTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke(); break;
           case 'immune': g.globalAlpha = a; g.save(); g.translate(p.x, p.y - t * 10); A.poly(g, [0, -6, 5, -4, 4, 2, 0, 6, -4, 2, -5, -4], '#c0c6d6', 1.2); g.restore(); break;
           case 'tornado': g.globalAlpha = a * 0.8; g.strokeStyle = '#ffffff'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(p.x, p.y - i * 9, 22 - i * 4, 6 - i, R.now * 6 + i, 0, Math.PI * 1.6); g.stroke(); } break;
@@ -475,9 +470,11 @@
       // Reichweite der Auswahl
       if (selT) {
         const s = selT;
-        if (!hasAura(s.stats)) drawRange(g, s.x, s.y, s.eff.range, true);
+        if (!hasAura(s.stats) && !(s.stats.behavior === 'mortar' && !s.stats.autoAim)) drawRange(g, s.x, s.y, s.eff.range, true);
         if (hasAura(s.stats)) for (const o of sim.towers) if (o !== s && Math.hypot(o.x - s.x, o.y - s.y) <= (s.stats.brew ? s.eff.range : s.stats.range)) drawBuffMark(g, o.x, o.y);
       }
+      // Mörser: Zielmarken am Boden (Reichweite = ganze Karte)
+      for (const t of sim.towers) if (t.stats.behavior === 'mortar' && !t.stats.autoAim) drawMortarMark(g, t, t === selT || (ui && ui.aiming === t), ui && ui.aiming === t ? ui.aimCursor : null);
       // Schatten
       g.fillStyle = 'rgba(20,12,40,.2)';
       for (const e of sim.enemies) { if (!e.alive) continue; g.beginPath(); g.ellipse(e.x + (e.boss ? 10 : 0), e.y + (e.boss ? e.r * 0.9 : e.r * 0.7), e.r * (e.boss ? 1.3 : 0.85), e.r * 0.3, 0, 0, TAU); g.fill(); }
@@ -487,7 +484,6 @@
       for (const e of sim.enemies) if (e.alive && !e.boss) list.push({ y: e.y, k: 1, o: e });
       for (const u of sim.units) if (u.kind === 'sentry') list.push({ y: u.y, k: 2, o: u });
       list.push({ y: R.map.core[1], k: 3 });
-      R.badges.length = 0;
       list.sort((a, b) => a.y - b.y);
       for (const it of list) {
         if (it.k === 0) {
@@ -499,7 +495,6 @@
           if (hero) drawHeroBadge(g, t, sim);
           if (ui && ui.selected === t) { g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.setLineDash([6, 5]); g.lineDashOffset = -R.now * 20; g.beginPath(); g.ellipse(t.x, t.y + 1, 28, 13, 0, 0, TAU); g.stroke(); g.setLineDash([]); }
           if (t.stats.ability && t.abilityCd <= 0) { A.glow(g, t.x + 18, t.y - 58, 9 + Math.sin(R.now * 5) * 2, '#ffd23f', 0.8); A.star(g, t.x + 18, t.y - 58, 5, '#ffffff'); }
-          drawBadges(g, api, t);
         } else if (it.k === 1) drawEnemy(g, it.o);
         else if (it.k === 2) { const u = it.o; g.save(); g.translate(u.x, u.y); A.drawSentry(g, u.owner.stats.sentry && u.owner.stats.sentry.kind, u.aim, u.life / u.max); g.restore(); }
         else { g.save(); g.translate(R.map.core[0], R.map.core[1]); A.drawCore(g, R.now, R.coreHurt); g.restore(); }
@@ -507,6 +502,10 @@
       // Zeppeline über allem anderen (folgen trotzdem exakt der Strecke)
       for (const e of sim.enemies) if (e.alive && e.boss) drawEnemy(g, e);
       for (const u of sim.units) if (u.kind === 'phoenix') { g.save(); g.translate(u.x, u.y); A.drawPhoenix(g, R.now, u.owner.paths.b >= 5); g.restore(); }
+      // Feste Strahlen: durchgehend sichtbar, solange der Turm feuert
+      let nBeams = 0;
+      for (const t of sim.towers) if (t.beamFx && t.beamFx.until > sim.t) { drawBeam(g, t, sim.t); nBeams++; }
+      R.beamsDrawn = nBeams;
       // Landemarkierung der Mörser-Granaten
       for (const p of sim.projs) if (p.lob && p.arc && !p.target) { g.globalAlpha = 0.55; g.strokeStyle = '#ff6b2d'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.ellipse(p.tx, p.ty, p.splash * 0.9, p.splash * 0.6, 0, 0, TAU); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
       // Geschosse
@@ -608,41 +607,51 @@
       g.fillStyle = '#ffffff'; g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(lv), x, y + 0.5);
       g.restore();
     }
-    /* Effektsymbole: pro Quelle ein Symbol (Bild der verstärkenden Einheit) über dem Turm; antippen erklärt den Effekt */
-    const iconCache = new Map();
-    function iconImg(type, paths) {
-      const key = type + ':' + (paths.a | 0) + (paths.b | 0) + (paths.c | 0);
-      let im = iconCache.get(key);
-      if (!im) { im = new Image(); im.src = A.portrait(type, paths, 48); iconCache.set(key, im); }
-      return im;
+    /* Fester Strahl: stabile, durchgehende Linie (kein Zufall, kein Flackern). Beim Dauerfeuer folgt sie live der Schussrichtung. */
+    function drawBeam(g, t, now) {
+      const b = t.beamFx, sun = b.kind === 'sun';
+      let x1 = b.x1, y1 = b.y1, x2 = b.x2, y2 = b.y2;
+      if (t.stats.behavior === 'gatling' && t.aimAng != null) {
+        const a = t.aimAng, c = Math.cos(a), sn = Math.sin(a);
+        x1 = t.x + c * 26; y1 = t.y - 22 + sn * 26;
+        // bis zum Rand der Spielfläche (so weit reicht der Strahl tatsächlich)
+        let k = 4000;
+        if (c > 1e-6) k = Math.min(k, (W + 40 - x1) / c); else if (c < -1e-6) k = Math.min(k, (-40 - x1) / c);
+        if (sn > 1e-6) k = Math.min(k, (H + 40 - y1) / sn); else if (sn < -1e-6) k = Math.min(k, (-40 - y1) / sn);
+        x2 = x1 + c * Math.max(0, k); y2 = y1 + sn * Math.max(0, k);
+      }
+      const fade = Math.min(1, Math.max(0, (b.until - now) / 0.05));
+      const w = (sun ? 9 : 5.5) * (1 + Math.sin(R.now * 5) * 0.04);
+      const col = sun ? '#ffd23f' : '#7fe3ff';
+      g.save(); g.lineCap = 'round';
+      g.globalAlpha = 0.28 * fade; g.strokeStyle = col; g.lineWidth = w * 2.6; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.globalAlpha = 0.85 * fade; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.globalAlpha = fade; g.strokeStyle = '#ffffff'; g.lineWidth = w * 0.42; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.globalAlpha = 0.9 * fade; A.glow(g, x1, y1, w * 2.6, col, 0.9);
+      g.restore();
     }
-    function drawBadges(g, api, t) {
-      const list = api.effectsOn(t);
-      if (!list.length) return;
-      const seen = new Map();
-      for (const e of list) { const o = seen.get(e.src.id) || { src: e.src, on: false, timed: false }; if (e.parts.some(p => p.on)) o.on = true; if (e.remain != null) o.timed = true; seen.set(e.src.id, o); }
-      const items = [...seen.values()].slice(0, 4);
-      const r = Math.max(8.5, 9 / Math.max(0.35, R.scale)), gap = 2.5;
-      const w = items.length * (2 * r + gap) - gap, y = t.y - 76 - (r - 8.5) * 0.4;
-      items.forEach((it, i) => {
-        const x = t.x - w / 2 + r + i * (2 * r + gap), cat = TW.CATS[TW.TOWERS[it.src.type].cat];
-        g.save();
-        g.globalAlpha = it.on ? 1 : 0.45;
-        g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = '#fff7ea'; g.fill();
-        g.save(); g.beginPath(); g.arc(x, y, r - 1.2, 0, TAU); g.clip();
-        const im = iconImg(it.src.type, it.src.paths);
-        if (im.complete && im.naturalWidth) g.drawImage(im, x - r, y - r - 1, 2 * r, 2 * r + 1);
-        g.restore();
-        g.beginPath(); g.arc(x, y, r, 0, TAU); g.strokeStyle = cat.color; g.lineWidth = 2.4; g.stroke();
-        g.beginPath(); g.arc(x, y, r + 1.2, 0, TAU); g.strokeStyle = A.INK; g.lineWidth = 1; g.stroke();
-        if (it.timed) { g.beginPath(); g.arc(x + r * 0.78, y - r * 0.78, 2.6, 0, TAU); g.fillStyle = '#ffd23f'; g.fill(); }
-        g.restore();
-        R.badges.push({ x, y, r, tid: t.id, sid: it.src.id });
-      });
-    }
-    function badgeAt(x, y) {
-      for (let i = R.badges.length - 1; i >= 0; i--) { const b = R.badges[i]; if (Math.hypot(x - b.x, y - b.y) <= b.r + 5) return b; }
-      return null;
+    /* Mörser-Zielpunkt: Ring in Explosionsgröße, Fadenkreuz; ausgewählt zusätzlich die Flugbahn-Andeutung */
+    function drawMortarMark(g, t, strong, cursor) {
+      const T = t.mTarget; if (!T && !cursor) return;
+      const rad = (t.stats.splash || 48), pul = 1 + Math.sin(R.now * 4) * 0.05;
+      g.save();
+      if (T) {
+        g.globalAlpha = strong ? 1 : 0.5;
+        if (strong) { g.strokeStyle = 'rgba(255,107,45,.55)'; g.lineWidth = 2; g.setLineDash([4, 8]); g.lineDashOffset = -R.now * 30; g.beginPath(); g.moveTo(t.x, t.y - 30); g.quadraticCurveTo((t.x + T.x) / 2, Math.min(t.y, T.y) - 150, T.x, T.y); g.stroke(); g.setLineDash([]); }
+        g.fillStyle = 'rgba(255,107,45,.16)'; g.strokeStyle = '#ff6b2d'; g.lineWidth = strong ? 3 : 2;
+        g.beginPath(); g.ellipse(T.x, T.y, rad * pul, rad * 0.66 * pul, 0, 0, TAU); g.fill(); g.setLineDash([8, 6]); g.lineDashOffset = -R.now * 16; g.stroke(); g.setLineDash([]);
+        g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(T.x - 11, T.y); g.lineTo(T.x - 3, T.y); g.moveTo(T.x + 3, T.y); g.lineTo(T.x + 11, T.y); g.moveTo(T.x, T.y - 9); g.lineTo(T.x, T.y - 3); g.moveTo(T.x, T.y + 3); g.lineTo(T.x, T.y + 9); g.stroke();
+        g.beginPath(); g.arc(T.x, T.y, 2, 0, TAU); g.fillStyle = '#ff6b2d'; g.fill();
+        if (strong) { g.fillStyle = '#ffffff'; g.font = '800 11px system-ui, sans-serif'; g.textAlign = 'center'; g.strokeStyle = A.INK; g.lineWidth = 3; g.strokeText('Ziel', T.x, T.y - rad * 0.66 - 6); g.fillText('Ziel', T.x, T.y - rad * 0.66 - 6); }
+      }
+      if (cursor) {
+        const ok = Math.hypot(cursor.x - t.x, cursor.y - (t.y - 30)) >= (t.stats.minRange || 0) && cursor.x >= 0 && cursor.y >= 0 && cursor.x <= W && cursor.y <= H;
+        g.globalAlpha = 0.9; g.strokeStyle = ok ? '#ffe14d' : '#ff4d5e'; g.lineWidth = 2.5; g.setLineDash([6, 5]);
+        g.beginPath(); g.ellipse(cursor.x, cursor.y, rad, rad * 0.66, 0, 0, TAU); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.moveTo(cursor.x - 8, cursor.y); g.lineTo(cursor.x + 8, cursor.y); g.moveTo(cursor.x, cursor.y - 8); g.lineTo(cursor.x, cursor.y + 8); g.stroke();
+      }
+      g.restore();
     }
     function drawRange(g, x, y, r, ok) {
       g.save();
@@ -656,7 +665,7 @@
     function hasAura(s) { return s.auraRate || s.auraRange || s.auraPierce || s.auraDmg || s.auraCamo || s.auraIron || s.auraDark || s.auraWhite || s.auraDiscount || s.auraCash || s.brew; }
 
     R.resize = resize; R.setMap = setMap; R.frame = frame; R.consume = consume; R.toWorld = toWorld; R.toScreen = toScreen;
-    R.view = view; R.setPad = setPad; R.hasAura = hasAura; R.fx = fx; R.badgeAt = badgeAt;
+    R.view = view; R.setPad = setPad; R.hasAura = hasAura; R.fx = fx;
     /* Genau das Kartenbild (ohne Randzugabe) für Vorschaubilder */
     R.drawBase = (g, w, h) => { if (R.layers) { const k = R.layers.k; g.drawImage(R.layers.base, EX * k, EX * k, W * k, H * k, 0, 0, w, h); } };
     return R;

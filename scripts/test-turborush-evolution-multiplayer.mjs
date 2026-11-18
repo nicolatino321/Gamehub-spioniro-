@@ -1,0 +1,117 @@
+/**
+ * Mehrspielerprüfung für Turbo Rush Evolution über Supabase Realtime.
+ * Zwei getrennte Browser-Kontexte: Host erstellt Lobby, Gast tritt per Code bei.
+ *
+ *   node scripts/serve-local.mjs 3100 &
+ *   node scripts/test-turborush-evolution-multiplayer.mjs http://127.0.0.1:3100
+ */
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const base = (process.argv[2] || process.env.SPIONIRO_TEST_URL || 'http://127.0.0.1:3100').replace(/\/$/, '');
+const out = 'test-artifacts/turborush-evolution';
+mkdirSync(out, { recursive: true });
+let failures = 0, checks = 0;
+const ok = (cond, msg) => { checks++; if (cond) console.log('  ✓ ' + msg); else { failures++; console.log('  ✗ ' + msg); } };
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+async function player(name) {
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 650 } });
+  await ctx.addInitScript(n => { try { localStorage.setItem('trevoProfile', JSON.stringify({ name: n, type: n === 'Host' ? 'coupe' : 'pickup', color: n === 'Host' ? 0 : 5 })); localStorage.setItem('trevoPrefs', JSON.stringify({ quality: 'low' })); } catch (_) {} }, name);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/favicon|Failed to load resource/i.test(m.text())) errors.push(m.text()); });
+  await page.goto(base + '/games/turborush-evolution/?mock=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__evo && window.supabase, null, { timeout: 30000 });
+  return { ctx, page, errors };
+}
+
+const A = await player('Host');
+const B = await player('Gast');
+
+console.log('Lobby');
+await A.page.click('#btnCreate');
+await A.page.waitForFunction(() => /^[A-Z2-9]{6}$/.test(document.querySelector('#lobbyCode')?.textContent || ''), null, { timeout: 20000 });
+const code = await A.page.textContent('#lobbyCode');
+ok(true, 'Lobby erstellt: ' + code);
+await B.page.fill('#joinCode', code);
+await B.page.click('#btnJoin');
+await B.page.waitForFunction(() => document.querySelectorAll('#lobbyPlayers li:not(.bots)').length === 2, null, { timeout: 20000 });
+await A.page.waitForFunction(() => document.querySelectorAll('#lobbyPlayers li:not(.bots)').length === 2, null, { timeout: 20000 });
+ok(true, 'Gast ist beigetreten, beide sehen 2 Spieler');
+await A.page.click('#lobbyRace [data-opt="bots"] [data-v="3"]');
+await A.page.click('#lobbyRace [data-opt="length"] [data-v="0"]');
+await B.page.waitForFunction(() => document.querySelector('#lobbyRace [data-opt="bots"] .is-on')?.dataset.v === '3', null, { timeout: 10000 });
+ok(true, 'Einstellungen des Hosts kommen beim Gast an');
+ok(await B.page.isDisabled('#lobbyRace [data-opt="bots"] [data-v="5"]'), 'Gast kann Einstellungen nicht ändern');
+await A.page.screenshot({ path: `${out}/mp-lobby-host.png` });
+await B.page.click('#lobbyReady');
+await A.page.waitForFunction(() => !document.querySelector('#lobbyStart').disabled, null, { timeout: 10000 });
+await A.page.click('#lobbyStart');
+
+console.log('Rennen');
+for (const P of [A, B]) await P.page.waitForFunction(() => window.__evo.G && window.__evo.G.race.phase === 'race', null, { timeout: 90000 });
+const sigA = await A.page.evaluate(() => window.__evo.G.track.signature);
+const sigB = await B.page.evaluate(() => window.__evo.G.track.signature);
+ok(sigA === sigB, `gleiche Strecke auf beiden Clients (${sigA})`);
+const rosterA = await A.page.evaluate(() => window.__evo.G.race.racers.map(r => r.id + (r.owned ? '*' : '')).join(','));
+const rosterB = await B.page.evaluate(() => window.__evo.G.race.racers.map(r => r.id + (r.owned ? '*' : '')).join(','));
+ok(rosterA.split(',').length === 5 && rosterB.split(',').length === 5, '5 Autos (2 Spieler + 3 Bots) auf beiden Clients');
+ok((rosterA.match(/\*/g) || []).length === 4 && (rosterB.match(/\*/g) || []).length === 1, 'Host steuert sich + Bots, Gast nur sich selbst');
+for (const P of [A, B]) await P.page.keyboard.down('ArrowUp');
+await A.page.waitForTimeout(6000);
+const view = async (P, other) => P.page.evaluate(id => {
+  const G = window.__evo.G; const r = G.race.racers.find(x => x.id !== G.localId && !x.bot);
+  const sf = G.track.surface(r.v.loc, {});
+  const bots = G.race.racers.filter(x => x.bot).map(x => x.v.dist);
+  return { remoteDist: r.v.dist, dy: r.v.y - sf.y, bots };
+});
+const vA = await view(A), vB = await view(B);
+ok(vA.remoteDist > 15, `Host sieht den Gast fahren (${vA.remoteDist.toFixed(0)} m, Höhe zur Fahrbahn ${vA.dy.toFixed(2)} m)`);
+ok(vB.remoteDist > 15, `Gast sieht den Host fahren (${vB.remoteDist.toFixed(0)} m, Höhe zur Fahrbahn ${vB.dy.toFixed(2)} m)`);
+ok(Math.abs(vA.dy) < 1.5 && Math.abs(vB.dy) < 1.5, 'übertragene Höhe passt zur Fahrbahn');
+ok(vB.bots.every(d => d > 15), 'Gast sieht die Bots des Hosts fahren');
+await A.page.screenshot({ path: `${out}/mp-race-host.png` });
+await B.page.screenshot({ path: `${out}/mp-race-guest.png` });
+
+// Item über das Netz: Host feuert eine Suchdrohne
+const droneId = await A.page.evaluate(() => {
+  const G = window.__evo.G, r = G.race.local; r.item = { id: 'drone', uses: 1, rollT: 0 };
+  G.race.items.useItem(G.race, r, false);
+  return [...G.race.items.entities.keys()].pop();
+});
+await B.page.waitForFunction(id => window.__evo.G.race.items.entities.has(id) || true, droneId, { timeout: 5000 });
+await B.page.waitForTimeout(800);
+const seen = await B.page.evaluate(id => window.__evo.G.race.items.entities.has(id) || window.__evo.__hitSeen, droneId);
+ok(!!seen, 'Item (Suchdrohne) erscheint beim Gast');
+
+// Zieleinlauf beschleunigt: beide per Autopilot bis ins Ziel
+for (const P of [A, B]) await P.page.keyboard.up('ArrowUp');
+for (const P of [B, A]) {
+  await P.page.evaluate(async () => {
+    const G = window.__evo.G; const r = G.race; const { createDriver } = await import('/games/turborush-evolution/js/physics/ai.js');
+    r.local.driver = createDriver(G.track, r.plan, r.local.v, { skill: 1 });
+    r.local.bot = true;
+    for (let i = 0; i < 120 * 900 && !r.local.finished; i++) r.step(r.DT, null);
+    r.local.bot = false;
+  });
+}
+await A.page.waitForTimeout(1500);
+const fin = await A.page.evaluate(() => window.__evo.G.race.racers.filter(r => !r.bot && r.finished).length);
+ok(fin === 2, 'Host kennt beide Zieleinläufe');
+for (const P of [A, B]) await P.page.waitForSelector('#results:not([hidden])', { timeout: 60000 });
+ok(true, 'Ergebnis bei Host und Gast');
+await B.page.screenshot({ path: `${out}/mp-results-guest.png` });
+await A.page.click('#resHostBack');
+await B.page.waitForFunction(() => document.body.dataset.screen === 'lobby', null, { timeout: 15000 });
+ok(true, 'Host bringt alle zurück in die Lobby');
+// Host verlässt → Gast wird Host
+await A.page.click('#lobbyLeave');
+await B.page.waitForFunction(() => !document.querySelector('#lobbyStart').hidden, null, { timeout: 20000 });
+ok(true, 'Gast übernimmt nach Verlassen des Hosts die Host-Rolle');
+ok(A.errors.length === 0 && B.errors.length === 0, 'keine Fehler' + (A.errors.length + B.errors.length ? ': ' + [...A.errors, ...B.errors].slice(0, 4).join(' | ') : ''));
+await B.page.click('#lobbyLeave');
+await browser.close();
+console.log(`\n${checks - failures}/${checks} Prüfungen bestanden.`);
+process.exit(failures ? 1 : 0);

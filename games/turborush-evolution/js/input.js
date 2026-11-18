@@ -1,0 +1,118 @@
+/**
+ * input.js – Tastatur (frei belegbar), Touch-Tasten und Gamepad.
+ * Liefert pro Frame ein Eingabe-Objekt; Einmal-Aktionen (Item, Reset, Pause)
+ * sind flankengesteuert.
+ */
+export const ACTIONS = {
+  left: 'Lenken links', right: 'Lenken rechts', gas: 'Gas', brake: 'Bremse / Rückwärts',
+  drift: 'Drift / Hüpfer / Trick', item: 'Item einsetzen', back: 'Zurückblicken', reset: 'Zurück auf die Strecke', pause: 'Pause',
+};
+export const DEFAULT_KEYS = {
+  left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
+  drift: ['Space', 'ShiftLeft'], item: ['KeyE', 'KeyJ'], back: ['KeyC'], reset: ['KeyR'], pause: ['Escape', 'KeyP'],
+};
+const LS_KEYS = 'trevoKeys';
+
+export function keyLabel(code) {
+  if (!code) return '–';
+  const map = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Leertaste', ShiftLeft: 'Shift', ShiftRight: 'Shift rechts', Escape: 'Esc', Enter: 'Enter', ControlLeft: 'Strg', ControlRight: 'Strg rechts', AltLeft: 'Alt', Tab: 'Tab' };
+  if (map[code]) return map[code];
+  return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
+}
+
+export function createInput() {
+  let keys = loadKeys();
+  const down = new Set();
+  const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
+  let autoGas = false, touchDevice = false;
+  let enabled = true;
+  const prev = { item: false, reset: false, pause: false };
+  const out = { throttle: 0, steer: 0, drift: false, useItem: false, itemBack: false, reset: false, pause: false, lookBack: false, gasHeld: false, device: 'keyboard' };
+
+  function loadKeys() {
+    try { const s = JSON.parse(localStorage.getItem(LS_KEYS) || 'null'); if (s) return { ...DEFAULT_KEYS, ...s }; } catch (_) {}
+    return JSON.parse(JSON.stringify(DEFAULT_KEYS));
+  }
+  function saveKeys() { try { localStorage.setItem(LS_KEYS, JSON.stringify(keys)); } catch (_) {} }
+
+  const isBound = code => Object.values(keys).some(list => list.includes(code));
+  function onDown(e) {
+    if (!enabled) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (isBound(e.code)) { down.add(e.code); if (!e.metaKey && !e.ctrlKey) e.preventDefault(); out.device = 'keyboard'; }
+  }
+  function onUp(e) { down.delete(e.code); }
+  window.addEventListener('keydown', onDown);
+  window.addEventListener('keyup', onUp);
+  window.addEventListener('blur', () => { down.clear(); for (const k in touch) touch[k] = false; });
+
+  const held = action => (keys[action] || []).some(c => down.has(c));
+
+  function bindTouch(el, action) {
+    if (!el) return;
+    const set = v => { touch[action] = v; el.classList.toggle('is-on', v); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); set(true); out.device = 'touch'; });
+    el.addEventListener('pointerup', e => { e.preventDefault(); set(false); });
+    el.addEventListener('pointercancel', () => set(false));
+    el.addEventListener('lostpointercapture', () => set(false));
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  function pad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const p of pads) {
+      if (!p || !p.connected) continue;
+      const b = i => (p.buttons[i] ? p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0) : 0);
+      let ax = p.axes[0] || 0;
+      if (Math.abs(ax) < 0.16) ax = 0; else ax = Math.sign(ax) * (Math.abs(ax) - 0.16) / 0.84;
+      const dpad = (b(15) ? 1 : 0) - (b(14) ? 1 : 0);
+      const gas = Math.max(b(7), b(0) * 0);
+      const res = {
+        steer: ax || dpad, gas: Math.max(gas, b(12) ? 1 : 0), brake: Math.max(b(6), b(1)),
+        drift: b(5) > 0.5 || b(0) > 0.5, item: b(4) > 0.5 || b(2) > 0.5, back: b(3) > 0.5, reset: b(8) > 0.5, pause: b(9) > 0.5,
+      };
+      if (res.steer || res.gas || res.brake || res.drift || res.item) out.device = 'gamepad';
+      return res;
+    }
+    return null;
+  }
+
+  return {
+    keys: () => keys,
+    setKey(action, code, slot = 0) {
+      for (const a in keys) keys[a] = keys[a].filter(c => c !== code);
+      const list = keys[action] || (keys[action] = []);
+      list[slot] = code;
+      keys[action] = list.filter(Boolean);
+      saveKeys();
+    },
+    resetKeys() { keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); saveKeys(); },
+    bindTouch,
+    setAutoGas(v) { autoGas = !!v; },
+    setTouchDevice(v) { touchDevice = !!v; if (v) out.device = 'touch'; },
+    setEnabled(v) { enabled = !!v; if (!v) down.clear(); },
+    clear() { down.clear(); for (const k in touch) touch[k] = false; },
+    /** Pro Frame aufrufen. */
+    read() {
+      const g = pad();
+      let steer = (held('right') || touch.right ? 1 : 0) - (held('left') || touch.left ? 1 : 0);
+      if (g && g.steer) steer = Math.max(-1, Math.min(1, g.steer));
+      const gas = held('gas') || touch.gas || (g && g.gas > 0.4) || (autoGas && (out.device === 'touch' || (touchDevice && out.device !== 'keyboard' && out.device !== 'gamepad')) && !touch.brake);
+      const brake = held('brake') || touch.brake || (g && g.brake > 0.4);
+      out.throttle = gas && !brake ? 1 : brake && !gas ? -1 : brake && gas ? -1 : 0;
+      out.gasHeld = !!gas;
+      out.steer = steer;
+      out.drift = held('drift') || touch.drift || !!(g && g.drift);
+      const item = held('item') || touch.item || !!(g && g.item);
+      const reset = held('reset') || !!(g && g.reset);
+      const pause = held('pause') || !!(g && g.pause);
+      out.useItem = item && !prev.item;
+      out.itemBack = !!brake;
+      out.reset = reset && !prev.reset;
+      out.pause = pause && !prev.pause;
+      out.lookBack = held('back') || !!(g && g.back);
+      prev.item = item; prev.reset = reset; prev.pause = pause;
+      return out;
+    },
+  };
+}

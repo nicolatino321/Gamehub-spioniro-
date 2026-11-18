@@ -12,7 +12,8 @@
  *   iron      Eisen: Spitz- und Magie-Treffer prallen ab
  *   dark      Schwarz: Explosionen wirken nicht
  *   white     Weiß: Frost wirkt nicht
- *   boss      Zeppelin-Klasse (groß, eigene Lebensleiste, nicht einfrierbar)
+ *   boss      Zeppelin-Klasse (groß, eigene Lebensleiste, nicht einfrierbar) = Spezialgegner
+ *   trueBoss  echter Boss (Gewitterkoloss, Sturmschmiede): nur diese lösen die Boss-Anzeige aus
  *   cash      Sonderprämie beim Zerstören (Zeppeline)
  * Eigenschaften pro Welle (Modifikatoren): c = getarnt, r = wächst nach,
  * f = verstärkt (doppelte Trefferpunkte bei Eisen, Stein und Zeppelinen).
@@ -39,9 +40,9 @@
       children: ['zepp', 'zepp', 'zepp', 'zepp'], desc: 'Schwerer Kreuzer (700 TP). Setzt 4 Rußzeppeline frei.' },
     jaeger:  { name: 'Schattenjäger', color: '#4b2f6e', hp: 240, speed: 105, r: 27, boss: true, camo: true, dark: true, cash: 80,
       children: ['stein', 'stein', 'stein', 'stein'], desc: 'Schnelles Tarnschiff (240 TP): getarnt, Explosionen wirken nicht. Setzt 4 getarnte Steine frei.' },
-    koloss:  { name: 'Gewitterkoloss', color: '#2f5b4a', hp: 4000, speed: 22, r: 48, boss: true, cash: 400,
+    koloss:  { name: 'Gewitterkoloss', color: '#2f5b4a', hp: 4000, speed: 22, r: 48, boss: true, trueBoss: true, cash: 400,
       children: ['kreuzer', 'kreuzer', 'zepp', 'zepp'], desc: 'Fliegende Festung (4.000 TP). Setzt 2 Kreuzer und 2 Zeppeline frei.' },
-    schmiede:{ name: 'Sturmschmiede', color: '#5a3a2a', hp: 22000, speed: 14, r: 58, boss: true, final: true, cash: 2500,
+    schmiede:{ name: 'Sturmschmiede', color: '#5a3a2a', hp: 22000, speed: 14, r: 58, boss: true, trueBoss: true, final: true, cash: 2500,
       children: [], phases: [0.66, 0.33], escort: ['zepp', 'zepp', 'jaeger'], escortStein: 12,
       desc: 'Die fliegende Fabrik der Rußflotte (22.000 TP). Ruft bei 66 % und 33 % Verstärkung.' }
   };
