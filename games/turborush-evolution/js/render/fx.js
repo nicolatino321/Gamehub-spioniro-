@@ -1,9 +1,11 @@
 /**
- * fx.js – Partikel (Drift-Funken, Boost, Staub, Treffer, Kapseln) in zwei
- * Points-Systemen mit festem Pool: additiv (Leuchten) und normal (Staub/Rauch).
+ * fx.js – Partikel (Drift-Funken, Boost, Staub, Reifenrauch, Treffer, Kapseln)
+ * in zwei Points-Systemen mit festem Pool: additiv (Rauten-Funken) und normal
+ * (Sechseck-Staub/Rauch) – Low-Poly-Formen statt weicher Scheiben.
+ * Reifenspuren beim Driften als Ringpuffer aus Vierecken (ein Zeichenaufruf).
  * Keine Allokation pro Frame.
  */
-import { softDisc } from './textures.js';
+import { hexTexture, diamondTexture } from './textures.js';
 
 const T = () => globalThis.THREE;
 
@@ -39,12 +41,15 @@ function makeSystem(max, additive, tex) {
 
 export function createFx(scene, quality = 'high') {
   const THREE = T();
-  const tex = softDisc(64);
+  const texGlow = diamondTexture(64), texDust = hexTexture(64);
   const mul = quality === 'low' ? 0.45 : quality === 'medium' ? 0.75 : 1;
-  const glow = makeSystem(Math.round(1400 * mul), true, tex);
-  const dust = makeSystem(Math.round(1100 * mul), false, tex);
+  const glow = makeSystem(Math.round(1400 * mul), true, texGlow);
+  const dust = makeSystem(Math.round(1100 * mul), false, texDust);
   scene.add(glow.pts, dust.pts);
   const color = new THREE.Color();
+  const skids = makeSkids(THREE, quality === 'low' ? 360 : 1100);
+  scene.add(skids.mesh);
+  const carState = new WeakMap();
 
   function emit(sys, x, y, z, vx, vy, vz, life, s0, s1, hex, a0 = 1, grav = 0, drag = 1.5) {
     const p = sys.P[sys.next];
@@ -84,19 +89,46 @@ export function createFx(scene, quality = 'high') {
   return {
     resize(h) { glow.mat.uniforms.scale.value = h * 0.5; dust.mat.uniforms.scale.value = h * 0.5; },
     /** Pro Frame: Emitter aus einem Fahrzeugzustand ableiten. */
-    car(v, dt, wheelsRear) {
-      if (!v || v.respawnT > 0) return;
+    car(v, dt, rear = 1.3) {
+      if (!v) return;
+      let cs = carState.get(v);
+      if (!cs) carState.set(v, cs = { acc: 0, last: [null, null] });
+      if (v.respawnT > 0) { cs.last[0] = cs.last[1] = null; return; }
       const sp = Math.hypot(v.vx, v.vz);
-      const fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), rx = -fz, rz = fx;
-      // Drift-Funken an den Hinterrädern
-      if (v.drift && v.drift.on && v.grounded) {
+      // Karosserie-Ausrichtung (inkl. Driftwinkel): Hinterräder sitzen außen im Drift
+      const by = v.yaw + (v.slip || 0);
+      const fx = Math.sin(by), fz = Math.cos(by), rx = -fz, rz = fx;
+      const drifting = v.drift && v.drift.on && v.grounded;
+      // Reifenspuren der Hinterräder (Höhe aus der Fahrbahnnormalen)
+      const ny = Math.max(0.3, v.ny || 1);
+      for (let w = 0; w < 2; w++) {
+        const side = w ? 1 : -1;
+        const ox = -fx * rear + rx * side * 0.82, oz = -fz * rear + rz * side * 0.82;
+        const x = v.x + ox, z = v.z + oz, y = v.y - ((v.nx || 0) * ox + (v.nz || 0) * oz) / ny + 0.03;
+        if (drifting && sp > 6) {
+          const l = cs.last[w];
+          if (l) {
+            const dx = x - l[0], dz = z - l[2], d2 = dx * dx + dz * dz;
+            if (d2 > 0.36) { if (d2 < 16) skids.add(l[0], l[1], l[2], x, y, z); cs.last[w] = [x, y, z]; }
+          } else cs.last[w] = [x, y, z];
+        } else cs.last[w] = null;
+      }
+      // Drift-Funken (Farbe = Ladestufe) und Reifenrauch an den Hinterrädern
+      if (drifting) {
         const c = DRIFT_COL[v.drift.level];
-        const rate = (v.drift.level ? 70 : 30) * mul * dt;
+        const rate = (v.drift.level ? 60 : 24) * mul * dt;
         for (let i = 0; i < rate; i++) {
           for (const side of [-1, 1]) {
-            const x = v.x - fx * 1.3 + rx * side * 0.85, z = v.z - fz * 1.3 + rz * side * 0.85;
-            emit(glow, x, v.y + 0.15, z, -fx * 3 + (R() - 0.5) * 4 + rx * side * 2, 1 + R() * 3, -fz * 3 + (R() - 0.5) * 4 + rz * side * 2, 0.25 + R() * 0.25, v.drift.level ? 0.9 : 0.6, 0.1, c, 1, 9, 2);
+            const x = v.x - fx * rear + rx * side * 0.85, z = v.z - fz * rear + rz * side * 0.85;
+            emit(glow, x, v.y + 0.15, z, -fx * 3 + (R() - 0.5) * 4 + rx * side * 2, 1 + R() * 3, -fz * 3 + (R() - 0.5) * 4 + rz * side * 2, 0.22 + R() * 0.22, v.drift.level ? 0.85 : 0.55, 0.12, c, 1, 9, 2);
           }
+        }
+        const smoke = Math.min(18, sp * 0.55) * mul * dt;
+        for (let i = 0; i < smoke; i++) {
+          const side = R() < 0.5 ? -1 : 1;
+          emit(dust, v.x - fx * rear + rx * side * 0.9, v.y + 0.25, v.z - fz * rear + rz * side * 0.9,
+            (R() - 0.5) * 2 - fx * 1.5 + v.vx * 0.15, 0.8 + R() * 1.2, (R() - 0.5) * 2 - fz * 1.5 + v.vz * 0.15,
+            0.5 + R() * 0.3, 0.7, 2.0, v.offroad ? (DUST_COL[v.surfaceKind] || DUST_COL.grass) : 0xe4e2e6, 0.26, -0.3, 2.2);
         }
       }
       // Boost-Flammen-Funken
@@ -121,7 +153,6 @@ export function createFx(scene, quality = 'high') {
         const rate = 30 * mul * dt;
         for (let i = 0; i < rate; i++) emit(dust, v.x + (R() - 0.5) * 2, v.y + 0.4, v.z + (R() - 0.5) * 2, (R() - 0.5) * 2, 1 + R() * 2, (R() - 0.5) * 2, 0.7, 1.4, 3.5, 0xd8d6dc, 0.5, -0.5, 1.5);
       }
-      void wheelsRear;
     },
     burst(x, y, z, hex, count = 30, speed = 8, size = 1.1, life = 0.6, additive = true) {
       const sys = additive ? glow : dust;
@@ -141,7 +172,56 @@ export function createFx(scene, quality = 'high') {
     },
     trail(x, y, z, hex, size = 0.8, life = 0.35) { emit(glow, x, y, z, 0, 0.3, 0, life, size, 0.1, hex, 0.9, 0, 1); },
     dustColor: kind => DUST_COL[kind] || DUST_COL.grass,
-    step(dt) { stepSys(glow, dt); stepSys(dust, dt); },
-    dispose() { scene.remove(glow.pts, dust.pts); glow.geo.dispose(); dust.geo.dispose(); glow.mat.dispose(); dust.mat.dispose(); tex.dispose(); },
+    step(dt) { stepSys(glow, dt); stepSys(dust, dt); skids.flush(); },
+    dispose() {
+      scene.remove(glow.pts, dust.pts, skids.mesh);
+      glow.geo.dispose(); dust.geo.dispose(); glow.mat.dispose(); dust.mat.dispose(); texGlow.dispose(); texDust.dispose();
+      skids.dispose();
+    },
+  };
+}
+
+/** Reifenspuren: Ringpuffer aus Vierecken, die ältesten werden überschrieben. */
+function makeSkids(THREE, max) {
+  const pos = new Float32Array(max * 4 * 3);
+  const idx = new Uint32Array(max * 6);
+  for (let i = 0; i < max; i++) {
+    const a = i * 4;
+    idx.set([a, a + 2, a + 1, a + 1, a + 2, a + 3], i * 6);
+  }
+  const geo = new THREE.BufferGeometry();
+  const attr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', attr);
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x18171c, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  let next = 0, used = 0, dirty = false;
+  const HW = 0.16;
+  return {
+    mesh,
+    add(x0, y0, z0, x1, y1, z1) {
+      const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1;
+      const px = -dz / l * HW, pz = dx / l * HW;
+      const o = next * 12;
+      pos[o] = x0 - px; pos[o + 1] = y0; pos[o + 2] = z0 - pz;
+      pos[o + 3] = x0 + px; pos[o + 4] = y0; pos[o + 5] = z0 + pz;
+      pos[o + 6] = x1 - px; pos[o + 7] = y1; pos[o + 8] = z1 - pz;
+      pos[o + 9] = x1 + px; pos[o + 10] = y1; pos[o + 11] = z1 + pz;
+      next = (next + 1) % max; used = Math.min(max, used + 1);
+      dirty = true;
+    },
+    flush() {
+      if (!dirty) return;
+      dirty = false;
+      geo.setDrawRange(0, used * 6);
+      attr.needsUpdate = true;
+    },
+    dispose() { geo.dispose(); mat.dispose(); },
   };
 }

@@ -9,7 +9,7 @@
  */
 import { createVehicle, placeOnGrid, stepVehicle, collideCars, addBoost, DT } from './physics/vehicle.js';
 import { deriveSpec } from './physics/cars.js';
-import { prepareAI, createDriver, driveAI } from './physics/ai.js';
+import { prepareAI, createDriver, driveAI, makePersonality } from './physics/ai.js';
 import { createItemSystem } from './items/itemSystem.js';
 import { clamp, mulberry32 } from './core/util.js';
 
@@ -45,8 +45,12 @@ export function createRace({ track, entrants, itemsMode = 'normal', seed = 1, em
     if (r.bot && r.owned) {
       const base = BOT_SKILL[track.difficulty] ?? 0.9;
       const skill = clamp(base + (rng() - 0.5) * 0.08 - k * 0.004, 0.7, 1);
-      r.driver = createDriver(track, plan, v, { skill, rng: mulberry32(seed + k * 977) });
-      v.speedMul = 0.955 + skill * 0.045;
+      const drng = mulberry32(seed + k * 977);
+      const personality = makePersonality(drng, k);
+      r.driver = createDriver(track, plan, v, { skill, rng: drng, personality });
+      r.style = personality.style;
+      // Höchsttempo streut je Fahrer leicht (manche stark auf der Geraden, andere in Kurven)
+      v.speedMul = (0.955 + skill * 0.045) * (0.985 + drng() * 0.03);
     }
     race.racers.push(r);
     race.byId.set(r.id, r);
@@ -111,7 +115,7 @@ export function createRace({ track, entrants, itemsMode = 'normal', seed = 1, em
           if (pa != null && pa >= -1.15 && pa <= -0.45) { addBoost(race.local.v, 0.38, 1.3, 'rocket'); race.rocket.result = 'rocket'; }
           else if (pa != null && pa < -1.9) { race.local.v.spinT = 0.9; race.local.v.spinDur = 0; race.rocket.result = 'stall'; }
         }
-        for (const r of race.racers) if (r.bot && r.owned && rng() < 0.45) addBoost(r.v, 0.3, 0.9, 'rocket');
+        for (const r of race.racers) if (r.bot && r.owned && rng() < (r.driver?.p?.rocket ?? 0.45)) addBoost(r.v, 0.3, 0.9, 'rocket');
         fx({ type: 'go' });
       }
       return;

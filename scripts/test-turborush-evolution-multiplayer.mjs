@@ -75,31 +75,38 @@ ok(vB.bots.every(d => d > 15), 'Gast sieht die Bots des Hosts fahren');
 await A.page.screenshot({ path: `${out}/mp-race-host.png` });
 await B.page.screenshot({ path: `${out}/mp-race-guest.png` });
 
-// Item über das Netz: Host feuert eine Suchdrohne
+// Item über das Netz: Host feuert eine Suchdrohne. Der Gast merkt sich jede empfangene
+// Item-Meldung – die Drohne kann ihr Ziel erreichen und verschwinden, bevor wir nachsehen.
+await B.page.evaluate(() => {
+  const it = window.__evo.G.race.items, orig = it.applyRemote.bind(it);
+  window.__evo.__spawned = new Set();
+  it.applyRemote = (t, p) => { if (t === 'spawn' && p && p.e) window.__evo.__spawned.add(p.e.id); return orig(t, p); };
+});
 const droneId = await A.page.evaluate(() => {
   const G = window.__evo.G, r = G.race.local; r.item = { id: 'drone', uses: 1, rollT: 0 };
   G.race.items.useItem(G.race, r, false);
   return [...G.race.items.entities.keys()].pop();
 });
-await B.page.waitForFunction(id => window.__evo.G.race.items.entities.has(id) || true, droneId, { timeout: 5000 });
-await B.page.waitForTimeout(800);
-const seen = await B.page.evaluate(id => window.__evo.G.race.items.entities.has(id) || window.__evo.__hitSeen, droneId);
+const seen = await B.page.waitForFunction(id => window.__evo.__spawned.has(id) || window.__evo.G.race.items.entities.has(id), droneId, { timeout: 6000 }).then(() => true, () => false);
 ok(!!seen, 'Item (Suchdrohne) erscheint beim Gast');
 
 // Zieleinlauf beschleunigt: beide per Autopilot bis ins Ziel
 for (const P of [A, B]) await P.page.keyboard.up('ArrowUp');
+const autoFin = [];
 for (const P of [B, A]) {
-  await P.page.evaluate(async () => {
+  autoFin.push(await P.page.evaluate(async () => {
     const G = window.__evo.G; const r = G.race; const { createDriver } = await import('/games/turborush-evolution/js/physics/ai.js');
     r.local.driver = createDriver(G.track, r.plan, r.local.v, { skill: 1 });
     r.local.bot = true;
     for (let i = 0; i < 120 * 900 && !r.local.finished; i++) r.step(r.DT, null);
     r.local.bot = false;
-  });
+    return { finished: r.local.finished, laps: +(r.local.v.dist / G.track.L).toFixed(2) };
+  }));
 }
-await A.page.waitForTimeout(1500);
-const fin = await A.page.evaluate(() => window.__evo.G.race.racers.filter(r => !r.bot && r.finished).length);
-ok(fin === 2, 'Host kennt beide Zieleinläufe');
+// Zieleinlauf des Gasts kommt per Netz (Meldung + jedes Positionspaket): bis zu 10 s Zeit geben
+const fin = await A.page.waitForFunction(() => window.__evo.G.race.racers.filter(r => !r.bot && r.finished).length === 2, null, { timeout: 10000 })
+  .then(() => 2, async () => A.page.evaluate(() => window.__evo.G.race.racers.filter(r => !r.bot && r.finished).length));
+ok(fin === 2, `Host kennt beide Zieleinläufe${fin === 2 ? '' : ` (nur ${fin}; Autopilot Gast/Host: ${JSON.stringify(autoFin)})`}`);
 for (const P of [A, B]) await P.page.waitForSelector('#results:not([hidden])', { timeout: 60000 });
 ok(true, 'Ergebnis bei Host und Gast');
 await B.page.screenshot({ path: `${out}/mp-results-guest.png` });

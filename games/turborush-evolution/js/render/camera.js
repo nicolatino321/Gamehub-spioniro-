@@ -23,13 +23,16 @@ export function createChaseCamera(track, aspect = 16 / 9) {
   function keepInside(p, hint) {
     track.locate(p.x, p.z, hint, loc);
     const lim = (loc.d < 0 ? loc.halfW + loc.shL : loc.halfW + loc.shR) - 0.5;
-    if (Math.abs(loc.d) > lim) {
+    // offene Seite (Auslauf/Abkürzung): Kamera darf hinaus, bleibt aber über dem Gelände
+    const open = track.ground && (loc.d < 0 ? loc.openL : loc.openR);
+    if (Math.abs(loc.d) > lim && !open) {
       const push = (Math.abs(loc.d) - lim) * Math.sign(loc.d);
       p.x -= loc.rx * push; p.z -= loc.rz * push;
       loc.d -= push;
     }
     track.surface(loc, sf);
     let minY = sf.y + 1.15;
+    if (open && Math.abs(loc.d) > lim) minY = Math.max(minY, track.ground(p.x, p.z) + 1.15);
     if (p.y < minY) p.y = minY;
     if (loc.flags & FLAG.TUNNEL) {
       const W = loc.halfW + Math.max(loc.shL, loc.shR);

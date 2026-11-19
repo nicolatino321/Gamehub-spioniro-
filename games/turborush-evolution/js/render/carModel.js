@@ -1,8 +1,9 @@
 /**
- * carModel.js – stilisierte Alltagsautos (THREE r128).
+ * carModel.js – Low-Poly-Alltagsautos (THREE r128).
  *
  * Jede Karosserie entsteht aus Seitenprofilen (Unterbau, Fensterband, Dach),
- * die mit Fasen extrudiert werden → weiche, saubere Formen ohne Modelldateien.
+ * die mit einer einzigen Fase extrudiert werden → klare Facetten, flach
+ * schattiert, passend zur Low-Poly-Welt. Räder als Achtecke.
  * Unterschiedliche Silhouetten: Kompakt, Limousine, Coupé, Pickup, Kleinbus.
  */
 import { nameTagTexture } from './textures.js';
@@ -51,15 +52,13 @@ function sharedAssets() {
   const THREE = T();
   if (shared) return shared;
   shared = {
-    glass: new THREE.MeshPhongMaterial({ color: 0x223040, specular: 0x55687c, shininess: 60 }),
-    trim: new THREE.MeshPhongMaterial({ color: 0x2c2e35, specular: 0x333333, shininess: 20 }),
-    tire: new THREE.MeshLambertMaterial({ color: 0x1d1d22 }),
-    rim: new THREE.MeshPhongMaterial({ color: 0xc9ccd4, specular: 0xffffff, shininess: 90 }),
-    wheel: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x666666, shininess: 50 }),
+    glass: new THREE.MeshPhongMaterial({ color: 0x2a3a4e, specular: 0x8aa2bc, shininess: 70, flatShading: true }),
+    trim: new THREE.MeshPhongMaterial({ color: 0x2c2e35, specular: 0x333333, shininess: 20, flatShading: true }),
+    wheel: new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x555555, shininess: 40, flatShading: true }),
     head: new THREE.MeshBasicMaterial({ color: 0xfff6d8 }),
     tail: new THREE.MeshBasicMaterial({ color: 0xff3b3b }),
     shadow: new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false }),
-    shield: new THREE.MeshPhongMaterial({ color: 0x8fe3ff, emissive: 0x2a7fb0, transparent: true, opacity: 0.28, shininess: 140, depthWrite: false, side: THREE.DoubleSide }),
+    shield: new THREE.MeshPhongMaterial({ color: 0x8fe3ff, emissive: 0x2a7fb0, transparent: true, opacity: 0.28, shininess: 140, depthWrite: false, side: THREE.DoubleSide, flatShading: true }),
     flame: new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
     flameCore: new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
     geoCache: new Map(),
@@ -80,8 +79,9 @@ function extrudeProfile(points, width, bevel) {
   const shape = new THREE.Shape();
   points.forEach(([z, y], i) => (i ? shape.lineTo(z, y) : shape.moveTo(z, y)));
   shape.closePath();
+  // Eine Fasenstufe → klare Facetten statt runder Kanten
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: Math.max(0.01, width - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: 3, curveSegments: 4,
+    depth: Math.max(0.01, width - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: 1, curveSegments: 1,
   });
   geo.translate(0, 0, -(width - bevel * 2) / 2);
   geo.rotateY(-Math.PI / 2);
@@ -98,7 +98,7 @@ function archedLower(B) {
   const delta = Math.asin(Math.max(-1, Math.min(1, (cy - yb) / r)));
   const wheels = B.wheelZ.slice().sort((a, b) => a - b);
   for (const zc of wheels) {
-    const steps = 10;
+    const steps = 5;
     for (let k = 0; k <= steps; k++) {
       const phi = Math.PI + delta - (Math.PI + 2 * delta) * (k / steps);
       out.push([zc + r * Math.cos(phi), cy + r * Math.sin(phi)]);
@@ -115,19 +115,19 @@ function bodyGeos(typeId) {
   if (S.geoCache.has(key)) return S.geoCache.get(key);
   const B = BODIES[typeId] || BODIES.sedan;
   const g = {
-    lower: extrudeProfile(archedLower(B), B.width, 0.12),
+    lower: extrudeProfile(archedLower(B), B.width, 0.14),
     sill: new THREE.BoxGeometry(B.width + 0.02, 0.1, Math.abs(B.wheelZ[0] - B.wheelZ[1]) - (B.wheelR + 0.08) * 2 - 0.05),
-    cabin: extrudeProfile(B.cabin, B.width - 0.26, 0.08),
-    roof: extrudeProfile(B.roof, B.width - 0.2, 0.06),
+    cabin: extrudeProfile(B.cabin, B.width - 0.26, 0.1),
+    roof: extrudeProfile(B.roof, B.width - 0.2, 0.07),
     bumper: new THREE.BoxGeometry(B.width + 0.04, 0.2, 0.28),
     lamp: new THREE.BoxGeometry(0.42, 0.13, 0.08),
-    tire: new THREE.CylinderGeometry(B.wheelR, B.wheelR, 0.3, 18),
-    rim: new THREE.CylinderGeometry(B.wheelR * 0.62, B.wheelR * 0.62, 0.32, 14),
-    spoke: new THREE.BoxGeometry(B.wheelR * 1.1, 0.33, 0.08),
+    tire: new THREE.CylinderGeometry(B.wheelR, B.wheelR, 0.3, 8),
+    rim: new THREE.CylinderGeometry(B.wheelR * 0.6, B.wheelR * 0.6, 0.32, 6),
+    spoke: new THREE.BoxGeometry(B.wheelR * 1.05, 0.33, 0.09),
     mirror: new THREE.BoxGeometry(0.22, 0.14, 0.12),
     shadow: new THREE.PlaneGeometry(B.width + 0.9, B.len + 0.9),
-    shield: new THREE.SphereGeometry(Math.max(2.6, B.len * 0.62), 20, 14),
-    flame: new THREE.ConeGeometry(0.13, 0.9, 8),
+    shield: new THREE.IcosahedronGeometry(Math.max(2.6, B.len * 0.62), 1),
+    flame: new THREE.ConeGeometry(0.14, 0.9, 5),
   };
   if (B.bed) {
     g.bedWall = new THREE.BoxGeometry(0.1, 0.42, 1.75);
@@ -191,7 +191,7 @@ export function createCarModel(typeId, colorHex, opts = {}) {
   const S = sharedAssets();
   const B = BODIES[typeId] || BODIES.sedan;
   const G = bodyGeos(typeId);
-  const paint = new THREE.MeshPhongMaterial({ color: colorHex, specular: 0x5a5a66, shininess: 70 });
+  const paint = new THREE.MeshPhongMaterial({ color: colorHex, specular: 0x4a4a55, shininess: 45, flatShading: true });
   const tail = S.tail.clone();
 
   const root = new THREE.Group();        // Position + Ausrichtung an der Fahrbahn
@@ -265,18 +265,22 @@ export function createCarModel(typeId, colorHex, opts = {}) {
   }
   if (opts.name) setName(opts.name, opts.nameColor);
 
-  const st = { wheelAng: 0, pitch: 0, roll: 0, squash: 0, bob: 0, visYaw: 0, flip: 0, upX: 0, upY: 1, upZ: 0, lastAir: false };
+  const st = { wheelAng: 0, pitch: 0, roll: 0, squash: 0, bob: 0, visYaw: 0, upX: 0, upY: 1, upZ: 0, airT: 0 };
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
   const up = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
 
   /**
-   * update(s, dt, time): s = { x,y,z,yaw, nx,ny,nz, grounded, vF, steer, accel, lat, drift:{on,dir,level}, spin, spinDur, trick, boost, shield, invuln, surfY, visible }
+   * update(s, dt, time): s = { x,y,z,yaw, nx,ny,nz, grounded, vF, steer, accel, lat, drift:{on,dir,level}, spin, spinDur, boost, shield, invuln, surfY, visible }
    */
   function update(s, dt, time) {
     root.visible = s.visible !== false;
-    // Normale glätten (in der Luft langsam zur Senkrechten / Flugbahn)
-    const k = 1 - Math.exp(-(s.grounded ? 14 : 2.5) * dt);
-    const tx = s.grounded ? s.nx : 0, ty = s.grounded ? s.ny : 1, tz = s.grounded ? s.nz : 0;
+    // Normale glätten. Erst bei echtem Flug (> 0,25 s) langsam zur Senkrechten – kurzer
+    // Bodenverlust lässt das Auto an der Fahrbahn ausgerichtet (kein Kippeln in Steilkurven).
+    st.airT = s.grounded ? 0 : st.airT + dt;
+    const flying = st.airT > 0.25;
+    const k = 1 - Math.exp(-(flying ? 2.5 : 16) * dt);
+    if (!flying && s.nx != null) { st.tnx = s.nx; st.tny = s.ny; st.tnz = s.nz; }
+    const tx = flying ? 0 : (st.tnx ?? 0), ty = flying ? 1 : (st.tny ?? 1), tz = flying ? 0 : (st.tnz ?? 0);
     st.upX += (tx - st.upX) * k; st.upY += (ty - st.upY) * k; st.upZ += (tz - st.upZ) * k;
     up.set(st.upX, st.upY, st.upZ).normalize();
     root.position.set(s.x, s.y, s.z);
@@ -284,30 +288,28 @@ export function createCarModel(typeId, colorHex, opts = {}) {
     root.quaternion.copy(q1);
     // Gieren relativ zur Normale
     let vis = s.yaw;
-    if (s.drift && s.drift.on) st.visYaw += (-s.drift.dir * 0.32 - st.visYaw) * Math.min(1, dt * 7);
-    else st.visYaw += (0 - st.visYaw) * Math.min(1, dt * 8);
+    // Karosseriewinkel: aus der Physik (eigene Autos/Bots) oder aus dem Drift-Flag (entfernte Fahrer)
+    const slipT = s.slip != null ? s.slip : (s.drift && s.drift.on ? -s.drift.dir * 0.4 : 0);
+    st.visYaw += (slipT - st.visYaw) * Math.min(1, dt * (s.slip != null ? 30 : 7));
     let spinAng = 0;
     if (s.spin > 0 && s.spinDur > 0) spinAng = (1 - s.spin / s.spinDur) * Math.PI * 2 * (s.spinDur > 1.2 ? 2 : 1);
     q2.setFromAxisAngle(yAxis, vis + st.visYaw + spinAng);
     chassis.quaternion.copy(q2);
-    // Trick-Salto
-    if (s.trick) st.flip = Math.min(Math.PI * 2, st.flip + dt * 11);
-    else st.flip = st.flip > 0 && st.flip < Math.PI * 2 ? Math.min(Math.PI * 2, st.flip + dt * 11) : 0;
     // Neigen/Rollen aus Beschleunigung und Querbeschleunigung
     const tp = Math.max(-0.07, Math.min(0.07, -(s.accel || 0) * 0.004));
     const tr = Math.max(-0.08, Math.min(0.08, (s.lat || 0) * 0.006 + (s.drift && s.drift.on ? s.drift.dir * 0.04 : 0)));
     st.pitch += (tp - st.pitch) * Math.min(1, dt * 6);
     st.roll += (tr - st.roll) * Math.min(1, dt * 6);
-    if (s.grounded && st.lastAir) st.squash = 0.12;
-    st.lastAir = !s.grounded;
+    if (s.grounded && st.wasFlying) st.squash = 0.12;
+    st.wasFlying = flying;
     st.squash += (0 - st.squash) * Math.min(1, dt * 7);
-    body.rotation.set(st.pitch + (st.flip > 0 && st.flip < Math.PI * 2 ? -st.flip : 0), 0, st.roll);
+    body.rotation.set(st.pitch, 0, st.roll);
     body.position.y = -st.squash * 0.5 + (s.boost ? Math.sin(time * 40) * 0.008 : 0);
     // Räder
     st.wheelAng += (s.vF || 0) * dt / B.wheelR;
     for (const w of wheels) {
       w.spin.rotation.x = st.wheelAng;
-      w.pivot.position.y = w.baseY + (s.grounded ? 0 : -0.08);
+      w.pivot.position.y = w.baseY + (flying ? -0.08 : 0);
     }
     for (const p of steer) p.rotation.y = -(s.steer || 0) * 0.42;
     // Effekte

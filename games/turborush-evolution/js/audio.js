@@ -119,7 +119,6 @@ export function createAudio() {
         case 'beam': tone(1400, 1.2, 'sine', 0.12, -1100); break;
         case 'spring': tone(200, 0.35, 'triangle', 0.25, 700); break;
         case 'bump': noise(0.1, 500, 0.2); break;
-        case 'trick': tone(1000, 0.08, 'triangle', 0.15); tone(1500, 0.1, 'triangle', 0.15, 0, 0.06); break;
         case 'rocket': tone(330, 0.5, 'sawtooth', 0.12, 600); break;
         case 'stall': tone(120, 0.5, 'square', 0.12, -60); break;
         case 'respawn': tone(500, 0.3, 'sine', 0.12, 300); break;

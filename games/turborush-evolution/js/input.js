@@ -1,11 +1,11 @@
 /**
- * input.js – Tastatur (frei belegbar), Touch-Tasten und Gamepad.
+ * input.js – Tastatur (frei belegbar), Touch (analoger Lenk-Stick + Tasten) und Gamepad.
  * Liefert pro Frame ein Eingabe-Objekt; Einmal-Aktionen (Item, Reset, Pause)
  * sind flankengesteuert.
  */
 export const ACTIONS = {
   left: 'Lenken links', right: 'Lenken rechts', gas: 'Gas', brake: 'Bremse / Rückwärts',
-  drift: 'Drift / Hüpfer / Trick', item: 'Item einsetzen', back: 'Zurückblicken', reset: 'Zurück auf die Strecke', pause: 'Pause',
+  drift: 'Drift', item: 'Item einsetzen', back: 'Zurückblicken', reset: 'Zurück auf die Strecke', pause: 'Pause',
 };
 export const DEFAULT_KEYS = {
   left: ['ArrowLeft', 'KeyA'], right: ['ArrowRight', 'KeyD'], gas: ['ArrowUp', 'KeyW'], brake: ['ArrowDown', 'KeyS'],
@@ -24,6 +24,7 @@ export function createInput() {
   let keys = loadKeys();
   const down = new Set();
   const touch = { left: false, right: false, gas: false, brake: false, drift: false, item: false };
+  let stickX = 0;   // analoger Lenkwert des Touch-Sticks (−1 … 1)
   let autoGas = false, touchDevice = false;
   let enabled = true;
   const prev = { item: false, reset: false, pause: false };
@@ -44,7 +45,7 @@ export function createInput() {
   function onUp(e) { down.delete(e.code); }
   window.addEventListener('keydown', onDown);
   window.addEventListener('keyup', onUp);
-  window.addEventListener('blur', () => { down.clear(); for (const k in touch) touch[k] = false; });
+  window.addEventListener('blur', () => { down.clear(); for (const k in touch) touch[k] = false; stickX = 0; });
 
   const held = action => (keys[action] || []).some(c => down.has(c));
 
@@ -56,6 +57,43 @@ export function createInput() {
     el.addEventListener('pointercancel', () => set(false));
     el.addEventListener('lostpointercapture', () => set(false));
     el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  /**
+   * Dynamischer Lenk-Stick: Wo der Daumen in der Zone aufsetzt, erscheint der Stick;
+   * seitliches Ziehen lenkt stufenlos (kleine Totzone, leicht progressive Kennlinie
+   * für feine Korrekturen). Nach dem Loslassen kehrt der Stick in die Grundstellung zurück.
+   */
+  function bindStick(zone, stick, knob) {
+    if (!zone || !stick || !knob) return;
+    const R = 54;
+    let id = null, ox = 0;
+    const home = () => { stick.style.left = ''; stick.style.top = ''; knob.style.transform = ''; };
+    const release = () => { id = null; stickX = 0; zone.classList.remove('is-on'); home(); };
+    zone.addEventListener('pointerdown', e => {
+      if (id != null) return;
+      e.preventDefault();
+      id = e.pointerId; zone.setPointerCapture?.(id);
+      const r = zone.getBoundingClientRect();
+      ox = e.clientX;
+      stick.style.left = (e.clientX - r.left) + 'px'; stick.style.top = (e.clientY - r.top) + 'px';
+      zone.classList.add('is-on'); out.device = 'touch';
+    });
+    zone.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      e.preventDefault();
+      let dx = e.clientX - ox;
+      // Daumen weit über den Rand gezogen: Mitte wandert mit (kein „Anschlag“-Gefühl)
+      if (Math.abs(dx) > R * 1.4) { ox += dx - Math.sign(dx) * R * 1.4; dx = e.clientX - ox; }
+      const k = Math.max(-1, Math.min(1, dx / R));
+      knob.style.transform = `translateX(${k * R}px)`;
+      const a = Math.abs(k);
+      stickX = a < 0.08 ? 0 : Math.sign(k) * Math.pow((a - 0.08) / 0.92, 1.25);
+    });
+    zone.addEventListener('pointerup', e => { if (e.pointerId === id) release(); });
+    zone.addEventListener('pointercancel', e => { if (e.pointerId === id) release(); });
+    zone.addEventListener('lostpointercapture', e => { if (e.pointerId === id) release(); });
+    zone.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   function pad() {
@@ -87,15 +125,17 @@ export function createInput() {
       saveKeys();
     },
     resetKeys() { keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); saveKeys(); },
-    bindTouch,
+    bindTouch, bindStick,
     setAutoGas(v) { autoGas = !!v; },
     setTouchDevice(v) { touchDevice = !!v; if (v) out.device = 'touch'; },
     setEnabled(v) { enabled = !!v; if (!v) down.clear(); },
-    clear() { down.clear(); for (const k in touch) touch[k] = false; },
+    clear() { down.clear(); for (const k in touch) touch[k] = false; stickX = 0; },
     /** Pro Frame aufrufen. */
     read() {
       const g = pad();
+      out.analog = !!(stickX || (g && g.steer && Math.abs(g.steer) < 0.999));
       let steer = (held('right') || touch.right ? 1 : 0) - (held('left') || touch.left ? 1 : 0);
+      if (stickX) steer = stickX;
       if (g && g.steer) steer = Math.max(-1, Math.min(1, g.steer));
       const gas = held('gas') || touch.gas || (g && g.gas > 0.4) || (autoGas && (out.device === 'touch' || (touchDevice && out.device !== 'keyboard' && out.device !== 'gamepad')) && !touch.brake);
       const brake = held('brake') || touch.brake || (g && g.brake > 0.4);

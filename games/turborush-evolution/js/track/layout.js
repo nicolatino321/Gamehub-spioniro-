@@ -2,26 +2,27 @@
  * layout.js – 2D-Streckenverlauf (Draufsicht) für Turbo Rush Evolution.
  *
  * Zwei Quellen:
- *  1. „Rundkurs“: die bewährte, validierte Sektor-Pipeline des Original-Turbo-Rush
- *     (buildTopology, read-only importiert). Sie liefert schnittfreie, fahrbare
- *     Kurse mit Kurvencharakter je Schwierigkeit. Wir skalieren sie leicht hoch,
- *     damit Platz für Höhenzüge, Brücken und Auslaufzonen bleibt.
+ *  1. „Rundkurs“: eigener Rennstrecken-Generator (circuit.js: Geraden + Kurven mit
+ *     eigenem Radius, freie/gestreckte Grundrisse und Stadtkurse, Schikanen).
+ *     Nur wenn er scheitert, greift die Sektor-Pipeline des Original-Turbo-Rush
+ *     (buildTopology, read-only importiert, leicht hochskaliert).
+ *     Rundkurse können seit 19.11.2026 selten ein bis zwei Kreuzungen haben
+ *     (Über-/Unterführung, profile.js legt dort eine Brücke an).
  *  2. „Achterkurs“: eigener Generator (gestörte Gerono-Lemniskate) mit GENAU
- *     einer Kreuzung. Die Höhenplanung (profile.js) legt dort eine Brücke an,
- *     sodass die Strecke sich selbst über- bzw. unterquert.
+ *     einer Kreuzung. Nur noch über layout=eight (Prüfstände), nicht mehr im Zufall.
  *
  * Ausgabe ist ein fein abgetasteter (≈3 m) geschlossener Polygonzug mit
  * Bogenlänge, Tangente, Rechts-Vektor und vorzeichenbehafteter Krümmung
  * (links positiv). Konvention: vorwärts = (sin yaw, cos yaw), rechts = (-fz, fx).
  */
 import { buildTopology } from '../../../turborush/src/track/index.js';
+import { buildCircuit, LENGTH_MUL } from './circuit.js';
 import { namespaced, toSeed, clamp, TAU, rand, randInt } from '../core/util.js';
 
 export const LAYOUT_SCALE = 1.12;
 export const SAMPLE_SPACING = 3;
 
 const CIRCUIT_TYPES = ['classic', 'flowing', 'technical'];
-const LENGTH_MUL = [0.8, 1.0, 1.28, 1.55];
 
 /** Centripetal Catmull-Rom über einen geschlossenen Punktring, gleichmäßig nach Bogenlänge neu abgetastet. */
 export function resampleClosed(points, spacing) {
@@ -177,7 +178,7 @@ function corridorClash(points, minDist, ignore) {
 
 function buildFigureEight(seed, difficulty, length, widthHint) {
   const rng = namespaced(seed, 'evo-eight');
-  const target = 1250 * LENGTH_MUL[length] * (difficulty >= 2 ? 0.95 : 1.05);
+  const target = 1250 * (LENGTH_MUL[length] ?? 1) * (difficulty >= 2 ? 0.95 : 1.05);
   const minR = [40, 32, 26, 24][difficulty] || 30;
   for (let attempt = 0; attempt < 14; attempt++) {
     const coarse = figureEightPoints(rng, target);
@@ -206,30 +207,35 @@ function buildFigureEight(seed, difficulty, length, widthHint) {
 
 /**
  * buildLayout({ seed, difficulty, length, layout }) – deterministisch.
- * layout: 'circuit' | 'eight' | 'auto' (auto: ~30 % Achterkurse, abhängig vom Seed)
+ * layout: 'circuit' | 'eight' | 'auto' (auto = Rundkurs, gelegentlich mit Kreuzung;
+ * 'circuit' = Rundkurs ohne Kreuzung; 'eight' = alter Achterkurs, nur noch für Tests)
  */
 export function buildLayout({ seed, difficulty = 1, length = 1, layout = 'auto' }) {
   const s = toSeed(seed);
   const pickRng = namespaced(s, 'evo-layout-pick');
-  let kind = layout;
-  if (kind !== 'circuit' && kind !== 'eight') kind = pickRng() < 0.3 ? 'eight' : 'circuit';
+  length = clamp(length | 0, 0, LENGTH_MUL.length - 1);
+  let kind = layout === 'eight' ? 'eight' : 'circuit';
   const circuitType = CIRCUIT_TYPES[randInt(pickRng, 0, CIRCUIT_TYPES.length - 1)];
   const baseWidth = [21, 18, 16, 15][difficulty] ?? 18;
 
   if (kind === 'eight') {
     const eight = buildFigureEight(s, difficulty, length, baseWidth);
     if (eight) {
-      return finish({ ...eight, kind: 'eight', circuitType: 'eight', baseWidth, seed: s, difficulty, length });
+      return finish({ ...eight, crossings: [eight.crossing], kind: 'eight', circuitType: 'eight', baseWidth, seed: s, difficulty, length });
     }
     kind = 'circuit'; // Fallback: Rundkurs
   }
 
+  const own = buildCircuit(s, difficulty, length, baseWidth, { resampleClosed, frameRing, findCrossings, corridorClash }, { crossings: layout !== 'circuit' });
+  if (own) {
+    return finish({ points: own.points, total: own.total, frame: own.frame, crossings: own.crossings, kind: 'circuit', circuitType: own.style, baseWidth, seed: s, difficulty, length });
+  }
   const topo = buildTopology({ seed: s, difficulty, length, type: circuitType });
   const raw = topo.graph.nodes.map(nd => ({ x: nd.pos.x * LAYOUT_SCALE, z: nd.pos.z * LAYOUT_SCALE }));
   const { points, total } = resampleClosed(raw, SAMPLE_SPACING);
   const frame = frameRing(points, total);
   return finish({
-    points, total, frame, crossing: null, kind: 'circuit', circuitType, baseWidth,
+    points, total, frame, crossings: [], kind: 'circuit', circuitType, baseWidth,
     seed: s, difficulty, length, laps: topo.settings.laps, fellBack: !!topo.repair?.fellBack,
   });
 }
@@ -242,29 +248,28 @@ function finish(L) {
   for (let i = 0; i < n; i++) {
     let sc = 0;
     for (let k = -win; k <= Math.round(win * 0.7); k++) sc += Math.abs(L.frame.curv[(i + k + n) % n]);
-    if (L.crossing) {
+    for (const c of L.crossings || []) {
       const p = L.points[i];
-      if (Math.hypot(p.x - L.crossing.x, p.z - L.crossing.z) < 140) sc += 50;
+      if (Math.hypot(p.x - c.x, p.z - c.z) < 140) sc += 50;
     }
     if (sc < bestScore) { bestScore = sc; best = i; }
   }
   const pts = L.points.slice(best).concat(L.points.slice(0, best));
   const frame = frameRing(pts, L.total);
-  let crossing = null;
-  if (L.crossing) {
-    const ia = (L.crossing.ia - best + n) % n, ib = (L.crossing.ib - best + n) % n;
-    crossing = { x: L.crossing.x, z: L.crossing.z, ia: Math.min(ia, ib), ib: Math.max(ia, ib) };
-  }
+  const crossings = (L.crossings || []).map(c => {
+    const ia = (c.ia - best + n) % n, ib = (c.ib - best + n) % n;
+    return { x: c.x, z: c.z, ia: Math.min(ia, ib), ib: Math.max(ia, ib) };
+  });
   // Zentrieren
   let cx = 0, cz = 0;
   for (const p of pts) { cx += p.x; cz += p.z; }
   cx /= n; cz /= n;
   for (const p of pts) { p.x -= cx; p.z -= cz; }
-  if (crossing) { crossing.x -= cx; crossing.z -= cz; }
-  const laps = L.laps || [2, 3, 3, 3][L.length] || 3;
+  for (const c of crossings) { c.x -= cx; c.z -= cz; }
+  const laps = L.laps || [2, 3, 3][L.length] || 3;
   return {
     kind: L.kind, circuitType: L.circuitType, seed: L.seed, difficulty: L.difficulty, length: L.length,
-    points: pts, total: L.total, n, ds: L.total / n, frame, crossing, baseWidth: L.baseWidth, laps,
+    points: pts, total: L.total, n, ds: L.total / n, frame, crossings, crossing: crossings[0] || null, baseWidth: L.baseWidth, laps,
     fellBack: !!L.fellBack,
   };
 }

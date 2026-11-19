@@ -19,7 +19,7 @@ page.on('pageerror', e => console.log('pageerror', e.message));
 const jobs = seeds.length ? seeds.map(s => ({ seed: Number(s) })) : [
   { seed: 101, biome: 'alpine', layout: 'eight', difficulty: 2 },
   { seed: 202, biome: 'canyon', layout: 'circuit', difficulty: 3 },
-  { seed: 303, biome: 'coast', layout: 'circuit', difficulty: 1 },
+  { seed: 303, biome: 'alpine', layout: 'circuit', difficulty: 1 },
   { seed: 404, biome: 'snow', layout: 'eight', difficulty: 2 },
 ];
 for (const job of jobs) {

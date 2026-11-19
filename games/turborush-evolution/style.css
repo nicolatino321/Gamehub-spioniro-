@@ -190,9 +190,15 @@ body.touch .hud-speed b{font-size:24px;min-width:44px}
 body:not(.in-race) #touch{display:none}
 #touch button{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;border:3px solid #150f2b;border-radius:50%;background:rgba(255,247,234,.86);color:#150f2b;font:700 22px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 4px 0 #150f2b;display:grid;place-items:center;padding:0}
 #touch button.is-on{transform:translateY(3px);box-shadow:0 1px 0 #150f2b;background:var(--c-yellow,#ffd23f)}
-.t-left{display:flex;gap:12px}
-.t-left button{width:84px;height:84px}
-.t-right{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:10px;align-items:end;justify-items:center}
+/* Lenk-Stick: Zone = linke Bildschirmhälfte, der Stick erscheint dort, wo der Daumen aufsetzt */
+.t-left{position:fixed;left:0;bottom:0;width:48vw;height:62vh;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.t-stick{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;border:3px solid rgba(21,15,43,.55);background:rgba(255,247,234,.22);box-shadow:inset 0 0 0 10px rgba(255,247,234,.12);left:calc(28px + 66px + var(--sa-l));top:calc(100% - 28px - 66px - var(--sa-b));transition:opacity .15s;opacity:.75}
+.t-stick::before,.t-stick::after{content:'';position:absolute;top:50%;width:0;height:0;margin-top:-8px;border:8px solid transparent}
+.t-stick::before{left:10px;border-right-color:rgba(21,15,43,.45)}.t-stick::after{right:10px;border-left-color:rgba(21,15,43,.45)}
+.t-stick-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(255,247,234,.92);border:3px solid #150f2b;box-shadow:0 4px 0 #150f2b}
+.t-left.is-on .t-stick{opacity:1}
+.t-left.is-on .t-stick-knob{background:var(--c-yellow,#ffd23f)}
+.t-right{margin-left:auto;position:relative;z-index:1;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:10px;align-items:end;justify-items:center}
 .t-right .t-item{grid-column:1;grid-row:1}.t-right .t-brake{grid-column:2;grid-row:1}
 .t-right .t-gas{grid-column:1;grid-row:2}.t-right .t-drift{grid-column:2;grid-row:2}
 .t-right .t-item{width:64px;height:64px;font-size:14px!important;background:rgba(143,216,255,.92)!important}

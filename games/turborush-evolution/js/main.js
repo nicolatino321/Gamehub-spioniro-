@@ -33,7 +33,14 @@ const LS = {
 };
 const prefs = LS.get('trevoPrefs', { quality: 'auto', camera: 'normal', autoGas: isTouch, names: true, touchSize: 1 });
 const profile = LS.get('trevoProfile', { name: '', type: 'hatch', color: 5 });
-const raceCfg = LS.get('trevoRace', { difficulty: 1, length: 1, layout: 'auto', biome: 'auto', bots: 7, items: 'normal' });
+const raceCfg = LS.get('trevoRace', { difficulty: 1, length: 1, layout: 'auto', biome: 'auto', bots: 7, items: 'normal', shortcuts: 0 });
+// Entfernte Landschaften (z. B. die frühere Sonnenküste) aus alten Einstellungen auf Zufall setzen
+if (raceCfg.biome !== 'auto' && !BIOMES[raceCfg.biome]) raceCfg.biome = 'auto';
+// „Sehr lang“ und der Achterkurs als eigene Streckenart sind entfallen (19.11.2026)
+if (!(raceCfg.length >= 0 && raceCfg.length <= 2)) raceCfg.length = 2;
+raceCfg.layout = 'auto';
+/** Strecke aus den Renneinstellungen (ein Ort für alle Aufrufer → Mehrspieler bleibt gleich). */
+const trackFor = (seed, cfg) => buildTrack({ seed, difficulty: cfg.difficulty, length: cfg.length, layout: cfg.layout || 'auto', biome: cfg.biome, shortcuts: !!Number(cfg.shortcuts) });
 if (params.get('quality')) prefs.quality = params.get('quality');
 
 function qualityLevel() {
@@ -131,15 +138,15 @@ function segOptions(el, opts, value, onPick, disabled = false) {
 
 const OPT = {
   difficulty: [[0, 'Leicht'], [1, 'Mittel'], [2, 'Schwer'], [3, 'Extrem']],
-  length: [[0, 'Kurz'], [1, 'Mittel'], [2, 'Lang'], [3, 'Sehr lang']],
-  layout: [['auto', 'Zufall'], ['circuit', 'Rundkurs'], ['eight', 'Achterkurs']],
+  length: [[0, 'Kurz'], [1, 'Mittel'], [2, 'Lang']],
+  shortcuts: [[0, 'Aus'], [1, 'An']],
   biome: [['auto', 'Zufall'], ...Object.values(BIOMES).map(b => [b.id, b.name])],
   items: [['normal', 'Normal'], ['chaos', 'Chaos'], ['off', 'Aus']],
   bots: [[0, '0'], [3, '3'], [5, '5'], [7, '7'], [9, '9'], [11, '11']],
 };
 
 function renderRaceSettings(root, cfg, onChange, editable = true) {
-  for (const key of ['difficulty', 'length', 'layout', 'biome', 'items', 'bots']) {
+  for (const key of ['difficulty', 'length', 'shortcuts', 'biome', 'items', 'bots']) {
     const el = root.querySelector(`[data-opt="${key}"]`);
     if (!el) continue;
     segOptions(el, OPT[key], cfg[key], v => { cfg[key] = /^\d+$/.test(v) ? Number(v) : v; onChange(key); }, !editable);
@@ -160,7 +167,7 @@ function refreshTrackPreview(cfg = raceCfg, seed = previewSeed, targetSel = '#se
     const box = $(targetSel);
     if (!box) return;
     let track;
-    try { track = buildTrack({ seed, difficulty: cfg.difficulty, length: cfg.length, layout: cfg.layout, biome: cfg.biome }); } catch (e) { console.error(e); return; }
+    try { track = trackFor(seed, cfg); } catch (e) { console.error(e); return; }
     const c = box.querySelector('canvas');
     const dpr = window.devicePixelRatio || 1;
     c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
@@ -180,14 +187,15 @@ function trackFacts(track) {
   let hMin = Infinity, hMax = -Infinity;
   for (let i = 0; i < track.n; i++) { hMin = Math.min(hMin, track.h[i]); hMax = Math.max(hMax, track.h[i]); }
   const items = [
-    [track.kind === 'eight' ? 'Achterkurs mit Brückenkreuzung' : 'Rundkurs', 'route'],
+    [track.kind === 'eight' ? 'Achterkurs mit Brückenkreuzung' : f.crossings.length ? `Rundkurs mit ${f.crossings.length === 1 ? 'Kreuzung' : '2 Kreuzungen'}` : 'Rundkurs', 'route'],
     [`${(track.L / 1000).toFixed(2).replace('.', ',')} km · ${track.laps} Runden`, 'flag'],
     [`${Math.round(hMax - hMin)} m Höhenunterschied`, 'mountain'],
   ];
   const cnt = (n, one, many) => n ? `${n} ${n === 1 ? one : many}` : null;
   const extra = [cnt(f.jumps.length, 'Sprungschanze', 'Sprungschanzen'), cnt(f.tunnels.length, 'Tunnel', 'Tunnel'),
     cnt(f.bridges.filter(b => !b.overpass).length, 'Talbrücke', 'Talbrücken'), cnt(f.banked.length, 'Steilkurve', 'Steilkurven'),
-    cnt(f.crests.length, 'Kuppe', 'Kuppen'), cnt(f.rollers.length, 'Buckelpiste', 'Buckelpisten'), cnt(f.boosts.length, 'Boost-Feld', 'Boost-Felder')].filter(Boolean);
+    cnt(f.crests.length, 'Kuppe', 'Kuppen'), cnt(f.rollers.length, 'Buckelpiste', 'Buckelpisten'), cnt(f.shortcuts.length, 'Abkürzung', 'Abkürzungen'),
+    cnt(f.boosts.length, 'Boost-Feld', 'Boost-Felder')].filter(Boolean);
   return { items, extra };
 }
 function trackInfoHtml(track) {
@@ -279,11 +287,13 @@ async function buildRace({ seed, cfg, entrants, localId, mode, sig = null }) {
   await nextFrame();
   const t0 = performance.now();
   const q = qualityLevel();
-  const track = buildTrack({ seed, difficulty: cfg.difficulty, length: cfg.length, layout: cfg.layout, biome: cfg.biome });
+  const track = trackFor(seed, cfg);
   if (sig && sig !== track.signature) toast('Achtung: Diese Strecke weicht von der des Hosts ab (andere Version?).', 5000);
   loading(true, `${track.biome.name} wird gestaltet …`);
   await nextFrame();
   const terrain = buildTerrain(track, q);
+  // Gelände ist neben offenen Seiten (Auslauf, Abkürzung) Fahrfläche
+  track.setGround(terrain);
   loading(true, 'Welt wird aufgebaut …');
   await nextFrame();
   const fxEvents = [];
@@ -363,15 +373,13 @@ function handleVehicleEvents() {
           if (isMe) {
             audio.sfx('boost');
             if (e.kind === 'rocket') { G.hud.message('Raketenstart!', '', 1.3, 'good'); audio.sfx('rocket'); }
-            else if (e.kind === 'trick') G.hud.message('Trick!', '', 0.9, 'good');
             else if (e.kind === 'drift3') G.hud.message('', 'Ultra-Turbo', 0.8, 'small good');
           }
           break;
         case 'driftLevel': if (isMe) audio.sfx('drift', e.level); break;
-        case 'trick': if (isMe) audio.sfx('trick'); break;
         case 'spin': if (isMe) { audio.sfx('hit'); G.cam.shake(0.45); } G.fx.burst(v.x, v.y + 1, v.z, 0xffffff, 18, 7, 1.0, 0.6); break;
         case 'shieldPop': G.fx.burst(v.x, v.y + 1, v.z, 0x8fe3ff, 30, 9, 1.2, 0.6); if (isMe) audio.sfx('shield'); break;
-        case 'respawn': if (isMe) { audio.sfx('respawn'); if (e.reason === 'stuck') G.hud.message('Zurück auf die Strecke', '', 1.2, 'small'); } break;
+        case 'respawn': if (isMe) { audio.sfx('respawn'); if (e.reason === 'stuck' || e.reason === 'offtrack') G.hud.message('Zurück auf die Strecke', '', 1.2, 'small'); } break;
         case 'bump': if (isMe) audio.sfx('bump'); break;
       }
     }
@@ -569,6 +577,8 @@ function applyRemote() {
     v.s = wrapS(v.dist, G.track.L);
     v.grounded = !!(s.fl & 1); v.boostT = s.fl & 2 ? 0.1 : 0; v.shieldT = s.fl & 4 ? 1 : 0;
     v.drift.on = !!(s.fl & 8); v.drift.dir = s.dd; v.drift.level = s.dl;
+    // Karosseriewinkel entfernter Fahrer aus dem Drift-Flag (weich nachgeführt)
+    v.slip += ((v.drift.on ? -v.drift.dir * 0.42 : 0) - (v.slip || 0)) * 0.25;
     v.spinT = s.sp; v.spinDur = s.sd; v.magnetT = s.fl & 32 ? 0.5 : 0; v.respawnT = s.fl & 64 ? 0.5 : 0; v.invulnT = s.fl & 256 ? 0.5 : 0;
     const loc = G.track.locate(x, z, v.hint >= 0 ? v.hint : Math.floor(v.s / G.track.ds) % G.track.n, v.loc);
     v.hint = loc.i;
@@ -629,8 +639,12 @@ function frame(now) {
   if (inp.pause && !G.ended) togglePause();
   const race = G.race;
   if (!paused) {
-    raceInput.throttle = inp.throttle; raceInput.steer = inp.steer; raceInput.drift = inp.drift;
-    raceInput.useItem = inp.useItem; raceInput.itemBack = inp.itemBack; raceInput.reset = inp.reset;
+    raceInput.throttle = inp.throttle; raceInput.steer = inp.steer; raceInput.drift = inp.drift; raceInput.analog = inp.analog;
+    // Einmal-Aktionen merken, bis ein Physikschritt sie verarbeitet hat: Bei hoher
+    // Bildrate (> 120 Hz) gibt es Bilder ohne Schritt – sonst ginge der Tastendruck verloren.
+    if (inp.useItem) raceInput.useItem = true;
+    if (inp.reset) raceInput.reset = true;
+    raceInput.itemBack = inp.itemBack;
     if (race.local && race.local.finished) { raceInput.useItem = false; }
     G.acc += dt;
     let steps = 0;
@@ -670,7 +684,8 @@ function render(dt, inp) {
     const S = tmpState;
     S.x = x; S.y = y; S.z = z; S.yaw = yaw; S.nx = v.nx; S.ny = v.ny; S.nz = v.nz; S.grounded = v.grounded;
     S.vF = v.vF; S.steer = v.steerS || 0; S.accel = v.accelF; S.lat = v.latAcc; S.drift = v.drift; S.spin = v.spinT; S.spinDur = v.spinDur;
-    S.trick = v.trick; S.boost = v.boostT > 0; S.boostPower = v.boostP; S.shield = v.shieldT; S.invuln = v.invulnT;
+    S.boost = v.boostT > 0; S.boostPower = v.boostP; S.shield = v.shieldT; S.invuln = v.invulnT;
+    S.slip = v.slip || 0;
     S.visible = v.respawnT <= 0 && !r.gone;
     m.update(S, dt, clock);
     const tag = m.tag;
@@ -720,7 +735,7 @@ function togglePause(force) {
 }
 
 /* ════════════════════════ Mehrspieler-Lobby ════════════════════════ */
-const lobbyCfg = { difficulty: 1, length: 1, layout: 'auto', biome: 'auto', bots: 0, items: 'normal', seed: randomSeed() };
+const lobbyCfg = { difficulty: 1, length: 1, layout: 'auto', biome: 'auto', bots: 0, items: 'normal', shortcuts: 0, seed: randomSeed() };
 function identity() { return { name: displayName(), type: profile.type, color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
 function identityChanged() { if (net.code) net.update(identity()); }
 
@@ -794,7 +809,7 @@ function hostStart() {
   // Startaufstellung mischen
   for (let i = roster.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [roster[i], roster[j]] = [roster[j], roster[i]]; }
   const settings = { ...lobbyCfg };
-  const track = buildTrack({ seed, difficulty: settings.difficulty, length: settings.length, layout: settings.layout, biome: settings.biome });
+  const track = trackFor(seed, settings);
   const payload = { seed, settings, roster, sig: track.signature, host: net.id };
   net.start(payload);
   startMulti(payload);
@@ -860,7 +875,8 @@ function wire() {
   $('#resMenu').onclick = () => { $('#results').hidden = true; teardownRace(); setupScreen(); };
   $('#resHostBack').onclick = () => { net.send('lobby', {}); $('#results').hidden = true; teardownRace(); enterLobby(); };
   $('#resLeave').onclick = async () => { $('#results').hidden = true; teardownRace(); await net.leave(); show('home'); };
-  for (const [id, a] of [['touchLeft', 'left'], ['touchRight', 'right'], ['touchGas', 'gas'], ['touchBrake', 'brake'], ['touchDrift', 'drift'], ['touchItem', 'item']]) input.bindTouch($('#' + id), a);
+  for (const [id, a] of [['touchGas', 'gas'], ['touchBrake', 'brake'], ['touchDrift', 'drift'], ['touchItem', 'item']]) input.bindTouch($('#' + id), a);
+  input.bindStick($('#touchStickZone'), $('#touchStick'), $('#touchKnob'));
   $('#hudItem').addEventListener('pointerdown', e => { if (isTouch) { e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'solo' && !G.ended) togglePause(true); });
   window.addEventListener('beforeunload', () => { if (net.code) net.leave(); });
@@ -878,7 +894,7 @@ resize();
 requestAnimationFrame(frame);
 if (params.get('autostart') === '1') {
   const cfg = { ...raceCfg };
-  for (const k of ['difficulty', 'length', 'bots']) if (params.get(k) != null) cfg[k] = Number(params.get(k));
+  for (const k of ['difficulty', 'length', 'bots', 'shortcuts']) if (params.get(k) != null) cfg[k] = Number(params.get(k));
   for (const k of ['layout', 'biome', 'items']) if (params.get(k)) cfg[k] = params.get(k);
   startSolo(Number(params.get('seed')) || previewSeed, cfg);
 }

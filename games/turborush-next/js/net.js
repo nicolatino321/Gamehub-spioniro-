@@ -1,0 +1,186 @@
+/**
+ * net.js – Mehrspieler über Supabase Realtime (nur Presence + Broadcast).
+ *
+ * Bewusst KEINE Datenbank-Tabelle: Lobbys des neuen Turbo Rush laufen über
+ * eigene Kanäle (trnext-<CODE>) und berühren weder race_lobbies des alten
+ * Turbo Rush noch die Evolution-Kanäle. Der Lobby-Zustand steckt in den Presence-Daten der Teilnehmer; der
+ * Host (frühester Beitritt) verteilt Einstellungen und Startsignal.
+ *
+ * Ereignisse (Broadcast):
+ *   settings {…}                  Host → alle
+ *   go {seed, settings, roster, sig, delay}
+ *   pos {t, c:[[id,x,y,z,yaw,vF,dist,flags,dDir,dLvl,spin,spinDur]]}   ~12 Hz
+ *   box/spawn/hit                  Item-System
+ *   finish {id,time}, end {}, lobby {}, kick {id}
+ */
+export const NET_PROTO = 101;
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+export function randomCode() {
+  let s = '';
+  const buf = new Uint32Array(6);
+  (globalThis.crypto || window.crypto).getRandomValues(buf);
+  for (let i = 0; i < 6; i++) s += ALPHABET[buf[i] % ALPHABET.length];
+  return s;
+}
+
+function uid() {
+  const b = new Uint8Array(8);
+  (globalThis.crypto || window.crypto).getRandomValues(b);
+  return 'p' + Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+}
+
+export function createNet(handlers = {}) {
+  let sb = null, channel = null, code = null, myId = null, joinedAt = 0;
+  let me = null;          // eigene Presence-Daten
+  let players = [];       // sortierte Liste
+  let hostId = null;
+  let settings = null;
+  let subscribed = false, closing = false, retry = 0, retryTimer = null;
+  const h = {
+    onPlayers: () => {}, onSettings: () => {}, onGo: () => {}, onEvent: () => {}, onStatus: () => {}, onKicked: () => {}, onHostChange: () => {},
+    ...handlers,
+  };
+
+  function client() {
+    if (sb) return sb;
+    const url = (window.ENV && window.ENV.SUPABASE_URL) || window.SUPABASE_URL;
+    const key = (window.ENV && window.ENV.SUPABASE_PUBLISHABLE_KEY) || window.SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key || !window.supabase) throw new Error('Online-Verbindung nicht verfügbar.');
+    sb = window.supabase.createClient(url, key, { realtime: { params: { eventsPerSecond: 40 } } });
+    return sb;
+  }
+
+  function computePlayers() {
+    const state = channel ? channel.presenceState() : {};
+    const list = [];
+    for (const k in state) {
+      const metas = state[k];
+      if (!metas || !metas.length) continue;
+      const m = metas[metas.length - 1];
+      if (m.v !== NET_PROTO) continue;
+      list.push({ ...m });
+    }
+    list.sort((a, b) => (a.joined - b.joined) || (a.id < b.id ? -1 : 1));
+    players = list;
+    // Host: wer sich als Host meldet (frühester), sonst frühester Beitritt
+    const claimed = list.filter(p => p.host);
+    const newHost = claimed.length ? claimed[0].id : (list[0] ? list[0].id : null);
+    if (newHost !== hostId) {
+      hostId = newHost;
+      h.onHostChange(hostId);
+      if (hostId === myId && me && !me.host) { me.host = true; me.settings = settings; track(); }
+    }
+    const host = list.find(p => p.id === hostId);
+    if (host && host.settings && hostId !== myId) {
+      if (JSON.stringify(host.settings) !== JSON.stringify(settings)) { settings = host.settings; h.onSettings(settings); }
+    }
+    h.onPlayers(players, hostId);
+  }
+
+  async function track() {
+    if (!channel || !subscribed) return;
+    try { await channel.track({ ...me, settings: me.host ? settings : null }); } catch (_) {}
+  }
+
+  function subscribe() {
+    return new Promise((resolve, reject) => {
+      const c = client();
+      channel = c.channel('trnext-' + code, { config: { broadcast: { self: false, ack: false }, presence: { key: myId } } });
+      channel.on('presence', { event: 'sync' }, computePlayers);
+      channel.on('broadcast', { event: 'settings' }, ({ payload }) => { if (payload && payload.from === hostId) { settings = payload.settings; h.onSettings(settings); } });
+      channel.on('broadcast', { event: 'go' }, ({ payload }) => h.onGo(payload));
+      channel.on('broadcast', { event: 'kick' }, ({ payload }) => { if (payload && payload.id === myId) { h.onKicked(); leave(); } });
+      for (const ev of ['pos', 'box', 'spawn', 'hit', 'finish', 'end', 'lobby', 'chat']) {
+        channel.on('broadcast', { event: ev }, ({ payload }) => h.onEvent(ev, payload));
+      }
+      let done = false;
+      channel.subscribe(async status => {
+        if (status === 'SUBSCRIBED') {
+          subscribed = true; retry = 0;
+          h.onStatus('online');
+          await track();
+          if (!done) { done = true; resolve(); }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          subscribed = false;
+          if (closing) return;
+          h.onStatus('offline');
+          if (!done) { done = true; reject(new Error('Verbindung fehlgeschlagen.')); return; }
+          scheduleRetry();
+        }
+      });
+      setTimeout(() => { if (!done) { done = true; reject(new Error('Zeitüberschreitung beim Verbinden.')); } }, 9000);
+    });
+  }
+
+  function scheduleRetry() {
+    if (retryTimer || closing) return;
+    const wait = Math.min(8000, 1000 * Math.pow(1.6, retry++));
+    retryTimer = setTimeout(async () => {
+      retryTimer = null;
+      try { if (channel) await sb.removeChannel(channel); } catch (_) {}
+      channel = null;
+      try { await subscribe(); } catch (_) { scheduleRetry(); }
+    }, wait);
+  }
+
+  async function open(c, identity, asHost) {
+    closing = false;
+    code = c;
+    myId = myId || uid();
+    joinedAt = Date.now();
+    me = { id: myId, v: NET_PROTO, joined: asHost ? joinedAt - 60000 : joinedAt, host: !!asHost, ready: false, ...identity };
+    if (asHost) hostId = myId;
+    await subscribe();
+    return { code, id: myId };
+  }
+
+  function send(event, payload) {
+    if (!channel || !subscribed) return false;
+    try { channel.send({ type: 'broadcast', event, payload }); return true; } catch (_) { return false; }
+  }
+
+  async function leave() {
+    closing = true;
+    clearTimeout(retryTimer); retryTimer = null;
+    if (channel) { try { await channel.untrack(); } catch (_) {} try { await sb.removeChannel(channel); } catch (_) {} }
+    channel = null; subscribed = false; code = null; players = []; hostId = null; me = null; settings = null;
+  }
+
+  return {
+    get id() { return myId; },
+    get code() { return code; },
+    get isHost() { return hostId && hostId === myId; },
+    get hostId() { return hostId; },
+    get players() { return players; },
+    get settings() { return settings; },
+    get connected() { return subscribed; },
+    async create(identity, initialSettings) {
+      settings = initialSettings;
+      return open(randomCode(), identity, true);
+    },
+    async join(c, identity) {
+      const res = await open(String(c).toUpperCase(), identity, false);
+      // Warten, bis ein Host sichtbar ist
+      const t0 = Date.now();
+      while (Date.now() - t0 < 5000) {
+        if (players.some(p => p.id !== myId)) return res;
+        await new Promise(r => setTimeout(r, 200));
+      }
+      await leave();
+      throw new Error('Lobby nicht gefunden.');
+    },
+    async update(patch) { if (!me) return; Object.assign(me, patch); await track(); },
+    async setSettings(s) {
+      settings = s;
+      if (!me || !me.host) return;
+      me.settings = s;
+      send('settings', { from: myId, settings: s });
+      await track();
+    },
+    start(payload) { return send('go', payload); },
+    send,
+    kick(id) { send('kick', { id }); },
+    leave,
+  };
+}

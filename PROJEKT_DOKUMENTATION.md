@@ -598,12 +598,22 @@ Szene `mines` ist schon vorhanden), Sitemap, Guard-Script entfernen und `#backLi
 ### Turbo Rush Evolution
 
 `games/turborush-evolution/` – komplett neue Fun-Racer-Version von Turbo Rush (18.11.2026): prozedural generierte
-3D-Strecken (Höhenprofil, Kuppen, Sprungschanzen über Kiesgruben, Steilkurven, Tunnel, Talbrücken, Achterkurse mit
-Brückenkreuzung), vier Landschaften, Schwerkraft-Fahrphysik mit Drift-Turbo, fünf Alltagsautos, neun eigene Items,
+3D-Strecken nach dem Vorbild echter Rennstrecken (eigener Grundriss-Generator; Höhenprofil, Kuppen, Steilkurven,
+Tunnel, Talbrücken, Achterkurse mit Brückenkreuzung; Sprungschanzen vorerst aus), drei Landschaften im Low-Poly-Stil (seit 19.11.2026; Gelände mit harter Steigungsgrenze, ohne
+Spitzen), Schwerkraft-Fahrphysik mit Arcade-Drift und Turbo, fünf Alltagsautos, neun eigene Items,
 Solo gegen Bots und Mehrspieler über Supabase Realtime (ohne Tabelle, getrennt von `race_lobbies`). Das Original
 bleibt unverändert; Evolution importiert nur dessen Streckengenerator lesend. ES-Module ohne Build wie
 `games/turborush/src/`. **Vorerst nur in der DevArena** (`beta-guard.js`). Architektur, Algorithmen, Physik, Items,
-Netzprotokoll und Prüfungen (`test:turborush-evolution-tracks`, `-ui`, `-mp`): [docs/TURBORUSH_EVOLUTION.md](docs/TURBORUSH_EVOLUTION.md).
+Netzprotokoll und Prüfungen (`test:turborush-evolution-tracks`, `-drift`, `-ui`, `-mp`): [docs/TURBORUSH_EVOLUTION.md](docs/TURBORUSH_EVOLUTION.md).
+
+### Turbo Rush (neu)
+
+`games/turborush-next/` – komplett überarbeitetes Turbo Rush (19.11.2026): Zeitfahren im Trackmania-Stil auf echten
+3D-Rennstrecken (Steilkurven, Kuppen, Brückenkreuzungen; Werbemauern, Kiesbetten, Boxengebäude im Low-Poly-Stil),
+Checkpoints mit Zwischenzeiten, Bestzeit-Geist, Time Trial (3 Std / täglich / 7 Tage), Solo und Online-Lobbys mit
+Geistern. Technik aus Turbo Rush Evolution, eigenständig kopiert. **Vorerst nur in der DevArena**; soll später das
+bisherige Turbo Rush ersetzen (Bestenlisten starten dann neu). Details, Umstiegsplan und Prüfungen
+(`test:turborush-next`, `-ui`): [docs/TURBORUSH_NEXT.md](docs/TURBORUSH_NEXT.md).
 
 ### Skyward Defense
 

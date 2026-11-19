@@ -171,6 +171,15 @@ export function drawTrack(x, track, scale, ox, oz, lw = 1, opts = {}) {
       x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke();
     }
   }
+  // Abkürzungen (Testvariante): gestrichelte Bahn
+  for (const sc of track.features.shortcuts || []) {
+    x.save();
+    x.setLineDash([3 * lw, 3 * lw]); x.lineWidth = 2.2 * lw; x.strokeStyle = '#c99a5b';
+    x.beginPath();
+    sc.path.forEach((p, k) => { const px = p.x * scale + ox, py = p.z * scale + oz; if (k) x.lineTo(px, py); else x.moveTo(px, py); });
+    x.stroke();
+    x.restore();
+  }
   // Start
   const [sx, sy] = P(0);
   x.fillStyle = '#ffffff'; x.strokeStyle = '#150f2b'; x.lineWidth = 2 * lw;

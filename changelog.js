@@ -11,6 +11,38 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 279, date: '2026-11-19', title: 'Turbo Rush Evolution: Brücken und Tunnel ohne Lücken', items: [
+      ['fix', 'Turbo Rush Evolution: An Brückenköpfen klaffte unter der Zufahrt eine Lücke im Boden – jetzt reicht das Gelände bis an die Brücke, mit Widerlager als Abschluss.'],
+      ['fix', 'Turbo Rush Evolution: Im Tunnel konnte man am Fahrbahnrand ins Leere schauen; die Wand schließt jetzt direkt an die Straße an.'],
+      ['beta', 'Abkürzungen (Test): statt eines eigenen Feldwegs nur noch ein angedeuteter, abgefahrener Boden, der nahtlos aus dem Straßenrand herausläuft.']
+    ] },
+    { v: 278, date: '2026-11-19', title: 'Turbo Rush Evolution: Auslaufzonen, Abkürzungen und lebendigere Gegner', items: [
+      ['beta', 'Turbo Rush Evolution: Die Reifenstapel in den Kurven sind weg. Außen in engen Kurven gibt es jetzt offene Auslaufzonen, sonst eine niedrige Kurvenmauer.'],
+      ['beta', 'Wer zu weit von der Strecke abkommt, irgendwo herunterfällt oder hinter einer Bande landet, wird automatisch zurück auf die Strecke gesetzt.'],
+      ['beta', 'Neu zum Ausprobieren: „Abkürzungen (Test)“ in den Renneinstellungen. Manche Kurven haben dann innen keine Bande und einen Feldweg durchs Gras – mit Boost (Nitro) ist man dort schneller, ohne Boost langsamer.'],
+      ['beta', 'Die Computergegner fahren jetzt mit eigenem Stil: Draufgänger, Vorsichtige, Drift-Fans und Chaoten wählen andere Linien, bremsen unterschiedlich spät, überholen auf verschiedenen Seiten und machen ab und zu Fehler.'],
+      ['beta', 'Strecken: Die sehr langen Strecken sind entfernt, schwere Strecken haben mehr Kurven und kürzere Geraden. Statt eigener Achterkurse können normale Strecken jetzt ab und zu eine Brückenkreuzung haben. Die Buckelpisten sind weg.'],
+      ['fix', 'Turbo Rush Evolution: Die Item-Taste reagiert sofort. Ein Druck während der Item-Auswahl stoppt sie, der nächste setzt das Item ein; bei hoher Bildrate gingen Tastendrücke verloren.']
+    ] },
+    { v: 277, date: '2026-11-19', title: 'Neu in der DevArena: das überarbeitete Turbo Rush', items: [
+      ['beta', 'Turbo Rush (neu): Zeitfahren auf echten 3D-Rennstrecken mit Steilkurven, Kuppen und Brückenkreuzungen – Werbemauern, Fangzäune, Kiesbetten und Boxengebäude im Low-Poly-Stil. Keine Items: Es zählt nur deine Zeit.'],
+      ['beta', 'Checkpoints mit Zwischenzeiten gegen deine Bestzeit, der Geist deiner Bestzeit fährt mit. Enter/R setzt dich an den letzten Checkpoint, die Rücktaste startet den Lauf sofort neu.'],
+      ['beta', 'Time Trial (3 Stunden, täglich, 7 Tage), Solo mit freien Einstellungen und Online-Lobbys, in denen die anderen als Geister mitfahren. Fahrgefühl mit viel Grip; Bremsen und Einlenken lässt das Heck rutschen.'],
+      ['beta', 'Turbo Rush Evolution: Berge aus größeren Flächen (wirken mächtiger statt wie Geröll), Tribünen entfernt.']
+    ] },
+    { v: 276, date: '2026-11-19', title: 'Turbo Rush Evolution: neuer Low-Poly-Look und neues Driften', items: [
+      ['beta', 'Turbo Rush Evolution sieht komplett neu aus: Gelände, Berge, Bäume, Felsen, Wasser, Wolken und Autos im einheitlichen Low-Poly-Stil mit klaren Facetten.'],
+      ['beta', 'Berge und Hügel haben jetzt breite, natürliche Formen. Die extremen Spitzen und Zacken im Gelände sind verschwunden; Straße und Gelände gehen mit sauberen Böschungen ineinander über, Tunnel bekommen richtige Portale.'],
+      ['beta', 'Neues Driften wie bei Fun-Racern: Drift-Taste drücken – das Auto hüpft kurz, beim Aufsetzen mit Lenkung schwenkt das Heck aus und der Drift trägt durch die Kurve. Einlenken macht ihn enger, Gegenlenken weiter, kein Ausbrechen oder Drehen mehr. Dazu Reifenspuren, Funken und Rauch im neuen Stil.'],
+      ['beta', 'Neue Rundkurse nach dem Vorbild echter Rennstrecken: Haarnadeln, Schikanen, Kurvenfolgen und verwinkelte Stadtkurse – jede Strecke sieht anders aus, lange Geraden gibt es nicht mehr.'],
+      ['beta', 'Handy: Gelenkt wird jetzt mit einem stufenlosen Stick (Daumen links irgendwo aufsetzen und seitlich ziehen), Gas gibt es automatisch.'],
+      ['beta', 'Alpenpass: Man fährt durch ein Tal zwischen Felswänden, grüne Almen und Wälder liegen darüber und dahinter, ganz oben Schnee. Canyon mit Sandsteinmauer am Fahrbahnrand, Tunnelportale im Hang, neues Zieltor im Low-Poly-Stil.'],
+      ['beta', 'Sprungschanzen und Luft-Tricks sind vorerst entfernt. Die Lenkung reagiert direkter.'],
+      ['beta', 'Die Sonnenküste ist entfernt; es gibt jetzt Alpenpass, Rotfels-Canyon und Gletscherpass.'],
+      ['fix', 'Turbo Rush Evolution: Autos zittern nicht mehr und liegen in Steilkurven sauber auf der Fahrbahn.'],
+      ['fix', 'Turbo Rush Evolution: Leitplanken sind lückenlos verbunden, die rot-weiße Steilwand steht außen statt innen in der Kurve, Banden schweben nicht mehr über dem Boden.'],
+      ['fix', 'Turbo Rush Evolution: An Achterkursen standen Brückenpfeiler mitten auf der unteren Fahrbahn.']
+    ] },
     { v: 275, date: '2026-11-18', title: 'Neu in der DevArena: Turbo Rush Evolution', items: [
       ['beta', 'Turbo Rush Evolution: eine komplett neue Fun-Racer-Version von Turbo Rush, vorerst nur in der DevArena. Jede Strecke wird aus einem Seed neu gebaut – jetzt in echtem 3D mit Bergauf- und Bergabpassagen, Kuppen, Sprungschanzen über Kiesgruben, Buckelpisten, Steilkurven, Tunneln durch Berge, Talbrücken über Flüsse und Achterkursen, die sich auf einer Brücke selbst überqueren.'],
       ['beta', 'Vier Landschaften (Alpenpass, Rotfels-Canyon, Sonnenküste, Gletscherpass), Gelände passend zur Strecke, Boost-Felder, Item-Kapseln und Startportal mit Ampel.'],

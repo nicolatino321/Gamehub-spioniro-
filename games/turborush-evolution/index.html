@@ -81,7 +81,7 @@
           <h2>Rennen</h2>
           <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
           <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
-          <div class="opt"><span>Streckenart</span><div class="seg" data-opt="layout"></div></div>
+          <div class="opt"><span>Abkürzungen (Test)</span><div class="seg" data-opt="shortcuts"></div></div>
           <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
           <div class="opt"><span>Gegner</span><div class="seg" data-opt="bots"></div></div>
           <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
@@ -116,7 +116,7 @@
           <p class="hint" id="lobbyHostHint">Der Host legt die Einstellungen fest.</p>
           <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
           <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
-          <div class="opt"><span>Streckenart</span><div class="seg" data-opt="layout"></div></div>
+          <div class="opt"><span>Abkürzungen (Test)</span><div class="seg" data-opt="shortcuts"></div></div>
           <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
           <div class="opt"><span>Computergegner</span><div class="seg" data-opt="bots"></div></div>
           <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
@@ -158,7 +158,9 @@
 
   <!-- Touch -->
   <div id="touch" hidden>
-    <div class="t-left"><button id="touchLeft" type="button" aria-label="Links">◀</button><button id="touchRight" type="button" aria-label="Rechts">▶</button></div>
+    <div class="t-left" id="touchStickZone" aria-label="Lenk-Stick: Daumen links aufsetzen und seitlich ziehen">
+      <div class="t-stick" id="touchStick"><div class="t-stick-knob" id="touchKnob"></div></div>
+    </div>
     <div class="t-right">
       <button id="touchItem" class="t-item" type="button" aria-label="Item">Item</button>
       <button id="touchBrake" class="t-brake" type="button" aria-label="Bremse">▼</button>

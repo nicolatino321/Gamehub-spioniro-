@@ -33,23 +33,29 @@ function speckle(ctx, w, h, rnd, count, colors, size = [1, 2]) {
   }
 }
 
-/** Asphalt mit Randlinien und gestrichelter Mittellinie. u quer (0..1), v längs (1 Kachel = 12 m). */
+/**
+ * Asphalt im Low-Poly-Stil: ruhige Fläche, wenige großflächige Flicken,
+ * klare Randlinien und gestrichelte Mittellinie. u quer (0..1), v längs (1 Kachel = 12 m).
+ */
 export function roadTexture(asphalt = 0x4a4b52, line = 0xf4f1e6, aniso = 8) {
   const W = 256, H = 512, c = canvas(W, H), x = c.getContext('2d');
   const rnd = prng(7);
   x.fillStyle = hex(asphalt); x.fillRect(0, 0, W, H);
-  speckle(x, W, H, rnd, 9000, ['rgba(255,255,255,0.05)', 'rgba(0,0,0,0.09)', 'rgba(255,255,255,0.03)'], [1, 2.4]);
-  // feine Fahrspuren (dunklere Bänder)
-  x.fillStyle = 'rgba(0,0,0,0.06)';
+  // großflächige, kantige Flicken statt Körnung
+  for (let i = 0; i < 4; i++) {
+    x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.03)';
+    const px = W * (0.12 + rnd() * 0.7), py = rnd() * H, w = 30 + rnd() * 60, h = 40 + rnd() * 120;
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + w, py + h * 0.2); x.lineTo(px + w * 0.8, py + h); x.lineTo(px - w * 0.15, py + h * 0.7); x.closePath(); x.fill();
+  }
+  // Fahrspuren (leicht dunkler)
+  x.fillStyle = 'rgba(0,0,0,0.05)';
   x.fillRect(W * 0.2, 0, W * 0.1, H); x.fillRect(W * 0.7, 0, W * 0.1, H);
   // Randlinien
   x.fillStyle = hex(line);
-  x.fillRect(W * 0.025, 0, W * 0.022, H);
-  x.fillRect(W * 0.953, 0, W * 0.022, H);
+  x.fillRect(W * 0.025, 0, W * 0.024, H);
+  x.fillRect(W * 0.951, 0, W * 0.024, H);
   // Mittellinie gestrichelt (4 m Strich / 8 m Lücke bei 12 m Kachel)
-  x.globalAlpha = 0.92;
-  x.fillRect(W * 0.492, 0, W * 0.016, H / 3);
-  x.globalAlpha = 1;
+  x.fillRect(W * 0.491, 0, W * 0.018, H / 3);
   return toTex(c, true, aniso);
 }
 
@@ -131,31 +137,6 @@ export function curbTexture() {
   return toTex(c);
 }
 
-/** Feine Bodenstruktur (Graustufen) zum Multiplizieren mit Vertex-Farben. */
-export function detailTexture(kind = 'grass') {
-  const W = 256, c = canvas(W, W), x = c.getContext('2d');
-  const rnd = prng(kind.length * 977);
-  x.fillStyle = '#e9e9e9'; x.fillRect(0, 0, W, W);
-  const n = kind === 'snow' ? 1800 : 7000;
-  for (let i = 0; i < n; i++) {
-    const v = kind === 'snow' ? 225 + rnd() * 30 : 170 + rnd() * 85;
-    x.fillStyle = `rgb(${v},${v},${v})`;
-    if (kind === 'grass') { x.fillRect(rnd() * W, rnd() * W, 1, 2 + rnd() * 3); }
-    else { x.beginPath(); x.arc(rnd() * W, rnd() * W, 0.6 + rnd() * 1.8, 0, Math.PI * 2); x.fill(); }
-  }
-  return toTex(c);
-}
-
-/** Tunnelwand: Fliesenraster. */
-export function tunnelTexture() {
-  const c = canvas(128, 128), x = c.getContext('2d');
-  x.fillStyle = '#c9c6bd'; x.fillRect(0, 0, 128, 128);
-  x.strokeStyle = 'rgba(0,0,0,0.16)'; x.lineWidth = 2;
-  for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(0, i * 32); x.lineTo(128, i * 32); x.stroke(); x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32, 128); x.stroke(); }
-  x.fillStyle = '#e3a23b'; x.fillRect(0, 100, 128, 10);
-  return toTex(c);
-}
-
 /** Banner-Schrift für das Startportal. */
 export function bannerTexture(text, bg = '#211a42', fg = '#ffd23f') {
   const c = canvas(1024, 128), x = c.getContext('2d');
@@ -169,24 +150,29 @@ export function bannerTexture(text, bg = '#211a42', fg = '#ffd23f') {
   return t;
 }
 
-/** Weiche Partikel-/Wolkenscheibe. */
-export function softDisc(size = 64) {
+/** Partikelform im Low-Poly-Stil: Sechseck (Staub/Rauch) mit leicht hellerer Mitte. */
+export function hexTexture(size = 64) {
   const c = canvas(size, size), x = c.getContext('2d');
-  const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.45, 'rgba(255,255,255,0.65)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  const r = size * 0.46, m = size / 2;
+  x.beginPath();
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; x[k ? 'lineTo' : 'moveTo'](m + Math.cos(a) * r, m + Math.sin(a) * r); }
+  x.closePath();
+  x.fillStyle = 'rgba(255,255,255,0.78)'; x.fill();
+  x.beginPath();
+  for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; x[k ? 'lineTo' : 'moveTo'](m + Math.cos(a) * r * 0.55, m + Math.sin(a) * r * 0.55 - r * 0.12); }
+  x.closePath();
+  x.fillStyle = 'rgba(255,255,255,1)'; x.fill();
   return toTex(c, false);
 }
 
-export function cloudTexture() {
-  const W = 256, H = 128, c = canvas(W, H), x = c.getContext('2d');
-  const rnd = prng(99);
-  for (let i = 0; i < 16; i++) {
-    const cx = 40 + rnd() * 176, cy = 54 + rnd() * 30, r = 22 + rnd() * 30;
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
-  }
+/** Partikelform: Raute (Funken). */
+export function diamondTexture(size = 64) {
+  const c = canvas(size, size), x = c.getContext('2d');
+  const m = size / 2;
+  x.beginPath(); x.moveTo(m, 2); x.lineTo(size - 10, m); x.lineTo(m, size - 2); x.lineTo(10, m); x.closePath();
+  x.fillStyle = 'rgba(255,255,255,0.85)'; x.fill();
+  x.beginPath(); x.moveTo(m, 14); x.lineTo(size - 20, m); x.lineTo(m, size - 14); x.lineTo(20, m); x.closePath();
+  x.fillStyle = '#ffffff'; x.fill();
   return toTex(c, false);
 }
 

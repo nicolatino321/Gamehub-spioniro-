@@ -12,10 +12,13 @@
  */
 import { ITEMS, rollItem } from './items.js';
 import { spinOut, addBoost, launch } from '../physics/vehicle.js';
+import { shortcutAt } from '../physics/ai.js';
 import { arcDelta, wrapS, clamp } from '../core/util.js';
 
 const BOX_RESPAWN = 4.5;
-const ROLL_TIME = 1.5;
+const ROLL_TIME = 1.2;
+/** Tastendruck während der Auswahl stoppt sie nach dieser Restzeit. */
+const ROLL_STOP = 0.12;
 
 export function createItemSystem(track, opts = {}) {
   const mode = opts.mode || 'normal';
@@ -65,7 +68,9 @@ export function createItemSystem(track, opts = {}) {
 
   sys.useItem = function (race, racer, back = false) {
     const it = racer.item;
-    if (!it || it.rollT > 0) return false;
+    if (!it) return false;
+    // Während der Auswahl: Tastendruck stoppt sie sofort (das Item erscheint, nächster Druck setzt es ein)
+    if (it.rollT > 0) { it.rollT = Math.min(it.rollT, ROLL_STOP); return false; }
     const v = racer.v;
     const type = it.id;
     const fwx = Math.sin(v.yaw), fwz = Math.cos(v.yaw);
@@ -182,7 +187,10 @@ export function createItemSystem(track, opts = {}) {
         track.surface(loc, sf);
         e.y = sf.y + 0.35;
         const limL = -(loc.halfW + loc.shL) + 0.5, limR = loc.halfW + loc.shR - 0.5;
-        if (loc.d < limL || loc.d > limR) {
+        // Über eine offene Seite (keine Bande) fliegt der Puck hinaus
+        const openSide = track.ground && (loc.d < 0 ? loc.openL : loc.openR);
+        if (openSide && (loc.d < limL - 0.5 || loc.d > limR + 0.5)) e.life = 99;
+        else if (loc.d < limL || loc.d > limR) {
           const push = loc.d < limL ? limL - loc.d : limR - loc.d;
           e.x += loc.rx * push; e.z += loc.rz * push;
           const vr = e.vx * loc.rx + e.vz * loc.rz;
@@ -263,7 +271,14 @@ export function createItemSystem(track, opts = {}) {
     for (let k = 1; k <= 12; k++) if (Math.abs(t.kappa[(v.hint + k * 3) % t.n]) > 0.012) { straight = false; break; }
     const held = racer.itemHeld || 0;
     switch (it.id) {
-      case 'nitro': case 'nitro3': use = straight && v.grounded; break;
+      case 'nitro': case 'nitro3': {
+        // mutige Fahrer heben sich den Boost für eine Abkürzung auf
+        const p = drv.p;
+        const sc = p && p.cutter > 0.5 && t.ground ? shortcutAt(t, v.s, 45) : null;
+        if (sc && arcDelta(v.s, sc.s0, t.L) > 8) use = arcDelta(v.s, sc.s0, t.L) < 30 && v.grounded;
+        else use = straight && v.grounded && !(sc && held < 6);
+        break;
+      }
       case 'puck': if (near(6, 55, 4)) use = true; else if (near(-18, -3, 4)) { use = true; back = true; } else use = held > 12; break;
       case 'drone': use = racer.rank > 1; break;
       case 'oil': use = near(-28, -4, 6) || held > 9; break;

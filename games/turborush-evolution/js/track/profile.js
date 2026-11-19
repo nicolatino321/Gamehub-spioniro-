@@ -10,6 +10,10 @@
  *  - Variable Fahrbahnbreite und Auslaufzonen (Seitenstreifen) je Seite,
  *    begrenzt durch den Abstand zu anderen Streckenteilen und den Kurvenradius.
  *  - Tunnel- und Brückenabschnitte, Boost-Felder, Item-Reihen, Kurvenschilder.
+ *  - Offene Seiten (keine Bande): Auslaufzonen außen in engen Kurven und – als
+ *    Testvariante (opts.shortcuts) – Abkürzungen über die Innenseite einer Kurve.
+ *    Dort fährt das Auto auf dem Gelände weiter; wer zu weit weg ist oder abstürzt,
+ *    wird zurück auf die Strecke gesetzt (vehicle.js).
  *
  * h(s) bleibt eine ANALYTISCHE Funktion – Physik und Darstellung werten exakt
  * dieselbe Fläche aus, es gibt keine Treppen oder Nähte, durch die ein Auto
@@ -19,12 +23,18 @@ import { namespaced, clamp, smooth, arcDelta, wrapS, rand, TAU } from '../core/u
 
 export const FLAG = {
   START: 1, TUNNEL: 2, BRIDGE: 4, RAMP: 8, PIT: 16, LANDING: 32, ROLLERS: 64,
-  CREST: 128, BANKED: 256, CROSS_UP: 512, CROSS_LOW: 1024,
+  CREST: 128, BANKED: 256, CROSS_UP: 512, CROSS_LOW: 1024, SHORTCUT: 2048,
 };
 export const SURF = { ASPHALT: 0, CONCRETE: 1, GRAVEL: 2, RAMP: 3 };
 export const ROAD_BASE = 30;          // Grundhöhe der Strecke über dem Wasserspiegel (y=0)
-export const CROSS_CLEARANCE = 9;     // Mindest-Höhenabstand an der Achter-Kreuzung
+export const CROSS_CLEARANCE = 9;     // Mindest-Höhenabstand an einer Kreuzung
 
+/** Sprungschanzen planen? (vorerst aus) */
+export const JUMPS_ENABLED = false;
+/** Buckelpisten planen? (entfernt 19.11.2026 – die Hubbel haben genervt; Code bleibt) */
+export const ROLLERS_ENABLED = false;
+/** Offene Auslaufzone außen erst ab diesem Abstand zu anderen Streckenteilen (m, ab Korridorrand). */
+const OPEN_CLEAR = 46;
 const GRADE = [0.085, 0.11, 0.14, 0.16];
 const RANGE = [9, 14, 19, 24];
 
@@ -61,8 +71,9 @@ export function planProfile(layout, biome, opts = {}) {
   const idx = s => ((Math.round(wrapS(s, L) / ds) % n) + n) % n;
   const reserved = new Uint8Array(n);
   const flags = new Uint16Array(n);
-  const features = { jumps: [], crests: [], rollers: [], tunnels: [], bridges: [], banked: [], boosts: [], itemRows: [], chevrons: [], crossing: null };
+  const features = { jumps: [], crests: [], rollers: [], tunnels: [], bridges: [], banked: [], boosts: [], itemRows: [], chevrons: [], shortcuts: [], crossing: null, crossings: [] };
 
+  const arcLen = (s0, s1) => wrapS(s1 - s0, L);
   const markRange = (s0, s1, flag, reserve = true) => {
     for (let s = s0; s <= s1; s += ds * 0.5) {
       const i = idx(s);
@@ -76,10 +87,9 @@ export function planProfile(layout, biome, opts = {}) {
   // ── Startbereich (Startaufstellung hinter der Linie, Gerade danach) ──
   markRange(-80, 70, FLAG.START);
 
-  // ── Achter-Kreuzung ──
-  let cross = null;
-  if (layout.crossing) {
-    cross = { sA: layout.crossing.ia * ds, sB: layout.crossing.ib * ds, x: layout.crossing.x, z: layout.crossing.z };
+  // ── Kreuzungen (Achterkurs oder Rundkurs mit Über-/Unterführung) ──
+  const crosses = (layout.crossings || (layout.crossing ? [layout.crossing] : [])).map(c => ({ sA: c.ia * ds, sB: c.ib * ds, x: c.x, z: c.z }));
+  for (const cross of crosses) {
     markRange(cross.sA - 110, cross.sA + 110, 0);
     markRange(cross.sB - 110, cross.sB + 110, 0);
   }
@@ -96,7 +106,8 @@ export function planProfile(layout, biome, opts = {}) {
   const takeRandom = list => list.length ? list.splice(Math.floor(rng() * list.length), 1)[0] : null;
 
   // ── Sprungschanzen ──
-  const jumpCount = Math.min(3, expected([0.55, 0.95, 1.25, 1.6][diff] * P.jumps));
+  // Sprungschanzen vorerst abgeschaltet (Wunsch 19.11.2026) – Code bleibt für später erhalten
+  const jumpCount = JUMPS_ENABLED ? Math.min(3, expected([0.55, 0.95, 1.25, 1.6][diff] * P.jumps)) : 0;
   for (let j = 0; j < jumpCount; j++) {
     const Lr = 16, Lg = [15.5, 17, 18.5, 20][diff] + rand(rng, -0.8, 1.2), Ll = 38;
     const span = Lr + Lg + Ll;
@@ -111,6 +122,10 @@ export function planProfile(layout, biome, opts = {}) {
     markRange(s0 + Lr + Lg, s0 + span, FLAG.LANDING, false);
     features.boosts.push({ s: s0 - 34, d: 0, len: 7, w: 6.5, reason: 'jump' });
   }
+
+  // ── Abkürzungen (Testvariante): Innenseite einer Kurve ohne Bande ──
+  // vor den Steilkurven geplant, sonst sind die lohnendsten Kurven schon vergeben
+  if (opts.shortcuts) planShortcuts();
 
   // ── Steilkurven (lange gleichsinnige Bögen) ──
   {
@@ -137,6 +152,115 @@ export function planProfile(layout, biome, opts = {}) {
     }
   }
 
+  /**
+   * Abkürzung = eigene, fahrbare Bahn über die Innenseite einer Kurve. Bei Boost-Tempo
+   * lässt sich nicht eng einlenken – die kürzere Linie ist deshalb ein GRÖSSERER Bogen,
+   * der schon auf der Geraden davor abzweigt und erst danach zurückkommt (Hermite-Kurve
+   * zwischen zwei Punkten der Mittellinie, tangential an die Strecke).
+   */
+  function planShortcuts() {
+    const runs = [];
+    let i = 0;
+    while (i < n) {
+      if (absK[i] > 0.008) {
+        const sg = Math.sign(kappa[i]);
+        let j = i, turn = 0;
+        while (j < i + n && absK[j % n] > 0.005 && Math.sign(kappa[j % n]) === sg) { turn += kappa[j % n] * ds; j++; }
+        if ((j - i) * ds >= 20 && Math.abs(turn) > 0.7 && Math.abs(turn) < 2.6) runs.push({ i0: i, i1: j, dir: sg });
+        i = j + 1;
+      } else i++;
+    }
+    const want = 1 + (rng() < 0.35 + lenF * 0.25 ? 1 : 0);
+    const skipNb = Math.ceil(80 / ds);
+    const cands = [];
+    for (const r of runs) {
+      const side = r.dir > 0 ? -1 : 1;                 // Linkskurve (κ > 0) → innen links (−1)
+      let best = null;
+      for (const pre of [10, 18, 26, 35, 45, 58, 72, 90]) {
+        const a = r.i0 - Math.round(pre / ds), e = r.i1 + Math.round(pre / ds);
+        if ((e - a) * ds > 360) break;
+        const c = shortcutPath(a, e, side);
+        if (c && (!best || c.gain / (1 + c.offLen / 70) > best.gain / (1 + best.offLen / 70))) best = c;
+      }
+      if (best) cands.push({ ...best, side, score: best.gain / (1 + best.offLen / 70) * (0.75 + rng() * 0.5) });
+    }
+    cands.sort((x, y) => y.score - x.score);
+    for (const c of cands) {
+      if (features.shortcuts.length >= want) break;
+      const s0 = c.a * ds, s1 = c.e * ds;
+      if (!freeRange(s0 - 25, s1 + 25)) continue;
+      // nichts anderes von der Strecke auf oder neben der Bahn
+      let ok = true;
+      for (let k = 0; k < c.path.length && ok; k += 2) {
+        const p = c.path[k];
+        for (let j = 0; j < n; j += 2) {
+          const q = ((c.a + Math.round(k * (c.e - c.a) / (c.path.length - 1))) % n + n) % n;
+          let dj = Math.abs(j - q); dj = Math.min(dj, n - dj);
+          if (dj < skipNb) continue;
+          if (Math.hypot(p.x - points[j].x, p.z - points[j].z) < 34) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+      features.shortcuts.push({ s0: wrapS(s0, L), s1: wrapS(s1, L), i0: ((c.a % n) + n) % n, i1: ((c.e % n) + n) % n, side: c.side, gain: c.gain, offLen: c.offLen, path: c.path, reach: c.reach });
+      markRange(s0 - 30, s1 + 30, 0);
+      markRange(s0, s1, FLAG.SHORTCUT, false);
+    }
+  }
+  /** Bahn von Knoten a nach e (Indizes, dürfen über n hinaus laufen) auf Seite `side` prüfen. */
+  function shortcutPath(a, e, side) {
+    const A = points[((a % n) + n) % n], E = points[((e % n) + n) % n];
+    const ia = ((a % n) + n) % n, ie = ((e % n) + n) % n;
+    const chord = Math.hypot(E.x - A.x, E.z - A.z);
+    const h = chord * 0.4;
+    const c1 = { x: A.x + frame.tx[ia] * h, z: A.z + frame.tz[ia] * h };
+    const c2 = { x: E.x - frame.tx[ie] * h, z: E.z - frame.tz[ie] * h };
+    const STEPS = Math.max(12, Math.round(chord / 3));
+    const path = [];
+    for (let k = 0; k <= STEPS; k++) {
+      const u = k / STEPS, v = 1 - u;
+      const b0 = v * v * v, b1 = 3 * v * v * u, b2 = 3 * v * u * u, b3 = u * u * u;
+      path.push({ x: b0 * A.x + b1 * c1.x + b2 * c2.x + b3 * E.x, z: b0 * A.z + b1 * c1.z + b2 * c2.z + b3 * E.z });
+    }
+    let len = 0, minR = Infinity;
+    for (let k = 1; k <= STEPS; k++) len += Math.hypot(path[k].x - path[k - 1].x, path[k].z - path[k - 1].z);
+    for (let k = 1; k < STEPS; k++) {
+      const p0 = path[k - 1], p1 = path[k], p2 = path[k + 1];
+      const ax = p1.x - p0.x, az = p1.z - p0.z, bx = p2.x - p1.x, bz = p2.z - p1.z;
+      const cr = Math.abs(ax * bz - az * bx), la = Math.hypot(ax, az), lb = Math.hypot(bx, bz), lc = Math.hypot(p2.x - p0.x, p2.z - p0.z);
+      if (cr > 1e-9) minR = Math.min(minR, (la * lb * lc) / (2 * cr));
+    }
+    const gain = (e - a) * ds - len;
+    if (minR < 50 || gain < 10) return null;
+    // Seitenabstand je Knoten (Fächer-Projektion: Knoten, dessen Normale durch den Punkt läuft)
+    const cnt = e - a + 1;
+    const reach = new Float32Array(cnt);
+    let q = 0;
+    for (const p of path) {
+      let bestQ = q, bestAl = Infinity;
+      for (let k = Math.max(0, q - 3); k < Math.min(cnt, q + 25); k++) {
+        const j = ((a + k) % n + n) % n;
+        const al = Math.abs((p.x - points[j].x) * frame.tx[j] + (p.z - points[j].z) * frame.tz[j]);
+        if (al < bestAl) { bestAl = al; bestQ = k; }
+      }
+      q = bestQ;
+      const j = ((a + q) % n + n) % n;
+      const d = (p.x - points[j].x) * -frame.tz[j] + (p.z - points[j].z) * frame.tx[j];
+      if (d * side < -2.5) return null;               // Bahn darf nicht nach außen ausweichen
+      const R = 1 / Math.max(1e-5, absK[j]);
+      if (d * side > R * 0.75) return null;           // Abstand zum Kurvenmittelpunkt (Fächer bleibt eindeutig)
+      reach[q] = Math.max(reach[q], d * side);
+    }
+    // Lücken der Zuordnung füllen (benachbarte Knoten)
+    for (let k = 1; k < cnt - 1; k++) reach[k] = Math.max(reach[k], Math.min(reach[k - 1], reach[k + 1]));
+    // Anteil neben der Fahrbahn: ein Boost (≈ 70 m) soll ihn möglichst abdecken
+    let offLen = 0;
+    const edge = layout.baseWidth * 0.5 + 3;
+    for (let k = 0; k < cnt - 1; k++) if (reach[k] > edge) offLen += ds;
+    // lohnend nur mit Boost: kurzer Geländeteil, deutlicher Weggewinn
+    if (offLen < 15 || offLen > 55 || gain < 15) return null;
+    return { a, e, path, gain, reach, offLen };
+  }
+
   // ── Kuppen (Airtime bei Vollgas) ──
   const crestCount = Math.min(3, expected([0.35, 0.7, 0.9, 1.2][diff] * P.crests));
   for (let c = 0; c < crestCount; c++) {
@@ -150,7 +274,7 @@ export function planProfile(layout, biome, opts = {}) {
   }
 
   // ── Buckelpiste ──
-  const rollerCount = Math.min(2, expected([0.2, 0.5, 0.7, 0.8][diff] * P.rollers));
+  const rollerCount = ROLLERS_ENABLED ? Math.min(2, expected([0.2, 0.5, 0.7, 0.8][diff] * P.rollers)) : 0;
   for (let r = 0; r < rollerCount; r++) {
     const lambda = 15, count = diff >= 2 ? 4 : 3, len = lambda * count;
     const list = candidates(len, s => freeRange(s - 40, s + len + 40) && maxK(s - 20, s + len + 20) < 0.01);
@@ -259,7 +383,12 @@ export function planProfile(layout, biome, opts = {}) {
       const len = b.s1 - b.s0;
       addLayer({ c: b.s0, lo: -45, hi: len + 45, a: 0, b: len, maxGrade: 0.07, flat: u => plateau(u, 0, len, 35) * 0.8, shape: u => (u > 0 && u < len ? Math.sin(Math.PI * u / len) * 1.2 : 0) });
     }
-    if (cross) {
+    for (const sc of features.shortcuts) {
+      // Abkürzung: Abschnitt fast eben, damit die Innenfläche flach bleibt
+      const len = arcLen(sc.s0, sc.s1);
+      addLayer({ c: sc.s0, lo: -70, hi: len + 70, a: -10, b: len + 10, maxGrade: 0.012, flat: u => plateau(u, -10, len + 10, 45) });
+    }
+    for (const cross of crosses) {
       const hA = evalH(cross.sA, layers.length), hB = evalH(cross.sB, layers.length);
       const upperIsA = hA >= hB;
       const sU = upperIsA ? cross.sA : cross.sB, sLow = upperIsA ? cross.sB : cross.sA;
@@ -284,19 +413,20 @@ export function planProfile(layout, biome, opts = {}) {
   }
   function flagsAtS(s) { return flags[idx(s)]; }
 
-  // Kreuzung: Höhenabstand garantieren
-  if (cross) {
+  // Kreuzungen: Höhenabstand garantieren
+  for (const cross of crosses) {
     cross.clearance = height(cross.sUpper) - height(cross.sLower);
     markRange(cross.sUpper - 45, cross.sUpper + 45, FLAG.CROSS_UP | FLAG.BRIDGE, false);
     markRange(cross.sLower - 30, cross.sLower + 30, FLAG.CROSS_LOW, false);
-    features.crossing = cross;
+    features.crossings.push(cross);
     features.bridges.push({ s0: cross.sUpper - 45, s1: cross.sUpper + 45, river: false, overpass: true });
   }
+  features.crossing = features.crossings[0] || null;
 
   // ── Breiten, Seitenstreifen, Banking ──
   const halfW = new Float32Array(n), shL = new Float32Array(n), shR = new Float32Array(n), bank = new Float32Array(n);
   const wPh1 = rand(rng, 0, TAU), wPh2 = rand(rng, 0, TAU), wK = 2 + Math.floor(rng() * 3);
-  const clear = clearanceRing(points, ds, cross);
+  const clear = clearanceRing(points, ds, crosses);
   for (let i = 0; i < n; i++) {
     const s = i * ds, f = flags[i];
     let m = 1 + 0.1 * Math.sin(TAU * wK * s / L + wPh1) + 0.05 * Math.sin(TAU * (wK + 3) * s / L + wPh2);
@@ -355,6 +485,51 @@ export function planProfile(layout, biome, opts = {}) {
   const bankS = blurRing(bank, 5, 2);
   bank.set(bankS);
   for (let i = 0; i < n; i++) if (flags[i] & (FLAG.RAMP | FLAG.PIT | FLAG.LANDING)) bank[i] = 0;
+  for (let i = 0; i < n; i++) if (flags[i] & FLAG.SHORTCUT) bank[i] = clamp(bank[i], -0.02, 0.02);
+
+  // ── Offene Seiten (keine Bande) + ebene Abkürzungsfläche ──
+  const openL = new Uint8Array(n), openR = new Uint8Array(n);
+  const cutL = new Float32Array(n), cutR = new Float32Array(n);
+  {
+    const closedFlags = FLAG.TUNNEL | FLAG.BRIDGE | FLAG.CROSS_UP | FLAG.CROSS_LOW | FLAG.BANKED | FLAG.START | FLAG.RAMP | FLAG.PIT | FLAG.LANDING;
+    // Auslaufzone außen in engen Kurven (dort standen früher Reifenstapel)
+    for (let i = 0; i < n; i++) {
+      if (flags[i] & closedFlags) continue;
+      if (absK[i] < 0.016) continue;
+      const outR = kappa[i] > 0;                 // Linkskurve → rechts außen
+      const sh = outR ? shR[i] : shL[i];
+      if (sh < 4) continue;
+      if (clear[i] - (halfW[i] + sh) < OPEN_CLEAR) continue;
+      (outR ? openR : openL)[i] = 1;
+    }
+    for (const arr of [openL, openR]) {
+      // kurze Stücke schließen, damit keine Bandenfetzen entstehen
+      let i = 0;
+      while (i < n) {
+        if (!arr[i]) { i++; continue; }
+        let j = i; while (j < n && arr[j]) j++;
+        if (j - i < 8) for (let k = i; k < j; k++) arr[k] = 0;
+        i = j;
+      }
+    }
+    for (const sc of features.shortcuts) {
+      const open = sc.side < 0 ? openL : openR, cut = sc.side < 0 ? cutL : cutR, sh = sc.side < 0 ? shL : shR;
+      // offen, wo die Bahn die Fahrbahn verlässt (± 4 Knoten); ebene Fläche = Bahn + 7 m Rand
+      let first = -1, last = -1;
+      // Maximum über ±6 Knoten: die Zuordnung Bahnpunkt → Knoten ist innen in Kurven unscharf
+      const R6 = sc.reach.map((_, q) => { let m = 0; for (let w = -6; w <= 6; w++) m = Math.max(m, sc.reach[q + w] || 0); return m; });
+      R6.forEach((d, q) => {
+        const k = (sc.i0 + q) % n;
+        if (sc.reach[q] > halfW[k] - 2) { if (first < 0) first = q; last = q; }
+        cut[k] = Math.max(cut[k], d + 7 - halfW[k] - sh[k]);
+      });
+      if (first < 0) { first = 0; last = sc.reach.length - 1; }
+      for (let q = first - 4; q <= last + 4; q++) open[((sc.i0 + q) % n + n) % n] = 1;
+      // Abschnitt neben der Fahrbahn (dort lohnt der Boost)
+      sc.offS0 = wrapS((sc.i0 + first) * ds, L); sc.offS1 = wrapS((sc.i0 + last) * ds, L);
+    }
+    for (const cut of [cutL, cutR]) cut.set(blurRing(cut, 2, 1));
+  }
 
   // ── Oberflächen ──
   const surf = new Uint8Array(n);
@@ -420,14 +595,14 @@ export function planProfile(layout, biome, opts = {}) {
   for (let i = 0; i < n; i++) h[i] = height(i * ds) + ROAD_BASE;
 
   return {
-    L, n, ds, flags, surf, halfW, shL, shR, bank, kappa, h, features,
+    L, n, ds, flags, surf, halfW, shL, shR, bank, kappa, h, features, openL, openR, cutL, cutR,
     height: s => height(s) + ROAD_BASE,
     laps: lapsFor(L, layout.length),
   };
 }
 
 function lapsFor(L, lengthSetting) {
-  const target = [2600, 3700, 4800, 6200][lengthSetting] || 3700;
+  const target = [2600, 3700, 4600][lengthSetting] || 3700;
   return clamp(Math.round(target / L), 2, 5);
 }
 
@@ -446,11 +621,11 @@ export function jumpShape(u, Lr, Lg, Ll, Hl) {
 }
 
 /** Für jeden Knoten: Abstand zum nächsten NICHT benachbarten Streckenteil (Kreuzungszone ausgenommen). */
-function clearanceRing(points, ds, cross) {
+function clearanceRing(points, ds, crosses) {
   const n = points.length;
   const skip = Math.ceil(85 / ds);
   const out = new Float32Array(n).fill(1e9);
-  const nearCross = p => cross && Math.hypot(p.x - cross.x, p.z - cross.z) < 55;
+  const nearCross = p => crosses.some(c => Math.hypot(p.x - c.x, p.z - c.z) < 55);
   // grobes Raster zur Beschleunigung
   const cell = 40;
   const grid = new Map();
