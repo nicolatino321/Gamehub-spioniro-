@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v302';
+const CACHE = 'spy-platform-v303';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;

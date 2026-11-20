@@ -11,6 +11,10 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 303, date: '2026-11-22', title: 'Lobbys: Verbindungs- und Host-Meldungen nur nach 10 Sekunden', items: [
+      ['fix', 'Minigolf, Turbo Rush Evolution und Turbo Rush neu: „Verbindung unterbrochen“, „Wieder verbunden“ und „Du bist jetzt Host“ erscheinen nur noch, wenn die Verbindung bzw. der Host wirklich etwa 10 Sekunden weg war. Kurze Aussetzer heilt der Client selbst, ein eigenes Neu-Verbinden startet erst danach.'],
+      ['fix', 'Die Lobby sendet unveränderte Angaben (Name, Auto, Ball …) nicht mehr erneut – das war eine Quelle für ständiges Neuzeichnen und Zittern.']
+    ] },
     { v: 302, date: '2026-11-22', title: 'Minigolf: Zoomen und Wischen fühlen sich besser an', items: [
       ['beta', 'Minigolf: Beim Zoomen mit zwei Fingern dreht sich die Kamera nicht mehr unabsichtlich seitlich mit – Drehen macht ein Finger, zwei Finger zoomen und kippen. Das Kippen ist etwas empfindlicher.']
     ] },

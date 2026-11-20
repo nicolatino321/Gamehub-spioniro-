@@ -37,7 +37,7 @@ export function createNet(h) {
   let subscribed = false, closing = false, retry = 0, retryTimer = null;
   let offset = 0, bestRtt = Infinity, pingTimer = null;
   let hostLostT = 0, hostTimer = null;
-  const HOST_GRACE = 3500;
+  const HOST_GRACE = 10000;
   const H = { onPlayers() {}, onSettings() {}, onState() {}, onEvent() {}, onBall() {}, onStatus() {}, onKicked() {}, onHostChange() {}, ...h };
 
   function computePlayers() {
@@ -80,6 +80,12 @@ export function createNet(h) {
     pingTimer = setInterval(() => { ping(); if (++n > 5) { clearInterval(pingTimer); pingTimer = setInterval(ping, 8000); } }, 400);
   }
 
+  // Verbindungsstatus: „unterbrochen“ erst melden, wenn es länger als 10 s dauert (kurze Aussetzer heilt der Client selbst);
+  // „wieder verbunden“ nur, wenn die Meldung vorher wirklich erschienen ist.
+  let offlineTimer = null, offlineShown = false;
+  const statusOnline = () => { clearTimeout(offlineTimer); offlineTimer = null; if (offlineShown) { offlineShown = false; H.onStatus('online'); } };
+  const statusOffline = () => { if (offlineTimer || offlineShown) return; offlineTimer = setTimeout(() => { offlineTimer = null; offlineShown = true; H.onStatus('offline'); }, 10000); };
+
   function subscribe() {
     return new Promise((resolve, reject) => {
       const c = client();
@@ -99,7 +105,7 @@ export function createNet(h) {
       let done = false;
       channel.subscribe(async status => {
         if (status === 'SUBSCRIBED') {
-          subscribed = true; retry = 0; H.onStatus('online');
+          subscribed = true; retry = 0; statusOnline();
           await track();
           syncClock();
           send('ev', { from: myId, m: { k: 'hello' } });
@@ -107,7 +113,7 @@ export function createNet(h) {
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           subscribed = false;
           if (closing) return;
-          H.onStatus('offline');
+          statusOffline();
           if (!done) { done = true; reject(new Error('Verbindung fehlgeschlagen.')); return; }
           scheduleRetry();
         }
@@ -117,9 +123,10 @@ export function createNet(h) {
   }
   function scheduleRetry() {
     if (retryTimer || closing) return;
-    const wait = Math.min(8000, 900 * Math.pow(1.6, retry++));
+    const wait = Math.min(20000, 10000 * Math.pow(1.5, retry++));
     retryTimer = setTimeout(async () => {
       retryTimer = null;
+      if (subscribed) return;                            // hat sich der Client inzwischen selbst wieder verbunden: nichts tun
       try { if (channel) await client().removeChannel(channel); } catch (_) {}
       channel = null;
       try { await subscribe(); } catch (_) { scheduleRetry(); }
@@ -139,7 +146,7 @@ export function createNet(h) {
     try { channel.send({ type: 'broadcast', event, payload }); return true; } catch (_) { return false; }
   }
   async function leave() {
-    closing = true; clearTimeout(retryTimer); retryTimer = null; clearInterval(pingTimer);
+    closing = true; clearTimeout(retryTimer); retryTimer = null; clearInterval(pingTimer); clearTimeout(offlineTimer); offlineTimer = null; offlineShown = false; clearTimeout(hostTimer); hostLostT = 0;
     if (channel) { try { await channel.untrack(); } catch (_) {} try { await client().removeChannel(channel); } catch (_) {} }
     channel = null; subscribed = false; code = null; players = []; hostId = null; me = null; settings = null; offset = 0; bestRtt = Infinity;
   }
@@ -158,7 +165,7 @@ export function createNet(h) {
       await leave();
       throw new Error('Lobby nicht gefunden.');
     },
-    async update(patch) { if (!me) return; Object.assign(me, patch); await track(); },
+    async update(patch) { if (!me) return; const before = JSON.stringify(me); Object.assign(me, patch); if (JSON.stringify(me) === before) return; await track(); },   // unveränderte Angaben nicht erneut senden (sonst melden sich alle ständig neu)
     async setSettings(s) { settings = s; if (!me || !me.host) return; send('settings', { from: myId, settings: s }); await track(); },
     state(s) { return send('state', { from: myId, s }); },
     ev(m) { return send('ev', { from: myId, m }); },

@@ -71,7 +71,7 @@ export function createNet(handlers = {}) {
       const hostGone = !!hostId && !list.some(p => p.id === hostId);
       if (hostGone && hostId !== myId) {
         if (!hostLostT) hostLostT = Date.now();
-        if (Date.now() - hostLostT < 3500) { clearTimeout(hostTimer); hostTimer = setTimeout(computePlayers, 3550 - (Date.now() - hostLostT)); h.onPlayers(players, hostId); return; }
+        if (Date.now() - hostLostT < 10000) { clearTimeout(hostTimer); hostTimer = setTimeout(computePlayers, 10050 - (Date.now() - hostLostT)); h.onPlayers(players, hostId); return; }
       }
       hostLostT = 0; clearTimeout(hostTimer);
       hostId = newHost;
@@ -90,6 +90,12 @@ export function createNet(handlers = {}) {
     try { await channel.track({ ...me, settings: me.host ? settings : null }); } catch (_) {}
   }
 
+  // Verbindungsstatus: „unterbrochen“ erst melden, wenn es länger als 10 s dauert (kurze Aussetzer heilt der Client selbst);
+  // „wieder verbunden“ nur, wenn die Meldung vorher wirklich erschienen ist.
+  let offlineTimer = null, offlineShown = false;
+  const statusOnline = () => { clearTimeout(offlineTimer); offlineTimer = null; if (offlineShown) { offlineShown = false; h.onStatus('online'); } };
+  const statusOffline = () => { if (offlineTimer || offlineShown) return; offlineTimer = setTimeout(() => { offlineTimer = null; offlineShown = true; h.onStatus('offline'); }, 10000); };
+
   function subscribe() {
     return new Promise((resolve, reject) => {
       const c = client();
@@ -105,13 +111,13 @@ export function createNet(handlers = {}) {
       channel.subscribe(async status => {
         if (status === 'SUBSCRIBED') {
           subscribed = true; retry = 0;
-          h.onStatus('online');
+          statusOnline();
           await track();
           if (!done) { done = true; resolve(); }
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           subscribed = false;
           if (closing) return;
-          h.onStatus('offline');
+          statusOffline();
           if (!done) { done = true; reject(new Error('Verbindung fehlgeschlagen.')); return; }
           scheduleRetry();
         }
@@ -122,9 +128,10 @@ export function createNet(handlers = {}) {
 
   function scheduleRetry() {
     if (retryTimer || closing) return;
-    const wait = Math.min(8000, 1000 * Math.pow(1.6, retry++));
+    const wait = Math.min(20000, 10000 * Math.pow(1.5, retry++));
     retryTimer = setTimeout(async () => {
       retryTimer = null;
+      if (subscribed) return;                            // hat sich der Client inzwischen selbst wieder verbunden: nichts tun
       try { if (channel) await sb.removeChannel(channel); } catch (_) {}
       channel = null;
       try { await subscribe(); } catch (_) { scheduleRetry(); }
@@ -149,7 +156,7 @@ export function createNet(handlers = {}) {
 
   async function leave() {
     closing = true;
-    clearTimeout(retryTimer); retryTimer = null;
+    clearTimeout(retryTimer); retryTimer = null; clearTimeout(offlineTimer); offlineTimer = null; offlineShown = false; clearTimeout(hostTimer); hostLostT = 0;
     if (channel) { try { await channel.untrack(); } catch (_) {} try { await sb.removeChannel(channel); } catch (_) {} }
     channel = null; subscribed = false; code = null; players = []; hostId = null; me = null; settings = null;
   }
@@ -177,7 +184,7 @@ export function createNet(handlers = {}) {
       await leave();
       throw new Error('Lobby nicht gefunden.');
     },
-    async update(patch) { if (!me) return; Object.assign(me, patch); await track(); },
+    async update(patch) { if (!me) return; const before = JSON.stringify(me); Object.assign(me, patch); if (JSON.stringify(me) === before) return; await track(); },   // unveränderte Angaben nicht erneut senden (sonst melden sich alle ständig neu)
     async setSettings(s) {
       settings = s;
       if (!me || !me.host) return;
