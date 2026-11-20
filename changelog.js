@@ -11,6 +11,13 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 302, date: '2026-11-22', title: 'Minigolf: Zoomen und Wischen fühlen sich besser an', items: [
+      ['beta', 'Minigolf: Beim Zoomen mit zwei Fingern dreht sich die Kamera nicht mehr unabsichtlich seitlich mit – Drehen macht ein Finger, zwei Finger zoomen und kippen. Das Kippen ist etwas empfindlicher.']
+    ] },
+    { v: 301, date: '2026-11-22', title: 'Lobbys: kein ständiges „Du bist Host“, weniger Ruckeln', items: [
+      ['fix', 'Minigolf, Turbo Rush Evolution und Turbo Rush neu: Die Host-Rolle springt bei kurzen Verbindungsaussetzern (z. B. Handy im Hintergrund) nicht mehr hin und her – ein Wechsel passiert erst, wenn der Host mehr als 3,5 Sekunden fehlt. „Du bist jetzt Host“ erscheint höchstens alle 30 Sekunden.'],
+      ['fix', 'Minigolf und Evolution: Die Lobby zeichnet sich nur noch neu, wenn sich wirklich etwas geändert hat (vorher bei jeder Verbindungsmeldung, in Evolution inklusive neu gebauter Streckenvorschau) – das Ruckeln ist weg.']
+    ] },
     { v: 300, date: '2026-11-22', title: 'Minigolf am Handy: Menüs bündig, Kamera folgt dem Finger', items: [
       ['fix', 'Minigolf/Turbo Rush Evolution am Handy: Der Start-Knopf in Lobby und Einrichtung schließt unten bündig ab – kein breiter Rand mehr darunter, durch den der Inhalt scheint.'],
       ['fix', 'Minigolf am Handy: Einstellungen und andere Fenster werden nicht mehr von den Zurück- und Konto-Knöpfen oben überdeckt.'],

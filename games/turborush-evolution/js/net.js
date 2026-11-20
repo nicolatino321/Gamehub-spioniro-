@@ -34,7 +34,7 @@ export function createNet(handlers = {}) {
   let sb = null, channel = null, code = null, myId = null, joinedAt = 0;
   let me = null;          // eigene Presence-Daten
   let players = [];       // sortierte Liste
-  let hostId = null;
+  let hostId = null, hostLostT = 0, hostTimer = null;
   let settings = null;
   let subscribed = false, closing = false, retry = 0, retryTimer = null;
   const h = {
@@ -67,6 +67,13 @@ export function createNet(handlers = {}) {
     const claimed = list.filter(p => p.host);
     const newHost = claimed.length ? claimed[0].id : (list[0] ? list[0].id : null);
     if (newHost !== hostId) {
+      // Host fehlt nur kurz (Presence-Abgleich, Handy im Hintergrund): nicht sofort wechseln, sonst springt die Rolle hin und her
+      const hostGone = !!hostId && !list.some(p => p.id === hostId);
+      if (hostGone && hostId !== myId) {
+        if (!hostLostT) hostLostT = Date.now();
+        if (Date.now() - hostLostT < 3500) { clearTimeout(hostTimer); hostTimer = setTimeout(computePlayers, 3550 - (Date.now() - hostLostT)); h.onPlayers(players, hostId); return; }
+      }
+      hostLostT = 0; clearTimeout(hostTimer);
       hostId = newHost;
       h.onHostChange(hostId);
       if (hostId === myId && me && !me.host) { me.host = true; me.settings = settings; track(); }

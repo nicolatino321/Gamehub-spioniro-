@@ -146,7 +146,13 @@ function openSetup() {
 }
 
 let previewTrackTimer = 0;
+const trackPreviewKey = {};
 function refreshTrackPreview(cfg = raceCfg, seed = previewSeed, targetSel = '#setupTrack') {
+  // Dieselbe Strecke nicht ständig neu bauen und zeichnen (die Lobby meldet oft „Spieler geändert“)
+  const key = JSON.stringify([cfg.difficulty, cfg.length, cfg.biome, cfg.layout, seed]);
+  const el = $(targetSel);
+  if (el && trackPreviewKey[targetSel] === key && el.dataset.drawn === key) return;
+  trackPreviewKey[targetSel] = key;
   clearTimeout(previewTrackTimer);
   previewTrackTimer = setTimeout(() => {
     const box = $(targetSel);
@@ -164,6 +170,7 @@ function refreshTrackPreview(cfg = raceCfg, seed = previewSeed, targetSel = '#se
     drawTrack(x, track, sc, (c.width - (maxX - minX) * sc) / 2 - minX * sc, (c.height - (maxZ - minZ) * sc) / 2 - minZ * sc, dpr, { features: true, width: 10 });
     box.querySelector('.track-info').innerHTML = trackInfoHtml(track);
     box.querySelector('.track-seed').textContent = '#' + seed;
+    box.dataset.drawn = key;
   }, 60);
 }
 

@@ -36,6 +36,8 @@ export function createNet(h) {
   let channel = null, code = null, myId = null, me = null, players = [], hostId = null, settings = null;
   let subscribed = false, closing = false, retry = 0, retryTimer = null;
   let offset = 0, bestRtt = Infinity, pingTimer = null;
+  let hostLostT = 0, hostTimer = null;
+  const HOST_GRACE = 3500;
   const H = { onPlayers() {}, onSettings() {}, onState() {}, onEvent() {}, onBall() {}, onStatus() {}, onKicked() {}, onHostChange() {}, ...h };
 
   function computePlayers() {
@@ -47,12 +49,22 @@ export function createNet(h) {
     const claimed = list.filter(p => p.host);
     const nh = claimed.length ? claimed[0].id : (list[0] ? list[0].id : null);
     if (nh !== hostId) {
+      // Fehlt der bisherige Host nur kurz (Presence-Abgleich, Handy im Hintergrund, kurze Funkpause), wird nicht sofort
+      // gewechselt – sonst springt die Host-Rolle hin und her und die Lobby baut sich dauernd neu auf.
+      const hostGone = !!hostId && !list.some(p => p.id === hostId);
+      if (hostGone && hostId !== myId) {
+        if (!hostLostT) hostLostT = Date.now();
+        if (Date.now() - hostLostT < HOST_GRACE) { clearTimeout(hostTimer); hostTimer = setTimeout(computePlayers, HOST_GRACE - (Date.now() - hostLostT) + 50); H.onPlayers(players, hostId); return; }
+      }
+      hostLostT = 0; clearTimeout(hostTimer);
       const prev = hostId; hostId = nh;
       if (hostId === myId && me && !me.host) { me.host = true; track(); }
       bestRtt = Infinity;
       H.onHostChange(hostId, prev);
       if (hostId !== myId) syncClock();
-    }
+    } else hostLostT = 0;
+    // Wer nicht Host ist, gibt einen alten Host-Anspruch frei (sonst konkurrieren später zwei Ansprüche)
+    if (me && me.host && hostId && hostId !== myId && list.some(p => p.id === hostId && p.host)) { me.host = false; track(); }
     const host = list.find(p => p.id === hostId);
     if (host && host.settings && hostId !== myId && JSON.stringify(host.settings) !== JSON.stringify(settings)) { settings = host.settings; H.onSettings(settings); }
     H.onPlayers(players, hostId);

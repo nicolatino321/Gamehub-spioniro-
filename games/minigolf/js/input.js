@@ -49,8 +49,11 @@ export function createInput(el, h) {
     if (mode === 'pinch' && pts.size >= 2) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      // Zwei Finger: Zoom (Abstand) und Kippen (gemeinsames Hoch/Runter). Seitliches Mitziehen dreht NICHT – das macht ein Finger;
+      // sonst verdreht sich die Kamera beim Zoomen unabsichtlich.
       if (pinch.d > 10 && d > 10) h.zoom(pinch.d / d);
-      h.orbit((cx - pinch.cx) * 0.6, (cy - pinch.cy) * 0.6, 'touch');
+      const dyc = cy - pinch.cy;
+      if (Math.abs(dyc) > 0.5) h.orbit(0, dyc * 0.8, 'touch');
       pinch = { d, cx, cy };
     }
   }, { passive: false });

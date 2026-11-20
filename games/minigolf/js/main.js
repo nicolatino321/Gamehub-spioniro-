@@ -189,6 +189,7 @@ function report(m) {
   else net.ev(m);
 }
 
+let lastHostToast = -1e9;
 const net = createNet({
   onPlayers(list) { if (isHost() && match.S) match.roster(list.map(p => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar }))); renderLobby(); syncSocial(); announce(); },
   onSettings(s) { Object.assign(lobbyCfg, s); renderLobby(); },
@@ -202,7 +203,7 @@ const net = createNet({
   onKicked() { toast('Du wurdest aus der Lobby entfernt.'); leaveGame(); show('home'); },
   onHostChange(h, prev) {
     renderLobby();
-    if (prev && h === net.id && match.S) toast('Du bist jetzt Host.');
+    if (prev && h === net.id && match.S && performance.now() - lastHostToast > 30000) { lastHostToast = performance.now(); toast('Du bist jetzt Host.'); }
   },
 });
 const dir = createDirectory(list => renderPublic(list));
@@ -239,9 +240,14 @@ async function leaveLobby() {
   history.replaceState(null, '', location.pathname + (params.get('mock') ? '?mock=1' : ''));
   show('home');
 }
-function renderLobby() {
+let lobbySig = '';
+function renderLobby(force) {
   if (screen !== 'lobby' && screen !== 'game') return;
   const list = net.players;
+  // Nichts neu zeichnen, wenn sich nichts geändert hat (Presence-Meldungen kommen sehr oft)
+  const sig = screen + '|' + net.code + '|' + net.hostId + '|' + net.id + '|' + JSON.stringify(lobbyCfg) + '|' + list.map(p => [p.id, p.name, p.color, p.avatar, p.off].join(',')).join(';') + '|' + profile.color;
+  if (!force && sig === lobbySig) return;
+  lobbySig = sig;
   const D = DIFFS[lobbyCfg.diff];
   lobbyUi.render({
     code: net.code, isHost: net.isHost, cfg: lobbyCfg,
@@ -253,9 +259,13 @@ function renderLobby() {
   renderColors('lobby', list.filter(p => p.id !== net.id).map(p => p.color));
   bindName();
 }
+let announceKey = '';
 function announce() {
-  if (mode !== 'online' || !net.isHost || lobbyCfg.vis !== 'public') { dir.announce(null); return; }
-  dir.announce({ code: net.code, host: displayName(), n: net.players.length, diff: lobbyCfg.diff, holes: lobbyCfg.holes, ph: match.S ? 'play' : 'lobby' });
+  const info = mode !== 'online' || !net.isHost || lobbyCfg.vis !== 'public' ? null : { code: net.code, host: displayName(), n: net.players.length, diff: lobbyCfg.diff, holes: lobbyCfg.holes, ph: match.S ? 'play' : 'lobby' };
+  const key = JSON.stringify(info);
+  if (key === announceKey) return;                         // unverändert: kein erneutes Melden (spart Netzverkehr)
+  announceKey = key;
+  dir.announce(info);
 }
 function renderPublic(list) {
   const box = $('#publicBox');
@@ -264,9 +274,13 @@ function renderPublic(list) {
   $('#publicList').innerHTML = open.slice(0, 6).map(x => `<li><span>${esc(x.host)} · ${esc(DIFFS[x.diff] ? DIFFS[x.diff].name : '')} · ${x.holes} Bahnen</span><small>${x.n}/8${x.ph === 'play' ? ' · läuft' : ''}</small><button class="btn btn--sm" type="button" data-join="${esc(x.code)}">Beitreten</button></li>`).join('');
   $$('#publicList [data-join]').forEach(b => b.onclick = () => joinLobby(b.dataset.join));
 }
+let socialKey = '';
 function syncSocial() {
   const S = window.SpioniroSocial;
   if (!S || !S.setGameContext || mode !== 'online' || !net.code) return;
+  const key = [net.code, match.S ? match.S.id : '', lobbyCfg.vis, net.players.length].join('|');
+  if (key === socialKey) return;
+  socialKey = key;
   try {
     S.setGameContext({ gameId: 'minigolf', lobbyId: net.code, matchId: match.S ? match.S.id : net.code, joinUrl: S.buildJoinUrl ? S.buildJoinUrl('minigolf', net.code) : '/games/minigolf/?join=' + net.code, joinPermission: lobbyCfg.vis === 'public' ? 'FRIENDS' : 'INVITE_ONLY', status: match.S ? 'IN_GAME' : 'IN_LOBBY', lateJoin: true, capacity: 8, size: net.players.length }).catch(() => {});
   } catch (_) {}
@@ -640,7 +654,7 @@ const input = createInput(canvas, {
   },
   aimCancel() { if (G) { G.aim = null; fx.aim(null); $('#power').hidden = true; } },
   // Maus: wie bisher; Touch: die Szene folgt dem Finger (nach rechts wischen → Bahn dreht sich nach rechts), wie bei Karten und anderen Spielen
-  orbit(dx, dy, pt) { const k = prefs.camInvert ? -1 : 1, t = pt === 'mouse' ? 1 : -1; cam.rotate(-dx * 0.0065 * k * t, dy * 0.0045 * k); },
+  orbit(dx, dy, pt) { const k = prefs.camInvert ? -1 : 1, t = pt === 'mouse' ? 1 : -1; cam.rotate(-dx * 0.0065 * k * t, dy * 0.0055 * k); },
   zoom(f) { cam.zoom(f); },
 });
 
