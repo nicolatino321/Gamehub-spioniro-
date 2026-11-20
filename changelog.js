@@ -11,6 +11,11 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 305, date: '2026-11-22', title: 'Zeichnen & Raten: größere Farben und Werkzeuge · Schach: Figuren springen nicht mehr zurück', items: [
+      ['update', 'Zeichnen & Raten und Bilderpost: Werkzeuge (46 statt 38–42 px) und Farbfelder (am Handy 38 px, am PC 27 px) sind deutlich größer. In Bilderpost teilen sich die Werkzeuge am schmalen Handy die Breite der Leiste, nichts wird mehr abgeschnitten.'],
+      ['fix', 'Schach online: Ein veralteter Spielstand vom Server setzte den eigenen Zug kurz zurück (die Figur sprang zum Startfeld und dann wieder vor). Solange der eigene Zug unterwegs ist, werden solche Stände jetzt ignoriert.'],
+      ['update', 'Schach: Das Brett zeichnet nur noch Felder neu, auf denen sich etwas geändert hat (vorher alle 32 Figuren bei jedem Zug) – am Handy läuft es flüssiger.']
+    ] },
     { v: 304, date: '2026-11-22', title: 'Bilderpost und Zeichnen & Raten: Kopfzeile im Spiel nicht mehr überdeckt', items: [
       ['fix', 'Bilderpost und Zeichnen & Raten: Im Spiel überdeckten die festen Knöpfe oben rechts (Freunde, Einstellungen) die Zeit und den Fortschritt, sodass sich oben alles überlagerte. Im Spiel wird die feste Leiste jetzt ausgeblendet; die Kopfzeile des Spiels bleibt voll nutzbar.']
     ] },

@@ -133,8 +133,8 @@ body.in-play #play{flex:1;min-height:0;display:flex;flex-direction:column;gap:10
 .tool:disabled{opacity:.4;cursor:default}
 .tool-size i{display:block;border-radius:50%;background:currentColor}
 .tg-sizes{display:grid;grid-template-columns:repeat(2,30px);gap:3px}.tg-sizes .tool{width:30px;height:30px;border-radius:9px}.tg-sizes .tool i{transform:scale(.75)}
-.palette{display:grid;grid-template-columns:repeat(15,20px);gap:2px}
-.swatch{width:20px;height:20px;padding:0;border:2px solid var(--c-ink);border-radius:7px;cursor:pointer;touch-action:manipulation}
+.palette{display:grid;grid-template-columns:repeat(15,26px);gap:3px}
+.swatch{width:26px;height:26px;padding:0;border:2px solid var(--c-ink);border-radius:7px;cursor:pointer;touch-action:manipulation}
 .swatch.is-on{transform:scale(1.18);box-shadow:0 0 0 2px var(--c-yellow);position:relative;z-index:1}
 .swatch-custom{position:relative;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
 .swatch-custom.is-on{box-shadow:0 0 0 2px var(--c-yellow),inset 0 0 0 5px var(--hue-col,transparent)}
@@ -310,11 +310,11 @@ body.in-reveal #reveal{flex:1;min-height:0;display:flex;flex-direction:column;ga
 @media (min-width:700px) and (max-width:999px){
   .d-stage{gap:8px}
   .d-tools{gap:6px 8px;padding:6px 8px}
-  .tool{width:36px;height:36px;border-radius:10px}
-  .tool svg{width:20px;height:20px}
-  .tg-sizes{grid-template-columns:repeat(2,26px);gap:2px}.tg-sizes .tool{width:26px;height:26px;border-radius:8px}
-  .palette{grid-template-columns:repeat(15,17px);gap:2px}
-  .swatch{width:17px;height:17px;border-radius:5px}
+  .tool{width:42px;height:42px;border-radius:11px}
+  .tool svg{width:22px;height:22px}
+  .tg-sizes{grid-template-columns:repeat(2,34px);gap:3px}.tg-sizes .tool{width:34px;height:34px;border-radius:10px}
+  .palette{grid-template-columns:repeat(15,22px);gap:2px}
+  .swatch{width:22px;height:22px;border-radius:6px}
   .d-side .t-done{min-width:96px;padding:0 16px;min-height:50px}
 }
 /* Smartphone (hochkant und quer): kompakte Leiste, Farben und Strichstärke klappen auf */
@@ -326,15 +326,22 @@ body.in-reveal #reveal{flex:1;min-height:0;display:flex;flex-direction:column;ga
   .d-side .t-done{flex:1 0 110px}
   .tg{flex-wrap:nowrap}
   .tg-sizes{display:none;position:absolute;z-index:5;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);gap:6px;padding:8px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface);box-shadow:0 5px 0 var(--c-ink)}
-  .tg-sizes .tool{width:40px;height:40px;border-radius:12px}.tg-sizes .tool i{transform:none}
+  .tg-sizes .tool{width:46px;height:46px;border-radius:13px}.tg-sizes .tool i{transform:none}
   .tg-sizes.is-open{display:flex}
   .palette-pop{display:none;position:absolute;z-index:5;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);padding:8px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface);box-shadow:0 5px 0 var(--c-ink)}
   .palette-pop.is-open{display:block}
-  .palette{grid-template-columns:repeat(8,30px);gap:5px}
-  .swatch{width:30px;height:30px}
-  .tool,.color-now{width:40px;height:40px}
+  .palette{grid-template-columns:repeat(8,38px);gap:6px}
+  .swatch{width:38px;height:38px;border-radius:9px}
+  .tool,.color-now{width:46px;height:46px}
   .color-now{display:block}
   .size-now{display:grid!important}
+}
+/* Schmale Handys (hochkant): acht gleich große, quadratische Knöpfe teilen sich die Breite der Leiste (nichts wird abgeschnitten) */
+@media (max-width:699px) and (orientation:portrait){
+  .d-side,.d-tools{width:100%;align-self:stretch}
+  .d-tools{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;justify-items:stretch}
+  .d-tools .tg:not(.tg-sizes){display:contents}
+  .d-tools .tool,.d-tools .color-now{width:auto;height:auto;aspect-ratio:1;min-width:0;max-width:none}
 }
 @media (max-width:640px){
   .d-side{flex-direction:column}

@@ -233,13 +233,20 @@
 
       // Inhalt neu (Figur + ggf. Zughinweis)
       // Vorhandene Figur/Hinweise entfernen, Koordinaten erhalten
-      Array.from(el.querySelectorAll('.piece,.hint-dot,.hint-ring')).forEach(n => n.remove());
+      Array.from(el.querySelectorAll('.hint-dot,.hint-ring')).forEach(n => n.remove());
       const piece = boardGame.board[r][c];
-      if (piece) {
-        const pc = document.createElement('div');
-        pc.className = 'piece';
-        pc.innerHTML = P.svg(piece.color, piece.type);
-        el.appendChild(pc);
+      const key = piece ? piece.color + piece.type : '';
+      const old = el.querySelector('.piece');
+      if (old && old.dataset.k === key) { /* gleiche Figur bleibt stehen – spart das Neuzeichnen (Ruckeln am Handy) */ }
+      else {
+        if (old) old.remove();
+        if (piece) {
+          const pc = document.createElement('div');
+          pc.className = 'piece';
+          pc.dataset.k = key;
+          pc.innerHTML = P.svg(piece.color, piece.type);
+          el.appendChild(pc);
+        }
       }
     }
 
@@ -1252,6 +1259,12 @@
       return;
     }
     if (room && newRow.version < room.version) return;
+    // Eigener Zug ist noch unterwegs (oder gleiche Version, aber kürzere Zugliste): der veraltete Stand würde die Figur
+    // zurückspringen lassen – ignorieren, der bestätigte Stand kommt gleich.
+    {
+      const remoteLen = (newRow.state && newRow.state.history ? newRow.state.history.length : 0), localLen = g && g.history ? g.history.length : 0;
+      if (g && localLen > remoteLen && (pushingMove || (room && newRow.version === room.version)) && room && newRow.state && newRow.state.phase === 'playing') return;
+    }
     const prevPhase = room ? room.state.phase : null;
     const positionChanged = !hasSamePosition(newRow.state);
     room = newRow;
@@ -1294,8 +1307,10 @@
     dom.connDot?.classList.remove('off');
   }
 
+  let pushingMove = false;
   async function pushOnline() {
     if (!room) return;
+    pushingMove = true;
     // players/phase erhalten, Engine-State drüberlegen
     const merged = Object.assign({}, room.state, JSON.parse(JSON.stringify(g)));
     merged.players = room.state.players;
@@ -1303,8 +1318,10 @@
     try {
       const v = await NET.pushState(room.id, playerId, room.version, merged);
       room = { ...room, state: merged, version: v };
+      pushingMove = false;
       checkEnd();
     } catch (e) {
+      pushingMove = false;
       if (/version mismatch/.test(e.message || '')) {
         // Gegner war schneller – frischen Stand abwarten (kommt via subscribe)
         toast('Stand wird synchronisiert…');
