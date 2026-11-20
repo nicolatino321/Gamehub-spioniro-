@@ -1,0 +1,69 @@
+/**
+ * camera.js – Orbit-Kamera mit weichem Folgen.
+ *  • Ball-Modus: Ziel = Ball (gedämpft), Abstand wächst leicht mit der Geschwindigkeit.
+ *  • Übersicht: ganze Bahn von oben-schräg.
+ *  • Frei: Ziel lässt sich entlang der Bahn verschieben.
+ * Gegen Clipping: Kamera bleibt über Gelände und Bahn; unter Überführungen/in Tunneln flacher und näher.
+ */
+const THREE = globalThis.THREE;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+export function createCamera(aspect) {
+  const camera = new THREE.PerspectiveCamera(52, aspect, 0.05, 900);
+  const st = {
+    mode: 'ball', target: new THREE.Vector3(), want: new THREE.Vector3(),
+    yaw: 0, pitch: 0.62, dist: 5.2, yawW: 0, pitchW: 0.62, distW: 5.2,
+    manualT: -10, overview: null, low: false,
+  };
+  const pos = new THREE.Vector3(), look = new THREE.Vector3();
+  function setTarget(p, now) { st.want.set(p.x, p.y, p.z); if (now) st.target.copy(st.want); }
+  function behind(dx, dz, now) {
+    st.yawW = Math.atan2(-dx, -dz);
+    if (now) st.yaw = st.yawW;
+  }
+  function rotate(dyaw, dpitch) {
+    st.yawW += dyaw; st.pitchW = clamp(st.pitchW + dpitch, 0.12, 1.42); st.manualT = performance.now();
+  }
+  function zoom(f) { st.distW = clamp(st.distW * f, 1.4, st.mode === 'overview' ? 80 : 26); st.manualT = performance.now(); }
+  function setMode(mode, bounds) {
+    st.mode = mode;
+    if (mode === 'overview' && bounds) {
+      const cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
+      const ext = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+      st.want.set(cx, (bounds.minH + bounds.maxH) / 2, cz);
+      st.distW = ext * 0.95 + 4; st.pitchW = 0.95;
+    } else if (mode === 'ball') { st.distW = Math.min(st.distW, 8); if (st.pitchW > 1.1) st.pitchW = 0.62; }
+  }
+  function reset() { st.pitchW = 0.62; st.distW = 5.2; st.manualT = -10; }
+  function pan(dx, dz) { st.want.x += dx; st.want.z += dz; st.target.x += dx; st.target.z += dz; }
+
+  /** dt: Sekunden; speed: Ballgeschwindigkeit; ground(x,z) → Mindesthöhe; covered: Ball unter etwas. */
+  function update(dt, speed = 0, ground, covered = false) {
+    const k = 1 - Math.exp(-dt * (st.mode === 'ball' ? 6 : 3.2));
+    st.target.lerp(st.want, k);
+    let dYaw = st.yawW - st.yaw; dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
+    st.yaw += dYaw * (1 - Math.exp(-dt * 5));
+    st.pitch += (st.pitchW - st.pitch) * (1 - Math.exp(-dt * 5));
+    const extra = st.mode === 'ball' ? Math.min(2.4, speed * 0.22) : 0;
+    // Hochformat: etwas weiter weg, damit links/rechts genug Bahn sichtbar bleibt
+    const portrait = camera.aspect < 1 ? Math.min(1.6, 1 / camera.aspect * 0.8) : 1;
+    let wantD = (st.distW + extra) * (st.mode === 'ball' ? Math.max(1, portrait) : 1), wantP = st.pitch;
+    if (covered && st.mode === 'ball') { wantD = Math.min(wantD, 2.4); wantP = Math.min(wantP, 0.32); }
+    st.dist += (wantD - st.dist) * (1 - Math.exp(-dt * 4));
+    const cp = Math.cos(wantP), sp = Math.sin(wantP);
+    pos.set(st.target.x + Math.sin(st.yaw) * cp * st.dist, st.target.y + sp * st.dist, st.target.z + Math.cos(st.yaw) * cp * st.dist);
+    if (ground) {
+      // entlang des Sichtstrahls nicht unter das Gelände
+      for (let i = 1; i <= 6; i++) {
+        const f = i / 6;
+        const x = st.target.x + (pos.x - st.target.x) * f, z = st.target.z + (pos.z - st.target.z) * f, y = st.target.y + (pos.y - st.target.y) * f;
+        const g = ground(x, z) + 0.35;
+        if (y < g) pos.y += (g - y) / f;
+      }
+    }
+    camera.position.copy(pos);
+    look.copy(st.target); look.y += 0.15;
+    camera.lookAt(look);
+  }
+  return { camera, st, setTarget, behind, rotate, zoom, setMode, reset, pan, update };
+}

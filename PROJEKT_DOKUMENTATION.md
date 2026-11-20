@@ -615,6 +615,15 @@ Geistern. Technik aus Turbo Rush Evolution, eigenständig kopiert. **Vorerst nur
 bisherige Turbo Rush ersetzen (Bestenlisten starten dann neu). Details, Umstiegsplan und Prüfungen
 (`test:turborush-next`, `-ui`): [docs/TURBORUSH_NEXT.md](docs/TURBORUSH_NEXT.md).
 
+### Minigolf
+
+`games/minigolf/` – 3D-Minigolf im Low-Poly-Stil (20.11.2026): jede Bahn wird seedbasiert aus Modulen erzeugt
+(13 Bahnformen, 6 Themenwelten, 4 Schwierigkeiten) und erst nach Geometrie-Prüfung und Schuss-Simulation (Löser)
+gespielt; Par aus dem Löser. Solo und Online-Versus über Supabase Realtime (Host-autoritativer Match-Zustand,
+alle schlagen gleichzeitig, Bälle live, gemeinsamer Bahnwechsel, Reconnect), Einladungen über `SpioniroSocial`.
+Keine Datenbank. **Vorerst nur in der DevArena** (`beta-guard.js`). Architektur, Algorithmen, Netzprotokoll,
+Prüfungen (`test:minigolf`, `test:minigolf-ui`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
+
 ### Skyward Defense
 
 `games/skyward-defense/` – Tower Defense über schwebenden Inseln. Am 17.11.2026 neu entwickelt und am selben Tag

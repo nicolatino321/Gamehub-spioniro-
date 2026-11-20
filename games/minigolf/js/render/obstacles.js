@@ -1,0 +1,148 @@
+/**
+ * obstacles.js – Modelle der beweglichen Hindernisse. update(t) ruft dieselbe Zustandsfunktion
+ * (d.eval) wie die Physik auf → was man sieht, ist exakt das, woran der Ball abprallt.
+ */
+import { GB, colorOf } from './gb.js';
+
+const THREE = globalThis.THREE;
+const mat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+
+function basis(n, t) {
+  // X = quer (n), Y = oben, Z = −t (rechtshändig)
+  const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(n[0], 0, n[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-t[0], 0, -t[1]));
+  return new THREE.Quaternion().setFromRotationMatrix(m);
+}
+
+export function buildObstacles(C, B) {
+  const group = new THREE.Group();
+  const items = [];
+  const stat = new GB();
+  for (const d of C.dyn) {
+    if (d.t === 'windmill') {
+      const n = [d.nx, d.nz], t = [d.tx, d.tz];
+      const w = d.w, hl = d.hl, H = d.h;
+      // Haus: Seitenteile, Sturz über der Öffnung, Dach
+      const local = (a, b) => [d.x + d.tx * a + d.nx * b, d.z + d.tz * a + d.nz * b];
+      const wallC = colorOf(0xf1e6cf), roofC = colorOf(B.accent, -0.05), trim = colorOf(B.wood, -0.05);
+      for (const side of [1, -1]) {
+        const poly = [local(-hl, side * d.open / 2), local(hl, side * d.open / 2), local(hl, side * (w / 2 + 0.12)), local(-hl, side * (w / 2 + 0.12))];
+        stat.prism(side > 0 ? poly : poly.slice().reverse(), H - 0.05, H + 1.0, wallC, null);
+      }
+      const full = [local(-hl, -w / 2 - 0.12), local(hl, -w / 2 - 0.12), local(hl, w / 2 + 0.12), local(-hl, w / 2 + 0.12)];
+      stat.prism(full, H + 0.42, H + 1.0, wallC, null);
+      stat.quad([full[0][0], H + 0.42, full[0][1]], [full[3][0], H + 0.42, full[3][1]], [full[2][0], H + 0.42, full[2][1]], [full[1][0], H + 0.42, full[1][1]], colorOf(0x6b5a48));
+      // Satteldach (First quer zur Bahn)
+      const r0 = local(-hl - 0.12, -w / 2 - 0.22), r1 = local(-hl - 0.12, w / 2 + 0.22), r2 = local(hl + 0.12, w / 2 + 0.22), r3 = local(hl + 0.12, -w / 2 - 0.22);
+      const ridgeA = local(0, -w / 2 - 0.22), ridgeB = local(0, w / 2 + 0.22);
+      const yE = H + 1.0, yR = H + 1.55;
+      stat.quad([r0[0], yE, r0[1]], [r1[0], yE, r1[1]], [ridgeB[0], yR, ridgeB[1]], [ridgeA[0], yR, ridgeA[1]], roofC);
+      stat.quad([r3[0], yE, r3[1]], [ridgeA[0], yR, ridgeA[1]], [ridgeB[0], yR, ridgeB[1]], [r2[0], yE, r2[1]], colorOf(B.accent, -0.12));
+      stat.tri([r0[0], yE, r0[1]], [ridgeA[0], yR, ridgeA[1]], [r3[0], yE, r3[1]], wallC);
+      stat.tri([r1[0], yE, r1[1]], [r2[0], yE, r2[1]], [ridgeB[0], yR, ridgeB[1]], wallC);
+      // Fenster
+      const f0 = local(-hl - 0.005, 0.18), f1 = local(-hl - 0.005, -0.18);
+      stat.quad([f0[0], H + 0.6, f0[1]], [f1[0], H + 0.6, f1[1]], [f1[0], H + 0.85, f1[1]], [f0[0], H + 0.85, f0[1]], 0x5fb0e0);
+      // Rotor
+      const hub = new THREE.Group();
+      hub.position.set(d.hubX, d.hubY, d.hubZ);
+      hub.quaternion.copy(basis(n, t));
+      const rotor = new THREE.Group(); hub.add(rotor);
+      const g = new GB();
+      for (let k = 0; k < 4; k++) {
+        const a = k * Math.PI / 2;
+        const m = new THREE.Matrix4().makeRotationZ(a);
+        const bg = new GB();
+        bg.box(0, -d.Lb / 2 - 0.08, 0, 0.025, d.Lb / 2, 0.025, 0, trim);
+        bg.box(d.bw / 2 - 0.03, -d.Lb / 2 - 0.12, 0, d.bw / 2 - 0.02, d.Lb / 2 - 0.08, 0.012, 0, colorOf(0xfdf8ee, k % 2 ? -0.06 : 0));
+        const geo = bg.build(); geo.applyMatrix4(m);
+        const pos = geo.attributes.position, col = geo.attributes.color;
+        for (let i = 0; i < pos.count; i += 3) g.tri([pos.getX(i), pos.getY(i), pos.getZ(i)], [pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)], [pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2)], [col.getX(i), col.getY(i), col.getZ(i)]);
+        geo.dispose();
+      }
+      g.cyl(0, 0, -0.08, 0.08, 0.09, 8, trim, trim);
+      const rm = new THREE.Mesh(g.build(), mat());
+      rm.rotation.x = Math.PI / 2; // Zylinderachse in Rotorachse drehen
+      const holder = new THREE.Group(); holder.add(rm); rm.rotation.x = 0;
+      rotor.add(holder);
+      rm.castShadow = true;
+      group.add(hub);
+      items.push({ d, update: () => { rotor.rotation.z = d.angle; } });
+    } else if (d.t === 'spinner') {
+      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.32, 0.09, 8, colorOf(B.rock, -0.1), colorOf(B.accent));
+      const g = new GB();
+      g.box(0, 0.09, 0, d.half, 0.09, 0.055, 0, colorOf(B.accent), colorOf(0xffffff));
+      g.box(d.half - 0.06, 0.1, 0, 0.06, 0.1, 0.07, 0, 0xffe14d);
+      g.box(-d.half + 0.06, 0.1, 0, 0.06, 0.1, 0.07, 0, 0xffe14d);
+      const m = new THREE.Mesh(g.build(), mat());
+      m.position.set(d.x, d.h, d.z); m.castShadow = true; group.add(m);
+      items.push({ d, update: () => { m.rotation.y = -d.angle; } });
+    } else if (d.t === 'pendulum') {
+      const hw = d.w / 2 + 0.22, top = d.h + 1.75;
+      for (const s of [1, -1]) stat.box(d.x + d.nx * hw * s, (d.h + top) / 2, d.z + d.nz * hw * s, 0.07, (top - d.h) / 2, 0.07, Math.atan2(d.nz, d.nx), colorOf(B.wood, -0.05));
+      stat.box(d.x, top, d.z, hw + 0.08, 0.07, 0.07, Math.atan2(d.nz, d.nx), colorOf(B.wood, 0.03));
+      const bob = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: 0x55595f }));
+      bob.castShadow = true; group.add(bob);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 5), new THREE.MeshLambertMaterial({ color: 0x8a8f96 }));
+      group.add(rod);
+      const pv = new THREE.Vector3(d.x, top, d.z), bp = new THREE.Vector3(), mid = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+      items.push({ d, update: () => {
+        const c = d.circ[0];
+        bp.set(c.x, d.h + d.r, c.z);
+        bob.position.copy(bp);
+        mid.addVectors(pv, bp).multiplyScalar(0.5);
+        rod.position.copy(mid);
+        dir.subVectors(pv, bp); const L = dir.length(); dir.normalize();
+        rod.scale.set(1, L, 1); rod.quaternion.setFromUnitVectors(up, dir);
+      } });
+    } else if (d.t === 'slider') {
+      const n = [d.nx, d.nz], t = [d.tx, d.tz];
+      // Führungsschiene
+      for (const off of [-0.17, 0.17]) {
+        const a = [d.x + d.tx * off + d.nx * (d.w / 2), d.z + d.tz * off + d.nz * (d.w / 2)], b = [d.x + d.tx * off - d.nx * (d.w / 2), d.z + d.tz * off - d.nz * (d.w / 2)];
+        stat.quad([a[0] - d.tx * 0.025, d.h + 0.006, a[1] - d.tz * 0.025], [b[0] - d.tx * 0.025, d.h + 0.006, b[1] - d.tz * 0.025], [b[0] + d.tx * 0.025, d.h + 0.006, b[1] + d.tz * 0.025], [a[0] + d.tx * 0.025, d.h + 0.006, a[1] + d.tz * 0.025], 0x4a4d57);
+      }
+      const g = new GB();
+      g.box(0, 0.16, 0, d.len / 2, 0.16, d.ls / 2, 0, colorOf(0xffc93c), colorOf(0xffe58a));
+      g.box(0, 0.165, 0, d.len / 2 - 0.08, 0.04, d.ls / 2 + 0.005, 0, 0x2b2540);
+      const m = new THREE.Mesh(g.build(), mat());
+      m.quaternion.copy(basis(n, t)); m.castShadow = true; group.add(m);
+      items.push({ d, update: () => { m.position.set(d.x + d.nx * d.u, d.h, d.z + d.nz * d.u); } });
+    } else if (d.t === 'gate') {
+      const n = [d.nx, d.nz], t = [d.tx, d.tz];
+      const hw = d.w / 2 + 0.16;
+      for (const s of [1, -1]) stat.box(d.x + d.nx * hw * s, d.h + 0.55, d.z + d.nz * hw * s, 0.08, 0.55, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.rock, -0.05), colorOf(B.accent));
+      stat.box(d.x, d.h + 1.12, d.z, hw + 0.08, 0.06, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.rock, 0.02));
+      const g = new GB();
+      g.box(0, 0.18, 0, d.w / 2 + 0.1, 0.18, 0.07, 0, colorOf(0xd94c3d), colorOf(0xffffff));
+      for (let k = -2; k <= 2; k++) g.box(k * d.w / 5, 0.18, 0, 0.06, 0.181, 0.072, 0, 0xffffff);
+      const m = new THREE.Mesh(g.build(), mat());
+      m.quaternion.copy(basis(n, t)); m.castShadow = true; group.add(m);
+      items.push({ d, update: () => { m.position.set(d.x, d.h - 0.02 + d.lift, d.z); } });
+    } else if (d.t === 'orbiter') {
+      const g = new GB();
+      g.box(d.rad / 2, 0.32, 0, d.rad / 2, 0.03, 0.03, 0, 0x8a8f96);
+      if (d.n > 1) g.box(-d.rad / 2, 0.32, 0, d.rad / 2, 0.03, 0.03, 0, 0x8a8f96);
+      const arm = new THREE.Mesh(g.build(), mat());
+      arm.position.set(d.x, d.h, d.z); group.add(arm);
+      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.4, 0.1, 8, colorOf(B.rock, -0.1), colorOf(B.accent));
+      const balls = [];
+      for (let k = 0; k < d.n; k++) {
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: k ? 0x3dc5ff : 0xff7a3d }));
+        b.castShadow = true; group.add(b); balls.push(b);
+      }
+      items.push({ d, update: () => { arm.rotation.y = -d.angle; d.circ.forEach((c, k) => balls[k].position.set(c.x, d.h + d.r, c.z)); } });
+    } else if (d.t === 'mover') {
+      const g = new GB();
+      g.box(0, -0.06, 0, d.len / 2, 0.06, d.halfL, 0, colorOf(B.wood, 0.03), colorOf(B.wood, 0.08));
+      for (let k = -2; k <= 2; k++) g.box(0, 0.002, k * d.halfL / 2.5, d.len / 2, 0.004, 0.012, 0, colorOf(B.wood, -0.15));
+      const m = new THREE.Mesh(g.build(), mat());
+      m.quaternion.copy(basis([d.nx, d.nz], [d.tx, d.tz]));
+      const tilt = Math.atan2(d.hb - d.ha, 2 * d.halfL);
+      m.rotateX(tilt);
+      m.castShadow = true; m.receiveShadow = true; group.add(m);
+      items.push({ d, update: () => { const f = d.floors[0]; m.position.set(f.cx, (d.ha + d.hb) / 2, f.cz); } });
+    }
+  }
+  if (stat.count) { const sm = new THREE.Mesh(stat.build(), mat()); sm.castShadow = true; sm.receiveShadow = true; group.add(sm); }
+  return { group, update(t) { C.dynAt(t); for (const it of items) it.update(); } };
+}

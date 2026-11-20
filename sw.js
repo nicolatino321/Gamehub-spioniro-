@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v279';
+const CACHE = 'spy-platform-v281';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -284,6 +284,33 @@ const PRECACHE = [
   '/games/turborush-next/js/track/terrain.js',
   '/games/turborush-next/js/track/trackModel.js',
   '/games/turborush-next/js/track/venues.js',
+  '/games/minigolf/',
+  '/games/minigolf/index.html',
+  '/games/minigolf/style.css',
+  '/games/minigolf/js/audio.js',
+  '/games/minigolf/js/gen-worker.js',
+  '/games/minigolf/js/input.js',
+  '/games/minigolf/js/main.js',
+  '/games/minigolf/js/match.js',
+  '/games/minigolf/js/net.js',
+  '/games/minigolf/js/core/const.js',
+  '/games/minigolf/js/core/dmath.js',
+  '/games/minigolf/js/core/rng.js',
+  '/games/minigolf/js/course/biomes.js',
+  '/games/minigolf/js/course/build.js',
+  '/games/minigolf/js/course/generator.js',
+  '/games/minigolf/js/course/index.js',
+  '/games/minigolf/js/course/validate.js',
+  '/games/minigolf/js/physics/ball.js',
+  '/games/minigolf/js/render/balls.js',
+  '/games/minigolf/js/render/camera.js',
+  '/games/minigolf/js/render/courseMesh.js',
+  '/games/minigolf/js/render/deco.js',
+  '/games/minigolf/js/render/fx.js',
+  '/games/minigolf/js/render/gb.js',
+  '/games/minigolf/js/render/obstacles.js',
+  '/games/minigolf/js/render/terrain.js',
+  '/games/minigolf/js/render/world.js',
   '/games/turborush/src/config/difficulty.js',
   '/games/turborush/src/config/index.js',
   '/games/turborush/src/config/length.js',

@@ -11,6 +11,19 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 281, date: '2026-11-20', title: 'Minigolf überarbeitet, Tunnel in Turbo Rush Evolution dicht', items: [
+      ['fix', 'Turbo Rush Evolution: Am Tunnel und an den Tunnelportalen konnte man seitlich durch die Wand fahren – jetzt ist die Wand überall dicht.'],
+      ['beta', 'Minigolf: Ein stehender Ball wird nie von Drehbalken, Pendeln, Schiebern oder Toren getroffen; auch direkt nach dem Schlag aus dem Hindernis heraus passiert nichts.'],
+      ['beta', 'Minigolf: In den Einstellungen lässt sich die Schlagrichtung (Schleuder oder Direkt) und die Kamera-Ziehrichtung umschalten. Die Häuschen als Dekoration sind entfernt.'],
+      ['beta', 'Minigolf: Kakteen, Baumstämme, Pilze, Säulen und Pfosten waren von innen nach außen gedreht (man sah ihre Innenseite) – jetzt sehen sie richtig aus.'],
+      ['beta', 'Minigolf: Die Bande um die Bahn hatte Lücken (fehlende Eckstücke hinter dem Abschlag, offene Enden an Stufen, Schanzenlücken und Brücken) – alles ist jetzt geschlossen.']
+    ] },
+    { v: 280, date: '2026-11-20', title: 'Neu in der DevArena: Minigolf', items: [
+      ['beta', 'Minigolf: 3D-Minigolf in einer Low-Poly-Miniaturwelt. Jede Bahn wird neu erzeugt – Kurven, Serpentinen, Spiralen mit Brücke, Terrassen, Rampen, Schanzen, Tunnel, Gabelungen und Teleporter-Abkürzungen – und vor dem Spielen automatisch auf Spielbarkeit geprüft.'],
+      ['beta', 'Sechs Themenwelten (Waldtal, Wüstencanyon, Schneegipfel, Tropeninseln, Bergabenteuer, Zaubergärten) und vier Schwierigkeiten von Einfach bis Extrem. Windmühlen, Drehbalken, Pendel, Schieber, Tore, bewegliche Plattformen, Sand, Eis, Wasser, Beschleuniger und Förderbänder.'],
+      ['beta', 'Steuerung: im Kreis um den Ball aufsetzen und zurückziehen – Richtung und Kraft wie bei einer Schleuder, mit Zielhilfe. Kamera mit einem Finger drehen, mit zwei Fingern zoomen; am PC Maus, Mausrad und Tastatur.'],
+      ['beta', 'Online-Lobby für bis zu 8 Spieler: Alle schlagen gleichzeitig auf derselben Bahn, die Bälle der anderen sind live zu sehen, Live-Wertung, gemeinsamer Bahnwechsel, Ergebnis mit Scorekarte und Revanche. Öffentliche Lobbys erscheinen auf der Startseite des Spiels.']
+    ] },
     { v: 279, date: '2026-11-19', title: 'Turbo Rush Evolution: Brücken und Tunnel ohne Lücken', items: [
       ['fix', 'Turbo Rush Evolution: An Brückenköpfen klaffte unter der Zufahrt eine Lücke im Boden – jetzt reicht das Gelände bis an die Brücke, mit Widerlager als Abschluss.'],
       ['fix', 'Turbo Rush Evolution: Im Tunnel konnte man am Fahrbahnrand ins Leere schauen; die Wand schließt jetzt direkt an die Straße an.'],

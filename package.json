@@ -52,6 +52,8 @@
     "test:turborush-evolution-offroad": "node scripts/test-turborush-evolution-offroad.mjs",
     "test:turborush-next": "node scripts/test-turborush-next.mjs",
     "test:turborush-next-ui": "node scripts/test-turborush-next-ui.mjs",
+    "test:minigolf": "node scripts/test-minigolf.mjs",
+    "test:minigolf-ui": "node scripts/test-minigolf-ui.mjs",
     "test:turborush-evolution-ui": "node scripts/test-turborush-evolution-ui.mjs",
     "test:turborush-evolution-mp": "node scripts/test-turborush-evolution-multiplayer.mjs",
     "test:uno-ui": "node scripts/test-uno-ui.mjs",

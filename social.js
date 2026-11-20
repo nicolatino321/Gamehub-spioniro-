@@ -25,6 +25,7 @@ window.SpioniroSocial = (function () {
     geo: { name: 'GeoGuessr', url: '/games/geo/' },
     minesweeper: { name: 'Minesweeper', url: '/games/minesweeper/' },
     solitaire: { name: 'Solitär', url: '/games/solitaire/' },
+    minigolf: { name: 'Minigolf', url: '/games/minigolf/' },
   };
   const HEARTBEAT_MS = 15000;
   const REFRESH_MS = 12000;
@@ -563,6 +564,7 @@ window.SpioniroSocial = (function () {
       chess: 'waitPlayers',
       battleships: 'waitPlayers',
       connect4: 'lobbyPlayers',
+      minigolf: 'lobbyPlayers',
     };
     const list = document.getElementById(playerLists[gameContext.gameId]);
     const card = list && list.closest('.card, .lobby-card, .panel');
