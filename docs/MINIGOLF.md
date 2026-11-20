@@ -121,3 +121,95 @@ Supabase Realtime** (Kanal `golf-<CODE>`, Presence + Broadcast, keine Tabelle) �
 
 Hub-Eintrag in `index.html` (`GAMES`), `beta-guard.js` entfernen, Zurück-Link auf `/`, Sitemap, ggf. Hub-Icon.
 Bei Änderungen an Generator/Physik, die bestehende Seeds verändern: `GEN_VERSION` erhöhen.
+
+## 9. Nachträge (20.11.2026, später)
+
+- **Kamera:** im Ballmodus fest am Ball (kein Nachziehen), Drehen/Zoomen mit hoher Glättungsrate; nur im Tunnel wird sie flacher.
+- **Loch:** liegt immer mittig am Ende (`spec.cup = [last.s, 0]` = Mittelpunkt der Abschlussrundung). Die Spielfläche wird um das Loch
+  ausgespart (`feltPoly` in `courseMesh.js`) und durch eine Polarscheibe mit Schacht ersetzt (Wand, Boden, weißer Rand, 0,34 tief).
+- **Rampen:** `SURF.*.rest` (Haftschwelle) auf Rampen-tauglich angehoben (Kunstrasen/Holz 3,7), Ruhe nach 0,9 s langsamer Bewegung;
+  Notbremse nach 25 s. Der Prüfstand fordert, dass der Ball auf Rampen/Terrassen/Schanzen immer unter 14 s zur Ruhe kommt.
+- **Überführungen/Spiralen:** obere Fahrbahn (`F.OVER`) ist ein eigenes Mesh (`setOverAlpha`): 0,2 wenn der Ball darunter ist, 0,5 in der
+  Übersicht. Stützen nur dort, wo darunter keine Fahrbahn liegt; unter Überführungen normales Gelände (kein „Teich“).
+- **Gelände:** feines Gitter + grober Außenring (bis 230 Einheiten) – Landschaft läuft bis in den Nebel. Kein Strand.
+- **Gemischt / Zufallsrunde:** `cfg.mix` → jede Bahn bekommt eine eigene Schwierigkeit (Gewichte 1:2:2:1) und Bahnform ohne direkte
+  Wiederholung; der Knopf „Zufallsrunde“ startet 6 Bahnen mit Gemischt + gemischten Themenwelten.
+
+## 10. Nachträge (20.11.2026, Abend)
+
+- **Einlochen:** Der Ball zieht zur Lochmitte, fällt (`dropAnim`) und liegt kurz am Schachtboden; erst ~1 s später kommen Jubel + Meldung,
+  Zwischenwertung/Endergebnis erst ~2,3 s nach dem Einlochen (`G.holedT`). Schacht 0,26 tief (flacher als das Gelände unter der Bahn).
+- **Lochrand:** `cupCheck` – Kantenzone `CUP_R + 0,85·R`: der Ball wird zum Loch hin „gezogen“, in der Mitte fällt er ein (Tempo-Grenze
+  3,3 m/s in der Mitte, kleiner am Rand), zu schnell = Lippe. Der Ball neigt sich über dem Loch (nur Darstellung).
+- **Zielhilfe:** nur gerade Richtungslinie (Länge je nach Kraft und Einstellung), keine simulierte Flugbahn.
+- **Schanze:** Die senkrechte Stirnfläche am Lückenbeginn (`face`) endet 0,11 unter der Rampenkante. Vorher traf der Ball sie kurz vor der
+  Kante (Steigung 0,5) → „Kante“ auf der Rampe (142 von 480 Testschüssen). Der Prüfstand `test:minigolf` bleibt bei 0 solchen Treffern.
+- **Entfernt:** Teleporter (`TELEPORTS_ON = false`), Wasser auf der Bahn (`WATER_ON = false`) und die Welt „Tropeninseln“.
+  `GEN_VERSION = 2`: gleiche Seeds ergeben jetzt andere Bahnen als in Version 1.
+- **Hintergrund:** `buildFar` baut zwei Ringe ferner Berge (Gipfel mit Schnee, Hügel, Tafelberge, schwebende Inseln); Nebel bis `ext + 420`.
+- **Tunnel:** Röhre ist ein eigenes Mesh (`setTunnelAlpha`) und blendet aus, wenn der Ball darin ist; kein Berg mehr über dem Tunnel,
+  Kamera wird nicht mehr eingequetscht.
+- **Kamera:** Ziel klebt am Ball (Höhe weich), Handdrehen schnell, automatisches Ausrichten langsam; Ziehrichtung wieder wie ursprünglich (Schalter in den Einstellungen). Deko-Dichte auf ca. 40 % gesenkt.
+- **Abwechslung:** `arch2` (zweite Bahnform angehängt), Breitenwechsel beim Füllen, Sonnenrichtung je Bahn, Welten pro Bahn gewechselt
+  („Zufällig“/„Gemischt“), Ähnlichkeitsschwelle 0,72.
+
+
+## 7. Stand 20.11.2026 (Abend): Menü, Physik, Landschaft
+
+- **Menü/Lobby:** Startseite über `games/shared/start-menu.js`, Solo-Einrichtung und Lobby über `games/shared/mp-lobby.js` /
+  `mp-lobby.css` – identischer Aufbau wie GeoGuessr (Raumcode, Spielerliste mit „Einladen“, Einstellungen als Chips/Stepper/Schalter).
+  Das Modul wird auch von Turbo Rush Evolution genutzt. Der Zurück-Pfeil verlässt in der Lobby die Lobby.
+- **Ball-Kollision:** Lobby-Einstellung `coll` (steht in `S.cfg.coll`). Jeder Client rechnet nur seinen eigenen Ball; fremde Bälle
+  kommen als interpolierte Momentaufnahmen. Nähern sich die Bälle, bekommt der eigene Ball einen elastischen Stoß (e ≈ 0,9) und wird
+  geweckt; zwei liegende Bälle (Abschlag) stören sich nicht.
+- **Schwerkraft:** `js/physics/fall.js` – Absturz (`stepFall`: freier Fall mit G, Abprall am Gelände, Eintauchen/Sinken im Wasser) und
+  Loch (`createDrop`/`stepDrop`: Kugel auf Kreisrand wird nach innen gelenkt, fällt in den Schacht, prallt an Wand und Boden ab). Nur
+  Darstellung – Wertung und Löser nutzen weiter `ball.js`.
+- **Optik:** Böschung (`bank` in `courseMesh.js`) verbindet Bande und Gelände; unter Lücken/Brücken liegt ein Seebett statt eines Lochs;
+  Eis (hellblau, glänzend, Glitzer), Förderband (Warnstreifen); Hinweis beim ersten Betreten einer Zone (`mgZoneSeen`); Ball-Silhouette
+  durch Wände (`balls.js`, `GreaterDepth`).
+- **Prüfung:** `npm run test:minigolf-extras` (Schwerkraft, Loch, Kollision); Sichtprüfung `node scripts/minigolf-shots.mjs`.
+
+## 8. Stand 20.11.2026 (Nacht): Abkürzungen, Hügel, Bälle, Lobby
+
+- **Abkürzungsrampe** (`js/course/shortcut.js`): Eine Holzrampe ragt durch eine Lücke in der Bande aus der Bahn; wer sie trifft,
+  fliegt über die Landschaft und landet auf einem späteren Bahnstück (dort ist die Bande auf ca. 1,75 Einheiten offen).
+  `findShortcut()` läuft nur beim Host/Solo (nach Geometrie- und Löserprüfung): Kandidaten sind „geradeaus am Kurvenanfang“
+  und „seitlich aus der Bahn“; geprüft wird mit echten Schuss-Simulationen (`simulate`), danach erneut Geometrie + Löser.
+  Das Ergebnis `sc` steht in `info.sc` und wird von allen Mitspielern über `applyShortcut()` identisch angewendet
+  (setzt `OPEN_L/R`-Flags, entfernt Hindernisse/Zonen im Bereich, trägt `spec.ramps` ein; `build.js` baut Boden + niedrige Seitenwände).
+  Neue Bahnform `uturn` (U-Kurve mit breitem Abstand der Spuren) liefert die meisten Abkürzungen; bei anderen Formen gibt es sie ab „Mittel“
+  gelegentlich. `npm run test:minigolf` prüft Erzeugung, Nachbau (Signatur) und Landung; `node scripts/minigolf-shortcut-stats.mjs`
+  zeigt Häufigkeit und Ablehnungsgründe. **GEN_VERSION = 3** (Hügel, größere Eisflächen, neue Bahnform).
+- **Hügel:** `C.hill()` im Generator – eine Kuppe (Anstieg und Abfall) auf Geraden, auch in `straight`/`scurve`; ohne Hindernisse.
+- **Förderband:** Laufband-Textur mit großen gelben Pfeilen, die in Laufrichtung wandern (`beltTexture`). **Eis** ist 2,8–4,8 lang (vorher 1,4–3,6).
+- **Hindernisse:** Holz/Stein statt Bonbonfarben; Pendel schwingt auf einem Kreisbogen (`L ≥ 2`, Seil fester Länge);
+  Karussell: Steinkugeln hängen an Seilen unter einem Holzarm.
+- **Welten:** „Zaubergärten“ entfernt (5 Welten). Übergang Bahn → Landschaft: stufenloser Bodenverlauf (`groundColor` in `terrain.js`),
+  Wiesensaum (`edgeDist`, `vergeColor`), Böschung mit Farbverlauf (`GB.quadV`).
+- **Karte:** Knopf „Karte“ oben rechts (mit Beschriftung), in der Kartenansicht unten „Zurück zum Ball“ (`btnBackBall`).
+- **Bälle:** `js/render/ballskins.js` – Katalog (`BALL_SKINS`: Farben + Muster), `ballImage()` zeichnet eine beleuchtete Kugel,
+  `skinTexture()` für das 3D-Modell. Der Index ist die übertragene „Ballfarbe“. Freischaltbare Bälle: Eintrag mit `secret: true`
+  + `unlockSkin(id)` (z. B. nach Geheimcode); optional `texture: '/pfad.png'`. In der Lobby steht der eigene Ball zwischen Avatar
+  und Name (anklickbar → Auswahl). Lobby ab 720 px zweispaltig, „Match starten“ klebt unten (`mp-lobby.css`).
+- **Prüfung:** `node scripts/minigolf-lobby-shots.mjs` (Menüs in vier Größen), `node scripts/minigolf-feature-shots.mjs` (Nahaufnahmen der Elemente).
+
+## 9. Gemeinsame Lobby-Regeln (21.11.2026)
+
+- **Kein „Bereit“ mehr** in Minigolf, Turbo Rush, Turbo Rush Evolution und Turbo Rush (neu): Der Host startet jederzeit
+  (`mp-lobby.js` hat keinen Bereit-Knopf mehr; die Netzfelder `ready` bleiben unbenutzt bestehen).
+- **Start-Knopf klebt unten** (`.lobby-actions { position: sticky; bottom: 0 }`) in allen Lobbys mit Links-rechts-Aufbau
+  (mp-lobby.css, geo/lobby.css, draw, stille-post, turborush-next); der Inhalt dahinter bleibt scrollbar.
+- **Solo zweispaltig:** `SpioniroMpLobby.create({ solo: true, twoCol: true })` (links Auto-/Ballwahl, rechts Einstellungen).
+- **Evolution:** fünf Autos (`hatch`, `coupe`, `monster`, `van`, `racer`) mit eigener Karosserie in `render/carModel.js`; alle Fahrwerte
+  stammen aus `CAR_STATS` (= bisheriges Coupé), `npm run test:evolution-cars`. Abkürzungen sind in `trackFor()` abgeschaltet
+  (`shortcuts: false`), die Einstellung ist aus dem Menü entfernt.
+
+## 10. Handy, Bälle, Turbofelder (22.11.2026)
+
+- **Handy-Absturz behoben:** `let screen` stand in `main.js` hinter dem ersten `resize()`-Aufruf; auf Touch-Geräten (`isTouch`) las `updatePortraitHint()` es zu früh
+  („Cannot access 'screen' before initialization“) und das Modul brach ab. Prüfung: `node scripts/minigolf-phone-shots.mjs` (iPhone-Emulation hoch/quer, meldet Fehler).
+  Kleine Bildschirme: Karte-Knopf nur als Symbol, Wertung zunächst eingeklappt.
+- **Stufen (Terrassen):** `build.js` setzte `drop` nie auf den Stützpunkten – Stirnflächen und Wandenden an Stufen fehlten (Physik und Darstellung). Jetzt `drop = h − h2`.
+- **Bälle:** wieder 14 farbige Bälle (8 einfarbig + 6 Muster) glatt und glänzend, ohne Mulden (`ballskins.js`).
+- **Turbofeld:** `boostTexture()` in `courseMesh.js` (rosa Platte, Tuschrand, gelbe Pfeile, Pulsieren). **Tunnel:** Röhrenfuß reicht bis zum Gelände.

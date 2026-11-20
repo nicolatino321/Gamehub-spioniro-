@@ -41,9 +41,9 @@ async function open(opts = {}) {
   return { ctx, page, errors, name: opts.name || 'Tester' };
 }
 const startSolo = async (P, seed) => {
-  await P.page.click('#btnSolo');
-  if (seed) await P.page.fill('#seedIn', String(seed));
-  await P.page.click('#setupStart');
+  await P.page.click('#smLocal');
+  if (seed) await P.page.evaluate(v => { window.__mg.seed = v; }, String(seed));
+  await P.page.click('#soloSetup [data-r="start"]');
   await P.page.waitForFunction(() => window.__mg.G && window.__mg.G.world && window.__mg.S.ph === 'play' && window.__mg.canShoot(), null, { timeout: 90000 });
 };
 const waitRest = P => P.page.waitForFunction(() => { const G = window.__mg.G; return !G.ball || G.ball.rest || G.ball.holed || G.done; }, null, { timeout: 60000 });
@@ -75,7 +75,7 @@ const ballScreen = P => P.page.evaluate(() => {
 console.log('Desktop');
 {
   const P = await open({ holes: 2 });
-  ok(await P.page.isVisible('#btnSolo') && await P.page.isVisible('#btnCreate'), 'Startmenü mit Solo und Lobby');
+  ok(await P.page.isVisible('#smLocal') && await P.page.isVisible('#smCreate'), 'Startmenü (GeoGuessr-Stil) mit Solo und Lobby');
   await startSolo(P, 4242);
   ok(await P.page.isVisible('#hud'), 'HUD sichtbar');
   const hud = await P.page.textContent('#hudHole');
@@ -104,13 +104,17 @@ console.log('Desktop');
   const r1 = await playHole(P, 0);
   ok(r1.holed, `Bahn 1 eingelocht (${r1.strokes} Schläge)`);
   await P.page.waitForFunction(() => window.__mg.S.ph === 'holeEnd', null, { timeout: 20000 });
-  ok(await P.page.isVisible('#holeEnd'), 'Zwischenwertung nach Bahn 1');
+  // erst fällt der Ball ins Loch und die Meldung erscheint, danach kommt die Zwischenwertung
+  ok(!(await P.page.isVisible('#holeEnd')), 'Zwischenwertung erscheint nicht sofort nach dem Einlochen');
+  await P.page.waitForSelector('#holeEnd', { state: 'visible', timeout: 10000 });
+  ok(true, 'Zwischenwertung nach Bahn 1');
   ok(await P.page.evaluate(s => window.__mg.S.P.me.sc[0] === s, r1.strokes), 'Host-Wertung = gezählte Schläge');
   await P.page.click('#heGo');
   const r2 = await playHole(P, 1);
   ok(r2.holed, `Bahn 2 eingelocht (${r2.strokes} Schläge)`);
   await P.page.waitForFunction(() => window.__mg.S.ph === 'final', null, { timeout: 30000 });
-  await P.page.waitForTimeout(500);
+  await P.page.waitForSelector('#final', { state: 'visible', timeout: 10000 });
+  await P.page.waitForTimeout(300);
   ok(await P.page.isVisible('#final') && (await P.page.locator('#finCard tr').count()) === 3, 'Endergebnis mit Scorekarte');
   await P.page.screenshot({ path: `${out}/ui-final.png` });
   await P.page.click('#finAgain');
@@ -175,13 +179,13 @@ console.log('Handy (Touch)');
 if (withMp) {
   console.log('Online');
   const A = await open({ name: 'Anna', color: 2 }), B = await open({ name: 'Ben', color: 3 });
-  await A.page.click('#btnCreate');
+  await A.page.click('#smCreate');
   await A.page.waitForFunction(() => window.__mg.net.code, null, { timeout: 20000 });
   const code = await A.page.evaluate(() => window.__mg.net.code);
-  await B.page.fill('#joinCode', code); await B.page.click('#btnJoin');
+  await B.page.fill('#smCode', code); await B.page.click('#smJoin');
   await A.page.waitForFunction(() => window.__mg.net.players.length === 2, null, { timeout: 20000 });
   ok(true, 'Lobby ' + code + ': zwei Spieler');
-  await A.page.click('#lobbyStart');
+  await A.page.click('#lobby [data-r="start"]');
   await Promise.all([A, B].map(P => P.page.waitForFunction(() => window.__mg.S && window.__mg.S.ph === 'play' && window.__mg.G && window.__mg.G.ball && window.__mg.canShoot(), null, { timeout: 120000 })));
   const sigs = await Promise.all([A, B].map(P => P.page.evaluate(() => window.__mg.G.info.sig)));
   ok(sigs[0] === sigs[1], 'beide spielen dieselbe Bahn');

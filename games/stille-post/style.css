@@ -60,7 +60,7 @@
 .switch[aria-checked="true"]{background:var(--c-green)}
 .switch[aria-checked="true"] span{transform:translateX(24px)}
 .switch:disabled{cursor:default;opacity:.7}
-.lobby-actions{display:grid;gap:10px}
+.lobby-actions{display:grid;gap:10px;position:sticky;bottom:0;z-index:3;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--c-bg,#2b2152) 72%,transparent)}
 .chip:focus-visible,.stepper button:focus-visible,.switch:focus-visible,.kick:focus-visible,.tool:focus-visible,.swatch:focus-visible,.icon-close:focus-visible,.rc:focus-visible,.s-card:focus-visible,.t-idea:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px}
 
 /* ── Spiel: Kopf ───────────────────────────────────────────────────── */

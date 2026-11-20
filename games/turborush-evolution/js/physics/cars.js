@@ -3,33 +3,18 @@
  * Physik leitet daraus ihre Kennzahlen ab (vehicle.js → deriveSpec).
  * Bewusst nur fünf Alltagsautos mit klar unterscheidbarem Charakter.
  */
+/** Fahrwerte: alle Autos fahren wie das Coupé (nur das Aussehen unterscheidet sich). */
+export const CAR_STATS = { speed: 5, accel: 2, handling: 3, weight: 2, offroad: 1 };
+
 export const CAR_TYPES = [
-  {
-    id: 'hatch', name: 'Flitzer', kind: 'Kompaktwagen',
-    desc: 'Klein, spritzig und wendig. Ideal für enge Kurven und schnelle Drifts.',
-    stats: { speed: 2, accel: 5, handling: 5, weight: 1, offroad: 3 },
-  },
-  {
-    id: 'sedan', name: 'Limousine', kind: 'Mittelklasse',
-    desc: 'Der Allrounder: ausgewogen in allem, ohne echte Schwäche.',
-    stats: { speed: 3, accel: 3, handling: 4, weight: 3, offroad: 2 },
-  },
-  {
-    id: 'coupe', name: 'Coupé', kind: 'Sportcoupé',
-    desc: 'Höchstes Tempo auf der Geraden, braucht aber Anlauf und eine saubere Linie.',
-    stats: { speed: 5, accel: 2, handling: 3, weight: 2, offroad: 1 },
-  },
-  {
-    id: 'pickup', name: 'Pickup', kind: 'Geländewagen',
-    desc: 'Schwer und robust: schiebt andere beiseite, verliert abseits der Straße kaum Tempo.',
-    stats: { speed: 3, accel: 2, handling: 2, weight: 5, offroad: 5 },
-  },
-  {
-    id: 'van', name: 'Kleinbus', kind: 'Lieferwagen',
-    desc: 'Gutmütig und stabil in der Luft. Drifts laden besonders schnell auf.',
-    stats: { speed: 3, accel: 3, handling: 3, weight: 4, offroad: 3, drift: 1 },
-  },
+  { id: 'hatch', name: 'Flitzer', kind: 'Kompaktwagen' },
+  { id: 'coupe', name: 'Coupé', kind: 'Sportcoupé' },
+  { id: 'monster', name: 'Monster', kind: 'Monstertruck' },
+  { id: 'van', name: 'Kleinbus', kind: 'Lieferwagen' },
+  { id: 'racer', name: 'Rennwagen', kind: 'Formelwagen' },
 ];
+/** Alte Auto-IDs (gespeicherte Profile, ältere Mitspieler) → heutiges Modell. */
+const ALIAS = { sedan: 'hatch', pickup: 'monster' };
 
 export const CAR_COLORS = [
   { id: 'red', hex: 0xd9473f, name: 'Kirschrot' },
@@ -47,6 +32,7 @@ export const CAR_COLORS = [
 ];
 
 export function carType(id) {
+  id = ALIAS[id] || id;
   return CAR_TYPES.find(c => c.id === id) || CAR_TYPES[0];
 }
 
@@ -54,7 +40,7 @@ export function carType(id) {
 export const SPEED_CLASS = [0.9, 1.0, 1.06, 1.11];
 
 export function deriveSpec(typeId, difficulty = 1) {
-  const s = carType(typeId).stats;
+  const s = CAR_STATS;                        // alle Autos identisch (Werte des Coupés)
   const cls = SPEED_CLASS[difficulty] ?? 1;
   return {
     vmax: (31.5 + s.speed * 1.15) * cls,

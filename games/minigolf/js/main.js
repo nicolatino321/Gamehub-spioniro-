@@ -2,13 +2,15 @@
  * main.js – Minigolf: Bildschirme, Solo/Lobby, Spielschleife, Zielen & Schlagen, Synchronisation.
  * ES-Modul ohne Build; THREE r128 liegt global vor.
  */
-import { DIFFS, ARCHETYPES, VMAX, R, PHYS_DT, GEN_VERSION } from './core/const.js';
+import { DIFFS, ARCHETYPES, VMAX, R, CUP_R, PHYS_DT, GEN_VERSION } from './core/const.js';
 import { randomSeed } from './core/rng.js';
 import { BIOMES, BIOME_IDS } from './course/biomes.js';
 import { buildHole, planMatch, generateHole } from './course/index.js';
-import { createBall, placeBall, shoot, stepBall, simulate } from './physics/ball.js';
+import { createBall, placeBall, shoot, stepBall, simulate, nudgeResting } from './physics/ball.js';
+import { stepFall, createDrop, stepDrop } from './physics/fall.js';
 import { buildWorld } from './render/world.js';
-import { createBalls, colorCss, BALL_COLORS } from './render/balls.js';
+import { createBalls, colorCss } from './render/balls.js';
+import { ballImage, availableIndexes, skinName, SOLID_COUNT } from './render/ballskins.js';
 import { createFx } from './render/fx.js';
 import { createCamera } from './render/camera.js';
 import { createInput } from './input.js';
@@ -31,11 +33,12 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
 const prefs = LS.get('mgPrefs', { quality: 'auto', aim: 'normal', names: true, follow: true, volume: 70, aimMode: 'sling', camInvert: false });
-const profile = LS.get('mgProfile', { name: '', color: Math.floor(Math.random() * BALL_COLORS.length) });
-const CFG0 = { diff: 1, holes: 6, biome: 'random', maxStrokes: 'auto', timeLimit: 0, vis: 'private' };
+const profile = LS.get('mgProfile', { name: '', color: Math.floor(Math.random() * SOLID_COUNT) });
+const CFG0 = { diff: 1, holes: 6, biome: 'random', maxStrokes: 'auto', timeLimit: 0, vis: 'private', coll: false };
 const soloCfg = LS.get('mgSolo', { ...CFG0 });
 const lobbyCfg = LS.get('mgLobby', { ...CFG0, timeLimit: 120 });
 if (params.get('quality')) prefs.quality = params.get('quality');
+for (const c of [soloCfg, lobbyCfg]) if (c.biome !== 'random' && c.biome !== 'mixed' && !BIOMES[c.biome]) c.biome = 'random';   // z. B. entfernte Tropeninseln
 
 function quality() {
   if (prefs.quality !== 'auto') return prefs.quality;
@@ -51,9 +54,10 @@ function displayName() {
 }
 function effCfg(c) {
   const D = DIFFS[c.diff] || DIFFS[1];
-  return { diff: D.id, holes: Number(c.holes) || 6, biome: c.biome, maxStrokes: c.maxStrokes === 'auto' ? D.maxStrokes : Number(c.maxStrokes), timeLimit: Number(c.timeLimit) || 0 };
+  return { coll: !!c.coll, mix: c.diff === 'mix', diff: D.id, holes: Number(c.holes) || 6, biome: c.biome, maxStrokes: c.maxStrokes === 'auto' ? (c.diff === 'mix' ? 10 : D.maxStrokes) : Number(c.maxStrokes), timeLimit: Number(c.timeLimit) || 0 };
 }
 
+let screen = 'home';      // vor dem Renderer: resize() liest es beim Start (auf dem Handy sonst Absturz „before initialization“)
 /* ═════════════ Renderer ═════════════ */
 const canvas = $('#glc');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality() !== 'low', powerPreference: 'high-performance' });
@@ -77,12 +81,12 @@ addEventListener('resize', resize);
 resize();
 
 /* ═════════════ Bildschirme ═════════════ */
-let screen = 'home';
 function show(name) {
   screen = name;
-  $$('.mg-screen').forEach(s => s.hidden = s.dataset.screen !== name);
+  $$('.mp-screen').forEach(s => s.hidden = s.dataset.screen !== name);
   document.body.classList.toggle('in-game', name === 'game');
-  if (name === 'home') { dir.start(); }
+  $('#app').dataset.screen = name;
+  if (name === 'home') { dir.start(); if (startMenu) startMenu.reset(); }
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('is-on'), ms); }
 function loading(on, text = 'Bahn wird erzeugt …', sub = '') { $('#loading').hidden = !on; $('#loadingText').textContent = text; $('#loadingSub').textContent = sub; }
@@ -90,7 +94,7 @@ function modal(id, on) { $(id).hidden = !on; }
 
 /* ═════════════ Konfiguration (UI) ═════════════ */
 const OPT = {
-  diff: DIFFS.map(d => [d.id, d.name]),
+  diff: [...DIFFS.map(d => [d.id, d.name]), ['mix', 'Gemischt']],
   holes: [[3, '3'], [6, '6'], [9, '9'], [18, '18']],
   biome: [['random', 'Zufällig'], ['mixed', 'Gemischt'], ...BIOME_IDS.map(id => [id, BIOMES[id].name])],
   maxStrokes: [['auto', 'Auto'], [6, '6'], [8, '8'], [10, '10'], [12, '12']],
@@ -98,31 +102,37 @@ const OPT = {
   vis: [['private', 'Privat (Code/Einladung)'], ['public', 'Öffentlich']],
 };
 const LABEL = { diff: 'Schwierigkeit', holes: 'Bahnen', biome: 'Themenwelt', maxStrokes: 'Max. Schläge', timeLimit: 'Zeit je Bahn', vis: 'Sichtbarkeit' };
-const DIFF_DESC = [
+const DIFF_DESC = {
+  mix: 'Jede Bahn hat eine zufällige Schwierigkeit und Form – ein bunter Mix.',
+  ...[
   'Kurze, breite Bahnen, wenige Hindernisse, sanfte Kurven.',
   'Längere Bahnen, Höhenunterschiede, gelegentlich bewegliche Hindernisse und Abkürzungen.',
   'Enge Bahnen, Schanzen, offene Kanten, mehrere bewegliche Hindernisse.',
   'Präzisionspassagen, schwierige Sprünge, viele Hindernisse – nur für Profis.',
-];
+  ]};
 function segOptions(el, opts, value, onPick, disabled) {
   el.innerHTML = opts.map(([v, l]) => `<button type="button" class="seg-btn${String(v) === String(value) ? ' is-on' : ''}" data-v="${esc(v)}"${disabled ? ' disabled' : ''}>${esc(l)}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => { audio.click(); onPick(b.dataset.v); });
 }
-function renderCfg(root, cfg, onChange, editable, keys) {
-  const box = root.querySelector('.cfg');
-  box.innerHTML = keys.map(k => `<div class="opt"><span>${LABEL[k]}</span><div class="seg" data-k="${k}"></div></div>${k === 'diff' ? `<p class="diff-desc">${esc(DIFF_DESC[cfg.diff] || '')}</p>` : ''}`).join('');
-  for (const k of keys) segOptions(box.querySelector(`[data-k="${k}"]`), OPT[k], cfg[k], v => { cfg[k] = /^\d+$/.test(v) ? Number(v) : v; onChange(k); }, !editable);
-}
+const syncBallPrev = () => { $$('.ball-prev').forEach(el => { el.src = ballImage(profile.color, 72); }); $$('[data-ballname]').forEach(el => { el.textContent = skinName(profile.color); }); };
 function renderColors(sel, taken = []) {
   const host = document.querySelector(`[data-colors="${sel}"]`);
   if (!host) return;
-  host.innerHTML = BALL_COLORS.map((c, i) => `<button type="button" class="swatch${i === profile.color ? ' is-on' : ''}" data-c="${i}" style="--sw:${colorCss(i)}" aria-label="Ballfarbe ${i + 1}"${taken.includes(i) && i !== profile.color ? ' disabled' : ''}></button>`).join('');
-  host.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
+  if (!availableIndexes().includes(profile.color)) profile.color = 0;
+  host.innerHTML = availableIndexes().map(i => `<button type="button" class="ball-opt${i === profile.color ? ' is-on' : ''}" data-c="${i}" aria-label="${esc(skinName(i))}" title="${esc(skinName(i))}"${taken.includes(i) && i !== profile.color ? ' disabled' : ''}><img src="${ballImage(i, 44)}" alt="" width="44" height="44" draggable="false"></button>`).join('');
+  host.querySelectorAll('.ball-opt').forEach(b => b.onclick = () => {
+    audio.click();
     profile.color = Number(b.dataset.c); LS.set('mgProfile', profile);
-    renderColors(sel, taken); $('#setupBall').style.setProperty('--b', colorCss(profile.color));
+    renderColors(sel, taken);
     if (net.active) net.update({ color: profile.color });
+    if (screen === 'lobby') renderLobby();
   });
-  $('#setupBall').style.setProperty('--b', colorCss(profile.color));
+  syncBallPrev();
+}
+function ballPickEl(tag) {
+  const d = document.createElement('div'); d.className = 'ball-pick';
+  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div>`;
+  return d;
 }
 function bindName() {
   $$('.mg-name').forEach(inp => {
@@ -188,7 +198,7 @@ const net = createNet({
   },
   onEvent(from, m) { match.handle(from, m); },
   onBall(b) { remoteBall(b); },
-  onStatus(st) { const el = $('#netStatus'); if (el) el.dataset.state = st; if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); if (st === 'online' && G) toast('Wieder verbunden.'); },
+  onStatus(st) { if (lobbyUi) lobbyUi.status(st === 'offline' ? 'Verbindung unterbrochen – verbinde neu …' : '', st === 'offline'); if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); if (st === 'online' && G) toast('Wieder verbunden.'); },
   onKicked() { toast('Du wurdest aus der Lobby entfernt.'); leaveGame(); show('home'); },
   onHostChange(h, prev) {
     renderLobby();
@@ -231,19 +241,15 @@ async function leaveLobby() {
 }
 function renderLobby() {
   if (screen !== 'lobby' && screen !== 'game') return;
-  const host = net.isHost;
-  $('#lobbyCode').textContent = net.code || '––––––';
   const list = net.players;
-  $('#lobbyCount').textContent = `${list.length}/8`;
-  $('#lobbyPlayers').innerHTML = list.map(p => `<li class="${p.id === net.id ? 'me' : ''}"><span class="d" style="background:${colorCss(p.color || 0)}"></span><span class="n">${esc(p.name)}</span><span class="st${p.ready || p.id === net.hostId ? ' ok' : ''}">${p.id === net.hostId ? 'Host' : p.ready ? 'Bereit' : 'Wartet'}</span>${host && p.id !== net.id ? `<button class="kick" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : '<span></span>'}</li>`).join('');
-  $$('#lobbyPlayers [data-kick]').forEach(b => b.onclick = () => net.kick(b.dataset.kick));
-  renderCfg($('#lobbyCfg'), lobbyCfg, () => { LS.set('mgLobby', lobbyCfg); net.setSettings({ ...lobbyCfg }); renderLobby(); announce(); syncSocial(); }, host, ['diff', 'holes', 'biome', 'maxStrokes', 'timeLimit', 'vis']);
-  $('#lobbyHostHint').textContent = host ? 'Du bist Host und legst die Runde fest.' : 'Der Host legt die Runde fest.';
-  $('#lobbyStart').hidden = !host;
-  $('#lobbyReady').hidden = host;
-  const me = list.find(p => p.id === net.id);
-  $('#lobbyReady').classList.toggle('is-ready', !!(me && me.ready));
-  $('#lobbyReady').textContent = me && me.ready ? 'Bereit ✓' : 'Bereit';
+  const D = DIFFS[lobbyCfg.diff];
+  lobbyUi.render({
+    code: net.code, isHost: net.isHost, cfg: lobbyCfg,
+    players: list.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, dot: colorCss(p.color || 0), ball: ballImage(p.color || 0, 34), host: p.id === net.hostId, me: p.id === net.id })),
+    summary: `${D ? D.name : 'Gemischt'} · ${lobbyCfg.holes} Bahnen`,
+    startText: 'Match starten',
+    modeHint: lobbyCfg.coll ? 'Bälle stoßen sich ab: Wer auf einen anderen Ball trifft, schiebt ihn an.' : '',
+  });
   renderColors('lobby', list.filter(p => p.id !== net.id).map(p => p.color));
   bindName();
 }
@@ -255,7 +261,7 @@ function renderPublic(list) {
   const box = $('#publicBox');
   const open = list.filter(x => x.n < 8);
   box.hidden = !open.length;
-  $('#publicList').innerHTML = open.slice(0, 6).map(x => `<li><span>${esc(x.host)} · ${esc(DIFFS[x.diff] ? DIFFS[x.diff].name : '')} · ${x.holes} Bahnen</span><small>${x.n}/8${x.ph === 'play' ? ' · läuft' : ''}</small><button class="c-btn c-btn--sm" data-join="${esc(x.code)}">Beitreten</button></li>`).join('');
+  $('#publicList').innerHTML = open.slice(0, 6).map(x => `<li><span>${esc(x.host)} · ${esc(DIFFS[x.diff] ? DIFFS[x.diff].name : '')} · ${x.holes} Bahnen</span><small>${x.n}/8${x.ph === 'play' ? ' · läuft' : ''}</small><button class="btn btn--sm" type="button" data-join="${esc(x.code)}">Beitreten</button></li>`).join('');
   $$('#publicList [data-join]').forEach(b => b.onclick = () => joinLobby(b.dataset.join));
 }
 function syncSocial() {
@@ -276,10 +282,11 @@ function hostStart() {
 }
 
 /* ═════════════ Solo ═════════════ */
-function startSolo() {
+let testSeed = params.get('seed') || '';
+function startSolo(override) {
   mode = 'solo'; paused = false; pauseAcc = 0;
-  const cfg = effCfg(soloCfg);
-  const seedTxt = $('#seedIn').value.trim();
+  const cfg = effCfg(override || soloCfg);
+  const seedTxt = override ? '' : String(testSeed || '').trim();      // nur für Tests (?seed=… oder __mg.seed); im Menü gibt es keine Seed-Eingabe mehr
   const seed = /^\d{1,10}$/.test(seedTxt) ? Number(seedTxt) >>> 0 || 1 : randomSeed();
   const plan = planMatch(seed, cfg);
   if (params.get('arch') && ARCHETYPES[params.get('arch')]) plan.forEach(h => { h.arch = params.get('arch'); });   // Testhilfe
@@ -303,13 +310,17 @@ function onState(S) {
   if (G.lastPh !== S.ph) {
     const prev = G.lastPh; G.lastPh = S.ph;
     if (S.ph === 'play' && prev === 'countdown') { showMsg('Los!', '', 'big', 900); audio.count(true); }
-    if (S.ph === 'holeEnd') { renderHoleEnd(); audio.roundEnd(); }
-    if (S.ph === 'final') { renderFinal(); }
     if (S.ph !== 'holeEnd') modal('#holeEnd', false);
     if (S.ph !== 'final') modal('#final', false);
   }
-  if (S.ph === 'holeEnd') renderHoleEnd();
-  if (S.ph === 'final') renderFinal();
+  // Zwischenwertung/Endergebnis erst, nachdem der Ball ins Loch gefallen ist und die Meldung zu sehen war
+  const wait = G.holedT ? 2300 - (performance.now() - G.holedT) : 0;
+  if (wait > 0 && (S.ph === 'holeEnd' || S.ph === 'final')) {
+    clearTimeout(G.resT); G.resT = setTimeout(() => { if (G && match.S) onState(match.S); }, wait + 30);
+  } else {
+    if (S.ph === 'holeEnd') { if (!G.roundSnd) { G.roundSnd = true; audio.roundEnd(); } renderHoleEnd(); }
+    if (S.ph === 'final') renderFinal();
+  }
   if (me && G.ball && !me.spec) {
     if (me.cur > G.strokes) G.strokes = me.cur;            // Host-Zählung ist maßgeblich
     if (me.done && !G.done) { G.done = true; if (me.why === 'time') showMsg('Zeit abgelaufen', 'Schlaglimit + 1 gewertet', 'bad', 2200); if (me.why === 'limit' && !G.ball.holed) showMsg('Schlaglimit erreicht', `${penaltyScore(S.cfg)} Schläge gewertet`, 'bad', 2200); startSpectate(); }
@@ -349,7 +360,7 @@ function loadHole(S) {
     balls.clear(); G.others.clear();
     G.C = built.C; G.info = info; G.hole = myHole;
     G.world = buildWorld(scene, G.C, quality());
-    G.done = false; G.strokes = 0; G.ball = null; G.watch = null; G.aim = null; G.kb = null; G.holedT = 0; G.outT = 0;
+    G.done = false; G.strokes = 0; G.ball = null; G.watch = null; G.aim = null; G.kb = null; G.holedT = 0; G.outT = 0; G.roundSnd = false; G.fall = null; G.drop = null; G.lastZt = '';
     const me = match.S.P[myId()];
     if (me && !me.spec) {
       const p = me.pos && !me.done ? { x: me.pos[0], y: me.pos[1], z: me.pos[2] } : { x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z };
@@ -362,6 +373,7 @@ function loadHole(S) {
     } else G.done = true;   // Zuschauer
     for (const [id, p] of Object.entries(match.S.P)) if (id !== myId() && !p.spec) { balls.add(id, p.c, p.n, false); const st = { buf: [], holed: p.done && p.why === 'holed', n: p.n }; if (p.pos) st.buf.push({ t: 0, x: p.pos[0], y: p.pos[1], z: p.pos[2], vx: 0, vz: 0 }); else st.buf.push({ t: 0, x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z, vx: 0, vz: 0 }); G.others.set(id, st); }
     cam.setMode('ball');
+    if (!loadHole.boardSet) { loadHole.boardSet = true; if (innerWidth < 640 || innerHeight < 520) { $('#board').classList.add('closed'); $('#boardToggle').setAttribute('aria-expanded', 'false'); } }   // Handy: Wertung erst auf Wunsch aufklappen
     const tgt = G.ball ? G.ball : { x: G.C.tee.x, y: G.C.tee.h, z: G.C.tee.z };
     cam.setTarget(tgt, true);
     const d = aimDirFor(tgt);
@@ -377,7 +389,17 @@ function loadHole(S) {
 }
 function showIntro() {
   const B = BIOMES[G.info.biome] || {};
-  showMsg(`Bahn ${G.hole + 1}`, `${B.name || ''} · ${ARCHETYPES[G.C.spec.arch] || ''} · Par ${G.info.par}`, 'big', 2400);
+  const ramp = G.C.ramps && G.C.ramps.length;
+  showMsg(`Bahn ${G.hole + 1}`, `${B.name || ''} · ${ARCHETYPES[G.C.spec.arch] || ''} · Par ${G.info.par}${ramp ? ' · Abkürzung' : ''}`, 'big', 2400);
+  // Beim ersten Mal erklären, was die Rampe neben der Bahn bedeutet
+  if (ramp) {
+    let seen = 0; try { seen = Number(localStorage.getItem('mgRampSeen') || 0); } catch (_) {}
+    if (seen < 2) {
+      try { localStorage.setItem('mgRampSeen', String(seen + 1)); } catch (_) {}
+      const matchId = G.matchId, hole = G.hole;
+      setTimeout(() => { if (G && G.matchId === matchId && G.hole === hole && match.S && match.S.ph === 'play') showMsg('Abkürzung', 'Die Rampe neben der Bahn: kräftig draufschießen und über die Landschaft zur anderen Bahn fliegen', '', 3600); }, 2800);
+    }
+  }
 }
 
 /** Spielzeit (s) für bewegliche Hindernisse – bei allen gleich (Host-Uhr). */
@@ -428,7 +450,7 @@ function resetBall(withPenalty) {
   const p = G.lastRest || { x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z };
   if (withPenalty) penalty('Ball zurückgesetzt');
   placeBall(G.ball, p.x, p.y - R, p.z);
-  G.outT = 0;
+  G.outT = 0; G.fall = null; G.drop = null;
   cam.setTarget(G.ball, true);
   afterRest();
 }
@@ -454,8 +476,8 @@ function handleEvents(evs, t) {
     else if (e.t === 'tele') { audio.tele(); fx.FX.tele(e.x, e.y, e.z); fx.FX.tele(e.x2, e.y2, e.z2); cam.setTarget({ x: e.x2, y: e.y2, z: e.z2 }, true); }
     else if (e.t === 'lip') audio.hit(1.2, 'post');
     else if (e.t === 'holed') onHoled();
-    else if (e.t === 'water') { audio.water(); fx.FX.water(e.x, e.y, e.z); G.outT = performance.now(); penalty('Wasser!'); }
-    else if (e.t === 'fall') { audio.fall(); G.outT = performance.now(); penalty('Ins Aus!'); }
+    else if (e.t === 'water') { audio.water(); fx.FX.water(e.x, e.y, e.z); G.outT = performance.now(); G.fall = { t: 0, sunk: true, sunkT: 0 }; G.ball.vy = -0.5; penalty('Wasser!'); }
+    else if (e.t === 'fall') { audio.fall(); G.outT = performance.now(); G.fall = { t: 0, sunk: false }; penalty('Ins Aus!'); }
     else if (e.t === 'rest') afterRest();
   }
 }
@@ -463,15 +485,29 @@ function onHoled() {
   const S = match.S, b = G.ball;
   G.holedT = performance.now();
   G.done = true;
+  G.drop = createDrop(G.C.cup, b.x, b.y, b.z, b.vx, b.vz);
   report({ k: 'holed', h: G.hole, n: G.strokes });
-  audio.holed();
-  fx.FX.holed(G.C.cup.x, G.C.cup.h, G.C.cup.z);
-  const name = scoreName(G.strokes, G.info.par);
-  showMsg(name, `${G.strokes} ${G.strokes === 1 ? 'Schlag' : 'Schläge'} · Par ${G.info.par}`, G.strokes <= G.info.par ? 'good' : 'big', 2600);
+  audio.hit(1.6, 'post');                                   // Klonk: Ball fällt in den Schacht
   sendBall(true, 'h');
-  setTimeout(() => { if (G && G.done) startSpectate(); }, 1800);
+  const matchId = G.matchId, hole = G.hole;
+  setTimeout(() => {                                         // danach erst Jubel und Meldung
+    if (!G || G.matchId !== matchId || G.hole !== hole) return;
+    audio.holed();
+    fx.FX.holed(G.C.cup.x, G.C.cup.h, G.C.cup.z);
+    showMsg(scoreName(G.strokes, G.info.par), `${G.strokes} ${G.strokes === 1 ? 'Schlag' : 'Schläge'} · Par ${G.info.par}`, G.strokes <= G.info.par ? 'good' : 'big', 2600);
+  }, 950);
+  setTimeout(() => { if (G && G.matchId === matchId && G.hole === hole && G.done) startSpectate(); }, 2300);
   void S; void b;
 }
+
+/** Ereignisse der Fall-/Loch-Simulation (nur Ton und Effekte). */
+function fallEv(e) {
+  if (e.t === 'splash') { audio.water(); fx.FX.water(e.x, e.y, e.z); }
+  else if (e.t === 'thud') { audio.land(Math.min(4, e.v)); fx.FX.land(e.x, e.y - R, e.z, Math.min(4, e.v)); }
+  else if (e.t === 'cupfloor') audio.hit(Math.min(1.4, 0.6 + e.v * 0.2), 'post');
+  else if (e.t === 'cupwall') audio.hit(Math.min(1.1, 0.4 + e.v * 0.3), 'post');
+}
+const DROP_HIDE = 1.25;      // Sekunden nach dem Einlochen: Ball liegt im Schacht und wird ausgeblendet
 
 /* ═════════════ Fremde Bälle ═════════════ */
 function sendBall(force, st) {
@@ -503,7 +539,12 @@ function updateOthers(dt) {
     if (b && b.t > a.t) { const k = clamp((rt - a.t) / (b.t - a.t), 0, 1); x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; z = a.z + (b.z - a.z) * k; vx = a.vx + (b.vx - a.vx) * k; vz = a.vz + (b.vz - a.vz) * k; }
     else { const ex = a.m ? clamp((rt - a.t) / 1000, 0, 0.15) : 0; x = a.x + a.vx * ex; y = a.y; z = a.z + a.vz * ex; vx = a.m ? a.vx : 0; vz = a.m ? a.vz : 0; }
     let hidden = false;
-    if (o.holed) { const k = clamp((performance.now() - (o.holedT || 0)) / 500, 0, 1); x = G.C.cup.x; z = G.C.cup.z; y = G.C.cup.h + R - k * 0.3; hidden = k >= 1; }
+    o.vx = vx; o.vz = vz;
+    if (o.holed) {
+      if (!o.drop) o.drop = createDrop(G.C.cup, x, y, z, vx, vz);
+      stepDrop(o.drop, dt, null);
+      x = o.drop.x; z = o.drop.z; y = o.drop.y; hidden = o.drop.t > DROP_HIDE;
+    }
     // Rollrotation aus der sichtbaren Bewegung
     const lp = lastPos.get(id); const rvx = lp ? (x - lp[0]) / Math.max(dt, 1e-3) : vx, rvz = lp ? (z - lp[1]) / Math.max(dt, 1e-3) : vz; lastPos.set(id, [x, z]);
     balls.set(id, x, y, z, rvx, rvz, dt, hidden);
@@ -550,32 +591,56 @@ function aimFromPointer(p) {
 }
 const AIM_LEN = { off: 0, short: 0.6, normal: 1, long: 2 };
 function updateAimFx() {
-  const a = G.aim || G.kb;
-  if (!a || !canShoot()) { fx.aim(null); $('#power').hidden = true; return; }
-  const D = DIFFS[G.info.diff];
-  const len = D.aim * (AIM_LEN[prefs.aim] ?? 1);
-  let path = null;
-  if (len > 0 && a.power > 0.02) {
-    const v = VMAX * (0.04 + 0.96 * Math.pow(a.power, 1.18));
-    path = simulate(G.C, G.ball, a.dir[0], a.dir[1], v, gameTime(), { path: true, maxDist: len, maxT: 3 }).path;
+  const raw = G.aim || G.kb;
+  if (!raw || !canShoot()) { fx.aim(null); $('#power').hidden = true; G.aimShow = null; return; }
+  // Anzeige glätten (Finger zittern, die Richtung ist nahe am Ball sehr empfindlich): Zeitkonstante ~40 ms, bei kleinem Zug träger
+  const now = performance.now(), dtS = Math.min(0.1, (now - (G.aimT || now)) / 1000); G.aimT = now;
+  let a = raw;
+  if (G.aim) {
+    if (!G.aimShow) G.aimShow = { dir: raw.dir.slice(), power: raw.power };
+    const S = G.aimShow, k = 1 - Math.exp(-dtS * (raw.power < 0.15 ? 9 : 26));
+    S.power += (raw.power - S.power) * k;
+    let dx = S.dir[0] + (raw.dir[0] - S.dir[0]) * k, dz = S.dir[1] + (raw.dir[1] - S.dir[1]) * k; const l = Math.hypot(dx, dz);
+    S.dir = l > 1e-4 ? [dx / l, dz / l] : raw.dir.slice();
+    a = S;
+  } else G.aimShow = null;
+  // Nur die Schussrichtung als gerade Punktlinie – der Weg des Balls (Kurven, Banden) wird nicht verraten
+  const mul = AIM_LEN[prefs.aim] ?? 1;
+  let path = null, tip = null, tipD = 0;
+  const bl = G.ball;
+  if (mul > 0 && a.power > 0.02) {
+    const total = (0.7 + a.power * 2.1) * mul;
+    path = [bl.x, bl.y, bl.z];
+    for (let d = 0.16; d <= total; d += 0.16) {
+      const x = bl.x + a.dir[0] * d, z = bl.z + a.dir[1] * d, f = G.C.floorAt(x, z, bl.y + 0.4);
+      path.push(x, f ? f.h + R : bl.y, z);
+    }
+    // Pfeilspitze am genauen Ende (stufenlos, springt nicht mit den Punkten)
+    const tx = bl.x + a.dir[0] * total, tz = bl.z + a.dir[1] * total, tf = G.C.floorAt(tx, tz, bl.y + 0.4);
+    tip = [tx, tf ? tf.h + R : bl.y, tz]; tipD = total;
   }
-  fx.aim(G.ball, a.dir, a.power, path);
-  $('#power').hidden = false;
-  $('#powerFill').style.width = Math.round(a.power * 100) + '%';
-  $('#powerPct').textContent = Math.round(a.power * 100) + '%';
+  fx.aim(G.ball, a.dir, a.power, path, !G.kb && prefs.aimMode === 'sling', tip, tipD);
+  const pct = Math.round(a.power * 100);
+  if (updateAimFx.last !== pct || $('#power').hidden) {          // DOM nur bei Änderung anfassen (kein Ruckeln)
+    updateAimFx.last = pct;
+    $('#power').hidden = false;
+    $('#powerFill').style.width = pct + '%';
+    $('#powerPct').textContent = pct + '%';
+  }
 }
 
 const input = createInput(canvas, {
   aimZone() { if (!canShoot()) return null; const b = ballScreen(); return b.ok ? { x: b.x, y: b.y, r: zoneRadius() } : null; },
   aimStart(p) { G.kb = null; G.aim = aimFromPointer(p); updateAimFx(); },
-  aimMove(p) { if (!G || !G.ball) return; G.aim = aimFromPointer(p); updateAimFx(); },
+  aimMove(p) { if (!G || !G.ball) return; G.aim = aimFromPointer(p); },     // Anzeige wird einmal je Bild aktualisiert (frame)
   aimEnd(cancel) {
     if (!G) return;
     const a = G.aim; G.aim = null; fx.aim(null); $('#power').hidden = true;
     if (!cancel && a && a.power >= 0.03) doShoot(a.dir, a.power);
   },
   aimCancel() { if (G) { G.aim = null; fx.aim(null); $('#power').hidden = true; } },
-  orbit(dx, dy) { const k = prefs.camInvert ? -1 : 1; cam.rotate(-dx * 0.0065 * k, dy * 0.0045 * k); },
+  // Maus: wie bisher; Touch: die Szene folgt dem Finger (nach rechts wischen → Bahn dreht sich nach rechts), wie bei Karten und anderen Spielen
+  orbit(dx, dy, pt) { const k = prefs.camInvert ? -1 : 1, t = pt === 'mouse' ? 1 : -1; cam.rotate(-dx * 0.0065 * k * t, dy * 0.0045 * k); },
   zoom(f) { cam.zoom(f); },
 });
 
@@ -607,8 +672,18 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 
-function toggleOverview() { if (!G) return; const on = cam.st.mode !== 'overview'; cam.setMode(on ? 'overview' : 'ball', G.C.bounds); $('#btnCamView').classList.toggle('is-on', on); }
-function focusBall() { if (!G) return; cam.setMode('ball'); $('#btnCamView').classList.remove('is-on'); if (G.ball && !G.done) { G.watch = null; cam.setTarget(G.ball, false); } }
+function toggleOverview() { if (!G) return; const on = cam.st.mode !== 'overview'; cam.setMode(on ? 'overview' : 'ball', G.C.bounds); syncCamButtons(); }
+function focusBall() { if (!G) return; cam.setMode('ball'); if (G.ball && !G.done) { G.watch = null; cam.setTarget(G.ball, false); } syncCamButtons(); }
+/** Karten-Knopf oben, „Zurück zum Ball“ unten (nur in der Kartenansicht). */
+function syncCamButtons() {
+  const ov = !!G && cam.st.mode === 'overview';
+  $('#btnCamView').classList.toggle('is-on', ov);
+  $('#btnCamViewTxt').textContent = ov ? 'Karte zu' : 'Karte';
+  const back = $('#btnBackBall');
+  const show = ov && screen === 'game' && $('#menu').hidden;
+  if (back.hidden === show) back.hidden = !show;
+  if (show) $('#btnBackBallTxt').textContent = G.ball && !G.done ? 'Zurück zum Ball' : 'Zurück zur Ansicht';
+}
 
 /* ═════════════ HUD ═════════════ */
 function showMsg(text, sub = '', cls = '', ms = 1600) {
@@ -692,9 +767,9 @@ function renderFinal() {
   const parTotal = S.pars.reduce((a, b) => a + (b || 0), 0);
   const win = rows.filter(r => r.rank === 1);
   $('#finTitle').innerHTML = S.err ? 'Abgebrochen' : `${icon('trophy')} ${esc(win.map(w => w.n).join(' & '))} ${win.length > 1 ? 'gewinnen' : 'gewinnt'}`;
-  $('#finSub').textContent = S.err || `${S.plan.length} Bahnen · Par gesamt ${parTotal} · ${DIFFS[S.cfg.diff].name}`;
+  $('#finSub').textContent = S.err || `${S.plan.length} Bahnen · Par gesamt ${parTotal} · ${S.cfg.mix ? 'Gemischt' : DIFFS[S.cfg.diff].name}`;
   const podRows = [rows[0], rows[1], rows[2]];
-  $('#finPodium').innerHTML = podRows.map((r, i) => r ? `<div class="pod pod-${i + 1}"><span class="pod-ball" style="--b:${colorCss(r.c)}"></span><b>${esc(r.n)}</b><small>${r.total} Schläge${parTotal ? ' (' + fmtPar(r.total - parTotal) + ')' : ''}</small><div class="pod-step">${r.rank}</div></div>` : `<div class="pod pod-${i + 1} empty"><div class="pod-step"></div></div>`).join('');
+  $('#finPodium').innerHTML = podRows.map((r, i) => r ? `<div class="pod pod-${i + 1}"><img class="pod-ball" src="${ballImage(r.c, 34)}" alt="" width="34" height="34"><b>${esc(r.n)}</b><small>${r.total} Schläge${parTotal ? ' (' + fmtPar(r.total - parTotal) + ')' : ''}</small><div class="pod-step">${r.rank}</div></div>` : `<div class="pod pod-${i + 1} empty"><div class="pod-step"></div></div>`).join('');
   const H = S.plan.length;
   let html = '<tr><th>Spieler</th>' + Array.from({ length: H }, (_, i) => `<th>${i + 1}</th>`).join('') + '<th>Σ</th></tr>';
   html += '<tr class="par"><td>Par</td>' + Array.from({ length: H }, (_, i) => `<td>${S.pars[i] ?? '–'}</td>`).join('') + `<td>${parTotal}</td></tr>`;
@@ -711,11 +786,11 @@ function renderFinal() {
   if (G && !G.bestNote) {
     G.bestNote = '';
     try {
-      const key = 'mgBest:' + S.cfg.diff + ':' + H;
+      const key = 'mgBest:' + (S.cfg.mix ? 'mix' : S.cfg.diff) + ':' + H;
       const me = rows.find(r => r.id === myId());
       if (me && !me.spec && !S.err) {
         const old = Number(localStorage.getItem(key) || 0);
-        if (!old || me.total < old) { localStorage.setItem(key, String(me.total)); G.bestNote = old ? `Neuer persönlicher Rekord: ${me.total} (vorher ${old})` : `Erster Rekord für ${H} Bahnen · ${DIFFS[S.cfg.diff].name}: ${me.total}`; }
+        if (!old || me.total < old) { localStorage.setItem(key, String(me.total)); G.bestNote = old ? `Neuer persönlicher Rekord: ${me.total} (vorher ${old})` : `Erster Rekord für ${H} Bahnen · ${S.cfg.mix ? 'Gemischt' : DIFFS[S.cfg.diff].name}: ${me.total}`; }
         else G.bestNote = `Dein Rekord: ${old} Schläge`;
       }
     } catch (_) {}
@@ -734,12 +809,62 @@ function updatePortraitHint() {
   $('#portraitHint').hidden = !on;
 }
 
+/* ═════════════ Zonen-Hinweise & Ball-Kollision ═════════════ */
+const ZONE_INFO = {
+  ice: ['Eis', 'Hellblau und glatt: der Ball rutscht kaum ab'],
+  sand: ['Sand', 'Bremst den Ball stark – kräftiger schlagen'],
+  conveyor: ['Förderband', 'Die gelben Pfeile zeigen, wohin das Band den Ball trägt'],
+  boost: ['Turbofeld', 'Die rosa Platte mit gelben Pfeilen gibt Schwung in Pfeilrichtung'],
+};
+function zoneHint(zt) {
+  const info = ZONE_INFO[zt]; if (!info) return;
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('mgZoneSeen') || '{}'); } catch (_) {}
+  if (seen[zt]) return;
+  seen[zt] = 1; LS.set('mgZoneSeen', seen);
+  showMsg(info[0], info[1], '', 2200);
+}
+/** Online mit „Ball-Kollision“: Der eigene Ball prallt an fremden Bällen ab (jeder Client rechnet seinen eigenen Ball). */
+function ballCollisions(dt) {
+  const S = match.S;
+  if (mode !== 'online' || !S || !S.cfg.coll || S.ph !== 'play' || !G.ball || G.done || G.ball.holed || G.ball.out || paused) return;
+  const b = G.ball;
+  for (const [id, o] of G.others) {
+    const P = S.P[id];
+    if (o.x == null || o.holed || !P || P.done) continue;
+    const dx = b.x - o.x, dz = b.z - o.z, dy = b.y - o.y, d = Math.hypot(dx, dz);
+    if (d >= 2 * R || d < 1e-5 || Math.abs(dy) > 1.6 * R) continue;
+    const ov = o.vx || 0, oz = o.vz || 0;
+    const nx = dx / d, nz = dz / d;
+    const vr = (b.vx - ov) * nx + (b.vz - oz) * nz;                     // < 0: die Bälle nähern sich
+    const bMoving = !b.rest && (b.vx * b.vx + b.vz * b.vz) > 0.01, oMoving = ov * ov + oz * oz > 0.01;
+    if (!bMoving && !oMoving) continue;                                 // zwei liegende Bälle (z. B. am Abschlag) stören sich nicht
+    if (vr < -0.02) {
+      const j = (1 + 0.9) * vr / 2;
+      b.vx -= j * nx; b.vz -= j * nz;
+      if (b.rest) { b.rest = false; b.moveT = 0; b.slowT = 0; b.zone = -1; G.physT = gameTime(); }
+      audio.hit(Math.min(1.5, -vr * 0.35 + 0.3), 'post');
+      fx.FX.hit((b.x + o.x) / 2, b.y, (b.z + o.z) / 2, Math.min(4, -vr));
+    }
+    if (vr < 0.3) { const push = 2 * R - d; b.x += nx * push; b.z += nz * push; }   // der Andere bewegt sich selbst, wir weichen aus
+  }
+}
+const fallGround = (x, z) => {
+  let g = G.world ? G.world.T.height(x, z) : -99;
+  const f = G.C.floorAt(x, z, G.ball.y - R + 0.08);
+  if (f) g = Math.max(g, f.h);
+  return g;
+};
+
 /* ═════════════ Hauptschleife ═════════════ */
 let lastTs = performance.now(), fpsAcc = 0, fpsN = 0, fpsT = 0;
 const evs = [];
+// Mindesthöhe der Kamera: Gelände und Bahnen auf Höhe des Balls – Überführungen ÜBER dem Ball zählen nicht,
+// sonst würde die Kamera darüber geschoben (Vogelperspektive). Sie sind durchsichtig (cutaway.js).
+let camRefY = 0;
 const groundFn = (x, z) => {
   let g = G.world ? G.world.T.height(x, z) : -99;
-  const f = G.C.floorAt(x, z, 999);
+  const f = G.C.floorAt(x, z, camRefY + 0.9);
   if (f) g = Math.max(g, f.h);
   return g;
 };
@@ -753,6 +878,11 @@ function frame(ts) {
   // Physik mit festem Zeitschritt (Hindernisse laufen auf der gemeinsamen Uhr)
   const b = G.ball;
   if (b && !paused) {
+    if (b.rest && !b.holed && !b.out && S && S.ph === 'play') {
+      // Bewegliche Hindernisse schieben auch liegende Bälle weg
+      evs.length = 0;
+      if (nudgeResting(b, G.C, t, evs)) { G.physT = t; if (evs.length) handleEvents(evs, t); G.aim = null; fx.aim(null); $('#power').hidden = true; sendBall(true); }
+    }
     if (b.rest || b.holed) G.physT = t;
     else {
       let n = 0;
@@ -766,12 +896,23 @@ function frame(ts) {
       }
       sendBall(false);
     }
-    if (b.out && G.outT && performance.now() - G.outT > 950) resetBall(false);
+    if (b.out && G.fall) {
+      // Echte Schwerkraft: der Ball fällt weiter, prallt am Gelände ab oder taucht ins Wasser ein
+      stepFall(G.fall, b, dt, fallGround, G.world.T.waterY, fallEv);
+      if (G.fall.sunk && G.fall.sunkT == null) G.fall.sunkT = G.fall.t;
+      const sunkFor = G.fall.sunk ? G.fall.t - G.fall.sunkT : 0;
+      if (sunkFor > 0.85 || (G.fall.still || 0) > 0.45 || G.fall.t > 2.8) { G.fall = null; resetBall(false); }
+    } else if (b.out && G.outT && performance.now() - G.outT > 2800) resetBall(false);
     // Darstellung
     let y = b.y, hide = false;
-    if (b.holed) { const k = clamp((performance.now() - G.holedT) / 450, 0, 1); y = G.C.cup.h + R - k * 0.3; hide = k >= 1; }
-    balls.set(myId(), b.x, y, b.z, b.vx, b.vz, dt, hide);
-    if (b.out === 'fall') balls.setAlpha(myId(), clamp(1 - (performance.now() - G.outT) / 700, 0, 1)); else balls.setAlpha(myId(), 1);
+    let bx = b.x, bz = b.z;
+    if (b.holed) { if (!G.drop) G.drop = createDrop(G.C.cup, b.x, b.y, b.z, b.vx, b.vz); stepDrop(G.drop, dt, fallEv); bx = G.drop.x; bz = G.drop.z; y = G.drop.y; hide = G.drop.t > DROP_HIDE; }
+    else { const dc = Math.hypot(b.x - G.C.cup.x, b.z - G.C.cup.z); if (!b.air && dc < CUP_R) y -= (1 - dc / CUP_R) * 0.07; }   // Ball neigt sich über dem Loch
+    balls.set(myId(), bx, y, bz, b.vx, b.vz, dt, hide);
+    balls.setAlpha(myId(), G.fall && G.fall.sunk ? clamp(1 - (G.fall.t - (G.fall.sunkT || 0)) / 0.85, 0, 1) : 1);
+    // Zonen-Hinweis beim ersten Betreten (Eis, Sand, Förderband, Beschleuniger)
+    if (!b.air && b.zt !== G.lastZt) { G.lastZt = b.zt; if (b.zt) zoneHint(b.zt); }
+    ballCollisions(dt);
     // Fahne ziehen, wenn der Ball nahe ist
     const near = Math.hypot(b.x - G.C.cup.x, b.z - G.C.cup.z) < 1.8 && !b.holed;
     const fl = G.world.course.flag; fl.position.y += ((G.C.cup.h + (near ? 0.9 : 0)) - fl.position.y) * Math.min(1, dt * 6);
@@ -780,7 +921,7 @@ function frame(ts) {
   } else audio.rolling(0, 0, true);
   updateOthers(dt);
   // Kamera
-  let speed = 0, covered = false;
+  let speed = 0, covered = false, cutTgt = null;
   if (cam.st.mode === 'ball') {
     let tgt = null;
     if (G.watch && G.done) { const o = G.others.get(G.watch); if (o && o.x != null) tgt = { x: o.x, y: o.y, z: o.z }; }
@@ -788,20 +929,23 @@ function frame(ts) {
     if (tgt) {
       cam.setTarget(tgt, false);
       const above = G.C.floorAt(tgt.x, tgt.z, 999);
-      covered = !!(above && above.h > tgt.y + 0.5);
-      if (!covered && G.C.fl) { const f = G.C.floorAt(tgt.x, tgt.z, tgt.y); if (f && f.ival >= 0 && (G.C.fl[f.ival] & 16)) covered = true; }
+      cutTgt = tgt;                                                              // Durchblick auf diesen Punkt (Ball oder Zielspieler)
+      if (G.C.fl) { const f = G.C.floorAt(tgt.x, tgt.z, tgt.y); if (f && f.ival >= 0 && (G.C.fl[f.ival] & 16)) covered = true; }   // nur Tunnel: Kamera flacher
     }
   }
   // Tastatur-Kamera
   if (keys.has('q')) cam.rotate(dt * 1.6, 0); if (keys.has('e')) cam.rotate(-dt * 1.6, 0);
   if (keys.has('w')) cam.zoom(1 - dt * 1.2); if (keys.has('s')) cam.zoom(1 + dt * 1.2);
+  camRefY = cam.st.mode === 'overview' ? 999 : cam.st.target.y;
   cam.update(dt, speed, groundFn, covered);
+  // Normale Kamera; nur was dem Blick auf den Ball im Weg ist, wird durchsichtig (Shader, ohne Verzögerung). Kartenansicht: alles sichtbar.
+  G.world.cut.set(cam.camera.position, cutTgt, cam.st.mode === 'ball' && !!cutTgt);
   fx.hitZone(b || { x: 0, y: 0, z: 0 }, b ? Math.max(0.3, zoneRadius() * 2 * cam.camera.position.distanceTo(cam.st.target) * Math.tan(cam.camera.fov * Math.PI / 360) / Math.max(1, innerHeight)) : 0, b && canShoot() && !G.aim && !G.kb && isTouch);
-  if ((G.aim || G.kb) && canShoot() && G.kb) updateAimFx();
+  if ((G.aim || G.kb) && canShoot()) updateAimFx();
   fx.update(dt);
   G.world.update(t);
   balls.labels(cam.camera, innerWidth, innerHeight, prefs.names);
-  updateHud();
+  updateHud(); syncCamButtons();
   if (S && S.ph === 'holeEnd' && !$('#holeEnd').hidden) { const left = Math.max(0, Math.ceil((S.nextAt - now()) / 1000)); $('#heNext').textContent = `Weiter in ${left} s`; }
   renderer.render(scene, cam.camera);
   // Adaptive Auflösung
@@ -837,7 +981,7 @@ $('#menuLeave').onclick = async () => {
   else { match.clear(); leaveGame(); mode = 'none'; show('home'); }
 };
 $('#btnCamView').onclick = toggleOverview;
-$('#btnCamBall').onclick = focusBall;
+$('#btnBackBall').onclick = focusBall;
 $('#boardToggle').onclick = () => { const b = $('#board'); b.classList.toggle('closed'); $('#boardToggle').setAttribute('aria-expanded', String(!b.classList.contains('closed'))); };
 $('#specPrev').onclick = () => cycleWatch(-1);
 $('#specNext').onclick = () => cycleWatch(1);
@@ -854,15 +998,6 @@ $('#finAgain').onclick = () => {
 $('#finLobby').onclick = () => { if (!net.isHost) return; net.state({ ph: 'lobby', id: 'lobby' }); match.clear(); leaveGame(); show('lobby'); renderLobby(); announce(); syncSocial(); };
 $('#finMenu').onclick = async () => { modal('#final', false); if (mode === 'online') await leaveLobby(); else { match.clear(); leaveGame(); mode = 'none'; show('home'); } };
 
-$('#setupBack').onclick = () => show('home');
-$('#setupStart').onclick = () => { audio.click(); startSolo(); };
-$('#btnCreate').onclick = createLobby;
-$('#btnJoin').onclick = () => joinLobby($('#joinCode').value);
-$('#joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinLobby($('#joinCode').value); });
-$('#lobbyLeave').onclick = leaveLobby;
-$('#lobbyReady').onclick = () => { const me = net.players.find(p => p.id === net.id); net.update({ ready: !(me && me.ready) }); };
-$('#lobbyStart').onclick = () => { audio.click(); hostStart(); };
-$('#lobbyCode').onclick = () => { try { navigator.clipboard.writeText(net.code); toast('Code kopiert.'); } catch (_) {} };
 $('#btnSettings').onclick = () => { modal('#settings', true); renderPrefs(); };
 $('#settingsClose').onclick = () => modal('#settings', false);
 
@@ -876,16 +1011,55 @@ const PREF_OPT = {
 };
 function renderPrefs() {
   for (const k of Object.keys(PREF_OPT)) segOptions(document.querySelector(`[data-pref="${k}"]`), PREF_OPT[k], prefs[k], v => { prefs[k] = v === 'true' ? true : v === 'false' ? false : v; LS.set('mgPrefs', prefs); renderPrefs(); });
-  const vol = $('#prefVolume'); vol.value = prefs.volume;
-  vol.oninput = () => { prefs.volume = Number(vol.value); audio.setVolume(prefs.volume / 100); LS.set('mgPrefs', prefs); };
+  const vol = $('#prefVolume'); vol.value = prefs.volume; const volFill = () => vol.style.setProperty('--val', vol.value + '%'); volFill();
+  vol.oninput = () => { volFill(); prefs.volume = Number(vol.value); audio.setVolume(prefs.volume / 100); LS.set('mgPrefs', prefs); };
 }
 
-/* Solo-Einrichtung: Konfiguration neu zeichnen */
-function renderSolo() { renderCfg($('#setupCfg'), soloCfg, () => { LS.set('mgSolo', soloCfg); renderSolo(); }, true, ['diff', 'holes', 'biome', 'maxStrokes', 'timeLimit']); }
-$('#btnSolo').onclick = () => { show('setup'); renderSolo(); renderColors('setup'); bindName(); };
+/* ═════════════ Startmenü, Solo-Einrichtung, Lobby (gleiches UI wie GeoGuessr: games/shared) ═════════════ */
+const chipsOf = k => ({ key: k, label: LABEL[k], kind: 'chips', options: OPT[k] });
+const baseDefs = () => [{ ...chipsOf('diff'), desc: cfg => DIFF_DESC[cfg.diff] }, chipsOf('holes'), chipsOf('biome'), chipsOf('maxStrokes'), chipsOf('timeLimit')];
+const soloUi = window.SpioniroMpLobby.create({
+  root: $('#soloSetup'), solo: true, twoCol: true, title: 'Alleine spielen', gameId: 'minigolf', gameName: 'Minigolf',
+  settings: baseDefs(),
+  extra: [ballPickEl('solo')],
+  onChange(k, v) { soloCfg[k] = v; LS.set('mgSolo', soloCfg); renderSolo(); },
+  onStart() { audio.click(); startSolo(); },
+});
+const lobbyUi = window.SpioniroMpLobby.create({
+  root: $('#lobby'), gameId: 'minigolf', gameName: 'Minigolf', maxPlayers: 8,
+  joinUrl: c => '/games/minigolf/?join=' + encodeURIComponent(c) + (params.get('mock') ? '&mock=1' : ''),
+  settings: [...baseDefs(), chipsOf('vis'), { key: 'coll', label: 'Ball-Kollision', sub: 'Bälle prallen aufeinander ab', kind: 'switch' }],
+  extra: [ballPickEl('lobby')], extraCollapsed: true,
+  onBall() { audio.click(); },
+  onChange(k, v) { lobbyCfg[k] = v; LS.set('mgLobby', lobbyCfg); net.setSettings({ ...lobbyCfg }); renderLobby(); announce(); syncSocial(); },
+  onStart() { audio.click(); hostStart(); },
+  onKick(id) { net.kick(id); },
+});
+function renderSolo() {
+  soloUi.render({ code: '', players: [], cfg: soloCfg, isHost: true, startText: 'Los geht’s' });
+  renderColors('solo'); bindName();
+}
+const MENU_ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+  + '<ellipse cx="110" cy="100" rx="96" ry="15" fill="#5aae52"/>'
+  + '<g class="sm-bob2"><path d="M158 96V24" fill="none" stroke="#fff7ea"/><path d="M158 24l38 12-38 14z" fill="#ff5fa2"/></g>'
+  + '<ellipse cx="158" cy="98" rx="11" ry="4" fill="#150f2b"/>'
+  + '<g class="sm-bob"><circle cx="70" cy="76" r="20" fill="#fff7ea"/><path d="M60 70c3-5 9-6 14-3M58 82c4 3 9 4 14 2" fill="none" stroke="#c8bdec" stroke-width="3"/></g>'
+  + '<path d="M26 104l22-30" fill="none" stroke="#3fa7ff" stroke-width="7"/></g></svg>';
+const startMenu = window.SpioniroStartMenu.mount({
+  into: '#menuMount', title: 'Minigolf', sub: 'Jede Bahn neu erzeugt und geprüft – alleine oder online gleichzeitig', art: MENU_ART,
+  localFirst: true, localLabel: 'Alleine spielen', localSub: 'Bahnen einstellen', localIcon: 'flag',
+  createLabel: 'Lobby erstellen', createIcon: 'users', codeNumeric: false, codeMax: 6, codePlaceholder: 'Lobby-Code',
+  onLocal: () => { renderSolo(); }, setup: ['#soloSetup'],
+  onCreate: () => createLobby(), onJoin: code => joinLobby(code), status: ['#homeStatus'],
+  // Zufallsrunde: Schwierigkeit, Bahnform und Themenwelt werden automatisch ausgewürfelt
+  extras: [{ id: 'smQuick', label: 'Zufallsrunde', sub: '6 Bahnen, alles gemischt', icon: 'dice', cls: 'sm-accent', order: -1, onClick: () => { audio.click(); startSolo({ diff: 'mix', holes: 6, biome: 'mixed', maxStrokes: 'auto', timeLimit: 0 }); } }],
+});
+// Zurück-Pfeil: in der Online-Lobby verlässt er die Lobby statt die Seite
+$('#backLink').addEventListener('click', e => { if (mode === 'online' && screen === 'lobby') { e.preventDefault(); leaveLobby(); } });
 
 /* Start */
 show('home');
+renderSolo();
 bindName();
 if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(() => bindName());
 addEventListener('beforeunload', () => { if (mode === 'online') net.leave(); });
@@ -900,4 +1074,5 @@ window.__mg = {
   shootV: (dx, dz, v) => doShoot(norm2(dx, dz), Math.pow(Math.max(0, (v / VMAX - 0.04) / 0.96), 1 / 1.18)),
   canShoot, gameTime, now,
   pause: v => toggleMenu(v),
+  set seed(v) { testSeed = String(v); },
 };

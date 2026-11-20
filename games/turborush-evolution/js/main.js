@@ -40,7 +40,7 @@ if (raceCfg.biome !== 'auto' && !BIOMES[raceCfg.biome]) raceCfg.biome = 'auto';
 if (!(raceCfg.length >= 0 && raceCfg.length <= 2)) raceCfg.length = 2;
 raceCfg.layout = 'auto';
 /** Strecke aus den Renneinstellungen (ein Ort für alle Aufrufer → Mehrspieler bleibt gleich). */
-const trackFor = (seed, cfg) => buildTrack({ seed, difficulty: cfg.difficulty, length: cfg.length, layout: cfg.layout || 'auto', biome: cfg.biome, shortcuts: !!Number(cfg.shortcuts) });
+const trackFor = (seed, cfg) => buildTrack({ seed, difficulty: cfg.difficulty, length: cfg.length, layout: cfg.layout || 'auto', biome: cfg.biome, shortcuts: false });   // Abkürzungen sind vorerst abgeschaltet
 if (params.get('quality')) prefs.quality = params.get('quality');
 
 function qualityLevel() {
@@ -79,7 +79,7 @@ input.setTouchDevice(isTouch);
 const audio = createAudio();
 const net = createNet({
   onPlayers: renderLobby, onSettings: s => { Object.assign(lobbyCfg, s); renderLobby(); }, onGo: p => startMulti(p),
-  onEvent: onNetEvent, onStatus: st => { const el = $('#netStatus'); if (el) el.dataset.state = st; if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); },
+  onEvent: onNetEvent, onStatus: st => { if (lobbyUi) lobbyUi.status(st === 'offline' ? 'Verbindung unterbrochen – verbinde neu …' : '', st === 'offline'); if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); },
   onKicked: () => { toast('Du wurdest aus der Lobby entfernt.'); teardownRace(); show('home'); },
   onHostChange: () => renderLobby(),
 });
@@ -88,11 +88,13 @@ const net = createNet({
 let screen = 'home';
 function show(name) {
   screen = name;
-  $$('.evo-screen').forEach(s => s.hidden = s.dataset.screen !== name);
+  $$('.mp-screen').forEach(s => s.hidden = s.dataset.screen !== name);
   document.body.dataset.screen = name;
   document.body.classList.toggle('in-race', name === 'race');
-  if (name === 'setup' || name === 'lobby') ensurePreview(); else stopPreview();
-  if (name === 'setup') refreshTrackPreview();
+  document.body.classList.toggle('in-game', name === 'race');
+  $('#app').dataset.screen = name;
+  if (name === 'home' && startMenu) { startMenu.reset(); setupOpen = false; }
+  if (name === 'lobby') ensurePreview(); else stopPreview();
 }
 function toast(msg, ms = 2600) {
   const t = $('#toast');
@@ -108,27 +110,13 @@ function loading(on, text = 'Strecke wird gebaut …') {
 const BOT_NAMES = ['Mila', 'Jonas', 'Ava', 'Lenny', 'Kaja', 'Theo', 'Romy', 'Finn', 'Ida', 'Oskar', 'Nele', 'Bruno'];
 let previewSeed = Number(params.get('seed')) || randomSeed();
 
-function statBars(stats) {
-  const L = { speed: 'Tempo', accel: 'Beschl.', handling: 'Handling', weight: 'Gewicht', offroad: 'Gelände' };
-  return Object.keys(L).map(k => `<div class="stat"><span>${L[k]}</span><i>${'<b></b>'.repeat(stats[k])}${'<b class="o"></b>'.repeat(5 - stats[k])}</i></div>`).join('');
-}
-
 function renderCarPicker(container) {
   const host = $(container);
   if (!host) return;
   host.querySelector('.car-types').innerHTML = CAR_TYPES.map(c => `<button type="button" class="car-type${c.id === profile.type ? ' is-on' : ''}" data-type="${c.id}"><b>${esc(c.name)}</b><small>${esc(c.kind)}</small></button>`).join('');
   host.querySelector('.car-colors').innerHTML = CAR_COLORS.map((c, i) => `<button type="button" class="swatch${i === profile.color ? ' is-on' : ''}" data-color="${i}" style="--sw:${colorCss(i)}" aria-label="${esc(c.name)}" title="${esc(c.name)}"></button>`).join('');
-  const t = carType(profile.type);
-  host.querySelector('.car-desc').innerHTML = `<p>${esc(t.desc)}</p><div class="stats">${statBars(t.stats)}</div>`;
   host.querySelectorAll('.car-type').forEach(b => b.onclick = () => { profile.type = b.dataset.type; LS.set('trevoProfile', profile); renderCarPicker(container); updatePreviewCar(); identityChanged(); });
   host.querySelectorAll('.swatch').forEach(b => b.onclick = () => { profile.color = Number(b.dataset.color); LS.set('trevoProfile', profile); renderCarPicker(container); updatePreviewCar(); identityChanged(); });
-  const nameIn = host.querySelector('.car-name');
-  if (nameIn) {
-    const acc = window.SpioniroAccount && window.SpioniroAccount.getDisplayName && window.SpioniroAccount.getDisplayName();
-    nameIn.value = acc || profile.name || '';
-    nameIn.disabled = !!acc;
-    nameIn.oninput = () => { profile.name = nameIn.value.slice(0, 16); LS.set('trevoProfile', profile); identityChanged(); };
-  }
 }
 
 function segOptions(el, opts, value, onPick, disabled = false) {
@@ -139,25 +127,22 @@ function segOptions(el, opts, value, onPick, disabled = false) {
 const OPT = {
   difficulty: [[0, 'Leicht'], [1, 'Mittel'], [2, 'Schwer'], [3, 'Extrem']],
   length: [[0, 'Kurz'], [1, 'Mittel'], [2, 'Lang']],
-  shortcuts: [[0, 'Aus'], [1, 'An']],
   biome: [['auto', 'Zufall'], ...Object.values(BIOMES).map(b => [b.id, b.name])],
   items: [['normal', 'Normal'], ['chaos', 'Chaos'], ['off', 'Aus']],
   bots: [[0, '0'], [3, '3'], [5, '5'], [7, '7'], [9, '9'], [11, '11']],
 };
 
-function renderRaceSettings(root, cfg, onChange, editable = true) {
-  for (const key of ['difficulty', 'length', 'shortcuts', 'biome', 'items', 'bots']) {
-    const el = root.querySelector(`[data-opt="${key}"]`);
-    if (!el) continue;
-    segOptions(el, OPT[key], cfg[key], v => { cfg[key] = /^\d+$/.test(v) ? Number(v) : v; onChange(key); }, !editable);
-  }
-}
-
+/* Solo-Einrichtung liegt in der Startkarte (SpioniroStartMenu „setup“), die Lobby ist eine eigene Ansicht */
+let setupOpen = false;
 function setupScreen() {
-  renderCarPicker('#setupCar');
-  const onChange = () => { LS.set('trevoRace', raceCfg); renderRaceSettings($('#setupRace'), raceCfg, onChange); refreshTrackPreview(); };
-  renderRaceSettings($('#setupRace'), raceCfg, onChange);
-  show('setup');
+  show('home');
+  startMenu.showSetup(true);
+  openSetup();
+}
+function openSetup() {
+  setupOpen = true;
+  renderSolo();
+  requestAnimationFrame(() => { ensurePreview(); refreshTrackPreview(); });
 }
 
 let previewTrackTimer = 0;
@@ -207,6 +192,7 @@ function trackInfoHtml(track) {
 let PV = null;
 function ensurePreview() {
   const c = $(screen === 'lobby' ? '#lobbyCarCanvas' : '#setupCarCanvas');
+  if (screen !== 'lobby' && !setupOpen) return;
   if (!c) return;
   if (PV && PV.canvas !== c) stopPreview(true);
   if (!PV) {
@@ -760,36 +746,22 @@ async function joinLobby(code) {
 function enterLobby() {
   $('#results').hidden = true;
   renderCarPicker('#lobbyCar');
-  net.update({ ready: false });
   show('lobby');
   renderLobby();
 }
 function renderLobby() {
   if (screen !== 'lobby') return;
-  $('#lobbyCode').textContent = net.code || '––––––';
   const host = net.isHost;
   const players = net.players;
-  $('#lobbyPlayers').innerHTML = players.map(p => `<li class="${p.id === net.id ? 'me' : ''}">
-      <span class="d" style="background:${colorCss(p.color)}"></span>
-      <span class="n">${esc(p.name)}${p.id === net.hostId ? ' <em class="host">Host</em>' : ''}${p.id === net.id ? ' <em>Du</em>' : ''}</span>
-      <span class="c">${esc(carType(p.type).name)}</span>
-      <span class="st ${p.ready || p.id === net.hostId ? 'ok' : ''}">${p.id === net.hostId ? 'Host' : p.ready ? 'Bereit' : 'Wartet'}</span>
-      ${host && p.id !== net.id ? `<button type="button" class="kick" data-id="${esc(p.id)}" aria-label="Entfernen">×</button>` : ''}
-    </li>`).join('') + (lobbyCfg.bots ? `<li class="bots"><span class="n">+ ${lobbyCfg.bots} Computergegner</span></li>` : '');
-  $$('#lobbyPlayers .kick').forEach(b => b.onclick = () => net.kick(b.dataset.id));
-  $('#lobbyCount').textContent = `${players.length} ${players.length === 1 ? 'Spieler' : 'Spieler'}`;
-  renderRaceSettings($('#lobbyRace'), lobbyCfg, () => { net.setSettings({ ...lobbyCfg }); renderLobby(); refreshTrackPreview(lobbyCfg, lobbyCfg.seed, '#lobbyTrack'); }, host);
-  $('#lobbyHostHint').hidden = host;
+  lobbyUi.render({
+    code: net.code, isHost: host, cfg: lobbyCfg,
+    players: players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, dot: colorCss(p.color), host: p.id === net.hostId, me: p.id === net.id })),
+    summary: `${(OPT.difficulty.find(o => o[0] === lobbyCfg.difficulty) || [0, ''])[1]} · ${(OPT.length.find(o => o[0] === lobbyCfg.length) || [0, ''])[1]}`,
+    startText: 'Rennen starten',
+    startDisabled: players.length + lobbyCfg.bots < 1,
+    modeHint: lobbyCfg.bots ? `+ ${lobbyCfg.bots} Computergegner fahren mit.` : '',
+  });
   $('#lobbyReroll').hidden = !host;
-  const me = players.find(p => p.id === net.id);
-  $('#lobbyReady').hidden = host;
-  $('#lobbyReady').textContent = me && me.ready ? 'Nicht bereit' : 'Bereit';
-  $('#lobbyReady').classList.toggle('is-ready', !!(me && me.ready));
-  const others = players.filter(p => p.id !== net.id);
-  const canStart = host && (others.every(p => p.ready) || !others.length);
-  $('#lobbyStart').hidden = !host;
-  $('#lobbyStart').disabled = !canStart || players.length + lobbyCfg.bots < 1;
-  $('#lobbyStart').textContent = others.length && !others.every(p => p.ready) ? 'Warte auf Bereit …' : 'Rennen starten';
   refreshTrackPreview(lobbyCfg, lobbyCfg.seed, '#lobbyTrack');
 }
 
@@ -834,8 +806,8 @@ function openSettings() {
   segOptions(d.querySelector('[data-pref="autoGas"]'), [['1', 'An'], ['0', 'Aus']], prefs.autoGas ? '1' : '0', v => { prefs.autoGas = v === '1'; input.setAutoGas(prefs.autoGas); LS.set('trevoPrefs', prefs); $('#touchGas').hidden = prefs.autoGas; openSettings(); });
   segOptions(d.querySelector('[data-pref="names"]'), [['1', 'An'], ['0', 'Aus']], prefs.names ? '1' : '0', v => { prefs.names = v === '1'; LS.set('trevoPrefs', prefs); openSettings(); });
   const vol = d.querySelector('#prefVolume');
-  vol.value = Math.round(audio.getVolume() * 100);
-  vol.oninput = () => audio.setVolume(vol.value / 100);
+  vol.value = Math.round(audio.getVolume() * 100); const volFill = () => vol.style.setProperty('--val', vol.value + '%'); volFill();
+  vol.oninput = () => { volFill(); audio.setVolume(vol.value / 100); };
   const keys = input.keys();
   d.querySelector('#prefKeys').innerHTML = Object.keys(ACTIONS).map(a => `<div class="keyrow"><span>${esc(ACTIONS[a])}</span><button type="button" class="keybtn" data-a="${a}">${(keys[a] || []).map(keyLabel).map(esc).join(' / ') || '–'}</button></div>`).join('');
   d.querySelectorAll('.keybtn').forEach(b => b.onclick = () => {
@@ -848,20 +820,10 @@ function openSettings() {
 /* ════════════════════════ Verkabelung ════════════════════════ */
 function wire() {
   document.body.classList.toggle('touch', isTouch);
-  $('#btnSolo').onclick = () => { audio.unlock(); setupScreen(); };
-  $('#btnCreate').onclick = () => { audio.unlock(); createLobby(); };
-  const code = $('#joinCode');
-  code.oninput = () => { code.value = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); };
-  $('#btnJoin').onclick = () => { audio.unlock(); joinLobby(code.value); };
-  code.onkeydown = e => { if (e.key === 'Enter') { audio.unlock(); joinLobby(code.value); } };
-  $('#setupBack').onclick = () => show('home');
   $('#setupReroll').onclick = () => { previewSeed = randomSeed(); refreshTrackPreview(); };
-  $('#setupStart').onclick = () => startSolo(previewSeed, { ...raceCfg });
-  $('#lobbyLeave').onclick = async () => { await net.leave(); show('home'); };
-  $('#lobbyReady').onclick = () => { const me = net.players.find(p => p.id === net.id); net.update({ ready: !(me && me.ready) }); };
-  $('#lobbyStart').onclick = hostStart;
   $('#lobbyReroll').onclick = () => { lobbyCfg.seed = randomSeed(); net.setSettings({ ...lobbyCfg }); renderLobby(); };
-  $('#lobbyCode').onclick = () => { try { navigator.clipboard.writeText(net.code); toast('Code kopiert.'); } catch (_) {} };
+  // Zurück-Pfeil: in der Online-Lobby verlässt er die Lobby statt die Seite
+  $('#backLink').addEventListener('click', async e => { if (screen === 'lobby') { e.preventDefault(); await net.leave(); show('home'); } });
   $('#btnSettings').onclick = openSettings;
   $('#settingsClose').onclick = () => { $('#settings').hidden = true; };
   $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') $('#settings').hidden = true; });
@@ -869,7 +831,7 @@ function wire() {
   $('#pauseResume').onclick = () => togglePause(false);
   $('#pauseSettings').onclick = openSettings;
   $('#pauseRestart').onclick = () => { if (G && G.mode === 'solo') { const { seed, cfg } = G; paused = false; buildRace({ seed, cfg, entrants: soloEntrants(cfg, seed), localId: 'me', mode: 'solo' }); } };
-  $('#pauseLeave').onclick = () => { const mode = G && G.mode; teardownRace(); paused = false; if (mode === 'multi') enterLobby(); else show('setup'); };
+  $('#pauseLeave').onclick = () => { const mode = G && G.mode; teardownRace(); paused = false; if (mode === 'multi') enterLobby(); else setupScreen(); };
   $('#resAgain').onclick = () => { const { seed, cfg } = G; $('#results').hidden = true; buildRace({ seed, cfg, entrants: soloEntrants(cfg, seed), localId: 'me', mode: 'solo' }); };
   $('#resNew').onclick = () => { const cfg = G.cfg; $('#results').hidden = true; previewSeed = randomSeed(); startSolo(previewSeed, cfg); };
   $('#resMenu').onclick = () => { $('#results').hidden = true; teardownRace(); setupScreen(); };
@@ -880,8 +842,44 @@ function wire() {
   $('#hudItem').addEventListener('pointerdown', e => { if (isTouch) { e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'solo' && !G.ended) togglePause(true); });
   window.addEventListener('beforeunload', () => { if (net.code) net.leave(); });
-  if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(() => { if (screen === 'setup') renderCarPicker('#setupCar'); identityChanged(); });
+  if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(() => { if (setupOpen) renderCarPicker('#setupCar'); identityChanged(); });
 }
+
+/* ════════════════════════ Startmenü, Solo-Einrichtung, Lobby (gleiches UI wie GeoGuessr: games/shared) ════════════════════════ */
+const LABEL = { difficulty: 'Schwierigkeit', length: 'Streckenlänge', biome: 'Landschaft', items: 'Items', bots: 'Computergegner' };
+const chipsOf = (k, label) => ({ key: k, label: label || LABEL[k], kind: 'chips', options: OPT[k] });
+const raceDefs = trackEl => [chipsOf('difficulty'), chipsOf('length'), chipsOf('biome'), chipsOf('bots'), chipsOf('items'), { kind: 'slot', el: trackEl }];
+const soloUi = window.SpioniroMpLobby.create({
+  root: $('#soloSetup'), solo: true, twoCol: true, title: 'Solo-Rennen', gameId: 'turborush-evolution', gameName: 'Turbo Rush Evolution',
+  settings: raceDefs($('#setupTrack')), extra: [$('#setupCar')],
+  onChange(k, v) { raceCfg[k] = v; LS.set('trevoRace', raceCfg); renderSolo(); refreshTrackPreview(); },
+  onStart() { startSolo(previewSeed, { ...raceCfg }); },
+});
+const lobbyUi = window.SpioniroMpLobby.create({
+  root: $('#lobby'), gameId: 'turborush-evolution', gameName: 'Turbo Rush Evolution', maxPlayers: 12,
+  joinUrl: c => '/games/turborush-evolution/?join=' + encodeURIComponent(c),
+  settings: raceDefs($('#lobbyTrack')), extra: [$('#lobbyCar')],
+  onChange(k, v) { lobbyCfg[k] = v; net.setSettings({ ...lobbyCfg }); renderLobby(); },
+  onStart() { hostStart(); },
+  onKick(id) { net.kick(id); },
+});
+function renderSolo() {
+  soloUi.render({ code: '', players: [], cfg: raceCfg, isHost: true, startText: 'Rennen starten', summary: '' });
+  renderCarPicker('#setupCar');
+}
+const MENU_ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+  + '<path d="M8 104h204" fill="none" stroke="#4a4b52" stroke-width="12"/><path d="M14 104h192" fill="none" stroke="#f4f1e6" stroke-width="2.5" stroke-dasharray="12 12"/>'
+  + '<g class="sm-bob"><path d="M48 90v-14c0-5 3-8 8-8h16l14-16c3-3 7-5 11-5h26c5 0 8 2 11 5l12 16h14c7 0 12 4 12 10v12z" fill="#d9473f"/>'
+  + '<path d="M82 68l9-12h18v12zM118 68V56h12l9 12z" fill="#1f2a36" stroke-width="2.5"/>'
+  + '<circle cx="76" cy="94" r="11" fill="#1d1d22"/><circle cx="76" cy="94" r="4" fill="#c9ccd4" stroke-width="2"/>'
+  + '<circle cx="146" cy="94" r="11" fill="#1d1d22"/><circle cx="146" cy="94" r="4" fill="#c9ccd4" stroke-width="2"/></g></g></svg>';
+const startMenu = window.SpioniroStartMenu.mount({
+  into: '#menuMount', title: 'Turbo Rush Evolution', sub: 'Arcade-Rennen auf generierten 3D-Strecken – Sprünge, Tunnel, Brücken und Items', art: MENU_ART,
+  localFirst: true, localLabel: 'Solo-Rennen', localSub: 'Auto und Strecke wählen', localIcon: 'car',
+  createLabel: 'Lobby erstellen', createIcon: 'users', codeNumeric: false, codeMax: 6, codePlaceholder: 'Lobby-Code',
+  onLocal: () => { audio.unlock(); openSetup(); }, onBack: () => { setupOpen = false; stopPreview(); }, setup: ['#soloSetup'],
+  onCreate: () => { audio.unlock(); createLobby(); }, onJoin: code => { audio.unlock(); joinLobby(code); }, status: ['#homeStatus'],
+});
 
 window.__evo = {
   G: null, renderer, startSolo, buildTrack, show, prefs, raceCfg,

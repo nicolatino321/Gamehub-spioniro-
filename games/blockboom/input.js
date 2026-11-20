@@ -76,15 +76,14 @@ window.BlockBoomInput = (function () {
     slotEl.addEventListener('lostpointercapture', onLost);
     try { slotEl.setPointerCapture(e.pointerId); } catch (_) { /* Dokument-Listener bleiben aktiv. */ }
     try {
-      if (selected >= 0) select(-1);
+      // Sofort-Reaktion: Auswahl und Block unter dem Finger im selben Frame – keine Übergangsanimation,
+      // kein Zwischenschritt über die Ablageposition (das fühlte sich verzögert an).
+      select(slot);
       o.renderGhost(sh.id);
       ghost.classList.remove('hidden', 'good', 'bad');
-      setGhost(rect.left, rect.top, rect.width / gw, 0);
       pieceEl.classList.add('lifting');
-      void ghost.offsetWidth;
       ghost.classList.add('lifted');
-      setGhost(e.clientX + d.offX, e.clientY + d.offY, 1, o.reduced() ? 0 : 120);
-      setTimeout(function () { if (drag === d) ghost.style.transition = 'none'; }, 130);
+      setGhost(e.clientX + d.offX, e.clientY + d.offY, 1, 0);
       try { o.onPick && o.onPick(slot); } catch (_) {}
     } catch (err) {
       finishDrag(d);
@@ -100,7 +99,7 @@ window.BlockBoomInput = (function () {
     try { evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null; } catch (_) {}
     var last = evs && evs.length ? evs[evs.length - 1] : e;
     drag.x = last.clientX; drag.y = last.clientY; drag.tl = performance.now();
-    if (!drag.moved && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 7) drag.moved = true;
+    if (!drag.moved && Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 7) { drag.moved = true; select(-1); }   // Ziehen statt Antippen: Auswahl-Rahmen weg
     if (!raf) raf = requestAnimationFrame(function () {
       try { update(); } catch (err) { abortDrag(true); console.warn('[BlockBoom] Ziehen abgebrochen', err); }
     });
@@ -133,7 +132,7 @@ window.BlockBoomInput = (function () {
     if (e.cancelable) e.preventDefault();
     var d = drag;
     d.x = e.clientX; d.y = e.clientY;
-    if (Math.hypot(d.x - d.x0, d.y - d.y0) > 7) d.moved = true;
+    if (Math.hypot(d.x - d.x0, d.y - d.y0) > 7) { if (!d.moved && selected >= 0) select(-1); d.moved = true; }
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     try { update(); } catch (_) { abortDrag(true); return; }
     if (drag !== d) return;

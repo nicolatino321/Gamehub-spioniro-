@@ -114,7 +114,7 @@ if (withMp) {
   await A.page.click('#lobbyRace [data-opt="length"] [data-v="0"]');
   await B.page.waitForFunction(() => document.querySelector('#lobbyRace [data-opt="length"] .is-on')?.dataset.v === '0', null, { timeout: 10000 });
   ok(true, 'Einstellungen des Hosts kommen an');
-  await B.page.click('#lobbyReady');
+  ok(await B.page.locator('#lobbyReady').count() === 0, 'Kein Bereit-Knopf mehr');
   await A.page.waitForFunction(() => !document.querySelector('#lobbyStart').disabled, null, { timeout: 10000 });
   await A.page.click('#lobbyStart');
   for (const P of [A, B]) await P.page.waitForFunction(() => window.__trn.G && window.__trn.G.race.phase === 'race', null, { timeout: 90000 });

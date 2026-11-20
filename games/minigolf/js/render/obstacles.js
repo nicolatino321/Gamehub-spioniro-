@@ -6,6 +6,7 @@ import { GB, colorOf } from './gb.js';
 
 const THREE = globalThis.THREE;
 const mat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const colorHex = (hex, t = 0) => { const c = new THREE.Color(hex); if (t) c.offsetHSL(0, 0, t); return c.getHex(); };
 
 function basis(n, t) {
   // X = quer (n), Y = oben, Z = −t (rechtshändig)
@@ -68,69 +69,96 @@ export function buildObstacles(C, B) {
       group.add(hub);
       items.push({ d, update: () => { rotor.rotation.z = d.angle; } });
     } else if (d.t === 'spinner') {
-      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.32, 0.09, 8, colorOf(B.rock, -0.1), colorOf(B.accent));
+      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.3, 0.1, 8, colorOf(B.rock, -0.08), colorOf(B.rock, 0.08));
       const g = new GB();
-      g.box(0, 0.09, 0, d.half, 0.09, 0.055, 0, colorOf(B.accent), colorOf(0xffffff));
-      g.box(d.half - 0.06, 0.1, 0, 0.06, 0.1, 0.07, 0, 0xffe14d);
-      g.box(-d.half + 0.06, 0.1, 0, 0.06, 0.1, 0.07, 0, 0xffe14d);
+      g.box(0, 0.09, 0, d.half, 0.085, 0.05, 0, colorOf(B.wood, -0.04), colorOf(B.wood, 0.07));
+      g.box(d.half - 0.1, 0.09, 0, 0.07, 0.092, 0.054, 0, colorOf(B.accent, -0.05));
+      g.box(-d.half + 0.1, 0.09, 0, 0.07, 0.092, 0.054, 0, colorOf(B.accent, -0.05));
       const m = new THREE.Mesh(g.build(), mat());
       m.position.set(d.x, d.h, d.z); m.castShadow = true; group.add(m);
+      stat.cyl(d.x, d.z, d.h + 0.3, d.h + 0.36, 0.06, 8, colorOf(B.rock, -0.2), colorOf(B.rock, -0.2));
       items.push({ d, update: () => { m.rotation.y = -d.angle; } });
     } else if (d.t === 'pendulum') {
-      const hw = d.w / 2 + 0.22, top = d.h + 1.75;
-      for (const s of [1, -1]) stat.box(d.x + d.nx * hw * s, (d.h + top) / 2, d.z + d.nz * hw * s, 0.07, (top - d.h) / 2, 0.07, Math.atan2(d.nz, d.nx), colorOf(B.wood, -0.05));
-      stat.box(d.x, top, d.z, hw + 0.08, 0.07, 0.07, Math.atan2(d.nz, d.nx), colorOf(B.wood, 0.03));
-      const bob = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: 0x55595f }));
+      // Echtes Pendel: das Seil hat eine feste Länge L, die Kugel schwingt auf einem Kreisbogen
+      // (tiefster Punkt in der Mitte der Bahn, an den Umkehrpunkten hebt sie sich leicht an).
+      const hw = d.w / 2 + 0.22, L = Math.max(2.0, d.amp * 2.4), top = d.h + d.r + L;
+      const ang = Math.atan2(d.nz, d.nx);
+      for (const sd of [1, -1]) {
+        stat.box(d.x + d.nx * hw * sd, (d.h + top) / 2, d.z + d.nz * hw * sd, 0.065, (top - d.h) / 2, 0.065, ang, colorOf(B.wood, -0.1), colorOf(B.wood, 0.02));
+        stat.cyl(d.x + d.nx * hw * sd, d.z + d.nz * hw * sd, d.h - 0.02, d.h + 0.16, 0.13, 7, colorOf(B.rock, -0.1), colorOf(B.rock, 0.05));
+      }
+      stat.box(d.x, top + 0.02, d.z, hw + 0.08, 0.06, 0.07, ang, colorOf(B.wood, -0.04), colorOf(B.wood, 0.06));
+      stat.box(d.x, top - 0.07, d.z, 0.05, 0.05, 0.05, ang, colorOf(B.rock, -0.25));          // Aufhängung
+      const bob = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: colorHex(B.rock, -0.14), flatShading: true }));
       bob.castShadow = true; group.add(bob);
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 5), new THREE.MeshLambertMaterial({ color: 0x8a8f96 }));
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 5), new THREE.MeshLambertMaterial({ color: 0x4a4a4a }));
       group.add(rod);
-      const pv = new THREE.Vector3(d.x, top, d.z), bp = new THREE.Vector3(), mid = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
+      const pivY = top - 0.08;
+      const pv = new THREE.Vector3(d.x, pivY, d.z), bp = new THREE.Vector3(), mid = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
       items.push({ d, update: () => {
-        const c = d.circ[0];
-        bp.set(c.x, d.h + d.r, c.z);
+        const c = d.circ[0], u = Math.max(-L * 0.95, Math.min(L * 0.95, d.u));
+        bp.set(c.x, pivY - Math.sqrt(Math.max(0.01, L * L - u * u)) + 0.08, c.z);      // Kreisbogen um den Aufhängepunkt
         bob.position.copy(bp);
         mid.addVectors(pv, bp).multiplyScalar(0.5);
         rod.position.copy(mid);
-        dir.subVectors(pv, bp); const L = dir.length(); dir.normalize();
-        rod.scale.set(1, L, 1); rod.quaternion.setFromUnitVectors(up, dir);
+        dir.subVectors(pv, bp); const len = dir.length(); dir.normalize();
+        rod.scale.set(1, len, 1); rod.quaternion.setFromUnitVectors(up, dir);
+        bob.rotation.set(0, 0, u * 0.6);
       } });
     } else if (d.t === 'slider') {
       const n = [d.nx, d.nz], t = [d.tx, d.tz];
       // Führungsschiene
       for (const off of [-0.17, 0.17]) {
         const a = [d.x + d.tx * off + d.nx * (d.w / 2), d.z + d.tz * off + d.nz * (d.w / 2)], b = [d.x + d.tx * off - d.nx * (d.w / 2), d.z + d.tz * off - d.nz * (d.w / 2)];
-        stat.quad([a[0] - d.tx * 0.025, d.h + 0.006, a[1] - d.tz * 0.025], [b[0] - d.tx * 0.025, d.h + 0.006, b[1] - d.tz * 0.025], [b[0] + d.tx * 0.025, d.h + 0.006, b[1] + d.tz * 0.025], [a[0] + d.tx * 0.025, d.h + 0.006, a[1] + d.tz * 0.025], 0x4a4d57);
+        stat.quad([a[0] - d.tx * 0.025, d.h + 0.006, a[1] - d.tz * 0.025], [b[0] - d.tx * 0.025, d.h + 0.006, b[1] - d.tz * 0.025], [b[0] + d.tx * 0.025, d.h + 0.006, b[1] + d.tz * 0.025], [a[0] + d.tx * 0.025, d.h + 0.006, a[1] + d.tz * 0.025], colorOf(B.rock, -0.3));
       }
       const g = new GB();
-      g.box(0, 0.16, 0, d.len / 2, 0.16, d.ls / 2, 0, colorOf(0xffc93c), colorOf(0xffe58a));
-      g.box(0, 0.165, 0, d.len / 2 - 0.08, 0.04, d.ls / 2 + 0.005, 0, 0x2b2540);
+      g.box(0, 0.16, 0, d.len / 2, 0.16, d.ls / 2, 0, colorOf(B.wood, -0.06), colorOf(B.wood, 0.08));
+      g.box(0, 0.12, 0, d.len / 2 + 0.005, 0.035, d.ls / 2 + 0.005, 0, colorOf(B.accent, -0.05));
       const m = new THREE.Mesh(g.build(), mat());
       m.quaternion.copy(basis(n, t)); m.castShadow = true; group.add(m);
       items.push({ d, update: () => { m.position.set(d.x + d.nx * d.u, d.h, d.z + d.nz * d.u); } });
     } else if (d.t === 'gate') {
       const n = [d.nx, d.nz], t = [d.tx, d.tz];
       const hw = d.w / 2 + 0.16;
-      for (const s of [1, -1]) stat.box(d.x + d.nx * hw * s, d.h + 0.55, d.z + d.nz * hw * s, 0.08, 0.55, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.rock, -0.05), colorOf(B.accent));
-      stat.box(d.x, d.h + 1.12, d.z, hw + 0.08, 0.06, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.rock, 0.02));
+      for (const sd of [1, -1]) {
+        stat.box(d.x + d.nx * hw * sd, d.h + 0.55, d.z + d.nz * hw * sd, 0.08, 0.55, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.wood, -0.1), colorOf(B.wood, 0.04));
+        stat.cyl(d.x + d.nx * hw * sd, d.z + d.nz * hw * sd, d.h - 0.02, d.h + 0.14, 0.14, 7, colorOf(B.rock, -0.1), colorOf(B.rock, 0.05));
+      }
+      stat.box(d.x, d.h + 1.12, d.z, hw + 0.08, 0.06, 0.08, Math.atan2(d.nz, d.nx), colorOf(B.wood, -0.06), colorOf(B.wood, 0.05));
       const g = new GB();
-      g.box(0, 0.18, 0, d.w / 2 + 0.1, 0.18, 0.07, 0, colorOf(0xd94c3d), colorOf(0xffffff));
-      for (let k = -2; k <= 2; k++) g.box(k * d.w / 5, 0.18, 0, 0.06, 0.181, 0.072, 0, 0xffffff);
+      g.box(0, 0.18, 0, d.w / 2 + 0.1, 0.18, 0.07, 0, colorOf(B.wood, 0.03), colorOf(B.wood, 0.1));
+      for (let k = -2; k <= 2; k += 2) g.box(k * d.w / 5, 0.18, 0, 0.07, 0.181, 0.074, 0, colorOf(B.accent, -0.03));
       const m = new THREE.Mesh(g.build(), mat());
       m.quaternion.copy(basis(n, t)); m.castShadow = true; group.add(m);
       items.push({ d, update: () => { m.position.set(d.x, d.h - 0.02 + d.lift, d.z); } });
     } else if (d.t === 'orbiter') {
+      // Karussell: ein Holzarm dreht sich hoch über dem Boden, die Steinkugeln hängen an Seilen darunter
+      const armY = d.h + 0.78, post = d.h + 0.74;
       const g = new GB();
-      g.box(d.rad / 2, 0.32, 0, d.rad / 2, 0.03, 0.03, 0, 0x8a8f96);
-      if (d.n > 1) g.box(-d.rad / 2, 0.32, 0, d.rad / 2, 0.03, 0.03, 0, 0x8a8f96);
+      g.box(d.rad / 2, armY - d.h, 0, d.rad / 2 + 0.04, 0.035, 0.04, 0, colorOf(B.wood, -0.04), colorOf(B.wood, 0.07));
+      if (d.n > 1) g.box(-d.rad / 2, armY - d.h, 0, d.rad / 2 + 0.04, 0.035, 0.04, 0, colorOf(B.wood, -0.04), colorOf(B.wood, 0.07));
       const arm = new THREE.Mesh(g.build(), mat());
-      arm.position.set(d.x, d.h, d.z); group.add(arm);
-      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.4, 0.1, 8, colorOf(B.rock, -0.1), colorOf(B.accent));
-      const balls = [];
+      arm.position.set(d.x, d.h, d.z); arm.castShadow = true; group.add(arm);
+      stat.cyl(d.x, d.z, d.h - 0.02, post, 0.07, 8, colorOf(B.wood, -0.14), colorOf(B.wood, -0.04));
+      stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.2, 0.13, 8, colorOf(B.rock, -0.1), colorOf(B.rock, 0.05));
+      stat.cyl(d.x, d.z, post, post + 0.07, 0.1, 8, colorOf(B.rock, -0.2), colorOf(B.rock, -0.1));
+      const balls = [], ropes = [];
+      const ropeMat = new THREE.MeshLambertMaterial({ color: 0x4a4a4a });
       for (let k = 0; k < d.n; k++) {
-        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: k ? 0x3dc5ff : 0xff7a3d }));
+        const b = new THREE.Mesh(new THREE.IcosahedronGeometry(d.r, 1), new THREE.MeshLambertMaterial({ color: colorHex(B.rock, k ? -0.04 : -0.14), flatShading: true }));
         b.castShadow = true; group.add(b); balls.push(b);
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 5), ropeMat); group.add(rope); ropes.push(rope);
       }
-      items.push({ d, update: () => { arm.rotation.y = -d.angle; d.circ.forEach((c, k) => balls[k].position.set(c.x, d.h + d.r, c.z)); } });
+      items.push({ d, update: () => {
+        arm.rotation.y = -d.angle;
+        d.circ.forEach((c, k) => {
+          const by = d.h + d.r;
+          balls[k].position.set(c.x, by, c.z); balls[k].rotation.y = d.angle;
+          const len = armY - by - d.r * 0.6;
+          ropes[k].position.set(c.x, by + d.r * 0.6 + len / 2, c.z); ropes[k].scale.set(1, len, 1);
+        });
+      } });
     } else if (d.t === 'mover') {
       const g = new GB();
       g.box(0, -0.06, 0, d.len / 2, 0.06, d.halfL, 0, colorOf(B.wood, 0.03), colorOf(B.wood, 0.08));

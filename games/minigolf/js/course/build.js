@@ -16,7 +16,7 @@ const CELL = 1.0;
 const E_WALL = 0.72, E_OBST = 0.66, E_BUMP = 1.32;
 
 export function buildCourse(spec) {
-  const S = spec.samples.map(a => ({ x: a[0], z: a[1], h: a[2], h2: a[3], w: a[4], hd: a[5], s: a[6], tx: dcos(a[5]), tz: dsin(a[5]), nx: -dsin(a[5]), nz: dcos(a[5]) }));
+  const S = spec.samples.map(a => ({ x: a[0], z: a[1], h: a[2], h2: a[3], w: a[4], hd: a[5], s: a[6], drop: a[2] - a[3] > 1e-6 ? a[2] - a[3] : 0, tx: dcos(a[5]), tz: dsin(a[5]), nx: -dsin(a[5]), nz: dcos(a[5]) }));
   const N = S.length;
   const fl = spec.fl, sf = spec.sf;
   const last = S[N - 1];
@@ -113,9 +113,31 @@ export function buildCourse(spec) {
     const p = S[i];
     if (p.drop) addSeg(edgeL[i][0], edgeL[i][1], edgeR[i][0], edgeR[i][1], p.h2 - 0.9, p.h - 0.015, E_WALL, 'face');
     const gPrev = fl[i - 1] & F.GAP, gNext = fl[i] & F.GAP;
-    if (!gPrev && gNext) addSeg(edgeL[i][0], edgeL[i][1], edgeR[i][0], edgeR[i][1], p.h - 3, p.h - 0.015, E_WALL, 'face');
+    if (!gPrev && gNext) addSeg(edgeL[i][0], edgeL[i][1], edgeR[i][0], edgeR[i][1], p.h - 3, p.h - 0.11, E_WALL, 'face');   // endet unter der Rampenkante: kein Anstoßen an der Schanze
     if (gPrev && !gNext) addSeg(edgeL[i][0], edgeL[i][1], edgeR[i][0], edgeR[i][1], p.h2 - 3, p.h2 - 0.015, E_WALL, 'face');
   }
+
+  /* ─────────── Abkürzungsrampen (siehe shortcut.js) ─────────── */
+  const ramps = (spec.ramps || []).map(r => {
+    const hb = r.hb, tx = r.tx, tz = r.tz, nx = -tz, nz = tx;
+    const hAt = d => hb + r.rise * Math.pow(clamp((d - r.dA) / (r.dE - r.dA), 0, 1), 2);
+    const P = (d, u) => [r.ax + tx * d + nx * u, r.az + tz * d + nz * u];
+    const m = 8;
+    for (let k = 0; k < m; k++) {
+      const d0 = r.dS + (r.dE - r.dS) * k / m, d1 = r.dS + (r.dE - r.dS) * (k + 1) / m;
+      const a0 = P(d0, r.hw), b0 = P(d0, -r.hw), a1 = P(d1, r.hw), b1 = P(d1, -r.hw);
+      const A0 = [a0[0], a0[1], hAt(d0), -1, 0], B0 = [b0[0], b0[1], hAt(d0), -1, 0], A1 = [a1[0], a1[1], hAt(d1), -1, 0], B1 = [b1[0], b1[1], hAt(d1), -1, 0];
+      addTri(A0, B0, B1, 3, r.i); addTri(A0, B1, A1, 3, r.i);
+    }
+    // niedrige Seitenwände erst dort, wo die Rampe die Bahn verlassen hat (sonst würden sie die Bahn versperren)
+    const mr = 6;
+    for (let k = 0; k < mr; k++) {
+      const d0 = r.dR + (r.dE - r.dR) * k / mr, d1 = r.dR + (r.dE - r.dR) * (k + 1) / mr;
+      for (const u of [r.hw, -r.hw]) { const a = P(d0, u), b = P(d1, u); segs.push({ ax: a[0], az: a[1], bx: b[0], bz: b[1], y0: hAt(d0) - 0.3, y1: hAt(d1) + 0.17, e: E_WALL, kind: 'wall', rr: 0 }); }
+    }
+    const tip = P(r.dE, 0);
+    return { i: r.i, x: r.ax, z: r.az, tx, tz, nx, nz, dS: r.dS, dA: r.dA, dE: r.dE, dR: r.dR, rise: r.rise, hw: r.hw, hb, hAt, P, tipX: tip[0], tipZ: tip[1], tipH: hAt(r.dE), landD: r.landD };
+  });
 
   /* ─────────── Hindernisse ─────────── */
   const obst = [];      // für die Darstellung
@@ -367,7 +389,7 @@ export function buildCourse(spec) {
   }
 
   return {
-    spec, S, fl, sf, N, tris, segs, circles, obst, dyn, zones, tele, cup, tee, cap, edgeL, edgeR, endR,
+    spec, S, fl, sf, N, tris, segs, circles, obst, dyn, zones, tele, cup, tee, cap, edgeL, edgeR, endR, ramps,
     bounds: { minX, maxX, minZ, maxZ, minH, maxH }, killY: minH - 2.5,
     frame, pointAt, floorAt, segsNear, circlesNear, dynAt, zoneAt, idx,
     length: last.s,

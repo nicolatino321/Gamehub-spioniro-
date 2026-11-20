@@ -13,13 +13,13 @@ export function createCamera(aspect) {
   const st = {
     mode: 'ball', target: new THREE.Vector3(), want: new THREE.Vector3(),
     yaw: 0, pitch: 0.62, dist: 5.2, yawW: 0, pitchW: 0.62, distW: 5.2,
-    manualT: -10, overview: null, low: false,
+    manualT: -10, autoT: -10, overview: null, low: false,
   };
   const pos = new THREE.Vector3(), look = new THREE.Vector3();
   function setTarget(p, now) { st.want.set(p.x, p.y, p.z); if (now) st.target.copy(st.want); }
   function behind(dx, dz, now) {
     st.yawW = Math.atan2(-dx, -dz);
-    if (now) st.yaw = st.yawW;
+    if (now) st.yaw = st.yawW; else st.autoT = performance.now();
   }
   function rotate(dyaw, dpitch) {
     st.yawW += dyaw; st.pitchW = clamp(st.pitchW + dpitch, 0.12, 1.42); st.manualT = performance.now();
@@ -39,17 +39,20 @@ export function createCamera(aspect) {
 
   /** dt: Sekunden; speed: Ballgeschwindigkeit; ground(x,z) → Mindesthöhe; covered: Ball unter etwas. */
   function update(dt, speed = 0, ground, covered = false) {
-    const k = 1 - Math.exp(-dt * (st.mode === 'ball' ? 6 : 3.2));
-    st.target.lerp(st.want, k);
+    // Ziel klebt am Ball (kein Nachziehen mehr); nur Drehen/Zoomen werden minimal geglättet
+    if (st.mode === 'ball') { st.target.x = st.want.x; st.target.z = st.want.z; st.target.y += (st.want.y - st.target.y) * (1 - Math.exp(-dt * 9)); }   // Höhe weich (kein Wippen bei Sprüngen)
+    else st.target.lerp(st.want, 1 - Math.exp(-dt * 14));
+    // Drehen per Hand sofort; automatisches Ausrichten hinter den Ball langsam und sanft
+    const nowMs = performance.now();
+    const rate = nowMs - st.manualT < 400 ? 18 : nowMs - st.autoT < 1800 ? 3.2 : 12;
     let dYaw = st.yawW - st.yaw; dYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
-    st.yaw += dYaw * (1 - Math.exp(-dt * 5));
-    st.pitch += (st.pitchW - st.pitch) * (1 - Math.exp(-dt * 5));
-    const extra = st.mode === 'ball' ? Math.min(2.4, speed * 0.22) : 0;
+    st.yaw += dYaw * (1 - Math.exp(-dt * rate));
+    st.pitch += (st.pitchW - st.pitch) * (1 - Math.exp(-dt * rate));
+    const extra = st.mode === 'ball' ? Math.min(1.6, speed * 0.14) : 0;
     // Hochformat: etwas weiter weg, damit links/rechts genug Bahn sichtbar bleibt
     const portrait = camera.aspect < 1 ? Math.min(1.6, 1 / camera.aspect * 0.8) : 1;
     let wantD = (st.distW + extra) * (st.mode === 'ball' ? Math.max(1, portrait) : 1), wantP = st.pitch;
-    if (covered && st.mode === 'ball') { wantD = Math.min(wantD, 2.4); wantP = Math.min(wantP, 0.32); }
-    st.dist += (wantD - st.dist) * (1 - Math.exp(-dt * 4));
+    st.dist += (wantD - st.dist) * (1 - Math.exp(-dt * 14));
     const cp = Math.cos(wantP), sp = Math.sin(wantP);
     pos.set(st.target.x + Math.sin(st.yaw) * cp * st.dist, st.target.y + sp * st.dist, st.target.z + Math.cos(st.yaw) * cp * st.dist);
     if (ground) {

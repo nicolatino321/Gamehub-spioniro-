@@ -1,0 +1,223 @@
+/* mp-lobby.css – Menü-, Lobby- und Einladen-Design der Mehrspieler-Spiele mit eigener 3D-Szene
+   (Minigolf, Turbo Rush Evolution). Gleicher Aufbau wie GeoGuessr / Zeichnen & Raten:
+   Startkarte mittig (games/shared/start-menu.js), Lobby mit Raumcode, Spielerliste, Einstellungs-Chips.
+   Der Lobby-Teil entspricht games/geo/lobby.css; bei Design-Änderungen dort hier nachziehen.
+   Erwartet /games/shared/game-shell.css (Panels, Buttons, Raumcode) und /games/shared/start-menu.css. */
+.hidden{display:none!important}
+/* ── Rahmen (wie .gg-app / .gg-topbar bei GeoGuessr) ── */
+html,body.mp-body{height:100%;overflow:hidden;overscroll-behavior:none}
+body.mp-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body.mp-body.in-game{touch-action:none}
+.mp-app{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 8px) calc(env(safe-area-inset-right,0px) + 12px) 0 calc(env(safe-area-inset-left,0px) + 12px)}
+body.in-game .mp-app{display:none}
+.mp-topbar{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:8px;width:min(100%,1400px);margin-inline:auto}
+.mp-top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.mp-icon-btn{display:grid;place-items:center;width:44px;height:44px;border:3px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);box-shadow:var(--c-shadow-sm);cursor:pointer;transition:transform var(--c-med) var(--c-ease-bounce)}
+.mp-icon-btn svg{width:22px;height:22px}
+.mp-icon-btn:hover{transform:translateY(-2px) rotate(-3deg)}
+.mp-icon-btn:active{transform:translateY(3px);box-shadow:none}
+.mp-icon-btn:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px}
+.mp-screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.mp-screen[hidden]{display:none}
+.mp-screen-menu{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-items:center;padding:6px 4px 20px}
+.mp-menu{width:min(100%,560px);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-block:auto;padding-bottom:clamp(0px,6vh,56px)}
+.mp-menu .sm-card{margin:0}
+.mp-wide{width:min(100%,980px)}
+.mp-menu .panel h2{margin:0 0 10px;font:700 20px var(--c-font-display)}
+.mp-public ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mp-public li{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border:2.5px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 2px 0 var(--c-ink);font-weight:800;font-size:14px}
+.mp-public li span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-public li small{color:var(--c-muted);font-weight:800}
+.mp-note{margin:0;color:var(--c-muted);font-size:13px;font-weight:700}
+.sm-setup-panel{width:100%}
+/* lobby.css – Lobby-, Endstand- und Einladen-Design von Zeichnen & Raten (Auszug aus games/draw/style.css).
+   GeoGuessr nutzt dasselbe Lobbysystem; bei Design-Änderungen dort hier nachziehen. */
+.dg-h2{margin:0 0 12px;text-align:center;font:700 clamp(26px,7vw,34px)/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--c-ink)}
+.dg-home{width:min(100%,560px);margin:0 auto}
+.btn--sm{min-height:40px;padding:0 14px;font-size:14px;box-shadow:0 3px 0 var(--c-ink);width:auto}
+.btn .ic{width:18px;height:18px;margin-right:6px}
+/* ── Lobby ─────────────────────────────────────────────────────────── */
+#lobby{width:min(100%,980px);margin:0 auto}
+.lobby-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.lobby-col{display:grid;gap:14px;min-width:0}
+#lobby .room-code{display:block;width:100%;padding:12px;cursor:pointer;font-size:clamp(28px,8vw,42px);letter-spacing:.14em;text-align:center;transition:transform .2s var(--c-ease-bounce)}
+#lobby .room-code:active{transform:scale(.98)}
+.lobby-hint,.lobby-note{margin:8px 0 0;color:var(--c-muted);font-size:13px;font-weight:700;text-align:center}
+.lobby-note:empty{display:none}
+.lobby-note.error{color:var(--c-red)}
+.lobby-players-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.lobby-players-head .panel-title{margin:0}
+.lobby-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.invite-plus{display:inline-flex;align-items:center;gap:4px;width:auto;flex:none}.invite-plus .ic{width:18px;height:18px;margin:0}
+.lp{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border:2.5px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2);box-shadow:0 2px 0 var(--c-ink)}
+.lp.is-new{animation:lpIn .3s var(--c-ease-bounce) both}
+@keyframes lpIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.lp.is-off{opacity:.55}
+.lp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.tag{flex:none;padding:3px 8px;border:2px solid var(--c-ink);border-radius:999px;font:700 11px var(--c-font-display);line-height:1.2;background:var(--c-paper);color:var(--c-paper-ink)}
+.tag--host{background:var(--c-yellow);color:#3a2600}
+.tag--ready{background:var(--c-green);color:#06331c}
+.tag--wait{background:transparent;color:var(--c-muted);border-color:color-mix(in srgb,var(--c-muted) 60%,transparent)}
+.tag--me{background:var(--c-accent);color:var(--c-accent-ink)}
+.tag--spec{background:var(--c-blue);color:#04203d}
+.kick{flex:none;display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border:2.5px solid var(--c-ink);border-radius:12px;background:var(--c-paper);color:var(--c-paper-ink);font:700 14px var(--c-font-display);cursor:pointer;touch-action:manipulation}
+.kick.is-confirm{background:var(--c-red);color:#fff}
+.av{flex:none;display:grid;place-items:center;width:38px;height:38px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);overflow:hidden}
+.av svg{width:100%;height:100%;display:block}
+.av-fallback{font:700 16px var(--c-font-display);color:var(--c-paper-ink)}
+
+.settings{display:grid;gap:12px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.set-row--wrap{flex-wrap:wrap}
+.set-label{color:var(--c-text);font:700 15px var(--c-font-display)}
+.set-label small{color:var(--c-muted);font:700 12px var(--c-font)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;min-width:54px;padding:0 10px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-surface-2);color:var(--c-text);font:700 14px var(--c-font-display);box-shadow:0 3px 0 var(--c-ink);cursor:pointer;touch-action:manipulation;transition:transform .2s var(--c-ease-bounce),background-color .15s}
+.chip:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--c-ink)}
+.chip.is-on{background:var(--c-yellow);color:#3a2600}
+.chip:disabled{cursor:default}.chip:disabled:not(.is-on){opacity:.6}
+.stepper{display:flex;align-items:center;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-surface-2);box-shadow:0 3px 0 var(--c-ink);overflow:hidden}
+.stepper button{width:42px;height:40px;border:0;background:transparent;color:var(--c-text);font:700 22px/1 var(--c-font-display);cursor:pointer;touch-action:manipulation}
+.stepper button:disabled{opacity:.4;cursor:default}
+.stepper output{min-width:34px;text-align:center;font:700 18px var(--c-font-display)}
+.set-select{width:auto;min-width:130px;min-height:42px}
+.switch{position:relative;flex:none;width:58px;height:34px;padding:0;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-surface-3);cursor:pointer;transition:background .2s}
+.switch span{position:absolute;top:3px;left:3px;width:22px;height:22px;border:2.5px solid var(--c-ink);border-radius:50%;background:var(--c-paper);transition:transform .25s var(--c-ease-bounce)}
+.switch[aria-checked="true"]{background:var(--c-green)}
+.switch[aria-checked="true"] span{transform:translateX(24px)}
+.switch:disabled{cursor:default;opacity:.7}
+.set-custom{display:grid;gap:8px;padding-top:6px;border-top:2px dashed color-mix(in srgb,var(--c-ink) 55%,transparent)}
+.set-custom textarea{width:100%;min-height:76px;padding:10px 12px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font:700 14px/1.35 var(--c-font);resize:vertical;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
+.set-custom textarea:disabled{opacity:.75}
+.lobby-actions{display:grid;gap:10px;position:sticky;bottom:0;padding:8px 0 4px;background:linear-gradient(to top,var(--c-bg,#2b2152) 72%,transparent)}
+.chip:focus-visible,.stepper button:focus-visible,.switch:focus-visible,.kick:focus-visible,.tool:focus-visible,.swatch:focus-visible,.choice:focus-visible,.icon-close:focus-visible,.g-rank-toggle:focus-visible{outline:3px solid var(--c-yellow);outline-offset:2px}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.final-wrap{width:min(100%,860px);margin:0 auto;display:grid;gap:14px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;min-height:250px;padding-top:10px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;animation:podIn .7s var(--c-ease-bounce) both}
+.pod .av{width:clamp(48px,11vw,72px);height:clamp(48px,11vw,72px);border-width:3px}
+.pod-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 clamp(14px,2.4vw,18px) var(--c-font-display)}
+.pod-pts{color:var(--c-yellow);font:700 15px var(--c-font-display)}
+.pod-step{width:100%;display:grid;place-items:center;border:3px solid var(--c-ink);border-radius:16px 16px 6px 6px;box-shadow:0 4px 0 var(--c-ink);font:700 clamp(28px,6vw,44px) var(--c-font-display);color:#fff;text-shadow:0 3px 0 var(--c-ink)}
+.pod--1{order:2;animation-delay:.45s}.pod--1 .pod-step{height:140px;background:var(--c-yellow)}
+.pod--2{order:1;animation-delay:.2s}.pod--2 .pod-step{height:100px;background:#c8cbe0}
+.pod--3{order:3;animation-delay:0s}.pod--3 .pod-step{height:72px;background:var(--c-orange)}
+.pod--1 .av{box-shadow:0 0 0 4px var(--c-yellow)}
+@keyframes podIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.final-table-wrap{overflow-x:auto}
+.final-table{width:100%;border-collapse:collapse;font-size:14px}
+.final-table th{padding:6px 8px;color:var(--c-muted);font:700 11px var(--c-font-display);letter-spacing:.05em;text-transform:uppercase;text-align:left;white-space:nowrap}
+.final-table td{padding:8px;border-top:2px dashed color-mix(in srgb,var(--c-ink) 55%,transparent);font-weight:800;white-space:nowrap}
+.final-table td:nth-child(2){white-space:normal;min-width:120px}
+.final-table td:nth-child(3){color:var(--c-yellow);font-family:var(--c-font-display)}
+.final-table tr.is-me td{background:color-mix(in srgb,var(--c-accent) 18%,transparent)}
+.ft-name{display:flex;align-items:center;gap:8px}.ft-name .av{width:28px;height:28px}
+.final-actions{display:grid;gap:10px;width:min(100%,420px);margin:0 auto}
+
+/* ── Dialoge ───────────────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:14px;background:rgba(14,9,32,.66);animation:ovIn .18s ease-out both}
+.dialog{width:min(100%,520px);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:clamp(16px,4vw,24px);border:4px solid var(--c-ink);border-radius:26px;background:var(--c-surface);color:var(--c-text);box-shadow:0 7px 0 var(--c-ink),0 26px 50px -20px rgba(8,4,24,.7);animation:cardIn .28s var(--c-ease-bounce) both}
+.dialog h2{margin:0;font:700 clamp(20px,5vw,24px)/1.15 var(--c-font-display)}
+.dialog h3{margin:16px 0 6px;font:700 15px var(--c-font-display)}
+.dialog p{color:var(--c-muted);font-weight:700}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dlg-actions{display:grid;gap:8px;margin-top:14px}
+.icon-close{display:grid;place-items:center;flex:none;width:44px;height:44px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);font:700 26px/1 var(--c-font-display);box-shadow:0 3px 0 var(--c-ink);cursor:pointer;touch-action:manipulation}
+.rules-list{margin:14px 0 0;padding-left:20px;display:grid;gap:6px;font-weight:700;line-height:1.4}
+.rules-formula{margin:4px 0;padding:8px 10px;border:2px dashed color-mix(in srgb,var(--c-ink) 60%,transparent);border-radius:12px;background:var(--c-surface-2);color:var(--c-text)!important;font-size:13px}
+.rules-dialog .btn{margin-top:14px}
+.invite-sheet{width:min(100%,440px)}
+.invite-head,.invite-head-actions{display:flex;align-items:center;gap:8px}.invite-head{justify-content:space-between}
+.invite-group h3{margin:16px 0 8px;color:var(--c-muted);font:700 12px var(--c-font-display)}
+.invite-list{display:grid;gap:7px}
+.invite-person{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px;border:3px solid var(--c-ink);border-radius:16px;background:var(--c-surface-2)}
+.invite-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;border:3px solid var(--c-ink);border-radius:50%;background:var(--c-paper);color:var(--c-paper-ink);font-weight:800;overflow:hidden}
+.invite-avatar svg{width:100%;height:100%}
+.invite-name{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.invite-person button{min-height:38px;padding:0 12px;border:3px solid var(--c-ink);border-radius:999px;background:var(--c-yellow);color:#3a2600;font:700 13px var(--c-font-display);box-shadow:0 3px 0 var(--c-ink);cursor:pointer}
+.invite-person button:disabled{opacity:.6;cursor:default}
+.invite-empty{margin:0;padding:10px;color:var(--c-muted);font-size:13px;font-weight:700}
+.invite-help{margin:16px 0;color:var(--c-muted);font-size:14px;font-weight:700}
+.invite-qr{display:grid;place-items:center;width:220px;height:220px;margin:0 auto 16px;padding:12px;border:4px solid var(--c-ink);border-radius:18px;background:#fff;color:#24242d;font-size:12px;text-align:center}
+.invite-qr img,.invite-qr canvas{display:block;max-width:100%}
+.invite-link-row{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px}
+.invite-link,.invite-native-share{min-height:46px;border:3px solid var(--c-ink);border-radius:14px;background:var(--c-paper);color:var(--c-paper-ink);cursor:pointer}
+.invite-link{overflow:hidden;padding:0 12px;text-align:left;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800}
+.invite-native-share{display:grid;place-items:center}.invite-native-share svg{width:20px;height:20px}
+.invite-sheet #inviteCopyButton{width:100%;margin-top:10px}
+.invite-status{min-height:18px;margin:12px 0 0;color:var(--c-green);font-size:13px;font-weight:800}.invite-status.error{color:var(--c-red)}
+/* Einladen-Fenster: Kopfzeile mit × bleibt stehen, nur der Inhalt scrollt; Safe Areas und kleine Höhen berücksichtigt */
+.invite-sheet{display:flex;flex-direction:column;overflow:hidden;max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.invite-sheet>.invite-head,.invite-sheet>.invite-status{flex:none}
+.invite-sheet>#inviteFriendsView,.invite-sheet>#inviteShareView{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.invite-qr{width:min(220px,100%,42dvh);height:auto;aspect-ratio:1}
+@media(max-height:480px){.invite-sheet{padding:12px 16px}.invite-group h3{margin:10px 0 6px}.invite-help{margin:10px 0}}
+@media (max-width:719px){.lobby-grid{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:720px) and (max-width:999px){.lobby-grid{gap:10px}.lobby-col{gap:10px}}
+@media (max-width:520px){.final-table{font-size:13px}.final-table th:nth-child(4),.final-table td:nth-child(4){display:none}}
+@media (prefers-reduced-motion:reduce){.lp,.pod,.dialog,.overlay{animation:none!important}}
+html.c-reduce-motion .lp,html.c-reduce-motion .pod,html.c-reduce-motion .dialog,html.c-reduce-motion .overlay{animation:none!important}
+
+.set-sub{margin:-2px 0 4px;color:var(--c-muted);font:600 12.5px/1.35 var(--c-font)}
+.set-sub.hidden{display:none}
+
+
+/* Einstellungen immer offen (Wunsch 2026-11: kein Ausklappmenü); Kurzfassung rechts in der Kopfzeile */
+.settings.set-open{display:block;padding:0}
+.set-head{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
+.set-head .panel-title{margin:0}
+.set-sum-text{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c-muted);font:700 13px var(--c-font-display)}
+.set-body{display:grid;gap:12px;padding:0 16px 16px}
+
+/* ── Ergänzungen für Spieler ohne Account-Avatar (Ball-/Autofarbe) und Zusatz-Panels ── */
+.lp .av{box-shadow:0 0 0 3px var(--dot,transparent)}
+.lp .av-fallback{font:700 16px var(--c-font-display)}
+.lobby-extra{display:grid;gap:10px}
+.lobby-extra[hidden]{display:none}
+/* Ball zwischen Profilbild und Name (der eigene Ball ist anklickbar: öffnet die Ballauswahl) */
+.lp-ball{position:relative;flex:0 0 auto;width:34px;height:34px;display:grid;place-items:center;padding:0;border:0;background:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.28))}
+.lp-ball img{display:block;width:34px;height:34px;pointer-events:none}
+.lp-ball.is-mine{cursor:pointer;border-radius:50%;transition:transform var(--c-med,.2s) var(--c-ease-bounce,ease)}
+.lp-ball.is-mine:hover{transform:scale(1.12) rotate(-8deg)}
+.lp-ball.is-mine:focus-visible{outline:3px solid var(--c-yellow);outline-offset:3px}
+.lp-ball-edit{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;display:grid;place-items:center;border-radius:50%;background:var(--c-yellow,#ffd23f);color:#2a1d00;border:2px solid var(--c-ink,#150f2b)}
+.lp-ball-edit svg{width:9px;height:9px}
+.lobby-extra .panel-title{margin:0 0 6px}
+.lobby-col .set-row--stack{display:grid;gap:6px;align-items:stretch}
+.set-row--wrap .chips{justify-content:flex-end}
+@media (max-width:520px){.set-row--wrap .chips{justify-content:flex-start}}
+.set-desc{margin:-4px 0 2px;color:var(--c-muted);font:600 12.5px/1.35 var(--c-font)}
+.set-slot{display:grid;gap:8px}
+.lobby-actions .btn.secondary{box-shadow:0 4px 0 var(--c-ink)}
+.lobby-actions .btn.is-ready{background:var(--c-green);color:#06331c}
+
+/* Einzelspieler-Einrichtung: dieselben Einstellungs-Chips, einspaltig in Kartenbreite wie das Startmenü */
+.mp-solo{width:100%}
+.mp-solo .lobby-grid{grid-template-columns:minmax(0,1fr)}
+.mp-solo .dg-h2{margin-top:2px}
+.mp-solo2{width:min(100%,980px)}
+
+/* Solo-Einrichtung zweispaltig: das Startmenü-Gerüst wird breiter, der Zurück-Knopf bleibt klein */
+.mp-menu:has(.mp-solo2:not(.sm-hidden)){width:min(100%,980px)}
+.mp-menu .sm-back{justify-self:start;min-height:38px}
+/* Niedrige Bildschirme (Laptop, iPad quer): kompakter, damit alles ohne Scrollen sichtbar ist */
+@media (min-width:720px) and (max-height:860px){
+  .mp-wide .lobby-grid,.mp-wide .lobby-col{gap:10px}
+  .mp-wide .panel{padding:12px 14px}
+  #lobby .room-code{padding:6px;font-size:30px}
+  .lobby-hint{margin-top:4px}
+  .lp{min-height:44px}
+  .mp-wide .settings{gap:6px}
+  .mp-wide .set-row{min-height:36px}
+  .mp-wide .chip{min-height:34px;min-width:48px}
+  .mp-wide .lobby-extra{gap:8px}
+}
+
+/* Handy: Start-Knopf schließt unten bündig ab (kein Rand darunter, durch den Inhalt scheint), Sicherheitsabstand für Home-Balken */
+.mp-screen-menu{padding-bottom:0}
+.mp-menu{padding-bottom:0}
+.lobby-actions{background:var(--c-bg,#2b2152);padding:8px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:0;border-top:0}
+.lobby-actions::before{content:'';position:absolute;left:0;right:0;top:-14px;height:14px;background:linear-gradient(to top,var(--c-bg,#2b2152),transparent);pointer-events:none}
+.lobby-actions{isolation:isolate}

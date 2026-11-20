@@ -58,9 +58,8 @@ try {
   await guest.locator('#smCode').fill(code);
   await guest.locator('#smJoin').click();
   await guest.locator('#screenLobby:not(.hidden)').waitFor({ timeout: 15000 });
-  const ready = guest.locator('#btnReady');
-  await ready.click();
-  await waitUntil(async () => /Bereit/.test(await ready.innerText()), 'Bereit-Status wurde nicht bestätigt');
+  // Kein „Bereit“ mehr: der Host kann sofort starten, der Bereit-Knopf ist verschwunden
+  assert.equal(await guest.locator('#btnReady').isVisible(), false, 'Bereit-Knopf ist noch sichtbar');
   await waitUntil(() => host.locator('#btnStartRace').isEnabled(), 'Host-Start blieb gesperrt');
   await host.screenshot({ path: 'test-artifacts/turborush-online-ready.png', fullPage: true });
   await host.locator('#btnStartRace').click();

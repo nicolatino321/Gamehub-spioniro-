@@ -21,29 +21,43 @@ export function createFx(scene) {
   const zoneGeo = new THREE.RingGeometry(0.97, 1, 40); zoneGeo.rotateX(-Math.PI / 2);
   const zone = new THREE.Mesh(zoneGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false }));
   zone.visible = false; scene.add(zone);
+  // Gummiband der Schleuder: vom Ball nach hinten (dorthin, wo man gezogen hat) mit rundem Griff am Ende
+  const bandGeo = new THREE.PlaneGeometry(1, 1); bandGeo.rotateX(-Math.PI / 2);
+  const bandMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+  const band = new THREE.Mesh(bandGeo, bandMat); band.visible = false; band.renderOrder = 6; scene.add(band);
+  const knobGeo = new THREE.CircleGeometry(0.075, 20); knobGeo.rotateX(-Math.PI / 2);
+  const knob = new THREE.Mesh(knobGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false })); knob.visible = false; knob.renderOrder = 7; scene.add(knob);
   const m = new THREE.Matrix4(), col = new THREE.Color();
   const powerColor = p => col.setHSL(0.33 - 0.33 * Math.min(1, p), 0.85, 0.58);
 
-  function aim(ball, dir, power, path) {
-    if (!dir) { dots.count = 0; arrow.visible = false; ring.visible = false; return; }
+  function aim(ball, dir, power, path, sling, tip, tipD) {
+    if (!dir) { dots.count = 0; arrow.visible = false; ring.visible = false; band.visible = false; knob.visible = false; return; }
     powerColor(power);
-    dots.material.color.copy(col); arrowMat.color.copy(col); ringMat.color.copy(col);
+    dots.material.color.copy(col); arrowMat.color.copy(col); ringMat.color.copy(col); bandMat.color.copy(col); knob.material.color.copy(col);
+    if (sling && power > 0.02) {
+      const Lb = 0.18 + power * 1.25, ang = Math.atan2(dir[0], dir[1]);
+      const bx = ball.x - dir[0] * Lb / 2, bz = ball.z - dir[1] * Lb / 2, by = ball.y - 0.09 + 0.02;
+      band.visible = true; band.position.set(bx, by, bz); band.rotation.set(0, ang, 0); band.scale.set(0.05 + 0.03 * power, 1, Lb);
+      knob.visible = true; knob.position.set(ball.x - dir[0] * Lb, by + 0.005, ball.z - dir[1] * Lb);
+    } else { band.visible = false; knob.visible = false; }
     let n = 0;
     if (path) {
-      let acc = 0, px = path[0], py = path[1], pz = path[2];
+      // Der Weg ist schon in festen Schritten (0,16) abgetastet: jeder Punkt wird gezeichnet. (Früher entschied eine
+      // Summe mit Rundungsfehlern, ob ein Punkt kommt – dadurch blinkten die Punkte, sobald sich die Richtung minimal änderte.)
       for (let i = 3; i < path.length && n < DOTS; i += 3) {
         const x = path[i], y = path[i + 1], z = path[i + 2];
-        acc += Math.hypot(x - px, z - pz); px = x; py = y; pz = z;
-        if (acc >= 0.16) { acc = 0; m.makeTranslation(x, y - 0.1 + 0.015, z); dots.setMatrixAt(n++, m); }
+        if (tipD && Math.hypot(x - path[0], z - path[2]) > tipD - 0.2) break;
+        m.makeTranslation(x, y - 0.1 + 0.02, z); dots.setMatrixAt(n++, m);
       }
     }
     dots.count = n; dots.instanceMatrix.needsUpdate = true;
-    const L = 0.35 + power * 1.0;
+    // Pfeil sitzt VOR den Punkten (am Ende der Punktlinie); ohne Punktlinie am Ball. Der Kreis um den Ball entfällt.
+    let ax = ball.x + dir[0] * (0.35 + power), ay = ball.y - 0.09, az = ball.z + dir[1] * (0.35 + power);
+    if (tip) { ax = tip[0]; ay = tip[1] - 0.1 + 0.02; az = tip[2]; }
     arrow.visible = true;
-    arrow.position.set(ball.x + dir[0] * L, ball.y - 0.09, ball.z + dir[1] * L);
+    arrow.position.set(ax, ay, az);
     arrow.rotation.set(0, Math.atan2(-dir[0], -dir[1]), 0);
-    ring.visible = true; ring.position.set(ball.x, ball.y - 0.1 + 0.01, ball.z);
-    const r = 0.2 + power * 0.45; ring.scale.set(r, 1, r);
+    ring.visible = false;
   }
   function hitZone(ball, radius, show) {
     zone.visible = !!show;

@@ -118,7 +118,7 @@ export function createMatch(o) {
           else if (p.off && offlineSince[id] && t - offlineSince[id] > OFFLINE_GRACE) { p.done = true; p.why = 'left'; p.sc[S.hole] = penaltyScore(S.cfg); mark(); }
         }
         if (active.length && active.every(([, p]) => p.done)) {
-          S.ph = 'holeEnd'; S.nextAt = t + (active.length > 1 ? 7500 : 4200); mark();
+          S.ph = 'holeEnd'; S.nextAt = t + (active.length > 1 ? 8500 : 6500); mark();
         }
       } else if (S.ph === 'holeEnd' && t >= S.nextAt) {
         if (S.hole + 1 < S.plan.length) { loadHole(S.hole + 1); return; }

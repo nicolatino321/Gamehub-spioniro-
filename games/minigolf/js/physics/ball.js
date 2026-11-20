@@ -13,7 +13,7 @@ const SNAP = 0.06;        // Bodenhaftung nach unten
 const LAND_STICK = 1.3;   // darunter kein Abprall bei der Landung
 
 export function createBall(x, y, z) {
-  return { x, y, z, vx: 0, vy: 0, vz: 0, air: false, rest: true, holed: false, out: null, moveT: 0, slowT: 0, zone: -1, teleCd: 0, overCup: false, lastH: y - R, s: 0, u: 0, surf: 0, ghost: false };
+  return { x, y, z, vx: 0, vy: 0, vz: 0, air: false, rest: true, holed: false, out: null, moveT: 0, slowT: 0, zone: -1, teleCd: 0, overCup: false, lastH: y - R, s: 0, u: 0, surf: 0, zt: '', ghost: false };
 }
 
 export function placeBall(b, x, h, z) {
@@ -43,7 +43,7 @@ export function stepBall(b, C, t, dt, ev) {
   }
   if (b.teleCd > 0) b.teleCd -= dt;
   // Notbremse gegen Endlosrollen (z. B. Förderband-Ping-Pong)
-  if (!b.rest && !b.holed && !b.out && b.moveT > 40) { b.vx = b.vy = b.vz = 0; if (!b.air) { b.rest = true; ev && ev.push({ t: 'rest' }); } }
+  if (!b.rest && !b.holed && !b.out && b.moveT > 25) { b.vx = b.vy = b.vz = 0; if (!b.air) { b.rest = true; ev && ev.push({ t: 'rest' }); } }
 }
 
 function sub(b, C, t, h, ev) {
@@ -70,6 +70,7 @@ function sub(b, C, t, h, ev) {
         }
       }
       b.zone = zid;
+      b.zt = z ? z.t : '';
       if (f.mover) { bx = f.mover.vx; bz = f.mover.vz; }
       b.surf = z && (z.t === 'sand' || z.t === 'ice') ? (z.t === 'sand' ? 1 : 2) : f.surf;
       // Schwerkraft entlang der Ebene: g − (g·n)n
@@ -101,8 +102,8 @@ function sub(b, C, t, h, ev) {
           const rvx = b.vx - bx, rvz = b.vz - bz, rsp = Math.sqrt(rvx * rvx + b.vy * b.vy + rvz * rvz);
           const slopeAcc = G * Math.sqrt(Math.max(0, 1 - f2.ny * f2.ny));
           const onBelt = (bx !== 0 || bz !== 0);
-          if (rsp < 0.3) b.slowT += h; else b.slowT = 0;
-          if (!onBelt && ((rsp < 0.06 && slopeAcc < rest) || (b.slowT > 5 && slopeAcc < rest * 2.5))) {
+          if (rsp < 0.35) b.slowT += h; else b.slowT = 0;
+          if (!onBelt && ((rsp < 0.09 && slopeAcc < rest) || (b.slowT > 0.9 && slopeAcc < rest * 1.3))) {
             b.vx = b.vy = b.vz = 0; b.rest = true; ev && ev.push({ t: 'rest' });
           }
         }
@@ -226,18 +227,20 @@ function cupCheck(b, C, h, ev) {
   const dx = b.x - c.x, dz = b.z - c.z;
   const d2 = dx * dx + dz * dz;
   if (Math.abs(b.y - R - c.h) > 0.08) return false;
-  if (d2 > (CUP_R + R) * (CUP_R + R)) { b.overCup = false; return false; }
+  const ZONE = CUP_R + R * 0.85;                 // Kantenzone: hier „kippt“ der Ball zum Loch hin
+  if (d2 > ZONE * ZONE) { b.overCup = false; return false; }
   const d = Math.sqrt(d2);
   const sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
-  if (d < CUP_R) {
-    const cap = 3.7 * (1 - 0.55 * d / CUP_R) + 0.35;
+  if (d < CUP_R * 0.92) {
+    // Mitte über dem Loch: langsam genug → fällt hinein (in der Mitte darf er schneller sein als am Rand)
+    const cap = 3.3 * (1 - 0.6 * d / CUP_R) + 0.45;
     if (sp < cap) {
       b.holed = true; b.vx *= 0.3; b.vz *= 0.3;
       ev && ev.push({ t: 'holed', x: c.x, y: c.h, z: c.z });
       return true;
     }
     if (!b.overCup) {
-      // Lippe: Ball hüpft über das Loch, leicht abgelenkt und gebremst
+      // zu schnell: Lippe – Ball springt über das Loch, wird leicht abgelenkt und gebremst
       b.overCup = true;
       const k = 0.88, side = (dx * b.vz - dz * b.vx) / (sp * (d || 1) + 1e-6);
       const ang = 0.35 * side * (1 - d / CUP_R);
@@ -246,9 +249,11 @@ function cupCheck(b, C, h, ev) {
       b.vx = vx * k; b.vz = vz * k;
       ev && ev.push({ t: 'lip', x: b.x, y: b.y, z: b.z });
     }
-  } else if (sp < 1.1 && d > 1e-4) {
-    // Ball am Rand rollt hinein
-    b.vx -= dx / d * 5.5 * h; b.vz -= dz / d * 5.5 * h;
+  } else if (d > 1e-4) {
+    // Ball rollt über die Kante: sinkt zum Loch hin ab (stärker je näher an der Mitte und je langsamer)
+    const w = 1 - (d - CUP_R * 0.92) / (ZONE - CUP_R * 0.92);
+    const pull = (5 + 7 / (1 + sp * 0.7)) * w * w;
+    b.vx -= dx / d * pull * h; b.vz -= dz / d * pull * h;
   }
   return false;
 }
@@ -265,6 +270,37 @@ function teleCheck(b, C, ev) {
     b.teleCd = 0.8; b.zone = -1;
     return;
   }
+}
+
+/**
+ * Ein liegender Ball wird von beweglichen Hindernissen (Drehbalken, Pendel, Schieber, Mühlenflügel …) angestoßen und
+ * weggeschoben – auch wenn er stillsteht. Gibt true zurück, wenn der Ball dadurch wieder in Bewegung kam.
+ */
+export function nudgeResting(b, C, t, ev) {
+  if (!b.rest || b.holed || b.out) return false;
+  const dyn = C.dynAt(t);
+  let touch = false;
+  for (let j = 0; j < dyn.length && !touch; j++) {
+    const d = dyn[j];
+    for (const s of d.caps) {
+      if (!inY(b, s)) continue;
+      const abx = s.bx - s.ax, abz = s.bz - s.az, l2 = abx * abx + abz * abz;
+      let u = l2 > 0 ? ((b.x - s.ax) * abx + (b.z - s.az) * abz) / l2 : 0;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const dx = b.x - (s.ax + abx * u), dz = b.z - (s.az + abz * u), rr = R + (s.rr || 0);
+      if (dx * dx + dz * dz < rr * rr) { touch = true; break; }
+    }
+    if (touch) break;
+    for (const c of d.circ) {
+      if (!inY(b, c)) continue;
+      const dx = b.x - c.x, dz = b.z - c.z, rr = R + c.r;
+      if (dx * dx + dz * dz < rr * rr) { touch = true; break; }
+    }
+  }
+  if (!touch) return false;
+  b.rest = false; b.ghost = false; b.moveT = 0; b.slowT = 0; b.zone = -1;
+  collide(b, C, dyn, ev);
+  return true;
 }
 
 /** Simuliert einen Schlag bis zum Stillstand (für Validierung und Zielhilfe). */

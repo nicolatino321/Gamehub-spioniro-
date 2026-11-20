@@ -131,7 +131,7 @@ body.bb-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 /* ── Ablage mit drei Blöcken ───────────────────────────────────────── */
 .bb-tray{display:grid;grid-template-columns:repeat(3,1fr);width:var(--board);height:var(--tray-h);gap:8px;touch-action:none}
 [data-layout="land"] .bb-tray{width:var(--tray-w);height:var(--board);grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);gap:6px;min-height:0}
-.bb-slot{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border-radius:20px;cursor:grab;touch-action:none;transition:background-color .15s}
+.bb-slot{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border-radius:20px;cursor:grab;touch-action:none}
 .bb-slot:active{cursor:grabbing}
 .bb-slot.empty{cursor:default}
 .bb-slot.selected{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 3px var(--c-yellow)}
@@ -139,6 +139,7 @@ body.bb-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bb-piece i{position:relative;display:block}
 .bb-piece .gap{visibility:hidden}
 .bb-slot:hover:not(.empty):not(.dim) .bb-piece{transform:scale(1.06)}
+.bb-slot:active .bb-piece,.bb-slot.selected .bb-piece{transition:none}
 .bb-slot.dim .bb-piece{filter:grayscale(.85) brightness(.62);opacity:.75}
 /* Block in der Hand: in der Ablage komplett ausblenden (visibility, weil die .enter-Animation und .dim sonst opacity überschreiben) */
 .bb-slot .bb-piece.lifting{visibility:hidden!important;opacity:0!important;transition:none}
@@ -150,7 +151,7 @@ body.bb-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:non
 .bb-ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;will-change:transform}
 .bb-ghost-inner{transform-origin:0 0;will-change:transform}
 .bb-piece.ghost{--s:var(--cell);grid-template-columns:repeat(var(--w),var(--cell));grid-auto-rows:var(--cell);gap:var(--gap);transition:filter .12s,opacity .12s}
-.bb-ghost.lifted .bb-piece.ghost{filter:drop-shadow(0 14px 12px rgba(0,0,0,.45))}
+.bb-ghost.lifted .bb-piece.ghost{filter:none}   /* kein drop-shadow-Filter: kostete bei jedem Frame Zeit und ließ den Block hinterherhängen */
 .bb-ghost.bad .bb-piece.ghost{opacity:.6;filter:grayscale(.4) drop-shadow(0 0 0 #ff4d5e)}
 .bb-ghost.bad .bb-piece.ghost .blk{box-shadow:0 0 0 2px #ff4d5e,inset 0 0 0 2px rgba(255,77,94,.6)}
 .bb-ghost.good .bb-piece.ghost{opacity:.92}

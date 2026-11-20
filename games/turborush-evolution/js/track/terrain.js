@@ -519,7 +519,7 @@ export function buildTerrain(track, quality = 'high') {
     // Schnee auf Gipfeln (nicht an Felswänden), klare Schneegrenze
     if (h > snowLine - 4) mixc(out, pal.peak, smoothstep(snowLine - 4, snowLine + 2, h + n1 * 3) * (1 - smoothstep(0.85, 1.15, slope)));
     // Ufer / unter Wasser
-    mixc(out, pal.shore, 1 - smoothstep(0.6, 2.4, h));
+    // (kein Sandstreifen am Ufer: sah mit den eckigen Facetten unschön aus)
     if (h < 0) mixc(out, pal.under, clamp(-h / 3, 0, 1));
     // Bankett neben der Fahrbahn
     // Bankett direkt neben der Fahrbahn in Seitenstreifenfarbe (nahtloser Übergang)

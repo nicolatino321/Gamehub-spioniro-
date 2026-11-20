@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v281';
+const CACHE = 'spy-platform-v300';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -162,6 +162,8 @@ const PRECACHE = [
   '/games/shared/room-net.js',
   '/games/shared/start-menu.js',
   '/games/shared/start-menu.css',
+  '/games/shared/mp-lobby.js',
+  '/games/shared/mp-lobby.css',
   '/games/shared/versus-end.js',
   '/games/shared/versus-end.css',
   '/games/connect-four/',
@@ -300,11 +302,15 @@ const PRECACHE = [
   '/games/minigolf/js/course/build.js',
   '/games/minigolf/js/course/generator.js',
   '/games/minigolf/js/course/index.js',
+  '/games/minigolf/js/course/shortcut.js',
   '/games/minigolf/js/course/validate.js',
   '/games/minigolf/js/physics/ball.js',
+  '/games/minigolf/js/physics/fall.js',
+  '/games/minigolf/js/render/ballskins.js',
   '/games/minigolf/js/render/balls.js',
   '/games/minigolf/js/render/camera.js',
   '/games/minigolf/js/render/courseMesh.js',
+  '/games/minigolf/js/render/cutaway.js',
   '/games/minigolf/js/render/deco.js',
   '/games/minigolf/js/render/fx.js',
   '/games/minigolf/js/render/gb.js',

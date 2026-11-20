@@ -16,122 +16,62 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <script src="/theme-guard.js"></script>
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=3">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
-<body class="evo">
+<body class="evo mp-body">
   <canvas id="glc" aria-label="Rennansicht"></canvas>
 
-  <div id="app">
-    <header class="evo-top">
-      <a class="evo-back" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
-      <div class="evo-brand"><i data-ic="car"></i><span>Turbo Rush <b>Evolution</b></span><span class="c-badge c-badge--beta">Alpha</span></div>
-      <button class="evo-icon" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+  <!-- Menüs: gleicher Aufbau wie GeoGuessr (Startkarte mittig, Lobby mit Raumcode/Spieler/Einstellungen) -->
+  <main class="mp-app" id="app" data-screen="home">
+    <header class="mp-topbar" id="topbar">
+      <a class="back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <div class="mp-top-actions">
+        <button class="mp-icon-btn" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+      </div>
     </header>
 
-    <!-- START -->
-    <section class="evo-screen" data-screen="home">
-      <div class="home-card">
-        <div class="home-hero" aria-hidden="true">
-          <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
-            <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8fd6"/><stop offset="1" stop-color="#cfe6f5"/></linearGradient></defs>
-            <rect width="400" height="170" fill="url(#hsky)"/>
-            <path d="M0 96l50-38 34 22 46-44 52 40 40-24 60 46 42-30 76 34v68H0z" fill="#8fa6c2"/>
-            <path d="M118 52l12-16 14 14-10 0zM226 66l10-10 12 12z" fill="#f2f4f6"/>
-            <path d="M0 118q70-26 140-6t140-14 120 8v64H0z" fill="#6e9a4c"/>
-            <path class="hh-road" d="M-20 150c80-6 120-44 200-46s120 26 240 10v60H-20z" fill="#4a4b52"/>
-            <path d="M-20 150c80-6 120-44 200-46s120 26 240 10" fill="none" stroke="#f4f1e6" stroke-width="2.5" stroke-dasharray="14 18" class="hh-dash"/>
-            <g class="hh-car"><g transform="translate(176 92)">
-              <path d="M-34 22v-9c0-4 2-6 6-6h10l9-10c2-2 5-3 8-3h18c3 0 5 1 7 3l8 10h10c5 0 8 3 8 7v8z" fill="#d9473f" stroke="#150f2b" stroke-width="3" stroke-linejoin="round"/>
-              <path d="M-14 7l7-8h12v8zM9 7V-1h8l6 8z" fill="#1f2a36"/>
-              <circle cx="-20" cy="23" r="7" fill="#1d1d22" stroke="#150f2b" stroke-width="2.5"/><circle cx="-20" cy="23" r="3" fill="#c9ccd4"/>
-              <circle cx="22" cy="23" r="7" fill="#1d1d22" stroke="#150f2b" stroke-width="2.5"/><circle cx="22" cy="23" r="3" fill="#c9ccd4"/>
-            </g></g>
-            <circle cx="350" cy="34" r="16" fill="#fff1d6" opacity=".9"/>
-          </svg>
-        </div>
-        <h1 class="home-title">Turbo Rush <span>Evolution</span></h1>
-        <p class="home-sub">Arcade-Rennen auf generierten 3D-Strecken – Sprünge, Tunnel, Brücken, Steilkurven und Items.</p>
-        <div class="home-actions">
-          <button class="c-btn c-btn--primary c-btn--lg" id="btnSolo" type="button"><i data-ic="car"></i> Solo-Rennen</button>
-          <button class="c-btn c-btn--blue c-btn--lg" id="btnCreate" type="button"><i data-ic="globe"></i> Lobby erstellen</button>
-        </div>
-        <div class="home-join">
-          <input class="c-input" id="joinCode" type="text" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Lobby-Code" aria-label="Lobby-Code">
-          <button class="c-btn" id="btnJoin" type="button">Beitreten</button>
-        </div>
-        <ul class="home-facts">
-          <li>Jede Strecke neu aus einem Seed</li><li>Echte Höhen &amp; Gravitation</li><li>9 eigene Items</li><li>5 Alltagsautos</li><li>Bis 12 Autos</li>
-        </ul>
+    <!-- START (games/shared/start-menu.js) -->
+    <section class="mp-screen mp-screen-menu" data-screen="home">
+      <div class="mp-menu">
+        <div id="menuMount"></div>
+        <div class="sm-setup-panel" id="soloSetup"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
 
-    <!-- SOLO-EINRICHTUNG -->
-    <section class="evo-screen" data-screen="setup" hidden>
-      <div class="cols">
-        <div class="panel" id="setupCar">
-          <h2>Dein Auto</h2>
-          <div class="car-stage"><canvas id="setupCarCanvas"></canvas></div>
-          <div class="car-types"></div>
-          <div class="car-colors"></div>
-          <div class="car-desc"></div>
-          <label class="field"><span>Name</span><input class="c-input car-name" maxlength="16" placeholder="Dein Name"></label>
-        </div>
-        <div class="panel" id="setupRace">
-          <h2>Rennen</h2>
-          <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
-          <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
-          <div class="opt"><span>Abkürzungen (Test)</span><div class="seg" data-opt="shortcuts"></div></div>
-          <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
-          <div class="opt"><span>Gegner</span><div class="seg" data-opt="bots"></div></div>
-          <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
-          <div class="track-box" id="setupTrack">
-            <canvas class="track-canvas"></canvas>
-            <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="setupReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
-          </div>
-          <div class="row-actions">
-            <button class="c-btn c-btn--ghost" id="setupBack" type="button">Zurück</button>
-            <button class="c-btn c-btn--primary c-btn--lg" id="setupStart" type="button"><i data-ic="flag"></i> Start</button>
-          </div>
-        </div>
-      </div>
+    <!-- LOBBY (games/shared/mp-lobby.js) -->
+    <section class="mp-screen mp-screen-menu" data-screen="lobby" hidden>
+      <div id="lobby"></div>
     </section>
+  </main>
 
-    <!-- LOBBY: links Spieler, rechts Einstellungen -->
-    <section class="evo-screen" data-screen="lobby" hidden>
-      <div class="cols">
-        <div class="panel">
-          <h2>Spieler <small id="lobbyCount"></small> <span id="netStatus" class="net-dot" data-state="online" title="Verbindung"></span></h2>
-          <button class="lobby-code" id="lobbyCode" type="button" title="Code kopieren">––––––</button>
-          <ul class="lobby-players" id="lobbyPlayers"></ul>
-          <div id="lobbyCar" class="lobby-car">
-            <div class="car-stage small"><canvas id="lobbyCarCanvas"></canvas></div>
-            <div class="car-types"></div>
-            <div class="car-colors"></div>
-            <div class="car-desc"></div>
-          </div>
-        </div>
-        <div class="panel" id="lobbyRace">
-          <h2>Einstellungen</h2>
-          <p class="hint" id="lobbyHostHint">Der Host legt die Einstellungen fest.</p>
-          <div class="opt"><span>Schwierigkeit</span><div class="seg" data-opt="difficulty"></div></div>
-          <div class="opt"><span>Streckenlänge</span><div class="seg" data-opt="length"></div></div>
-          <div class="opt"><span>Abkürzungen (Test)</span><div class="seg" data-opt="shortcuts"></div></div>
-          <div class="opt"><span>Landschaft</span><div class="seg" data-opt="biome"></div></div>
-          <div class="opt"><span>Computergegner</span><div class="seg" data-opt="bots"></div></div>
-          <div class="opt"><span>Items</span><div class="seg" data-opt="items"></div></div>
-          <div class="track-box" id="lobbyTrack">
-            <canvas class="track-canvas"></canvas>
-            <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="lobbyReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
-          </div>
-          <div class="row-actions">
-            <button class="c-btn c-btn--ghost" id="lobbyLeave" type="button">Verlassen</button>
-            <button class="c-btn c-btn--yellow" id="lobbyReady" type="button">Bereit</button>
-            <button class="c-btn c-btn--primary c-btn--lg" id="lobbyStart" type="button">Rennen starten</button>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- Bausteine, die mp-lobby.js in Solo-Einrichtung und Lobby einsetzt -->
+  <div hidden>
+    <div id="setupCar">
+      <div class="panel-title">Dein Auto</div>
+      <div class="car-stage"><canvas id="setupCarCanvas"></canvas></div>
+      <div class="car-types"></div>
+      <div class="car-colors"></div>
+    </div>
+    <div id="lobbyCar" class="lobby-car">
+      <div class="panel-title">Dein Auto</div>
+      <div class="car-stage small"><canvas id="lobbyCarCanvas"></canvas></div>
+      <div class="car-types"></div>
+      <div class="car-colors"></div>
+    </div>
+    <div class="track-box" id="setupTrack">
+      <canvas class="track-canvas"></canvas>
+      <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="setupReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
+    </div>
+    <div class="track-box" id="lobbyTrack">
+      <canvas class="track-canvas"></canvas>
+      <div class="track-side"><div class="track-info"></div><div class="track-foot"><span class="track-seed"></span><button class="c-btn c-btn--sm" id="lobbyReroll" type="button"><i data-ic="refresh"></i> Neue Strecke</button></div></div>
+    </div>
   </div>
 
   <!-- HUD -->
@@ -221,7 +161,10 @@
   <script src="/player-identity.js?v=3"></script>
   <script src="/account.js?v=4"></script>
   <script src="/account-ui.js?v=9"></script>
+  <script src="/social.js?v=19"></script>
   <script src="/beta-guard.js?v=3"></script>
-  <script type="module" src="./js/main.js?v=1"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=3"></script>
 </body>
 </html>

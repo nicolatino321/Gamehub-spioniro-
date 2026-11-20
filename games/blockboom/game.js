@@ -819,7 +819,7 @@
       metrics: metrics, canPlace: canPlace, preview: preview, commit: commit, trayPieceEl: trayPieceEl,
       renderGhost: function (id) { $('ghostInner').innerHTML = pieceHtml(id, 'ghost'); },
       reduced: reduced,
-      onPick: function () { measure(); Fx.sound('pick'); Fx.haptic('pick'); },
+      onPick: function () { Fx.sound('pick'); Fx.haptic('pick'); },
       onSelect: function (slot) { Array.prototype.forEach.call($('tray').children, function (el, i) { el.classList.toggle('selected', i === slot); }); $('board').classList.toggle('targeting', slot >= 0); },
       onInvalidDrop: function () { Fx.sound('invalid'); Fx.haptic('invalid'); },
       refreshTray: function () { renderTray(false); },

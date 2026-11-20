@@ -3,13 +3,13 @@
  * Geschwindigkeit, farbiger Bodenring, Namensschild als HTML über dem Ball.
  */
 import { R } from '../core/const.js';
+import { BALL_COLORS, colorCss, golfBaseTexture } from './ballskins.js';
 
 const THREE = globalThis.THREE;
-export const BALL_COLORS = [0xffffff, 0xffd23f, 0xff6b6b, 0x4dd4ff, 0x7cf08a, 0xc59bff, 0xff9f43, 0xff7ac4];
-export const colorCss = i => '#' + BALL_COLORS[i % BALL_COLORS.length].toString(16).padStart(6, '0');
+export { BALL_COLORS, colorCss };
 
 export function createBalls(scene, labelHost) {
-  const geo = new THREE.IcosahedronGeometry(R, 1); geo.computeVertexNormals();
+  const geo = new THREE.SphereGeometry(R, 28, 20);                     // glatte Kugel mit Farb-/Mustertextur (siehe ballskins.js)
   const ringGeo = new THREE.RingGeometry(R * 1.35, R * 1.75, 16);
   ringGeo.rotateX(-Math.PI / 2);
   const map = new Map();
@@ -17,10 +17,14 @@ export function createBalls(scene, labelHost) {
   function add(id, colorIdx, name, me) {
     if (map.has(id)) return map.get(id);
     const col = BALL_COLORS[colorIdx % BALL_COLORS.length];
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.05 }));
+    const tex = golfBaseTexture(colorIdx);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0xffffff, map: tex, specular: 0x9a9a9a, shininess: 70, emissive: 0xffffff, emissiveIntensity: 0.08 }));
     mesh.castShadow = true;
     const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: me ? 0.85 : 0.5, depthWrite: false }));
-    scene.add(mesh, ring);
+    // Durchblick: wo Wand, Hügel oder Hindernis den Ball verdecken, bleibt eine farbige Silhouette sichtbar
+    const xray = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: me ? 0.6 : 0.4, depthFunc: THREE.GreaterDepth, depthWrite: false }));
+    xray.scale.setScalar(1.02); xray.renderOrder = 20;
+    scene.add(mesh, ring, xray);
     let label = null;
     if (!me && labelHost) {
       label = document.createElement('div');
@@ -29,13 +33,13 @@ export function createBalls(scene, labelHost) {
       label.textContent = name;
       labelHost.appendChild(label);
     }
-    const b = { id, mesh, ring, label, me, alpha: 1, visible: true };
+    const b = { id, mesh, ring, xray, label, me, alpha: 1, visible: true };
     map.set(id, b);
     return b;
   }
   function remove(id) {
     const b = map.get(id); if (!b) return;
-    scene.remove(b.mesh, b.ring); b.mesh.material.dispose(); b.ring.material.dispose();
+    scene.remove(b.mesh, b.ring, b.xray); b.mesh.material.dispose();       // geteilte Skin-Texturen bleiben erhalten b.ring.material.dispose(); b.xray.material.dispose();
     if (b.label) b.label.remove();
     map.delete(id);
   }
@@ -43,17 +47,18 @@ export function createBalls(scene, labelHost) {
     const b = map.get(id); if (!b) return;
     b.mesh.position.set(x, y, z);
     b.ring.position.set(x, y - R + 0.012, z);
+    b.xray.position.set(x, y, z);
     const sp = Math.hypot(vx, vz);
     if (sp > 1e-3 && dt > 0) {
       v.set(vx, 0, vz); axis.crossVectors(up, v).normalize();
       q.setFromAxisAngle(axis, sp * dt / R); b.mesh.quaternion.premultiply(q);
     }
     b.visible = !hidden;
-    b.mesh.visible = b.ring.visible = !hidden;
+    b.mesh.visible = b.ring.visible = b.xray.visible = !hidden;
   }
   function setAlpha(id, a) {
     const b = map.get(id); if (!b) return;
-    b.mesh.material.transparent = a < 1; b.mesh.material.opacity = a; b.ring.material.opacity = a * (b.me ? 0.85 : 0.5);
+    b.mesh.material.transparent = a < 1; b.mesh.material.opacity = a; b.ring.material.opacity = a * (b.me ? 0.85 : 0.5); b.xray.material.opacity = a * (b.me ? 0.6 : 0.4);
   }
   const tmp = new THREE.Vector3();
   function labels(camera, w, h, show) {

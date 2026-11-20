@@ -76,7 +76,7 @@ function parts() {
 export function buildDeco(C, B, T, seed, quality, extra = []) {
   const P = parts();
   const rnd = namespaced(seed, 'deco');
-  const dens = quality === 'high' ? 1 : quality === 'medium' ? 0.72 : 0.42;
+  const dens = quality === 'high' ? 0.42 : quality === 'medium' ? 0.32 : 0.2;     // bewusst sparsam: weniger Dekoration
   const entries = Object.entries(B.deco);
   const total = entries.reduce((a, [, w]) => a + w, 0);
   const S = C.S;
@@ -84,6 +84,7 @@ export function buildDeco(C, B, T, seed, quality, extra = []) {
     let best = 1e9;
     for (let i = 0; i < S.length; i += 2) { const p = S[i]; const d = Math.hypot(x - p.x, z - p.z) - p.w / 2; if (d < best) best = d; }
     const l = S[S.length - 1]; best = Math.min(best, Math.hypot(x - l.x, z - l.z) - C.endR);
+    for (const r of C.ramps || []) for (let d = r.dS; d <= r.dE + r.landD; d += 0.6) best = Math.min(best, Math.hypot(x - (r.x + r.tx * d), z - (r.z + r.tz * d)) - r.hw - 0.4);
     return best;
   };
   const inst = {};                    // kind → [{x,y,z,s,r}]
@@ -107,7 +108,7 @@ export function buildDeco(C, B, T, seed, quality, extra = []) {
       if (sl > (big ? 0.42 : 0.6)) continue;
       const s = kind === 'hut' ? 0.9 + rnd() * 0.3 : kind === 'grass' || kind === 'flower' ? 0.8 + rnd() * 0.6 : 0.65 + rnd() * 0.7;
       add(kind, jx, y - 0.02, jz, s, rnd() * Math.PI * 2);
-      if ((kind === 'tree' || kind === 'pine') && rnd() < 0.5) add('grass', jx + 0.5, T.height(jx + 0.5, jz) - 0.01, jz, 0.9, rnd() * 6);
+      if ((kind === 'tree' || kind === 'pine') && rnd() < 0.2) add('grass', jx + 0.5, T.height(jx + 0.5, jz) - 0.01, jz, 0.9, rnd() * 6);
     }
   }
   for (const e of extra) add(e.kind, e.x, e.y, e.z, e.s || 0.8, hash(Math.round(e.x * 100)) * 6);
@@ -128,7 +129,7 @@ export function buildDeco(C, B, T, seed, quality, extra = []) {
 
   const group = new THREE.Group();
   const tints = {
-    trunk: [0xffffff], leaf: B.id === 'fantasy' ? [0xff9ad5, 0xb79cff, 0x8ef0c0, 0xffd27a] : B.id === 'desert' ? [0x8aa64a, 0x9db05a] : [0x4f9a3f, 0x5fae4a, 0x3f8a3a, 0x78b84f, 0x93c24f],
+    trunk: [0xffffff], leaf: B.id === 'desert' ? [0x8aa64a, 0x9db05a] : [0x4f9a3f, 0x5fae4a, 0x3f8a3a, 0x78b84f, 0x93c24f],
     needle: B.id === 'snow' ? [0x2f6b4c, 0x3a7a58] : [0x2f6b3c, 0x3d7d44, 0x2a5f36], snowcap: [0xffffff], palmtrunk: [0xffffff],
     cactus: [0x4f9a5a, 0x5aa864, 0x468a50], rock: [colorOfHex(B.rock), colorOfHex(B.rock, 0.08), colorOfHex(B.rock, -0.06)],
     blossom: [0xff5f7a, 0xffe14d, 0xffffff, 0xb07aff, 0xff9a3d], grass: B.id === 'snow' ? [0xdfe8ee] : B.id === 'desert' ? [0xc8b46a, 0xa8a050] : [0x5aa64a, 0x6cb552, 0x4c9a40],

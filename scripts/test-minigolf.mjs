@@ -17,7 +17,7 @@ const { generateHole, buildHole, planMatch, specSignature } = await import(B + '
 const { generateSpec, F } = await import(B + 'course/generator.js');
 const { buildCourse } = await import(B + 'course/build.js');
 const { validateGeometry, solveCourse } = await import(B + 'course/validate.js');
-const { simulate, createBall, placeBall, shoot, stepBall } = await import(B + 'physics/ball.js');
+const { simulate, createBall, placeBall, shoot, stepBall, nudgeResting } = await import(B + 'physics/ball.js');
 const { DIFFS, R, CUP_R, VMAX, ARCHETYPES } = await import(B + 'core/const.js');
 const { BIOME_IDS } = await import(B + 'course/biomes.js');
 
@@ -66,8 +66,8 @@ console.log('  Elemente gesehen: ' + [...allFeats].sort().join(', '));
 
 console.log('Determinismus');
 for (let k = 0; k < 12; k++) {
-  const a = generateSpec(5000 + k, 0, { diff: k % 4, biome: BIOME_IDS[k % 6] });
-  const b = generateSpec(5000 + k, 0, { diff: k % 4, biome: BIOME_IDS[k % 6] });
+  const a = generateSpec(5000 + k, 0, { diff: k % 4, biome: BIOME_IDS[k % BIOME_IDS.length] });
+  const b = generateSpec(5000 + k, 0, { diff: k % 4, biome: BIOME_IDS[k % BIOME_IDS.length] });
   ok((a === null) === (b === null), 'Layout-Ergebnis schwankt');
   if (a) ok(specSignature(a) === specSignature(b) && JSON.stringify(a) === JSON.stringify(b), `Spec ${5000 + k} nicht deterministisch`);
 }
@@ -136,28 +136,128 @@ console.log('Physik');
   ok(jumps > 0, 'keine Schanzenbahn erzeugt');
 }
 
-console.log('Stehender Ball ist immun');
+console.log('Abkürzungsrampe');
+{
+  // U-Kurven mit Rampe: Die Abkürzung wird nur veröffentlicht, wenn ein Schlag wirklich auf der späteren Bahn landet;
+  // buildHole() baut sie bitgleich nach, und die Rampe bleibt im Spec-/Signaturvergleich enthalten.
+  let withSc = 0, tried = 0;
+  for (let k = 0; k < 40 && withSc < 3; k++) {
+    const r = generateHole({ seed: 7100 + k * 13, diff: 2, biome: BIOME_IDS[k % BIOME_IDS.length], arch: 'uturn' });
+    tried++;
+    if (!r.info.sc) continue;
+    withSc++;
+    const sc = r.info.sc, C = r.C;
+    ok(C.ramps.length === 1, 'Rampe fehlt in der gebauten Bahn');
+    const b2 = buildHole(JSON.parse(JSON.stringify(r.info)));
+    ok(b2.sigOk, 'Abkürzung: Nachbau weicht von der Signatur ab');
+    ok(b2.C.ramps.length === 1 && JSON.stringify(b2.C.ramps[0].tipX) === JSON.stringify(C.ramps[0].tipX), 'Abkürzung: Nachbau hat andere Rampe');
+    ok(validateGeometry(C, DIFFS[2]).ok, 'Bahn mit Abkürzung besteht die Geometrieprüfung nicht');
+    // Praxis: aus der Bahnmitte in Rampenrichtung; mindestens eine Geschwindigkeit landet auf einem späteren Bahnstück
+    const p = C.S[sc.i], from = C.pointAt(p.s, 0);
+    let landed = 0;
+    for (const v of [3.6, 5, 6.2, 7.4, 8.6, 9.8, 11]) {
+      const res = simulate(C, { x: from[0], y: from[2] + R, z: from[1] }, sc.tx, sc.tz, v, 0, { maxT: 12 });
+      if (res.ball.holed || (res.ball.rest && !res.ball.out && res.ball.s > p.s + 4.5)) landed++;
+    }
+    ok(landed >= 1, 'Abkürzung: kein Schlag landet auf dem späteren Bahnstück');
+    // Ohne Rampe wäre der Weg länger: Landung liegt weit hinten im Streckenverlauf
+    ok(C.S[sc.land.j].s - p.s > 5.5, 'Abkürzung spart zu wenig Weg');
+  }
+  ok(withSc > 0, `keine U-Kurve mit Abkürzung erzeugt (${tried} Versuche)`);
+}
+
+console.log('Rampen: Ball kommt schnell zur Ruhe');
+{
+  let n = 0, slow = 0, rolled = 0;
+  for (let k = 0; k < 40 && n < 24; k++) {
+    const spec = generateSpec(4000 + k, 0, { diff: 1 + (k % 3), biome: 'forest', arch: ['ramps', 'terraces', 'jump'][k % 3] });
+    if (!spec) continue;
+    const C = buildCourse(spec);
+    for (const sp of [1.6, 2.4, 3.4, 4.6]) {
+      const r = simulate(C, { x: C.tee.x, y: C.tee.h + R, z: C.tee.z }, C.S[0].tx, C.S[0].tz, sp, 0, { maxT: 30 });
+      if (r.ball.out || r.ball.holed) continue;
+      n++;
+      if (!r.ball.rest) rolled++;
+      if (r.t > 14) slow++;
+    }
+  }
+  ok(n > 10, 'zu wenige Rampen-Schüsse');
+  ok(rolled === 0, `Ball kommt auf Rampen nicht zur Ruhe (${rolled}×)`);
+  ok(slow === 0, `Ball braucht auf Rampen über 14 s bis zur Ruhe (${slow}×)`);
+}
+console.log('Gemischte Schwierigkeit');
+{
+  const plan = planMatch(99, { diff: 1, mix: true, holes: 18, biome: 'mixed' });
+  ok(new Set(plan.map(h => h.diff)).size >= 3, 'Mix enthält zu wenige Schwierigkeiten');
+  let rep = 0; for (let i = 1; i < plan.length; i++) if (plan[i].arch === plan[i - 1].arch) rep++;
+  ok(rep === 0, 'Mix wiederholt Bahnform direkt');
+  for (const h of plan.slice(0, 6)) { const r = generateHole(h); ok(r.sol.ok, 'Mix-Bahn nicht lösbar'); }
+}
+console.log('Abprall an der Bande');
+{
+  // Gerade Bande: Einfallswinkel = Ausfallswinkel, Normalgeschwindigkeit × 0,72, Tangentialgeschwindigkeit × 0,96
+  const r = generateHole({ seed: 91, diff: 0, biome: 'forest', arch: 'straight' });
+  const C = buildCourse({ ...r.spec, obst: [], zones: [] }), s0 = 1.2, fr = C.frame(s0), p0 = C.pointAt(s0, 0);      // ohne Hindernisse und Zonen
+  for (const alpha of [0.35, 0.6, 0.9]) {
+    for (const sd of [1, -1]) {
+      const b = createBall(p0[0], p0[2] + R, p0[1]); placeBall(b, p0[0], p0[2], p0[1]);
+      const v = 4.5, dx = fr.tx * Math.cos(alpha) + fr.nx * sd * Math.sin(alpha), dz = fr.tz * Math.cos(alpha) + fr.nz * sd * Math.sin(alpha);
+      shoot(b, dx, dz, v); b.ghost = false;
+      const ev = []; let before = null, after = null;
+      for (let i = 0; i < 400 && !after; i++) {
+        const vx = b.vx, vz = b.vz;
+        ev.length = 0; stepBall(b, C, i / 120, 1 / 120, ev);
+        if (ev.some(e => e.t === 'hit' && e.kind === 'wall') || ev.some(e => e.t === 'hit')) { before = [vx, vz]; after = [b.vx, b.vz]; }
+      }
+      ok(!!after, `keine Berührung der Bande (α=${alpha})`);
+      if (!after) continue;
+      const tn = (x, z) => ({ t: x * fr.tx + z * fr.tz, n: (x * fr.nx + z * fr.nz) * sd });
+      const A = tn(...before), Bf = tn(...after);
+      ok(Math.abs(Bf.n + A.n * 0.72) < Math.abs(A.n) * 0.12 + 0.05, `Normalanteil kehrt um (α=${alpha}): ${A.n.toFixed(2)} → ${Bf.n.toFixed(2)}`);
+      ok(Math.abs(Bf.t - A.t * 0.96) < Math.abs(A.t) * 0.08 + 0.1, `Tangentialanteil bleibt erhalten (α=${alpha}): ${A.t.toFixed(2)} → ${Bf.t.toFixed(2)}`);
+    }
+  }
+  // Bumper: gibt dem Ball mindestens 3,2 Geschwindigkeit nach außen
+  let bumpers = 0;
+  for (let k = 0; k < 40 && bumpers < 2; k++) {
+    const h = generateHole({ seed: 400 + k, diff: 2, biome: 'forest' });
+    for (const c of h.C.circles) if (c.kind === 'bumper') {
+      const f = h.C.floorAt(c.x, c.z, 99); if (!f) continue;
+      bumpers++;
+      const b = createBall(c.x - 0.9, f.h + R, c.z); placeBall(b, c.x - 0.9, f.h, c.z); shoot(b, 1, 0, 4); b.ghost = false;
+      let out = 0;
+      for (let i = 0; i < 300; i++) { stepBall(b, h.C, i / 120, 1 / 120, null); if (b.vx < 0) { out = Math.max(out, -b.vx); } }
+      ok(out >= 3, `Bumper schleudert den Ball zurück (${out.toFixed(2)})`);
+      break;
+    }
+  }
+}
+
+console.log('Bewegliche Hindernisse schieben liegende Bälle weg; frisch geschlagener Ball ist geschützt');
 {
   let tested = 0;
   for (let k = 0; k < 60 && tested < 3; k++) {
     const spec = generateSpec(1200 + k, 0, { diff: 3, biome: 'forest', arch: 'gauntlet' });
     if (!spec) continue;
     const C = buildCourse(spec);
+    C.dynAt(2);                                                    // Hindernisse so stellen, wie sie beim Schlag (t = 2 s) stehen
     const d = C.dyn.find(x => x.t === 'spinner' || x.t === 'orbiter' || x.t === 'pendulum');
     if (!d) continue;
     const cap = d.caps[0] || d.circ[0];
     const x = cap.ax != null ? (cap.ax + cap.bx) / 2 : cap.x, z = cap.az != null ? (cap.az + cap.bz) / 2 : cap.z;
     const f = C.floorAt(x, z, 99);
-    if (!f) continue;
+    if (!f || f.ny < 0.9995 || C.zoneAt(f.s, f.u)) continue;      // nur ebene Stellen ohne Beschleuniger/Förderband (sonst beschleunigt der Boden)
     tested++;
-    // Ball liegt genau im Hindernis (z. B. nach dem Stehenbleiben unter dem Drehbalken) – wird nie weggeschleudert
+    // Ball liegt im Wirkbereich des Hindernisses: wird angestoßen und weggeschoben (auch wenn er stillsteht)
     const b = createBall(x, f.h + R, z); placeBall(b, x, f.h, z);
-    for (let i = 0; i < 240; i++) stepBall(b, C, i / 120, 1 / 120, null);
-    ok(b.rest && b.vx === 0 && b.vz === 0, 'ruhender Ball wurde bewegt');
+    let nudged = false;
+    for (let i = 0; i < 240; i++) { if (b.rest) nudged = nudgeResting(b, C, 2 + i / 120, null) || nudged; else stepBall(b, C, 2 + i / 120, 1 / 120, null); }
+    ok(nudged && Math.hypot(b.x - x, b.z - z) > 0.05, 'liegender Ball wird vom beweglichen Hindernis nicht weggeschoben');
+    placeBall(b, x, f.h, z);
     shoot(b, 1, 0, 1.2);
     ok(b.ghost, 'Ball nach dem Schlag nicht geschützt');
     let vmax = 0;
-    for (let i = 0; i < 40 && !b.rest; i++) { stepBall(b, C, 2 + i / 120, 1 / 120, null); vmax = Math.max(vmax, Math.hypot(b.vx, b.vz)); }
+    for (let i = 0; i < 12 && !b.rest; i++) { stepBall(b, C, 2 + i / 120, 1 / 120, null); vmax = Math.max(vmax, Math.hypot(b.vx, b.vz)); }
     ok(vmax <= 1.3, `Ball direkt nach dem Schlag von beweglichem Hindernis getroffen (v=${vmax.toFixed(2)})`);
   }
   ok(tested > 0, 'keine Bahn mit Drehhindernis gefunden');

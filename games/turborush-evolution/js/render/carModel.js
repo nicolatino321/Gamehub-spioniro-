@@ -4,7 +4,7 @@
  * Jede Karosserie entsteht aus Seitenprofilen (Unterbau, Fensterband, Dach),
  * die mit einer einzigen Fase extrudiert werden → klare Facetten, flach
  * schattiert, passend zur Low-Poly-Welt. Räder als Achtecke.
- * Unterschiedliche Silhouetten: Kompakt, Limousine, Coupé, Pickup, Kleinbus.
+ * Fünf sehr verschiedene Silhouetten: Kompakt, Coupé, Monstertruck, Kleinbus, Rennwagen (offene Räder, Flügel).
  */
 import { nameTagTexture } from './textures.js';
 import { mergeGeos, mat4 } from './geo.js';
@@ -19,12 +19,6 @@ const BODIES = {
     cabin: [[0.95, 0.9], [0.12, 1.42], [-1.42, 1.44], [-1.78, 0.96]],
     roof: [[0.2, 1.4], [-1.42, 1.42], [-1.42, 1.5], [0.12, 1.48]],
   },
-  sedan: {
-    len: 4.35, width: 1.84, wheelR: 0.37, wheelZ: [1.38, -1.3], track: 0.82,
-    lower: [[-2.15, 0.32], [2.15, 0.32], [2.2, 0.56], [2.1, 0.74], [1.15, 0.86], [-1.45, 0.9], [-2.12, 0.86], [-2.2, 0.55]],
-    cabin: [[1.08, 0.84], [0.28, 1.36], [-0.95, 1.37], [-1.62, 0.88]],
-    roof: [[0.3, 1.34], [-0.95, 1.35], [-0.95, 1.43], [0.25, 1.42]],
-  },
   coupe: {
     len: 4.25, width: 1.86, wheelR: 0.37, wheelZ: [1.35, -1.28], track: 0.84,
     lower: [[-2.1, 0.28], [2.12, 0.28], [2.18, 0.46], [2.05, 0.62], [0.95, 0.78], [-1.6, 0.86], [-2.12, 0.84], [-2.18, 0.5]],
@@ -32,18 +26,36 @@ const BODIES = {
     roof: [[-0.02, 1.18], [-0.78, 1.2], [-0.8, 1.27], [-0.05, 1.26]],
     spoiler: true,
   },
-  pickup: {
-    len: 4.6, width: 1.92, wheelR: 0.44, wheelZ: [1.45, -1.42], track: 0.86,
-    lower: [[-2.3, 0.42], [2.25, 0.42], [2.32, 0.7], [2.2, 0.98], [1.2, 1.08], [-2.28, 1.1], [-2.34, 0.7]],
-    cabin: [[1.15, 1.04], [0.62, 1.66], [-0.38, 1.68], [-0.48, 1.06]],
-    roof: [[0.62, 1.64], [-0.4, 1.66], [-0.4, 1.76], [0.6, 1.74]],
-    bed: true,
+  // Monstertruck: Riesenräder, hoch gesetzte Karosserie mit Ladefläche
+  monster: {
+    len: 4.7, width: 1.7, wheelR: 0.82, tireW: 0.62, wheelX: 1.18, shadowW: 2.6, noArch: true, wheelZ: [1.5, -1.5], track: 0.9,
+    lower: [[-2.3, 1.0], [2.25, 1.0], [2.35, 1.22], [2.25, 1.5], [1.2, 1.6], [-2.3, 1.62], [-2.36, 1.2]],
+    cabin: [[1.15, 1.56], [0.62, 2.18], [-0.4, 2.2], [-0.5, 1.58]],
+    roof: [[0.62, 2.16], [-0.42, 2.18], [-0.42, 2.28], [0.6, 2.26]],
+    bed: true, bedY: 1.9, bedZ: -1.45, bedTailZ: -2.3,
+    extras: [
+      { w: 0.12, h: 0.12, d: 4.2, x: -0.55, y: 0.86, z: 0, trim: true }, { w: 0.12, h: 0.12, d: 4.2, x: 0.55, y: 0.86, z: 0, trim: true }, { w: 2.1, h: 0.1, d: 0.1, x: 0, y: 0.8, z: 1.5, trim: true }, { w: 2.1, h: 0.1, d: 0.1, x: 0, y: 0.8, z: -1.5, trim: true },   // Rahmenholme
+      { w: 1.5, h: 0.1, d: 0.1, x: 0, y: 2.34, z: 0.5, trim: true },                                                                      // Lichtbalken
+    ],
   },
   van: {
     len: 4.5, width: 1.9, wheelR: 0.38, wheelZ: [1.42, -1.38], track: 0.84,
     lower: [[-2.22, 0.34], [2.2, 0.34], [2.28, 0.62], [2.18, 0.92], [1.55, 1.0], [-2.2, 1.04], [-2.28, 0.6]],
     cabin: [[1.5, 0.98], [0.82, 1.78], [-2.05, 1.8], [-2.18, 1.0]],
     roof: [[0.84, 1.76], [-2.05, 1.78], [-2.05, 1.92], [0.8, 1.9]],
+    extras: [{ w: 1.5, h: 0.05, d: 2.2, x: 0, y: 1.97, z: -0.7, trim: true }],   // Dachgepäckträger
+  },
+  // Rennwagen: offene Räder, schmale Spitze, Front- und Heckflügel
+  racer: {
+    len: 5.0, width: 1.0, wheelR: 0.42, tireW: 0.52, wheelX: 1.08, shadowW: 2.8, noArch: true, noRoof: true, wheelZ: [1.7, -1.55], track: 0.9,
+    lower: [[-2.1, 0.22], [2.55, 0.22], [2.62, 0.36], [1.2, 0.52], [-0.2, 0.74], [-1.5, 0.78], [-2.1, 0.62]],
+    cabin: [[0.45, 0.56], [0.12, 0.98], [-0.45, 1.0], [-0.85, 0.68]],
+    extras: [
+      { w: 2.1, h: 0.06, d: 0.55, x: 0, y: 0.26, z: 2.5 }, { w: 0.06, h: 0.2, d: 0.6, x: -1.02, y: 0.34, z: 2.5, trim: true }, { w: 0.06, h: 0.2, d: 0.6, x: 1.02, y: 0.34, z: 2.5, trim: true },   // Frontflügel
+      { w: 1.7, h: 0.07, d: 0.6, x: 0, y: 1.2, z: -2.0 }, { w: 0.07, h: 0.5, d: 0.62, x: -0.85, y: 1.0, z: -2.0, trim: true }, { w: 0.07, h: 0.5, d: 0.62, x: 0.85, y: 1.0, z: -2.0, trim: true },     // Heckflügel
+      { w: 0.1, h: 0.42, d: 0.1, x: 0, y: 0.95, z: -1.95, trim: true },
+      { w: 0.5, h: 0.34, d: 1.2, x: -0.78, y: 0.44, z: 0.1 }, { w: 0.5, h: 0.34, d: 1.2, x: 0.78, y: 0.44, z: 0.1 },                                                                          // Seitenkästen
+    ],
   },
 };
 
@@ -113,24 +125,24 @@ function bodyGeos(typeId) {
   const key = typeId;
   const S = shared;
   if (S.geoCache.has(key)) return S.geoCache.get(key);
-  const B = BODIES[typeId] || BODIES.sedan;
+  const B = BODIES[typeId] || BODIES.hatch;
   const g = {
-    lower: extrudeProfile(archedLower(B), B.width, 0.14),
+    lower: extrudeProfile(B.noArch ? B.lower : archedLower(B), B.width, 0.14),
     sill: new THREE.BoxGeometry(B.width + 0.02, 0.1, Math.abs(B.wheelZ[0] - B.wheelZ[1]) - (B.wheelR + 0.08) * 2 - 0.05),
-    cabin: extrudeProfile(B.cabin, B.width - 0.26, 0.1),
-    roof: extrudeProfile(B.roof, B.width - 0.2, 0.07),
+    cabin: extrudeProfile(B.cabin, Math.max(0.3, B.width - 0.26), 0.1),
+    roof: B.roof ? extrudeProfile(B.roof, B.width - 0.2, 0.07) : null,
     bumper: new THREE.BoxGeometry(B.width + 0.04, 0.2, 0.28),
     lamp: new THREE.BoxGeometry(0.42, 0.13, 0.08),
-    tire: new THREE.CylinderGeometry(B.wheelR, B.wheelR, 0.3, 8),
-    rim: new THREE.CylinderGeometry(B.wheelR * 0.6, B.wheelR * 0.6, 0.32, 6),
-    spoke: new THREE.BoxGeometry(B.wheelR * 1.05, 0.33, 0.09),
+    tire: new THREE.CylinderGeometry(B.wheelR, B.wheelR, B.tireW || 0.3, 8),
+    rim: new THREE.CylinderGeometry(B.wheelR * 0.6, B.wheelR * 0.6, (B.tireW || 0.3) + 0.02, 6),
+    spoke: new THREE.BoxGeometry(B.wheelR * 1.05, (B.tireW || 0.3) + 0.03, 0.09),
     mirror: new THREE.BoxGeometry(0.22, 0.14, 0.12),
-    shadow: new THREE.PlaneGeometry(B.width + 0.9, B.len + 0.9),
+    shadow: new THREE.PlaneGeometry((B.shadowW || B.width) + 0.9, B.len + 0.9),
     shield: new THREE.IcosahedronGeometry(Math.max(2.6, B.len * 0.62), 1),
     flame: new THREE.ConeGeometry(0.14, 0.9, 5),
   };
   if (B.bed) {
-    g.bedWall = new THREE.BoxGeometry(0.1, 0.42, 1.75);
+    g.bedWall = new THREE.BoxGeometry(0.1, 0.42, Math.abs((B.bedTailZ || -2.25) - (B.bedZ || -1.38)) * 2 - 0.1);
     g.bedTail = new THREE.BoxGeometry(B.width - 0.1, 0.42, 0.1);
   }
   if (B.spoiler) g.spoiler = new THREE.BoxGeometry(B.width - 0.3, 0.06, 0.3);
@@ -149,7 +161,7 @@ function mergedGeos(typeId, B, G) {
   const lampY = lowY + 0.32, hx = B.width / 2 - 0.32;
   const mirrorZ = B.cabin[0][0] - 0.12, mirrorY = B.cabin[0][1] + 0.12;
   const paint = [
-    { geo: G.lower }, { geo: G.roof },
+    { geo: G.lower },
     { geo: G.mirror, matrix: mat4(-(B.width / 2 + 0.06), mirrorY, mirrorZ) },
     { geo: G.mirror, matrix: mat4(B.width / 2 + 0.06, mirrorY, mirrorZ) },
   ];
@@ -158,11 +170,13 @@ function mergedGeos(typeId, B, G) {
     { geo: G.bumper, matrix: mat4(0, lowY + 0.08, frontZ + 0.02) },
     { geo: G.bumper, matrix: mat4(0, lowY + 0.08, rearZ - 0.02) },
   ];
+  if (G.roof) paint.push({ geo: G.roof });
   if (G.bedWall) {
-    const bedY = 1.1 + 0.2, bz = -1.38;
-    paint.push({ geo: G.bedWall, matrix: mat4(-(B.width / 2 - 0.08), bedY, bz) }, { geo: G.bedWall, matrix: mat4(B.width / 2 - 0.08, bedY, bz) }, { geo: G.bedTail, matrix: mat4(0, bedY, -2.25) });
-    trim.push({ geo: new THREE.BoxGeometry(B.width - 0.2, 0.06, 0.06), matrix: mat4(0, 1.75, -0.45) });
+    const bedY = B.bedY || 1.1 + 0.2, bz = B.bedZ || -1.38, tz = B.bedTailZ || -2.25;
+    paint.push({ geo: G.bedWall, matrix: mat4(-(B.width / 2 - 0.08), bedY, bz) }, { geo: G.bedWall, matrix: mat4(B.width / 2 - 0.08, bedY, bz) }, { geo: G.bedTail, matrix: mat4(0, bedY, tz) });
+    trim.push({ geo: new THREE.BoxGeometry(B.width - 0.2, 0.06, 0.06), matrix: mat4(0, bedY + 0.45, -0.45) });
   }
+  for (const e of B.extras || []) (e.trim ? trim : paint).push({ geo: new THREE.BoxGeometry(e.w, e.h, e.d), matrix: mat4(e.x, e.y, e.z) });
   if (G.spoiler) trim.push({ geo: G.spoiler, matrix: mat4(0, 0.94, rearZ + 0.12) });
   const wheelParts = [
     { geo: G.tire, matrix: mat4(0, 0, 0, 0, 1, 1, 1, 0, Math.PI / 2), color: 0x1d1d22 },
@@ -189,7 +203,8 @@ function mergedGeos(typeId, B, G) {
 export function createCarModel(typeId, colorHex, opts = {}) {
   const THREE = T();
   const S = sharedAssets();
-  const B = BODIES[typeId] || BODIES.sedan;
+  if (!BODIES[typeId]) typeId = ({ sedan: 'hatch', pickup: 'monster' })[typeId] || 'hatch';
+  const B = BODIES[typeId];
   const G = bodyGeos(typeId);
   const paint = new THREE.MeshPhongMaterial({ color: colorHex, specular: 0x4a4a55, shininess: 45, flatShading: true });
   const tail = S.tail.clone();
@@ -213,7 +228,7 @@ export function createCarModel(typeId, colorHex, opts = {}) {
 
   // Räder (ein Mesh je Rad: Reifen, Felge, Speichen mit Vertex-Farben)
   const wheels = [], steer = [];
-  const wx = B.width / 2 - 0.2;
+  const wx = B.wheelX != null ? B.wheelX : B.width / 2 - 0.2;
   for (const z of B.wheelZ) {
     for (const sx of [-1, 1]) {
       const pivot = new THREE.Group();

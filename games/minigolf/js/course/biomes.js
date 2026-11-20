@@ -28,23 +28,13 @@ export const BIOMES = {
   },
   snow: {
     id: 'snow', name: 'Schneegipfel', icon: 'snow',
-    sky: [0x7fb0de, 0xe8f2fa], fog: 0xe4eef6, sun: 0xffffff, sunI: 0.95, hemi: [0xeaf4ff, 0x8aa0b8, 0.7],
+    sky: [0x7fb0de, 0xe8f2fa], fog: 0xe4eef6, sun: 0xffffff, sunI: 0.82, hemi: [0xdbe6f3, 0x7a8fa8, 0.48],
     felt: [0x4c9b6a, 0x56a774], feltEdge: 0x3e8458, curb: 0x8a5d3e, curbTop: 0xf3f6fa, plinth: 0x6b4a33, wood: 0x9a6a44,
-    ground: { low: 0xf1f5f9, mid: 0xe6edf4, high: 0xfafcff, steep: 0x9aa6b4, beach: 0xd6e2ec, peak: 0xffffff },
-    water: 0x7fc4e6, waterDeep: 0x4f97c2, rock: 0x8c96a4, accent: 0xd9473f,
+    ground: { low: 0xbfcddb, mid: 0xb4c4d5, high: 0xd3deea, steep: 0x7f8c9e, beach: 0xb2c1d0, peak: 0xe9f0f7 }, verge: 0x9fb8a4,
+    water: 0x4f9fcf, waterDeep: 0x2b6ea0, rock: 0x8c96a4, accent: 0xd9473f,
     hills: 2.2, lakes: 0.2, far: 'peaks', frozen: true,
     deco: { pine: 10, snowpine: 6, rock: 4, snowman: 0.5, bush: 1, crystal: 0.6 },
     likes: { bridge: 0.9, windmill: 0.4, sand: 0, water: 0.2, ice: 2.4, conveyor: 0.5, bumper: 0.6, teleport: 0.4, tunnel: 1 },
-  },
-  tropic: {
-    id: 'tropic', name: 'Tropeninseln', icon: 'fish',
-    sky: [0x45a9e8, 0xd4f1f7], fog: 0xc9eef2, sun: 0xfff3d0, sunI: 1.08, hemi: [0xe6fbff, 0x5f9c55, 0.62],
-    felt: [0x45a457, 0x50b262], feltEdge: 0x3a8c49, curb: 0xc9a06a, curbTop: 0xe9c48c, plinth: 0x8b6a45, wood: 0xc49762,
-    ground: { low: 0xead69c, mid: 0x6cbf5a, high: 0x58ad4c, steep: 0x8e7a58, beach: 0xf2e2ae, peak: 0x5aa84e },
-    water: 0x2fc3c9, waterDeep: 0x1b8fb3, rock: 0x8a8476, accent: 0xff7a59,
-    hills: 1.4, lakes: 0.75, far: 'islands', island: true,
-    deco: { palm: 9, bush: 5, flower: 6, rock: 3, grass: 4, shell: 1 },
-    likes: { bridge: 2.2, windmill: 0.4, sand: 1.2, water: 2.0, ice: 0, conveyor: 0.5, bumper: 0.8, teleport: 0.5, tunnel: 0.4 },
   },
   mountain: {
     id: 'mountain', name: 'Bergabenteuer', icon: 'map',
@@ -55,16 +45,6 @@ export const BIOMES = {
     hills: 3.4, lakes: 0.2, far: 'peaks', cliffs: true,
     deco: { pine: 8, rock: 7, tree: 2, bush: 3, flower: 2, grass: 3 },
     likes: { bridge: 1.6, windmill: 0.5, sand: 0.4, water: 0.6, ice: 0.6, conveyor: 0.6, bumper: 0.5, teleport: 0.5, tunnel: 2.4 },
-  },
-  fantasy: {
-    id: 'fantasy', name: 'Zaubergärten', icon: 'wand',
-    sky: [0x8a7be0, 0xf6d6ee], fog: 0xead7f0, sun: 0xfff0f6, sunI: 1.0, hemi: [0xf4e8ff, 0x6a5aa0, 0.66],
-    felt: [0x52b07e, 0x5fbd8a], feltEdge: 0x3f966a, curb: 0x9b7bd0, curbTop: 0xc6aef0, plinth: 0x6c5aa0, wood: 0xb08ad6,
-    ground: { low: 0x7fcf8a, mid: 0x8ad69a, high: 0xa3e0b0, steep: 0x8e7cb8, beach: 0xf0d8f0, peak: 0xc8f0d4 },
-    water: 0x7ab8ff, waterDeep: 0x5a7fe0, rock: 0x9a8ac4, accent: 0xff5fa2,
-    hills: 1.8, lakes: 0.45, far: 'floating', floating: true,
-    deco: { mushroom: 6, crystal: 5, flower: 8, tree: 3, ruin: 1.2, bush: 3, grass: 3, rock: 2 },
-    likes: { bridge: 1.2, windmill: 0.8, sand: 0.4, water: 0.8, ice: 0.6, conveyor: 1.2, bumper: 2.0, teleport: 2.4, tunnel: 0.6 },
   },
 };
 export const BIOME_IDS = Object.keys(BIOMES);

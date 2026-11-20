@@ -1274,7 +1274,6 @@
         <div style="flex:1;font-weight:500;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${window.SpioniroPlayerIdentity?.render(p,{avatar:false})||esc(p.name)}${offline}</div>
         ${p.isMe ? '<span class="you-chip">Du</span>' : ''}
         ${p.host ? '<span class="host-chip">Host</span>' : ''}
-        ${p.ready && !p.host ? '<span style="font-size:11px;color:var(--green);font-weight:700">Bereit</span>' : ''}
         ${window.SpioniroPlayerIdentity?.friendButton(p)||''}
         ${kickBtn}
       </div>`;
@@ -1307,7 +1306,8 @@
     if (sb) {
       const guests = list.filter(p => !p.host);
       // Host kann starten wenn alle (Nicht-Host-)Spieler bereit sind ODER er solo ist.
-      const allReady = guests.length === 0 || guests.every(p => p.ready);
+      const allReady = true;                       // kein „Bereit“ mehr: der Host startet jederzeit
+      void guests;
       sb.style.display = isH ? '' : 'none';
       sb.disabled = !allReady || onlineStartPending;
       sb.textContent = onlineStartPending
@@ -1321,7 +1321,7 @@
     if (rb) {
       const me = list.find(p => p.isMe);
       const ready = !!me?.ready;
-      rb.style.display = isH ? 'none' : '';
+      rb.style.display = 'none';                   // Bereit-Knopf entfällt
       rb.disabled = isH || readyUpdatePending;
       rb.style.opacity = readyUpdatePending ? '0.58' : '1';
       rb.textContent = readyUpdatePending ? 'Wird gespeichert…' : ready ? 'Bereit ✓' : 'Bereit';

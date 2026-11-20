@@ -16,108 +16,44 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
   <link rel="stylesheet" href="/social.css?v=12">
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=8">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
-<body class="mg">
+<body class="mg mp-body">
   <canvas id="glc" aria-label="Minigolf-Spielfeld"></canvas>
   <div id="labels" aria-hidden="true"></div>
 
-  <div id="app">
-    <header class="mg-top">
-      <a class="mg-back" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
-      <div class="mg-brand"><i data-ic="flag"></i><span>Mini<b>golf</b></span><span class="c-badge c-badge--beta">Neu · Alpha</span></div>
-      <button class="mg-icon" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+  <!-- Menüs: gleicher Aufbau wie GeoGuessr (Startkarte mittig, Lobby mit Raumcode/Spieler/Einstellungen) -->
+  <main class="mp-app" id="app" data-screen="home">
+    <header class="mp-topbar" id="topbar">
+      <a class="back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <div class="mp-top-actions">
+        <button class="mp-icon-btn" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+      </div>
     </header>
 
-    <!-- START -->
-    <section class="mg-screen" data-screen="home">
-      <div class="home-card">
-        <div class="home-hero" aria-hidden="true">
-          <svg viewBox="0 0 400 170" preserveAspectRatio="xMidYMid slice">
-            <defs><linearGradient id="mgsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb5ea"/><stop offset="1" stop-color="#d9eef7"/></linearGradient></defs>
-            <rect width="400" height="170" fill="url(#mgsky)"/>
-            <path d="M0 96l40-22 38 14 46-30 52 26 40-18 56 24 44-20 46 16 38-10v120H0z" fill="#7cb553"/>
-            <path d="M0 112l60-14 50 10 70-16 60 12 70-10 90 14v82H0z" fill="#6aa64a"/>
-            <path d="M30 150c40-24 110-34 170-30s110 22 170 4l6 18c-60 18-120 6-176 2s-120 8-164 28z" fill="#a8774a"/>
-            <path d="M36 146c40-22 108-31 166-27s108 21 166 4l3 9c-58 17-116 5-170 1S96 141 40 160z" fill="#5aae52"/>
-            <ellipse cx="318" cy="132" rx="9" ry="3" fill="#14161a"/>
-            <path d="M318 132V82" stroke="#f4f4f4" stroke-width="3"/>
-            <path class="hh-flag" d="M319 83l30 8-30 9z" fill="#d94c3d"/>
-            <g class="hh-ball"><circle cx="120" cy="138" r="7" fill="#fff" stroke="#150f2b" stroke-width="2.5"/></g>
-            <path d="M108 128l-40-38" stroke="#150f2b" stroke-width="4" stroke-linecap="round"/>
-            <path d="M58 82l14 12-6 6-14-10z" fill="#3b6fd1" stroke="#150f2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <g fill="#3f8a3a"><path d="M352 96l12-30 12 30z"/><path d="M28 92l10-26 10 26z"/></g>
-            <path d="M210 70l14-8 14 8v18h-28z" fill="#f1e6cf" stroke="#150f2b" stroke-width="2"/>
-            <g class="hh-mill" style="transform-origin:224px 66px"><path d="M224 66l0-18M224 66l16 0M224 66l0 18M224 66l-16 0" stroke="#fff" stroke-width="5"/></g>
-          </svg>
-        </div>
-        <h1 class="home-title">Mini<span>golf</span></h1>
-        <p class="home-sub">Jede Bahn wird neu erzeugt und auf Spielbarkeit geprüft – sechs Themenwelten, Rampen, Tunnel, Windmühlen und Teleporter. Online schlagen alle gleichzeitig.</p>
-        <div class="home-actions">
-          <button class="c-btn c-btn--primary c-btn--lg" id="btnSolo" type="button"><i data-ic="flag"></i> Alleine spielen</button>
-          <button class="c-btn c-btn--blue c-btn--lg" id="btnCreate" type="button"><i data-ic="globe"></i> Lobby erstellen</button>
-        </div>
-        <div class="home-join">
-          <input class="c-input" id="joinCode" type="text" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Lobby-Code" aria-label="Lobby-Code">
-          <button class="c-btn" id="btnJoin" type="button">Beitreten</button>
-        </div>
-        <div class="public" id="publicBox" hidden>
-          <h3>Offene Lobbys</h3>
+    <!-- START (games/shared/start-menu.js) -->
+    <section class="mp-screen mp-screen-menu" data-screen="home">
+      <div class="mp-menu">
+        <div id="menuMount"></div>
+        <div class="sm-setup-panel" id="soloSetup"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+        <div class="panel mp-public" id="publicBox" hidden>
+          <div class="panel-title">Offene Lobbys</div>
           <ul id="publicList"></ul>
         </div>
-        <ul class="home-facts">
-          <li>Zufallsbahnen mit Seed</li><li>Einfach bis Extrem</li><li>Alle schlagen gleichzeitig</li><li>Ziehen zum Schlagen</li>
-        </ul>
       </div>
     </section>
 
-    <!-- SOLO -->
-    <section class="mg-screen" data-screen="setup" hidden>
-      <div class="cols">
-        <div class="panel">
-          <h2>Dein Ball</h2>
-          <div class="ball-stage"><div class="ball-prev" id="setupBall"></div></div>
-          <div class="ball-colors" data-colors="setup"></div>
-          <label class="field"><span>Name</span><input class="c-input mg-name" maxlength="16" placeholder="Dein Name"></label>
-          <p class="hint">Zieh vom Ball weg wie bei einer Schleuder: Richtung = Schlagrichtung, Länge = Kraft. Außerhalb des Kreises drehst du die Kamera, mit zwei Fingern oder dem Mausrad zoomst du.</p>
-        </div>
-        <div class="panel" id="setupCfg">
-          <h2>Runde</h2>
-          <div class="cfg"></div>
-          <div class="seed-row"><label class="field"><span>Seed (optional, für dieselben Bahnen)</span><input class="c-input" id="seedIn" inputmode="numeric" maxlength="10" placeholder="zufällig"></label></div>
-          <div class="row-actions">
-            <button class="c-btn c-btn--ghost" id="setupBack" type="button">Zurück</button>
-            <button class="c-btn c-btn--primary c-btn--lg" id="setupStart" type="button"><i data-ic="play"></i> Los geht’s</button>
-          </div>
-        </div>
-      </div>
+    <!-- LOBBY (games/shared/mp-lobby.js) -->
+    <section class="mp-screen mp-screen-menu" data-screen="lobby" hidden>
+      <div id="lobby"></div>
     </section>
-
-    <!-- LOBBY: links Spieler, rechts Einstellungen -->
-    <section class="mg-screen" data-screen="lobby" hidden>
-      <div class="cols">
-        <div class="panel">
-          <h2 class="panel-title">Spieler <small id="lobbyCount"></small> <span id="netStatus" class="net-dot" data-state="online" title="Verbindung"></span></h2>
-          <button class="lobby-code" id="lobbyCode" type="button" title="Code kopieren">––––––</button>
-          <ul class="lobby-players" id="lobbyPlayers"></ul>
-          <div class="ball-colors" data-colors="lobby"></div>
-          <label class="field" id="lobbyNameField"><span>Name</span><input class="c-input mg-name" maxlength="16" placeholder="Dein Name"></label>
-        </div>
-        <div class="panel" id="lobbyCfg">
-          <h2>Runde</h2>
-          <p class="hint" id="lobbyHostHint">Der Host legt die Runde fest.</p>
-          <div class="cfg"></div>
-          <div class="row-actions">
-            <button class="c-btn c-btn--ghost" id="lobbyLeave" type="button">Verlassen</button>
-            <button class="c-btn c-btn--yellow" id="lobbyReady" type="button">Bereit</button>
-            <button class="c-btn c-btn--primary c-btn--lg" id="lobbyStart" type="button"><i data-ic="play"></i> Match starten</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+  </main>
 
   <!-- HUD -->
   <div id="hud">
@@ -128,8 +64,7 @@
     </div>
     <div class="hud-strokes"><b id="hudStrokes">0</b><small id="hudStrokesLbl">Schläge</small><span id="hudTimer" class="hud-timer"></span></div>
     <div class="hud-btns">
-      <button class="hud-btn" id="btnCamView" type="button" aria-label="Bahnübersicht" title="Bahnübersicht (C)"><i data-ic="map"></i></button>
-      <button class="hud-btn" id="btnCamBall" type="button" aria-label="Eigenen Ball zeigen" title="Eigenen Ball zeigen (F)"><i data-ic="target"></i></button>
+      <button class="hud-btn hud-btn--wide" id="btnCamView" type="button" aria-label="Karte der ganzen Bahn" title="Karte der ganzen Bahn (C)"><i data-ic="map"></i><span id="btnCamViewTxt">Karte</span></button>
       <button class="hud-btn" id="btnMenu" type="button" aria-label="Menü" title="Menü (Esc)"><i data-ic="menu"></i></button>
     </div>
     <div class="hud-board" id="board">
@@ -139,6 +74,7 @@
     <div class="hud-center" id="hudCenter"><div class="hud-msg" id="hudMsg"></div><div class="hud-sub" id="hudSub"></div></div>
     <div class="hud-count" id="hudCount"></div>
     <div class="hud-bottom">
+      <button class="back-ball" id="btnBackBall" type="button" hidden><i data-ic="target"></i><span id="btnBackBallTxt">Zurück zum Ball</span></button>
       <div class="power" id="power" hidden><div class="power-bar"><i id="powerFill"></i></div><b id="powerPct">0%</b></div>
       <div class="hud-hint" id="hudHint"></div>
       <div class="spectate" id="spectate" hidden><button class="c-btn c-btn--sm" id="specPrev" type="button">‹</button><span id="specName"></span><button class="c-btn c-btn--sm" id="specNext" type="button">›</button></div>
@@ -169,7 +105,7 @@
         <li><b>Kamera:</b> außerhalb des Kreises ziehen dreht, zwei Finger oder Mausrad zoomen, rechte Maustaste dreht ebenfalls.</li>
         <li><b>Tastatur:</b> ←/→ zielen, ↑/↓ Kraft, Leertaste schlägt · Q/E Kamera drehen · W/S Zoom · C Übersicht · F eigener Ball · R Kamera zurücksetzen · Tab Wertung · Esc Menü.</li>
         <li><b>Regeln:</b> Jeder Schlag zählt. Wasser, Abgrund oder Ball außerhalb der Bahn: +1 Strafschlag, der Ball liegt wieder an der letzten Ruheposition. Wer das Schlaglimit erreicht oder bei Zeitablauf nicht eingelocht hat, bekommt Schlaglimit + 1.</li>
-        <li><b>Spielelemente:</b> Sand bremst, Eis gleitet, orange Pfeile beschleunigen, Förderbänder tragen, Teleporter (orange) bringen dich zum blauen Ausgang, Bumper prallen kräftig ab.</li>
+        <li><b>Spielelemente:</b> Sand bremst, Eis gleitet, rosa Turbofelder mit gelben Pfeilen beschleunigen, Förderbänder tragen den Ball in Pfeilrichtung, Bumper prallen kräftig ab. Eine Holzrampe neben der Bahn ist eine <b>Abkürzung</b>: kräftig draufschießen, über die Landschaft fliegen und auf einem späteren Bahnstück landen – wer danebenzielt, fällt ins Aus.</li>
       </ul>
       <button class="c-btn c-btn--primary c-btn--block" id="helpClose" type="button">Alles klar</button>
     </div>
@@ -224,6 +160,8 @@
   <script src="/account-ui.js?v=9"></script>
   <script src="/social.js?v=19"></script>
   <script src="/beta-guard.js?v=3"></script>
-  <script type="module" src="./js/main.js?v=1"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=7"></script>
 </body>
 </html>

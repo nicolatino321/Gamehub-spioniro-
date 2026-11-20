@@ -7,6 +7,8 @@ import { makeTerrain, buildTerrainMesh, buildWater, buildFar } from './terrain.j
 import { buildCourseMesh } from './courseMesh.js';
 import { buildObstacles } from './obstacles.js';
 import { buildDeco } from './deco.js';
+import { namespaced } from '../core/rng.js';
+import { createCutaway } from './cutaway.js';
 
 const THREE = globalThis.THREE;
 
@@ -17,17 +19,17 @@ export function buildWorld(scene, C, quality) {
   root.name = 'hole';
 
   // Himmel als Farbverlaufskuppel
-  const skyG = new THREE.SphereGeometry(400, 16, 10);
+  const skyG = new THREE.SphereGeometry(760, 16, 10);
   const top = new THREE.Color(B.sky[0]), bot = new THREE.Color(B.sky[1]);
   const cols = [];
   const pos = skyG.attributes.position;
-  for (let i = 0; i < pos.count; i++) { const t = Math.max(0, Math.min(1, pos.getY(i) / 400 * 1.6 + 0.15)); const c = bot.clone().lerp(top, t); cols.push(c.r, c.g, c.b); }
+  for (let i = 0; i < pos.count; i++) { const t = Math.max(0, Math.min(1, pos.getY(i) / 760 * 1.6 + 0.15)); const c = bot.clone().lerp(top, t); cols.push(c.r, c.g, c.b); }
   skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   root.add(sky);
 
   const T = makeTerrain(C, B, seed);
-  scene.fog = new THREE.Fog(B.fog, T.ext + 22, T.ext + 120);
+  scene.fog = new THREE.Fog(B.fog, T.ext + 60, T.ext + (quality === 'low' ? 330 : 420));
   scene.background = new THREE.Color(B.sky[1]);
   sky.position.set(T.cx, 0, T.cz);
 
@@ -35,7 +37,8 @@ export function buildWorld(scene, C, quality) {
   root.add(hemi);
   const sun = new THREE.DirectionalLight(B.sun, B.sunI * 0.82);
   const ext = T.ext + 5;
-  sun.position.set(T.cx - ext * 0.6, T.maxH + ext * 1.2 + 10, T.cz + ext * 0.45);
+  const az = namespaced(seed, 'sun')() * Math.PI * 2;                    // jede Bahn hat ihre eigene Sonnenrichtung
+  sun.position.set(T.cx + Math.cos(az) * ext * 0.75, T.maxH + ext * 1.15 + 10, T.cz + Math.sin(az) * ext * 0.75);
   sun.target.position.set(T.cx, T.minH, T.cz);
   if (quality !== 'low') {
     sun.castShadow = true;
@@ -53,7 +56,7 @@ export function buildWorld(scene, C, quality) {
   root.add(terrain.mesh);
   const water = buildWater(T, C, B, quality);
   root.add(water.mesh);
-  root.add(buildFar(T, C, B, seed));
+  root.add(buildFar(T, C, B, seed));          // Berge im Hintergrund
   const course = buildCourseMesh(C, B, T);
   root.add(course.group);
   const obstacles = buildObstacles(C, B);
@@ -61,9 +64,12 @@ export function buildWorld(scene, C, quality) {
   const deco = buildDeco(C, B, T, seed, quality, course.extraDeco);
   root.add(deco.group);
 
+  // Durchblick nur für Überführungen/Spiralen (obere Fahrbahn) und Tunnelröhren – Steine, Hindernisse, Bäume und Bälle bleiben unverändert
+  const cut = createCutaway();
+  course.group.traverse(o => { if (o.isMesh && (o.name === 'over' || o.name === 'tunnel')) cut.apply(o.material); });
   scene.add(root);
   return {
-    root, T, B, course, terrain,
+    root, T, B, course, terrain, cut,
     occluders: [terrain.mesh, ...course.occluders],
     update(t) { water.update(t); course.update(t); obstacles.update(t); deco.update(t); },
     dispose() {

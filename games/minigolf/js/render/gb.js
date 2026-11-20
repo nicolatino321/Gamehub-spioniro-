@@ -22,6 +22,12 @@ export class GB {
     this.c.push(r, g, bl, r, g, bl, r, g, bl);
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
+  /** Dreieck mit eigener Farbe je Ecke (weicher Farbverlauf, z. B. Böschung → Gelände). */
+  triV(a, b, c, ca, cb, cc) {
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    this.c.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
+  }
+  quadV(a, b, c, d, ca, cb, cc, cd) { this.triV(a, b, c, ca, cb, cc); this.triV(a, c, d, ca, cc, cd); }
   /** Senkrechtes Prisma über einem Polygon (x,z). top: Farbe oder Funktion(i) für Facetten. */
   prism(poly, y0, y1, side, top, opts = {}) {
     const n = poly.length;

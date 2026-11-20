@@ -893,8 +893,7 @@ window.MultiplayerManager = (function () {
     }
     let waitingFor = [];
     const saved = await dbUpdateLobbyState(state => {
-      waitingFor = (state.players || []).filter(p => !p.host && !p.ready).map(p => p.name || 'Spieler');
-      if (waitingFor.length) return null;
+      waitingFor = [];                                  // „Bereit“ gibt es nicht mehr: der Host startet jederzeit
       state.seed = seed;
       state.raceId = raceId;
       state.difficulty   = difficulty;

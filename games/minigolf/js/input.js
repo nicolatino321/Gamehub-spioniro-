@@ -42,7 +42,7 @@ export function createInput(el, h) {
     if (mode === 'orbit' && last) {
       const dx = p.x - last.x, dy = p.y - last.y;
       moved += Math.abs(dx) + Math.abs(dy);
-      h.orbit(dx, dy);
+      h.orbit(dx, dy, e.pointerType);
       last = p;
       return;
     }
@@ -50,7 +50,7 @@ export function createInput(el, h) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
       if (pinch.d > 10 && d > 10) h.zoom(pinch.d / d);
-      h.orbit((cx - pinch.cx) * 0.6, (cy - pinch.cy) * 0.6);
+      h.orbit((cx - pinch.cx) * 0.6, (cy - pinch.cy) * 0.6, 'touch');
       pinch = { d, cx, cy };
     }
   }, { passive: false });

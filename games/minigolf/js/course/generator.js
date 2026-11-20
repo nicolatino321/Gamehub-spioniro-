@@ -20,6 +20,8 @@ import { DS, DIFFS, CLEAR_OVER, GEN_VERSION, R, CUP_R } from '../core/const.js';
 import { BIOMES } from './biomes.js';
 
 const DEG = PI / 180;
+// Auf Wunsch aus: keine Teleporter-Portale und kein Wasser auf der Bahn (Code bleibt für später)
+const TELEPORTS_ON = false, WATER_ON = false;
 const MARG = 0.26;          // Abstand Bahnrand ↔ Nachbarbahn (Banden + Luft)
 const CELL = 1.5;
 
@@ -144,6 +146,13 @@ function makeCtx(seed, attempt, opts) {
       return null;
     },
     slopeDh(L, frac = 1) { return (D.slope * L / 1.5) * frac; },
+    /** Kleiner Hügel: die Bahn steigt an und fällt wieder ab (Kuppe in der Mitte). */
+    hill(L, o = {}) {
+      const n = L > 6.4 ? 2 : 1;
+      const amp = Math.min(range(rng, 0.16, 0.34), D.slope * 1.1 * L / (PI * n));
+      if (amp < 0.07) return C.straight(L, { flags: F.NOOBST }, 'humps');
+      return C.straight(L, { humps: { n, amp }, flags: F.NOOBST, ...o }, 'humps');
+    },
     /** Lockere Füllstrecke aus Geraden und Bögen. */
     wander(L, o = {}) {
       let done = 0, guard = 0;
@@ -151,10 +160,16 @@ function makeCtx(seed, attempt, opts) {
         const rest = L - done;
         const w = T.last.w;
         let ok;
-        if (chance(rng, 0.45) || rest < 2) {
+        if (rest > 4.2 && chance(rng, D.id === 0 ? 0.16 : 0.3)) {
+          const len = Math.min(rest, range(rng, 4.2, 6.2));
+          ok = C.hill(len);
+          if (ok) done += len;
+        } else if (chance(rng, 0.45) || rest < 2) {
           const len = Math.min(rest, range(rng, 1.5, 3.4));
           const dh = chance(rng, 0.35) ? range(rng, -1, 0.6) * C.slopeDh(len, 0.8) : 0;
-          ok = C.straight(len, { dh, w: o.w || W }, 'any');
+          // gelegentlich engere/weitere Stelle (Breite ändert sich weich)
+          const wf = D.id >= 1 && chance(rng, 0.4) ? range(rng, 0.86, 1.14) : 1;
+          ok = C.straight(len, { dh, w: Math.max(D.w[0] * 0.9, Math.min(D.w[1] * 1.12, (o.w || W) * wf)) }, 'any');
           if (ok) done += len;
         } else {
           const r = range(rng, C.rMin(w) + 0.2, C.rMin(w) + 3.5);
@@ -180,6 +195,7 @@ const ARCH = {
   straight(C) {
     const { rng } = C;
     if (!C.straight(range(rng, 1.5, 2.5))) return false;
+    if (chance(rng, 0.6) && !C.hill(range(rng, 4.6, 6.4))) return false;
     if (!C.straight(range(rng, 8, 11.5), { dh: range(rng, -0.3, 0.1) * C.slopeDh(8) }, 'chicane')) return false;
     return !!C.turn(range(rng, 3, 6), range(rng, 25, 55) * DEG, {}, 'curve');
   },
@@ -189,7 +205,8 @@ const ARCH = {
     for (let k = 0; k < (C.D.id >= 2 ? 3 : 2); k++) {
       const r = range(rng, C.rMin() + 0.4, C.rMin() + 3);
       if (!C.turn(r, range(rng, 65, 115) * DEG, { dh: range(rng, -0.6, 0.2) * C.slopeDh(r) }, 'curve', k ? -C.sign : undefined)) return false;
-      if (!C.straight(range(rng, 1.8, 3.2), { w: W }, 'chicane')) return false;
+      if (k === 0 && chance(rng, 0.5)) { if (!C.hill(range(rng, 4.2, 5.8))) return false; }
+      else if (!C.straight(range(rng, 1.8, 3.2), { w: W }, 'chicane')) return false;
     }
     return true;
   },
@@ -329,6 +346,17 @@ const ARCH = {
     C.feats.add('gauntlet');
     return true;
   },
+  /** Große U-Kurve mit breitem Abstand zwischen Hin- und Rückspur: Platz für eine Abkürzungsrampe (siehe shortcut.js). */
+  uturn(C) {
+    const { rng, W } = C;
+    if (!C.straight(range(rng, 1.8, 2.6))) return false;
+    if (!C.straight(range(rng, 4.4, 6.2), { w: W }, 'chicane')) return false;
+    const gap = range(rng, 2.4, 3.4);
+    if (!C.turn((W + gap) / 2, range(rng, 176, 184) * DEG, { w: W }, 'hairpin')) return false;
+    if (!C.straight(range(rng, 4.2, 6), { w: W }, 'chicane')) return false;
+    C.feats.add('uturn');
+    return true;
+  },
   teleport(C) {
     const { rng, W } = C;
     if (!C.straight(range(rng, 3, 4.2), {}, 'teleA')) return false;
@@ -385,7 +413,7 @@ function placeAll(C, spec) {
   const allSlots = ['any', 'chicane', 'curve', 'moving', 'uphill', 'humps', 'loop', 'hairpin', 'spiral', 'teleA', 'teleB', 'tunnel', 'runup'];
 
   // Teleporter (Abkürzung)
-  if (C.feats.has('teleport') || (D.id >= 1 && chance(rng, 0.12 * (B.likes.teleport || 0)) && sEnd > 18)) {
+  if (TELEPORTS_ON && (C.feats.has('teleport') || (D.id >= 1 && chance(rng, 0.12 * (B.likes.teleport || 0)) && sEnd > 18))) {
     const sa = findSpot(C.feats.has('teleport') ? ['teleA'] : ['any', 'chicane'], 1.4, BAD, 0.6);
     if (sa != null) {
       const wa = widthAt(S, sa + 0.7), sideA = chance(rng, 0.5) ? 1 : -1;
@@ -435,8 +463,8 @@ function placeAll(C, spec) {
     take(a, b);
     const inner = C.splitSign || 1; // Innenkurve kürzer
     const mid = (a + b) / 2, laneU = inner * (iw / 2 + (w2 / 2 - iw / 2) / 2);
-    const kind = weighted(rng, [['sand', 1.4 * (B.likes.sand + 0.3)], ['ice', B.likes.ice], ['water', 0.6 * B.likes.water], ['bumpers', 1], ['narrow', D.id >= 2 ? 1.2 : 0.3]]);
-    if (kind === 'sand' || kind === 'ice') spec.zones.push({ t: kind, sh: 'ell', s: mid, u: laneU, rs: (b - a) * 0.28, ru: (w2 / 2 - iw / 2) * 0.48 });
+    const kind = weighted(rng, [['sand', 1.4 * (B.likes.sand + 0.3)], ['ice', B.likes.ice], ['water', WATER_ON ? 0.6 * B.likes.water : 0], ['bumpers', 1], ['narrow', D.id >= 2 ? 1.2 : 0.3]]);
+    if (kind === 'sand' || kind === 'ice') spec.zones.push({ t: kind, sh: 'ell', s: mid, u: laneU, rs: (b - a) * (kind === 'ice' ? 0.42 : 0.28), ru: (w2 / 2 - iw / 2) * (kind === 'ice' ? 0.62 : 0.48) });
     else if (kind === 'water') spec.zones.push({ t: 'water', sh: 'ell', s: mid, u: laneU + inner * 0.12, rs: (b - a) * 0.2, ru: (w2 / 2 - iw / 2) * 0.32 });
     else if (kind === 'bumpers') { spec.obst.push({ t: 'bumper', s: mid - 0.7, u: laneU, r: 0.2 }); spec.obst.push({ t: 'bumper', s: mid + 0.7, u: laneU - inner * 0.22, r: 0.2 }); }
     else spec.obst.push({ t: 'post', s: mid, u: laneU, r: Math.max(0.12, (w2 / 2 - iw / 2) / 2 - D.minGap / 2 - 0.12) });
@@ -480,8 +508,8 @@ function placeAll(C, spec) {
   // Oberflächenzonen
   const nZ = irange(rng, D.zones[0], D.zones[1]);
   for (let k = 0, made = 0; k < nZ * 3 && made < nZ; k++) {
-    const type = weighted(rng, [['sand', B.likes.sand + 0.2], ['ice', B.likes.ice], ['water', D.id >= 1 ? B.likes.water * 0.8 : 0], ['boost', 0.8], ['conveyor', D.id >= 1 ? B.likes.conveyor : 0]]);
-    const len = type === 'boost' ? 0.8 : range(rng, 1.4, type === 'ice' ? 3.6 : 2.6);
+    const type = weighted(rng, [['sand', B.likes.sand + 0.2], ['ice', B.likes.ice], ['water', WATER_ON && D.id >= 1 ? B.likes.water * 0.8 : 0], ['boost', 0.8], ['conveyor', D.id >= 1 ? B.likes.conveyor : 0]]);
+    const len = type === 'boost' ? 0.8 : type === 'ice' ? range(rng, 2.8, 4.8) : range(rng, 1.4, 2.6);
     const s0 = findSpot(allSlots, len, BAD | F.SPLIT | (type === 'water' ? F.BRIDGE | F.TUNNEL : 0), type === 'water' || type === 'conveyor' ? 0.6 : 3);
     if (s0 == null) continue;
     const sc = s0 + len / 2, w = widthAt(S, sc);
@@ -536,6 +564,17 @@ export function generateSpec(seed, attempt, opts) {
   // Abschlagfläche
   if (!T.straight(2.0, { flags: F.TEE | F.NOOBST })) return null;
   if (!ARCH[arch](C)) return null;
+  // Kombination: zusätzlich eine zweite Bahnform anhängen (nie zwei komplizierte hintereinander)
+  let arch2 = null;
+  if (['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'straight', 'loop', 'split'].includes(arch) && T.last.s < D.len[1] - (D.id === 0 ? 14 : 11) && chance(rng, [0.12, 0.5, 0.55, 0.6][D.id])) {
+    const pool = ['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet'].filter(k => k !== arch && D.arche[k] != null);
+    const cand = pool.length ? pick(rng, pool) : null;
+    if (cand) {
+      const snap0 = T.S.length, slots0 = C.slots.length, feats0 = new Set(C.feats), cent0 = C.centers.length, sign0 = C.sign;
+      if (ARCH[cand](C)) arch2 = cand;
+      else { T.truncate(snap0); C.slots.length = slots0; C.feats = feats0; C.centers.length = cent0; C.sign = sign0; }
+    }
+  }
   // Länge auffüllen + Grün; bei Sackgasse bis zu 4× die Füllstrecke neu würfeln (Rückverfolgung)
   const target = range(rng, D.len[0], D.len[1]);
   const Wg = Math.min(4.4, Math.max(W * 1.25, W + 0.7));
@@ -571,7 +610,7 @@ export function generateSpec(seed, attempt, opts) {
 
   const last = S[S.length - 1];
   const spec = {
-    v: GEN_VERSION, seed, attempt, diff: D.id, biome: C.B.id, arch,
+    v: GEN_VERSION, seed, attempt, diff: D.id, biome: C.B.id, arch, arch2,
     samples: S.map(p => [p.x, p.z, p.h, p.h2, p.w, p.hd, p.s]),
     fl: T.fl, sf: T.sf,
     tee: [0.8, 0], cup: null, obst: [], zones: [], tele: [], centers: C.centers,
@@ -580,14 +619,12 @@ export function generateSpec(seed, attempt, opts) {
   placeAll(C, spec);
   spec.fl = T.fl.slice(); spec.sf = T.sf.slice();
   // Loch: auf dem Grün, Abstand zur Abschlussrundung
-  const lim = Wg / 2 - CUP_R - 0.32;
-  const back = range(rng, -0.6, 0.3);
-  let u = range(rng, -1, 1) * Math.min(lim, Wg * 0.28);
-  if (back > 0 && back * back + u * u > lim * lim) u = Math.sign(u) * Math.sqrt(Math.max(0, lim * lim - back * back));
-  spec.cup = [last.s + back, u];
+  // Das Loch liegt mittig am Ende (Mittelpunkt der Abschlussrundung)
+  const back = 0, u = 0;
+  spec.cup = [last.s, 0];
   if (D.id >= 2 && chance(rng, 0.45)) {
     const t = chance(rng, 0.5) ? 'post' : 'bumper';
-    spec.obst.push({ t, s: last.s + back - 0.95, u: u + range(rng, -0.25, 0.25), r: t === 'post' ? 0.13 : 0.18 });
+    spec.obst.push({ t, s: last.s - 1.0, u: range(rng, -0.35, 0.35), r: t === 'post' ? 0.13 : 0.18 });
     C.feats.add('guard');
   }
   spec.feats = Array.from(C.feats).sort();

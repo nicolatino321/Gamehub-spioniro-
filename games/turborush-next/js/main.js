@@ -646,7 +646,7 @@ function renderLobby() {
   $('#lobbyPlayers').innerHTML = players.map(p => `<li class="${p.id === net.id ? 'me' : ''}">
       <span class="d" style="background:${colorCss(p.color)}"></span>
       <span class="n">${esc(p.name)}${p.id === net.hostId ? ' <em class="host">Host</em>' : ''}${p.id === net.id ? ' <em>Du</em>' : ''}</span>
-      <span class="st ${p.ready || p.id === net.hostId ? 'ok' : ''}">${p.id === net.hostId ? 'Host' : p.ready ? 'Bereit' : 'Wartet'}</span>
+      <span class="st ${p.id === net.hostId ? 'ok' : ''}">${p.id === net.hostId ? 'Host' : ''}</span>
       ${host && p.id !== net.id ? `<button type="button" class="kick" data-id="${esc(p.id)}" aria-label="Entfernen">×</button>` : ''}
     </li>`).join('');
   $$('#lobbyPlayers .kick').forEach(b => b.onclick = () => net.kick(b.dataset.id));
@@ -654,15 +654,9 @@ function renderLobby() {
   renderRaceSettings($('#lobbyRace'), lobbyCfg, () => { net.setSettings({ ...lobbyCfg }); renderLobby(); }, host);
   $('#lobbyHostHint').hidden = host;
   $('#lobbyReroll').hidden = !host;
-  const me = players.find(p => p.id === net.id);
-  $('#lobbyReady').hidden = host;
-  $('#lobbyReady').textContent = me && me.ready ? 'Nicht bereit' : 'Bereit';
-  $('#lobbyReady').classList.toggle('is-ready', !!(me && me.ready));
-  const others = players.filter(p => p.id !== net.id);
-  const canStart = host && (others.every(p => p.ready) || !others.length);
   $('#lobbyStart').hidden = !host;
-  $('#lobbyStart').disabled = !canStart;
-  $('#lobbyStart').textContent = others.length && !others.every(p => p.ready) ? 'Warte auf Bereit …' : 'Rennen starten';
+  $('#lobbyStart').disabled = !host;
+  $('#lobbyStart').textContent = 'Rennen starten';
   refreshTrackPreview(lobbyCfg, lobbyCfg.seed, '#lobbyTrack');
 }
 function hostStart() {
@@ -693,8 +687,8 @@ function openSettings() {
   segOptions(d.querySelector('[data-pref="autoGas"]'), [['1', 'An'], ['0', 'Aus']], prefs.autoGas ? '1' : '0', v => { prefs.autoGas = v === '1'; input.setAutoGas(prefs.autoGas); LS.set('trnextPrefs', prefs); $('#touchGas').hidden = prefs.autoGas; openSettings(); });
   segOptions(d.querySelector('[data-pref="names"]'), [['1', 'An'], ['0', 'Aus']], prefs.names ? '1' : '0', v => { prefs.names = v === '1'; LS.set('trnextPrefs', prefs); openSettings(); });
   const vol = d.querySelector('#prefVolume');
-  vol.value = Math.round(audio.getVolume() * 100);
-  vol.oninput = () => audio.setVolume(vol.value / 100);
+  vol.value = Math.round(audio.getVolume() * 100); const volFill = () => vol.style.setProperty('--val', vol.value + '%'); volFill();
+  vol.oninput = () => { volFill(); audio.setVolume(vol.value / 100); };
   const keys = input.keys();
   d.querySelector('#prefKeys').innerHTML = Object.keys(ACTIONS).map(a => `<div class="keyrow"><span>${esc(ACTIONS[a])}</span><button type="button" class="keybtn" data-a="${a}">${(keys[a] || []).map(keyLabel).map(esc).join(' / ') || '–'}</button></div>`).join('');
   d.querySelectorAll('.keybtn').forEach(b => b.onclick = () => {
@@ -719,7 +713,6 @@ function wire() {
   $('#setupReroll').onclick = () => { previewSeed = randomSeed(); refreshTrackPreview(); };
   $('#setupStart').onclick = () => startRun({ seed: previewSeed, cfg: { ...raceCfg }, mode: 'solo' });
   $('#lobbyLeave').onclick = async () => { await net.leave(); show('home'); };
-  $('#lobbyReady').onclick = () => { const me = net.players.find(p => p.id === net.id); net.update({ ready: !(me && me.ready) }); };
   $('#lobbyStart').onclick = hostStart;
   $('#lobbyReroll').onclick = () => { lobbyCfg.seed = randomSeed(); net.setSettings({ ...lobbyCfg }); renderLobby(); };
   $('#lobbyCode').onclick = () => { try { navigator.clipboard.writeText(net.code); toast('Code kopiert.'); } catch (_) {} };

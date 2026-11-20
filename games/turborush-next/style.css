@@ -282,3 +282,6 @@ body:not(.in-race) #touch{display:none}
 .t-right .t-cp{font-size:16px!important;background:rgba(143,216,255,.92)!important}
 .trn #touchBrake{background:rgba(255,140,150,.94)!important}
 .hud-board:empty{display:none}
+
+/* „Rennen starten“ bleibt unten im Blickfeld (rechte Spalte), man kann trotzdem weiter scrollen */
+#setupRace .row-actions,#lobbyRace .row-actions{position:sticky;bottom:0;z-index:3;margin:8px -4px 0;padding:10px 4px 4px;background:linear-gradient(to top,var(--evo-panel,#3d2f73) 70%,transparent);border-radius:0 0 18px 18px}

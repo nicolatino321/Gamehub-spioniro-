@@ -740,6 +740,10 @@ function buildTunnels(THREE, track, terrain, root, keep, q) {
   const ARC = 8;
   const HO = hoodOut(terrain.cs);
   const rock = hexToRgb(bio.terrain.rock), rockD = hexToRgb(bio.terrain.rockDark), conc = hexToRgb(0xc4bfb4), stripeC = hexToRgb(0xe3a23b);
+  // Steinbogen in Bergfarben: etwas heller als der Fels, damit der Eingang lesbar bleibt
+  const light = (c, k) => c.map(v => Math.min(1, v + (1 - v) * k));
+  const stoneA = light(rock, 0.55), stoneB = light(rock, 0.22), stoneKey = light(rock, 0.78);
+  void conc; void stripeC;
   const topC = hexToRgb(bio.terrain.mid), topC2 = topC.map(v => v * 0.94);
   /** Querschnitt der Röhre an einem Rahmen (lokal u quer, y absolut). */
   const tubeSection = f => {
@@ -827,11 +831,11 @@ function buildTunnels(THREE, track, terrain, root, keep, q) {
       const shape = new THREE.Shape();
       outline.forEach(([u, y], k) => (k ? shape.lineTo(u, y) : shape.moveTo(u, y)));
       shape.closePath();
-      // Betonring: Röhrenumriss, von der Mitte aus um 1,3 m nach außen geschoben
+      // Torbogen aus Steinblöcken: Röhrenumriss, von der Mitte aus um 1,1 m nach außen geschoben
       const midY = f.y + TUBE_WALL;
       const ring = sec.map(([u, y]) => {
         const du = u - cx, dy = y - midY, l = Math.hypot(du, dy) || 1;
-        return [u + (du / l) * 1.3, y < f.y + 0.5 ? y : y + (dy / l) * 1.3];
+        return [u + (du / l) * 1.1, y < f.y + 0.5 ? y : y + (dy / l) * 1.1];
       });
       const hole = new THREE.Path();
       ring.forEach(([u, y], k) => (k ? hole.lineTo(u, y) : hole.moveTo(u, y)));
@@ -842,7 +846,15 @@ function buildTunnels(THREE, track, terrain, root, keep, q) {
       const sg = new THREE.ShapeGeometry(shape);
       const sp = sg.attributes.position.array;
       const wpos = [], wcol = [];
-      for (let i = 0; i < sp.length; i += 3) { wpos.push(...toWorld(sp[i], sp[i + 1], off)); wcol.push(...rockD); }
+      // Stirnwand wie ein Felsanschnitt: unten dunkel, nach oben heller, ganz oben Geländefarbe
+      let yLo = Infinity, yHi = -Infinity;
+      for (let i = 1; i < sp.length; i += 3) { yLo = Math.min(yLo, sp[i]); yHi = Math.max(yHi, sp[i]); }
+      for (let i = 0; i < sp.length; i += 3) {
+        const t = clamp((sp[i + 1] - (f.y - 1)) / Math.max(1, yHi - (f.y - 1)), 0, 1);
+        const c = t < 0.7 ? rockD.map((v, q) => lerp(v, rock[q], t / 0.7)) : rock.map((v, q) => lerp(v, topC[q], (t - 0.7) / 0.3));
+        wpos.push(...toWorld(sp[i], sp[i + 1], off)); wcol.push(...c);
+      }
+      void yLo;
       const idx = sg.index ? Array.from(sg.index.array) : null;
       sg.dispose();
       root.add(new THREE.Mesh(keep(makeGeo(wpos, idx, { color: wcol })), hoodMat));
@@ -850,9 +862,17 @@ function buildTunnels(THREE, track, terrain, root, keep, q) {
       const ringSecs = sec.map(([u, y], k) => [toWorld(u, y, off * 1.02), toWorld(ring[k][0], ring[k][1], off * 1.02)]);
       const rg = keep(stripGeo(ringSecs, {
         closed: false, flatColors: true,
-        colors: k => (k >= 2 && k <= sec.length - 4 && k % 2 ? stripeC : conc),
+        // abwechselnd helle/dunklere Steine, Schlussstein oben in der Mitte, Sockelsteine unten
+        colors: k => {
+          const mid = (sec.length - 1) / 2;
+          if (Math.abs(k - mid) < 0.6) return stoneKey;
+          return k % 2 ? stoneA : stoneB;
+        },
       }));
       root.add(new THREE.Mesh(rg, hoodMat));
+      // Gesims: schmales helles Band oben auf dem Bogen (hebt den Eingang vom Fels ab)
+      const crown = ring.map(([u, y], k) => [toWorld(u, y + 0.0, off * 1.04), toWorld(u + (k > 0 && k < ring.length - 1 ? 0 : 0), y + 0.22, off * 2.6)]).slice(2, ring.length - 3);
+      root.add(new THREE.Mesh(keep(stripGeo(crown, { closed: false, flatColors: true, colors: () => stoneKey })), hoodMat));
     }
   }
   if (lamps.length) {

@@ -11,6 +11,106 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 300, date: '2026-11-22', title: 'Minigolf am Handy: Menüs bündig, Kamera folgt dem Finger', items: [
+      ['fix', 'Minigolf/Turbo Rush Evolution am Handy: Der Start-Knopf in Lobby und Einrichtung schließt unten bündig ab – kein breiter Rand mehr darunter, durch den der Inhalt scheint.'],
+      ['fix', 'Minigolf am Handy: Einstellungen und andere Fenster werden nicht mehr von den Zurück- und Konto-Knöpfen oben überdeckt.'],
+      ['fix', 'Minigolf am Handy: Die Kamera folgt jetzt dem Finger (nach rechts wischen dreht die Bahn nach rechts). Das Schlagen mit Zurückziehen war schon richtig. Mit der Maus bleibt alles wie bisher; „Kamera ziehen: Umgekehrt“ dreht beides um.']
+    ] },
+    { v: 299, date: '2026-11-22', title: 'Minigolf: Abschlag auf Überführungen blendet mit aus', items: [
+      ['beta', 'Minigolf: Liegt der Abschlag auf einer Überführung, werden Abschlagmatte und die beiden Markierungen jetzt zusammen mit der Fahrbahn durchsichtig, wenn du darunter bist.']
+    ] },
+    { v: 298, date: '2026-11-22', title: 'Minigolf: Zielpunkte blinken nicht mehr', items: [
+      ['fix', 'Minigolf: Die Punkte der Zielhilfe blinkten ständig, weil eine Rundungs-Ungenauigkeit entschied, welche Punkte erscheinen. Jetzt stehen sie in festen Abständen und bleiben ruhig.']
+    ] },
+    { v: 297, date: '2026-11-22', title: 'Minigolf: normale Kamera unter Brücken', items: [
+      ['beta', 'Minigolf: Unter einer Überführung bleibt die Kamera in normaler Höhe – sie wird nicht mehr über die Brücke geschoben (keine Vogelperspektive). Die Brücke dazwischen ist durchsichtig, auch direkt an der Kamera.']
+    ] },
+    { v: 296, date: '2026-11-22', title: 'Minigolf: Brückenanfang ohne Kante, ruhige Zielhilfe', items: [
+      ['beta', 'Minigolf: Am Anfang und Ende von Brücken und Lücken senkt sich die Landschaft jetzt sanft zum Wasser ab, statt wie abgeschnitten zu enden.'],
+      ['beta', 'Minigolf: Die Zielhilfe zittert nicht mehr – Richtung und Kraft werden geglättet, die Pfeilspitze sitzt stufenlos am Ende der Punktlinie und springt nicht mehr mit den Punkten.']
+    ] },
+    { v: 295, date: '2026-11-22', title: 'Minigolf: Zielhilfe ohne Kreis, Pfeil vorn, ruhigere Lücken', items: [
+      ['beta', 'Minigolf: Beim Ziehen gibt es keinen Kreis um den Ball mehr, und der Pfeil sitzt vor den Punkten am Ende der Zielhilfe.'],
+      ['beta', 'Minigolf: Lücken unter Sprungschanzen sind schmaler, mit nur einer kleinen Pfütze statt eines großen Wasserkreises; die Felswände enden am Boden der Schlucht und sind heller.']
+    ] },
+    { v: 294, date: '2026-11-22', title: 'Minigolf: Durchblick nur noch bei Brücken und Tunneln', items: [
+      ['beta', 'Minigolf: Der Durchblick gilt nur noch für Überführungen, Spiralen und Tunnelröhren. Steine, Hindernisse, Bäume und Bälle bleiben immer voll sichtbar.']
+    ] },
+    { v: 293, date: '2026-11-22', title: 'Minigolf: Rampe aufgeräumt, offene Kanten weicher, Geländespitzen gekappt', items: [
+      ['beta', 'Minigolf: Das gelbe Hinweisschild neben der Rampe ist weg.'],
+      ['beta', 'Minigolf: Offene Kanten und die Rampenmündung zeigen keinen dunklen Felsabbruch mehr, sondern eine sanfte Erdkante bis zum Gelände; daneben liegt keine Mulde mehr.'],
+      ['beta', 'Minigolf: Schmale, steile Gelände-Spitzen (zum Beispiel unter Überführungen) werden abgeflacht.']
+    ] },
+    { v: 292, date: '2026-11-22', title: 'Minigolf: normale Kamera mit echtem Durchblick', items: [
+      ['beta', 'Minigolf: Überführungen, Tunnel, Hindernisse und Bäume werden nur dort durchsichtig, wo sie dem Blick auf deinen Ball im Weg sind – sofort und ohne Ruckeln. Die ganze obere Fahrbahn wird nicht mehr ausgeblendet, die Kamera bleibt normal, in der Kartenansicht ist alles sichtbar.']
+    ] },
+    { v: 291, date: '2026-11-22', title: 'Minigolf: Bälle wieder glatt ohne Mulden', items: [
+      ['beta', 'Minigolf: Die farbigen Bälle (einfarbig und mit Muster) sind wieder glatt und glänzend – ohne Golfball-Mulden, im Spiel und in der Lobby.']
+    ] },
+    { v: 290, date: '2026-11-22', title: 'Minigolf: läuft jetzt auf dem Handy, Turbofelder, Stufen und Tunnel', items: [
+      ['fix', 'Minigolf: Auf dem Handy brach das Spiel beim Laden ab (Fehler „before initialization“) – behoben. Auf kleinen Bildschirmen ist der Karte-Knopf ein reines Symbol und die Live-Wertung zunächst eingeklappt.'],
+      ['beta', 'Minigolf: Zurück zu den farbigen Bällen (einfarbig und mit Muster), jetzt mit feinen, unauffälligen Golfball-Mulden.'],
+      ['beta', 'Minigolf: Turbofelder im Design der Plattform – rosa Platte mit dunklem Rand und gelben Pfeilen, pulsiert leicht.'],
+      ['fix', 'Minigolf: An den Stufen der Terrassen-Bahnen fehlten Wand und Fläche (man sah durch die Bahn hindurch) – jetzt geschlossen. Tunnelröhren reichen bis zum Boden, ohne Spalt darunter.']
+    ] },
+    { v: 289, date: '2026-11-21', title: 'Minigolf: einheitlicher Golfball, glatteres Gelände, Rampe ohne Krater', items: [
+      ['beta', 'Minigolf: Alle Bälle sind jetzt weiße Golfbälle mit feinen Mulden. Die gewählte Farbe ist die Markierung des Spielers (Ring am Boden, Namensschild, Rand in der Lobby).'],
+      ['beta', 'Minigolf: Das ferne Gelände ist glatt statt gezackt (weit weg nur noch die weiche Grundform). Unter der Abkürzungsrampe und an offenen Kanten liegt nur noch eine flache Mulde statt eines tiefen Kraters mit Wasser.'],
+      ['beta', 'Minigolf: Bahn-Anzeige und Wertung oben links haben jetzt dasselbe helle Cartoon-Design wie die Knöpfe daneben. Der Abprall an Banden und Bumpern ist per Test abgesichert (Einfallswinkel = Ausfallswinkel).']
+    ] },
+    { v: 288, date: '2026-11-21', title: 'Minigolf: Ecken, längere Bahnen, Bälle wegschieben, bessere Zielhilfe', items: [
+      ['beta', 'Minigolf: Die Ecken hinter dem Abschlag sind geschlossen (kein Keil mehr, durch den man unter die Bahn sah), und auch an Tunneln läuft die Bahn mit einer Böschung in die Landschaft.'],
+      ['beta', 'Minigolf: Die Bahnen sind deutlich länger und haben mehr Hindernisse (Einfach ca. 26, Mittel 36, Schwer 42, Extrem 48 Einheiten).'],
+      ['beta', 'Minigolf: Bewegliche Hindernisse (Drehbalken, Pendel, Schieber, Mühlenflügel, Karussell) schieben jetzt auch liegende Bälle weg.'],
+      ['beta', 'Minigolf: Die Zielhilfe zeigt ein Gummiband der Schleuder, ist flüssiger und ruckelt nicht mehr. Die Lautstärke-Leiste in den Einstellungen füllt sich jetzt passend zum Regler.'],
+      ['beta', 'Minigolf: Unter Brücken und Überführungen wird alles durchsichtig, was dem Blick auf den Ball im Weg ist – von oben (Karte) bleibt dagegen alles sichtbar. Das Gelände hat jetzt drei Detailstufen ohne harten Schnitt, die Anzeige oben links passt zum Rest.']
+    ] },
+    { v: 287, date: '2026-11-21', title: 'Minigolf: Bahn sitzt besser in der Landschaft, schönerer Ball, schlankere Menüs', items: [
+      ['beta', 'Minigolf: Die Bahn geht fließend in die Landschaft über – das Gelände steigt sanft bis zur Bande an, und die Außenseite der Bande läuft in die Farbe des Bodens aus (kein dunkler Sockel, der die Bahn wie eine Kiste in der Luft aussehen lässt).'],
+      ['beta', 'Minigolf: Der Ball ist eine glatte, glänzende Kugel mit Golfball-Grübchen – im Spiel und in der Lobby gleich.'],
+      ['beta', 'Minigolf: Namensfeld und Seed-Eingabe sind aus den Menüs entfernt (der Name kommt aus deinem Account).']
+    ] },
+    { v: 286, date: '2026-11-21', title: 'Turbo Rush Evolution: fünf verschiedene Autos, kein „Bereit“ mehr, Start immer im Blick', items: [
+      ['beta', 'Turbo Rush Evolution: Es gibt fünf sehr unterschiedlich aussehende Autos (Flitzer, Coupé, Monster, Kleinbus, Rennwagen). Alle fahren exakt wie das bisherige Coupé – Tempo, Beschleunigung, Handling, Gewicht und Gelände sind für alle gleich und die Wertebalken sind weg. Das Namensfeld im Auto-Menü entfällt.'],
+      ['beta', 'Turbo Rush Evolution: Solo-Rennen und Lobby sind zweispaltig (links Auto bzw. Spieler, rechts Einstellungen und Streckenkarte) und passen auf einen Bildschirm. Abkürzungen sind vorerst abgeschaltet.'],
+      ['update', 'Kein „Bereit“ mehr bei Turbo Rush, Turbo Rush Evolution, dem neuen Turbo Rush und Minigolf – der Host startet jederzeit.'],
+      ['update', 'In allen Lobbys mit Links-rechts-Aufbau (Minigolf, Turbo Rush Evolution, Turbo Rush neu, GeoGuessr, Zeichnen & Raten, Bilderpost, Minesweeper) bleibt der Start-Knopf unten im Blickfeld, du kannst trotzdem weiter scrollen.']
+    ] },
+    { v: 285, date: '2026-11-20', title: 'Minigolf: Abkürzungsrampen, Hügel, echte Bälle und klarere Bahnen', items: [
+      ['beta', 'Minigolf: Neue Abkürzungen – eine Holzrampe ragt seitlich aus der Bahn. Wer sie trifft, fliegt über die Landschaft und landet auf einem späteren Bahnstück. Jede Abkürzung wird vor dem Spiel mit echten Schlägen geprüft. Neue Bahnform „U-Kurve mit Rampe“.'],
+      ['beta', 'Minigolf: Bahnen haben jetzt Hügel – die Bahn steigt an und fällt wieder ab.'],
+      ['beta', 'Minigolf: Förderbänder zeigen mit großen gelben Pfeilen, die in Laufrichtung wandern, wohin sie den Ball tragen. Eisflächen sind deutlich größer.'],
+      ['beta', 'Minigolf: Hindernisse sehen jetzt nach Holz und Stein aus und passen zur Welt. Das Pendel schwingt auf einem Kreisbogen an einem Seil fester Länge, die Kugeln des Karussells hängen an Seilen über dem Boden.'],
+      ['beta', 'Minigolf: Weicher Übergang von der Bahn in die Landschaft (Wiesensaum, Böschung mit Farbverlauf, Gelände ohne Farbsprünge). Die Zaubergärten sind entfernt, die Schneewelt ist weniger grell.'],
+      ['beta', 'Minigolf: Oben rechts steht ein größerer Knopf „Karte“; in der Kartenansicht erscheint unten „Zurück zum Ball“.'],
+      ['beta', 'Minigolf: Die Lobby ist jetzt auch auf iPad zweispaltig (links Code und Spieler, rechts Einstellungen), „Match starten“ bleibt sichtbar. Dein Ball steht als echte Kugel zwischen Profilbild und Name – antippen, um ihn zu ändern. Neue Bälle mit Mustern.']
+    ] },
+    { v: 284, date: '2026-11-20', title: 'Minigolf und Turbo Rush Evolution mit GeoGuessr-Menü, Minigolf-Physik, Block Boom sofort', items: [
+      ['beta', 'Minigolf und Turbo Rush Evolution: Startseite und Lobby sind jetzt genauso aufgebaut wie bei GeoGuessr – Startkarte mittig auf dem Hintergrund, Lobby mit Raumcode, Spielerliste, „Einladen“ und Einstellungen als Auswahlknöpfe.'],
+      ['beta', 'Minigolf: Neue Lobby-Einstellung „Ball-Kollision“ – an: Bälle prallen aufeinander ab und schieben sich an; aus: sie fliegen durcheinander hindurch.'],
+      ['beta', 'Minigolf: Echte Schwerkraft beim Absturz und im Loch – der Ball fällt weiter, prallt am Gelände ab oder taucht ins Wasser ein, und rollt am Lochrand hinein, statt nur eine Animation abzuspielen.'],
+      ['beta', 'Minigolf: Hinter Wänden und Hindernissen scheint der Ball als farbige Silhouette durch.'],
+      ['beta', 'Minigolf: Bahnen sitzen mit einer Böschung in der Landschaft statt auf einer Platte; unter Lücken und Brücken liegt ein Flussbett statt einem Loch. Eis ist deutlich hellblau und glänzend, Förderbänder haben Warnstreifen, und beim ersten Betreten einer Fläche erscheint ein kurzer Hinweis.'],
+      ['update', 'Block Boom: Beim Antippen eines Blocks unten wird er sofort ausgewählt und hängt am Finger – ohne Verzögerung.']
+    ] },
+    { v: 283, date: '2026-11-20', title: 'Minigolf: Loch, Kamera, Berge, Tunnel und mehr Abwechslung', items: [
+      ['beta', 'Minigolf: Beim Einlochen fällt der Ball erst sichtbar ins Loch und bleibt kurz am Boden liegen – danach kommen Jubel, Meldung und die Wertung. Am Lochrand sinkt der Ball jetzt zum Loch hin ab; zu schnelle Bälle springen über die Lippe.'],
+      ['beta', 'Minigolf: Die Zielhilfe zeigt nur noch die Schussrichtung als gerade Linie, nicht mehr den Weg des Balls.'],
+      ['beta', 'Minigolf: Kamera sanfter – Höhe wippt nicht mehr bei Sprüngen und das Ausrichten nach einem Schlag ist langsam. Die Ziehrichtung ist wie früher (umschaltbar in den Einstellungen). Es wird deutlich weniger Dekoration auf der Karte platziert.'],
+      ['fix', 'Minigolf: An der Sprungschanze stieß der Ball kurz vor der Kante gegen eine unsichtbare Wand – behoben, man rollt jetzt sauber hoch und ab.'],
+      ['beta', 'Minigolf: Berge im Hintergrund, die Landschaft läuft bis zum Horizont. Im Tunnel und unter anderen Bahnen sieht man jetzt durch (Röhre und obere Fahrbahn blenden aus). Das Ziel hat eine einheitliche Farbe statt komischer Dreiecke, am Start von Brücken-Bahnen steht keine hohe Holzwand mehr.'],
+      ['beta', 'Minigolf: Die Strandwelt „Tropeninseln“, die Teleporter-Portale und das Wasser auf der Bahn sind entfernt.'],
+      ['beta', 'Minigolf: Mehr Abwechslung – manche Bahnen kombinieren zwei Bahnformen, die Breite wechselt, jede Bahn hat ihre eigene Sonnenrichtung, und „Zufällig“ wechselt die Themenwelt von Bahn zu Bahn. Zu ähnliche Bahnen im selben Match werden aussortiert.']
+    ] },
+    { v: 282, date: '2026-11-20', title: 'Minigolf: Kamera, Loch, Spiralen und Landschaft überarbeitet', items: [
+      ['beta', 'Minigolf: Die Kamera klebt jetzt am Ball und folgt ohne Verzögerung; Drehen und Zoomen reagieren schneller.'],
+      ['beta', 'Minigolf: Das Loch liegt mittig am Ende der Bahn und ist ein echtes Loch – man sieht in den Schacht, der Ball fällt hinein.'],
+      ['beta', 'Minigolf: Auf Rampen bleibt der Ball jetzt liegen, statt ewig zurückzurollen – man kann sofort wieder schlagen.'],
+      ['beta', 'Minigolf: Bei Spiralen und Überführungen blendet die obere Fahrbahn durch, sobald man darunter ist oder die Übersicht nutzt. Die Kamera wird dort nicht mehr eingequetscht, und keine Stützpfeiler stehen mehr auf der unteren Bahn. Unter der oberen Fahrbahn liegt normales Gelände statt eines blauen Teichs.'],
+      ['beta', 'Minigolf: Die Landschaft läuft bis zum Horizont – in der Übersicht ist kein Rand mehr zu sehen. Der eckige Sandstrand am Wasser ist weg.'],
+      ['beta', 'Minigolf: Neue Schwierigkeit „Gemischt“ und neuer Knopf „Zufallsrunde“ – Bahnform, Schwierigkeit und Themenwelt werden automatisch ausgewürfelt.'],
+      ['beta', 'Turbo Rush Evolution: Der Tunnel-Torbogen ist ein Steinbogen aus Blöcken mit Schlussstein und passt jetzt farblich zum Berg. Der Sandstreifen am Wasser ist entfernt.']
+    ] },
     { v: 281, date: '2026-11-20', title: 'Minigolf überarbeitet, Tunnel in Turbo Rush Evolution dicht', items: [
       ['fix', 'Turbo Rush Evolution: Am Tunnel und an den Tunnelportalen konnte man seitlich durch die Wand fahren – jetzt ist die Wand überall dicht.'],
       ['beta', 'Minigolf: Ein stehender Ball wird nie von Drehbalken, Pendeln, Schiebern oder Toren getroffen; auch direkt nach dem Schlag aus dem Hindernis heraus passiert nichts.'],
