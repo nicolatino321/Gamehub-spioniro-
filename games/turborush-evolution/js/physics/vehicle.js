@@ -165,6 +165,7 @@ function offSide(t, v, loc) {
   const side = loc.d < 0 ? -1 : 1;
   const edge = side < 0 ? loc.halfW + loc.shL : loc.halfW + loc.shR;
   if (Math.abs(loc.d) <= edge) return 0;
+  if (loc.flags & FLAG.TUNNEL) return 0;
   return v.outside === side || (side < 0 ? loc.openL : loc.openR) ? side : 0;
 }
 /** Fahrfläche unter dem Auto: Strecke oder (hinter offenen Seiten) Gelände. */
@@ -462,7 +463,8 @@ export function stepVehicle(v, input, dt = DT) {
     v.hint = loc3.i;
     const side = loc3.d < 0 ? -1 : 1;
     const edge = side < 0 ? loc3.halfW + loc3.shL : loc3.halfW + loc3.shR;
-    const openHere = !!t.ground && !!(side < 0 ? loc3.openL : loc3.openR);
+    // In Tunneln gibt es nie eine offene Seite (Wand am Fahrbahnrand)
+    const openHere = !!t.ground && !(loc3.flags & FLAG.TUNNEL) && !!(side < 0 ? loc3.openL : loc3.openR);
     const absD = Math.abs(loc3.d);
     let push = 0;
     if (v.outside && v.outside !== side) v.outside = 0;

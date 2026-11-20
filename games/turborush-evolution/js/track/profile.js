@@ -529,6 +529,16 @@ export function planProfile(layout, biome, opts = {}) {
       sc.offS0 = wrapS((sc.i0 + first) * ds, L); sc.offS1 = wrapS((sc.i0 + last) * ds, L);
     }
     for (const cut of [cutL, cutR]) cut.set(blurRing(cut, 2, 1));
+    // Tunnel: keine offene Seite in der Röhre und rund um die Portale. Die Röhre reicht 3 m vor die
+    // Tunnelmarkierung (Portal) – dort war die Seite „offen“, man fuhr durch die Tunnelwand.
+    const guard = Math.ceil(10 / ds);
+    for (let i = 0; i < n; i++) {
+      if (!(flags[i] & FLAG.TUNNEL)) continue;
+      for (let k = -guard; k <= guard; k++) {
+        const j = ((i + k) % n + n) % n;
+        openL[j] = 0; openR[j] = 0; cutL[j] = 0; cutR[j] = 0;
+      }
+    }
   }
 
   // ── Oberflächen ──
