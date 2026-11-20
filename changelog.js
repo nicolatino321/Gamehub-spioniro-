@@ -11,6 +11,9 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 304, date: '2026-11-22', title: 'Bilderpost und Zeichnen & Raten: Kopfzeile im Spiel nicht mehr überdeckt', items: [
+      ['fix', 'Bilderpost und Zeichnen & Raten: Im Spiel überdeckten die festen Knöpfe oben rechts (Freunde, Einstellungen) die Zeit und den Fortschritt, sodass sich oben alles überlagerte. Im Spiel wird die feste Leiste jetzt ausgeblendet; die Kopfzeile des Spiels bleibt voll nutzbar.']
+    ] },
     { v: 303, date: '2026-11-22', title: 'Lobbys: Verbindungs- und Host-Meldungen nur nach 10 Sekunden', items: [
       ['fix', 'Minigolf, Turbo Rush Evolution und Turbo Rush neu: „Verbindung unterbrochen“, „Wieder verbunden“ und „Du bist jetzt Host“ erscheinen nur noch, wenn die Verbindung bzw. der Host wirklich etwa 10 Sekunden weg war. Kurze Aussetzer heilt der Client selbst, ein eigenes Neu-Verbinden startet erst danach.'],
       ['fix', 'Die Lobby sendet unveränderte Angaben (Name, Auto, Ball …) nicht mehr erneut – das war eine Quelle für ständiges Neuzeichnen und Zittern.']
