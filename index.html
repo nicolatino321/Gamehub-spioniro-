@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="/cartoon.css?v=4">
   <script src="/privacy.js?v=1"></script>
   <script src="/cartoon.js?v=16"></script>
-  <script src="/icons.js?v=5"></script>
+  <script src="/icons.js?v=6"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -52,7 +52,11 @@
       padding:calc(var(--sa-top) + 76px) calc(var(--sa-right) + 20px) calc(var(--sa-bottom) + 40px) calc(var(--sa-left) + 20px)}
 
     /* ---------- Kopfzeile (fixe Buttons) ---------- */
-    .online-pill-host{position:fixed;top:calc(var(--sa-top) + 14px);left:calc(var(--sa-left) + 14px);z-index:50}
+    .hub-top-left{position:fixed;top:calc(var(--sa-top) + 14px);left:calc(var(--sa-left) + 14px);z-index:50;display:flex;align-items:center;gap:8px}
+    .online-pill-host{position:static}
+    .hub-fb-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:44px;min-height:44px;padding:0 14px;border-radius:14px;font:700 14px var(--c-font-display)}
+    .hub-fb-btn .ic{width:20px;height:20px}
+    @media (max-width:560px){.hub-fb-btn{width:44px;padding:0}.hub-fb-lbl{display:none}}
     .online-pill{height:44px!important;padding:0 14px!important;border:var(--c-line) solid var(--c-ink)!important;background:var(--c-paper)!important;color:var(--c-paper-ink)!important;box-shadow:var(--c-shadow-sm);font-family:var(--c-font-display)!important;font-size:14px!important}
     .online-pill .dot{width:11px!important;height:11px!important;border:2px solid var(--c-ink);background:var(--c-green)!important;box-shadow:none!important}
     .online-pill .lbl{color:#6c5f8c!important}
@@ -258,7 +262,9 @@
     <span class="c-deco" style="left:46%;top:92%;width:34px;height:34px;color:var(--c-pink);animation-delay:-3s"><svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="8" fill="currentColor" transform="rotate(18 20 20)"/></svg></span>
   </div>
 
-  <div class="online-pill-host" id="hubOnlinePill"></div>
+  <div class="hub-top-left">
+    <button class="c-btn hub-fb-btn" id="hubFeedbackBtn" type="button" aria-label="Feedback geben" aria-haspopup="dialog" title="Feedback: was soll besser werden?"><i data-ic="chat"></i><span class="hub-fb-lbl">Feedback</span></button>
+  </div>
   <a class="hub-settings-btn c-btn c-iconbtn" id="hubDevBtn" aria-label="Alpha" href="/games/devarena/" style="right:calc(var(--sa-right) + 66px);display:none"><i data-ic="wrench"></i></a>
   <button class="hub-settings-btn c-btn c-iconbtn" id="hubSettingsBtn" type="button" aria-label="Einstellungen" aria-haspopup="dialog"><span class="gear"><i data-ic="gear"></i></span></button>
 
@@ -452,15 +458,18 @@
       {id:'solitaire',name:'Solitär',category:'cards',url:'/games/solitaire/',icon:'solitaire',color:['#ae86e8','#513481'],status:'wip',statusLabel:'IN BEARBEITUNG',size:'normal',scene:'solitaire',players:'1 Spieler',desc:'Klassisches Klondike – in Bearbeitung.'},
       {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', icon:'car', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
       {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     icon:'cherry', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
+      {id:'billiard',  name:'Billard',          category:'action',url:'/games/billiard/', icon:'billiard', color:['#2fb67a','#1b6e4a'], status:'new', size:'normal', scene:'billiard', players:'2 Spieler', desc:'8-Ball zu zweit – an einem Gerät oder online im privaten Raum.'},
+      {id:'minigolf',  name:'Minigolf',         category:'action',url:'/games/minigolf/', icon:'flag', color:['#5fd068','#1b7a4a'], status:'new', size:'normal', scene:'golf', players:'1–8 Spieler', desc:'Zufällige Bahnen in Low-Poly-Welten – allein oder mit Freunden.'},
       {id:'wordle',    name:'Wordle',           category:'brain', url:'/games/wordle/',    icon:'letters', color:['#3ddc84','#16804a'], status:'new',  size:'wide',   scene:'letters'},
       {id:'sudoku',    name:'Sudoku',           category:'brain', url:'/games/sudoku/',    icon:'sudoku', color:['#ffd23f','#c98a12'], status:'new',  size:'normal', scene:'sudoku',  players:'Daily · Zufall'},
       {id:'blockboom', name:'Block Boom',       category:'brain', url:'/games/blockboom/', icon:'blocks', color:['#4fa8ff','#5a3fa8'], status:'new',  size:'normal', scene:'blocks',  players:'1 Spieler · Bestenliste', desc:'Platziere Blöcke, fülle Reihen und knacke den Highscore!'},
       {id:'g2048',     name:'2048',             category:'brain', url:'/games/2048/',      icon:'t2048', color:['#ffb03f','#c2410c'], status:'new',  size:'normal', scene:'g2048',   players:'1 Spieler · Bestenliste', desc:'Schiebe gleiche Zahlen zusammen und knacke die 2048!'},
       {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'new', size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'12 Spiele'},
-      {id:'poker',     name:'Poker',            category:'casino',icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'wip',  size:'normal', scene:'poker'},
       {id:'evolution', name:'Turbo Rush Evolution', category:'beta', gate:true, url:'/games/turborush-evolution/', icon:'car', color:['#ff8a3f','#a8281f'], status:'beta', size:'wide', scene:'race', players:'Beta · Rennen', desc:'Die nächste Ausbaustufe von Turbo Rush – noch in der Beta.'},
-      {id:'minigolf',  name:'Minigolf',         category:'beta', gate:true, url:'/games/minigolf/', icon:'flag', color:['#5fd068','#1b7a4a'], status:'beta', size:'normal', scene:'golf', players:'1–8 Spieler · Beta', desc:'Zufällige Bahnen in Low-Poly-Welten – noch in der Beta.'},
+      {id:'minesweeper', name:'Minesweeper', category:'beta', gate:true, url:'/games/minesweeper/', icon:'bomb', color:['#7462cf','#2a2150'], status:'beta', size:'normal', scene:'mines', players:'1 Spieler · Beta', desc:'Felder aufdecken, Minen meiden – Solo. Räume mit Freunden folgen.'},
+      {id:'poker',     name:'Poker', category:'beta', gate:true, url:'/games/poker/', icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'beta', size:'normal', scene:'poker', players:'Bot-Match · Beta', desc:'Texas Hold’em gegen Bots – Online-Tische folgen.'},
+      {id:'billiard-beta', name:'Billard', category:'beta', gate:true, url:'/games/billiard/', icon:'billiard', color:['#2fb67a','#1b6e4a'], status:'beta', size:'normal', scene:'billiard', players:'2 Spieler · Beta', desc:'8-Ball zu zweit – an einem Gerät oder online im privaten Raum.'},
     ];
     const STATUS_BADGE={new:['NEU','new'],beta:['BETA','beta'],soon:['SOON','soon'],wip:['IN ÜBERARBEITUNG','wip']};
 
@@ -499,6 +508,14 @@
         <g class="an a-bob" style="--d:-1.1s"><circle cx="62" cy="136" r="13" fill="#fff"/><circle cx="58" cy="132" r="2.4" fill="#d9d9e8" stroke="none"/><circle cx="67" cy="138" r="2.4" fill="#d9d9e8" stroke="none"/></g>
         <circle cx="34" cy="38" r="15" fill="#ffd23f" class="an a-pulse"/>
       `),
+      // Billard: Weiße rollt ins Dreieck, die 8 wackelt
+      billiard:()=>wrap(`
+        <path d="M14 150l20-44h132l20 44z" fill="#a8673a"/><path d="M32 144l14-30h108l14 30z" fill="#2fb67a"/>
+        <circle cx="116" cy="124" r="9" fill="#ffd23f"/><circle cx="130" cy="118" r="9" fill="#ff4d5e"/><circle cx="132" cy="132" r="9" fill="#3fa7ff"/>
+        <g class="an a-wobble" style="--d:-.4s"><circle cx="146" cy="126" r="9" fill="#231a3d"/><circle cx="146" cy="126" r="4" fill="#fff7ea" stroke-width="2"/></g>
+        <g class="an a-bob" style="--d:-.8s"><circle cx="72" cy="128" r="9" fill="#fff7ea"/></g>
+        <path d="M58 124L10 70" stroke-width="10"/><path d="M58 124L10 70" stroke="#f2c6a0" stroke-width="4"/>
+        <g class="an a-float" style="--d:-1.2s"><circle cx="112" cy="62" r="20" fill="#231a3d"/><circle cx="112" cy="60" r="9.5" fill="#fff7ea"/>${T(112,66,14,'#231a3d','8','stroke-width="0"')}</g>`),
       race:()=>wrap(`
         <circle cx="160" cy="34" r="16" fill="#ffd23f" class="an a-pulse"/>
         <path d="M-460 120h680v60h-680z" fill="#4a4560"/>
@@ -897,9 +914,8 @@
       function inject(src,cb){var s=document.createElement('script');s.src=src;s.onload=cb||null;document.head.appendChild(s)}
       inject('/env.js?v=2',function(){
         inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',function(){
-          inject('/hub-online.js?v=4',function(){
-            if(window.HubOnline)window.HubOnline.mountPill('hubOnlinePill');
-          });
+          // Online-Zähler oben links entfernt (24.11.2026); hub-online.js lädt weiter für den Netz-Hinweis am Freunde-Knopf.
+          inject('/hub-online.js?v=4');
           inject('/player-identity.js?v=2',function(){
             inject('/account.js?v=4',function(){
               inject('/account-ui.js?v=9',function(){
@@ -931,5 +947,6 @@
     },{capture:true});
   })();
   </script>
+  <script src="/feedback.js?v=1" defer></script>
 </body>
 </html>

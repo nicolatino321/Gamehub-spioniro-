@@ -14,6 +14,7 @@ import { createItemSystem } from './items/itemSystem.js';
 import { clamp, mulberry32 } from './core/util.js';
 
 export const COUNTDOWN = 3.6;
+export const ROCKET_WIN = [-1.1, -0.12];   // Gas-Zeitpunkt (s vor dem Start) für den Raketenstart
 const BOT_SKILL = [0.8, 0.88, 0.94, 0.985];
 
 export function gridSlot(track, k) {
@@ -106,14 +107,18 @@ export function createRace({ track, entrants, itemsMode = 'normal', seed = 1, em
     // Countdown
     if (race.phase === 'countdown') {
       race.t += dt;
-      if (input && input.throttle > 0.5 && race.rocket.pressedAt == null) race.rocket.pressedAt = race.t;
-      if (input && input.throttle <= 0.1 && race.rocket.pressedAt != null && race.t < -0.2) race.rocket.pressedAt = null;
+      // Raketenstart: zählt nur echtes Gasgeben (Auto-Gas am Handy würde sonst schon beim ersten Bild „Frühstart“ auslösen)
+      const gasOn = input ? (input.rocketGas != null ? !!input.rocketGas : input.throttle > 0.5) : false;
+      if (gasOn && race.rocket.pressedAt == null) race.rocket.pressedAt = race.t;
+      if (!gasOn && race.rocket.pressedAt != null && race.t < -0.1) race.rocket.pressedAt = null;
       if (race.t >= 0) {
         race.phase = 'race';
         const pa = race.rocket.pressedAt;
         if (race.local) {
-          if (pa != null && pa >= -1.15 && pa <= -0.45) { addBoost(race.local.v, 0.38, 1.3, 'rocket'); race.rocket.result = 'rocket'; }
-          else if (pa != null && pa < -1.9) { race.local.v.spinT = 0.9; race.local.v.spinDur = 0; race.rocket.result = 'stall'; }
+          // Fenster = solange die „1“ zu sehen ist (t ∈ (−1, 0]), mit etwas Spielraum vorne; Gas schon bei „3“ gehalten = Frühstart
+          if (pa != null && pa >= ROCKET_WIN[0] && pa <= ROCKET_WIN[1]) { addBoost(race.local.v, 0.38, 1.3, 'rocket'); race.rocket.result = 'rocket'; }
+          else if (pa != null && pa < -1.9) { race.local.v.spinT = 0.9; race.local.v.spinDur = 0; race.rocket.result = 'stall'; fx({ type: 'stall' }); }
+          else if (pa != null) race.rocket.result = pa < ROCKET_WIN[0] ? 'early' : 'late';
         }
         for (const r of race.racers) if (r.bot && r.owned && rng() < (r.driver?.p?.rocket ?? 0.45)) addBoost(r.v, 0.3, 0.9, 'rocket');
         fx({ type: 'go' });

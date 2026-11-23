@@ -304,6 +304,92 @@ Begriff wählen → **Fertig**. Begriffs-Pool in `terms.js` (145 Begriffe, Stufe
 - Test: `npm run test:geo-search-ui` (Mock-Anbieter; Duo-Teil braucht Realtime, sonst übersprungen;
   `PW_CHANNEL=chrome` nutzt das installierte Chrome).
 
+### Feedback (Stand 2026-11-23)
+
+Oben links auf der Startseite (`#hubFeedbackBtn` in `index.html`, Logik `feedback.js`) kann jeder aufschreiben, was besser werden
+soll oder was noch einen Fehler hat (Art: Idee/Fehler/Sonstiges, bis 1000 Zeichen). **Anonym ist der Standard:** `feedback_submit`
+speichert ohne Konto und ohne Namen; nur mit eingeschaltetem „Meinen Namen mitsenden“ (und Anmeldung) kommen Anzeigename und
+Konto-ID in den Eintrag. Die Spam-Bremse (5 pro Stunde je Gerät, 20 pro Minute gesamt) nutzt einen zufälligen Geräteschlüssel
+(`localStorage sp-feedback-client`), von dem der Server nur einen Hash in `private.feedback_rate` hält – ohne Bezug zum Eintrag,
+Löschung nach einem Tag. Lesen/Verwalten dürfen nur Developer-Konten: im Hub-Fenster (Reiter „Eingegangen“, Zahl neuer Nachrichten
+am Knopf; RPCs `feedback_list/_set_status/_delete` mit Benutzername + Code) und in der Admin-Konsole (Tab „Feedback“,
+`admin_console_feedback_*` mit Admin-Sitzung). Backend: `supabase/schema/83_feedback.sql`, Migration
+`supabase/migrations/20261123120000_feedback.sql` (auf dem Raspberry Pi eingespielt am 23.11.2026 über `ssh claude-pcnico 'docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1' < supabase/migrations/20261123120000_feedback.sql`;
+Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Testeintrag wieder gelöscht). Tests: `npm run test:feedback-ui` (Browser, Server nachgebaut),
+`npm run test:feedback-sql` (PGlite: `npm i --no-save @electric-sql/pglite`). Datenschutzerklärung: Abschnitt „Feedback“.
+
+### Billard (Stand 2026-11-23)
+
+`games/billiard/` – 8-Ball in der Draufsicht, im Hub unter „Action & Arcade“ (`id:'billiard'`).
+
+- **Dateien:** `engine.js` (Physik, Regeln, Platzieren, Ziellinie – geteilt von Lokal, Online und Tests), `render.js`
+  (Canvas-Tisch im Cartoon-Stil; im Hochformat ist der Tisch um 90° gedreht, Anstoßseite unten), `net.js` (RPCs,
+  Realtime-Weckruf, Sitzung), `game.js` (Menüs, Steuerung, Animation, Meldungen), `style.css`.
+- **Lokal spielen:** ohne Namen („Spieler 1/2“), abwechselnd am selben Gerät; nach dem Laden ohne Server.
+- **Einstellungen** (`state.opts`, lokal vor dem Start, online in der Lobby nur vom Gastgeber über `billiard_configure`):
+  `guide` = Laufrichtung der getroffenen Kugel zeigen, `firstHit` = eigene Kugel zuerst treffen (aus: kein Foul
+  „falsche Kugel zuerst“, auch nicht auf der 8). Beide Standard an; Revanche behält sie. Lokal in
+  `localStorage['sp-billiard-opts']`.
+- **Anzeige:** ein Banner in der Kopfzeile (`#msg`, `position:fixed` zwischen Zurück- und Freunde-Knopf → verschiebt das Layout nicht, bedeckt den Tisch nicht; Foul rot mit Grund + Tisch blinkt,
+  Hinweis gelb, sonst weiß, blendet nach 3–5 s aus); Schilder an den Kästen (Anstoß / Weiße setzen / Jetzt die 8 / Foul);
+  die verschiebbare Weiße pulsiert (Ring); Spielerkästen kompakt oben links/rechts mit Gruppen-Schild
+  („Volle“/„Halbe“/„offen“) und den restlichen Kugeln; lokal statt Profilbild eine volle bzw. gestreifte Kugel
+  (`BilliardRender.groupSvg`). Der Queue liegt auf einer eigenen Ebene über der Seite (`#cueLayer`) und wird nur am
+  Bildschirmrand gekürzt. Online echte
+  Profilbilder (Konto-Avatar, Klick öffnet das Profil) in Lobby, Leiste und Endstand (`versus-end.js`).
+- **Online spielen:** nur mit Konto (`online-gate.js`). „Raum erstellen“ → 6-stelliger Code + Einladungslink
+  (`/games/billiard/?join=CODE`), der Gastgeber startet, sobald beide da sind. Wiedereinstieg: Sitzung in
+  `localStorage['sp-billiard-session']` (Neuladen) oder mit demselben Konto über Code/Link (auch anderes Gerät).
+  „Nicht verbunden“ erscheint nach 12 s ohne Lebenszeichen; Verlassen während der Partie = Aufgeben.
+- **Physik:** feste Schrittweite 1/240 s, nur + − × ÷ und `Math.sqrt` → deterministisch auf allen Geräten.
+  Tisch 1000 × 500, Kugelradius 15, Taschen als Öffnungen mit Knöcheln.
+- **Regeln (8-Ball):** Anstoß hinter der Kopflinie; 8 beim Anstoß = Sieg (mit Weißer = Niederlage); Gruppen nach dem
+  ersten sauberen Versenken; Fouls: Weiße versenkt, keine Kugel getroffen, falsche Kugel zuerst (offener Tisch: 8),
+  nach dem Treffer keine Bande und nichts versenkt → Gegner hat Ball in der Hand (frei platzieren). 8 erst nach
+  abgeräumter Gruppe und zuerst getroffen; zu früh oder mit Foul = Niederlage. Kein Ansagen der Tasche.
+- **Server (`supabase/schema/84_billiard.sql`, Migration `supabase/migrations/20261123180000_billiard.sql`,
+  **auf dem Pi noch einzuspielen**):** `billiard_rooms` (öffentlicher Stand, Realtime) + `billiard_members` (Token,
+  nicht lesbar). `billiard_shoot` prüft Zug, Stoßnummer (genau ein Stoß je Zug), Richtung, Stärke und den Platz der
+  Weißen; `billiard_settle` nimmt das erste gültige Ergebnis (Endlage + Ereignisse) eines Mitglieds an, prüft es auf
+  Plausibilität und wertet die Regeln selbst aus (`private.billiard_rules` = `evaluate()` in `engine.js`).
+  **Entscheidung:** Die Physik rechnet der Server nicht nach (wäre in PL/pgSQL auf dem Pi zu teuer); die Endlage kommt
+  vom Schützen bzw. – wenn der weg ist – nach 3,5 s vom Gegner. Zug, Regeln und Stand sind serverseitig.
+- **Tests:** `npm run test:billiard-engine` (auch in `ci:check`), `npm run test:billiard-sql` (PGlite: Regel-Parität
+  SQL = JS, Räume, Stoßprüfungen, 5 Bot-Partien, Revanche, Aufgeben), `npm run test:billiard-ui` (Browser gegen
+  PGlite-Ersatzserver: lokale Partie mit Maus und Touch, Fouls, Ende, Revanche; Online-Partie in zwei Fenstern mit
+  Verbindungsabbruch, Neuladen, Rückkehr von anderem Gerät). Nicht gegen den Live-Server mit Live-Reload laufen lassen
+  (Screenshots lösen Neuladen aus) – z. B. `node scripts/serve-local.mjs 3100`.
+
+### Poker (Stand 2026-11-23)
+
+**Freigabe:** Im Hub steht Poker im Bereich „Beta-Spiele“ (`gate: true`) und zusätzlich als Kachel im Casino. Spielbar ist das Bot-Match. Die Online-Tische (Match erstellen/beitreten, Einladungslinks) sind **gebaut und getestet, aber ausgeschaltet** (`ONLINE` in `game.js`): die Knöpfe sind ausgegraut mit „noch nicht fertig“. Zum Testen/Freigeben: `?online=1` bzw. `localStorage['sp-poker-online'] = '1'`; für die Freigabe `ONLINE = true`.
+
+`games/poker/` – Texas Hold'em (No Limit), komplett neu: Bot-Match (1–5 Bots, Stärke Locker/Normal/Stark) und
+Online-Tisch per 5-stelligem Code (2–6 Plätze, freie Plätze mit Bots auffüllen). Spielgeld-Chips je Partie, **nicht** das
+Casino-Guthaben. Einstellungen: Startchips, Blinds, steigende Blinds, Spielende (bis einer alles hat / nach 20 bzw. 40 Händen),
+Zeit pro Zug (online). Cartoon-Tisch wie bei Color Clash.
+
+- `engine.js` – reine Regeln (Node-testbar): Blinds, Heads-up-Sonderregel, Mindesterhöhung, kurze All-ins öffnen die
+  Setzrunde nicht neu, Side-Pots aus den Gesamteinsätzen, Aufdecken bei All-in, deutsche Handnamen. `publicView()` lässt Deck
+  und fremde Karten weg.
+- `bots.js` – Gewinnchance per Monte-Carlo (≈ 20 ms je Entscheidung) gegen Pot-Odds, Bluffs je Stärke.
+- `net.js` – Supabase Realtime **ohne Tabelle** (Kanal `poker:<Code>`, Broadcast + Presence). Der Host führt das Spiel und
+  sendet den öffentlichen Stand; die eigenen Karten jedes Gastes gehen **verschlüsselt** mit (ECDH P-256 → AES-GCM, Schlüssel
+  pro Spieler), Mitlesende im Kanal sehen keine fremden Karten. Der Host selbst kennt das Deck (er ist der Geber) – für Spielgeld
+  in Ordnung, für echte Einsätze bräuchte es einen Server. Gäste schicken Absichten mit Zugnummer (`seq`) und wiederholen sie
+  bis zur Bestätigung. Verlässt der Host den Tisch, endet das Spiel.
+- Die alten RPC-Aufrufe (`poker_create_room` …) gab es nie in der Datenbank; sie sind entfallen.
+- **Nur mit Konto:** Bot-Match, Match erstellen, Beitreten und Einladungslinks laufen über `gate()` in `game.js` (öffnet `SpioniroAccountUI.requireAccount`); der Name kommt immer vom Konto, es gibt kein Namensfeld. Bot „Niklas“ ist in jedem Match dabei (`PokerBots.names`).
+- Eigenes Spiel (Kartenspiele im Hub), **nicht** unter `games/casino/`. Rahmen wie überall (`page-chrome.js`): Zurück oben links
+  (im Spiel öffnet es „Tisch verlassen?“), Freunde + Einstellungen oben rechts; dafür bleibt die Startseiten-Kopfzeile im Spiel
+  unsichtbar im Dokument (`body.in-game .mp-app{visibility:hidden}`).
+- Darstellung: Regeln als `[data-sp-rules]` → Zahnrad oben rechts (Einstellungen → Spiel).
+  Chip-Türme (`towersHtml`: Einsatz, Pot, Anteil am Tisch am Namen und bei mir), Zähler (`countTo`), Karten vom Stapel (`dealFx`).
+  Ergebnis-Banner `#result`, Chips fliegen per Web Animations (`flyChips`), Einsätze werden nach Größe des Namensschilds
+  gelegt (`layoutBets`). Hochkant feste Sitzplätze je Spielerzahl (`PORTRAIT` in `game.js`), damit Kartenreihe und Banner frei bleiben.
+- Prüfungen: `npm run test:poker` (Regeln, Side-Pots, 300 Zufallsspiele), `npm run test:poker-ui` (Bot-Match Desktop/Handy,
+  Online mit zwei Browsern; `PW_CHANNEL=chrome`, `POKER_SHOTS=1` für Bilder).
+
 ### GeoGuessr: Kompass und Blick nach unten
 
 - **Kompass:** eigener Kompass (`#compass`, Ring dreht sich gegen die Blickrichtung, N zeigt nach Norden) links
@@ -609,33 +695,40 @@ bis 2.000 Felder) allein oder im Duell. Backend `supabase/schema/78_minesweeper.
 sperrt alle außer Dev/Support, Zurück-Links führen in die DevArena. Für die Freigabe: Eintrag in `GAMES` (`index.html`,
 Szene `mines` ist schon vorhanden), Sitemap, Guard-Script entfernen und `#backLink`/`.ms-home` wieder auf `/` setzen.
 
-- **Dateien:** `logic.js` (Regeln, Generierung, Flood-Fill, Chording, `LocalRun` – Browser + Node), `board.js`
-  (Darstellung + Eingabe: Maus, Touch mit Langdruck, Pinch-Zoom/Verschieben ohne Fehlklicks, gedrehte Anzeige großer
-  Felder im Hochformat), `net.js` (RPCs per `fetch`, Uhrabgleich, Realtime-Signal), `game.js` (Bildschirme,
-  Einzelspieler, gemeinsame Spielfläche mit Zug-Warteschlange und Timer), `duel.js` (Matchmaking, privates Duell,
-  Countdown, Duell-Leiste, Ergebnis, Revanche, Wiederaufnahme), `leaderboard.js` (Bestenlisten, Statistik).
-  Wiederverwendet: Startmenü (`games/shared/start-menu.js`), Lobby-/Einladen-Design (`games/geo/lobby.css`),
-  1-gegen-1-Endstand (`games/shared/versus-end.js`), Online-Gate, Social-Einladungen (`gameId: 'minesweeper'`),
-  Sounds/Haptik/Konfetti aus `SpioniroUI`.
-- **Fairness (serverautoritativ):** Gewertete Einzelspiele (Konto, online, feste Schwierigkeit) und Duelle laufen Zug
-  für Zug über `mines_act`; die Minen liegen nur in `private.mines_runs` und kommen erst mit dem Rundenende zum Client.
-  `private.mines_apply` rechnet exakt wie `logic.js`. Züge authentifizieren sich per Lauf-Token (kein bcrypt je Klick).
-  Zeit: Client misst millisekundengenau, der Server misst mit und übernimmt die Client-Zeit nur innerhalb ±500 ms.
-  Gäste, offline und eigene Größen spielen lokal („nicht gewertet“, Statistik in `localStorage`).
-- **Duell:** gleiches Minenfeld und gleiches, garantiert leeres Startfeld für beide, Start per Serverzeitpunkt
-  (6 s Countdown). Ergebnis in `private.mines_settle`: Wer zuerst löst, gewinnt (fast gleichzeitig: erst nach dem
-  Toleranzfenster entschieden, gleiche Zeit = unentschieden); Mine = verloren, der andere spielt weiter; beide Minen =
-  unentschieden; Aufgeben oder > 40 s ohne Verbindung = verloren; Zeitlimit 4/10/20 min (wer noch lebt bzw. mehr
-  Fortschritt hat, gewinnt). Matchmaking-Warteschlange je Schwierigkeit (Advisory-Lock, Blockierte werden nicht
-  gepaart), private Räume mit 6-stelligem Code/Link/QR, Revanche (beide stimmen zu, Seiten getauscht). Neuladen setzt
-  ein laufendes Duell bzw. einen Raum fort – nur mit den schon offenen Feldern.
-- **Statistik/Bestenlisten:** `mines_stats` je Konto und Schwierigkeit (Spiele, Siege, Niederlagen, Bestzeit,
-  Ø Siegzeit, Duell-Bilanz). Bestenlisten Anfänger/Mittel/Experte (beste gewertete Zeit), Duell-Siege, Duell-Siegquote
-  (ab 5 Duellen), jeweils Alle/Freunde. Eine begonnene, abgebrochene gewertete Runde zählt als Niederlage.
-- **Tests:** `npm run test:minesweeper-logic` (auch im CI-Check), `npm run test:minesweeper-sql` (320 JS↔SQL-Paritätsfälle
-  + alle Server-Abläufe, Rollback), `npm run test:minesweeper-ui` (7 Bildschirmgrößen, Maus/Touch/Zoom, Sieg/Niederlage),
-  `npm run test:minesweeper-live` (zwei temporäre Testkonten im Browser: Matchmaking, Countdown, Revanche, Neuladen,
-  privates Duell; Konten werden danach gelöscht).
+- **Stand 23.11.2026 (Umbau):** Startseite von oben nach unten *Solo · Raum erstellen · Raum beitreten*. Matchmaking, öffentliche
+  Gegnersuche, Statistik und Bestenliste sind aus der Oberfläche entfernt (`duel.js`, `leaderboard.js` gelöscht; die Server-
+  Funktionen in `78_minesweeper.sql` bleiben unberührt, werden aber nicht mehr aufgerufen). Mehrspieler nur in privaten Räumen.
+- **Freigabe:** Minesweeper steht im Hub im Bereich „Beta-Spiele“ (`gate: true`, nur verifizierte/Support/Dev-Konten, `beta-guard.js` im Spiel). Die privaten Räume sind **gebaut und getestet, aber ausgeschaltet** (`ENABLED` in `room.js`): „Raum erstellen/beitreten“ sind ausgegraut mit „noch nicht fertig“, Einladungslinks tun nichts. Zum Testen/Freigeben: `?rooms=1` bzw. `localStorage['sp-mines-rooms'] = '1'`; für die Freigabe `ENABLED = true` setzen.
+- **Dateien:** `logic.js` (Regeln, Generierung, Flood-Fill, Chording, `LocalRun` – Browser + Node), `match.js` (Regeln der
+  Räume: Kartenfolge aus Seed + Schwierigkeit + Nummer, Punktevergabe, Ergebnis – Browser + Node), `board.js` (Darstellung +
+  Eingabe: Maus, Touch mit Langdruck, Pinch-Zoom/Verschieben, gedrehte Anzeige großer Felder im Hochformat), `net.js` (Solo-
+  RPCs per `fetch`, Realtime-Kanal `minesroom:<Code>`), `room.js` (Lobby, Host-Match, Countdown, Spielerleiste, Ergebnis),
+  `game.js` (Bildschirme, Solo, gemeinsame Spielfläche; Räume übernehmen die Eingaben per `MinesApp.setController`).
+  Wiederverwendet: Startmenü, Lobby (`games/shared/mp-lobby.js`: Code, Spieler, Einladen, Einstellungen rechts bzw. darunter),
+  Online-Gate (Räume nur mit Konto, Solo auch als Gast), Social-Einladungen (`gameId: 'minesweeper'`).
+- **Solo:** unverändert serverautoritativ (Konto + Verbindung + feste Schwierigkeit: `mines_act`, Runde lässt sich nach dem
+  Neuladen fortsetzen) bzw. lokal (Gast/offline/eigene Größe). Das Solo-Menü zeigt eine laufende Runde als eigene Karte mit
+  Knopf „Fortsetzen“, darunter mit Abstand „Neues Spiel“.
+- **Räume (host-autoritativ, wie Poker, ohne Tabelle):** Der Ersteller hält den verbindlichen Zustand `ST` (Phase, Seed,
+  `startAt`, `endAt`, Spieler, Ergebnis). Phasen: `lobby → loading → countdown → play → settling → end`. Alle Clients bauen
+  die Karte aus dem Seed, melden `ready`; erst wenn alle bereit sind (max. 20 s, danach „weg“), setzt der Host `startAt` (3,5 s
+  Countdown) und `endAt = startAt + Zeitlimit` (1–5 min). **Eine Zeitbasis:** alle Uhren richten sich nach der Host-Uhr
+  (Ping/Pong, kleinste Laufzeit gewinnt); Eingaben sind erst ab `startAt` möglich. Jeder Zug trägt Spielernummer `seq`,
+  Kartennummer und Zeitstempel in Host-Zeit; der Host nimmt nur `seq = ack + 1` an (doppelt/Lücke → ignoriert, der Absender
+  wiederholt bis zur Bestätigung), verwirft Züge außerhalb `[startAt, endAt]` und Züge für eine alte Karte (`stale`). Nach
+  `endAt` folgt eine Nachfrist von 2,5 s (`GRACE`) für Züge mit früherem Zeitstempel, danach ändert nichts mehr das Ergebnis.
+  Clients rechnen ihre Züge mit denselben Funktionen (`match.js`) sofort selbst; das Ergebnis kommt vom Host.
+- **Kartenrennen:** eine Karte für alle, gleicher automatisch aufgedeckter Startbereich (Mitte). Wer zuerst alle sicheren Felder
+  aufdeckt, gewinnt sofort; Mine = ausgeschieden; alle ausgeschieden oder Zeit um = kein Sieger. Flaggen sind nur lokale Hilfen.
+- **Minen auf Zeit:** fortlaufende Kartenfolge `makeCard(seed, diff, n)`; „Markieren“ bestätigt sofort: Mine = +1 (jede Mine nur
+  einmal), sicheres Feld = Fehler, aufgedeckte Mine = Fehler. Fehler: Punkte der Karte verfallen, nächste Karte, Timer läuft
+  weiter. Alle Minen bestätigt = Karte gelöst, Punkte fest, nächste Karte. Zeitablauf: laufende Karten-Punkte zählen mit.
+  Meiste Punkte gewinnt, Gleichstand = Unentschieden; die Zahl gelöster Karten entscheidet nicht. Per Touch markiert nur der
+  Modus-Schalter (kein Langdruck), damit nichts aus Versehen verbindlich wird.
+- **Tests:** `npm run test:minesweeper-match` (Kartenfolge, Punktevergabe, Ergebnis – im CI-Check), `npm run test:minesweeper-logic`,
+  `npm run test:minesweeper-sql` (Solo-Server), `npm run test:minesweeper-ui` (Solo: Größen, Maus/Touch/Zoom),
+  `npm run test:minesweeper-room` (mehrere Browser-Clients: Räume über die Oberfläche, verzögertes Laden, Countdown, beide
+  Spielziele, Zeitgrenzen, Doppel-/Spätzüge, Bildschirmgrößen; `PW_CHANNEL=chrome`, `--shots` für Bilder).
 
 ### Turbo Rush Evolution
 

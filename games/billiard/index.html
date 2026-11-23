@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=6"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <script>SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' });</script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Billard (8-Ball) auf Spioniro: zu zweit an einem Gerät oder online in einem privaten Raum mit Einladungslink.">
+  <title>Billard · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
+  <link rel="stylesheet" href="/games/shared/versus-end.css?v=1">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=8">
+</head>
+<body class="bl-body">
+  <main class="shell bl-app">
+    <header class="topbar bl-top">
+      <a class="back" id="backLink" href="/" aria-label="Zurück">←</a>
+      <div class="brand"><i data-ic="billiard"></i> Billard</div>
+    </header>
+
+    <!-- START -->
+    <section id="menu" class="bl-screen bl-center">
+      <div class="sm-card" aria-label="Billard starten">
+        <div class="sm-hero" aria-hidden="true">
+          <svg viewBox="0 0 220 130"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round">
+            <rect x="14" y="20" width="192" height="100" rx="20" fill="#a8673a"/><rect x="28" y="33" width="164" height="74" rx="8" fill="#2fb67a"/>
+            <g fill="#150f2b"><circle cx="30" cy="35" r="8"/><circle cx="110" cy="31" r="7"/><circle cx="190" cy="35" r="8"/><circle cx="30" cy="105" r="8"/><circle cx="110" cy="109" r="7"/><circle cx="190" cy="105" r="8"/></g>
+            <circle cx="140" cy="62" r="9" fill="#ffd23f"/><circle cx="155" cy="54" r="9" fill="#ff4d5e"/><circle cx="155" cy="70" r="9" fill="#231a3d"/><circle cx="170" cy="62" r="9" fill="#3fa7ff"/>
+            <circle class="sm-bob" cx="70" cy="70" r="9" fill="#fff7ea"/>
+            <path d="M58 76 6 104" stroke-width="10" stroke-linecap="round"/><path d="M58 76 6 104" stroke="#f2c6a0" stroke-width="4" stroke-linecap="round"/>
+          </g></svg>
+        </div>
+        <h1 class="sm-title">Billard</h1>
+        <div class="sm-sub">8-Ball · zu zweit an einem Gerät oder online</div>
+        <div class="sm-actions" id="menuMain">
+          <button class="sm-btn sm-local" type="button" id="btnLocal"><i data-ic="users"></i><span class="sm-lbl">Lokal spielen<small>Abwechselnd an einem Gerät</small></span></button>
+          <button class="sm-btn sm-create" type="button" id="btnOnline"><i data-ic="globe"></i><span class="sm-lbl">Online spielen<small>Privater Raum mit Code</small></span></button>
+        </div>
+        <div id="menuOnline" class="bl-online sm-hidden">
+          <button class="sm-btn sm-create" type="button" id="smCreate"><i data-ic="plus"></i>Raum erstellen</button>
+          <div class="sm-join">
+            <input class="sm-code" id="smCode" type="text" autocomplete="off" spellcheck="false" maxlength="6" autocapitalize="characters" placeholder="Code eingeben" aria-label="Raumcode eingeben">
+            <button class="sm-btn sm-join-btn" type="button" id="smJoin">Beitreten</button>
+          </div>
+        </div>
+        <div class="bl-resume" id="resumeBox" hidden>
+          <button class="sm-btn sm-extra" type="button" id="btnResume"><i data-ic="refresh"></i>Zurück in die Partie</button>
+        </div>
+        <p class="status" id="menuStatus" role="status" aria-live="polite"></p>
+        <div class="bl-foot">
+          <button class="bl-link" type="button" id="btnOnlineBack" hidden>← Zurück</button>
+          <button class="bl-link" type="button" id="btnRulesMenu"><i data-ic="question"></i> Regeln</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOKAL: Namen -->
+    <section id="local" class="bl-screen bl-center" hidden>
+      <form class="sm-card bl-form" id="localForm">
+        <h2 class="bl-h">Lokal spielen</h2>
+        <p class="sm-sub">Ihr stoßt abwechselnd am selben Gerät.</p>
+        <div class="bl-opts" data-scope="local">
+          <label class="bl-opt"><span><b>Laufrichtung anzeigen</b><small>Zeigt, wohin die getroffene Kugel rollt</small></span><input type="checkbox" id="lGuide" checked><i aria-hidden="true"></i></label>
+          <label class="bl-opt"><span><b>Eigene Kugel zuerst treffen</b><small>Sonst Foul. Aus: jede Kugel darf zuerst berührt werden</small></span><input type="checkbox" id="lFirst" checked><i aria-hidden="true"></i></label>
+        </div>
+        <button class="sm-btn sm-create" type="submit" id="btnLocalStart"><i data-ic="play"></i>Partie starten</button>
+        <button class="sm-back" type="button" id="btnLocalBack">← Zurück</button>
+      </form>
+    </section>
+
+    <!-- ONLINE: Raum -->
+    <section id="lobby" class="bl-screen bl-center" hidden>
+      <div class="sm-card bl-lobby">
+        <h2 class="bl-h">Privater Raum</h2>
+        <p class="sm-sub">Teile den Code oder den Einladungslink.</p>
+        <button class="bl-code" type="button" id="lobbyCode" aria-label="Raumcode kopieren">––––––</button>
+        <button class="sm-btn sm-extra" type="button" id="btnShare"><i data-ic="share"></i>Einladungslink teilen</button>
+        <ul class="bl-seats" id="lobbySeats" aria-live="polite"></ul>
+        <div class="bl-opts" data-scope="online">
+          <label class="bl-opt"><span><b>Laufrichtung anzeigen</b><small>Zeigt, wohin die getroffene Kugel rollt</small></span><input type="checkbox" id="oGuide" checked><i aria-hidden="true"></i></label>
+          <label class="bl-opt"><span><b>Eigene Kugel zuerst treffen</b><small>Sonst Foul. Aus: jede Kugel darf zuerst berührt werden</small></span><input type="checkbox" id="oFirst" checked><i aria-hidden="true"></i></label>
+          <small class="bl-opts-note" id="optsNote"></small>
+        </div>
+        <button class="sm-btn sm-create" type="button" id="btnStart" hidden><i data-ic="play"></i>Partie starten</button>
+        <p class="bl-wait" id="lobbyWait"></p>
+        <button class="sm-back" type="button" id="btnLobbyLeave">Raum verlassen</button>
+        <p class="status" id="lobbyStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- SPIEL -->
+    <section id="game" class="bl-screen bl-game" hidden>
+      <div class="bl-hud">
+        <div class="bl-player" id="pl0"></div>
+        <div class="bl-player" id="pl1"></div>
+      </div>
+      <div class="bl-table" id="tbl">
+        <div class="bl-banner" id="msg" role="status" aria-live="polite" hidden></div>
+        <canvas id="table" aria-label="Billardtisch: zum Zielen tippen oder klicken und ziehen" role="img"></canvas>
+        <div class="bl-conn" id="connBanner" role="status" hidden></div>
+        <button class="bl-endbtn sm-btn sm-local" type="button" id="btnEnd" hidden><i data-ic="trophy"></i>Ergebnis</button>
+      </div>
+      <div class="bl-controls">
+        <label class="bl-power">
+          <span class="bl-power-lbl">Stoßstärke <b id="powerVal">55 %</b></span>
+          <input type="range" id="power" min="1" max="100" value="55" aria-label="Stoßstärke">
+        </label>
+        <button class="sm-btn sm-create bl-shoot" type="button" id="btnShoot">Stoßen</button>
+        <button class="bl-help" type="button" id="btnRules" aria-label="Regeln" title="Regeln"><i data-ic="question"></i></button>
+      </div>
+      <p class="status bl-gstatus" id="gameStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <!-- Queue-Ebene über der ganzen Seite (der Queue wird nie am Tischrand abgeschnitten) -->
+  <canvas class="bl-cue-layer" id="cueLayer" aria-hidden="true"></canvas>
+
+  <!-- Spielende -->
+  <div class="bl-overlay" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle" hidden>
+    <div class="bl-card bl-end">
+      <h2 id="endTitle">Gewonnen!</h2>
+      <p id="endText"></p>
+      <div class="gdf" id="endVs"></div>
+      <div class="bl-end-actions">
+        <button class="sm-btn sm-create" type="button" id="endRematch">Revanche</button>
+        <small class="bl-end-note" id="endNote"></small>
+        <button class="sm-btn sm-extra" type="button" id="endView">Tisch ansehen</button>
+        <button class="sm-btn sm-extra" type="button" id="endMenu">Zum Menü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Regeln -->
+  <div class="bl-overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle" hidden>
+    <div class="bl-card bl-rules">
+      <h2 id="rulesTitle">So wird gespielt</h2>
+      <div id="rulesBody"></div>
+      <button class="sm-btn sm-create" type="button" id="rulesClose">Verstanden</button>
+    </div>
+  </div>
+  <div id="spRules" data-sp-rules hidden></div>
+
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=9"></script>
+  <script src="/social.js?v=18"></script>
+  <script src="/games/shared/versus-end.js?v=1"></script>
+  <script src="./engine.js?v=2"></script>
+  <script src="./render.js?v=5"></script>
+  <script src="./net.js?v=2"></script>
+  <script src="./game.js?v=7"></script>
+</body>
+</html>

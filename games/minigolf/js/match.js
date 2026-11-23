@@ -7,11 +7,14 @@
  *  • countdown: gemeinsamer Startzeitpunkt startAt (Host-Zeit).
  *  • play:      alle schlagen gleichzeitig. Host zählt Schläge/Strafschläge, prüft Schlagkraft und Reihenfolge,
  *               beendet die Bahn je Spieler bei Einlochen, Schlaglimit, Zeitlimit oder Verbindungsabbruch.
- *  • holeEnd:   Zwischenwertung, danach gemeinsamer Wechsel – niemand kann vorauslaufen.
+ *  • holeEnd:   Zwischenwertung (10 s), danach gemeinsamer Wechsel – niemand kann vorauslaufen. Jeder kann „Weiter“
+ *               drücken; sobald alle verbundenen Spieler weiter wollen, geht es sofort weiter.
+ *               Nach der letzten Bahn gibt es keine Zwischenwertung: es geht direkt zum Ergebnis.
  * Nicht eingelocht (Schlaglimit, Zeit, Abbruch) = Schlaglimit + 1.
  */
 export const PHASE_TEXT = { loading: 'Bahn wird geladen', countdown: 'Gleich geht’s los', play: 'Spiel läuft', holeEnd: 'Zwischenstand', final: 'Ergebnis' };
 const LOAD_WAIT = 12000, COUNTDOWN = 3600, OFFLINE_GRACE = 25000;
+export const HOLE_END_DELAY = 2300, HOLE_END_SHOW = 10000;    // Ball fällt ins Loch + Meldung, danach 10 s Zwischenwertung
 
 export function penaltyScore(cfg) { return cfg.maxStrokes + 1; }
 
@@ -64,6 +67,7 @@ export function createMatch(o) {
       if (m.k === 'hello') { publish(true); return; }
       if (!p || p.spec) return;
       if (m.k === 'loaded') { if (m.h === S.hole) { p.ld = m.h; mark(); } return; }
+      if (m.k === 'skip') { if (m.h === S.hole && S.ph === 'holeEnd' && p.sk !== S.hole) { p.sk = S.hole; mark(); } return; }
       if (m.h !== S.hole || S.ph !== 'play' || p.done) {
         if (m.k === 'rest' && m.h === S.hole && m.p) { p.pos = m.p; }
         return;
@@ -118,11 +122,17 @@ export function createMatch(o) {
           else if (p.off && offlineSince[id] && t - offlineSince[id] > OFFLINE_GRACE) { p.done = true; p.why = 'left'; p.sc[S.hole] = penaltyScore(S.cfg); mark(); }
         }
         if (active.length && active.every(([, p]) => p.done)) {
-          S.ph = 'holeEnd'; S.nextAt = t + 7500; mark();               // ca. 2,3 s bis die Wertung erscheint + 5 s Anzeige, für alle gleich
+          if (S.hole + 1 < S.plan.length) { S.ph = 'holeEnd'; S.nextAt = t + HOLE_END_DELAY + HOLE_END_SHOW; }
+          else S.ph = 'final';                                          // letzte Bahn: kein Zwischenstand, kein Countdown
+          mark();
         }
-      } else if (S.ph === 'holeEnd' && t >= S.nextAt) {
-        if (S.hole + 1 < S.plan.length) { loadHole(S.hole + 1); return; }
-        S.ph = 'final'; mark();
+      } else if (S.ph === 'holeEnd') {
+        const online = active.filter(([, p]) => !p.off);
+        const allSkip = online.length > 0 && online.every(([, p]) => p.sk === S.hole);
+        if (t >= S.nextAt || allSkip) {
+          if (S.hole + 1 < S.plan.length) { loadHole(S.hole + 1); return; }
+          S.ph = 'final'; mark();
+        }
       }
       if (dirty || t - lastPub > 2000) publish(dirty);
     },

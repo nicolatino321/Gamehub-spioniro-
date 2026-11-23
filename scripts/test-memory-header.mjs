@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 const baseUrl = process.argv[2] || process.env.SPIONIRO_TEST_URL;
 if (!baseUrl) throw new Error('Bitte eine Test-URL angeben.');
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) });
 try {
   const context = await browser.newContext({ viewport: { width: 430, height: 932 } /* große Handys; ≤420 px blendet die Online-Pille aus */, serviceWorkers: 'block' });
   const page = await context.newPage();
@@ -36,9 +36,10 @@ try {
   await startButton.click();
   await page.locator('#screenGame:not(.hidden)').waitFor({ state: 'visible', timeout: 10000 });
   assert.equal(await page.locator('.memory-topbar-status').isVisible(), false);
-  // Gegenprobe: auf dem Hub ist der Counter da
+  // Auch der Hub zeigt den Online-Zähler nicht mehr
   await page.goto(baseUrl.replace(/\/$/, '') + '/', { waitUntil: 'domcontentloaded' });
-  await page.locator('#hubOnlinePill.online-pill').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('#hubFeedbackBtn').waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await page.locator('#hubOnlinePill, .online-pill').count(), 0, 'Online-Zähler darf im Hub nicht mehr erscheinen');
   console.log('Memory header test: OK');
 } finally {
   await browser.close();

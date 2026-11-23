@@ -1,8 +1,8 @@
 # Minigolf (`games/minigolf/`)
 
 3D-Minigolf im Low-Poly-Stil mit prozedural erzeugten, automatisch geprüften Bahnen, Solo und
-Online-Versus (alle schlagen gleichzeitig). Erstellt am 20.11.2026. **Vorerst nur in der DevArena**
-(`beta-guard.js`, Zurück-Link → `/games/devarena/`), kein Hub-Eintrag. Reines Frontend, keine Datenbank.
+Online-Versus (alle schlagen gleichzeitig). Erstellt am 20.11.2026. **Seit 23.11.2026 für alle freigegeben**
+(Hub-Eintrag „Action & Arcade“, keine `beta-guard.js`, Zurück-Link → `/`). Reines Frontend, keine Datenbank.
 
 ## 1. Technik und Aufbau
 
@@ -88,6 +88,10 @@ Supabase Realtime** (Kanal `golf-<CODE>`, Presence + Broadcast, keine Tabelle) �
   (max. 12 s), setzt Countdown/Startzeit, zählt Schläge und Strafschläge (prüft Kraftbereich und Reihenfolge),
   beendet Bahnen bei Einlochen, Schlaglimit (`Limit + 1`), Zeitlimit oder Verbindungsabbruch (> 25 s), wechselt
   für alle gemeinsam. Zustand wird bei jeder Änderung und alle 2 s verteilt.
+- **Zwischenwertung (23.11.2026):** 10 s sichtbar (`HOLE_END_DELAY` 2,3 s + `HOLE_END_SHOW` 10 s in `match.js`). Jeder kann „Weiter“
+  drücken (Ereignis `skip` → `p.sk = Bahn`); sobald alle verbundenen Spieler weiter wollen, lädt der Host sofort die nächste Bahn.
+  Nach der **letzten** Bahn gibt es keine Zwischenwertung: direkt `final`. Menüs werden nur bei echten Änderungen neu aufgebaut
+  (`setText`/`setHtml`, Signatur in `renderFinal`), sonst starten Einflug-Animationen bei jeder Host-Meldung neu (Zittern).
 - **Host-Wechsel:** fällt der Host weg, übernimmt der nächste mit dem zuletzt verteilten Zustand.
 - **Uhr:** Ping/Pong zum Host (kleinste Laufzeit) → Countdown und bewegliche Hindernisse laufen bei allen gleich
   (Hindernisse sind reine Funktionen der Spielzeit, `dmath`).
@@ -123,9 +127,9 @@ Supabase Realtime** (Kanal `golf-<CODE>`, Presence + Broadcast, keine Tabelle) �
   Autopilot, Maus- und Tastaturschlag, echtes Touch-Ziehen/Drehen/Pinch per CDP, Hochformat, zwei Browser online
   inkl. Reconnect und gleicher Endwertung (`--no-mp` ohne Online-Teil). Bilder in `test-artifacts/minigolf/`.
 
-## 8. Freigabe für alle (später)
+## 8. Freigabe für alle (erledigt am 23.11.2026)
 
-Hub-Eintrag in `index.html` (`GAMES`), `beta-guard.js` entfernen, Zurück-Link auf `/`, Sitemap, ggf. Hub-Icon.
+Erledigt: Hub-Eintrag in `index.html` (`GAMES`, Kategorie „Action & Arcade“), `beta-guard.js` entfernt, Zurück-Link auf `/`, Sitemap, Karte aus der DevArena genommen.
 Bei Änderungen an Generator/Physik, die bestehende Seeds verändern: `GEN_VERSION` erhöhen.
 
 ## 9. Nachträge (20.11.2026, später)
@@ -196,9 +200,12 @@ Bei Änderungen an Generator/Physik, die bestehende Seeds verändern: `GEN_VERSI
 - **Welten:** „Zaubergärten“ entfernt (5 Welten). Übergang Bahn → Landschaft: stufenloser Bodenverlauf (`groundColor` in `terrain.js`),
   Wiesensaum (`edgeDist`, `vergeColor`), Böschung mit Farbverlauf (`GB.quadV`).
 - **Karte:** Knopf „Karte“ oben rechts (mit Beschriftung), in der Kartenansicht unten „Zurück zum Ball“ (`btnBackBall`).
-- **Bälle:** `js/render/ballskins.js` – Katalog (`BALL_SKINS`: Farben + Muster), `ballImage()` zeichnet eine beleuchtete Kugel,
-  `skinTexture()` für das 3D-Modell. Der Index ist die übertragene „Ballfarbe“. Freischaltbare Bälle: Eintrag mit `secret: true`
-  + `unlockSkin(id)` (z. B. nach Geheimcode); optional `texture: '/pfad.png'`. In der Lobby steht der eigene Ball zwischen Avatar
+- **Bälle:** `js/render/ballskins.js` – Katalog (`BALL_SKINS`: 8 Farben, 6 Muster, 11 Designs, 2 Geheimbälle), `ballImage()` zeichnet
+  eine beleuchtete Kugel, `golfBaseTexture()` die Textur für das 3D-Modell (equirektangulär 512×256, Vorderseite = Bildmitte).
+  Der Index ist die übertragene „Ballfarbe“ – neue Bälle nur hinten anhängen. Geheimbälle (`secret: true`) erscheinen nach dem
+  passenden Code im Feld „Geheimcode“ der Ballauswahl: Im Code stehen nur SHA-256-Prüfsummen (`SECRET_CODES`), nicht die Codes.
+  `decal: '/games/minigolf/img/…png'` druckt ein Bild vorne (groß) und hinten (klein) auf den Ball; fehlt die Datei, bleibt das Grundmuster.
+  Der Geheimball erwartet sein Bild unter `games/minigolf/img/secret-ball.png` (quadratisch, transparent, ≥ 256 px). In der Lobby steht der eigene Ball zwischen Avatar
   und Name (anklickbar → Auswahl). Lobby ab 720 px zweispaltig, „Match starten“ klebt unten (`mp-lobby.css`).
 - **Prüfung:** `node scripts/minigolf-lobby-shots.mjs` (Menüs in vier Größen), `node scripts/minigolf-feature-shots.mjs` (Nahaufnahmen der Elemente).
 

@@ -43,6 +43,8 @@ games/turborush-evolution/
   js/items/items.js              Item-Definitionen und Verteilung
   js/items/itemSystem.js         Kapseln, Geschosse, Fallen, Treffer, Bot-Entscheidungen (rein)
   js/race.js                     Startaufstellung, Countdown/Raketenstart, Simulation, Ränge, Ziel (rein)
+                                 Raketenstart (23.11.2026): Gas im Fenster ROCKET_WIN = [−1,1; −0,12] s (= während der „1“);
+                                 zählt nur echtes Gas (`input.gasManual`), Auto-Gas nicht. Touch: Gas-Knopf im Countdown immer sichtbar.
   js/render/*.js                 Welt, Autos, Partikel, Kamera, Texturen, Geometrie-Helfer (THREE)
   js/hud.js, input.js, audio.js, net.js
 ```

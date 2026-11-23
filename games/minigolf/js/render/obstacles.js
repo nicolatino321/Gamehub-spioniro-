@@ -33,10 +33,12 @@ export function buildObstacles(C, B) {
         const poly = [local(-hl, o), local(hl, o), local(hl, ob), local(-hl, ob)];
         const pr = side > 0 ? poly : poly.slice().reverse();
         stat.prism(pr, H - 0.05, H + 0.22, plinthC, plinthT);                    // Steinsockel
-        const poly2 = [local(-hl + 0.01, o), local(hl - 0.01, o), local(hl - 0.01, ob - 0.01 * side), local(-hl + 0.01, ob - 0.01 * side)];
+        // Putzwand innen leicht hinter Sockel/Holzrahmen (o + 0.012) → keine deckungsgleichen Flächen (Z-Fighting in der Durchfahrt)
+        const oi = o + side * 0.012;
+        const poly2 = [local(-hl + 0.01, oi), local(hl - 0.01, oi), local(hl - 0.01, ob - 0.01 * side), local(-hl + 0.01, ob - 0.01 * side)];
         stat.prism(side > 0 ? poly2 : poly2.slice().reverse(), H + 0.2, yL + 0.02, wallC, null);   // Putzwand
         // Holzrahmen: Eckpfosten außen, Pfosten an der Durchfahrt
-        for (const [a0, a1, b0, b1] of [[-hl - 0.015, -hl + 0.05, ob - side * 0.06, ob + side * 0.005], [hl - 0.05, hl + 0.015, ob - side * 0.06, ob + side * 0.005], [-hl - 0.015, hl + 0.015, o, o + side * 0.06]]) {
+        for (const [a0, a1, b0, b1] of [[-hl - 0.015, -hl + 0.05, ob - side * 0.06, ob + side * 0.005], [hl - 0.05, hl + 0.015, ob - side * 0.06, ob + side * 0.005], [-hl - 0.015, hl + 0.015, o - side * 0.006, o + side * 0.06]]) {
           const q = rect(a0, a1, b0, b1); stat.prism(side > 0 ? q : q.slice().reverse(), H + 0.22, yL + 0.02, timber, timberT);
         }
       }

@@ -141,6 +141,26 @@
   status = 200
 
 [[redirects]]
+  from = "/games/billiard"
+  to = "/games/billiard/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/billiard/"
+  to = "/games/billiard/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/poker"
+  to = "/games/poker/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/games/poker/"
+  to = "/games/poker/index.html"
+  status = 200
+
+[[redirects]]
   from = "/games/casino/hilo"
   to = "/games/casino/hilo/index.html"
   status = 200

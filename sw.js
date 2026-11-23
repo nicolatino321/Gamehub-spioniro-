@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v326';
+const CACHE = 'spy-platform-v341';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -74,6 +74,7 @@ const PRECACHE = [
   '/changelog.js',
   '/avatar-draw.js',
   '/online-gate.js',
+  '/feedback.js',
   '/admin/',
   '/admin/index.html',
   '/admin/app.js',
@@ -119,6 +120,13 @@ const PRECACHE = [
   '/games/casino/chicken/',
   '/games/casino/chicken/index.html',
   '/games/casino/chicken/game.js',
+  '/games/poker/',
+  '/games/poker/index.html',
+  '/games/poker/poker.css',
+  '/games/poker/engine.js',
+  '/games/poker/bots.js',
+  '/games/poker/net.js',
+  '/games/poker/game.js',
   '/games/casino/shared/bank.js',
   '/games/casino/shared/cards.js',
   '/games/casino/shared/ui.css',
@@ -216,9 +224,9 @@ const PRECACHE = [
   '/games/minesweeper/style.css',
   '/games/minesweeper/logic.js',
   '/games/minesweeper/board.js',
+  '/games/minesweeper/match.js',
   '/games/minesweeper/net.js',
-  '/games/minesweeper/leaderboard.js',
-  '/games/minesweeper/duel.js',
+  '/games/minesweeper/room.js',
   '/games/minesweeper/game.js',
   '/games/skyward-defense/',
   '/games/skyward-defense/index.html',
@@ -286,6 +294,13 @@ const PRECACHE = [
   '/games/turborush-next/js/track/terrain.js',
   '/games/turborush-next/js/track/trackModel.js',
   '/games/turborush-next/js/track/venues.js',
+  '/games/billiard/',
+  '/games/billiard/index.html',
+  '/games/billiard/style.css',
+  '/games/billiard/engine.js',
+  '/games/billiard/render.js',
+  '/games/billiard/net.js',
+  '/games/billiard/game.js',
   '/games/minigolf/',
   '/games/minigolf/index.html',
   '/games/minigolf/style.css',

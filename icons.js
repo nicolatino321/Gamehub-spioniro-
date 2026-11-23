@@ -164,6 +164,7 @@
     wall: '<rect class="f" x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
     joker: '<path class="f" d="M4 8l4 2 4-6 4 6 4-2-2 10H6z"/><circle class="d" cx="4" cy="7.5" r="1.4"/><circle class="d" cx="12" cy="3.5" r="1.4"/><circle class="d" cx="20" cy="7.5" r="1.4"/>',
     blocks: '<rect class="f" x="3.5" y="12.5" width="8" height="8" rx="1.8"/><rect class="f" x="12.5" y="12.5" width="8" height="8" rx="1.8"/><rect class="f" x="12.5" y="3.5" width="8" height="8" rx="1.8"/><path d="M5 5.5l2.5 2.5M8.5 4.5v2M4 9h2"/>',
+    billiard: '<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="10.6" r="3.6"/><path d="M12 9.6v2.2"/><path class="d" d="M7.4 6.6a6 6 0 0 1 3-1.6"/>',
     t2048: '<rect class="f" x="3.5" y="3.5" width="17" height="17" rx="4"/><rect x="6.5" y="6.5" width="4.6" height="4.6" rx="1.2"/><rect class="d" x="12.9" y="6.5" width="4.6" height="4.6" rx="1.2"/><rect class="d" x="6.5" y="12.9" width="4.6" height="4.6" rx="1.2"/><rect x="12.9" y="12.9" width="4.6" height="4.6" rx="1.2"/>',
   };
 

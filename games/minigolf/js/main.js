@@ -10,13 +10,16 @@ import { createBall, placeBall, shoot, stepBall, simulate, nudgeResting } from '
 import { stepFall, createDrop, stepDrop } from './physics/fall.js';
 import { buildWorld } from './render/world.js';
 import { createBalls, colorCss } from './render/balls.js';
-import { ballImage, availableIndexes, skinName, SOLID_COUNT } from './render/ballskins.js';
+import { ballImage, availableIndexes, skinName, SOLID_COUNT, redeemCode, onSkinsChanged } from './render/ballskins.js';
 import { createFx } from './render/fx.js';
 import { createCamera } from './render/camera.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
 import { createNet, netAvailable } from './net.js';
 import { createMatch, standings, scoreName, penaltyScore } from './match.js';
+/** Text/HTML nur setzen, wenn er sich ändert (verhindert Flackern und neu startende Animationen). */
+const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
+const setHtml = (el, h) => { if (el && el.__h !== h) { el.__h = h; el.innerHTML = h; } };
 
 const THREE = globalThis.THREE;
 const $ = s => document.querySelector(s);
@@ -132,14 +135,36 @@ function renderColors(sel, taken = []) {
 }
 function ballPickEl(tag) {
   const d = document.createElement('div'); d.className = 'ball-pick';
-  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div>`;
+  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div>`
+    + `<form class="ball-code" autocomplete="off"><input class="c-input" name="code" maxlength="24" placeholder="Geheimcode" aria-label="Geheimcode für besondere Bälle" autocapitalize="characters" spellcheck="false"><button class="c-btn c-btn--ghost" type="submit">Einlösen</button></form>`;
+  const form = d.querySelector('.ball-code');
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const inp = form.elements.code, v = inp.value;
+    if (!v.trim()) return;
+    const idx = await redeemCode(v);
+    if (idx < 0) { toast('Dieser Code passt nicht.'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); return; }
+    inp.value = '';
+    profile.color = idx; LS.set('mgProfile', profile);
+    if (net.active) net.update({ color: profile.color });
+    refreshBallPickers();
+    audio.click();
+    toast(`Freigeschaltet: ${skinName(idx)}!`);
+  };
   return d;
 }
+/** Alle Ball-Auswahlen neu zeichnen (z. B. nach Freischaltung oder wenn ein Ball-Bild geladen ist). */
+function refreshBallPickers() {
+  renderColors('solo');
+  if (screen === 'lobby' || net.active) { renderColors('lobby', net.players.filter(p => p.id !== net.id).map(p => p.color)); renderLobby(true); }
+}
+onSkinsChanged(() => refreshBallPickers());
 function bindName() {
   $$('.mg-name').forEach(inp => {
     const acc = window.SpioniroAccount && window.SpioniroAccount.getDisplayName && window.SpioniroAccount.getDisplayName();
-    inp.value = acc || profile.name || '';
-    inp.disabled = !!acc;
+    const v = acc || profile.name || '';
+    if (inp.value !== v && document.activeElement !== inp) inp.value = v;
+    if (inp.disabled !== !!acc) inp.disabled = !!acc;
     inp.oninput = () => { profile.name = inp.value.slice(0, 16); LS.set('mgProfile', profile); if (net.active) net.update({ name: displayName() }); };
   });
 }
@@ -749,11 +774,11 @@ function updateHud() {
   // Rangliste
   const rows = standings(S);
   const mine = rows.find(r => r.id === myId());
-  $('#boardMine').textContent = mine ? `Platz ${mine.rank}` : '';
-  $('#boardList').innerHTML = rows.map(r => {
+  setText($('#boardMine'), mine ? `Platz ${mine.rank}` : '');
+  setHtml($('#boardList'), rows.map(r => {
     const st = r.done ? (r.why === 'holed' ? `<span class="st ok">✓ ${r.holeScore}</span>` : `<span class="st bad">${r.why === 'time' ? 'Zeit' : r.why === 'left' ? 'weg' : 'Limit'}</span>`) : `<span class="st">${r.off ? 'offline' : r.cur + ' S.'}</span>`;
     return `<li class="${r.id === myId() ? 'me' : ''}${r.id === G.watch ? ' watch' : ''}" data-id="${esc(r.id)}"><span class="r">${r.rank}.</span><span class="d" style="background:${colorCss(r.c)}"></span><span class="n">${esc(r.n)}</span>${st}<span class="t">${r.total}</span></li>`;
-  }).join('');
+  }).join(''));
   $$('#boardList li').forEach(li => li.onclick = () => { if (G.done && li.dataset.id !== myId()) { G.watch = li.dataset.id; cam.setMode('ball'); G.dirtyHud = true; } });
   // Hinweise
   let hint = '';
@@ -762,33 +787,64 @@ function updateHud() {
   else if (G.spectator) hint = 'Du schaust zu – beim nächsten Match spielst du mit.';
   else if (G.done) hint = G.watch || mode === 'solo' ? '' : 'Fertig! Warte auf die anderen …';   // allein gibt es niemanden, auf den man wartet
   else if (canShoot() && !G.aim && !G.kb) hint = (isTouch ? 'Im Kreis um den Ball aufsetzen und ' : 'Am Ball klicken und ') + (prefs.aimMode === 'sling' ? 'zurückziehen' : 'in Schussrichtung ziehen') + (isTouch ? '' : ' · Pfeiltasten + Leertaste');
-  $('#hudHint').textContent = hint;
+  setText($('#hudHint'), hint);
   const spec = G.done && G.watch && G.others.size > 0;
   $('#spectate').hidden = !spec;
   if (spec) $('#specName').textContent = 'Zuschauen: ' + ((match.S.P[G.watch] || {}).n || '');
 }
 
+function holeEndLeft(S) { return Math.max(0, Math.ceil((S.nextAt - now()) / 1000)); }
 function renderHoleEnd() {
   const S = match.S; if (!S || !G) return;
   if (!$('#final').hidden) return;
-  modal('#holeEnd', true);
+  if ($('#holeEnd').hidden) {
+    modal('#holeEnd', true);
+    const L = $('#heList'); L.classList.remove('settled'); clearTimeout(renderHoleEnd.t);
+    renderHoleEnd.t = setTimeout(() => L.classList.add('settled'), 900);    // Einflug-Animation nur beim Öffnen, nicht bei jedem „bereit“
+  }
   const par = S.pars[S.hole] || (G.info && G.info.par) || 3;
-  $('#heTitle').textContent = `Bahn ${S.hole + 1} geschafft`;
-  $('#heSub').textContent = `Par ${par} · ${S.hole + 1 < S.plan.length ? 'Nächste Bahn: ' + ((BIOMES[S.plan[S.hole + 1].biome] || {}).name || '') : 'Letzte Bahn – gleich kommt das Ergebnis'}`;
+  setText($('#heTitle'), `Bahn ${S.hole + 1} geschafft`);
+  setText($('#heSub'), `Par ${par} · Nächste Bahn: ${(BIOMES[(S.plan[S.hole + 1] || {}).biome] || {}).name || ''}`);
   const rows = standings(S, false);
-  $('#heList').innerHTML = rows.map(r => {
+  setHtml($('#heList'), rows.map(r => {
     const sc = r.sc[S.hole];
     const tag = r.why === 'holed' ? scoreName(sc, par) : r.why === 'time' ? 'Zeit abgelaufen' : r.why === 'left' ? 'Verbindung weg' : 'Schlaglimit';
     const cls = r.why !== 'holed' ? 'bad' : sc <= par ? 'good' : '';
-    return `<li class="${r.id === myId() ? 'me' : ''}"><span>${r.rank}.</span><span class="d" style="background:${colorCss(r.c)}"></span><span class="n">${esc(r.n)} · ${sc ?? '–'}</span><span class="tag ${cls}">${esc(tag)}</span><span class="t">${r.total}</span></li>`;
-  }).join('');
-  const left = Math.max(0, Math.ceil((S.nextAt - now()) / 1000));
-  $('#heNext').textContent = `Weiter in ${left} s`;
-  $('#heGo').hidden = true;                                   // Zwischenwertung läuft für alle gleich lange (kein Überspringen)
+    const ready = r.sk === S.hole ? `<i class="he-ready" title="will weiter">${icon('check') || '✓'}</i>` : '';
+    return `<li class="${r.id === myId() ? 'me' : ''}"><span>${r.rank}.</span><span class="d" style="background:${colorCss(r.c)}"></span><span class="n">${esc(r.n)} · ${sc ?? '–'}${ready}</span><span class="tag ${cls}">${esc(tag)}</span><span class="t">${r.total}</span></li>`;
+  }).join(''));
+  updateHoleEndBar();
 }
+/** Countdown + „Weiter“-Knopf der Zwischenwertung (jeder kann überspringen; weiter geht's, sobald alle wollen). */
+function updateHoleEndBar() {
+  const S = match.S; if (!S || !G || S.ph !== 'holeEnd') return;
+  const act = Object.values(S.P).filter(p => !p.spec && !p.off);
+  const n = act.filter(p => p.sk === S.hole).length;
+  const me = S.P[myId()];
+  const mine = !!me && !me.spec && (me.sk === S.hole || G.skipped === S.hole);
+  const multi = act.length > 1;
+  setText($('#heNext'), `Weiter in ${holeEndLeft(S)} s` + (multi ? ` · ${n}/${act.length} bereit` : ''));
+  const go = $('#heGo');
+  const canSkip = !!me && !me.spec;
+  if (go.hidden === canSkip) go.hidden = !canSkip;
+  if (go.disabled !== mine) go.disabled = mine;
+  setText(go, mine ? (multi ? 'Warte auf andere …' : 'Weiter …') : 'Weiter');
+}
+$('#heGo').onclick = () => {
+  const S = match.S; if (!S || !G || S.ph !== 'holeEnd') return;
+  audio.click();
+  G.skipped = S.hole;
+  report({ k: 'skip', h: S.hole });
+  updateHoleEndBar();
+};
 function renderFinal() {
   const S = match.S; if (!S) return;
-  modal('#holeEnd', false); modal('#final', true);
+  modal('#holeEnd', false);
+  const host = isHost();
+  const sig = [S.id, S.err || '', host, mode, JSON.stringify(Object.entries(S.P).map(([id, p]) => [id, p.n, p.c, p.sc, p.spec ? 1 : 0]))].join('|');
+  if (!$('#final').hidden && renderFinal.sig === sig) return;      // unverändert: nicht neu aufbauen (sonst startet die Podest-Animation bei jeder Host-Meldung neu)
+  renderFinal.sig = sig;
+  modal('#final', true);
   if (G && !G.finalSound) { G.finalSound = true; audio.win(); }
   const rows = standings(S, false);
   const parTotal = S.pars.reduce((a, b) => a + (b || 0), 0);
@@ -824,7 +880,6 @@ function renderFinal() {
   }
   if (G && G.bestNote) best.push(G.bestNote);
   $('#finBest').innerHTML = best.map(b => `<li>${esc(b)}</li>`).join('');
-  const host = isHost();
   $('#finAgain').hidden = !host;
   $('#finLobby').hidden = mode !== 'online';                  // jeder kann einzeln zurück in die Lobby
   $('#finWait').textContent = host ? '' : 'Warte auf den Host …';
@@ -990,7 +1045,7 @@ function frame(ts) {
   G.world.update(t);
   balls.labels(cam.camera, innerWidth, innerHeight, prefs.names);
   updateHud(); syncCamButtons();
-  if (S && S.ph === 'holeEnd' && !$('#holeEnd').hidden) { const left = Math.max(0, Math.ceil((S.nextAt - now()) / 1000)); $('#heNext').textContent = `Weiter in ${left} s`; }
+  if (S && S.ph === 'holeEnd' && !$('#holeEnd').hidden) updateHoleEndBar();
   renderer.render(scene, cam.camera);
   // Adaptive Auflösung
   fpsAcc += dt; fpsN++;

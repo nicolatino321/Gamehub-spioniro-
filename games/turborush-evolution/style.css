@@ -12,6 +12,11 @@ body.in-race{overflow:hidden;touch-action:none}
 body.in-race .mp-app{display:none}
 body.in-race{touch-action:none}
 body.in-race #spChromeR,body.in-race #spChromeL,body.in-race .sp-chrome{display:none!important}
+/* Handy: keine Text-Auswahl/Lupe/Kontextmenü beim langen Drücken im Rennen */
+body.in-race,body.in-race *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+/* Raketenstart: Gas-Knopf pulsiert im Countdown (auch bei Auto-Gas sichtbar) */
+#touch .t-gas.is-rocket{animation:rocketPulse .8s ease-in-out infinite}
+@keyframes rocketPulse{50%{box-shadow:0 4px 0 #150f2b,0 0 0 10px rgba(61,220,132,.35)}}
 
 .hint{color:var(--c-muted,#c8bdec);font-size:13px;font-weight:700;margin:0 0 10px}
 .field{display:grid;gap:4px;font-size:13px;font-weight:800;color:var(--c-muted,#c8bdec)}

@@ -28,7 +28,7 @@ export function createInput() {
   let autoGas = false, touchDevice = false;
   let enabled = true;
   const prev = { item: false, reset: false, pause: false };
-  const out = { throttle: 0, steer: 0, drift: false, useItem: false, itemBack: false, reset: false, pause: false, lookBack: false, gasHeld: false, device: 'keyboard' };
+  const out = { throttle: 0, steer: 0, drift: false, useItem: false, itemBack: false, reset: false, pause: false, lookBack: false, gasHeld: false, gasManual: false, device: 'keyboard' };
 
   function loadKeys() {
     try { const s = JSON.parse(localStorage.getItem(LS_KEYS) || 'null'); if (s) return { ...DEFAULT_KEYS, ...s }; } catch (_) {}
@@ -52,7 +52,7 @@ export function createInput() {
   function bindTouch(el, action) {
     if (!el) return;
     const set = v => { touch[action] = v; el.classList.toggle('is-on', v); };
-    el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); set(true); out.device = 'touch'; });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture?.(e.pointerId); } catch (_) {} set(true); out.device = 'touch'; });
     el.addEventListener('pointerup', e => { e.preventDefault(); set(false); });
     el.addEventListener('pointercancel', () => set(false));
     el.addEventListener('lostpointercapture', () => set(false));
@@ -73,7 +73,7 @@ export function createInput() {
     zone.addEventListener('pointerdown', e => {
       if (id != null) return;
       e.preventDefault();
-      id = e.pointerId; zone.setPointerCapture?.(id);
+      id = e.pointerId; try { zone.setPointerCapture?.(id); } catch (_) {}
       const r = zone.getBoundingClientRect();
       ox = e.clientX;
       stick.style.left = (e.clientX - r.left) + 'px'; stick.style.top = (e.clientY - r.top) + 'px';
@@ -137,10 +137,12 @@ export function createInput() {
       let steer = (held('right') || touch.right ? 1 : 0) - (held('left') || touch.left ? 1 : 0);
       if (stickX) steer = stickX;
       if (g && g.steer) steer = Math.max(-1, Math.min(1, g.steer));
-      const gas = held('gas') || touch.gas || (g && g.gas > 0.4) || (autoGas && (out.device === 'touch' || (touchDevice && out.device !== 'keyboard' && out.device !== 'gamepad')) && !touch.brake);
+      const manual = held('gas') || touch.gas || !!(g && g.gas > 0.4);
+      const gas = manual || (autoGas && (out.device === 'touch' || (touchDevice && out.device !== 'keyboard' && out.device !== 'gamepad')) && !touch.brake);
       const brake = held('brake') || touch.brake || (g && g.brake > 0.4);
       out.throttle = gas && !brake ? 1 : brake && !gas ? -1 : brake && gas ? -1 : 0;
       out.gasHeld = !!gas;
+      out.gasManual = manual;            // nur echtes Gasgeben (für den Raketenstart; Auto-Gas zählt nicht)
       out.steer = steer;
       out.drift = held('drift') || touch.drift || !!(g && g.drift);
       const item = held('item') || touch.item || !!(g && g.item);

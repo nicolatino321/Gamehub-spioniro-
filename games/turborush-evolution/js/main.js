@@ -325,7 +325,7 @@ async function buildRace({ seed, cfg, entrants, localId, mode, sig = null, start
   $('#intro').classList.add('is-on');
   setTimeout(() => $('#intro').classList.remove('is-on'), 3200);
   $('#touch').hidden = !isTouch;
-  $('#touchGas').hidden = prefs.autoGas;
+  syncRocketGas(true);
   loading(false);
   paused = false;
   show('race');
@@ -426,7 +426,13 @@ function handleVehicleEvents() {
           if (window.SpioniroUI && window.SpioniroUI.confetti && local2.rank <= 3) try { window.SpioniroUI.confetti(); } catch (_) {}
         }
         break;
-      case 'go': audio.sfx('count', 1); G.hud.countdown('LOS!'); setTimeout(() => G && G.hud.countdown(null), 700); break;
+      case 'go':
+        audio.sfx('count', 1); G.hud.countdown('LOS!'); setTimeout(() => G && G.hud.countdown(null), 700);
+        syncRocketGas(false);
+        if (G.race.rocket.result === 'early') G.hud.message('', 'Etwas zu früh – Gas erst bei „1“', 1.4, 'small');
+        else if (G.race.rocket.result === 'late') G.hud.message('', 'Knapp zu spät für den Raketenstart', 1.4, 'small');
+        break;
+      case 'stall': G.hud.message('Frühstart!', 'Gas erst bei „1“ geben', 1.6, 'bad'); audio.sfx('stall'); break;
     }
   }
   G.fxEvents.length = 0;
@@ -655,6 +661,13 @@ function endRace() {
   setTimeout(() => { $('#results').hidden = false; }, 300);
 }
 
+/** Touch: Im Countdown ist der Gas-Knopf auch mit Auto-Gas sichtbar (pulsiert) – damit klappt der Raketenstart auch am Handy. */
+function syncRocketGas(countdown) {
+  const b = $('#touchGas'); if (!b) return;
+  b.hidden = !countdown && prefs.autoGas;
+  b.classList.toggle('is-rocket', !!countdown);
+}
+
 /* ════════════════════════ Hauptschleife ════════════════════════ */
 let last = performance.now(), clock = 0;
 const raceInput = { throttle: 0, steer: 0, drift: false, useItem: false, itemBack: false, reset: false };
@@ -668,7 +681,7 @@ function frame(now) {
   if (inp.pause && !G.ended) togglePause();
   const race = G.race;
   if (!paused) {
-    raceInput.throttle = inp.throttle; raceInput.steer = inp.steer; raceInput.drift = inp.drift; raceInput.analog = inp.analog;
+    raceInput.throttle = inp.throttle; raceInput.steer = inp.steer; raceInput.drift = inp.drift; raceInput.analog = inp.analog; raceInput.rocketGas = inp.gasManual;
     // Einmal-Aktionen merken, bis ein Physikschritt sie verarbeitet hat: Bei hoher
     // Bildrate (> 120 Hz) gibt es Bilder ohne Schritt – sonst ginge der Tastendruck verloren.
     if (inp.useItem) raceInput.useItem = true;
@@ -897,6 +910,12 @@ function wire() {
   $('#resLeave').onclick = async () => { $('#results').hidden = true; teardownRace(); await net.leave(); show('home'); };
   for (const [id, a] of [['touchGas', 'gas'], ['touchBrake', 'brake'], ['touchDrift', 'drift'], ['touchItem', 'item']]) input.bindTouch($('#' + id), a);
   input.bindStick($('#touchStickZone'), $('#touchStick'), $('#touchKnob'));
+  // iOS: Langes Drücken öffnet sonst die Lupe, zwei Daumen (Stick + Gas) lösen Pinch-Zoom aus.
+  // Im Rennen alle Touch-Standardgesten auf Steuerung und Spielfläche abfangen (Pointer-Ereignisse kommen trotzdem an).
+  const stopGesture = e => { if (document.body.classList.contains('in-race') && e.cancelable && e.target.closest && e.target.closest('#touch, #glc')) e.preventDefault(); };
+  for (const ev of ['touchstart', 'touchmove']) document.addEventListener(ev, stopGesture, { passive: false });
+  for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => { if (document.body.classList.contains('in-race')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => { if (document.body.classList.contains('in-race')) e.preventDefault(); });
   $('#hudItem').addEventListener('pointerdown', e => { if (isTouch) { e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'solo' && !G.ended) togglePause(true); });
   window.addEventListener('beforeunload', () => { if (net.code) net.leave(); });

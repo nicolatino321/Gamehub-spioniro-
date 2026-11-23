@@ -19,7 +19,7 @@ window.SpioniroSocial = (function () {
     draw: { name: 'Zeichnen & Raten', url: '/games/draw/' },
     'stille-post': { name: 'Bilderpost', url: '/games/stille-post/' },
     connect4: { name: '4 Gewinnt', url: '/games/connect-four/' },
-    poker: { name: 'Poker', url: '/games/casino/poker/' },
+    poker: { name: 'Poker', url: '/games/poker/' },
     blockboom: { name: 'Block Boom', url: '/games/blockboom/' },
     g2048: { name: '2048', url: '/games/2048/' },
     geo: { name: 'GeoGuessr', url: '/games/geo/' },

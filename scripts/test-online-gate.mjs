@@ -19,7 +19,7 @@ const GAMES = [
   ['chess', '/games/chess/', '#smCreate', OK, ['#smLocal'], '#btnCreate'],
   ['connect4', '/games/connect-four/', '#smCreate', OK, ['#smLocal'], '#createBtn'],
   ['battleships', '/games/battleships/', '#smCreate', OK, ['#smLocal'], '#btnCreate'],
-  ['poker', '/games/casino/poker/', '#smCreate', OK, ['#smLocal'], '#pkBtnCreate'],
+  ['poker', '/games/poker/', '#smCreate', OK, ['#smLocal'], '#pkBtnCreate'],
 ];
 
 const browser = await chromium.launch({ headless: true });
@@ -99,7 +99,7 @@ for (const [label, vp] of [['handy', { width: 390, height: 844 }], ['ipad', { wi
   const LINKS = [
     ['uno', '/games/uno/?join=123456', () => { window.joinRoom = c => { window.__joined = String(c); }; }],
     ['memory', '/games/memory/?join=123456', null],
-    ['poker', '/games/casino/poker/?join=ABC234', null],
+    ['poker', '/games/poker/?join=ABC234', null],
     ['connect4', '/games/connect-four/?join=ABC234', null],
     ['battleships', '/games/battleships/?join=ABCD', null],
   ];

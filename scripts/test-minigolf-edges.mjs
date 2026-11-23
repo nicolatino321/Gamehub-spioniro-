@@ -10,7 +10,7 @@ const base = 'http://127.0.0.1:3100';
 const archs = (process.argv[2] || 'straight,scurve,serpentine,loop,spiral,terraces,ramps,split,tunnel,bridge,gauntlet,jump,uturn,banked').split(',');
 const seeds = (process.argv[3] || '313,626,939').split(',');
 const biomes = (process.argv[4] || 'snow').split(',');
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const total = {};
 for (const biome of biomes) for (const arch of archs) {
   for (const seed of seeds) {

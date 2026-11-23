@@ -15,10 +15,10 @@ Ein Hub (`index.html`) verlinkt eigenständige Spiele unter `games/<name>/`.
 
 ## Architektur (Kurz)
 
-- **Hub** `index.html` — Startseite, Theming, Online-Counter, Account-Overlay.
+- **Hub** `index.html` — Startseite, Theming, Account-Overlay (der Online-Zähler oben links ist entfernt).
 - **Spiele** `games/<name>/` — eigenständig, binden geteilte Core-Module bei Bedarf ein.
 - **Core-Module (Repo-Root):** `account.js`, `account-ui.js`, `ban-ui.js` (Bann-Bildschirme, wird von `account.js` bei Bedarf nachgeladen), `hub-online.js`,
-  `theme-guard.js`, `beta-guard.js`, `update-notify.js`, `no-zoom.js`, `sw.js`,
+  `theme-guard.js`, `beta-guard.js`, `update-notify.js`, `feedback.js` (Feedback-Knopf auf der Startseite), `no-zoom.js`, `sw.js`,
   `cartoon.css` + `cartoon.js` (Cartoon-Design-System, `--c-*`-Tokens, `window.SpioniroUI`;
   synchron im `<head>` jeder Seite), `icons.js` (eigene SVG-Icons/-Avatare +
   Emoji-Ersetzer; keine Emojis im UI, statisch `<i data-ic="name">`), `cartoon-legacy.css`
@@ -37,9 +37,9 @@ Architektur und Inhaltsquellen: [PROJEKT_DOKUMENTATION.md](PROJEKT_DOKUMENTATION
 
 ```
 /                       Hub + Core-Module + PWA (index.html, sw.js, account*.js, *-guard.js)
-games/<spiel>/          eigenständige Spiele (spioniro, uno, turborush, casino, suika, stille-post, blockboom, 2048, minesweeper†,
-                        memory, chess, quoridor, battleships*, skyward-defense†, turborush-evolution†, turborush-next†, minigolf†, rush†, devarena†)
-games/casino/<spiel>/   12 Casino-Unterspiele + shared/ (bank, cards, chips, casino-cartoon.css, casino-fx.js …); poker/ ruht (im Hub „in Bearbeitung“, nicht im Casino verlinkt)
+games/<spiel>/          eigenständige Spiele (spioniro, uno, poker, turborush, casino, suika, stille-post, blockboom, 2048, billiard, minesweeper†,
+                        memory, chess, quoridor, battleships*, skyward-defense†, turborush-evolution†, turborush-next†, minigolf, rush†, devarena†)
+games/casino/<spiel>/   12 Casino-Unterspiele + shared/ (bank, cards, chips, casino-cartoon.css, casino-fx.js …)
 games/turborush/src/    ES-Module-Aufbau (Zielmuster für Modularisierung)
 supabase/               schema/ als SQL-Quelle; SETUP_COMPLETE.sql daraus generiert
 scripts/                Entwicklungs-, CI- und Browserprüfungen
@@ -67,9 +67,9 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 
 ## Aktive Features (Live im Hub)
 
-Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Turbo Rush (3D-Rennen, MP) ·
-Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom) · GeoGuessr (Daily + Online-Lobby). Multiplayer via Supabase Realtime + DB-Tabellen.
-Minesweeper (Einzelspieler + Duell) vorerst nur in der DevArena.
+Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Poker (Texas Hold’em; Bot-Match live, Online-Tische gebaut aber noch ausgeschaltet – `ONLINE` in `game.js`; im Hub im Beta-Bereich + Casino-Kachel) · Turbo Rush (3D-Rennen, MP) ·
+Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom) · GeoGuessr (Daily + Online-Lobby) · Minigolf (1–8 Spieler, Online-Versus) · Billard (8-Ball, lokal zu zweit oder online im privaten Raum; Schema `84_billiard.sql`, auf dem Pi noch einzuspielen). Multiplayer via Supabase Realtime + DB-Tabellen.
+Minesweeper (Solo; private Räume gebaut, aber noch ausgeschaltet – `ENABLED` in `room.js`) im Hub nur im Beta-Bereich (gate) und in der DevArena.
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 

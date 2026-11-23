@@ -11,6 +11,72 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 341, date: '2026-11-24', title: 'Billard auch im Beta-Bereich', items: [
+      ['beta', 'Billard steht jetzt zusätzlich im Beta-Bereich der Startseite (für freigeschaltete Konten) – neben der normalen Kachel unter „Action & Arcade“.'],
+    ] },
+    { v: 340, date: '2026-11-24', title: 'Billard: Banner in der Kopfzeile', items: [
+      ['update', 'Billard: Das Meldungs-Banner (Foul, Hinweise) sitzt jetzt ganz oben in der Kopfzeile und bedeckt Tisch und Spielerkästen nicht mehr. Die Pfeile um die verschiebbare Weiße sind weg, der pulsierende Ring bleibt.'],
+    ] },
+    { v: 339, date: '2026-11-24', title: 'Billard: Foul und Weiße klarer', items: [
+      ['update', 'Billard: Die Meldung liegt jetzt über dem Tisch und schiebt nichts mehr nach unten.'],
+      ['update', 'Billard: Ein Foul zeigt ein rotes Banner mit Grund, der Tisch blinkt kurz rot, und der Kasten des Spielers trägt das Schild „Foul“.'],
+      ['update', 'Billard: Wer die Weiße setzen darf, hat das grüne Schild „Weiße setzen“ (beim Anstoß „Anstoß“); die Weiße pulsiert mit Pfeilen. Wer nur noch die 8 treffen muss, bekommt „Jetzt die 8“.'],
+    ] },
+    { v: 338, date: '2026-11-24', title: 'Online-Zähler entfernt', items: [
+      ['update', 'Der Online-Zähler oben links auf der Startseite ist weg – dort bleibt nur noch der Feedback-Knopf.'],
+    ] },
+    { v: 337, date: '2026-11-24', title: 'Billard: kompakteres Menü', items: [
+      ['update', 'Billard online: „Raum erstellen“ und direkt darunter „Code eingeben / Beitreten“, darunter klein „Zurück“ und „Regeln“. Weniger leerer Platz im Menü.'],
+    ] },
+    { v: 336, date: '2026-11-24', title: 'Billard: Spieler und Queue', items: [
+      ['update', 'Billard: Die Spieler stehen jetzt kompakt oben links und oben rechts. Im Kasten steht deutlich „Volle“ oder „Halbe“, darunter größer die Kugeln, die noch liegen.'],
+      ['update', 'Billard lokal: Statt Profilbild zeigt jeder Kasten eine Kugel der eigenen Gruppe – voll oder gestreift. Online bleibt das Profilbild.'],
+      ['fix', 'Billard: Der Queue wird nicht mehr am Tischrand abgeschnitten.'],
+    ] },
+    { v: 335, date: '2026-11-24', title: 'Billard: aufgeräumt, eigene Regeln', items: [
+      ['update', 'Billard: Die Spielansicht ist aufgeräumter – oben steht nur noch eine kurze Zeile, was passiert ist. Die Drehknöpfe sind weg (zielen per Maus oder Finger, am Computer fein mit ← →).'],
+      ['update', 'Billard: Lokal geht es ohne Namen direkt los. Vor dem Start (online in der Lobby) lässt sich einstellen, ob die Laufrichtung der getroffenen Kugel angezeigt wird und ob man die eigene Kugel zuerst treffen muss.'],
+      ['update', 'Billard online: In Lobby, Spielerleiste und Endstand siehst du die echten Profilbilder – der Sieger springt mit Krone, der Verlierer weint.'],
+    ] },
+    { v: 334, date: '2026-11-23', title: 'Neu: Billard', items: [
+      ['neu', 'Billard (8-Ball) ist da – unter „Action & Arcade“. Spielt zu zweit abwechselnd an einem Gerät („Lokal spielen“) oder online: Raum erstellen, Code oder Einladungslink teilen, los geht’s.'],
+      ['neu', 'Billard: Zielen mit Maus oder Finger, Ziellinie mit Laufrichtung der getroffenen Kugel, Stoßstärke am Regler. Nach einem Foul legst du die Weiße frei hin. Die Regeln stehen im Spiel unter „?“.'],
+      ['neu', 'Billard online: Wer die Verbindung verliert, kommt über Neuladen, den Code oder den Link zurück in die laufende Partie. Nach dem Spiel gibt es eine Revanche, wenn beide wollen.'],
+    ] },
+    { v: 333, date: '2026-11-23', title: 'Minigolf: Windmühle repariert', items: [
+      ['fix', 'Minigolf: In der Durchfahrt der Windmühle flackerte die Textur an den Innenwänden. Das ist behoben.'],
+    ] },
+    { v: 332, date: '2026-11-23', title: 'Feedback, Minigolf für alle, Minesweeper und Poker in der Beta', items: [
+      ['beta', 'Minesweeper steht jetzt im Beta-Bereich der Startseite (für freigeschaltete Konten). Aufgeräumt: Startseite mit Solo, Raum erstellen und Raum beitreten; Gegnersuche, Statistik und Bestenliste sind entfernt.'],
+      ['beta', 'Minesweeper: Im Solo-Menü steht „Fortsetzen“ als eigene Aktion, „Neues Spiel“ mit Abstand darunter.'],
+      ['beta', 'Minesweeper: Private Räume (Kartenrennen, Minen auf Zeit) sind fertig gebaut, aber noch nicht freigegeben – „Raum erstellen“ und „Raum beitreten“ sind ausgegraut mit dem Hinweis „noch nicht fertig“.'],
+      ['neu', 'Feedback: Oben links auf der Startseite gibt es jetzt einen Feedback-Knopf. Schreib einfach, was besser werden soll oder was noch einen Fehler hat. Das Feedback ist automatisch anonym – nur wenn du „Meinen Namen mitsenden“ einschaltest, sehen die Admins deinen Namen.'],
+      ['neu', 'Minigolf ist jetzt für alle da: 3D-Minigolf mit zufälligen Bahnen, allein oder bis zu 8 Spieler online. Du findest es unter „Action & Arcade“.'],
+      ['beta', 'Poker steht jetzt im Beta-Bereich der Startseite (für freigeschaltete Konten) und zusätzlich im Casino. Spielbar ist das Bot-Match; „Match erstellen“ und „Beitreten“ sind ausgegraut („noch nicht fertig“), bis die Online-Tische freigegeben werden.'],
+    ] },
+    { v: 329, date: '2026-11-23', title: 'Poker: eigenes Spiel, Chip-Türme, ruhiger', items: [
+      ['update', 'Poker ist jetzt ein eigenes Spiel (Kartenspiele im Hub) und nicht mehr im Casino.'],
+      ['update', 'Poker: Oben links kommst du raus (im Spiel fragt es kurz nach), oben rechts sind Freunde und Einstellungen mit den Regeln – wie in allen anderen Spielen, auch mitten in der Runde.'],
+      ['update', 'Poker: Chips als Türme – vor jedem Spieler siehst du den Einsatz, in der Mitte den Pot, am Namen und unten bei dir, wie viel jeder hat. Die Zahlen zählen hoch und runter, Chips fliegen zum Einsatz, in den Pot und zum Gewinner (mit +Betrag).'],
+      ['update', 'Poker: Karten kommen sichtbar vom Stapel in der Mitte, die Runde (Flop, Turn, River) steht klein unter den Tischkarten, und wer überlegt, zeigt „Überlegt …“.'],
+      ['update', 'Poker: Deutlich ruhiger – weniger Hüpfen, Pop-ups und doppelte Töne.'],
+      ['update', 'Poker gibt es nur noch mit Account: Der Name kommt von deinem Konto, ein Namensfeld gibt es nicht mehr. Ohne Anmeldung zeigt jeder Einstieg „Anmelden / Registrieren“.'],
+      ['neu', 'Poker: Bot Niklas sitzt immer mit am Tisch.'],
+    ] },
+    { v: 328, date: '2026-11-23', title: 'Poker: übersichtlicher, mehr Animationen', items: [
+      ['update', 'Poker: Nach jeder Hand zeigt ein Banner, wer mit welcher Hand wie viel gewinnt. Der Gewinner bekommt eine Krone und leuchtet, bei den anderen steht ihre Hand.'],
+      ['update', 'Poker: Chips fliegen in den Pot und zum Gewinner, Karten werden sichtbar ausgeteilt und beim Showdown umgedreht, „Du bist dran!“ und ein Countdown bis zur nächsten Hand.'],
+      ['update', 'Poker: Die Regeln stehen jetzt im Zahnrad oben rechts (Einstellungen → Spiel), auch während des Spiels.'],
+      ['fix', 'Poker: Am Handy überdecken Einsätze, Geber-Knopf und Ergebnis keine Namen oder Karten mehr; Namen werden nicht mehr abgeschnitten.'],
+    ] },
+    { v: 327, date: '2026-11-23', title: 'Poker neu, Minigolf-Bälle, Turbostart', items: [
+      ['neu', 'Poker (Texas Hold’em) ist fertig: Bot-Match gegen 1–5 Bots in drei Stärken oder „Match erstellen“ und Freunde per 5-stelligem Code an den Tisch holen (2–6 Plätze, freie Plätze mit Bots auffüllen). Neuer Cartoon-Tisch, Erhöhen mit Regler und Vorgaben, steigende Blinds und wählbares Spielende.'],
+      ['beta', 'Minigolf: 13 neue Ball-Designs (z. B. Billard 8, Tennisball, Wassermelone, Galaxie, Lava, Discokugel) und geheime Bälle, die man mit einem Code freischaltet.'],
+      ['beta', 'Minigolf: Die Zwischenwertung bleibt 10 Sekunden, jeder kann „Weiter“ drücken – wollen alle weiter, geht es sofort los. Nach der letzten Bahn kommt direkt das Ergebnis ohne Countdown.'],
+      ['fix', 'Minigolf: Zwischenwertung, Rangliste und Ergebnis zittern nicht mehr (wurden bei jeder Meldung neu aufgebaut).'],
+      ['fix', 'Turbo Rush Evolution: Der Raketenstart klappt jetzt auch am Handy (Auto-Gas zählte vorher als Frühstart). Gas während der „1“ geben; bei Frühstart gibt es einen Hinweis.'],
+      ['fix', 'Turbo Rush Evolution: Am Handy erscheint beim Fahren keine Lupe mehr und es wird nicht mehr gezoomt.'],
+    ] },
     { v: 326, date: '2026-11-22', title: 'Geo-Suche (Alpha)', items: [
       ['beta', 'Neuer GeoGuessr-Modus „Geo-Suche“ im Alpha-Bereich: Begriffe in der Straßenansicht finden, auf der großen Karte den Ort wählen, Fund mit „Capture“ einkreisen und abschicken. Solo mit Selbstkontrolle oder Duo mit gemeinsamer Abstimmung am Ende; eigene Begriffe möglich, bestätigte Funde landen unter „Meine Funde“.'],
     ] },

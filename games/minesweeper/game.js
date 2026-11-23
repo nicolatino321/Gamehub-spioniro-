@@ -1,14 +1,15 @@
 /**
- * game.js – Minesweeper: Bildschirme, Einzelspieler und die gemeinsame Spielfläche (auch fürs Duell, duel.js).
+ * game.js – Minesweeper: Bildschirme, Einzelspieler und die gemeinsame Spielfläche (auch für private Räume, room.js).
  *
  * Einzelspieler:
  *   • gewertet  – mit Konto und Verbindung, Anfänger/Mittel/Experte: jeder Zug läuft über den Server (mines_act),
- *                 die Minen kennt nur der Server. Bestzeiten/Statistik im Konto, Bestenliste.
- *   • lokal     – Gast, offline oder „Eigene“ Größe: gleiche Regeln (logic.js), Statistik auf diesem Gerät.
+ *                 die Minen kennt nur der Server. Eine laufende Runde lässt sich später fortsetzen.
+ *   • lokal     – Gast, offline oder „Eigene“ Größe: gleiche Regeln (logic.js).
+ * Mehrspieler gibt es nur in privaten Räumen (room.js): Kartenrennen und Minen auf Zeit. Keine Statistik, keine Bestenliste.
  * Spielfläche (session): Züge laufen nacheinander durch eine Warteschlange; Flaggen sind rein lokal und werden
- * beim Chording/Aufdecken mitgeschickt. Timer: Einzelspiel ab dem ersten Aufdecken, Duell ab dem gemeinsamen Start.
+ * beim Chording/Aufdecken mitgeschickt. Timer: Einzelspiel ab dem ersten Aufdecken.
  *
- *   window.MinesApp – Schnittstelle für duel.js: begin(cfg), setView(view), board, helpers …
+ *   window.MinesApp – Schnittstelle für room.js: setView(view), board, setController(ctl), helpers …
  */
 (function () {
   'use strict';
@@ -49,37 +50,21 @@
     '</g></svg>';
 
   // ── Einstellungen & lokale Statistik ───────────────────────────────────────
-  var PREFS = 'sp-mines-prefs-v1', LOCAL = 'sp-mines-local-v1', FLAGS = 'sp-mines-flags:';
+  var PREFS = 'sp-mines-prefs-v1', FLAGS = 'sp-mines-flags:';
   function read(key, dflt) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? dflt : v; } catch (_) { return dflt; } }
   function write(key, v) { try { if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(v)); } catch (_) {} }
-  var prefs = Object.assign({ diff: 'beginner', qdiff: 'beginner', custom: { w: 20, h: 12, m: 40 } }, read(PREFS, {}));
+  var prefs = Object.assign({ diff: 'beginner', custom: { w: 20, h: 12, m: 40 } }, read(PREFS, {}));
   function savePrefs() { write(PREFS, prefs); }
-  function localStats() { return read(LOCAL, {}); }
-  function addLocal(id, won, ms) {
-    var all = localStats(), s = all[id] || { games: 0, wins: 0, losses: 0, best_ms: null, total_win_ms: 0 };
-    s.games++;
-    var record = false;
-    if (won) { s.wins++; s.total_win_ms += ms; if (s.best_ms == null || ms < s.best_ms) { record = true; s.best_ms = ms; } }
-    else s.losses++;
-    all[id] = s; write(LOCAL, all);
-    return record;
-  }
-  var profile = null;          // Server-Statistik (mines_profile), nur mit Konto
+  var profile = null;          // Konto-Daten (mines_profile): hier nur die laufende Runde zum Fortsetzen
   async function loadProfile() {
     if (!Net.creds() || !Net.available()) { profile = null; return null; }
     try { profile = await Net.profile(); } catch (e) { if (e.auth) profile = null; }
     renderSoloDiffs();
     return profile;
   }
-  function serverStat(id) { return profile && profile.stats && profile.stats[id] || null; }
-  function bestOf(id) {
-    var s = serverStat(id), l = localStats()[id];
-    if (acc() && id !== 'custom') return s && s.best_ms != null ? s.best_ms : null;
-    return l && l.best_ms != null ? l.best_ms : null;
-  }
 
   // ── Ansichten ──────────────────────────────────────────────────────────────
-  var app = $('app'), SCREENS = { menu: 'screenMenu', solo: 'screenSolo', queue: 'screenQueue', lobby: 'screenLobby', play: 'screenPlay', end: 'screenDuelEnd' };
+  var app = $('app'), SCREENS = { menu: 'screenMenu', solo: 'screenSolo', lobby: 'screenLobby', play: 'screenPlay', end: 'screenEnd' };
   function setView(v) {
     app.dataset.view = v;
     Object.keys(SCREENS).forEach(function (k) { var el = $(SCREENS[k]); if (el) el.classList.toggle('hidden', k !== v); });
@@ -106,21 +91,25 @@
   function anyDialog() { return Array.prototype.some.call(document.querySelectorAll('.ms-overlay'), function (d) { return !d.classList.contains('hidden'); }); }
 
   // ── Spielfläche ────────────────────────────────────────────────────────────
-  var S = null;                // laufende Sitzung
+  var S = null;                // laufende Sitzung (Einzelspieler)
   var mode = 'reveal';
+  var ctl = null;              // Steuerung durch einen privaten Raum (room.js): übernimmt die Eingaben des Spielfelds
+  var helpOverride = null;
   var board = window.MinesBoard.create($('view'), {
-    canPress: function () { return canAct(); },
+    canPress: function () { return ctl ? ctl.canPress() : canAct(); },
     primary: function (i, src) {
+      if (ctl) return ctl.primary(i, src);
       if (!canAct()) return;
       if (board.isOpen(i)) { if (src !== 'mouse') chord(i, src); return; }
       if (mode === 'flag') toggleFlag(i); else reveal(i);
     },
     secondary: function (i, src) {
+      if (ctl) return ctl.secondary(i, src);
       if (!canAct()) return;
       if (src === 'long' && mode === 'flag') { if (!board.isOpen(i)) reveal(i); return; }
       if (!board.isOpen(i)) toggleFlag(i);
     },
-    chord: function (i, src) { if (canAct()) chord(i, src); },
+    chord: function (i, src) { if (ctl) return ctl.chord(i, src); if (canAct()) chord(i, src); },
     onZoom: function () { zoomButtons(); },
   });
   function canAct() { return !!S && !S.locked && (S.status === 'ready' || S.status === 'playing') && !anyDialog(); }
@@ -133,6 +122,7 @@
   }
   function helpLine() {
     var touch = false; try { touch = matchMedia('(pointer: coarse)').matches; } catch (_) {}
+    if (helpOverride) { $('helpLine').textContent = helpOverride; return; }
     $('helpLine').textContent = touch
       ? (mode === 'flag' ? 'Tippen: Flagge · lange drücken: aufdecken · Zahl antippen: Chording' : 'Tippen: aufdecken · lange drücken: Flagge · Zahl antippen: Chording')
       : (mode === 'flag' ? 'Klick: Flagge · Rechtsklick: Flagge · Doppel-/Mittelklick auf Zahl: Chording' : 'Linksklick: aufdecken · Rechtsklick: Flagge · Doppel-/Mittelklick auf Zahl: Chording');
@@ -176,6 +166,7 @@
    *   onResult(res, sess), onFinish(res, sess), focus (Feld zentrieren) }
    */
   function begin(cfg) {
+    if (window.MinesRoom) window.MinesRoom.teardown();
     if (S) S.dead = true;
     closeDialog('soloEnd');
     S = Object.assign({ status: cfg.started ? 'playing' : 'ready', flags: new Set(), queue: [], busy: false, revealed: 0, final: null, dead: false }, cfg);
@@ -187,10 +178,8 @@
     loadFlags().forEach(function (i) { S.flags.add(i); board.setFlag(i, true); });
     if (cfg.cells && cfg.cells.length) { board.open(cfg.cells, null); S.revealed = cfg.cells.length; }
     if (S.started && !S.clock) S.t0 = performance.now();
-    $('unofficialTag').classList.toggle('hidden', !!cfg.official || cfg.kind === 'duel');
+    $('unofficialTag').classList.toggle('hidden', !!cfg.official);
     $('unofficialTag').textContent = cfg.diff.id === 'custom' ? 'eigenes Feld · nicht gewertet' : 'nicht gewertet';
-    $('btnFace').disabled = cfg.kind === 'duel';
-    $('btnFace').setAttribute('aria-label', cfg.kind === 'duel' ? 'Duell' : 'Neue Runde');
     face('smile'); counter(); setMode('reveal');
     $('timeValue').textContent = fmt(cfg.base || 0);
     setView('play');
@@ -282,9 +271,8 @@
     if (res.revealed != null) sess.revealed = res.revealed;
     if (sess.onResult) sess.onResult(res, sess);
     if (res.status === 'won' || res.status === 'lost') finish(res, q, sess);
-    else if (res.status && res.status !== 'playing' && res.status !== 'ready' && sess.kind === 'duel') end(res.status, res.mines, null, sess);
   }
-  // Eigene Runde vorbei (gewonnen/Mine). Duell: Ergebnis liefert duel.js.
+  // Eigene Runde vorbei (gewonnen/Mine).
   function finish(res, q, sess) {
     var won = res.status === 'won';
     sess.status = res.status;
@@ -293,10 +281,9 @@
     tick();
     end(res.status, res.mines, res.hit, sess);
     if (won) { sfx('win'); buzz([20, 40, 20]); } else { sfx('lose'); buzz([60, 40, 90]); }
-    if (sess.onFinish) { sess.onFinish(res, sess); return; }
     soloFinished(res, sess);
   }
-  // Brett in den Endzustand (auch für Duell-Ende durch Zeit/Aufgabe)
+  // Brett in den Endzustand
   function end(status, mines, hit, sess) {
     sess = sess || S;
     if (!sess) return;
@@ -363,33 +350,23 @@
   }
 
   function soloFinished(res, sess) {
-    var won = res.status === 'won', id = sess.diff.id, record = false, ms = sess.final;
-    if (sess.official) {
-      record = !!res.record;
-      loadProfile().then(function () { fillSoloEnd(sess, won, ms, record); });
-    } else record = addLocal(id, won, won ? ms : 0);
-    if (won && (record || sess.official)) setTimeout(function () { confetti(record ? 110 : 60); }, 250);
-    fillSoloEnd(sess, won, ms, record);
+    var won = res.status === 'won';
+    if (sess.official) loadProfile();
+    if (won) setTimeout(function () { confetti(70); }, 250);
+    fillSoloEnd(sess, won, sess.final);
     setTimeout(function () { if (S === sess) openDialog('soloEnd'); }, won ? 650 : 1100);
   }
-  function fillSoloEnd(sess, won, ms, record) {
-    var id = sess.diff.id, card = $('soloEndCard');
-    card.classList.toggle('lost', !won); card.classList.toggle('record', won && record);
-    $('soloEndIc').innerHTML = ic(won ? (record ? 'crown' : 'trophy') : 'bomb');
-    $('soloEndTitle').textContent = won ? (record ? 'Neuer Rekord!' : 'Geschafft!') : 'Boom!';
+  function fillSoloEnd(sess, won, ms) {
+    var card = $('soloEndCard');
+    card.classList.toggle('lost', !won);
+    $('soloEndIc').innerHTML = ic(won ? 'trophy' : 'bomb');
+    $('soloEndTitle').textContent = won ? 'Geschafft!' : 'Boom!';
     $('soloEndTime').textContent = won ? fmt(ms) + ' s' : pct(sess.revealed, sess.safe_total) + ' % geschafft';
-    var s = sess.official ? serverStat(id) : localStats()[id];
-    var best = s && s.best_ms != null ? s.best_ms : null;
     var sub = [];
     sub.push(esc(sess.diff.label) + ' · ' + sess.diff.w + ' × ' + sess.diff.h + ' · ' + sess.diff.m + (sess.diff.m === 1 ? ' Mine' : ' Minen'));
-    if (won && !record && best != null) sub.push('Bestzeit: <b>' + fmt(best) + ' s</b>');
     if (!won) sub.push('Zeit: ' + fmt(ms) + ' s');
-    if (sess.official && s && s.rank) sub.push('Platz <b>#' + s.rank + '</b> in der Bestenliste');
-    if (!sess.official) sub.push(id === 'custom' ? 'Eigenes Feld – nicht gewertet.' : acc() ? 'Ohne Serververbindung gespielt – nicht gewertet.' : 'Als Gast gespielt – melde dich an, damit deine Zeiten in die Bestenliste kommen.');
+    if (!sess.official) sub.push(sess.diff.id === 'custom' ? 'Eigenes Feld – nicht gewertet.' : acc() ? 'Ohne Serververbindung gespielt – nicht gewertet.' : 'Als Gast gespielt – nicht gewertet. Mit Konto lässt sich eine laufende Runde später fortsetzen.');
     $('soloEndSub').innerHTML = sub.join('<br>');
-    var games = s ? s.games : 0, wins = s ? s.wins : 0;
-    $('soloEndStats').innerHTML = [['Spiele', games], ['Siege', wins], ['Quote', games ? pct(wins, games) + ' %' : '–'], ['Bestzeit', best != null ? fmt(best) : '–']]
-      .map(function (x) { return '<div><b>' + esc(x[1]) + '</b><small>' + esc(x[0]) + '</small></div>'; }).join('');
   }
 
   // Schwierigkeits-Kacheln
@@ -398,27 +375,31 @@
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) out += '<i class="' + ((r + c) % 3 === 0 ? 'o' : '') + '"></i>';
     return '<span class="ms-diff-mini" style="grid-template-columns:repeat(' + cols + ',1fr)" aria-hidden="true">' + out + '</span>';
   }
-  function diffTile(id, d, sel, withBest) {
-    var best = withBest ? bestOf(id) : null;
+  function diffTile(id, d, sel) {
     return '<button type="button" class="ms-diff" role="radio" aria-checked="' + (sel ? 'true' : 'false') + '" data-diff="' + id + '">' +
       miniGrid(d.w, d.h) + '<b>' + esc(d.label) + '</b><small>' + (id === 'custom' ? 'Größe & Minen frei' : d.w + ' × ' + d.h + ' · ' + d.m + ' Minen') + '</small>' +
-      (best != null ? '<span class="ms-diff-best">' + ic('crown') + fmt(best) + '</span>' : '') + '</button>';
+      '</button>';
   }
   function renderSoloDiffs() {
-    var html = L.ORDER.map(function (id) { return diffTile(id, L.DIFFS[id], prefs.diff === id, true); }).join('') +
-      diffTile('custom', { label: 'Eigene', w: prefs.custom.w, h: prefs.custom.h, m: prefs.custom.m }, prefs.diff === 'custom', true);
+    var html = L.ORDER.map(function (id) { return diffTile(id, L.DIFFS[id], prefs.diff === id); }).join('') +
+      diffTile('custom', { label: 'Eigene', w: prefs.custom.w, h: prefs.custom.h, m: prefs.custom.m }, prefs.diff === 'custom');
     $('soloDiffs').innerHTML = html;
     $('customPanel').classList.toggle('hidden', prefs.diff !== 'custom');
     $('cW').value = prefs.custom.w; $('cH').value = prefs.custom.h; $('cM').value = prefs.custom.m;
-    var note = '', run = profile && profile.solo;
+    var note = '';
     if (prefs.diff === 'custom') note = '';
-    else if (!acc()) note = 'Als Gast spielst du ohne Wertung. Mit Konto zählen deine Zeiten für die Bestenliste.';
-    else if (!Net.available()) note = 'Online-Modus nicht verfügbar – Runden werden nicht gewertet.';
-    $('soloNote').innerHTML = esc(note);
-    if (run && run.status === 'playing') {
-      $('soloNote').innerHTML = 'Du hast noch eine laufende Runde (' + esc((L.DIFFS[run.difficulty] || {}).label || '') + '). ' +
-        '<button type="button" class="btn btn--sm" id="soloResume">' + ic('play') + 'Fortsetzen</button>';
-      $('soloResume').onclick = function () { resumeSolo(run); };
+    else if (!acc()) note = 'Als Gast spielst du ohne Wertung. Mit Konto lässt sich eine laufende Runde später fortsetzen.';
+    else if (!Net.available()) note = 'Online-Modus nicht verfügbar – Runden lassen sich nicht fortsetzen.';
+    $('soloNote').textContent = note;
+    // Laufende Runde: eigene, gut erkennbare Aktion „Fortsetzen“ – „Neues Spiel“ steht mit Abstand darunter
+    var run = profile && profile.solo, box = $('soloResume');
+    var has = !!(run && run.status === 'playing');
+    box.classList.toggle('hidden', !has);
+    $('soloStart').classList.toggle('secondary', has);
+    if (has) {
+      var d = L.DIFFS[run.difficulty] || {};
+      $('soloResumeInfo').textContent = (d.label || '') + (d.w ? ' · ' + d.w + ' × ' + d.h + ' · ' + d.m + ' Minen' : '');
+      $('soloResumeBtn').onclick = function () { resumeSolo(run); };
     }
   }
   function readCustom() {
@@ -427,38 +408,21 @@
     return c;
   }
 
-  // ── Statistik & Bestenliste ────────────────────────────────────────────────
-  var lb = null;
-  function openBoard(boardId) {
-    openDialog('boardDialog');
-    if (!lb) lb = window.MinesLB.mount($('boardBody'), { onLogin: function () { closeDialog('boardDialog'); try { window.SpioniroAccountUI && window.SpioniroAccountUI.openLogin && window.SpioniroAccountUI.openLogin(); } catch (_) {} } });
-    lb.show(boardId || (S && S.diff && L.DIFFS[S.diff.id] ? S.diff.id : prefs.diff !== 'custom' ? prefs.diff : 'beginner'));
-  }
-  async function openStats() {
-    openDialog('statsDialog');
-    $('statsBody').innerHTML = '<div class="ms-loading"><span></span><span></span><span></span></div>';
-    if (acc()) await loadProfile();
-    $('statsBody').innerHTML = window.MinesLB.statsHtml({ loggedIn: !!acc(), server: profile && profile.stats, local: localStats(),
-      select: S && S.diff ? S.diff.id : prefs.diff });
-    window.MinesLB.bindStats($('statsBody'));
-  }
-
   // ── Menü-Dialog ────────────────────────────────────────────────────────────
   function openMenu() {
-    var v = app.dataset.view, inPlay = v === 'play' && S, duel = inPlay && S.kind === 'duel', live = inPlay && (S.status === 'playing' || S.status === 'ready');
-    $('menuResume').classList.toggle('hidden', !inPlay);
-    $('menuNew').classList.toggle('hidden', !inPlay || duel);
-    $('menuPick').classList.toggle('hidden', duel);
-    $('menuGiveUp').classList.toggle('hidden', !(duel && live));
-    $('menuInfo').textContent = inPlay ? (S.diff.label + ' · ' + S.diff.w + ' × ' + S.diff.h + ' · ' + S.diff.m + (S.diff.m === 1 ? ' Mine' : ' Minen') + (duel ? ' · Duell' : S.official ? ' · gewertet' : ' · nicht gewertet')) : '';
+    var v = app.dataset.view, room = !!(window.MinesRoom && window.MinesRoom.active()), inSolo = v === 'play' && S && !room;
+    $('menuResume').classList.toggle('hidden', !inSolo && !(room && v === 'play'));
+    $('menuNew').classList.toggle('hidden', !inSolo);
+    $('menuPick').classList.toggle('hidden', room);
+    $('menuLeaveRoom').classList.toggle('hidden', !room);
+    $('menuInfo').textContent = inSolo ? (S.diff.label + ' · ' + S.diff.w + ' × ' + S.diff.h + ' · ' + S.diff.m + (S.diff.m === 1 ? ' Mine' : ' Minen') + (S.official ? ' · gewertet' : ' · nicht gewertet')) : room ? 'Privater Raum' : '';
     openDialog('menuDialog');
   }
   async function goBack() {
     var v = app.dataset.view;
-    if (v === 'play' && S && S.kind === 'duel') { if (window.MinesDuel) window.MinesDuel.back(); return; }
+    if (window.MinesRoom && window.MinesRoom.active()) { window.MinesRoom.back(); return; }
     if (v === 'play') { setView('solo'); renderSoloDiffs(); return; }
     if (v === 'solo') { setView('menu'); return; }
-    if ((v === 'queue' || v === 'lobby' || v === 'end') && window.MinesDuel) { window.MinesDuel.back(); return; }
     location.href = $('backLink').getAttribute('href') || '/';
   }
 
@@ -467,13 +431,21 @@
     face('smile'); helpLine();
     var menu = window.SpioniroStartMenu.mount({
       into: '#menuMount', title: 'Minesweeper', sub: 'Felder aufdecken, Minen meiden', art: ART,
-      createLabel: 'Gegner suchen', createIcon: 'search', onCreate: function () { window.MinesDuel && window.MinesDuel.openQueue(); },
-      localLabel: 'Einzelspieler', localIcon: 'play', localSub: 'Bestzeiten & Bestenliste', onLocal: function () { setView('solo'); renderSoloDiffs(); if (acc() && !profile) loadProfile(); },
-      extras: [{ id: 'smRoom', label: 'Privates Duell', sub: 'mit Code oder Link', icon: 'users', cls: 'sm-accent', onClick: function () { window.MinesDuel && window.MinesDuel.createRoom(); } }],
-      codeNumeric: false, codeMax: 6, codePlaceholder: 'Duell-Code', onJoin: function (code) { window.MinesDuel && window.MinesDuel.joinRoom(code); },
+      localFirst: true,
+      localLabel: 'Solo', localIcon: 'play', localSub: 'Allein spielen', onLocal: function () { setView('solo'); renderSoloDiffs(); if (acc() && !profile) loadProfile(); },
+      createLabel: 'Raum erstellen', createIcon: 'users', onCreate: function () { window.MinesRoom && window.MinesRoom.create(); },
+      codeNumeric: true, codeMax: 5, codePlaceholder: 'Raumcode', onJoin: function (code) { window.MinesRoom && window.MinesRoom.join(code); },
       status: ['#homeStatus'],
     });
-    try { window.SpioniroOnlineGate && window.SpioniroOnlineGate.protect('#smCreate, #smRoom, #smJoin', { inputs: '#smCode' }); } catch (_) {}
+    var jb = document.getElementById('smJoin'); if (jb) jb.textContent = 'Raum beitreten';
+    if (window.MinesRoom && window.MinesRoom.enabled) {
+      try { window.SpioniroOnlineGate && window.SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' }); } catch (_) {}
+    } else {
+      // Räume sind noch nicht fertig: Knöpfe ausgegraut, ein Tipp erklärt es
+      ['smCreate', 'smJoin', 'smCode'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.classList.add('ms-soon'); el.setAttribute('aria-disabled', 'true'); el.title = 'Noch nicht fertig'; } });
+      var cs = document.getElementById('smCreate'); if (cs) cs.insertAdjacentHTML('beforeend', '<small class="ms-soon-tag">noch nicht fertig</small>');
+      homeStatus('Räume mit Freunden sind noch nicht fertig – bald dabei.', false);
+    }
 
     // Einzelspieler-Auswahl
     $('soloDiffs').addEventListener('click', function (e) {
@@ -485,12 +457,10 @@
       $(id).addEventListener('change', function () { var c = readCustom(); $('customNote').textContent = c.w + ' × ' + c.h + ' · ' + c.m + (c.m === 1 ? ' Mine (' : ' Minen (') + Math.round(c.m / (c.w * c.h) * 100) + ' %) · zählt nicht für die Bestenlisten.'; renderSoloDiffs(); });
     });
     $('soloStart').addEventListener('click', function () { if (prefs.diff === 'custom') readCustom(); startSolo(prefs.diff); });
-    $('soloBoard').addEventListener('click', function () { openBoard(prefs.diff !== 'custom' ? prefs.diff : 'beginner'); });
-    $('soloStats').addEventListener('click', openStats);
     document.querySelectorAll('[data-go="menu"]').forEach(function (b) { b.addEventListener('click', function () { setView('menu'); }); });
 
     // Spielfläche
-    $('btnFace').addEventListener('click', function () { if (S && S.kind === 'solo') newRound(); });
+    $('btnFace').addEventListener('click', function () { if (S && S.kind === 'solo' && !(window.MinesRoom && window.MinesRoom.active())) newRound(); });
     $('modeReveal').addEventListener('click', function () { setMode('reveal'); });
     $('modeFlag').addEventListener('click', function () { setMode('flag'); });
     $('zoomIn').addEventListener('click', function () { board.zoom(1); });
@@ -501,7 +471,7 @@
       if (e.key === 'Escape') { var open = document.querySelector('.ms-overlay:not(.hidden)'); if (open) { closeDialog(open.id); e.preventDefault(); } return; }
       if (app.dataset.view !== 'play' || anyDialog()) return;
       if (e.key === 'f' || e.key === 'F') setMode(mode === 'flag' ? 'reveal' : 'flag');
-      else if ((e.key === 'n' || e.key === 'F2') && S && S.kind === 'solo') { e.preventDefault(); newRound(); }
+      else if ((e.key === 'n' || e.key === 'F2') && S && S.kind === 'solo' && !(window.MinesRoom && window.MinesRoom.active())) { e.preventDefault(); newRound(); }
       else if (e.key === '+' || e.key === '=') board.zoom(1);
       else if (e.key === '-') board.zoom(-1);
       else if (e.key === '0') board.fit();
@@ -511,18 +481,15 @@
     document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { closeDialog(b.dataset.close); }); });
     document.querySelectorAll('.ms-overlay').forEach(function (o) { o.addEventListener('click', function (e) { if (e.target === o) closeDialog(o.id); }); });
     $('btnMenu').addEventListener('click', openMenu);
-    $('btnBoard').addEventListener('click', function () { openBoard(); });
     $('menuResume').addEventListener('click', function () { closeDialog('menuDialog'); });
     $('menuNew').addEventListener('click', function () { closeDialog('menuDialog'); newRound(); });
     $('menuPick').addEventListener('click', function () { closeDialog('menuDialog'); setView('solo'); renderSoloDiffs(); });
-    $('menuGiveUp').addEventListener('click', function () { closeDialog('menuDialog'); window.MinesDuel && window.MinesDuel.giveUp(); });
-    $('menuBoard').addEventListener('click', function () { closeDialog('menuDialog'); openBoard(); });
-    $('menuStats').addEventListener('click', function () { closeDialog('menuDialog'); openStats(); });
     $('soloEndAgain').addEventListener('click', function () { closeDialog('soloEnd'); if (S) startSolo(S.diff.id === 'custom' ? 'custom' : S.diff.id); });
     $('soloEndView').addEventListener('click', function () { closeDialog('soloEnd'); });
     $('soloEndPick').addEventListener('click', function () { closeDialog('soloEnd'); setView('solo'); renderSoloDiffs(); });
     $('backLink').addEventListener('click', function (e) { if (app.dataset.view !== 'menu') { e.preventDefault(); goBack(); } });
 
+    if (window.MinesRoom) window.MinesRoom.wire();
     renderSoloDiffs();
     setView('menu');
 
@@ -532,7 +499,7 @@
       if (booted) return; booted = true;
       var joinCode = null;
       try { joinCode = new URLSearchParams(location.search).get('join'); } catch (_) {}
-      if (window.MinesDuel) window.MinesDuel.boot(joinCode);
+      if (window.MinesRoom) window.MinesRoom.boot(joinCode);
       if (acc()) loadProfile().then(function (p) {
         if (p && p.solo && p.solo.status === 'playing' && app.dataset.view === 'menu') menu.update('smLocal', { sub: 'Laufende Runde fortsetzen' });
       });
@@ -547,13 +514,15 @@
       if (a && (!pending || Date.now() - t0 > 5000)) boot(); else setTimeout(wait, 150);
     })();
 
-    window.addEventListener('pagehide', function () { if (window.MinesDuel) window.MinesDuel.pagehide(); });
+    window.addEventListener('pagehide', function () { if (window.MinesRoom) window.MinesRoom.pagehide(); });
   }
 
   window.MinesApp = {
     $: $, esc: esc, ic: ic, sfx: sfx, buzz: buzz, toast: toast, confetti: confetti, fmt: fmt, pct: pct, avatarHtml: avatarHtml, acc: acc,
-    setView: setView, homeStatus: homeStatus, openDialog: openDialog, closeDialog: closeDialog, openBoard: openBoard,
-    begin: begin, unlock: unlock, end: end, kick: kick, remoteEngine: remoteEngine, board: board,
+    setView: setView, homeStatus: homeStatus, openDialog: openDialog, closeDialog: closeDialog, anyDialog: anyDialog,
+    board: board, face: face, getMode: function () { return mode; }, setMode: setMode,
+    setController: function (c) { ctl = c || null; },
+    setHelp: function (t) { helpOverride = t || null; helpLine(); },
     get session() { return S; }, prefs: prefs, savePrefs: savePrefs, loadProfile: loadProfile,
   };
 

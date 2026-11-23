@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 const base = (process.argv[2] || 'http://127.0.0.1:3100').replace(/\/$/, '');
 let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? '  ✓ ' : '  ✗ ') + m); };
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function open(name) {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 700 } });
   await ctx.addInitScript(([n]) => { localStorage.setItem('mgPrefs', JSON.stringify({ quality: 'low' })); localStorage.setItem('mgProfile', JSON.stringify({ name: n, color: 1 })); localStorage.setItem('mgSolo', JSON.stringify({ diff: 0, holes: 1, biome: 'mixed', maxStrokes: 'auto', timeLimit: 0 })); localStorage.setItem('mgLobby', JSON.stringify({ diff: 0, holes: 1, biome: 'mixed', maxStrokes: 'auto', timeLimit: 0, vis: 'private', coll: true })); }, [name]);

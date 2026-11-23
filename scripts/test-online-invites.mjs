@@ -10,7 +10,7 @@ const games = [
   ['turborush', '/games/turborush/'],
   ['spioniro', '/games/spioniro/'],
   ['connect4', '/games/connect-four/'],
-  ['poker', '/games/casino/poker/'],
+  ['poker', '/games/poker/'],
 ];
 const browser = await chromium.launch({ headless: true });
 try {

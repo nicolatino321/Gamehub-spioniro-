@@ -18,7 +18,7 @@ mkdirSync(out, { recursive: true });
 let failures = 0, checks = 0;
 const ok = (cond, msg) => { checks++; if (cond) console.log('  ✓ ' + msg); else { failures++; console.log('  ✗ ' + msg); } };
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function newPage(viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [];
@@ -54,8 +54,12 @@ console.log('Desktop: Rennen');
   await page.screenshot({ path: `${out}/countdown.png` });
   const meta = await page.evaluate(() => { const G = window.__evo.G; return { racers: G.race.racers.length, kind: G.track.kind, biome: G.track.biome.id, L: Math.round(G.track.L), sig: G.track.signature }; });
   ok(meta.racers === 8, `8 Autos am Start (${meta.kind}, ${meta.biome}, ${meta.L} m, ${meta.sig})`);
-  await page.waitForFunction(() => window.__evo.G.race.phase === 'race', null, { timeout: 15000 });
+  // Raketenstart: Gas während der „1“
+  await page.waitForFunction(() => window.__evo.G.race.phase === 'countdown' && window.__evo.G.race.t > -0.85, null, { timeout: 15000 });
   await page.keyboard.down('ArrowUp');
+  await page.waitForFunction(() => window.__evo.G.race.phase === 'race', null, { timeout: 15000 });
+  const rocket = await page.evaluate(() => ({ r: window.__evo.G.race.rocket.result, at: window.__evo.G.race.rocket.pressedAt }));
+  ok(rocket.r === 'rocket', `Raketenstart mit Gas bei „1“ (${rocket.r}, gedrückt bei ${rocket.at && rocket.at.toFixed(2)} s)`);
   const t0 = Date.now();
   let frames0 = await page.evaluate(() => { window.__frames = 0; (function f() { window.__frames++; requestAnimationFrame(f); })(); return 0; });
   await page.waitForTimeout(3000);
@@ -98,7 +102,21 @@ console.log('Handy quer: Touch-Steuerung');
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base + '/games/turborush-evolution/?mock=1&autostart=1&seed=777&bots=5&quality=low', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__evo && window.__evo.G && window.__evo.G.race.phase === 'countdown', null, { timeout: 60000 });
+  ok(await page.evaluate(() => { const b = document.getElementById('touchGas'); return !b.hidden && b.classList.contains('is-rocket'); }), 'Countdown: Gas-Knopf trotz Auto-Gas sichtbar (Raketenstart)');
+  ok(await page.evaluate(() => getComputedStyle(document.body).webkitUserSelect === 'none' || getComputedStyle(document.body).userSelect === 'none'), 'keine Textauswahl/Lupe im Rennen');
+  await page.waitForFunction(() => window.__evo.G.race.phase === 'countdown' && window.__evo.G.race.t > -0.85, null, { timeout: 15000 });
+  // Finger auf den Gas-Knopf legen und halten (echtes Touch-Ereignis über CDP)
+  const gb = await page.locator('#touchGas').boundingBox();
+  const cdp = await ctx.newCDPSession(page);
+  const pt = [{ x: gb.x + gb.width / 2, y: gb.y + gb.height / 2, id: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt });
   await page.waitForFunction(() => window.__evo && window.__evo.G && window.__evo.G.race.phase === 'race', null, { timeout: 60000 });
+  const mr = await page.evaluate(() => window.__evo.G.race.rocket.result);
+  ok(mr === 'rocket', 'Raketenstart am Handy trotz Auto-Gas (' + mr + ')');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.getElementById('touchGas').hidden), 'nach dem Start: Gas-Knopf wieder ausgeblendet (Auto-Gas)');
   await page.waitForTimeout(2500);
   ok(await page.isVisible('#touchDrift'), 'Touch-Tasten sichtbar');
   const d = await page.evaluate(() => window.__evo.G.race.local.v.dist);

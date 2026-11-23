@@ -1,7 +1,7 @@
-// Minesweeper: Browser-Test als Gast (lokale Runden, kein Server nötig außer für die Bestenliste).
+// Minesweeper: Browser-Test als Gast (lokale Solo-Runden, kein Server nötig).
 // Prüft Startmenü, Einzelspieler-Auswahl, alle Schwierigkeiten auf 7 Bildschirmgrößen (spielbare Feldgröße, gedrehtes
 // Expertenfeld im Hochformat, kein seitliches Scrollen), Maus (Aufdecken, Rechtsklick-Flagge, Doppelklick-Schutz),
-// Touch (Tippen, langes Drücken, Verschieben ohne Fehlklick, Flaggen-Modus), Zoom, Niederlage, Sieg, Statistik, Bestenliste.
+// Touch (Tippen, langes Drücken, Verschieben ohne Fehlklick, Flaggen-Modus), Zoom, Niederlage, Sieg. (Statistik/Bestenliste gibt es nicht mehr; Räume: test-minesweeper-room.mjs.)
 // Aufruf: SPIONIRO_TEST_URL=http://127.0.0.1:3100 node scripts/test-minesweeper-ui.mjs
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 const base = process.env.SPIONIRO_TEST_URL || process.argv[2] || 'http://127.0.0.1:3100';
 const OUT = 'test-artifacts/minesweeper';
 await mkdir(OUT, { recursive: true });
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch(Object.assign({ headless: true }, process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}));
 const errors = [];
 let checks = 0;
 const ok = (c, m) => { assert.ok(c, m); checks++; };
@@ -199,23 +199,14 @@ try {
     ok(won, 'Sieg auf eigenem Feld');
     ok(/\d+,\d\d s/.test(await page.locator('#soloEndTime').textContent()), 'Siegzeit mit Hundertsteln');
     ok(await page.locator('.ms-grid.is-won').count() === 1 && await page.locator('.ms-grid .c.f.ok').count() === 1, 'Mine nach Sieg als Flagge markiert');
-    const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('sp-mines-local-v1') || '{}'));
-    ok(stats.custom && stats.custom.wins >= 1 && stats.custom.best_ms > 0, 'lokale Statistik gespeichert');
+    ok(await page.evaluate(() => localStorage.getItem('sp-mines-local-v1')) === null, 'keine lokale Statistik mehr');
     await page.screenshot({ path: `${OUT}/win-desktop.png` });
     await page.locator('#soloEndView').click();
-    // Statistik & Bestenliste
+    // Menü ohne Statistik/Bestenliste
     await page.locator('#btnMenu').click();
-    await page.locator('#menuStats').click();
-    await page.locator('#statsDialog:not(.hidden) .ms-stats-pane:not(.hidden) .ms-stat').first().waitFor();
-    ok(await page.locator('#statsDialog [data-stab]').count() === 4, 'Statistik mit 4 Reitern');
-    await page.screenshot({ path: `${OUT}/stats-desktop.png` });
-    await page.locator('#statsDialog [data-close]').click();
-    await page.waitForTimeout(250);
-    await page.locator('#btnBoard').click();
-    await page.locator('#boardDialog:not(.hidden) [data-board="expert"]').click();
-    await page.locator('#boardDialog .ms-lb-empty, #boardDialog .ms-lb-list').first().waitFor({ timeout: 15000 });
-    ok(await page.locator('#boardDialog [data-board]').count() === 5, 'Bestenliste: Anfänger/Mittel/Experte/Duell-Siege/Siegquote');
-    await page.screenshot({ path: `${OUT}/leaderboard-desktop.png` });
+    await page.locator('#menuDialog:not(.hidden)').waitFor();
+    ok(await page.locator('#menuStats, #menuBoard, #btnBoard, #statsDialog, #boardDialog').count() === 0, 'Menü ohne Statistik und Bestenliste');
+    ok(await page.locator('#soloEndStats').count() === 0, 'Ergebnis ohne Statistik-Block');
     await ctx.close();
   }
 

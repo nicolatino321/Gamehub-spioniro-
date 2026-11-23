@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#1c8445">
+  <meta name="description" content="Texas Hold'em Poker: gegen Bots oder mit Freunden per Lobby-Code.">
+  <title>Poker · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
+  <link rel="stylesheet" href="./poker.css?v=3">
+</head>
+<body class="mp-body pk-body">
+  <main class="mp-app" id="app">
+    <header class="mp-topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="pk-brand"><i data-ic="cards"></i><span data-sp-title>Poker</span></div>
+    </header>
+
+    <section class="mp-screen mp-screen-menu" data-screen="home">
+      <div class="mp-menu">
+        <div id="menuMount"></div>
+        <div class="sm-setup-panel" id="soloSetup"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="mp-screen mp-screen-menu" data-screen="lobby" hidden>
+      <div id="lobby"></div>
+    </section>
+  </main>
+
+  <!-- Spieltisch -->
+  <section class="pk-game hidden" id="game" aria-label="Pokertisch">
+    <!-- Zurück (links) sowie Freunde + Einstellungen (rechts) setzt page-chrome.js fest in die Ecken – auch im Spiel -->
+    <header class="pk-hud">
+      <button class="pk-hud-pill" id="btnLog" type="button" aria-label="Verlauf anzeigen" aria-expanded="false" title="Verlauf"><span id="hudHand">Hand 1</span><span class="sep"></span><span id="hudBlinds">5/10</span><i data-ic="doc" aria-hidden="true"></i></button>
+    </header>
+
+    <div class="pk-table-wrap">
+      <div class="pk-table" id="table">
+        <div class="pk-felt">
+          <div class="pk-logo" aria-hidden="true">SPIONIRO</div>
+          <div class="pk-center">
+            <div class="pk-deck" id="deck" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="pk-pot" id="pot" hidden><span class="pk-towers" id="potTowers" aria-hidden="true"></span><span class="pk-pot-l">Pot</span><b id="potVal">0</b></div>
+            <div class="pk-board" id="board" aria-label="Tischkarten"></div>
+            <div class="pk-msg" id="tableMsg" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="pk-seats" id="seats"></div>
+        <div class="pk-result" id="result" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- eigene Karten + Aktionen -->
+    <div class="pk-me" id="me">
+      <div class="pk-me-cards" id="myCards"></div>
+      <div class="pk-me-info">
+        <b id="myHand"></b>
+        <div class="pk-me-bank" id="myBank"><span class="pk-towers" id="myTowers" aria-hidden="true"></span><span class="pk-me-chips"><b id="myStack">0</b><small id="myUnit">Chips</small></span></div>
+      </div>
+    </div>
+    <div class="pk-actions" id="actions" hidden>
+      <div class="pk-raise" id="raiseBox" hidden>
+        <div class="pk-raise-val"><small>Betrag</small><b id="raiseVal">0</b></div>
+        <div class="pk-raise-presets" id="raisePresets"></div>
+        <div class="pk-raise-row">
+          <button class="pk-step" id="raiseMinus" type="button" aria-label="Weniger">−</button>
+          <input type="range" id="raiseRange" min="0" max="100" step="1" aria-label="Betrag">
+          <button class="pk-step" id="raisePlus" type="button" aria-label="Mehr">+</button>
+        </div>
+      </div>
+      <div class="pk-act-row">
+        <button class="c-btn pk-act pk-fold" id="actFold" type="button">Passen</button>
+        <button class="c-btn pk-act pk-call" id="actCall" type="button">Checken</button>
+        <button class="c-btn pk-act pk-raise-btn" id="actRaise" type="button">Erhöhen</button>
+      </div>
+    </div>
+    <div class="pk-wait" id="waitBar" hidden><span id="waitText"></span><i class="pk-wait-prog" id="waitProg" aria-hidden="true"></i></div>
+
+    <aside class="pk-log hidden" id="log" aria-label="Verlauf"><div class="pk-log-head"><b>Verlauf</b><button class="pk-x" id="logClose" type="button" aria-label="Schließen">×</button></div><ol id="logList"></ol></aside>
+
+    <!-- Pause / Menü -->
+    <div class="c-modal" id="menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+      <div class="c-modal-box c-panel pk-dialog">
+        <h2 id="menuTitle">Tisch verlassen?</h2>
+        <p class="lobby-note" id="menuInfo"></p>
+        <div class="pk-dialog-actions">
+          <button class="c-btn c-btn--primary c-btn--block" id="menuResume" type="button"><i data-ic="play"></i> Weiterspielen</button>
+          <button class="c-btn c-btn--ghost c-btn--block pk-leave" id="menuLeave" type="button"><i data-ic="logout"></i> Tisch verlassen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Endergebnis -->
+    <div class="c-modal" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+      <div class="c-modal-box c-panel pk-dialog pk-end">
+        <div class="pk-end-trophy" aria-hidden="true"><i data-ic="trophy"></i></div>
+        <h2 id="endTitle">Ergebnis</h2>
+        <p class="lobby-note" id="endSub"></p>
+        <ol class="pk-end-list" id="endList"></ol>
+        <div class="pk-dialog-actions">
+          <button class="c-btn c-btn--primary c-btn--block" id="endAgain" type="button"><i data-ic="refresh"></i> Nochmal</button>
+          <button class="c-btn c-btn--ghost c-btn--block" id="endMenu" type="button"><i data-ic="home"></i> Menü</button>
+        </div>
+        <p class="lobby-note" id="endNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regeln: erscheinen im Zahnrad-Menü oben rechts (Einstellungen → Spiel, page-chrome.js) -->
+  <div class="pk-rules" data-sp-rules hidden>
+      <ul class="pk-rules-list">
+        <li>Jeder bekommt <b>zwei eigene Karten</b>. In die Mitte kommen nach und nach <b>fünf Tischkarten</b> (Flop: 3, Turn: 1, River: 1).</li>
+        <li>Vor jeder neuen Karte wird gesetzt: <b>Checken</b> (nichts setzen), <b>Mitgehen</b>, <b>Erhöhen</b> oder <b>Passen</b> (aussteigen).</li>
+        <li>Wer am Ende aus seinen zwei und den fünf Tischkarten die <b>beste Hand aus fünf Karten</b> hat, gewinnt den Pot. Steigen alle anderen aus, gewinnst du sofort.</li>
+        <li>Die zwei Spieler links vom Geber (<b>D</b>) zahlen Pflichteinsätze, die <b>Blinds</b>. Sie können mit der Zeit steigen.</li>
+        <li>Wer keine Chips mehr hat, scheidet aus. Gewonnen hat, wer am Ende alle Chips hat (oder nach der eingestellten Zahl Hände die meisten).</li>
+      </ul>
+      <h3 class="pk-rules-h">Hände, von stark nach schwach</h3>
+      <ol class="pk-ranks">
+        <li><b>Royal Flush</b><span>A K D B 10 in einer Farbe</span></li>
+        <li><b>Straight Flush</b><span>5 aufeinanderfolgende in einer Farbe</span></li>
+        <li><b>Vierling</b><span>4 gleiche Werte</span></li>
+        <li><b>Full House</b><span>Drilling + Paar</span></li>
+        <li><b>Flush</b><span>5 Karten einer Farbe</span></li>
+        <li><b>Straße</b><span>5 aufeinanderfolgende Werte</span></li>
+        <li><b>Drilling</b><span>3 gleiche Werte</span></li>
+        <li><b>Zwei Paare</b></li>
+        <li><b>Paar</b></li>
+        <li><b>Höchste Karte</b></li>
+      </ol>
+  </div>
+
+  <div class="pk-toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=9"></script>
+  <script src="/social.js?v=19"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=3"></script>
+  <script src="./engine.js?v=3"></script>
+  <script src="./bots.js?v=2"></script>
+  <script src="./net.js?v=2"></script>
+  <script src="./game.js?v=4"></script>
+</body>
+</html>
