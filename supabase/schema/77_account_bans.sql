@@ -15,7 +15,7 @@
 -- Bedienung: Admin-Konsole (admin_console_set_account_ban) und Admin-Code-Variante (account_admin_set_ban).
 --
 -- Die Bestenlisten selbst filtern über accounts.ban_leaderboard (Blockboom, 2048, Geo, Schätzfragen, Wordle,
--- Sudoku, Solitär, Turbo Rush, Minesweeper, Turnier-Gewinner); Rekorde im Profil/Casino/Suika laufen über accounts.highscores.
+-- Sudoku, Solitär, Turbo Rush, Minesweeper, Spioniro Rush, Turnier-Gewinner); Rekorde im Profil/Casino/Suika laufen über accounts.highscores.
 --
 -- Idempotent: mehrfach ausführbar.
 -- =============================================================================
@@ -86,6 +86,13 @@ begin
   if pg_catalog.to_regclass('public.mines_stats') is not null then
     execute 'delete from public.mines_stats where user_id = $1' using p_id;
     get diagnostics n = row_count; r := r || jsonb_build_object('minesweeper', n);
+  end if;
+  -- Spioniro Rush (82_rush.sql): Rekorde und gewertete Läufe. Tabellen erst dort → dynamisch.
+  if pg_catalog.to_regclass('public.rush_best') is not null then
+    execute 'delete from public.rush_best where user_id = $1' using p_id;
+    get diagnostics n = row_count; r := r || jsonb_build_object('rush_rekorde', n);
+    execute 'delete from public.rush_runs where user_id = $1 and status = ''done''' using p_id;
+    get diagnostics n = row_count; r := r || jsonb_build_object('rush_laeufe', n);
   end if;
   return r;
 end $$;

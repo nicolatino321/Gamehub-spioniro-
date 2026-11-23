@@ -38,7 +38,7 @@ export function createNet(h) {
   let offset = 0, bestRtt = Infinity, pingTimer = null;
   let hostLostT = 0, hostTimer = null;
   const HOST_GRACE = 10000;
-  const H = { onPlayers() {}, onSettings() {}, onState() {}, onEvent() {}, onBall() {}, onStatus() {}, onKicked() {}, onHostChange() {}, ...h };
+  const H = { onPlayers() {}, onSettings() {}, onState() {}, onEvent() {}, onBall() {}, onPush() {}, onStatus() {}, onKicked() {}, onHostChange() {}, ...h };
 
   function computePlayers() {
     const st = channel ? channel.presenceState() : {};
@@ -95,6 +95,7 @@ export function createNet(h) {
       channel.on('broadcast', { event: 'state' }, ({ payload }) => { if (payload && payload.from === hostId && hostId !== myId) H.onState(payload.s); });
       channel.on('broadcast', { event: 'ev' }, ({ payload }) => { if (payload && hostId === myId) H.onEvent(payload.from, payload.m); });
       channel.on('broadcast', { event: 'b' }, ({ payload }) => payload && H.onBall(payload));
+      channel.on('broadcast', { event: 'push' }, ({ payload }) => { if (payload && payload.to === myId) H.onPush(payload); });
       channel.on('broadcast', { event: 'ping' }, ({ payload }) => { if (payload && payload.to === myId && hostId === myId) send('pong', { to: payload.from, t0: payload.t0, th: now() }); });
       channel.on('broadcast', { event: 'pong' }, ({ payload }) => {
         if (!payload || payload.to !== myId) return;
@@ -170,6 +171,7 @@ export function createNet(h) {
     state(s) { return send('state', { from: myId, s }); },
     ev(m) { return send('ev', { from: myId, m }); },
     ball(b) { return send('b', b); },
+    push(m) { return send('push', m); },
     kick(id) { send('kick', { id }); },
     leave,
   };

@@ -451,11 +451,26 @@ export function planProfile(layout, biome, opts = {}) {
     shL[i] = outside > 0 ? inS : out;
   }
   let sL = blurRing(shL, 4, 2), sR = blurRing(shR, 4, 2);
+  // Abstand (in Knoten) zur nächsten Brücke: der Seitenstreifen verengt sich vor und nach der Brücke
+  // allmählich, statt am ersten Brückenknoten in einem Schritt von bis zu 4,7 m auf 1,1 m zu springen
+  // (das war die „fette Kante“ am Brückenanfang: Bande und Brüstung sprangen seitlich).
+  const bridgeDist = new Float32Array(n).fill(1e9);
+  {
+    const isB = i => !!(flags[i] & (FLAG.BRIDGE | FLAG.CROSS_UP));
+    let d = 1e9;
+    for (let k = 0; k < 2 * n; k++) { const i = k % n; d = isB(i) ? 0 : d + 1; if (d < bridgeDist[i]) bridgeDist[i] = d; }
+    d = 1e9;
+    for (let k = 2 * n - 1; k >= 0; k--) { const i = k % n; d = isB(i) ? 0 : d + 1; if (d < bridgeDist[i]) bridgeDist[i] = d; }
+  }
   for (let i = 0; i < n; i++) {
     // Engpässe hart erzwingen (Tunnel/Brücke/Grube) – nicht weichzeichnen
     const f = flags[i];
     if (f & FLAG.TUNNEL) { sL[i] = Math.min(sL[i], 0.9); sR[i] = Math.min(sR[i], 0.9); }
     if (f & (FLAG.BRIDGE | FLAG.CROSS_UP)) { sL[i] = Math.min(sL[i], 1.1); sR[i] = Math.min(sR[i], 1.1); }
+    else if (bridgeDist[i] < 24) {
+      const cap = 1.1 + 0.25 * bridgeDist[i];   // 24 Knoten ≈ 72 m Auslauf, 0,25 m Breitenänderung je 3-m-Knoten
+      sL[i] = Math.min(sL[i], cap); sR[i] = Math.min(sR[i], cap);
+    }
     // Abstand zu anderen Streckenteilen
     const room = (clear[i] - 5) * 0.5;
     let hw = Math.min(hwS[i], Math.max(5.5, room - 1));

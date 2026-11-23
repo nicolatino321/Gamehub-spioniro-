@@ -57,7 +57,7 @@ export function buildWorld(scene, C, quality) {
   const water = buildWater(T, C, B, quality);
   root.add(water.mesh);
   root.add(buildFar(T, C, B, seed));          // Berge im Hintergrund
-  const course = buildCourseMesh(C, B, T);
+  const course = buildCourseMesh(C, B, T, terrain.heightAt);
   root.add(course.group);
   const obstacles = buildObstacles(C, B);
   root.add(obstacles.group);

@@ -44,7 +44,19 @@ export function makeTerrain(C, B, seed) {
     if ((f & F.BRIDGE) && !(f & F.OVER)) kind = 1;           // echte Brücke über Wasser; Überführungen/Spiralen bekommen normales Gelände
     if (f & F.GAP) kind = 2;                                  // Lücke: tiefe Schlucht
     if (f & F.TUNNEL) kind = 3;
-    pts.push({ x: p.x, z: p.z, h: Math.min(p.h, p.h2), hw: p.w / 2, kind, under: !!(f & (F.UNDER | F.OVER)) });
+    // (Steilkurve: der tiefere Rand zählt, sonst stößt das Gelände am Innenrand durch)
+    pts.push({ x: p.x, z: p.z, h: Math.min(p.h, p.h2) - Math.abs(p.bk || 0), hw: p.w / 2, kind, under: !!(f & (F.UNDER | F.OVER)) });
+  }
+  // Lücken: je Lücke die beiden Ränder (Lage, Richtung in die Lücke, Höhe). Das Gelände fällt von dort steil in die Schlucht ab –
+  // es bildet selbst die Abbruchkante (statt einer schrägen Platte, die frei in der Schlucht steht).
+  const runs = [];
+  for (let i = 0; i < S.length - 1; i++) {
+    if (!(fl[i] & F.GAP) || (i > 0 && (fl[i - 1] & F.GAP))) continue;
+    let e = i; while (e + 1 < S.length - 1 && (fl[e + 1] & F.GAP)) e++;
+    const A = S[i], B2 = S[e + 1];
+    const run = { ax: A.x, az: A.z, adx: A.tx, adz: A.tz, ah: A.h, bx: B2.x, bz: B2.z, bdx: -B2.tx, bdz: -B2.tz, bh: B2.h2 };
+    runs.push(run);
+    for (let k = i; k <= e + 1; k++) pts[k].run = run;
   }
   // Weicher Übergang: Brücken-/Lückenschlucht beginnt und endet nicht abrupt, sondern senkt sich über einige Meter ab
   // (t = 0 am Rand der Brücke, 1 in der Mitte) – sonst wird die Landschaft am Brückenanfang und -ende wie abgeschnitten.
@@ -58,7 +70,8 @@ export function makeTerrain(C, B, seed) {
     p.blend = t * t * (3 - 2 * t);
   }
   // Abkürzungsrampen: Rampe und Flugschneise liegen über einer Senke (kein Hügel im Weg)
-  for (const r of C.ramps || []) for (let d = r.dS; d <= r.dE + r.landD + 0.3; d += 0.45) pts.push({ x: r.x + r.tx * d, z: r.z + r.tz * d, h: r.hAt(Math.min(d, r.dE)), hw: r.hw + 0.1, kind: 4, under: true });
+  // (erst ab dem Bahnrand: unter der Bahn selbst genügt deren eigene Kappe – sonst gräbt die Senke ein Loch unter die Bande)
+  for (const r of C.ramps || []) for (let d = Math.max(r.dS, r.dR + 0.25); d <= r.dE + r.landD + 0.3; d += 0.4) pts.push({ x: r.x + r.tx * d, z: r.z + r.tz * d, h: r.hAt(Math.min(d, r.dE)), hw: r.hw + 0.12, kind: 4, under: true });
   const last = S[S.length - 1];
   for (let k = 1; k <= 3; k++) pts.push({ x: last.x + last.tx * C.endR * k / 4, z: last.z + last.tz * C.endR * k / 4, h: last.h, hw: C.endR * Math.sqrt(1 - (k / 4) ** 2), kind: 0 });
   // Schmuck-Mittelpunkte (Kreisbahn) eben halten
@@ -72,8 +85,8 @@ export function makeTerrain(C, B, seed) {
     const bowl = Math.min(1, rim) ** 2 * B.hills * 2.6 + Math.max(0, rim - 1) * 1.2;
     return minH - 0.42 + B.hills * (n * 1.25 - 0.35 - B.lakes * 0.55) + bowl;
   }
-  function height(x, z) {
-    let cap = Infinity, sup = -Infinity, mound = -Infinity;
+  function height(x, z, info) {
+    let cap = Infinity, sup = -Infinity, mound = -Infinity, capI = -1, supI = -1;
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       const dx = x - p.x, dz = z - p.z;
@@ -82,15 +95,24 @@ export function makeTerrain(C, B, seed) {
       const e = d - p.hw;
       let c;
       if (p.kind === 1) { const cb = waterY - 0.5 + 0.75 * Math.max(0, e - 1.6), cn = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45); c = cn + (cb - cn) * p.blend; }
-      else if (p.kind === 2) { const cg = p.h - 1.2 + 1.4 * Math.max(0, e - 0.7), cn = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45); c = cn + (cg - cn) * p.blend; }          // Schlucht unter einer Lücke: schmal, flach genug für nur eine kleine Pfütze
+      else if (p.kind === 2 && p.run) {
+        // Schlucht unter einer Lücke: schmal, flach genug für nur eine kleine Pfütze. An den Rändern der Lücke fällt das Gelände
+        // von knapp unter der Spielfläche mit Steigung ~1,3 ab; hinter dem Rand (Bahnseite) gilt die Bahn.
+        const R = p.run;
+        const aA = (x - R.ax) * R.adx + (z - R.az) * R.adz, aB = (x - R.bx) * R.bdx + (z - R.bz) * R.bdz;
+        if (aA < 0.05 || aB < 0.05) continue;
+        c = Math.max(p.h - 1.2 + 1.4 * Math.max(0, e - 0.7), R.ah - 0.3 - 1.3 * aA, R.bh - 0.3 - 1.3 * aB);
+      }
+      else if (p.kind === 2) { const cg = p.h - 1.2 + 1.4 * Math.max(0, e - 0.7), cn = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45); c = cn + (cg - cn) * p.blend; }
       else if (p.kind === 5) c = p.h - 0.9 + 1.3 * Math.max(0, e - 0.9);
-      else if (p.kind === 4) c = p.h - 0.7 + 2.4 * Math.max(0, e - 0.5);     // Flugschneise der Rampe: flache Rinne statt tiefem Krater
+      else if (p.kind === 4) c = p.h - 0.35 + 1.0 * Math.max(0, e);          // Rampe und Flugschneise: flache Mulde mit sanften Flanken (die Rampe steht im Gelände)
       else if (p.kind === 3) c = p.h - 0.32 + 2.6 * Math.max(0, e - 0.5);     // kein Berg über dem Tunnel: die Röhre bleibt durchsichtig/einsehbar
-      else c = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45);
-      if (c < cap) cap = c;
-      if ((p.kind === 0 || p.kind === 3) && !p.under && e < 4.2) { const s = p.h - 0.34 - 0.5 * Math.max(0, e - 0.35); if (s > sup) sup = s; }   // Damm: das Gelände steigt sanft bis zur Bande an (keine Bahn auf hohen Wänden)
+      else c = p.h - 0.3 + 0.24 * Math.min(1, Math.max(0, (e - 0.12) / 0.08)) + 0.95 * Math.max(0, e - 0.55);   // außerhalb der Bande darf das Gelände bis knapp unter die Spielfläche reichen (Bande wächst aus dem Boden)
+      if (c < cap) { cap = c; capI = i; }
+      if ((p.kind === 0 || p.kind === 3) && !p.under && e < 4.2) { const s = p.kind === 0 ? p.h - 0.06 - 0.5 * Math.max(0, e - 0.5) : p.h - 0.34 - 0.5 * Math.max(0, e - 0.35); if (s > sup) { sup = s; supI = i; } }   // Damm: das Gelände steigt sanft bis zur Bande an (keine Bahn auf hohen Wänden)
     }
-    for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r) cap = Math.min(cap, f.h - 0.3 + 0.4 * Math.max(0, d - f.r * 0.7)); }
+    for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r) { const c = f.h - 0.3 + 0.4 * Math.max(0, d - f.r * 0.7); if (c < cap) { cap = c; capI = -2; } } }
+    if (info) { info.cap = cap; info.capI = capI; info.capK = capI >= 0 ? pts[capI].kind : capI; info.sup = sup; info.supI = supI; }
     return Math.min(Math.max(natural(x, z), mound, sup), cap);
   }
   /** Abstand zum Bahnrand (Bahn = Bereich bis hw um die Stützpunkte); groß, wenn weit entfernt. */
@@ -124,7 +146,9 @@ export function makeTerrain(C, B, seed) {
     if (e != null && h > waterY + 0.02) { const k = (1 - sm01(0.2, 3.6, e)) * (1 - st) * 0.78; if (k > 0) gtmp.lerp(cVerge, k); }
     return [gtmp.r, gtmp.g, gtmp.b];
   }
-  return { height, natural, waterY, cx, cz, ext, minH, maxH, edgeDist, groundColor, vergeColor: [cVerge.r, cVerge.g, cVerge.b] };
+  // (Entwicklung) welche Regel bestimmt die Höhe an (x, z)?
+  const explain = (x, z) => { const info = {}; const h = height(x, z, info); return { h, nat: natural(x, z), ...info }; };
+  return { height, natural, explain, waterY, cx, cz, ext, minH, maxH, edgeDist, groundColor, vergeColor: [cVerge.r, cVerge.g, cVerge.b] };
 }
 
 export function buildTerrainMesh(T, C, B, quality) {
@@ -187,7 +211,19 @@ export function buildTerrainMesh(T, C, B, quality) {
   mIn.receiveShadow = true; mMid.receiveShadow = quality !== 'low'; mOut.receiveShadow = quality === 'high';
   group.add(mIn, mMid, mOut);
   group.name = 'terrain';
-  return { mesh: group, x0, z0, res, nx: inner.nx, nz: inner.nz, H: inner.H, far: FAR };
+  // Höhe genau so, wie das feine Gitter sie zeichnet (gleiche Dreiecksteilung). Zwischen den Gitterpunkten kann das gezeichnete
+  // Gelände tiefer liegen als height(): Wer Bretter, Böschungen und Kanten daran anschließt, muss diese Höhe verwenden.
+  const H = inner.H, W1 = inner.nz + 1;
+  function heightAt(x, z) {
+    const gx = (x - x0) / res, gz = (z - z0) / res;
+    const i = Math.floor(gx), j = Math.floor(gz);
+    if (i < 0 || j < 0 || i >= inner.nx || j >= inner.nz) return T.height(x, z);
+    const fx = gx - i, fz = gz - j;
+    const h00 = H[i * W1 + j], h10 = H[(i + 1) * W1 + j], h01 = H[i * W1 + j + 1], h11 = H[(i + 1) * W1 + j + 1];
+    if ((i + j) & 1) return fx + fz <= 1 ? h00 + (h10 - h00) * fx + (h01 - h00) * fz : h11 + (h01 - h11) * (1 - fx) + (h10 - h11) * (1 - fz);
+    return fx >= fz ? h00 + (h10 - h00) * fx + (h11 - h10) * fz : h00 + (h01 - h00) * fz + (h11 - h01) * fx;
+  }
+  return { mesh: group, x0, z0, res, nx: inner.nx, nz: inner.nz, H: inner.H, far: FAR, heightAt };
 }
 function slopeOf(a, b, c, res) { return Math.max(Math.abs(a - b), Math.abs(a - c), Math.abs(b - c)) / res; }
 

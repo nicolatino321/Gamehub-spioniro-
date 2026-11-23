@@ -8,6 +8,7 @@
 export function createInput(el, h) {
   const pts = new Map();
   let mode = 'idle', aimId = null, pinch = null, last = null, moved = 0;
+  let trail = [];                 // letzte Bewegungen beim Drehen (Zeit, Position) → Schwung beim Loslassen
   const pos = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
 
   el.addEventListener('contextmenu', e => e.preventDefault());
@@ -16,6 +17,8 @@ export function createInput(el, h) {
     const p = pos(e);
     pts.set(e.pointerId, p);
     e.preventDefault();
+    h.down && h.down();           // laufenden Schwung anhalten
+    trail = [];
     if (pts.size === 2) {
       if (mode === 'aim') h.aimCancel();
       const [a, b] = [...pts.values()];
@@ -44,6 +47,9 @@ export function createInput(el, h) {
       moved += Math.abs(dx) + Math.abs(dy);
       h.orbit(dx, dy, e.pointerType);
       last = p;
+      const t = performance.now();
+      trail.push({ t, x: p.x, y: p.y });
+      while (trail.length > 2 && t - trail[0].t > 90) trail.shift();
       return;
     }
     if (mode === 'pinch' && pts.size >= 2) {
@@ -62,7 +68,13 @@ export function createInput(el, h) {
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     if (mode === 'aim' && e.pointerId === aimId) { h.aimEnd(e.type === 'pointercancel'); mode = 'idle'; aimId = null; return; }
-    if (mode === 'orbit' && moved < 6 && h.tap) h.tap(pos(e));
+    if (mode === 'orbit' && moved < 6 && h.tap) h.tap(pos(e), e.pointerType);
+    // Schwung: nur wenn der Finger beim Loslassen noch in Bewegung war (nicht erst angehalten und dann gehoben)
+    if (mode === 'orbit' && moved >= 6 && h.fling && trail.length >= 2 && performance.now() - trail[trail.length - 1].t < 110) {
+      const a = trail[0], b = trail[trail.length - 1], dt = Math.max(16, b.t - a.t) / 1000;
+      h.fling((b.x - a.x) / dt, (b.y - a.y) / dt, e.pointerType);
+    }
+    trail = [];
     if (pts.size === 0) { mode = 'idle'; pinch = null; }
     else if (mode === 'pinch' && pts.size === 1) { mode = 'orbit'; last = [...pts.values()][0]; }
   };

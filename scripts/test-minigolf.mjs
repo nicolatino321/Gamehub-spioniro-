@@ -196,7 +196,14 @@ console.log('Gemischte Schwierigkeit');
 console.log('Abprall an der Bande');
 {
   // Gerade Bande: Einfallswinkel = Ausfallswinkel, Normalgeschwindigkeit × 0,72, Tangentialgeschwindigkeit × 0,96
-  const r = generateHole({ seed: 91, diff: 0, biome: 'forest', arch: 'straight' });
+  // Bahn suchen, deren erste 4 m gerade, eben und gleich breit sind (hängt vom Generator ab – daher kein fester Seed)
+  let r = null;
+  for (let sd = 91; sd < 191 && !r; sd++) {
+    const h = generateHole({ seed: sd, diff: 0, biome: 'forest', arch: 'straight' });
+    const S = h.C.S, a = S[0];
+    if (S.filter(p => p.s <= 4).every(p => Math.abs(p.hd - a.hd) < 1e-6 && Math.abs(p.h - a.h) < 1e-6 && Math.abs(p.h2 - a.h) < 1e-6 && Math.abs(p.w - a.w) < 1e-6)) r = h;
+  }
+  ok(!!r, 'Bahn mit gerader, ebener Zufahrt gefunden');
   const C = buildCourse({ ...r.spec, obst: [], zones: [] }), s0 = 1.2, fr = C.frame(s0), p0 = C.pointAt(s0, 0);      // ohne Hindernisse und Zonen
   for (const alpha of [0.35, 0.6, 0.9]) {
     for (const sd of [1, -1]) {

@@ -28,7 +28,7 @@ const CELL = 1.5;
 /** Bitflags je Intervall (zwischen Stützstelle i und i+1). */
 export const F = {
   GAP: 1, OPEN_L: 2, OPEN_R: 4, BRIDGE: 8, TUNNEL: 16, HIGH: 32, KICKER: 64, NOOBST: 128,
-  TEE: 256, GREEN: 512, OVER: 1024, UNDER: 2048, SPLIT: 4096, LANDING: 8192, CURVE: 16384,
+  TEE: 256, GREEN: 512, OVER: 1024, UNDER: 2048, SPLIT: 4096, LANDING: 8192, CURVE: 16384, BANK: 32768,
 };
 export const SURF_ID = { green: 0, sand: 1, ice: 2, wood: 3, stone: 4 };
 
@@ -88,7 +88,11 @@ function createTurtle(W0, hd0) {
       let h = h0 + dh * e;
       if (o.humps) { const sv = dsin(PI * o.humps.n * t); h += o.humps.amp * sv * sv; }
       const wt = o.wEase === 'early' ? smooth(Math.min(1, t * 2.2)) : smooth(t);
-      tmp.push({ x, z, h, h2: h, w: lerp(w0, w1, wt), hd, s });
+      // Steilkurve: Querneigung bk = Höhe des linken Rands über der Mitte (rechts −bk). Außen höher; weich ein- und ausgeblendet,
+      // Anfang und Ende des Moduls sind eben (Anschluss an die Nachbarstücke)
+      let bk = 0;
+      if (o.bank && dth) { const env = smooth(Math.min(1, t * 3)) * smooth(Math.min(1, (1 - t) * 3)); bk = -(dth > 0 ? 1 : -1) * o.bank * env; }
+      tmp.push({ x, z, h, h2: h, w: lerp(w0, w1, wt), hd, s, bk });
     }
     const found = [];
     for (let k = 0; k < tmp.length; k++) {
@@ -147,6 +151,12 @@ function makeCtx(seed, attempt, opts) {
     },
     slopeDh(L, frac = 1) { return (D.slope * L / 1.5) * frac; },
     /** Kleiner Hügel: die Bahn steigt an und fällt wieder ab (Kuppe in der Mitte). */
+    /** Mulde: die Bahn senkt sich ab und steigt wieder an (der Ball muss genug Schwung für den Gegenhang haben). */
+    dip(L, o = {}) {
+      const amp = Math.min(range(rng, 0.16, 0.3), D.slope * 1.1 * L / PI);
+      if (amp < 0.08) return C.straight(L, { flags: F.NOOBST }, 'dip');
+      return C.straight(L, { humps: { n: 1, amp: -amp }, flags: F.NOOBST, ...o }, 'dip');
+    },
     hill(L, o = {}) {
       const n = L > 6.4 ? 2 : 1;
       const amp = Math.min(range(rng, 0.16, 0.34), D.slope * 1.1 * L / (PI * n));
@@ -162,7 +172,7 @@ function makeCtx(seed, attempt, opts) {
         let ok;
         if (rest > 4.2 && chance(rng, D.id === 0 ? 0.16 : 0.3)) {
           const len = Math.min(rest, range(rng, 4.2, 6.2));
-          ok = C.hill(len);
+          ok = chance(rng, 0.4) ? C.dip(len) : C.hill(len);
           if (ok) done += len;
         } else if (chance(rng, 0.45) || rest < 2) {
           const len = Math.min(rest, range(rng, 1.5, 3.4));
@@ -346,6 +356,21 @@ const ARCH = {
     C.feats.add('gauntlet');
     return true;
   },
+  /** Steilkurven: Bögen, deren Außenrand höher liegt (der Ball läuft an der Wand hoch statt abzuprallen), dazwischen eine Mulde. */
+  banked(C) {
+    const { rng, D, W } = C;
+    if (!C.straight(range(rng, 1.8, 2.6))) return false;
+    const n = D.id >= 2 ? 2 : irange(rng, 1, 2);
+    for (let k = 0; k < n; k++) {
+      const r = C.rMin() + range(rng, 0.7, 2.4);
+      const bank = Math.min(0.44, W * range(rng, 0.12, 0.15));    // Querneigung bis ~17°: deutlich sichtbar, der Ball läuft außen hoch
+      if (!C.turn(r, range(rng, 110, 175) * DEG, { bank, flags: F.BANK | F.NOOBST, dh: range(rng, -0.4, 0.1) * C.slopeDh(r) }, 'banked', k ? -C.sign : undefined)) return false;
+      if (k < n - 1) { if (!(chance(rng, 0.55) ? C.dip(range(rng, 3.6, 5)) : C.straight(range(rng, 1.8, 3), { w: W }, 'chicane'))) return false; }
+    }
+    if (!C.straight(range(rng, 1.6, 2.6), { w: W }, 'chicane')) return false;
+    C.feats.add('banked');
+    return true;
+  },
   /** Große U-Kurve mit breitem Abstand zwischen Hin- und Rückspur: Platz für eine Abkürzungsrampe (siehe shortcut.js). */
   uturn(C) {
     const { rng, W } = C;
@@ -395,7 +420,7 @@ function placeAll(C, spec) {
   const teeEnd = 2.0, greenStart = spec.greenS;
   const free = (s0, s1, pad = 0.7) => s0 > teeEnd && s1 < greenStart - 0.3 && used.every(u => s1 + pad < u[0] || s0 - pad > u[1]);
   const okFlags = (s0, s1, bad) => !(rangeFlags(C, s0, s1) & bad);
-  const BAD = F.NOOBST | F.GAP | F.KICKER | F.TEE | F.GREEN | F.LANDING | F.OVER | F.UNDER;
+  const BAD = F.NOOBST | F.GAP | F.KICKER | F.TEE | F.GREEN | F.LANDING | F.OVER | F.UNDER | F.BANK;
   const slotsOf = (...kinds) => C.slots.filter(s => kinds.includes(s.kind));
   const findSpot = (kinds, len, bad = BAD, maxTurn = 9, tries = 14) => {
     const cand = slotsOf(...kinds);
@@ -476,8 +501,8 @@ function placeAll(C, spec) {
   const nObs = irange(rng, D.obst[0], D.obst[1]);
   let placed = 0;
   for (let k = 0; k < nObs * 3 && placed < nObs; k++) {
-    const type = weighted(rng, [['post', 1], ['block', 1.2], ['rock', 0.8 + (B.rock ? 0.3 : 0)], ['bumper', 0.7 * (B.likes.bumper || 0.5)], ['funnel', D.neck * 2], ['chicane', D.id >= 1 ? 0.8 : 0.3]]);
-    const len = type === 'funnel' ? 1.4 : type === 'chicane' ? 2.6 : 0.8;
+    const type = weighted(rng, [['post', 1], ['block', 1.2], ['rock', 0.8 + (B.rock ? 0.3 : 0)], ['bumper', 0.7 * (B.likes.bumper || 0.5)], ['funnel', D.neck * 2], ['chicane', D.id >= 1 ? 0.8 : 0.3], ['spring', D.id >= 1 ? 0.8 : 0.45]]);
+    const len = type === 'funnel' ? 1.4 : type === 'chicane' ? 2.6 : type === 'spring' ? 1.1 : 0.8;
     const s0 = findSpot(C.feats.has('straight') || chance(rng, 0.6) ? ['chicane', 'any', 'curve', 'hairpin', 'loop', 'spiral', 'teleB'] : allSlots, len, BAD | F.SPLIT, type === 'funnel' || type === 'chicane' ? 0.5 : 2);
     if (s0 == null) continue;
     const sc = s0 + len / 2, w = widthAt(S, sc);
@@ -496,6 +521,12 @@ function placeAll(C, spec) {
       const g = Math.max(D.minGap + 0.18, Math.min(w * 0.5, D.minGap + range(rng, 0.2, 0.55)));
       const u0 = range(rng, -1, 1) * Math.max(0, w / 2 - g / 2 - 0.35);
       spec.obst.push({ t: 'funnel', s: sc, u: u0, g, len: 1.3 });
+    } else if (type === 'spring') {
+      // Federbande: schräger Balken von einer Seitenwand aus; daneben bleibt immer eine Lücke frei
+      const th = range(rng, 0.35, 0.8) * (chance(rng, 0.5) ? 1 : -1), side = chance(rng, 0.5) ? 1 : -1;
+      const L = Math.min(1.1, Math.max(0.5, (w - gap - 0.15) / Math.cos(th)));
+      const span = L * Math.cos(th);
+      spec.obst.push({ t: 'spring', s: sc, u: side * (w / 2 - span / 2 - 0.02), len: L, rot: th });
     } else if (type === 'chicane') {
       const side = chance(rng, 0.5) ? 1 : -1;
       const lu = Math.max(0.5, w - gap - 0.15) * range(rng, 0.55, 0.7);
@@ -508,9 +539,11 @@ function placeAll(C, spec) {
   // Oberflächenzonen
   const nZ = irange(rng, D.zones[0], D.zones[1]);
   for (let k = 0, made = 0; k < nZ * 3 && made < nZ; k++) {
-    const type = weighted(rng, [['sand', B.likes.sand + 0.2], ['ice', B.likes.ice], ['water', WATER_ON && D.id >= 1 ? B.likes.water * 0.8 : 0], ['boost', 0.8], ['conveyor', D.id >= 1 ? B.likes.conveyor : 0]]);
-    const len = type === 'boost' ? 0.8 : type === 'ice' ? range(rng, 2.8, 4.8) : range(rng, 1.4, 2.6);
-    const s0 = findSpot(allSlots, len, BAD | F.SPLIT | (type === 'water' ? F.BRIDGE | F.TUNNEL : 0), type === 'water' || type === 'conveyor' ? 0.6 : 3);
+    const type = weighted(rng, [['sand', B.likes.sand + 0.2], ['ice', B.likes.ice], ['water', WATER_ON && D.id >= 1 ? B.likes.water * 0.8 : 0], ['boost', 0.8], ['conveyor', D.id >= 1 ? B.likes.conveyor : 0], ['wind', D.id >= 1 ? 1.1 : 0.5]]);
+    const wHere = T.last.w;
+    const len = type === 'boost' ? 0.8 : type === 'ice' ? range(rng, 2.8, 4.8) : type === 'turn' ? Math.min(2.0, wHere * 0.8) : range(rng, 1.4, 2.6);
+    // Drehscheibe und Wind nur auf (fast) geraden Stücken, nicht im Tunnel/auf Brücken
+    const s0 = findSpot(allSlots, len, BAD | F.SPLIT | (type === 'water' || type === 'turn' || type === 'wind' ? F.BRIDGE | F.TUNNEL : 0), type === 'water' || type === 'conveyor' ? 0.6 : type === 'turn' || type === 'wind' ? 0.6 : 3);
     if (s0 == null) continue;
     const sc = s0 + len / 2, w = widthAt(S, sc);
     if (type === 'sand') spec.zones.push({ t: 'sand', sh: 'ell', s: sc, u: range(rng, -0.25, 0.25) * w, rs: len / 2, ru: w * range(rng, 0.22, 0.36) });
@@ -522,6 +555,11 @@ function placeAll(C, spec) {
       const side = chance(rng, 0.5) ? 1 : -1;
       spec.zones.push({ t: 'water', sh: 'ell', s: sc, u: side * (w / 2 - ru - 0.02), rs: len / 2, ru });
     } else if (type === 'boost') spec.zones.push({ t: 'boost', sh: 'rect', s: sc, u: range(rng, -0.2, 0.2) * w, ls: 0.6, lu: Math.min(0.9, w * 0.4), dir: 1 });
+    else if (type === 'turn') {
+      const rr = Math.min(1.1, w * 0.42, len / 2);
+      if (rr < 0.6) continue;
+      spec.zones.push({ t: 'turn', sh: 'ell', s: sc, u: 0, rs: rr, ru: rr, om: (D.id >= 2 ? range(rng, 2.2, 3) : range(rng, 1.5, 2.2)) * (chance(rng, 0.5) ? 1 : -1) });
+    } else if (type === 'wind') spec.zones.push({ t: 'wind', sh: 'rect', s: sc, u: 0, ls: len, lu: w + 0.1, dir: chance(rng, 0.5) ? 1 : -1, a: Math.min(2.9, 1.7 + D.id * 0.38) });
     else if (type === 'conveyor') spec.zones.push({ t: 'conveyor', sh: 'rect', s: sc, u: 0, ls: len, lu: w + 0.1, dir: D.id >= 2 && chance(rng, 0.35) ? -1 : 1, v: range(rng, 1.2, 2.2) });
     take(s0, s0 + len); made++; C.feats.add(type);
   }
@@ -566,8 +604,8 @@ export function generateSpec(seed, attempt, opts) {
   if (!ARCH[arch](C)) return null;
   // Kombination: zusätzlich eine zweite Bahnform anhängen (nie zwei komplizierte hintereinander)
   let arch2 = null;
-  if (['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'straight', 'loop', 'split'].includes(arch) && T.last.s < D.len[1] - (D.id === 0 ? 14 : 11) && chance(rng, [0.12, 0.5, 0.55, 0.6][D.id])) {
-    const pool = ['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet'].filter(k => k !== arch && D.arche[k] != null);
+  if (['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'straight', 'loop', 'split', 'banked'].includes(arch) && T.last.s < D.len[1] - (D.id === 0 ? 14 : 11) && chance(rng, [0.12, 0.5, 0.55, 0.6][D.id])) {
+    const pool = ['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'banked'].filter(k => k !== arch && D.arche[k] != null);
     const cand = pool.length ? pick(rng, pool) : null;
     if (cand) {
       const snap0 = T.S.length, slots0 = C.slots.length, feats0 = new Set(C.feats), cent0 = C.centers.length, sign0 = C.sign;
@@ -611,7 +649,7 @@ export function generateSpec(seed, attempt, opts) {
   const last = S[S.length - 1];
   const spec = {
     v: GEN_VERSION, seed, attempt, diff: D.id, biome: C.B.id, arch, arch2,
-    samples: S.map(p => [p.x, p.z, p.h, p.h2, p.w, p.hd, p.s]),
+    samples: S.map(p => [p.x, p.z, p.h, p.h2, p.w, p.hd, p.s, p.bk || 0]),
     fl: T.fl, sf: T.sf,
     tee: [0.8, 0], cup: null, obst: [], zones: [], tele: [], centers: C.centers,
     greenS, endR: Wg / 2, feats: [],

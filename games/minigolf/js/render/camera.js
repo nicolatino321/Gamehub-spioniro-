@@ -24,6 +24,10 @@ export function createCamera(aspect) {
   function rotate(dyaw, dpitch) {
     st.yawW += dyaw; st.pitchW = clamp(st.pitchW + dpitch, 0.12, 1.42); st.manualT = performance.now();
   }
+  /** Schwung nach einem Wisch (rad/s); läuft in update() weich aus. stop() hält sofort an (neuer Fingerdruck). */
+  let spinY = 0, spinP = 0;
+  function spin(vy, vp) { spinY = clamp(vy, -9, 9); spinP = clamp(vp, -4, 4); }
+  function stop() { spinY = spinP = 0; }
   function zoom(f) { st.distW = clamp(st.distW * f, 1.4, st.mode === 'overview' ? 80 : 26); st.manualT = performance.now(); }
   function setMode(mode, bounds) {
     st.mode = mode;
@@ -42,6 +46,12 @@ export function createCamera(aspect) {
     // Ziel klebt am Ball (kein Nachziehen mehr); nur Drehen/Zoomen werden minimal geglättet
     if (st.mode === 'ball') { st.target.x = st.want.x; st.target.z = st.want.z; st.target.y += (st.want.y - st.target.y) * (1 - Math.exp(-dt * 9)); }   // Höhe weich (kein Wippen bei Sprüngen)
     else st.target.lerp(st.want, 1 - Math.exp(-dt * 14));
+    if (spinY || spinP) {
+      rotate(spinY * dt, spinP * dt);
+      const k = Math.exp(-dt * 4.5);
+      spinY *= k; spinP *= k;
+      if (Math.abs(spinY) < 0.05 && Math.abs(spinP) < 0.05) spinY = spinP = 0;
+    }
     // Drehen per Hand sofort; automatisches Ausrichten hinter den Ball langsam und sanft
     const nowMs = performance.now();
     const rate = nowMs - st.manualT < 400 ? 18 : nowMs - st.autoT < 1800 ? 3.2 : 12;
@@ -68,5 +78,5 @@ export function createCamera(aspect) {
     look.copy(st.target); look.y += 0.15;
     camera.lookAt(look);
   }
-  return { camera, st, setTarget, behind, rotate, zoom, setMode, reset, pan, update };
+  return { camera, st, setTarget, behind, rotate, spin, stop, zoom, setMode, reset, pan, update };
 }

@@ -55,13 +55,20 @@ function sub(b, C, t, h, ev) {
       let mu, drag, rest;
       const surf = SURF_BY_ID[f.surf] || SURF_BY_ID[0];
       mu = surf.mu; drag = surf.drag; rest = surf.rest;
-      let bx = 0, bz = 0;           // Bandgeschwindigkeit (Förderband/Plattform)
+      let bx = 0, bz = 0;           // Bandgeschwindigkeit (Förderband/Plattform/Drehscheibe)
+      let wax = 0, waz = 0;         // Wind (Ventilator): Beschleunigung quer zur Bahn
       const z = f.s >= 0 ? C.zoneAt(f.s, f.u) : null;
       const zid = z ? z.id : -1;
       if (z) {
         if (z.t === 'sand' || z.t === 'ice') { const s2 = SURF_BY_ID[z.t === 'sand' ? 1 : 2]; mu = s2.mu; drag = s2.drag; rest = s2.rest; }
         else if (z.t === 'water') { b.out = 'water'; b.vx = b.vy = b.vz = 0; ev && ev.push({ t: 'water', x: b.x, y: b.y, z: b.z }); return; }
         else if (z.t === 'conveyor') { const fr = C.frame(f.s); bx = fr.tx * z.dir * z.v; bz = fr.tz * z.dir * z.v; mu = 2.6; drag = 0.4; }
+        else if (z.t === 'turn') {
+          // Drehscheibe: Untergrund dreht sich um die Mitte und schleudert leicht nach außen (der Ball bleibt nicht ewig darauf)
+          const dx = b.x - z.cx, dz = b.z - z.cz;
+          bx = -z.om * dz + Math.abs(z.om) * 0.3 * dx; bz = z.om * dx + Math.abs(z.om) * 0.3 * dz; mu = 2.4; drag = 0.35;
+        }
+        else if (z.t === 'wind') { const fr = C.frame(f.s); wax = fr.nx * z.dir * z.a; waz = fr.nz * z.dir * z.a; }
         else if (z.t === 'boost' && b.zone !== zid) {
           const fr = C.frame(f.s); const tx = fr.tx * z.dir, tz = fr.tz * z.dir;
           const along = b.vx * tx + b.vz * tz, add = Math.max(3.2, 6.8 - along);
@@ -76,7 +83,7 @@ function sub(b, C, t, h, ev) {
       // Schwerkraft entlang der Ebene: g − (g·n)n
       const gn = -G * f.ny;
       const ax = -gn * f.nx, ay = -G - gn * f.ny, az = -gn * f.nz;
-      b.vx += ax * h; b.vy += ay * h; b.vz += az * h;
+      b.vx += (ax + wax) * h; b.vy += ay * h; b.vz += (az + waz) * h;
       // Rollwiderstand relativ zum Untergrund
       let rx = b.vx - bx, ry = b.vy, rz = b.vz - bz;
       const rs = Math.sqrt(rx * rx + ry * ry + rz * rz);
@@ -100,7 +107,7 @@ function sub(b, C, t, h, ev) {
           teleCheck(b, C, ev);
           // Ruhe?
           const rvx = b.vx - bx, rvz = b.vz - bz, rsp = Math.sqrt(rvx * rvx + b.vy * b.vy + rvz * rvz);
-          const slopeAcc = G * Math.sqrt(Math.max(0, 1 - f2.ny * f2.ny));
+          const slopeAcc = G * Math.sqrt(Math.max(0, 1 - f2.ny * f2.ny)) + Math.sqrt(wax * wax + waz * waz);   // Wind wirkt wie ein Gefälle
           const onBelt = (bx !== 0 || bz !== 0);
           if (rsp < 0.35) b.slowT += h; else b.slowT = 0;
           if (!onBelt && ((rsp < 0.09 && slopeAcc < rest) || (b.slowT > 0.9 && slopeAcc < rest * 1.3))) {
@@ -115,6 +122,7 @@ function sub(b, C, t, h, ev) {
     b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
     collide(b, C, dyn, ev);
     const f = C.floorAt(b.x, b.z, b.y - R + Math.max(0.03, -b.vy * h * 1.6));
+    b.nfT = f ? 0 : (b.nfT || 0) + h;
     if (f && b.y - R <= f.h) {
       b.y = f.h + R;
       const vn = b.vx * f.nx + b.vy * f.ny + b.vz * f.nz;
@@ -128,7 +136,7 @@ function sub(b, C, t, h, ev) {
         b.air = false;
         if (vn < -0.4) ev && ev.push({ t: 'land', v: -vn, x: b.x, y: b.y, z: b.z, surf: f.surf });
       }
-    } else if (b.y < C.killY || (!f && b.y - R < b.lastH - 0.7)) {
+    } else if (b.y < C.killY || (!f && b.y - R < b.lastH - 1.6 && (b.nfT || 0) > 0.35)) {   // Schonfrist: nach einem Sprung über die Bande/Rampe kann der Ball noch zurück auf die Bahn fallen
       b.out = 'fall'; ev && ev.push({ t: 'fall', x: b.x, y: b.y, z: b.z });
     }
   }
@@ -144,6 +152,7 @@ function resolve(b, nx, nz, d, rr, e, svx, svz, kind, ev, ref) {
     tx *= 0.96; tz *= 0.96;
     let out = -vn * e;
     if (kind === 'bumper') out = Math.max(out, 3.2);
+    else if (kind === 'spring') out = Math.max(out * 1.15, 3.6);     // Federbande: federt kräftig zurück
     b.vx = tx + nx * out + svx; b.vz = tz + nz * out + svz;
     if (ev && -vn > 0.25) ev.push({ t: 'hit', v: -vn, kind, x: b.x, y: b.y, z: b.z, ref });
   } else if (svx || svz) {
@@ -182,12 +191,29 @@ function circle(b, c, ev, dynamic) {
   return true;
 }
 const inY = (b, o) => !(o.y1 <= b.y - R * 0.8 || o.y0 >= b.y + R * 0.8);
+function segDist(b, s) {
+  const abx = s.bx - s.ax, abz = s.bz - s.az, l2 = abx * abx + abz * abz;
+  let t = l2 > 0 ? ((b.x - s.ax) * abx + (b.z - s.az) * abz) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = b.x - (s.ax + abx * t), dz = b.z - (s.az + abz * t);
+  return Math.sqrt(dx * dx + dz * dz);
+}
 
 function collide(b, C, dyn, ev) {
   for (let it = 0; it < 3; it++) {
     let hit = false;
+    // Banden: je Durchgang nur den tiefsten Kontakt auflösen. An der Stoßstelle zweier Bandenstücke berührt der Ball sonst zuerst
+    // den Endpunkt des einen (schräge Normale) und prallt danach am anderen noch einmal ab → falscher, verzogener Abprall.
+    // Weitere Kontakte (echte Ecken) folgen im nächsten Durchgang.
     const segs = C.segsNear(b.x, b.z);
-    for (let i = 0; i < segs.length; i++) { const s = segs[i]; if (inY(b, s) && capsule(b, s, ev, false)) hit = true; }
+    let best = null, bd = Infinity;
+    for (let i = 0; i < segs.length; i++) {
+      const s = segs[i];
+      if (!inY(b, s)) continue;
+      const d = segDist(b, s) - (s.rr || 0);
+      if (d < R && d < bd) { bd = d; best = s; }
+    }
+    if (best && capsule(b, best, ev, false)) hit = true;
     const cs = C.circlesNear(b.x, b.z);
     for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (inY(b, c) && circle(b, c, ev, false)) hit = true; }
     if (b.ghost && !touchesDyn(b, dyn)) b.ghost = false;

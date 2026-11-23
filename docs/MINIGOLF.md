@@ -38,14 +38,19 @@ Jede neue Stützstelle wird gegen ältere Bahnteile geprüft; Überschneidungen 
 erlaubt (Spirale). Sackgassen: Füllstrecke wird bis zu 5× neu gewürfelt (Rückverfolgung), sonst nächster Versuch.
 
 **Archetypen** (`ARCHETYPES`): Gerade mit Hindernissen, S-Kurve, Serpentinen, Kreisbahn, Spirale, Terrassen,
-Rampen & Wellen, Sprungschanze, Zwei Wege, Tunnel, Brücke, Hindernis-Parcours, Teleporter-Abkürzung. Der Match-Plan
+Rampen & Wellen, Sprungschanze, Zwei Wege, Tunnel, Brücke, Hindernis-Parcours, Teleporter-Abkürzung, U-Kurve, Steilkurven.
+**Steilkurve** (`bank` am Bogen, Flag `BANK`): je Stützpunkt Querneigung `bk` (Spec `samples[7]`, linker Rand +bk, rechter −bk,
+Außenrand höher, an Modulanfang/-ende weich auf 0); Boden, `pointAt`, Banden, Darstellung und Gelände rechnen sie mit, keine
+Hindernisse/Zonen/Abkürzungen darin. **Mulde** (`dip`): Bahn senkt sich und steigt wieder (auch in der Füllstrecke). Der Match-Plan
 mischt sie ohne direkte Wiederholung; zusätzlich verwirft `similarity()` zu ähnliche Bahnen (Silhouette, Kurven,
 Höhenprofil, Elemente).
 
 **Spielelemente** werden in passende Abschnitte („Slots“) gesetzt, nie auf Abschlag/Grün/Schanze/Lücke, mit Abstand
 zueinander und mit garantiertem Durchlass (`minGap` je Schwierigkeit): Pfosten, Blöcke, Felsen, Bumper, Trichter
-(Engstelle), Schikanen, Insel; beweglich: Windmühle, Drehbalken, Pendel, Schieber, Tor, Kreisel, Fähre;
-Zonen: Sand, Eis, Wasser, Beschleuniger, Förderband; Teleporter; offene Kanten (Abgrund ohne Bande).
+(Engstelle), Schikanen, Insel, Federbande (schräger Balken, federt kräftig zurück); beweglich: Windmühle, Drehbalken,
+Pendel, Schieber, Tor, Kreisel, Fähre; Zonen: Sand, Eis, Wasser, Beschleuniger, Förderband, Drehscheibe (Untergrund dreht
+um die Mitte, leicht nach außen – niemand bleibt darauf hängen), Ventilator (Wind quer zur Bahn, wirkt wie ein Gefälle
+unter der Haftschwelle); Teleporter; offene Kanten (Abgrund ohne Bande). Zonen werden als Raster in (s,u) gezeichnet.
 
 **Schwierigkeit** (`DIFFS`): Länge 13–21 → 28–40, Breite 2,8–3,3 → 1,6–2,05, Steigung 0,09 → 0,24,
 Hindernisse 1–2 → 4–6, bewegliche 0 → 2–3, Engstellen/offene Kanten/Schanzen erst ab Mittel/Schwer,
@@ -68,7 +73,8 @@ Messung (`test:minigolf`, 72 Bahnen): Ø 6–19 ms je Bahn inkl. Prüfung, keine
 Fester Zeitschritt 1/120 s, Unterschritte so, dass der Ball ≤ 40 % seines Radius pro Schritt zurücklegt
 (kontinuierliche Kollisionsprüfung). Boden: Schwerkraft entlang der Ebene, Rollwiderstand + geschwindigkeits-
 abhängige Bremsung je Oberfläche (Kunstrasen, Sand, Eis, Holz, Stein), Abheben an Kanten/Kuppen, Landung mit
-gedämpftem Abprall. Banden/Hindernisse = Kapseln/Kreise mit Höhenbereich (Überführungen, Tor). Bewegliche Teile
+gedämpftem Abprall. Banden/Hindernisse = Kapseln/Kreise mit Höhenbereich (Überführungen, Tor); je Durchgang wird nur
+der tiefste Bandenkontakt aufgelöst (sonst doppelter, verzogener Abprall an Stoßstellen zweier Bandenstücke). Bewegliche Teile
 geben ihre Geschwindigkeit weiter. Loch: Einfang abhängig von Tempo und Abstand zur Mitte, Lippe lenkt zu schnelle
 Bälle ab, langsame Bälle am Rand rollen hinein. Ruhe erst unter Haftschwelle; Notbremse nach 40 s.
 Regeln: Wasser/Absturz → +1 Strafschlag, Ball zurück an die letzte Ruheposition; „Ball zurücksetzen“ im Menü (+1).
@@ -148,7 +154,9 @@ Bei Änderungen an Generator/Physik, die bestehende Seeds verändern: `GEN_VERSI
   `GEN_VERSION = 2`: gleiche Seeds ergeben jetzt andere Bahnen als in Version 1.
 - **Hintergrund:** `buildFar` baut zwei Ringe ferner Berge (Gipfel mit Schnee, Hügel, Tafelberge, schwebende Inseln); Nebel bis `ext + 420`.
 - **Tunnel:** Röhre ist ein eigenes Mesh (`setTunnelAlpha`) und blendet aus, wenn der Ball darin ist; kein Berg mehr über dem Tunnel,
-  Kamera wird nicht mehr eingequetscht.
+  Kamera wird nicht mehr eingequetscht. Statt einer senkrechten Fußwand steht die Röhre in einem flachen Erdwall
+  (`tfStrip`/`tfCap`, gleiches Profil `profileAt` wie die Böschung, oben Fels → unten Bodenfarbe); an den Tunnelenden dreht der
+  Wall im Bogen in Fahrtrichtung und endet im gezeichneten Boden. Der Wall gehört zum Böschungs-Mesh (blendet nicht mit aus).
 - **Kamera:** Ziel klebt am Ball (Höhe weich), Handdrehen schnell, automatisches Ausrichten langsam; Ziehrichtung wieder wie ursprünglich (Schalter in den Einstellungen). Deko-Dichte auf ca. 40 % gesenkt.
 - **Abwechslung:** `arch2` (zweite Bahnform angehängt), Breitenwechsel beim Füllen, Sonnenrichtung je Bahn, Welten pro Bahn gewechselt
   („Zufällig“/„Gemischt“), Ähnlichkeitsschwelle 0,72.
@@ -212,4 +220,4 @@ Bei Änderungen an Generator/Physik, die bestehende Seeds verändern: `GEN_VERSI
   Kleine Bildschirme: Karte-Knopf nur als Symbol, Wertung zunächst eingeklappt.
 - **Stufen (Terrassen):** `build.js` setzte `drop` nie auf den Stützpunkten – Stirnflächen und Wandenden an Stufen fehlten (Physik und Darstellung). Jetzt `drop = h − h2`.
 - **Bälle:** wieder 14 farbige Bälle (8 einfarbig + 6 Muster) glatt und glänzend, ohne Mulden (`ballskins.js`).
-- **Turbofeld:** `boostTexture()` in `courseMesh.js` (rosa Platte, Tuschrand, gelbe Pfeile, Pulsieren). **Tunnel:** Röhrenfuß reicht bis zum Gelände.
+- **Turbofeld:** `boostTexture()` in `courseMesh.js` (rosa Platte, Tuschrand, gelbe Pfeile, Pulsieren). **Tunnel:** Röhre steht in einem Erdwall bis zum Gelände (sw v316).

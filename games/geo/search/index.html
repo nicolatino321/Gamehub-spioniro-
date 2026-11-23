@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#1b6e8f">
+  <meta name="description" content="Geo-Suche (Alpha): Begriffe in der Straßenansicht finden, einkreisen und abschicken – solo oder im Duo.">
+  <title>Geo-Suche · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=3">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
+  <link rel="stylesheet" href="../style.css?v=30">
+  <link rel="stylesheet" href="./search.css?v=1">
+</head>
+<body class="mp-body gs-body" data-geo-auth-failure>
+  <!-- Menüs (Startkarte, Solo-Einstellungen, Duo-Lobby, Abstimmung, Ergebnis, Album) -->
+  <main class="mp-app" id="app">
+    <header class="mp-topbar">
+      <a class="back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <div class="gs-brand"><i data-ic="search"></i><span>Geo-Suche</span><span class="gs-alpha">Alpha</span></div>
+    </header>
+
+    <section class="mp-screen mp-screen-menu" data-screen="home">
+      <div class="mp-menu">
+        <div id="menuMount"></div>
+        <div class="sm-setup-panel" id="soloSetup"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+        <p class="gs-attrib" id="menuAttrib"></p>
+      </div>
+    </section>
+
+    <section class="mp-screen mp-screen-menu" data-screen="lobby" hidden>
+      <div id="lobby"></div>
+    </section>
+
+    <!-- Abstimmung (Duo) bzw. Selbstkontrolle (Solo) -->
+    <section class="mp-screen mp-screen-menu" data-screen="vote" hidden aria-labelledby="voteTitle">
+      <div class="gs-vote">
+        <div class="gs-vote-head">
+          <h2 class="dg-h2" id="voteTitle">Abstimmung</h2>
+          <span class="gs-vote-count" id="voteCount">1 / 1</span>
+        </div>
+        <div class="gs-vote-term"><small>Gesucht</small><b id="voteTerm">–</b><span class="gs-vote-by" id="voteBy"></span></div>
+        <div class="gs-shot-wrap" id="voteShotWrap"><div class="gs-shot" id="voteShot"></div></div>
+        <p class="gs-vote-q" id="voteQ">Passt der eingekreiste Fund zum Begriff?</p>
+        <div class="gs-vote-actions" id="voteActions">
+          <button class="c-btn c-btn--ghost gs-no" id="voteNo" type="button"><i data-ic="close"></i> Passt nicht</button>
+          <button class="c-btn c-btn--green gs-yes" id="voteYes" type="button"><i data-ic="check"></i> Passt</button>
+        </div>
+        <div class="gs-vote-status" id="voteStatus" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- Ergebnis -->
+    <section class="mp-screen mp-screen-menu" data-screen="end" hidden aria-labelledby="endTitle">
+      <div class="gs-end">
+        <h2 class="dg-h2" id="endTitle">Ergebnis</h2>
+        <div class="gs-end-score" id="endScore"></div>
+        <div class="panel gs-end-table-wrap"><table class="final-table gs-end-table" id="endTable"></table></div>
+        <div class="gs-end-actions">
+          <button class="c-btn c-btn--primary" id="endAgain" type="button"><i data-ic="refresh"></i> Nochmal</button>
+          <button class="c-btn c-btn--ghost" id="endMenu" type="button"><i data-ic="home"></i> Menü</button>
+        </div>
+        <p class="lobby-note" id="endNote"></p>
+      </div>
+    </section>
+
+    <!-- Meine Funde -->
+    <section class="mp-screen mp-screen-menu" data-screen="album" hidden aria-labelledby="albumTitle">
+      <div class="gs-album">
+        <div class="gs-vote-head"><h2 class="dg-h2" id="albumTitle">Meine Funde</h2><button class="c-btn c-btn--ghost" id="albumBack" type="button">← Zurück</button></div>
+        <p class="lobby-note">Die letzten 60 bestätigten Funde, nur auf diesem Gerät gespeichert.</p>
+        <ul class="gs-album-list" id="albumList"></ul>
+        <div class="gs-album-view hidden" id="albumView">
+          <div class="gs-vote-term"><small id="albumWhen"></small><b id="albumTerm"></b></div>
+          <div class="gs-shot-wrap" id="albumShotWrap"><div class="gs-shot" id="albumShot"></div></div>
+          <div class="gs-end-actions"><button class="c-btn c-btn--ghost" id="albumClose" type="button">Schließen</button><button class="c-btn c-btn--ghost" id="albumDelete" type="button"><i data-ic="trash"></i> Löschen</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Spielfläche: große Karte ↔ Straßenansicht -->
+  <section class="gs-play hidden" id="play" data-view="map" aria-label="Geo-Suche">
+    <div class="gs-layer gs-map" id="map" aria-label="Karte: tippe auf einen Ort"></div>
+    <div class="gs-layer gs-pano" id="pano" aria-label="Straßenansicht"></div>
+    <canvas class="gs-draw hidden" id="draw" aria-label="Fund einkreisen"></canvas>
+
+    <header class="gs-hud">
+      <button class="gs-round-btn" id="btnPlayMenu" type="button" aria-label="Menü"><i data-ic="menu"></i></button>
+      <div class="gs-hud-pill">
+        <span class="gs-hud-item"><i data-ic="clock"></i><b id="hudTime">∞</b></span>
+        <span class="gs-hud-item"><i data-ic="check"></i><b id="hudFound">0/0</b></span>
+        <span class="gs-hud-item gs-hud-opp hidden" id="hudOppWrap"><span class="gs-dot gs-dot--opp"></span><b id="hudOpp">0</b></span>
+      </div>
+      <button class="gs-round-btn" id="btnTerms" type="button" aria-label="Begriffe ein-/ausblenden" aria-expanded="true"><i data-ic="doc"></i></button>
+    </header>
+
+    <aside class="gs-terms" id="terms" aria-label="Gesuchte Begriffe">
+      <div class="gs-terms-head"><b>Finde</b><small id="termsSub"></small></div>
+      <ol class="gs-terms-list" id="termsList"></ol>
+    </aside>
+
+    <div class="gs-hint" id="mapHint"><i data-ic="pin"></i> <span id="mapHintText">Tippe auf eine blaue Linie, um dort in die Straßenansicht zu gehen.</span></div>
+    <div class="gs-loading hidden" id="loading" role="status" aria-live="polite"><div class="gg-loading" aria-hidden="true"><span></span><span></span><span></span></div><span id="loadingText">Suche Straßenansicht …</span></div>
+
+    <div class="gs-actions" id="panoActions">
+      <button class="c-btn c-btn--ghost gs-act-map" id="btnToMap" type="button"><i data-ic="map"></i> Karte</button>
+      <button class="c-btn c-btn--primary gs-act-cap" id="btnCapture" type="button"><i data-ic="camera"></i> Capture</button>
+    </div>
+    <div class="gs-actions gs-actions--map" id="mapActions">
+      <button class="c-btn c-btn--ghost" id="btnCoverage" type="button" aria-pressed="true"><i data-ic="eye"></i> Abdeckung</button>
+      <button class="c-btn c-btn--ghost hidden" id="btnBackPano" type="button"><i data-ic="camera"></i> Zur Straßenansicht</button>
+    </div>
+
+    <!-- Capture: einkreisen → Begriff wählen → Fertig -->
+    <div class="gs-cap hidden" id="cap" role="dialog" aria-modal="false" aria-labelledby="capTitle">
+      <div class="gs-cap-top"><b id="capTitle">Kreise ein, was du gefunden hast</b></div>
+      <div class="gs-cap-sheet">
+        <div class="gs-cap-terms" id="capTerms" role="group" aria-label="Welcher Begriff?"></div>
+        <div class="gs-cap-actions">
+          <button class="c-btn c-btn--ghost" id="capCancel" type="button">Abbrechen</button>
+          <button class="c-btn c-btn--ghost" id="capRedo" type="button"><i data-ic="refresh"></i> Neu</button>
+          <button class="c-btn c-btn--green" id="capDone" type="button" disabled><i data-ic="check"></i> Fertig</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menü während der Partie -->
+    <div class="c-modal" id="playMenu" role="dialog" aria-modal="true" aria-labelledby="playMenuTitle">
+      <div class="c-modal-box c-panel gs-dialog">
+        <h2 id="playMenuTitle">Pause-Menü</h2>
+        <p class="lobby-note" id="playMenuInfo"></p>
+        <div class="gs-dialog-actions">
+          <button class="c-btn c-btn--primary c-btn--block" id="pmResume" type="button">Weiter suchen</button>
+          <button class="c-btn c-btn--green c-btn--block" id="pmFinish" type="button"><i data-ic="flag"></i> Ich bin fertig</button>
+          <button class="c-btn c-btn--ghost c-btn--block" id="pmQuit" type="button">Partie verlassen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Regeln -->
+  <div class="c-modal" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="c-modal-box c-panel gs-dialog">
+      <h2 id="rulesTitle"><i data-ic="search"></i> So geht's</h2>
+      <ul class="gs-rules">
+        <li>Du bekommst eine <b>Liste mit Begriffen</b> (z. B. „Gelbes Auto“, „Rollstuhlfahrer“).</li>
+        <li>Tippe auf der <b>großen Karte</b> irgendwo hin, wo blaue Linien sind, dann bist du dort in der Straßenansicht. Über <b>„Karte“</b> kommst du jederzeit zurück.</li>
+        <li>Gefunden? <b>„Capture“</b> drücken, das Gesuchte <b>einkreisen</b>, den Begriff wählen und <b>„Fertig“</b>. Ein zweiter Fund zum selben Begriff ersetzt den ersten.</li>
+        <li>Am Ende werden alle Funde gezeigt und es wird <b>abgestimmt</b>. Solo prüfst du ehrlich selbst. Im Duo stimmen beide ab: beide „Passt“ = 1 Punkt, uneinig = ½ Punkt, beide „Passt nicht“ = 0.</li>
+        <li>Mehr Punkte gewinnen. Bei Gleichstand gewinnt, wer seinen letzten gültigen Fund früher hatte.</li>
+      </ul>
+      <button class="c-btn c-btn--primary c-btn--block" type="button" data-close="rules">Verstanden</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=9"></script>
+  <script src="/social.js?v=19"></script>
+  <script src="/beta-guard.js?v=3"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=3"></script>
+  <script src="../provider.js?v=20"></script>
+  <script src="./terms.js?v=1"></script>
+  <script src="./search.js?v=1"></script>
+</body>
+</html>

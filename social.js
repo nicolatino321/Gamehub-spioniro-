@@ -26,10 +26,11 @@ window.SpioniroSocial = (function () {
     minesweeper: { name: 'Minesweeper', url: '/games/minesweeper/' },
     solitaire: { name: 'Solitär', url: '/games/solitaire/' },
     minigolf: { name: 'Minigolf', url: '/games/minigolf/' },
+    rush: { name: 'Spioniro Rush', url: '/games/rush/' },
   };
   const HEARTBEAT_MS = 15000;
-  const REFRESH_MS = 12000;
-  const INVITE_POLL_MS = 4000;   // Einladungen schnell abfragen (Fallback, falls das Realtime-Signal ausbleibt)
+  const REFRESH_MS = 30000;   // 5 Abfragen je Durchlauf – selten und nur bei sichtbarem Tab (Serverlast, 20.11.2026)
+  const INVITE_POLL_MS = 10000;   // Einladungen: Fallback, falls das Realtime-Signal ausbleibt (kommt normalerweise sofort)
   const CHAT_REFRESH_MS = 2000;
   const events = new EventTarget();
 
@@ -542,7 +543,10 @@ window.SpioniroSocial = (function () {
     gameContext = null;
     renderLobbyInvitePill();
     renderUI();
-    const done = options && options.finished ? RejoinService.finishSession() : RejoinService.leaveSession();
+    const finished = !!(options && options.finished);
+    const call = () => (finished ? RejoinService.finishSession() : RejoinService.leaveSession());
+    // Schlägt der Aufruf fehl (z. B. Serverlast), einmal später wiederholen – sonst bleibt die Sitzung „laufend“
+    const done = Promise.resolve().then(call).catch(() => new Promise(resolve => window.setTimeout(resolve, 4000)).then(call));
     return Promise.resolve(done).catch(() => {}).then(() => PresenceService.heartbeat()).catch(() => {});
   }
 
@@ -857,7 +861,7 @@ window.SpioniroSocial = (function () {
     await PresenceService.heartbeat().catch(() => {});
     await refresh({ silent: true }).catch(error => toast(error.message, 'error'));
     heartbeatTimer = window.setInterval(() => PresenceService.heartbeat().catch(() => {}), HEARTBEAT_MS);
-    refreshTimer = window.setInterval(() => refresh({ silent: true }).catch(() => {}), REFRESH_MS);
+    refreshTimer = window.setInterval(() => { if (!document.hidden) refresh({ silent: true }).catch(() => {}); }, REFRESH_MS);
     inviteTimer = window.setInterval(pollInvites, INVITE_POLL_MS);
     window.setTimeout(checkRejoin, 1400);
   }
@@ -1652,7 +1656,11 @@ window.SpioniroSocial = (function () {
     modal.className = 'soc-rejoin soc-popup';
     modal.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Laufendes Spiel gefunden"><button class="soc-popup-close" type="button" data-close aria-label="Meldung schließen">&times;</button><strong>Laufendes Spiel gefunden</strong><p>Du warst noch in ${esc(gameName(session.game_id))}.</p><div class="soc-popup-actions"><button type="button" data-leave>Verlassen</button><button class="soc-primary" type="button" data-rejoin>Wieder rein</button></div></div>`;
     document.body.appendChild(modal);
-    const dismiss = async () => { rememberDismissedSession(session.join_url); await RejoinService.leaveSession().catch(() => {}); modal.remove(); };
+    const dismiss = async () => {
+      rememberDismissedSession(session.join_url);
+      modal.remove();
+      await RejoinService.leaveSession().catch(() => new Promise(resolve => window.setTimeout(resolve, 4000)).then(() => RejoinService.leaveSession())).catch(() => {});
+    };
     modal.querySelector('[data-close]').addEventListener('click', dismiss);
     modal.querySelector('[data-leave]').addEventListener('click', dismiss);
     modal.querySelector('[data-rejoin]').addEventListener('click', () => RejoinService.rejoinSession(session));

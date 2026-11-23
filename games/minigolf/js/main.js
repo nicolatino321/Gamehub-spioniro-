@@ -15,7 +15,7 @@ import { createFx } from './render/fx.js';
 import { createCamera } from './render/camera.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { createNet, createDirectory, netAvailable } from './net.js';
+import { createNet, netAvailable } from './net.js';
 import { createMatch, standings, scoreName, penaltyScore } from './match.js';
 
 const THREE = globalThis.THREE;
@@ -37,6 +37,7 @@ const profile = LS.get('mgProfile', { name: '', color: Math.floor(Math.random() 
 const CFG0 = { diff: 1, holes: 6, biome: 'random', maxStrokes: 'auto', timeLimit: 0, vis: 'private', coll: false };
 const soloCfg = LS.get('mgSolo', { ...CFG0 });
 const lobbyCfg = LS.get('mgLobby', { ...CFG0, timeLimit: 120 });
+lobbyCfg.vis = 'private';                                 // öffentliche Lobbys gibt es nicht mehr (alte Einstellung überschreiben)
 if (params.get('quality')) prefs.quality = params.get('quality');
 for (const c of [soloCfg, lobbyCfg]) if (c.biome !== 'random' && c.biome !== 'mixed' && !BIOMES[c.biome]) c.biome = 'random';   // z. B. entfernte Tropeninseln
 
@@ -86,7 +87,7 @@ function show(name) {
   $$('.mp-screen').forEach(s => s.hidden = s.dataset.screen !== name);
   document.body.classList.toggle('in-game', name === 'game');
   $('#app').dataset.screen = name;
-  if (name === 'home') { dir.start(); if (startMenu) startMenu.reset(); }
+  if (name === 'home') { if (startMenu) startMenu.reset(); }
 }
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('is-on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('is-on'), ms); }
 function loading(on, text = 'Bahn wird erzeugt …', sub = '') { $('#loading').hidden = !on; $('#loadingText').textContent = text; $('#loadingSub').textContent = sub; }
@@ -189,16 +190,18 @@ function report(m) {
   else net.ev(m);
 }
 
-let lastHostToast = -1e9;
+let lastHostToast = -1e9, leftMatchId = null;
 const net = createNet({
   onPlayers(list) { if (isHost() && match.S) match.roster(list.map(p => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar }))); renderLobby(); syncSocial(); announce(); },
   onSettings(s) { Object.assign(lobbyCfg, s); renderLobby(); },
   onState(S) {
+    if (S && leftMatchId && S.id === leftMatchId) return;               // ich bin schon in der Lobby; das alte Ergebnis bleibt außen vor
     if (S && S.ph === 'lobby') { match.clear(); leaveGame(); show('lobby'); renderLobby(); return; }
     match.apply(S); onState(match.S);
   },
   onEvent(from, m) { match.handle(from, m); },
   onBall(b) { remoteBall(b); },
+  onPush(m) { remotePush(m); },
   onStatus(st) { if (lobbyUi) lobbyUi.status(st === 'offline' ? 'Verbindung unterbrochen – verbinde neu …' : '', st === 'offline'); if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); if (st === 'online' && G) toast('Wieder verbunden.'); },
   onKicked() { toast('Du wurdest aus der Lobby entfernt.'); leaveGame(); show('home'); },
   onHostChange(h, prev) {
@@ -206,7 +209,6 @@ const net = createNet({
     if (prev && h === net.id && match.S && performance.now() - lastHostToast > 30000) { lastHostToast = performance.now(); toast('Du bist jetzt Host.'); }
   },
 });
-const dir = createDirectory(list => renderPublic(list));
 
 /* ═════════════ Lobby ═════════════ */
 function identity() { return { name: displayName(), color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
@@ -231,7 +233,6 @@ async function joinLobby(code) {
   finally { loading(false); }
 }
 async function leaveLobby() {
-  dir.announce(null);
   leaveGame();
   match.clear();
   await net.leave();
@@ -259,21 +260,7 @@ function renderLobby(force) {
   renderColors('lobby', list.filter(p => p.id !== net.id).map(p => p.color));
   bindName();
 }
-let announceKey = '';
-function announce() {
-  const info = mode !== 'online' || !net.isHost || lobbyCfg.vis !== 'public' ? null : { code: net.code, host: displayName(), n: net.players.length, diff: lobbyCfg.diff, holes: lobbyCfg.holes, ph: match.S ? 'play' : 'lobby' };
-  const key = JSON.stringify(info);
-  if (key === announceKey) return;                         // unverändert: kein erneutes Melden (spart Netzverkehr)
-  announceKey = key;
-  dir.announce(info);
-}
-function renderPublic(list) {
-  const box = $('#publicBox');
-  const open = list.filter(x => x.n < 8);
-  box.hidden = !open.length;
-  $('#publicList').innerHTML = open.slice(0, 6).map(x => `<li><span>${esc(x.host)} · ${esc(DIFFS[x.diff] ? DIFFS[x.diff].name : '')} · ${x.holes} Bahnen</span><small>${x.n}/8${x.ph === 'play' ? ' · läuft' : ''}</small><button class="btn btn--sm" type="button" data-join="${esc(x.code)}">Beitreten</button></li>`).join('');
-  $$('#publicList [data-join]').forEach(b => b.onclick = () => joinLobby(b.dataset.join));
-}
+function announce() {}                                    // keine öffentlichen Lobbys mehr: Lobbys sind nur per Code/Einladung erreichbar
 let socialKey = '';
 function syncSocial() {
   const S = window.SpioniroSocial;
@@ -484,7 +471,7 @@ function handleEvents(evs, t) {
   for (const e of evs) {
     if (e.t === 'hit') {
       audio.hit(e.v, e.kind);
-      if (e.kind === 'bumper') { fx.FX.bumper(e.x, e.y, e.z); G.world.course.bump(e.ref, t); } else if (e.v > 1.2) fx.FX.hit(e.x, e.y, e.z, e.v);
+      if (e.kind === 'bumper' || e.kind === 'spring') { fx.FX.bumper(e.x, e.y, e.z); G.world.course.bump(e.ref, t); } else if (e.v > 1.2) fx.FX.hit(e.x, e.y, e.z, e.v);
     } else if (e.t === 'land') { audio.land(e.v); fx.FX.land(e.x, e.y - R, e.z, e.v); if (e.surf === 1) fx.FX.sand(e.x, e.y, e.z); }
     else if (e.t === 'boost') { audio.boost(); fx.FX.boost(e.x, e.y, e.z); }
     else if (e.t === 'tele') { audio.tele(); fx.FX.tele(e.x, e.y, e.z); fx.FX.tele(e.x2, e.y2, e.z2); cam.setTarget({ x: e.x2, y: e.y2, z: e.z2 }, true); }
@@ -530,13 +517,14 @@ function sendBall(force, st) {
   const b = G.ball;
   if (!force && t - G.sendT < (b.rest ? 2500 : 100)) return;
   G.sendT = t;
-  net.ball({ id: net.id, h: G.hole, t: net.now(), x: round(b.x), y: round(b.y), z: round(b.z), vx: round(b.vx), vz: round(b.vz), m: b.rest ? 0 : 1, st: st || (b.holed ? 'h' : '') });
+  net.ball({ id: net.id, h: G.hole, t: net.now(), x: round(b.x), y: round(b.y), z: round(b.z), vx: round(b.vx), vz: round(b.vz), m: b.rest ? 0 : 1, n: G.strokes, st: st || (b.holed ? 'h' : '') });
 }
 function remoteBall(p) {
   if (!G || !G.C || p.h !== G.hole || p.id === myId()) return;
   let o = G.others.get(p.id);
   if (!o) { const P = match.S && match.S.P[p.id]; if (!P || P.spec) return; balls.add(p.id, P.c, P.n, false); o = { buf: [], holed: false, n: P.n }; G.others.set(p.id, o); }
   o.buf.push({ t: p.t, x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, m: p.m });
+  if (p.n != null) o.str = p.n;                                   // Schläge des anderen auf dieser Bahn (Kollision erst nach dem ersten Schlag)
   if (o.buf.length > 30) o.buf.splice(0, o.buf.length - 30);
   if (p.st === 'h' && !o.holed) { o.holed = true; o.holedT = performance.now(); fx.FX.holed(G.C.cup.x, G.C.cup.h, G.C.cup.z); audio.hit(1, 'post'); }
 }
@@ -643,6 +631,8 @@ function updateAimFx() {
   }
 }
 
+let lastTap = null;
+const touchW = () => Math.min(innerWidth, 1000);
 const input = createInput(canvas, {
   aimZone() { if (!canShoot()) return null; const b = ballScreen(); return b.ok ? { x: b.x, y: b.y, r: zoneRadius() } : null; },
   aimStart(p) { G.kb = null; G.aim = aimFromPointer(p); updateAimFx(); },
@@ -653,8 +643,31 @@ const input = createInput(canvas, {
     if (!cancel && a && a.power >= 0.03) doShoot(a.dir, a.power);
   },
   aimCancel() { if (G) { G.aim = null; fx.aim(null); $('#power').hidden = true; } },
-  // Maus: wie bisher; Touch: die Szene folgt dem Finger (nach rechts wischen → Bahn dreht sich nach rechts), wie bei Karten und anderen Spielen
-  orbit(dx, dy, pt) { const k = prefs.camInvert ? -1 : 1, t = pt === 'mouse' ? 1 : -1; cam.rotate(-dx * 0.0065 * k * t, dy * 0.0055 * k); },
+  // Maus und Finger drehen in dieselbe Richtung (vorher war Touch umgekehrt – fühlte sich auf dem Handy falsch an).
+  // Mit dem Finger richtet sich die Empfindlichkeit nach der Bildschirmgröße: halbe Breite wischen ≈ Vierteldrehung, auf jedem Gerät gleich.
+  orbit(dx, dy, pt) {
+    const k = prefs.camInvert ? -1 : 1;
+    if (pt === 'mouse') cam.rotate(-dx * 0.0065 * k, dy * 0.0055 * k);
+    else cam.rotate(-dx / touchW() * 3.2 * k, dy / innerHeight * 3.0 * k);
+  },
+  // Schwung nach einem schnellen Wisch (nur Finger; seitlich), läuft weich aus
+  fling(vx, vy, pt) {
+    if (pt === 'mouse' || Math.abs(vx) < 180) return;
+    const k = prefs.camInvert ? -1 : 1;
+    cam.spin(clamp(-vx / touchW() * 3.2 * k * 0.6, -6, 6), 0);
+  },
+  down() { cam.stop(); },
+  // Doppeltippen (Finger): Kamera wieder hinter den Ball – am Rechner gibt es dafür die Taste R
+  tap(p, pt) {
+    if (pt === 'mouse' || !G) return;
+    const now = performance.now(), l = lastTap;
+    lastTap = { t: now, x: p.x, y: p.y };
+    if (l && now - l.t < 330 && Math.hypot(p.x - l.x, p.y - l.y) < 40) {
+      lastTap = null;
+      focusBall(); cam.reset();
+      if (G.ball) { const d = aimDirFor(G.ball); cam.behind(d[0], d[1]); }
+    }
+  },
   zoom(f) { cam.zoom(f); },
 });
 
@@ -747,7 +760,7 @@ function updateHud() {
   if (S.ph === 'loading') hint = 'Warte auf alle Spieler …';
   else if (S.ph === 'countdown') hint = 'Gleich geht’s los!';
   else if (G.spectator) hint = 'Du schaust zu – beim nächsten Match spielst du mit.';
-  else if (G.done) hint = G.watch ? '' : 'Fertig! Warte auf die anderen …';
+  else if (G.done) hint = G.watch || mode === 'solo' ? '' : 'Fertig! Warte auf die anderen …';   // allein gibt es niemanden, auf den man wartet
   else if (canShoot() && !G.aim && !G.kb) hint = (isTouch ? 'Im Kreis um den Ball aufsetzen und ' : 'Am Ball klicken und ') + (prefs.aimMode === 'sling' ? 'zurückziehen' : 'in Schussrichtung ziehen') + (isTouch ? '' : ' · Pfeiltasten + Leertaste');
   $('#hudHint').textContent = hint;
   const spec = G.done && G.watch && G.others.size > 0;
@@ -771,7 +784,7 @@ function renderHoleEnd() {
   }).join('');
   const left = Math.max(0, Math.ceil((S.nextAt - now()) / 1000));
   $('#heNext').textContent = `Weiter in ${left} s`;
-  $('#heGo').hidden = !isHost();
+  $('#heGo').hidden = true;                                   // Zwischenwertung läuft für alle gleich lange (kein Überspringen)
 }
 function renderFinal() {
   const S = match.S; if (!S) return;
@@ -813,7 +826,7 @@ function renderFinal() {
   $('#finBest').innerHTML = best.map(b => `<li>${esc(b)}</li>`).join('');
   const host = isHost();
   $('#finAgain').hidden = !host;
-  $('#finLobby').hidden = !(host && mode === 'online');
+  $('#finLobby').hidden = mode !== 'online';                  // jeder kann einzeln zurück in die Lobby
   $('#finWait').textContent = host ? '' : 'Warte auf den Host …';
 }
 const fmtPar = d => (d === 0 ? 'Par' : d > 0 ? '+' + d : String(d));
@@ -828,7 +841,7 @@ const ZONE_INFO = {
   ice: ['Eis', 'Hellblau und glatt: der Ball rutscht kaum ab'],
   sand: ['Sand', 'Bremst den Ball stark – kräftiger schlagen'],
   conveyor: ['Förderband', 'Die gelben Pfeile zeigen, wohin das Band den Ball trägt'],
-  boost: ['Turbofeld', 'Die rosa Platte mit gelben Pfeilen gibt Schwung in Pfeilrichtung'],
+  boost: ['Turbofeld', 'Die Platte mit den hellen Pfeilen gibt Schwung in Pfeilrichtung'],
 };
 function zoneHint(zt) {
   const info = ZONE_INFO[zt]; if (!info) return;
@@ -838,30 +851,47 @@ function zoneHint(zt) {
   seen[zt] = 1; LS.set('mgZoneSeen', seen);
   showMsg(info[0], info[1], '', 2200);
 }
-/** Online mit „Ball-Kollision“: Der eigene Ball prallt an fremden Bällen ab (jeder Client rechnet seinen eigenen Ball). */
+/** Online mit „Ball-Kollision“: Erst wenn beide Bälle geschlagen wurden. Der schnellere Ball ist der „Schläger“: er prallt ab und
+ *  schickt dem getroffenen Ball per Nachricht einen Stoß – so wird der andere immer weggeschlagen, auch wenn er bei sich noch ruht. */
+const pushCd = new Map();
 function ballCollisions(dt) {
   const S = match.S;
-  if (mode !== 'online' || !S || !S.cfg.coll || S.ph !== 'play' || !G.ball || G.done || G.ball.holed || G.ball.out || paused) return;
+  if (mode !== 'online' || !S || !S.cfg.coll || S.ph !== 'play' || !G || !G.ball || G.done || G.ball.holed || G.ball.out || paused) return;
+  if (G.strokes < 1) return;                                           // am Abschlag noch keine Kollision
   const b = G.ball;
+  const tNow = performance.now();
   for (const [id, o] of G.others) {
     const P = S.P[id];
-    if (o.x == null || o.holed || !P || P.done) continue;
+    if (o.x == null || o.holed || !P || P.done || !(o.str > 0)) continue;   // der andere hat noch nicht geschlagen
     const dx = b.x - o.x, dz = b.z - o.z, dy = b.y - o.y, d = Math.hypot(dx, dz);
     if (d >= 2 * R || d < 1e-5 || Math.abs(dy) > 1.6 * R) continue;
     const ov = o.vx || 0, oz = o.vz || 0;
     const nx = dx / d, nz = dz / d;
     const vr = (b.vx - ov) * nx + (b.vz - oz) * nz;                     // < 0: die Bälle nähern sich
-    const bMoving = !b.rest && (b.vx * b.vx + b.vz * b.vz) > 0.01, oMoving = ov * ov + oz * oz > 0.01;
-    if (!bMoving && !oMoving) continue;                                 // zwei liegende Bälle (z. B. am Abschlag) stören sich nicht
-    if (vr < -0.02) {
+    const sb = b.rest ? 0 : b.vx * b.vx + b.vz * b.vz, so = ov * ov + oz * oz;
+    if (sb < 0.01 && so < 0.01) continue;                               // zwei liegende Bälle stören sich nicht
+    const hitter = sb > so + 1e-4 || (Math.abs(sb - so) <= 1e-4 && myId() > id);
+    if (hitter && vr < -0.02 && tNow - (pushCd.get(id) || 0) > 250) {
+      pushCd.set(id, tNow);
       const j = (1 + 0.9) * vr / 2;
-      b.vx -= j * nx; b.vz -= j * nz;
+      b.vx -= j * nx; b.vz -= j * nz;                                    // eigener Abprall
+      const mag = Math.max(-j, 0.7);                                     // der Getroffene fliegt immer spürbar weg
+      net.push({ to: id, h: G.hole, dvx: -nx * mag, dvz: -nz * mag });
       if (b.rest) { b.rest = false; b.moveT = 0; b.slowT = 0; b.zone = -1; G.physT = gameTime(); }
       audio.hit(Math.min(1.5, -vr * 0.35 + 0.3), 'post');
       fx.FX.hit((b.x + o.x) / 2, b.y, (b.z + o.z) / 2, Math.min(4, -vr));
     }
-    if (vr < 0.3) { const push = 2 * R - d; b.x += nx * push; b.z += nz * push; }   // der Andere bewegt sich selbst, wir weichen aus
+    if (vr < 0.3) { const push = 2 * R - d; const k = hitter ? 0.5 : 1; b.x += nx * push * k; b.z += nz * push * k; }   // nicht ineinander stecken bleiben
   }
+}
+/** Ein anderer Spieler hat meinen Ball getroffen: Stoß übernehmen (auch wenn er bei mir gerade ruht). */
+function remotePush(m) {
+  const S = match.S;
+  if (!G || !G.ball || !S || S.ph !== 'play' || m.h !== G.hole || G.done || G.ball.holed || G.ball.out || paused || G.strokes < 1) return;
+  const b = G.ball;
+  b.vx += m.dvx; b.vz += m.dvz;
+  if (b.rest || b.air === false) { b.rest = false; b.moveT = 0; b.slowT = 0; b.zone = -1; G.physT = gameTime(); }
+  audio.hit(Math.min(1.5, Math.hypot(m.dvx, m.dvz) * 0.35 + 0.3), 'post');
 }
 const fallGround = (x, z) => {
   let g = G.world ? G.world.T.height(x, z) : -99;
@@ -1000,7 +1030,6 @@ $('#boardToggle').onclick = () => { const b = $('#board'); b.classList.toggle('c
 $('#specPrev').onclick = () => cycleWatch(-1);
 $('#specNext').onclick = () => cycleWatch(1);
 $('#portraitOk').onclick = () => { updatePortraitHint.dismissed = true; updatePortraitHint(); };
-$('#heGo').onclick = () => { if (isHost()) match.next(); };
 $('#finAgain').onclick = () => {
   const S = match.S; if (!S || !isHost()) return;
   modal('#final', false);
@@ -1009,7 +1038,7 @@ $('#finAgain').onclick = () => {
   const roster = mode === 'online' ? net.players.map(p => ({ id: p.id, name: p.name, color: p.color || 0, avatar: p.avatar })) : [{ id: 'me', name: displayName(), color: profile.color }];
   match.start(S.cfg, roster, seed, planMatch(seed, S.cfg));
 };
-$('#finLobby').onclick = () => { if (!net.isHost) return; net.state({ ph: 'lobby', id: 'lobby' }); match.clear(); leaveGame(); show('lobby'); renderLobby(); announce(); syncSocial(); };
+$('#finLobby').onclick = () => { if (match.S) leftMatchId = match.S.id; match.clear(); leaveGame(); show('lobby'); renderLobby(); announce(); syncSocial(); };   // nur für mich: die anderen sehen weiter ihr Ergebnis
 $('#finMenu').onclick = async () => { modal('#final', false); if (mode === 'online') await leaveLobby(); else { match.clear(); leaveGame(); mode = 'none'; show('home'); } };
 
 $('#btnSettings').onclick = () => { modal('#settings', true); renderPrefs(); };
@@ -1042,7 +1071,7 @@ const soloUi = window.SpioniroMpLobby.create({
 const lobbyUi = window.SpioniroMpLobby.create({
   root: $('#lobby'), gameId: 'minigolf', gameName: 'Minigolf', maxPlayers: 8,
   joinUrl: c => '/games/minigolf/?join=' + encodeURIComponent(c) + (params.get('mock') ? '&mock=1' : ''),
-  settings: [...baseDefs(), chipsOf('vis'), { key: 'coll', label: 'Ball-Kollision', sub: 'Bälle prallen aufeinander ab', kind: 'switch' }],
+  settings: [...baseDefs(), { key: 'coll', label: 'Ball-Kollision', sub: 'Bälle prallen aufeinander ab', kind: 'switch' }],
   extra: [ballPickEl('lobby')], extraCollapsed: true,
   onBall() { audio.click(); },
   onChange(k, v) { lobbyCfg[k] = v; LS.set('mgLobby', lobbyCfg); net.setSettings({ ...lobbyCfg }); renderLobby(); announce(); syncSocial(); },

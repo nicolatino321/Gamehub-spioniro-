@@ -98,6 +98,29 @@ Die SQL-Quelldateien liegen in `supabase/schema/`. Das vollständige Setup
 `npm run db:check` prüft die Übereinstimmung. Hinweise stehen in der
 [Schema-Dokumentation](supabase/schema/README.md).
 
+### Serverlast und Aufräumen (Stand 2026-11-20)
+
+- **Anlass:** Am 20.11.2026 gab es ~850 Fehler 500 (`statement timeout`, `anon` = 3 s) und ~540 Fehler 504 sowie
+  `PGRST003` (Pool voll) bei bis zu ~1.100 Anfragen pro Minute. Pi, Internet und Tunnel waren gesund; die Datenbank war
+  winzig (32 MB). Ursache: viele Abfragen pro Tab (Social-Refresh, Einladungen, Spiel-Sync) und `*_sync` mit `FOR UPDATE` auf die
+  Raumzeile, sodass sich alle Spieler eines Raums hintereinander anstellten.
+- **Sync ohne Warteschlange:** `private.room_sync_try` (Schema `81_sync_und_aufraeumen.sql`, Migration
+  `20261120120000_sync_und_aufraeumen.sql`, auf dem Pi eingespielt am 20.11.2026, Backup `~/backups/spioniro-sync-entlasten-20261120.dump`)
+  prüft ohne Sperre, schreibt `last_seen` höchstens alle 8 s und nimmt die Raumzeile mit `FOR UPDATE SKIP LOCKED`; ist sie belegt,
+  schaltet dieser Aufruf nichts fort. `draw_sync`, `tel_sync` und `geo_room_sync` nutzen das, die Spiellogik ist unverändert.
+  Clients werten `last_seen` mit 35 s Schwelle aus.
+- **PostgREST-Pool:** `PGRST_DB_POOL: 25` (vorher 10) in `~/supabase-project/docker-compose.yml` auf dem Pi (Sicherung
+  `~/backups/docker-compose.yml.vor-pool-20261120`).
+- **Lobby-Prüfung:** `private.social_lobby_exists(game, lobby)` – „Laufendes Spiel gefunden“, Einladung annehmen und
+  „Freund beitreten“ gehen nur noch, wenn der Raum existiert (unbekannte Spiele gelten als vorhanden).
+- **Aufräumen:** `private.housekeeping()` löscht Räume, die 6 h weder geschrieben noch von einem Mitglied gesehen wurden, beendet
+  Sitzungen ohne Lebenszeichen (10 Min.) und ruft die alten Cleanup-Funktionen. Es gibt kein `pg_cron`; auf dem Pi läuft ein
+  Cron-Eintrag (alle 10 Min., Kommentar `spioniro-housekeeping`, Log `~/backups/spioniro-housekeeping.log`).
+- **Frontend:** `social.js` fragt Freunde/Benachrichtigungen nur noch alle 30 s und nur bei sichtbarem Tab ab, Einladungen alle
+  10 s; „Verlassen“ wird bei einem Fehler einmal wiederholt.
+- **Offen:** Der Pi hat wenig Reserve (6,4 von 8 GB RAM, zram-Swap voll, Desktop-Sitzung mit abstürzendem VNC-Dienst, Nextcloud-AIO-Master
+  im Neustart-Schleifen wegen Docker-DNS). Das sind fremde Stacks und wurden nicht angefasst.
+
 ### Schätzfragen (ab November 2026)
 
 Die Fragen liegen im eigenen Backend, eine externe Fragen-API gibt es nicht mehr
@@ -261,6 +284,25 @@ Konto-Verwaltung (`SpioniroAccount.badgeHtml`). Überall sonst (Bestenlisten, Lo
 Dafür gibt es in `user_badges` die unsichtbare Markierung `support` (`supabase/schema/79_support_badge.sql`, Migration
 `supabase/migrations/20261117130000_support_badge.sql`, auf dem Pi eingespielt am 17.11.2026). API:
 `SpioniroPlayerIdentity.badgesHtml(input, { profile: true })` bzw. `render(user, { profile: true })` für die volle Anzeige.
+
+### Geo-Suche (Alpha, Stand 2026-11-22)
+
+`games/geo/search/` – eigener GeoGuessr-Modus, nur im Alpha-Bereich (DevArena, `beta-guard.js` → Rolle `dev`/`support`).
+Man sucht Begriffe („Gelbes Auto“, „Rollstuhlfahrer“ …) in Street View: Ort auf der großen Karte antippen (blaue
+Abdeckungslinien über `map.setCoverage`), in der Straßenansicht **Capture** → Gesuchtes mit dem Finger einkreisen →
+Begriff wählen → **Fertig**. Begriffs-Pool in `terms.js` (145 Begriffe, Stufen 1–3) plus eigene Begriffe.
+
+- **Fund statt Screenshot:** Das Panorama darf weder ausgelesen noch gespeichert werden (Canvas gesperrt, Google-Bedingungen).
+  Gespeichert werden Panorama-ID, Blick (`h`/`p`/`z`), Seitenverhältnis `ar` und der Kreis als normierte Punkte. Die
+  Fund-Ansicht öffnet das Panorama gesperrt im selben Seitenverhältnis, dadurch sitzt der Kreis exakt. Dafür hat `provider.js`
+  `panorama.view()`, `show({pov, zoom})`, `map.setCoverage/setMarks/focus` bekommen (abwärtskompatibel).
+- **Solo:** komplett lokal, am Ende ehrliche Selbstkontrolle. Bestätigte Funde → „Meine Funde“ (localStorage, max. 60).
+- **Duo:** Supabase Realtime **ohne Tabellen** (Kanal `geosearch:<5-stelliger Code>`, Broadcast + Presence). Der Host hält
+  den Spielstand und sendet ihn (`state`, plus Herzschlag alle 2,5 s), der Gast schickt Absichten (`msg`) und wiederholt sie bis
+  zur Bestätigung. Abstimmung: beide „Passt“ = 1, uneinig = ½, beide „Passt nicht“ = 0. Gleichstand: früherer letzter Fund.
+  Für den Live-Gang ist eine serverseitige Variante (RPCs) nötig: Der Gast kann den Spielstand derzeit nicht prüfen.
+- Test: `npm run test:geo-search-ui` (Mock-Anbieter; Duo-Teil braucht Realtime, sonst übersprungen;
+  `PW_CHANNEL=chrome` nutzt das installierte Chrome).
 
 ### GeoGuessr: Kompass und Blick nach unten
 
@@ -621,8 +663,19 @@ bisherige Turbo Rush ersetzen (Bestenlisten starten dann neu). Details, Umstiegs
 (13 Bahnformen, 6 Themenwelten, 4 Schwierigkeiten) und erst nach Geometrie-Prüfung und Schuss-Simulation (Löser)
 gespielt; Par aus dem Löser. Solo und Online-Versus über Supabase Realtime (Host-autoritativer Match-Zustand,
 alle schlagen gleichzeitig, Bälle live, gemeinsamer Bahnwechsel, Reconnect), Einladungen über `SpioniroSocial`.
-Keine Datenbank. **Vorerst nur in der DevArena** (`beta-guard.js`). Architektur, Algorithmen, Netzprotokoll,
+Keine Datenbank. **Vorerst nur in der DevArena** (`beta-guard.js`). Übergang Bahn ↔ Steg: Bande und Geländer laufen über wenige Stützpunkte auf die Höhe der Gegenseite aus (`nodeDist`/`topNode` in `render/courseMesh.js`), nie niedriger als der Ballradius. Anschluss an die Landschaft (20.11.2026): Das Gelände steigt außerhalb der Bande bis 0,06 unter die Spielfläche (`terrain.js`, Damm-Profil und Kappe), sodass die Bande aus dem Boden wächst und keine Böschungsplatte nötig ist; am Spalt ist die Abbruchkante geneigt und in Geländefarben, Bande und Schanzenwange laufen aus (`courseMesh.js`: `nodeDist`/`topNode`, `wallEnd`, `kickAhead`/`cheekD`). Prüfstand `test:minigolf-edges` (Gelände darf nie durch die Spielfläche ragen). Architektur, Algorithmen, Netzprotokoll,
+
+Ränder (21.11.2026): Alles, was an das Gelände anschließt, richtet sich nach der *gezeichneten* Höhe (`buildTerrainMesh().heightAt`, gleiche Dreiecksteilung wie das Gitter; zwischen den Gitterpunkten oft tiefer als `height()`). Die Böschung neben der Bande ist ein Profil (`profileAt` in `courseMesh.js`): gerundete Schulter, aber jeder Punkt höchstens knapp unter dem gezeichneten Boden – sie kann nicht schweben und verschwindet, wo das Gelände höher liegt. Wo sie endet (Stufe, offene Kante, Brücke, Rampe), schließt `skirtCap` bis zum Boden; an Startecken und am Spalt dreht ein Fächer (`skirtFan`) im Bogen weiter, am Spalt stufenlos in die Schluchtwand (gleiche Form wie das Gelände dort: 0,3 unter der Kante, Steigung 1,3). Offene Kanten, Stirnflächen, Pfeiler und Rampenbretter reichen ebenfalls bis zur gezeichneten Höhe. Rampenmündung: Die Bande endet in Physik und Bild genau an den Rampenbrettern (`C.wallPart` aus `build.js`, Daten `side/ka/kb` in `spec.ramps`), ohne Auslaufen. Zonen (Eis, Sand, Wasser) werden als Raster in Bahnkoordinaten gezeichnet (`zoneTris`), nicht als Fächer – sonst zerfallen sie in Kehren. Prüfung: `npm run test:minigolf-edges`; Bildprüfung aller Formate: `node scripts/alpha-ui-formats.mjs`.
 Prüfungen (`test:minigolf`, `test:minigolf-ui`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
+
+### Spioniro Rush
+
+`games/rush/` – 3D-Endlosläufer im Low-Poly-Stil des Minigolfs (21.11.2026): drei Spuren, fünf Themenwelten mit
+Übergangsbauwerken, Gegenzüge, Dächerwege, Schwebeplattformen, fünf Power-ups, Tagesmissionen, Erfolge, Agentenrang,
+kosmetische Figuren/Outfits/Spuren. Jeder Streckenabschnitt wird vor dem Einbau mit der echten Spielphysik auf
+Lösbarkeit geprüft (alle Startspuren, begrenzte Vorausschau). Bestenlisten über `supabase/schema/82_rush.sql`: Lauf-ID
+mit Serverstartzeit, Punkte rechnet der Server, Plausibilitätsprüfung. **Vorerst nur in der DevArena** (`beta-guard.js`).
+Architektur, Fairness-Regeln, Server-Prüfung und Tests (`test:rush`, `test:rush-sql`, `test:rush-ui`): [docs/RUSH.md](docs/RUSH.md).
 
 ### Skyward Defense
 

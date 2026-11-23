@@ -16,7 +16,7 @@ const CELL = 1.0;
 const E_WALL = 0.72, E_OBST = 0.66, E_BUMP = 1.32;
 
 export function buildCourse(spec) {
-  const S = spec.samples.map(a => ({ x: a[0], z: a[1], h: a[2], h2: a[3], w: a[4], hd: a[5], s: a[6], drop: a[2] - a[3] > 1e-6 ? a[2] - a[3] : 0, tx: dcos(a[5]), tz: dsin(a[5]), nx: -dsin(a[5]), nz: dcos(a[5]) }));
+  const S = spec.samples.map(a => ({ x: a[0], z: a[1], h: a[2], h2: a[3], w: a[4], hd: a[5], s: a[6], bk: a[7] || 0, drop: a[2] - a[3] > 1e-6 ? a[2] - a[3] : 0, tx: dcos(a[5]), tz: dsin(a[5]), nx: -dsin(a[5]), nz: dcos(a[5]) }));
   const N = S.length;
   const fl = spec.fl, sf = spec.sf;
   const last = S[N - 1];
@@ -33,24 +33,25 @@ export function buildCourse(spec) {
   function frame(s) {
     if (s > last.s) {
       const d = s - last.s;
-      return { x: last.x + last.tx * d, z: last.z + last.tz * d, h: last.h2, w: last.w, tx: last.tx, tz: last.tz, nx: last.nx, nz: last.nz, i: N - 2, t: 1 };
+      return { x: last.x + last.tx * d, z: last.z + last.tz * d, h: last.h2, bk: 0, w: last.w, tx: last.tx, tz: last.tz, nx: last.nx, nz: last.nz, i: N - 2, t: 1 };
     }
     if (s < 0) {
       const a = S[0];
-      return { x: a.x + a.tx * s, z: a.z + a.tz * s, h: a.h2, w: a.w, tx: a.tx, tz: a.tz, nx: a.nx, nz: a.nz, i: 0, t: 0 };
+      return { x: a.x + a.tx * s, z: a.z + a.tz * s, h: a.h2, bk: 0, w: a.w, tx: a.tx, tz: a.tz, nx: a.nx, nz: a.nz, i: 0, t: 0 };
     }
     const i = idx(s), a = S[i], b = S[i + 1];
     const t = b.s > a.s ? clamp((s - a.s) / (b.s - a.s), 0, 1) : 0;
     let nx = lerp(a.nx * a.w, b.nx * b.w, t), nz = lerp(a.nz * a.w, b.nz * b.w, t);
     const w = lerp(a.w, b.w, t);
     const nl = Math.sqrt(nx * nx + nz * nz) || 1;
-    return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), h: lerp(a.h2, b.h, t), w, tx: nz / nl, tz: -nx / nl, nx: nx / nl, nz: nz / nl, i, t, nlen: nl / w };
+    return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), h: lerp(a.h2, b.h, t), bk: lerp(a.bk, b.bk, t), w, tx: nz / nl, tz: -nx / nl, nx: nx / nl, nz: nz / nl, i, t, nlen: nl / w };
   }
   /** Weltpunkt zu Bahnkoordinaten (s längs, u quer; u>0 = links). */
   function pointAt(s, u) {
     const f = frame(s);
     const k = f.nlen ? f.nlen : 1;
-    return [f.x + f.nx * u * k, f.z + f.nz * u * k, f.h];
+    // Steilkurve: der Boden ist quer geneigt (linker Rand +bk, rechter −bk)
+    return [f.x + f.nx * u * k, f.z + f.nz * u * k, f.bk ? f.h + f.bk * clamp(u / (f.w / 2), -1, 1) : f.h];
   }
 
   /* ─────────── Boden ─────────── */
@@ -79,8 +80,8 @@ export function buildCourse(spec) {
   for (let i = 0; i < N - 1; i++) {
     if (fl[i] & F.GAP) continue;
     const a = S[i], b = S[i + 1];
-    const A0 = [edgeL[i][0], edgeL[i][1], a.h2, a.s, a.w / 2], B0 = [edgeR[i][0], edgeR[i][1], a.h2, a.s, -a.w / 2];
-    const A1 = [edgeL[i + 1][0], edgeL[i + 1][1], b.h, b.s, b.w / 2], B1 = [edgeR[i + 1][0], edgeR[i + 1][1], b.h, b.s, -b.w / 2];
+    const A0 = [edgeL[i][0], edgeL[i][1], a.h2 + a.bk, a.s, a.w / 2], B0 = [edgeR[i][0], edgeR[i][1], a.h2 - a.bk, a.s, -a.w / 2];
+    const A1 = [edgeL[i + 1][0], edgeL[i + 1][1], b.h + b.bk, b.s, b.w / 2], B1 = [edgeR[i + 1][0], edgeR[i + 1][1], b.h - b.bk, b.s, -b.w / 2];
     addTri(A0, B0, B1, sf[i], i);
     addTri(A0, B1, A1, sf[i], i);
   }
@@ -96,14 +97,35 @@ export function buildCourse(spec) {
   /* ─────────── Banden & statische Hindernisse ─────────── */
   const segs = [], circles = [];
   const addSeg = (ax, az, bx, bz, y0, y1, e, kind, rr = 0, extra) => { const o = { ax, az, bx, bz, y0, y1, e, kind, rr, ...extra }; segs.push(o); return o; };
+  // Mündung einer Abkürzungsrampe: Die Bande endet genau an der Außenseite der Rampenbretter (statt am nächsten Stützpunkt –
+  // sonst ragt auf einer Seite ein Wandstück in die Rampe und auf der anderen klafft ein Spalt neben ihr).
+  // wallPart: Schlüssel k*2+(links?1:0) → [t0, t1] = Teil des Abschnitts k, auf dem die Bande steht.
+  const wallPart = new Map(), rampOpen = new Set();
+  for (const r of spec.ramps || []) {
+    if (r.side == null) continue;
+    const E = r.side > 0 ? edgeL : edgeR, key = k => k * 2 + (r.side > 0 ? 1 : 0);
+    const nx = -r.tz, nz = r.tx, LW = r.hw + 0.05;
+    const lat = k => (E[k][0] - r.ax) * nx + (E[k][1] - r.az) * nz;
+    const cut = (kOut, kIn) => { const lo = lat(kOut), li = lat(kIn), L = Math.sign(lo) * LW; return Math.abs(lo - li) < 1e-6 ? 0 : clamp((lo - L) / (lo - li), 0, 1); };
+    for (let k = r.ka; k < r.kb; k++) rampOpen.add(key(k));
+    if (r.ka >= 1) { const t = cut(r.ka - 1, r.ka); wallPart.set(key(r.ka - 1), [0, t]); }
+    if (r.kb < N) { const t = cut(r.kb, r.kb - 1); if (t > 0.02) wallPart.set(key(r.kb - 1), [1 - t, 1]); }
+  }
   for (let i = 0; i < N - 1; i++) {
     const f = fl[i];
     if (f & F.GAP) continue;
     const a = S[i], b = S[i + 1];
-    const lo = Math.min(a.h2, b.h) - (f & F.OVER ? 0.25 : 0.9);
-    const hi = Math.max(a.h2, b.h) + (f & F.HIGH ? WALL_HIGH : f & F.BRIDGE ? 0.3 : WALL_H);
-    if (!(f & F.OPEN_L)) addSeg(edgeL[i][0], edgeL[i][1], edgeL[i + 1][0], edgeL[i + 1][1], lo, hi, E_WALL, 'wall');
-    if (!(f & F.OPEN_R)) addSeg(edgeR[i][0], edgeR[i][1], edgeR[i + 1][0], edgeR[i + 1][1], lo, hi, E_WALL, 'wall');
+    for (const [E, open, sk] of [[edgeL, F.OPEN_L, 1], [edgeR, F.OPEN_R, 0]]) {
+      const sd = sk ? 1 : -1;                     // Steilkurve: Bande folgt der Höhe ihres Rands
+      const lo = Math.min(a.h2 + sd * a.bk, b.h + sd * b.bk) - (f & F.OVER ? 0.25 : 0.9);
+      const hi = Math.max(a.h2 + sd * a.bk, b.h + sd * b.bk) + (f & F.HIGH ? WALL_HIGH : f & F.BRIDGE ? 0.3 : WALL_H);
+      const part = wallPart.get(i * 2 + sk);
+      if (part) {
+        const p0 = [E[i][0] + (E[i + 1][0] - E[i][0]) * part[0], E[i][1] + (E[i + 1][1] - E[i][1]) * part[0]];
+        const p1 = [E[i][0] + (E[i + 1][0] - E[i][0]) * part[1], E[i][1] + (E[i + 1][1] - E[i][1]) * part[1]];
+        if (part[1] - part[0] > 1e-3) addSeg(p0[0], p0[1], p1[0], p1[1], lo, hi, E_WALL, 'wall');
+      } else if (!(f & open)) addSeg(E[i][0], E[i][1], E[i + 1][0], E[i + 1][1], lo, hi, E_WALL, 'wall');
+    }
   }
   // Rückwand hinter dem Abschlag
   addSeg(edgeL[0][0], edgeL[0][1], edgeR[0][0], edgeR[0][1], S[0].h - 0.9, S[0].h + WALL_H, E_WALL, 'wall');
@@ -175,6 +197,12 @@ export function buildCourse(spec) {
       const lp = [[o.s - L, w0], [o.s - 0.07, o.u + o.g / 2], [o.s + 0.07, o.u + o.g / 2], [o.s + L, w0]];
       const rp = [[o.s - L, -w0], [o.s + L, -w0], [o.s + 0.07, o.u - o.g / 2], [o.s - 0.07, o.u - o.g / 2]];
       for (const p of [lp, rp]) { const w = toWorld(p); polyWalls(w, h - 0.6, h + 0.28, E_OBST, 'block'); obst.push({ t: 'wedge', pts: w, h, height: 0.28 }); }
+    } else if (o.t === 'spring') {
+      // Federbande: schräger Balken mit Federn – wirft den Ball kräftig zurück
+      const ct = dcos(o.rot || 0), st = dsin(o.rot || 0);
+      const [a, b] = toWorld([[o.s - st * o.len / 2, o.u - ct * o.len / 2], [o.s + st * o.len / 2, o.u + ct * o.len / 2]]);
+      const seg = addSeg(a[0], a[1], b[0], b[1], h - 0.6, h + 0.26, 1.0, 'spring', 0.07);
+      obst.push({ t: 'spring', a, b, h: (a[2] + b[2]) / 2, ref: seg });
     } else if (o.t === 'island') {
       const pts = [], m = Math.max(6, Math.round((o.s1 - o.s0) / 0.3));
       for (let j = 0; j <= m; j++) { const t = j / m, hw = o.w / 2 * smooth(Math.min(1, Math.min(t, 1 - t) * 5)); pts.push([lerp(o.s0, o.s1, t), o.u + hw]); }
@@ -295,7 +323,11 @@ export function buildCourse(spec) {
   }
 
   /* ─────────── Zonen, Teleporter, Loch, Abschlag ─────────── */
-  const zones = spec.zones.map((z, k) => ({ ...z, id: k }));
+  const zones = spec.zones.map((z, k) => {
+    const o = { ...z, id: k };
+    if (z.t === 'turn') { const c = pointAt(z.s, z.u); o.cx = c[0]; o.cz = c[1]; o.h = c[2]; }   // Mittelpunkt der Drehscheibe
+    return o;
+  });
   const tele = spec.tele.map(t => {
     const a = pointAt(t.a[0], t.a[1]), b = pointAt(t.b[0], t.b[1]), fb = frame(t.b[0]);
     return { ax: a[0], az: a[1], ah: a[2], bx: b[0], bz: b[1], bh: b[2], dx: fb.tx, dz: fb.tz, sa: t.a[0], sb: t.b[0] };
@@ -305,13 +337,27 @@ export function buildCourse(spec) {
   const teeP = pointAt(spec.tee[0], spec.tee[1]);
   const tee = { x: teeP[0], z: teeP[1], h: teeP[2], dx: S[0].tx, dz: S[0].tz };
 
+  // Steilkurven: Normalen an den Ecken mitteln und über die Dreiecke interpolieren – sonst ändert sich die Neigung an jeder
+  // Dreieckskante sprunghaft und der Ball rollt ruckelig hinunter.
+  {
+    const acc = new Map(), key = v => v[0].toFixed(3) + ',' + v[1].toFixed(3) + ',' + v[2].toFixed(3);
+    const banked = t => { const i = t.ival; return i >= 0 && i < N - 1 && (Math.abs(S[i].bk) > 1e-4 || Math.abs(S[i + 1].bk) > 1e-4); };
+    for (const t of tris) {
+      if (!banked(t)) continue;
+      t.sm = true;
+      for (const v of [t.a, t.b, t.c]) { const k = key(v), q = acc.get(k) || [0, 0, 0]; q[0] += t.nx; q[1] += t.ny; q[2] += t.nz; acc.set(k, q); }
+    }
+    const nrm = v => { const q = acc.get(key(v)), l = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / l, q[1] / l, q[2] / l]; };
+    for (const t of tris) if (t.sm) t.vn = [nrm(t.a), nrm(t.b), nrm(t.c)];
+  }
+
   /* ─────────── Raster ─────────── */
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minH = Infinity, maxH = -Infinity;
   for (const t of tris) {
     minX = Math.min(minX, t.minX); maxX = Math.max(maxX, t.maxX); minZ = Math.min(minZ, t.minZ); maxZ = Math.max(maxZ, t.maxZ);
     for (const v of [t.a, t.b, t.c]) { minH = Math.min(minH, v[2]); maxH = Math.max(maxH, v[2]); }
   }
-  for (const p of S) { minH = Math.min(minH, p.h, p.h2); maxH = Math.max(maxH, p.h, p.h2); minX = Math.min(minX, p.x - p.w); maxX = Math.max(maxX, p.x + p.w); minZ = Math.min(minZ, p.z - p.w); maxZ = Math.max(maxZ, p.z + p.w); }
+  for (const p of S) { minH = Math.min(minH, p.h - Math.abs(p.bk), p.h2 - Math.abs(p.bk)); maxH = Math.max(maxH, p.h + Math.abs(p.bk), p.h2 + Math.abs(p.bk)); minX = Math.min(minX, p.x - p.w); maxX = Math.max(maxX, p.x + p.w); minZ = Math.min(minZ, p.z - p.w); maxZ = Math.max(maxZ, p.z + p.w); }
   minX -= 2; minZ -= 2; maxX += 2; maxZ += 2;
   const GX = Math.ceil((maxX - minX) / CELL) + 1, GZ = Math.ceil((maxZ - minZ) / CELL) + 1;
   const gTri = new Array(GX * GZ), gSeg = new Array(GX * GZ), gCirc = new Array(GX * GZ);
@@ -369,6 +415,10 @@ export function buildCourse(spec) {
     if (!best) return null;
     const t = best;
     FH.h = bh; FH.nx = t.nx; FH.ny = t.ny; FH.nz = t.nz; FH.surf = t.surf; FH.ival = t.ival; FH.mover = null;
+    if (t.vn) {
+      const [na, nb, nc] = t.vn, mx = na[0] * bu + nb[0] * bv + nc[0] * bw, my = na[1] * bu + nb[1] * bv + nc[1] * bw, mz = na[2] * bu + nb[2] * bv + nc[2] * bw, ml = Math.hypot(mx, my, mz) || 1;
+      FH.nx = mx / ml; FH.ny = my / ml; FH.nz = mz / ml;
+    }
     FH.s = t.a[3] * bu + t.b[3] * bv + t.c[3] * bw;
     FH.u = t.a[4] * bu + t.b[4] * bv + t.c[4] * bw;
     return FH;
@@ -389,10 +439,10 @@ export function buildCourse(spec) {
   }
 
   return {
-    spec, S, fl, sf, N, tris, segs, circles, obst, dyn, zones, tele, cup, tee, cap, edgeL, edgeR, endR, ramps,
+    spec, S, fl, sf, N, tris, segs, circles, obst, dyn, zones, tele, cup, tee, cap, edgeL, edgeR, endR, ramps, wallPart, rampOpen,
     bounds: { minX, maxX, minZ, maxZ, minH, maxH }, killY: minH - 2.5,
     frame, pointAt, floorAt, segsNear, circlesNear, dynAt, zoneAt, idx,
     length: last.s,
   };
 }
-const PRIO = { water: 5, boost: 4, conveyor: 3, sand: 2, ice: 1 };
+const PRIO = { water: 5, boost: 4, conveyor: 3, turn: 3, sand: 2, wind: 1.5, ice: 1 };

@@ -45,7 +45,8 @@ if (params.get('quality')) prefs.quality = params.get('quality');
 function qualityLevel() {
   if (prefs.quality !== 'auto') return prefs.quality;
   const mem = navigator.deviceMemory || 4;
-  if (isTouch && (mem <= 4 || Math.min(screen.width, screen.height) < 500)) return 'low';
+  // window.screen ausdrücklich: die Variable `screen` weiter unten existiert hier noch nicht (sonst Absturz auf Touch-Geräten)
+  if (isTouch && (mem <= 4 || Math.min(window.screen.width, window.screen.height) < 500)) return 'low';
   if (isTouch) return 'medium';
   return 'high';
 }
@@ -293,7 +294,7 @@ async function startRun(opts) {
   const key = trackKey(seed, cfg);
   G = {
     track, terrain, world, cam, fx, hud, mode, cfg, seed, key, period: opts.period || null,
-    models: new Map(), acc: 0, ended: false, endT: null, sendAcc: 0, remote: new Map(), q, frameTimes: [], perfT: 0,
+    models: new Map(), acc: 0, ended: false, endT: null, sendAcc: 0, remote: new Map(), rclock: new Map(), startAt: opts.startAt || null, q, frameTimes: [], perfT: 0,
     roster: opts.roster || [{ id: 'me', name: displayName(), color: profile.color }], localId: mode === 'multi' ? net.id : 'me',
     best: loadBest(key), fxEvents: [],
   };
@@ -406,11 +407,12 @@ function handleEvents() {
 /* ── Online: Positionen senden/empfangen ── */
 function sendPositions(dt) {
   G.sendAcc += dt;
-  if (G.sendAcc < 1 / 12) return;
+  // 15 Hz im Rennen; vor dem Start steht alles still – dann genügt ein seltenes Lebenszeichen
+  if (G.sendAcc < (G.race.phase === 'countdown' ? 0.5 : 1 / 15)) return;
   G.sendAcc = 0;
   const r = G.race.local, v = r.v;
   const fl = (v.grounded ? 1 : 0) | (v.sliding ? 2 : 0) | (r.finished ? 128 : 0);
-  net.send('pos', { t: performance.now(), c: [[r.id, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), +v.vF.toFixed(1), +v.dist.toFixed(1), fl, r.finished ? +r.finishT.toFixed(3) : 0]] });
+  net.send('pos', { t: performance.now(), from: net.id, c: [[r.id, +v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2), +v.yaw.toFixed(3), +v.vF.toFixed(1), +v.dist.toFixed(1), fl, r.finished ? +r.finishT.toFixed(3) : 0]] });
 }
 function onNetEvent(type, p) {
   if (!G || G.mode !== 'multi') {
@@ -419,14 +421,28 @@ function onNetEvent(type, p) {
   }
   if (type === 'pos') {
     const now = performance.now();
+    // Zeit des Pakets auf der eigenen Uhr: Absenderzeit + kleinste bisher gesehene Laufzeit (Min-Filter). Ankunftszeiten
+    // schwanken durch Netz und Bündelung – damit würde die Bewegung ruckeln.
+    const from = p.from || '?', sent = Number(p.t) || now;
+    let ck = G.rclock.get(from);
+    const d = now - sent;
+    if (!ck) G.rclock.set(from, ck = { off: d, last: now, jit: 0 });
+    else {
+      const gap = Math.max(0, now - ck.last); ck.last = now;
+      ck.off = Math.min(ck.off + gap * 0.02, d);               // darf langsam mitwandern (Uhrabweichung, neue Route)
+      ck.jit += (Math.min(250, d - ck.off) - ck.jit) * 0.06;   // geglättete Schwankung → Puffergröße
+    }
+    const tl = sent + ck.off;
     for (const row of p.c || []) {
       const r = G.race.byId.get(row[0]);
       if (!r || r.owned) continue;
       let buf = G.remote.get(r.id);
       if (!buf) G.remote.set(r.id, buf = []);
-      buf.push({ t: now, x: row[1], y: row[2], z: row[3], yaw: row[4], vF: row[5], dist: row[6], fl: row[7] });
+      buf.ck = ck;
+      if (buf.length && tl <= buf[buf.length - 1].t) continue;   // veraltet / doppelt
+      buf.push({ t: tl, x: row[1], y: row[2], z: row[3], yaw: row[4], vF: row[5], dist: row[6], fl: row[7] });
       if ((row[7] & 128) && row[8] > 0 && !r.finished) G.race.markFinished(r.id, row[8]);
-      if (buf.length > 30) buf.shift();
+      if (buf.length > 24) buf.shift();
       r.lastSeen = now;
     }
   } else if (type === 'finish') G.race.markFinished(p.id, p.time);
@@ -434,22 +450,42 @@ function onNetEvent(type, p) {
   else if (type === 'lobby') { teardownRace(); enterLobby(); }
 }
 function applyRemote() {
-  const renderT = performance.now() - 110;
+  const now = performance.now();
   for (const r of G.race.racers) {
     if (r.owned) continue;
     const buf = G.remote.get(r.id);
     if (!buf || !buf.length) continue;
-    let a = buf[0], b = buf[buf.length - 1];
-    for (let i = 0; i < buf.length - 1; i++) if (buf[i].t <= renderT && buf[i + 1].t >= renderT) { a = buf[i]; b = buf[i + 1]; break; }
-    let t = b.t > a.t ? clamp((renderT - a.t) / (b.t - a.t), 0, 1) : 1;
+    // Puffer: 100 ms plus die gemessene Schwankung – bei gutem Netz kurz, bei schlechtem ruhiger
+    const delay = clamp(100 + (buf.ck ? buf.ck.jit * 1.5 : 0), 100, 280);
+    const renderT = now - delay;
+    const last = buf[buf.length - 1];
     const v = r.v;
-    if (renderT > b.t) {
-      const ahead = Math.min(0.15, (renderT - b.t) / 1000);
-      v.x = b.x + Math.sin(b.yaw) * b.vF * ahead; v.z = b.z + Math.cos(b.yaw) * b.vF * ahead; v.y = b.y; v.yaw = b.yaw; t = 1; a = b;
+    let a = buf[0], b = buf[0], t = 1;
+    if (renderT >= last.t) {
+      // Daten fehlen: kurz in Fahrtrichtung weiterfahren, dann stehen bleiben (kein Wegdriften bei Funkloch)
+      const ahead = Math.min(0.25, (renderT - last.t) / 1000);
+      v.x = last.x + Math.sin(last.yaw) * last.vF * ahead; v.z = last.z + Math.cos(last.yaw) * last.vF * ahead; v.y = last.y; v.yaw = last.yaw;
+      a = b = last; t = 1;
+    } else if (renderT <= buf[0].t) {
+      a = b = buf[0]; v.x = a.x; v.y = a.y; v.z = a.z; v.yaw = a.yaw;
     } else {
-      v.x = a.x + (b.x - a.x) * t; v.y = a.y + (b.y - a.y) * t; v.z = a.z + (b.z - a.z) * t;
-      let dy = b.yaw - a.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-      v.yaw = a.yaw + dy * t;
+      for (let i = 0; i < buf.length - 1; i++) if (buf[i].t <= renderT && buf[i + 1].t >= renderT) { a = buf[i]; b = buf[i + 1]; break; }
+      const h = Math.max(1, b.t - a.t);
+      t = clamp((renderT - a.t) / h, 0, 1);
+      const reach = (Math.abs(a.vF) + Math.abs(b.vF)) * 0.5 * h / 1000;
+      if (Math.hypot(b.x - a.x, b.z - a.z) > Math.max(6, reach * 1.6 + 2)) {
+        // Sprung (Rückholung/Respawn): nicht durch die Strecke gleiten
+        const p0 = t < 0.5 ? a : b; v.x = p0.x; v.y = p0.y; v.z = p0.z; v.yaw = p0.yaw;
+      } else {
+        // kubischer Hermite-Verlauf mit der Fahrtrichtung als Tangente: Kurven werden nicht abgeschnitten
+        const t2 = t * t, t3 = t2 * t, h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+        const la = a.vF * h / 1000, lb = b.vF * h / 1000;
+        v.x = h00 * a.x + h10 * Math.sin(a.yaw) * la + h01 * b.x + h11 * Math.sin(b.yaw) * lb;
+        v.z = h00 * a.z + h10 * Math.cos(a.yaw) * la + h01 * b.z + h11 * Math.cos(b.yaw) * lb;
+        v.y = a.y + (b.y - a.y) * t;
+        let dy = b.yaw - a.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+        v.yaw = a.yaw + dy * t;
+      }
     }
     const s = t < 0.5 ? a : b;
     v.prev.x = v.x; v.prev.y = v.y; v.prev.z = v.z; v.prev.yaw = v.yaw;
@@ -520,6 +556,10 @@ function frame(now) {
   if (!paused) {
     raceInput.throttle = inp.throttle; raceInput.steer = inp.steer; raceInput.analog = inp.analog;
     raceInput.respawn = inp.respawn && race.phase === 'race';
+    if (G.mode === 'multi' && G.startAt && race.phase === 'countdown') {
+      // alle Geräte zählen gegen dieselbe Uhr (Host-Zeit)
+      race.t = Math.max(-COUNTDOWN - 8, (net.hostNow() - G.startAt) / 1000);
+    }
     G.acc += dt;
     let steps = 0;
     while (G.acc >= DT && steps < 10) {
@@ -583,7 +623,7 @@ function render(dt, inp) {
   const v = local.v;
   const cx = v.prev.x + (v.x - v.prev.x) * alpha, cy = v.prev.y + (v.y - v.prev.y) * alpha, cz = v.prev.z + (v.z - v.prev.z) * alpha;
   const mode = race.phase === 'countdown' ? 'intro' : local.finished ? 'orbit' : 'chase';
-  const introT = race.phase === 'countdown' ? (race.t + COUNTDOWN) / (COUNTDOWN - 0.4) : 1;
+  const introT = race.phase === 'countdown' ? Math.max(0, (race.t + COUNTDOWN) / (COUNTDOWN - 0.4)) : 1;
   G.cam.update(dt, { x: cx, y: cy, z: cz, yaw: v.yaw, vx: v.vx, vz: v.vz, grounded: v.grounded, s: v.s, hint: v.hint, boost: false, reverse: v.vF < -1 }, mode, introT, inp.lookBack && race.phase === 'race');
   G.world.update(dt, clock, { x: cx, y: cy, z: cz });
   audio.update(v, race.phase === 'race' && !paused);
@@ -666,22 +706,33 @@ function renderLobby() {
   $('#lobbyStart').textContent = 'Rennen starten';
   refreshTrackPreview(lobbyCfg, lobbyCfg.seed, '#lobbyTrack');
 }
+const GO_DELAY = 7000;    // ms zwischen Startsignal und „LOS“ (Aufbau ≈ 3 s + Countdown)
 function hostStart() {
   if (!net.isHost) return;
   const seed = lobbyCfg.seed || randomSeed();
   const roster = net.players.map(p => ({ id: p.id, name: p.name, color: p.color }));
   const settings = { ...lobbyCfg };
   const track = buildTrack({ seed, difficulty: settings.difficulty, length: settings.length, layout: settings.layout, biome: settings.biome });
-  const payload = { seed, settings, roster, sig: track.signature, host: net.id };
+  // Alle starten zur selben Zeit: `at` ist der Moment von „LOS“ auf der Uhr des Hosts (jedes Gerät baut die Strecke bis dahin auf)
+  const payload = { seed, settings, roster, sig: track.signature, host: net.id, at: net.hostNow() + GO_DELAY };
   net.start(payload);
+  // „go“ geht über einen Kanal ohne Quittung: zweimal nachsenden (Empfänger ignorieren Duplikate)
+  setTimeout(() => net.start(payload), 450); setTimeout(() => net.start(payload), 1300);
   startMulti(payload);
   lobbyCfg.seed = randomSeed();
   net.setSettings({ ...lobbyCfg });
 }
+let lastGo = null;
 async function startMulti(p) {
   if (!p || !p.roster) return;
+  const key = p.seed + ':' + (p.at || 0);
+  if (lastGo === key) return;                 // Duplikat des Startsignals
+  lastGo = key;
   audio.unlock();
-  await startRun({ seed: p.seed, cfg: p.settings, mode: 'multi', roster: p.roster, sig: p.sig });
+  // Ohne abgeglichene Uhr oder bei unplausibler Startzeit lokal zählen statt gegen eine falsche Uhr
+  const wait = p.at ? p.at - net.hostNow() : NaN;
+  const startAt = net.clockReady && wait > -20000 && wait < 20000 ? p.at : null;
+  await startRun({ seed: p.seed, cfg: p.settings, mode: 'multi', roster: p.roster, sig: p.sig, startAt });
 }
 
 /* ════════════════════════ Einstellungen ════════════════════════ */

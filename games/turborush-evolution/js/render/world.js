@@ -655,12 +655,23 @@ function buildBarriers(THREE, track, terrain, root, keep, P, shadows, q, portalN
     const B = [];
     for (let i = 0; i < n; i++) B.push(base(i));
     const drawn = type => i => arr[i] === type;
+    // Brückenbrüstung läuft an Anfang und Ende aus (Höhe/Deckplatte 30 → 100 % über 3 Knoten) statt als
+    // dicker Block abrupt zu beginnen; k = 1 mitten auf der Brücke
+    const brK = new Float32Array(n).fill(1);
+    for (let i = 0; i < n; i++) {
+      if (arr[i] !== 'bridge') continue;
+      let a = 0, b = 0;
+      while (a < 3 && arr[(i - a - 1 + n) % n] === 'bridge') a++;
+      while (b < 3 && arr[(i + b + 1) % n] === 'bridge') b++;
+      brK[i] = 0.3 + 0.7 * Math.min(a, b) / 3;
+    }
+    const at = (v, i) => (typeof v === 'function' ? v(i) : v);
     const strip = (type, y0, y1, mat, colors, outward = 0) => {
       const secs = [];
       for (let i = 0; i < n; i++) {
         const b = B[i];
         const ox = track.rx[i] * side * outward, oz = track.rz[i] * side * outward;
-        secs.push([[b[0] + ox, b[1] + y0, b[2] + oz], [b[0] + ox, b[1] + y1, b[2] + oz]]);
+        secs.push([[b[0] + ox, b[1] + at(y0, i), b[2] + oz], [b[0] + ox, b[1] + at(y1, i), b[2] + oz]]);
       }
       const g = stripGeo(secs, { include: drawn(type), colors, flatColors: true });
       if (g) { keep(g); const m = new THREE.Mesh(g, mat); m.castShadow = shadows; root.add(m); }
@@ -669,8 +680,9 @@ function buildBarriers(THREE, track, terrain, root, keep, P, shadows, q, portalN
       const secs = [];
       for (let i = 0; i < n; i++) {
         const b = B[i];
-        const ox = track.rx[i] * side * w, oz = track.rz[i] * side * w;
-        secs.push([[b[0], b[1] + y, b[2]], [b[0] + ox, b[1] + y, b[2] + oz]]);
+        const ww = at(w, i), yy = at(y, i);
+        const ox = track.rx[i] * side * ww, oz = track.rz[i] * side * ww;
+        secs.push([[b[0], b[1] + yy, b[2]], [b[0] + ox, b[1] + yy, b[2] + oz]]);
       }
       const g = stripGeo(secs, { include: drawn(type), colors, flatColors: true });
       if (g) { keep(g); root.add(new THREE.Mesh(g, mat)); }
@@ -678,7 +690,7 @@ function buildBarriers(THREE, track, terrain, root, keep, P, shadows, q, portalN
     // Leitplanke: Planke + obere Kante (wirkt wie ein Profil), Pfosten jeden Knoten
     strip('rail', 0.4, 0.8, railMat);
     topStrip('rail', 0.8, 0.12, railMat);
-    strip('bridge', 0.55, 0.85, railMat, null, 0.05);
+    strip('bridge', i => 0.55 * brK[i], i => 0.85 * brK[i], railMat, null, 0.05);
     // Steilwand außen: große rot-weiße Blöcke, flach schattiert
     const stripe = i => (Math.floor(i / 3) % 2 ? [0.84, 0.3, 0.26] : [0.94, 0.93, 0.89]);
     const plain = () => [0.78, 0.77, 0.74];
@@ -695,8 +707,8 @@ function buildBarriers(THREE, track, terrain, root, keep, P, shadows, q, portalN
     strip('stone', -0.7, 0.62, wallMat, sandBlock);
     strip('stone', -0.7, 0.62, wallMat, sandBlock, 0.55);
     topStrip('stone', 0.62, 0.55, wallMat, () => capC);
-    strip('bridge', -0.3, 0.5, wallMat, plain);
-    topStrip('bridge', 0.5, 0.35, wallMat, plain);
+    strip('bridge', -0.3, i => -0.3 + 0.8 * brK[i], wallMat, plain);
+    topStrip('bridge', i => -0.3 + 0.8 * brK[i], i => 0.35 * brK[i], wallMat, plain);
     strip('fence', 0.35, 0.5, woodMat);
     strip('fence', 0.75, 0.9, woodMat);
     for (let i = 0; i < n; i++) {

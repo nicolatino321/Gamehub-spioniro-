@@ -437,6 +437,7 @@
       {id:'action',label:'Action & Arcade', icon:'bolt'},
       {id:'brain', label:'Rätsel',          icon:'puzzle'},
       {id:'casino',label:'Casino',          icon:'coins'},
+      {id:'beta',  label:'Beta-Spiele',     icon:'wrench'},
     ];
     const GAMES=[
       {id:'draw',      name:'Zeichnen & Raten', category:'party', url:'/games/draw/',     icon:'pencil', color:['#e879f9','#7e22ce'], status:'new',  size:'big',    scene:'draw',    players:'2–20 Spieler'},
@@ -458,6 +459,8 @@
       {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'new', size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'12 Spiele'},
       {id:'poker',     name:'Poker',            category:'casino',icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'wip',  size:'normal', scene:'poker'},
+      {id:'evolution', name:'Turbo Rush Evolution', category:'beta', gate:true, url:'/games/turborush-evolution/', icon:'car', color:['#ff8a3f','#a8281f'], status:'beta', size:'wide', scene:'race', players:'Beta · Rennen', desc:'Die nächste Ausbaustufe von Turbo Rush – noch in der Beta.'},
+      {id:'minigolf',  name:'Minigolf',         category:'beta', gate:true, url:'/games/minigolf/', icon:'flag', color:['#5fd068','#1b7a4a'], status:'beta', size:'normal', scene:'golf', players:'1–8 Spieler · Beta', desc:'Zufällige Bahnen in Low-Poly-Welten – noch in der Beta.'},
     ];
     const STATUS_BADGE={new:['NEU','new'],beta:['BETA','beta'],soon:['SOON','soon'],wip:['IN ÜBERARBEITUNG','wip']};
 
@@ -489,6 +492,13 @@
         <g transform="translate(124 116) rotate(4)">${card('#3fa7ff','2')}</g>
 `),
       solitaire:()=>wrap(`<g transform="translate(74 83) rotate(-20)"><rect x="-33" y="-47" width="66" height="94" rx="10" fill="#9b6bce" stroke="${K}" stroke-width="3"/><rect x="-27" y="-41" width="54" height="82" rx="6" fill="none" stroke="#e6d2ff" stroke-width="1.5"/><path d="m0-24 19 24L0 24-19 0Z" fill="none" stroke="#e6d2ff" stroke-width="2"/></g><g transform="translate(125 91) rotate(13)"><rect x="-34" y="-48" width="68" height="96" rx="11" fill="#fff7ea" stroke="${K}" stroke-width="3"/><text x="-24" y="-26" font-size="18" font-weight="800" fill="${K}" stroke="none">A</text><path d="M0-23C-7-12-21-4-16 6c3 7 12 6 16-1-1 10-7 17-7 17H7S1 15 0 5c4 7 13 8 16 1 5-10-9-18-16-29Z" fill="#633bb5" stroke="none"/></g>`),
+      golf:()=>wrap(`
+        <path d="M-20 150C40 118 120 122 230 140v40h-250z" fill="#4fbf5a"/><path d="M-20 164C60 140 140 146 230 158v22h-250z" fill="#3a9f48"/>
+        <ellipse cx="128" cy="146" rx="22" ry="7" fill="#150f2b"/>
+        <path d="M128 142V70" stroke="#fff" stroke-width="5"/><path d="M128 70l36 12-36 14z" fill="#ff4d5e" class="an a-bob" style="--d:-.6s"/>
+        <g class="an a-bob" style="--d:-1.1s"><circle cx="62" cy="136" r="13" fill="#fff"/><circle cx="58" cy="132" r="2.4" fill="#d9d9e8" stroke="none"/><circle cx="67" cy="138" r="2.4" fill="#d9d9e8" stroke="none"/></g>
+        <circle cx="34" cy="38" r="15" fill="#ffd23f" class="an a-pulse"/>
+      `),
       race:()=>wrap(`
         <circle cx="160" cy="34" r="16" fill="#ffd23f" class="an a-pulse"/>
         <path d="M-460 120h680v60h-680z" fill="#4a4560"/>
@@ -598,7 +608,7 @@
       const off=g.status==='soon'||g.status==='wip'||!g.url;
       const badge=STATUS_BADGE[g.status];
       const tag=off?'div':'a';
-      const attrs=off?`aria-disabled="true" title="${g.name} – bald verfügbar"`:`href="${g.url}" data-launch data-name="${g.name}" data-color="${g.color[0]}"${g.desc?` title="${g.desc}"`:''}`;
+      const attrs=off?`aria-disabled="true" title="${g.name} – bald verfügbar"`:`href="${g.url}" data-launch data-name="${g.name}" data-color="${g.color[0]}"${g.category==='beta'?' data-beta':''}${g.desc?` title="${g.desc}"`:''}`;
       return `<${tag} class="tile tile--${g.size||'normal'}${off?' is-off':''}" ${attrs} style="--t1:${g.color[0]};--t2:${g.color[1]};--i:${i}" data-game="${g.id}">
         <span class="tile-scene">${(SCENES[g.scene]||SCENES.quiz)(g)}</span>
         <span class="tile-ico" aria-hidden="true">${ic(g.icon)}</span>
@@ -691,7 +701,14 @@
     document.addEventListener('click',e=>{
       const a=e.target.closest('a[data-launch]');
       if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-      e.preventDefault();launch(a,a.getAttribute('href'));
+      e.preventDefault();
+      // Beta-Spiel: Hinweis kommt bei jedem Start
+      if(a.hasAttribute('data-beta')&&ui&&ui.confirm){
+        ui.confirm({title:'Dieses Spiel ist noch nicht fertig',text:'Du öffnest ein Beta-Spiel. Es ist noch in Arbeit: Es kann Fehler geben, Dinge können fehlen oder sich ändern, und Spielstände sind nicht sicher.',ok:'Verstanden, trotzdem spielen',cancel:'Zurück',tone:'primary'})
+          .then(ok=>{if(ok)launch(a,a.getAttribute('href'))});
+        return;
+      }
+      launch(a,a.getAttribute('href'));
     });
     document.addEventListener('click',e=>{
       const off=e.target.closest('.tile.is-off');if(!off)return;

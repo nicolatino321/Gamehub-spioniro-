@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
   <link rel="stylesheet" href="/social.css?v=12">
   <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=8">
+  <link rel="stylesheet" href="./style.css?v=9">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="mg mp-body">
@@ -42,10 +42,6 @@
         <div id="menuMount"></div>
         <div class="sm-setup-panel" id="soloSetup"></div>
         <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
-        <div class="panel mp-public" id="publicBox" hidden>
-          <div class="panel-title">Offene Lobbys</div>
-          <ul id="publicList"></ul>
-        </div>
       </div>
     </section>
 
@@ -105,7 +101,7 @@
         <li><b>Kamera:</b> außerhalb des Kreises ziehen dreht, zwei Finger oder Mausrad zoomen, rechte Maustaste dreht ebenfalls.</li>
         <li><b>Tastatur:</b> ←/→ zielen, ↑/↓ Kraft, Leertaste schlägt · Q/E Kamera drehen · W/S Zoom · C Übersicht · F eigener Ball · R Kamera zurücksetzen · Tab Wertung · Esc Menü.</li>
         <li><b>Regeln:</b> Jeder Schlag zählt. Wasser, Abgrund oder Ball außerhalb der Bahn: +1 Strafschlag, der Ball liegt wieder an der letzten Ruheposition. Wer das Schlaglimit erreicht oder bei Zeitablauf nicht eingelocht hat, bekommt Schlaglimit + 1.</li>
-        <li><b>Spielelemente:</b> Sand bremst, Eis gleitet, rosa Turbofelder mit gelben Pfeilen beschleunigen, Förderbänder tragen den Ball in Pfeilrichtung, Bumper prallen kräftig ab. Eine Holzrampe neben der Bahn ist eine <b>Abkürzung</b>: kräftig draufschießen, über die Landschaft fliegen und auf einem späteren Bahnstück landen – wer danebenzielt, fällt ins Aus.</li>
+        <li><b>Spielelemente:</b> Sand bremst, Eis gleitet, Turbofelder mit hellen Pfeilen beschleunigen, Förderbänder tragen den Ball in Pfeilrichtung, Bumper prallen kräftig ab. Eine Holzrampe neben der Bahn ist eine <b>Abkürzung</b>: kräftig draufschießen, über die Landschaft fliegen und auf einem späteren Bahnstück landen – wer danebenzielt, fällt ins Aus.</li>
       </ul>
       <button class="c-btn c-btn--primary c-btn--block" id="helpClose" type="button">Alles klar</button>
     </div>
@@ -159,9 +155,9 @@
   <script src="/account.js?v=4"></script>
   <script src="/account-ui.js?v=9"></script>
   <script src="/social.js?v=19"></script>
-  <script src="/beta-guard.js?v=3"></script>
+  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
   <script src="/games/shared/mp-lobby.js?v=3"></script>
-  <script type="module" src="./js/main.js?v=7"></script>
+  <script type="module" src="./js/main.js?v=10"></script>
 </body>
 </html>

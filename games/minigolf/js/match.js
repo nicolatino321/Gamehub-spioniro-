@@ -118,7 +118,7 @@ export function createMatch(o) {
           else if (p.off && offlineSince[id] && t - offlineSince[id] > OFFLINE_GRACE) { p.done = true; p.why = 'left'; p.sc[S.hole] = penaltyScore(S.cfg); mark(); }
         }
         if (active.length && active.every(([, p]) => p.done)) {
-          S.ph = 'holeEnd'; S.nextAt = t + (active.length > 1 ? 8500 : 6500); mark();
+          S.ph = 'holeEnd'; S.nextAt = t + 7500; mark();               // ca. 2,3 s bis die Wertung erscheint + 5 s Anzeige, für alle gleich
         }
       } else if (S.ph === 'holeEnd' && t >= S.nextAt) {
         if (S.hole + 1 < S.plan.length) { loadHole(S.hole + 1); return; }
@@ -128,7 +128,6 @@ export function createMatch(o) {
     },
     /** Solo-Pause: alle Fristen verschieben. */
     shift(ms) { if (!S) return; for (const k of ['startAt', 'endAt', 'nextAt', 'loadT']) if (S[k]) S[k] += ms; },
-    next() { if (S && S.ph === 'holeEnd') S.nextAt = o.now(); },
   };
   return api;
 }

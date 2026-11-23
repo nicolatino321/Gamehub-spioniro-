@@ -263,7 +263,19 @@ plant der Streckengenerator auf geraden, sicheren Abschnitten (nicht auf Schanze
 - Lobby-Zustand in Presence; Host = wer sich als Host meldet bzw. frühester Beitritt (automatische Übergabe).
 - Start: Host schickt Seed, Einstellungen, Startaufstellung (inkl. Bots) und Streckensignatur.
 - Positionen 12 Hz als kompakte Zeilen inkl. **Höhe y**, Distanz, Flags (Boden, Boost, Schild, Drift, Dreher, Magnet,
-  Respawn, Ziel) und Zielzeit; Empfänger interpolieren mit 110 ms Puffer und kurzer Vorhersage.
+  Respawn, Ziel) und Zielzeit.
+- **Gemeinsamer Start (20.11.2026, Protokoll 2):** Der Host sendet im `go`-Paket `at` = Moment von „LOS“ auf seiner Uhr
+  (jetzt + `GO_DELAY` 7 s) und wiederholt das Paket nach 0,45 s und 1,3 s (Empfänger ignorieren Duplikate). Gäste gleichen ihre
+  Uhr per `cping`/`cpong` mit dem Host ab (8 Messungen im 250-ms-Takt, dann alle 4 s; die Probe mit der kürzesten Laufzeit
+  gewinnt) und setzen `race.t` im Countdown aus `hostNow() − at`. Ist die Uhr nicht abgeglichen oder `at` unplausibel
+  (± 20 s), zählt das Gerät wie früher lokal. Vorher begann jeder Countdown erst nach dem eigenen Streckenaufbau.
+- **Fremde Autos:** Senden mit 15 Hz (im Countdown alle 0,5 s), Pakete tragen den Absender (`from`). Die Paketzeit wird auf die
+  eigene Uhr umgerechnet (Absenderzeit + kleinste gesehene Laufzeit, darf mit 20 ms/s mitwandern), der Puffer ist 100 ms plus
+  1,5 × gemessene Schwankung (max. 280 ms). Verlauf als kubischer Hermite-Spline mit Fahrtrichtung als Tangente; Sprünge
+  (Rückholung) werden nicht überblendet; bei fehlenden Daten wird bis 0,25 s weitergefahren. Prüfstand
+  `test:turborush-evolution-sync` (Uhrenversatz, Anzeigefehler gegen den wahren Weg). Gemessen lokal, alter vs. neuer
+  Stand: Uhrenversatz bis 764 ms → bis ~100 ms, Anzeigefehler 0,16–1,66 m → 0,12–0,40 m. `turborush-next` nutzt dieselbe Logik
+  (Protokoll 102).
 - Items: „Opfer entscheidet“ – alle simulieren Geschosse aus denselben Startdaten, Treffer prüft nur der Besitzer des
   getroffenen Autos (beim Host auch für die Bots) und sendet sie.
 - Robustheit: automatische Wiederverbindung mit Backoff, Zieleinlauf zusätzlich in jedem Positionspaket, Fahrer ohne
@@ -316,5 +328,9 @@ Streckenbau ~5 ms, Gelände ~30–100 ms (je Qualität).
 - Die Sonnenküste wurde am 19.11.2026 entfernt; alte gespeicherte Einstellungen mit `biome: 'coast'` fallen auf
   „Zufall“ zurück. Streckenprotokoll 5 (Signatur `evo5-…`, seit Kreuzungen/offenen Seiten/Abkürzungen), damit alte und
   neue Clients sich nicht unbemerkt mischen.
+- **Brückenkante (20.11.2026, Streckenprotokoll 6, `evo6-…`):** Der Seitenstreifen wurde am ersten Brückenknoten hart von bis zu
+  4,7 m auf 1,1 m begrenzt; Bande und Brüstung sprangen dadurch seitlich, und die Brüstung begann als dicker Block. Jetzt verengt er
+  sich über 24 Knoten (0,25 m je Knoten, `bridgeDist` in `profile.js`), und die Brüstung läuft über 3 Knoten keilförmig aus (`brK` in
+  `world.js`). Bekannt und unabhängig davon: Seed 1632314 meldet im Streckentest „Gelände zu steil (1,55)“.
 - Abkürzungen sind eine Testvariante (Standard aus). Offen: ob sie Standard werden; ob Bots ohne eigenes Nitro auch
   Drift-Turbos dafür nutzen sollen; zwei Kreuzungen entstehen praktisch nie (Grundriss-Verdrehung zu selten gültig).

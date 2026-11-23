@@ -22,28 +22,56 @@ export function buildObstacles(C, B) {
     if (d.t === 'windmill') {
       const n = [d.nx, d.nz], t = [d.tx, d.tz];
       const w = d.w, hl = d.hl, H = d.h;
-      // Haus: Seitenteile, Sturz über der Öffnung, Dach
+      // Haus: Steinsockel, Putzwände mit Holzrahmen, Sturz über der Durchfahrt, Walmdach mit Firstbalken, Fenster und Achse zum Rotor
       const local = (a, b) => [d.x + d.tx * a + d.nx * b, d.z + d.tz * a + d.nz * b];
-      const wallC = colorOf(0xf1e6cf), roofC = colorOf(B.accent, -0.05), trim = colorOf(B.wood, -0.05);
+      const rect = (a0, a1, b0, b1) => [local(a0, b0), local(a1, b0), local(a1, b1), local(a0, b1)];
+      const wallC = colorOf(0xf4e6c8), plinthC = colorOf(B.rock, 0.08), plinthT = colorOf(B.rock, 0.16), timber = colorOf(B.wood, -0.22), timberT = colorOf(B.wood, -0.1);
+      const roofA = colorOf(B.accent, -0.16), roofB = colorOf(B.accent, -0.24), roofC = colorOf(B.accent, -0.2);
+      const bo = w / 2 + 0.12, yL = H + 0.5, yE = H + 1.2, yR = H + 1.78;
       for (const side of [1, -1]) {
-        const poly = [local(-hl, side * d.open / 2), local(hl, side * d.open / 2), local(hl, side * (w / 2 + 0.12)), local(-hl, side * (w / 2 + 0.12))];
-        stat.prism(side > 0 ? poly : poly.slice().reverse(), H - 0.05, H + 1.0, wallC, null);
+        const o = side * d.open / 2, ob = side * bo;
+        const poly = [local(-hl, o), local(hl, o), local(hl, ob), local(-hl, ob)];
+        const pr = side > 0 ? poly : poly.slice().reverse();
+        stat.prism(pr, H - 0.05, H + 0.22, plinthC, plinthT);                    // Steinsockel
+        const poly2 = [local(-hl + 0.01, o), local(hl - 0.01, o), local(hl - 0.01, ob - 0.01 * side), local(-hl + 0.01, ob - 0.01 * side)];
+        stat.prism(side > 0 ? poly2 : poly2.slice().reverse(), H + 0.2, yL + 0.02, wallC, null);   // Putzwand
+        // Holzrahmen: Eckpfosten außen, Pfosten an der Durchfahrt
+        for (const [a0, a1, b0, b1] of [[-hl - 0.015, -hl + 0.05, ob - side * 0.06, ob + side * 0.005], [hl - 0.05, hl + 0.015, ob - side * 0.06, ob + side * 0.005], [-hl - 0.015, hl + 0.015, o, o + side * 0.06]]) {
+          const q = rect(a0, a1, b0, b1); stat.prism(side > 0 ? q : q.slice().reverse(), H + 0.22, yL + 0.02, timber, timberT);
+        }
       }
-      const full = [local(-hl, -w / 2 - 0.12), local(hl, -w / 2 - 0.12), local(hl, w / 2 + 0.12), local(-hl, w / 2 + 0.12)];
-      stat.prism(full, H + 0.42, H + 1.0, wallC, null);
-      stat.quad([full[0][0], H + 0.42, full[0][1]], [full[3][0], H + 0.42, full[3][1]], [full[2][0], H + 0.42, full[2][1]], [full[1][0], H + 0.42, full[1][1]], colorOf(0x6b5a48));
-      // Satteldach (First quer zur Bahn)
-      const r0 = local(-hl - 0.12, -w / 2 - 0.22), r1 = local(-hl - 0.12, w / 2 + 0.22), r2 = local(hl + 0.12, w / 2 + 0.22), r3 = local(hl + 0.12, -w / 2 - 0.22);
-      const ridgeA = local(0, -w / 2 - 0.22), ridgeB = local(0, w / 2 + 0.22);
-      const yE = H + 1.0, yR = H + 1.55;
-      stat.quad([r0[0], yE, r0[1]], [r1[0], yE, r1[1]], [ridgeB[0], yR, ridgeB[1]], [ridgeA[0], yR, ridgeA[1]], roofC);
-      stat.quad([r3[0], yE, r3[1]], [ridgeA[0], yR, ridgeA[1]], [ridgeB[0], yR, ridgeB[1]], [r2[0], yE, r2[1]], colorOf(B.accent, -0.12));
-      stat.tri([r0[0], yE, r0[1]], [ridgeA[0], yR, ridgeA[1]], [r3[0], yE, r3[1]], wallC);
-      stat.tri([r1[0], yE, r1[1]], [r2[0], yE, r2[1]], [ridgeB[0], yR, ridgeB[1]], wallC);
-      // Fenster
-      const f0 = local(-hl - 0.005, 0.18), f1 = local(-hl - 0.005, -0.18);
-      stat.quad([f0[0], H + 0.6, f0[1]], [f1[0], H + 0.6, f1[1]], [f1[0], H + 0.85, f1[1]], [f0[0], H + 0.85, f0[1]], 0x5fb0e0);
+      const full = rect(-hl, hl, -bo, bo);
+      stat.prism(full, yL, yE, wallC, null);                                          // Obergeschoss über der Durchfahrt
+      const beamBottom = rect(-hl - 0.02, hl + 0.02, -bo - 0.01, bo + 0.01);
+      stat.prism(beamBottom, yL - 0.08, yL + 0.04, timber, timberT);                  // Sturzbalken
+      stat.quad([beamBottom[0][0], yL - 0.08, beamBottom[0][1]], [beamBottom[3][0], yL - 0.08, beamBottom[3][1]], [beamBottom[2][0], yL - 0.08, beamBottom[2][1]], [beamBottom[1][0], yL - 0.08, beamBottom[1][1]], colorOf(0x6b5a48));
+      for (const a of [-hl - 0.012, hl + 0.012]) {                                    // Querbänder (Fachwerk) vorn und hinten
+        const q = rect(a - 0.012, a + 0.012, -bo, bo); stat.prism(q, yE - 0.1, yE, timber, timberT);
+      }
+      // Walmdach mit leichtem Überstand
+      const ea = hl + 0.16, eb = bo + 0.14, rb = bo - 0.28;
+      const E00 = local(-ea, -eb), E10 = local(ea, -eb), E11 = local(ea, eb), E01 = local(-ea, eb), RA = local(0, -rb), RB = local(0, rb);
+      const V = (p, y) => [p[0], y, p[1]];
+      stat.quad(V(E00, yE), V(E01, yE), V(RB, yR), V(RA, yR), roofA);                // Vorderseite
+      stat.quad(V(E11, yE), V(E10, yE), V(RA, yR), V(RB, yR), roofB);                // Rückseite
+      stat.tri(V(E10, yE), V(E00, yE), V(RA, yR), roofC);                            // Walm links
+      stat.tri(V(E01, yE), V(E11, yE), V(RB, yR), roofC);                            // Walm rechts
+      stat.quad(V(E00, yE), V(E10, yE), V(E10, yE - 0.07), V(E00, yE - 0.07), timber);   // Traufbretter
+      stat.quad(V(E10, yE), V(E11, yE), V(E11, yE - 0.07), V(E10, yE - 0.07), timber);
+      stat.quad(V(E11, yE), V(E01, yE), V(E01, yE - 0.07), V(E11, yE - 0.07), timber);
+      stat.quad(V(E01, yE), V(E00, yE), V(E00, yE - 0.07), V(E01, yE - 0.07), timber);
+      const ridge = rect(-0.03, 0.03, -rb, rb); stat.prism(ridge, yR - 0.04, yR + 0.02, timber, timberT);   // Firstbalken
+      // Fenster vorn (Rahmen + Scheibe) und eine Luke hinten
+      for (const [a, sg] of [[-hl, -1], [hl, 1]]) {
+        const fr = rect(a - 0.025 * (sg > 0 ? 0 : 1) , a + 0.025 * (sg > 0 ? 1 : 0), -0.2, 0.2); stat.prism(fr, yL + 0.14, yL + 0.5, timber, timberT);
+        const q0 = local(a + sg * 0.03, 0.15), q1 = local(a + sg * 0.03, -0.15);
+        stat.quad([q0[0], yL + 0.2, q0[1]], [q1[0], yL + 0.2, q1[1]], [q1[0], yL + 0.44, q1[1]], [q0[0], yL + 0.44, q0[1]], sg < 0 ? 0x7cc4ec : 0x4f8fb8);
+      }
+      // Achse vom Dach zur Rotornabe + Lagerblock
+      const ax = rect(-0.46, -hl + 0.06, -0.035, 0.035); stat.prism(ax, d.hubY - 0.035, d.hubY + 0.035, timber, timberT);
+      const bear = rect(-hl - 0.07, -hl + 0.03, -0.1, 0.1); stat.prism(bear, d.hubY - 0.12, d.hubY + 0.12, timber, timberT);
       // Rotor
+      const trim = colorOf(B.wood, -0.05);
       const hub = new THREE.Group();
       hub.position.set(d.hubX, d.hubY, d.hubZ);
       hub.quaternion.copy(basis(n, t));
@@ -53,8 +81,8 @@ export function buildObstacles(C, B) {
         const a = k * Math.PI / 2;
         const m = new THREE.Matrix4().makeRotationZ(a);
         const bg = new GB();
-        bg.box(0, -d.Lb / 2 - 0.08, 0, 0.025, d.Lb / 2, 0.025, 0, trim);
-        bg.box(d.bw / 2 - 0.03, -d.Lb / 2 - 0.12, 0, d.bw / 2 - 0.02, d.Lb / 2 - 0.08, 0.012, 0, colorOf(0xfdf8ee, k % 2 ? -0.06 : 0));
+        bg.box(0, -d.Lb / 2 - 0.08, 0, 0.025, d.Lb / 2, 0.024 + k * 0.0015, 0, trim);
+        bg.box(d.bw / 2 - 0.03, -d.Lb / 2 - 0.12, 0, d.bw / 2 - 0.02, d.Lb / 2 - 0.08, 0.011 + k * 0.0012, 0, colorOf(0xfdf8ee, k % 2 ? -0.06 : 0));
         const geo = bg.build(); geo.applyMatrix4(m);
         const pos = geo.attributes.position, col = geo.attributes.color;
         for (let i = 0; i < pos.count; i += 3) g.tri([pos.getX(i), pos.getY(i), pos.getZ(i)], [pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)], [pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2)], [col.getX(i), col.getY(i), col.getZ(i)]);

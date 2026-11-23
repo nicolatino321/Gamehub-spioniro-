@@ -48,6 +48,7 @@ export function createAudio() {
     hit(v, kind) {
       const g = Math.min(0.45, 0.06 + v * 0.05);
       if (kind === 'bumper') { tone(300, 0.18, 'square', 0.16, 2.2); tone(600, 0.12, 'sine', 0.12, 1.5, 0.02); return; }
+      if (kind === 'spring') { tone(190, 0.26, 'triangle', 0.2, 3.2); tone(380, 0.16, 'sine', 0.1, 2.4, 0.03); return; }
       if (kind === 'rock') { noise(0.08, 900, g, 3); return; }
       if (kind === 'post' || kind === 'windmill' || kind === 'gate') { tone(880, 0.09, 'triangle', g * 0.7, 0.8); noise(0.04, 3000, g * 0.5, 4); return; }
       noise(0.07, 600 + v * 80, g, 2.5); tone(180 + v * 20, 0.06, 'sine', g * 0.6, 0.7);

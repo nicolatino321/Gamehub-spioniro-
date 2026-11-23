@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
   <link rel="stylesheet" href="/social.css?v=12">
   <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="stylesheet" href="./style.css?v=4">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
 <body class="evo mp-body">
@@ -127,10 +127,10 @@
       <div class="opt"><span>Grafik</span><div class="seg" data-pref="quality"></div></div>
       <div class="opt"><span>Kamera</span><div class="seg" data-pref="camera"></div></div>
       <div class="opt"><span>Namensschilder</span><div class="seg" data-pref="names"></div></div>
-      <div class="opt"><span>Auto-Gas (Touch)</span><div class="seg" data-pref="autoGas"></div></div>
+      <div class="opt only-touch"><span>Auto-Gas</span><div class="seg" data-pref="autoGas"></div></div>
       <label class="opt"><span>Lautstärke</span><input type="range" id="prefVolume" min="0" max="100" class="c-slider"></label>
-      <div class="opt keys"><span>Tastatur</span><div id="prefKeys"></div></div>
-      <p class="hint">Gamepad: RT Gas · LT Bremse · A/RB Drift · X/LB Item · Y Rückblick · Start Pause</p>
+      <div class="opt keys only-desk"><span>Tastatur</span><div id="prefKeys"></div></div>
+      <p class="hint only-desk">Gamepad: RT Gas · LT Bremse · A/RB Drift · X/LB Item · Y Rückblick · Start Pause</p>
       <button class="c-btn c-btn--primary c-btn--block" id="settingsClose" type="button">Fertig</button>
     </div>
   </div>
@@ -162,9 +162,9 @@
   <script src="/account.js?v=4"></script>
   <script src="/account-ui.js?v=9"></script>
   <script src="/social.js?v=19"></script>
-  <script src="/beta-guard.js?v=3"></script>
+  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
   <script src="/games/shared/mp-lobby.js?v=3"></script>
-  <script type="module" src="./js/main.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=4"></script>
 </body>
 </html>

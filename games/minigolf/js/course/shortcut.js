@@ -26,7 +26,7 @@ import { namespaced } from '../core/rng.js';
 /** Zähler der Ablehnungsgründe (nur für scripts/minigolf-shortcut-stats.mjs). */
 export const SC_STATS = {};
 const no = why => { SC_STATS[why] = (SC_STATS[why] || 0) + 1; return null; };
-const BAD = F.GAP | F.BRIDGE | F.TUNNEL | F.OVER | F.UNDER | F.KICKER | F.SPLIT | F.LANDING | F.HIGH | F.OPEN_L | F.OPEN_R | F.TEE | F.GREEN;
+const BAD = F.GAP | F.BRIDGE | F.TUNNEL | F.OVER | F.UNDER | F.KICKER | F.SPLIT | F.LANDING | F.HIGH | F.OPEN_L | F.OPEN_R | F.TEE | F.GREEN | F.BANK;
 const r4 = v => Math.round(v * 10000) / 10000;
 
 /** Trägt die Abkürzung in die Spec ein (Flags für die Öffnungen + Rampendaten). Mutiert spec.fl/spec.ramps. */
@@ -46,7 +46,7 @@ export function applyShortcut(spec, sc) {
   });
   spec.obst = spec.obst.filter(o => !hit(o));
   spec.zones = spec.zones.filter(z => !hit(z));
-  spec.ramps = (spec.ramps || []).concat([{ i: sc.i, ax: sc.ax, az: sc.az, tx: sc.tx, tz: sc.tz, hb: sc.hb, dS: sc.dS, dA: sc.dA, dE: sc.dE, dR: sc.dR, rise: sc.rise, hw: sc.hw, landD: sc.land.D }]);
+  spec.ramps = (spec.ramps || []).concat([{ i: sc.i, ax: sc.ax, az: sc.az, tx: sc.tx, tz: sc.tz, hb: sc.hb, dS: sc.dS, dA: sc.dA, dE: sc.dE, dR: sc.dR, rise: sc.rise, hw: sc.hw, landD: sc.land.D, side: sc.side, ka: sc.ka, kb: sc.kb }]);
   return spec;
 }
 

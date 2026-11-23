@@ -15,6 +15,9 @@
  *     P.findPanorama({lat,lng}) → Promise<{pano, lat, lng} | null>   (Abdeckung im Umkreis prüfen)
  *     P.panorama(el) → { show({pano, lat, lng, move}), setMove(bool), onStatus(cb), onPov(cb(heading)), refresh(), destroy() }
  *     P.map(el) → { onClick(cb), setGuess({lat,lng}|null), showResult(guess, target), clearResult(), reset(), resize() }
+ *   Zusätzlich (Geo-Suche, games/geo/search/):
+ *     panorama: show({…, pov:{heading,pitch}, zoom}) übernimmt einen festen Blick · view() → {pano, lat, lng, heading, pitch, zoom}
+ *     map: setCoverage(bool) (blaue Street-View-Linien) · setMarks([{lat,lng,color,label}]) · focus({lat,lng}, zoom)
  *     P.name, P.attribution (HTML für die Fußzeile)
  */
 window.GeoProvider = (function () {
@@ -183,9 +186,10 @@ window.GeoProvider = (function () {
           move = o.move !== false;
           // NMPZ (lock): nichts bewegen, drehen oder zoomen – Bedienelemente aus, Eingaben sperrt zusätzlich das Spiel (pointer-events)
           p.setOptions({ clickToGo: move && !o.lock, linksControl: move && !o.lock, zoomControl: !o.lock, scrollwheel: !o.lock, disableDoubleClickZoom: !!o.lock });
-          p.setPano(o.pano); startPano = o.pano; startPov = { heading: Math.floor(Math.random() * 360), pitch: 0 };
+          p.setPano(o.pano); startPano = o.pano;
+          startPov = o.pov ? { heading: Number(o.pov.heading) || 0, pitch: Number(o.pov.pitch) || 0 } : { heading: Math.floor(Math.random() * 360), pitch: 0 };
           p.setPov(startPov);
-          p.setZoom(MIN_ZOOM);
+          p.setZoom(Math.max(MIN_ZOOM, Number(o.zoom) || MIN_ZOOM));
           p.setVisible(true);
           enforce();
           if (!guard) guard = setInterval(enforce, 250);   // zusätzliche Absicherung, falls ein Ereignis ausbleibt
@@ -193,6 +197,12 @@ window.GeoProvider = (function () {
         setMove: function (on) { move = !!on; if (pano) pano.setOptions({ clickToGo: move, linksControl: move }); },
         onStatus: function (cb) { statusCb = cb; },
         onPov: function (cb) { povCb = cb; },
+        // Aktueller Blick (Geo-Suche: Fund speichern) – null, solange kein Panorama sichtbar ist
+        view: function () {
+          if (!pano || !pano.getPano()) return null;
+          var pov = pano.getPov() || {}, pos = pano.getPosition && pano.getPosition();
+          return { pano: pano.getPano(), lat: pos ? pos.lat() : null, lng: pos ? pos.lng() : null, heading: pov.heading || 0, pitch: pov.pitch || 0, zoom: pano.getZoom ? pano.getZoom() : MIN_ZOOM };
+        },
         refresh: function () { if (pano) { var id = pano.getPano(); pano.setPano(id); pano.setVisible(true); } },
         resize: function () { if (pano) { maps.event.trigger(pano, 'resize'); enforce(); } },
         destroy: function () { if (guard) { clearInterval(guard); guard = null; } if (pano) { pano.setVisible(false); } },
@@ -254,6 +264,7 @@ window.GeoProvider = (function () {
       function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function closeInfo() { if (iw) iw.close(); }
       var others = [];   // Tipps der Freunde zur gewählten Runde (Marker + Linien)
+      var coverage = null, marks = [];   // Geo-Suche
       function clearOthers() { others.forEach(function (m) { if (m.setMap) m.setMap(null); else m.map = null; }); others = []; }
       // Liegen Ziel und Tipp einer Runde (fast) übereinander, werden beide Pins seitlich auseinandergeschoben – so bleiben beide sicht- und klickbar
       function spreadPairs() {
@@ -358,6 +369,18 @@ window.GeoProvider = (function () {
         },
         clearOthers: function () { clearOthers(); },
         setPadding: function (p) { fitPad = p || 60; },
+        // Geo-Suche: Street-View-Abdeckung (blaue Linien), Fund-Marker, Ausschnitt
+        setCoverage: function (on) {
+          if (on && !coverage) coverage = new maps.StreetViewCoverageLayer();
+          if (coverage) coverage.setMap(on ? mapObj : null);
+        },
+        setMarks: function (items) {
+          marks.forEach(function (m) { m.map = null; }); marks = [];
+          (items || []).forEach(function (it) {
+            marks.push(new Adv({ map: mapObj, position: { lat: it.lat, lng: it.lng }, content: mkContent(pinHtml(it.color || '#3ddc84', it.label, false)), zIndex: 5, title: String(it.title || it.label || '') }));
+          });
+        },
+        focus: function (ll, z) { if (!ll) return; mapObj.panTo({ lat: ll.lat, lng: ll.lng }); if (z) mapObj.setZoom(z); },
         clearResult: function () { animId++; lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); clearOthers(); closeInfo(); pairsList = []; selected = 0; },
         reset: function () { lastFit = null; mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
         resize: refit,
@@ -391,11 +414,16 @@ window.GeoProvider = (function () {
         return box;
       }
       return {
-        show: function (o) { var b = ensure(); b.dataset.pano = o.pano; b.dataset.move = o.move === false ? 'no' : 'yes'; b.dataset.lock = o.lock ? 'yes' : 'no'; if (window.__geoMockPanoFail) { setTimeout(function () { statusCb && statusCb('ZERO_RESULTS'); }, 20); return; } setTimeout(function () { statusCb && statusCb('OK'); }, 20); },
+        show: function (o) { var b = ensure(); if (o.pov) { heading = Number(o.pov.heading) || 0; b.querySelector('.geo-mock-heading').style.setProperty('--h', heading + 'deg'); } b.dataset.pano = o.pano; b.dataset.move = o.move === false ? 'no' : 'yes'; b.dataset.lock = o.lock ? 'yes' : 'no'; if (window.__geoMockPanoFail) { setTimeout(function () { statusCb && statusCb('ZERO_RESULTS'); }, 20); return; } setTimeout(function () { statusCb && statusCb('OK'); }, 20); },
         setMove: function (on) { if (box) box.dataset.move = on ? 'yes' : 'no'; },
         onStatus: function (cb) { statusCb = cb; },
         onPov: function (cb) { if (cb) cb(0); },
         refresh: function () { if (box) this.show({ pano: box.dataset.pano, move: box.dataset.move === 'yes' }); },
+        view: function () {
+          if (!box || !box.dataset.pano) return null;
+          var m = /^mock-(-?[\d.]+),(-?[\d.]+)$/.exec(box.dataset.pano);
+          return { pano: box.dataset.pano, lat: m ? Number(m[1]) : 0, lng: m ? Number(m[2]) : 0, heading: heading, pitch: 0, zoom: 1 };
+        },
         resize: function () {},
         destroy: function () {},
       };
@@ -459,6 +487,11 @@ window.GeoProvider = (function () {
           othersLayer.innerHTML = svg + '</svg>' + pins;
         },
         clearOthers: function () { othersLayer.innerHTML = ''; },
+        setCoverage: function (on) { box.classList.toggle('geo-mock-coverage', !!on); },
+        setMarks: function (items) {
+          othersLayer.innerHTML = (items || []).map(function (it) { var a = toPx(it); return '<div class="geo-mock-pin" data-mock-mark style="left:' + a.x + 'px;top:' + a.y + 'px">' + String(it.label || '').replace(/[<>&]/g, '') + '</div>'; }).join('');
+        },
+        focus: function (ll, z) { if (!ll) return; cx = ll.lng; cy = ll.lat; if (z) zoom = Math.max(1, Math.min(16, z / 2)); redraw(); },
         clearResult: function () { othersLayer.innerHTML = ''; pairsState = null; lastGuess = null; lastTarget = null; multiItems = []; redraw(); },
         reset: function () { zoom = 1; cx = 0; cy = 20; redraw(); },
         resize: function () { if (pairsState && multiLayer.querySelector('[data-mock-pair]')) return; redraw(); },

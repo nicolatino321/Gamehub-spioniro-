@@ -36,7 +36,7 @@ export function polyDist(P, x, z) {
   }
   return Math.sqrt(best);
 }
-export const TRACK_PROTOCOL = 5;
+export const TRACK_PROTOCOL = 6;
 
 /**
  * shortcuts: Testvariante – Kurven-Innenseiten ohne Bande (mit Boost abkürzbar).

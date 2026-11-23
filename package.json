@@ -58,6 +58,11 @@
     "test:evolution-cars": "node scripts/test-turborush-evolution-cars.mjs",
     "test:turborush-evolution-ui": "node scripts/test-turborush-evolution-ui.mjs",
     "test:turborush-evolution-mp": "node scripts/test-turborush-evolution-multiplayer.mjs",
+    "test:turborush-evolution-sync": "node scripts/test-turborush-evolution-sync.mjs",
+    "test:minigolf-edges": "node scripts/test-minigolf-edges.mjs",
+    "test:rush": "node scripts/test-rush.mjs",
+    "test:rush-sql": "node scripts/test-rush-sql.mjs",
+    "test:rush-ui": "node scripts/test-rush-ui.mjs",
     "test:uno-ui": "node scripts/test-uno-ui.mjs",
     "test:secret-code-ui": "node scripts/test-secret-code-ui.mjs",
     "test:admin-session": "node scripts/test-admin-session.mjs",
@@ -124,7 +129,8 @@
     "test:geo-logic": "node scripts/test-geo-logic.mjs",
     "test:geo-backend": "node scripts/test-geo-backend.mjs",
     "test:geo-room-backend": "node scripts/test-geo-room-backend.mjs",
-    "test:geo-ui": "node scripts/test-geo-ui.mjs"
+    "test:geo-ui": "node scripts/test-geo-ui.mjs",
+    "test:geo-search-ui": "node scripts/test-geo-search-ui.mjs"
   },
   "engines": {
     "node": ">=18"

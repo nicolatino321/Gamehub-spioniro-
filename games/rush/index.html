@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <meta name="theme-color" content="#211a42">
+  <meta name="description" content="Spioniro Rush: 3D-Endlosläufer im Low-Poly-Stil. Weiche Zügen aus, springe, rutsche und sammle Münzen durch fünf Themenwelten – mit Power-ups, Missionen und Bestenliste.">
+  <title>Spioniro Rush · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="rush" data-screen="menu">
+  <canvas id="glc" aria-label="Spioniro Rush – Spielfläche"></canvas>
+
+  <!-- ═════════ Hauptmenü ═════════ -->
+  <section class="scr scr-menu" id="scrMenu" aria-label="Hauptmenü">
+    <header class="r-top">
+      <a class="r-icon-btn r-back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich"><i data-ic="back"></i></a>
+      <div class="r-pills">
+        <button class="r-pill" id="pillRank" type="button" title="Agentenrang"><i data-ic="spy"></i><span id="rankName">Rekrut</span><small id="rankLvl">1</small></button>
+        <button class="r-pill r-pill--coin" id="pillWallet" type="button" title="Sparschwein – Münzen für Figuren und Outfits"><span class="r-coin" aria-hidden="true"></span><span id="walletVal">0</span></button>
+      </div>
+      <button class="r-icon-btn" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+    </header>
+
+    <div class="menu-title">
+      <h1 class="r-logo"><span class="r-logo-a">Spioniro</span><span class="r-logo-b">Rush</span></h1>
+      <p class="r-sub" id="menuSub">Lauf, Agent, lauf!</p>
+    </div>
+
+    <div class="menu-panel">
+      <div class="menu-best" id="menuBest"></div>
+      <div class="r-modes" id="modes" role="radiogroup" aria-label="Modus"></div>
+      <p class="r-mode-desc" id="modeDesc"></p>
+      <button class="r-play" id="btnPlay" type="button"><i data-ic="play"></i><span>Los!</span></button>
+      <nav class="menu-nav" aria-label="Menü">
+        <button class="r-nav" id="navChars" type="button"><i data-ic="user"></i><span>Agenten</span></button>
+        <button class="r-nav" id="navMissions" type="button"><i data-ic="target"></i><span>Missionen</span><em class="r-dot" id="missionDot" hidden></em></button>
+        <button class="r-nav" id="navBoard" type="button"><i data-ic="trophy"></i><span>Bestenliste</span></button>
+        <button class="r-nav" id="navHelp" type="button"><i data-ic="question"></i><span>Hilfe</span></button>
+      </nav>
+      <ul class="mission-strip" id="missionStrip" aria-label="Tagesmissionen"></ul>
+    </div>
+  </section>
+
+  <!-- ═════════ HUD ═════════ -->
+  <section class="scr scr-hud" id="hud" aria-label="Spielanzeige" hidden>
+    <div class="hud-l">
+      <div class="hud-score" id="hudScore" aria-label="Punkte">0</div>
+      <div class="hud-row"><span class="hud-mult" id="hudMult" title="Tempo-Multiplikator">×1</span><span class="hud-dist" id="hudDist">0 m</span></div>
+      <span class="hud-tag" id="hudTag" hidden>nicht gewertet</span>
+      <div class="hud-powers" id="hudPowers"></div>
+    </div>
+    <div class="hud-r">
+      <div class="hud-coins"><span class="r-coin" aria-hidden="true"></span><b id="hudCoins">0</b></div>
+      <button class="r-icon-btn hud-pause" id="btnPause" type="button" aria-label="Pause" title="Pause (Esc / P)"><i data-ic="pause"></i></button>
+    </div>
+    <div class="hud-banner" id="hudBanner" aria-live="polite"></div>
+    <div class="hud-pop" id="hudPop"></div>
+    <div class="hud-hint" id="hudHint" aria-live="polite"></div>
+    <div class="hud-toast" id="hudToast" role="status" aria-live="polite"></div>
+    <div class="hud-count" id="hudCount"></div>
+  </section>
+
+  <!-- ═════════ Pause ═════════ -->
+  <section class="r-modal" id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
+    <div class="r-card">
+      <h2 id="pauseTitle">Pause</h2>
+      <p class="r-muted center" id="pauseInfo"></p>
+      <ul class="r-mini-missions" id="pauseMissions"></ul>
+      <button class="r-btn r-btn--primary" id="pResume" type="button"><i data-ic="play"></i> Weiter</button>
+      <div class="r-row">
+        <button class="r-btn" id="pRestart" type="button"><i data-ic="refresh"></i> Neustart</button>
+        <button class="r-btn" id="pSettings" type="button"><i data-ic="gear"></i> Einstellungen</button>
+      </div>
+      <button class="r-btn r-btn--ghost" id="pQuit" type="button">Lauf beenden</button>
+    </div>
+  </section>
+
+  <!-- ═════════ Ergebnis ═════════ -->
+  <section class="r-modal r-modal--over" id="over" role="dialog" aria-modal="true" aria-labelledby="overTitle" hidden>
+    <div class="r-card r-card--over">
+      <p class="over-reason" id="overReason">Erwischt!</p>
+      <h2 class="sr-only" id="overTitle">Ergebnis</h2>
+      <div class="over-score" id="overScore">0</div>
+      <div class="over-record" id="overRecord" hidden><i data-ic="crown"></i> Neuer Rekord!</div>
+      <div class="over-grid" id="overGrid"></div>
+      <div class="over-online" id="overOnline" role="status"></div>
+      <ul class="over-list" id="overList"></ul>
+      <div class="r-row r-row--end">
+        <button class="r-btn" id="oMenu" type="button"><i data-ic="home"></i> Menü</button>
+        <button class="r-btn r-btn--primary" id="oAgain" type="button"><i data-ic="refresh"></i> Nochmal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ Blätter (Agenten, Missionen, Bestenliste, Einstellungen, Hilfe) ═════════ -->
+  <section class="r-sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="r-sheet-card" id="sheetCard">
+      <header class="r-sheet-head"><h2 id="sheetTitle"></h2><button class="r-icon-btn r-x" id="sheetClose" type="button" aria-label="Schließen"><i data-ic="close"></i></button></header>
+      <div class="r-sheet-body" id="sheetBody"></div>
+    </div>
+  </section>
+
+  <div class="r-loading" id="loading"><div class="r-spin"></div><p>Strecke wird gebaut …</p></div>
+  <noscript><p class="r-noscript">Spioniro Rush braucht JavaScript und WebGL.</p></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/player-identity.js?v=3"></script>
+  <script src="/account.js?v=4"></script>
+  <script src="/account-ui.js?v=9"></script>
+  <script src="/social.js?v=19"></script>
+  <script src="/beta-guard.js?v=3"></script>
+  <script type="module" src="./js/main.js?v=1"></script>
+</body>
+</html>

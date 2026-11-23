@@ -968,6 +968,9 @@ begin
     raise exception 'lobby full';
   end if;
   if nullif(v_presence->>'join_url', '') is null then raise exception 'lobby no longer exists'; end if;
+  if not private.social_lobby_exists(v_presence->>'game_id', v_presence->>'lobby_id') then
+    raise exception 'lobby no longer exists';
+  end if;
   return v_presence;
 end $$;
 
@@ -984,7 +987,9 @@ begin
   where user_id = v_me.id and status in ('ACTIVE', 'RECONNECTING', 'DISCONNECTED');
 
   if not found then return 'null'::jsonb; end if;
-  if v_session.lobby_id is null or not exists (
+  if v_session.lobby_id is null
+     or not private.social_lobby_exists(v_session.game_id, v_session.lobby_id)   -- Raum gelöscht → kein „Laufendes Spiel“
+     or not exists (
     select 1
     from presence_sessions p
     where p.user_id <> v_me.id
@@ -1131,7 +1136,7 @@ begin
       and s.game_id = v_invite.game_id
       and coalesce(s.lobby_id, '') = coalesce(v_invite.lobby_id, '')
       and s.last_seen_at > now() - interval '90 seconds';
-    if not found then
+    if not found or not private.social_lobby_exists(v_invite.game_id, v_invite.lobby_id) then
       update game_invites set status = 'expired', updated_at = now() where id = p_invite_id;
       raise exception 'invite expired';
     end if;

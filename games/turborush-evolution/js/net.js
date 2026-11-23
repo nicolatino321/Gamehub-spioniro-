@@ -8,12 +8,15 @@
  *
  * Ereignisse (Broadcast):
  *   settings {…}                  Host → alle
- *   go {seed, settings, roster, sig, delay}
+ *   go {seed, settings, roster, sig, host, at}   at = Startzeit (LOS) auf der Uhr des Hosts, alle zählen dagegen
+ *   cping {id,t0} / cpong {to,t0,th}  Uhrenabgleich Gast ↔ Host (damit alle zur selben Zeit starten)
  *   pos {t, c:[[id,x,y,z,yaw,vF,dist,flags,dDir,dLvl,spin,spinDur]]}   ~12 Hz
  *   box/spawn/hit                  Item-System
  *   finish {id,time}, end {}, lobby {}, kick {id}
  */
-export const NET_PROTO = 1;
+export const NET_PROTO = 2;   // 2: gemeinsame Startzeit, Absender in pos-Paketen
+/** Uhr in ms (Epoche + monoton) – nur zum Abgleich zwischen Geräten. */
+export const clockNow = () => performance.timeOrigin + performance.now();
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function randomCode() {
@@ -37,6 +40,8 @@ export function createNet(handlers = {}) {
   let hostId = null, hostLostT = 0, hostTimer = null;
   let settings = null;
   let subscribed = false, closing = false, retry = 0, retryTimer = null;
+  // Uhrenabgleich: offset = Uhr des Hosts − eigene Uhr; die Probe mit der kürzesten Laufzeit gewinnt
+  let clockSamples = [], clockOffset = 0, clockTimer = null, clockReady = false;
   const h = {
     onPlayers: () => {}, onSettings: () => {}, onGo: () => {}, onEvent: () => {}, onStatus: () => {}, onKicked: () => {}, onHostChange: () => {},
     ...handlers,
@@ -75,6 +80,7 @@ export function createNet(handlers = {}) {
       }
       hostLostT = 0; clearTimeout(hostTimer);
       hostId = newHost;
+      clockSamples = []; clockOffset = 0; clockReady = false;   // neue Referenzuhr
       h.onHostChange(hostId);
       if (hostId === myId && me && !me.host) { me.host = true; me.settings = settings; track(); }
     }
@@ -104,6 +110,18 @@ export function createNet(handlers = {}) {
       channel.on('broadcast', { event: 'settings' }, ({ payload }) => { if (payload && payload.from === hostId) { settings = payload.settings; h.onSettings(settings); } });
       channel.on('broadcast', { event: 'go' }, ({ payload }) => h.onGo(payload));
       channel.on('broadcast', { event: 'kick' }, ({ payload }) => { if (payload && payload.id === myId) { h.onKicked(); leave(); } });
+      channel.on('broadcast', { event: 'cping' }, ({ payload }) => {
+        if (payload && payload.id !== myId && hostId === myId) send('cpong', { to: payload.id, t0: payload.t0, th: clockNow() });
+      });
+      channel.on('broadcast', { event: 'cpong' }, ({ payload }) => {
+        if (!payload || payload.to !== myId || hostId === myId) return;
+        const t1 = clockNow(), rtt = t1 - payload.t0;
+        if (!(rtt >= 0 && rtt < 3000)) return;
+        clockSamples.push({ rtt, off: payload.th + rtt / 2 - t1 });
+        if (clockSamples.length > 12) clockSamples.shift();
+        const best = clockSamples.reduce((a, b) => (b.rtt < a.rtt ? b : a));
+        clockOffset = best.off; clockReady = true;
+      });
       for (const ev of ['pos', 'box', 'spawn', 'hit', 'finish', 'end', 'lobby', 'chat']) {
         channel.on('broadcast', { event: ev }, ({ payload }) => h.onEvent(ev, payload));
       }
@@ -113,6 +131,7 @@ export function createNet(handlers = {}) {
           subscribed = true; retry = 0;
           statusOnline();
           await track();
+          startClockSync();
           if (!done) { done = true; resolve(); }
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           subscribed = false;
@@ -149,6 +168,14 @@ export function createNet(handlers = {}) {
     return { code, id: myId };
   }
 
+  // Gäste fragen den Host regelmäßig nach der Uhrzeit (sehr kleine Pakete): erst schnell hintereinander, dann alle 4 s
+  function startClockSync() {
+    clearInterval(clockTimer);
+    let burst = 0;
+    const ping = () => { if (hostId && hostId !== myId && subscribed) send('cping', { id: myId, t0: clockNow() }); };
+    clockTimer = setInterval(() => { ping(); if (++burst === 8) { clearInterval(clockTimer); clockTimer = setInterval(ping, 4000); } }, 250);
+  }
+
   function send(event, payload) {
     if (!channel || !subscribed) return false;
     try { channel.send({ type: 'broadcast', event, payload }); return true; } catch (_) { return false; }
@@ -156,6 +183,7 @@ export function createNet(handlers = {}) {
 
   async function leave() {
     closing = true;
+    clearInterval(clockTimer); clockTimer = null; clockSamples = []; clockOffset = 0; clockReady = false;
     clearTimeout(retryTimer); retryTimer = null; clearTimeout(offlineTimer); offlineTimer = null; offlineShown = false; clearTimeout(hostTimer); hostLostT = 0;
     if (channel) { try { await channel.untrack(); } catch (_) {} try { await sb.removeChannel(channel); } catch (_) {} }
     channel = null; subscribed = false; code = null; players = []; hostId = null; me = null; settings = null;
@@ -169,6 +197,9 @@ export function createNet(handlers = {}) {
     get players() { return players; },
     get settings() { return settings; },
     get connected() { return subscribed; },
+    /** Uhr des Hosts (ms); beim Host selbst die eigene Uhr. */
+    hostNow() { return clockNow() + (hostId === myId ? 0 : clockOffset); },
+    get clockReady() { return hostId === myId || clockReady; },
     async create(identity, initialSettings) {
       settings = initialSettings;
       return open(randomCode(), identity, true);

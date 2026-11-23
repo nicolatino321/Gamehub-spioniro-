@@ -11,6 +11,100 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 326, date: '2026-11-22', title: 'Geo-Suche (Alpha)', items: [
+      ['beta', 'Neuer GeoGuessr-Modus „Geo-Suche“ im Alpha-Bereich: Begriffe in der Straßenansicht finden, auf der großen Karte den Ort wählen, Fund mit „Capture“ einkreisen und abschicken. Solo mit Selbstkontrolle oder Duo mit gemeinsamer Abstimmung am Ende; eigene Begriffe möglich, bestätigte Funde landen unter „Meine Funde“.'],
+    ] },
+    { v: 325, date: '2026-11-22', title: 'Beta-Hinweis gekürzt', items: [
+      ['update', 'Startseite: Der Beta-Hinweis nennt nicht mehr, wer das Spiel sehen kann.'],
+    ] },
+    { v: 324, date: '2026-11-22', title: 'Beta-Hinweis bei jedem Start', items: [
+      ['update', 'Startseite: Der Hinweis „Dieses Spiel ist noch nicht fertig“ erscheint bei jedem Öffnen eines Beta-Spiels.'],
+    ] },
+    { v: 323, date: '2026-11-22', title: 'Neue Kategorie: Beta-Spiele', items: [
+      ['beta', 'Startseite: Turbo Rush Evolution und Minigolf stehen jetzt ganz unten in der Kategorie „Beta-Spiele“ – sichtbar und spielbar für verifizierte Accounts. Beim ersten Öffnen erscheint ein Beta-Hinweis.'],
+    ] },
+    { v: 322, date: '2026-11-22', title: 'Minigolf: keine öffentlichen Lobbys', items: [
+      ['update', 'Minigolf: Die Auswahl „Privat/Öffentlich“ und die Liste offener Lobbys sind entfernt – man tritt per Code oder Einladung bei.'],
+    ] },
+    { v: 321, date: '2026-11-22', title: 'Minigolf: Texte, Kollision, Steilkurven, Rampen, Zwischenwertung', items: [
+      ['fix', 'Minigolf: Umlaute und Sonderzeichen in Menüs und Hilfetexten wurden falsch angezeigt (z. B. „Ã¼“ statt „ü“) – behoben.'],
+      ['fix', 'Minigolf: Ball-Kollision ist am Abschlag aus und gilt erst, wenn beide Spieler geschlagen haben. Getroffene Bälle werden jetzt immer weggestoßen.'],
+      ['fix', 'Minigolf: Steilkurven – der Ball rollt weich hinunter statt zu ruckeln.'],
+      ['fix', 'Minigolf: Hinter und unter Abkürzungsrampen ist keine Lücke mehr; Brücken haben nur noch eine dünne Stirnwand statt eines großen Blocks.'],
+      ['fix', 'Minigolf: Das Windrad der neuen Mühle flackert in der Mitte nicht mehr.'],
+      ['update', 'Minigolf: Die Zwischenwertung läuft für alle 5 Sekunden und geht dann automatisch weiter (kein Überspringen durch den Host). Nach dem Spiel geht jeder einzeln in die Lobby.'],
+    ] },
+    { v: 320, date: '2026-11-22', title: 'Minigolf: neue Windmühle, Tunnel aus einem Guss, mehr Schonfrist', items: [
+      ['update', 'Minigolf: Die Windmühle hat ein neues Haus – Steinsockel, Fachwerk, Walmdach mit Firstbalken, Fenster und eine Achse zum Windrad.'],
+      ['update', 'Minigolf: Tunneleinfahrten bestehen aus Fels wie die Röhre – keine dünne Holzplatte mehr an den Enden.'],
+      ['fix', 'Minigolf: Springt der Ball über Bande oder Rampe hinaus, hat er jetzt eine Schonfrist und kann noch zurück auf die Bahn fallen, statt sofort als „draußen“ zu gelten.'],
+    ] },
+    { v: 319, date: '2026-11-22', title: 'Minigolf: Brücken mit Widerlager', items: [
+      ['fix', 'Minigolf: Unter Anfang und Ende einer Brücke ist jetzt bis zum Boden gefüllt – man sieht dort nicht mehr durch die Bahn hindurch.'],
+    ] },
+    { v: 318, date: '2026-11-22', title: 'Minigolf: Tunnel sitzen am Boden', items: [
+      ['fix', 'Minigolf: Tunnelröhren reichen jetzt an beiden Seiten und an den Einfahrten bis in den Boden und schweben nicht mehr darüber.'],
+    ] },
+    { v: 317, date: '2026-11-22', title: 'Minigolf: Turbofeld im Low-Poly-Look', items: [
+      ['update', 'Minigolf: Das Turbofeld passt sich jetzt der Themenwelt an (Akzentfarben) und ist kantig im Low-Poly-Stil statt rosa Cartoon-Platte.'],
+      ['update', 'Minigolf: Die Drehscheibe kommt auf neuen Bahnen nicht mehr vor.'],
+    ] },
+    { v: 316, date: '2026-11-21', title: 'Minigolf: Tunnel stehen im Gelände', items: [
+      ['fix', 'Minigolf: Tunnelröhren schweben nicht mehr auf einer dunklen Fußwand – sie stehen in einem flachen Erdwall, der seitlich und an den Enden in den Boden übergeht.'],
+    ] },
+    { v: 315, date: '2026-11-21', title: 'Minigolf: neue Teile und bessere Kamera am Handy', items: [
+      ['neu', 'Minigolf: Steilkurven – die Bahn neigt sich in der Kurve, der Ball läuft außen hoch. Dazu Mulden, aus denen er mit Schwung wieder heraus muss.'],
+      ['neu', 'Minigolf: Drehscheibe (lenkt den Ball im Bogen ab), Ventilator (Wind schiebt quer über die Bahn) und Federbande (wirft den Ball kräftig zurück).'],
+      ['update', 'Minigolf: Kamera am Handy dreht jetzt wie mit der Maus, gleich empfindlich auf jedem Gerät, mit Schwung nach einem schnellen Wisch; Doppeltippen setzt sie hinter den Ball.'],
+      ['fix', 'Minigolf: Trifft der Ball die Bande genau an einer Stoßstelle, prallt er jetzt sauber ab statt schwach und verzogen.'],
+    ] },
+    { v: 314, date: '2026-11-21', title: 'Minigolf und Turbo Rush Evolution: sauberere Ränder, besser auf dem Handy', items: [
+      ['fix', 'Minigolf: Neben der Bahn liegt jetzt ein Hang, der sich an das Gelände anschmiegt – keine schwebenden Platten, keine Spalten mehr, durch die man unter die Bahn sieht (auch an Stufen und am Start).'],
+      ['fix', 'Minigolf: An der Mündung einer Abkürzungsrampe endet die Bande genau an der Rampe; die Rampe steht als geschlossener Holzkeil im Gelände.'],
+      ['fix', 'Minigolf: Am Spalt geht die Kante als Felswand in die Schlucht über, die Seiten der Schanze laufen im Bogen hinein.'],
+      ['fix', 'Minigolf: Eisfelder in engen Kurven werden wieder als saubere Fläche gezeichnet (vorher zerfetzt mit grünen Löchern).'],
+      ['fix', 'Minigolf: Im Querformat passen Startmenü, Spielmenü und Einstellungen ohne Suchen auf den Bildschirm; allein gespielt erscheint nach dem Einlochen kein „Warte auf die anderen“ mehr.'],
+      ['beta', 'Turbo Rush Evolution: startet wieder auf Handys und Tablets (Absturz beim Laden behoben).'],
+      ['beta', 'Turbo Rush Evolution: Im Hochformat überdecken sich Rundenanzeige und Item-Feld nicht mehr; Ergebnis und Einstellungen passen ins Querformat; Tastatur-Einstellungen nur am Rechner, Auto-Gas nur auf Touch-Geräten.'],
+    ] },
+    { v: 313, date: '2026-11-21', title: 'Minigolf: Ränder, Spalte und Wandenden natürlicher', items: [
+      ['fix', 'Minigolf: Am Spalt gibt es keine schräge Platte mehr, die frei in der Schlucht steht – das Gelände selbst bricht dort ab und die Bahn sitzt sauber auf dem Fels.'],
+      ['fix', 'Minigolf: Wo eine Bande in eine offene Kante übergeht, läuft sie niedrig aus; kein dunkles Brett mehr, das unten herausragt.'],
+      ['fix', 'Minigolf: Die Böschung neben der Bahn läuft weich aus, statt als helle Platte mit freier Kante zu enden. Die hinteren Ecken von Start und Ende sind geschlossen (kein Absatz mehr am Wandfuß).'],
+      ['fix', 'Minigolf: Die Abbruchkante am Spalt fällt geneigt wie ein Fels ab und hat die Farbe des Geländes; die Bande läuft dort länger und sanfter aus.']
+    ] },
+    { v: 312, date: '2026-11-22', title: 'Rush: Wände mit Tiefe, kein Sturz mehr nach Sprung + Rutschen', items: [
+      ['fix', 'Spioniro Rush: Wer in der Luft nach unten wischt (schneller Fall), stirbt nicht mehr auf freiem Boden – die Landung wurde dabei fälschlich als Sturz in ein Loch gewertet.'],
+      ['beta', 'Spioniro Rush: Die Seitenwände haben jetzt Tiefe: Balkone, Erker, Vordächer und Dachaufbauten in der Stadt, Felsvorsprünge in Tropen/Schnee/Wüste, Stufen und Neonschilder in der Neon-Stadt – dahinter eine zweite, höhere Reihe.']
+    ] },
+    { v: 311, date: '2026-11-22', title: 'Rush: geschlossene Seitenwände, begehbare Balken, dichtere Strecke', items: [
+      ['fix', 'Spioniro Rush: Links und rechts der Gleise stehen jetzt durchgehende Wände (Häuserfronten, Felswände, Neon-Fassaden) – kein Durchblick mehr zwischen den Häusern.'],
+      ['beta', 'Spioniro Rush: Auf Balken (Schranken, Tafeln) kann man mit gutem Timing obendrauf springen; drunter durchrutschen geht weiter. Rampen führen mit einer Münzspur aufs Waggondach, Waggons stehen oft nebeneinander.'],
+      ['beta', 'Spioniro Rush: Dichtere Strecke mit mehr Münzreihen, besonders auf Dächern und in den Pausen; die Prüfung sorgt weiter dafür, dass jeder Abschnitt schaffbar ist.']
+    ] },
+    { v: 310, date: '2026-11-22', title: 'Rush: flüssigere Kamera, geschlossene Waggonreihen', items: [
+      ['fix', 'Spioniro Rush: Kamera und Welt laufen jetzt weich zwischen den Physikschritten – kein Ruckeln mehr, auch bei 120/144 Hz. Die Kamera hebt und senkt sich bei Sprüngen deutlich weniger.'],
+      ['fix', 'Spioniro Rush: Zwischen stehenden Waggons gibt es keine Lücken mehr, in die man hineinlaufen konnte. Häuser im Hintergrund flimmern nicht mehr und tauchen erst im Nebel auf.']
+    ] },
+    { v: 309, date: '2026-11-22', title: 'Neu in der DevArena: Spioniro Rush', items: [
+      ['beta', 'Spioniro Rush: 3D-Endlosläufer im Low-Poly-Stil. Wische oder nutze die Pfeiltasten, um Zügen, Schranken, Lücken und Baustellen auszuweichen – durch Stadt, Tropeninsel, Schneeberge, Neon-Stadt und Wüstencanyon mit Tunneln, Brücken und Portalen dazwischen.'],
+      ['beta', 'Fünf Power-ups (Magnet, Schutzschild, Jetpack, Punkte ×2, Super-Sprung), Agentenkoffer, Tagesmissionen, Erfolge, Agentenrang, sechs Agenten mit Outfits und Spuren – alles rein kosmetisch.'],
+      ['beta', 'Jeder Streckenabschnitt wird vorab mit echter Spielphysik geprüft – es gibt immer einen fairen Weg. Bestenlisten je Modus und eine Tagesstrecke; der Server rechnet die Punkte selbst nach.']
+    ] },
+    { v: 308, date: '2026-11-22', title: 'Minigolf: Bahn und Landschaft gehen überall sauber ineinander über', items: [
+      ['fix', 'Minigolf: Die Banden stehen nicht mehr wie eine Kiste auf dem Boden – das Gelände wächst bis knapp unter die Spielfläche an die Bande heran, die helle Böschungsplatte mit den harten Nähten (z. B. hinter dem Startfeld) entfällt.'],
+      ['fix', 'Minigolf: An Spalten und Schanzen hängen keine langen Bretter mehr frei in der Luft. Die Bande läuft zum Spalt hin aus, die Schanzenwange läuft zur Spitze keilförmig aus, und die Abbruchkante am Spalt ist geneigt und in Landschaftsfarben statt einer schwarzen Platte.']
+    ] },
+    { v: 307, date: '2026-11-22', title: 'Online-Rennen: gemeinsamer Start und ruhige Fremdautos · Minigolf-Stege', items: [
+      ['beta', 'Turbo Rush Evolution und Turbo Rush neu (online): Alle Spieler starten jetzt zur selben Zeit – der Host legt „LOS“ fest, jedes Gerät baut die Strecke bis dahin auf und zählt gegen dieselbe Uhr. Vorher begann der Countdown erst, wenn die eigene Strecke fertig war.'],
+      ['beta', 'Fremde Autos laufen deutlich ruhiger: Positionen werden 15-mal pro Sekunde gesendet und mit Kurvenverlauf geglättet, die Anzeigeverzögerung passt sich dem Netz an, und bei einem Funkloch fahren sie kurz weiter statt zu zucken.'],
+      ['fix', 'Minigolf: Am Übergang von der Bahn zum Steg läuft die Bande jetzt sanft auf die Höhe der Brückenkante aus – keine dicke Kante mit senkrechter Stirnfläche mehr.']
+    ] },
+    { v: 306, date: '2026-11-22', title: 'Weniger Verbindungsfehler · Lobbys räumen sich auf · Brücken in Turbo Rush Evolution', items: [
+      ['fix', 'Viele Spieler gleichzeitig führten zu „Gerade nicht erreichbar“-Meldungen. Zeichnen & Raten, Bilderpost und GeoGuessr stauen sich nicht mehr an einer Raumzeile, und Freunde-Panel und Einladungen fragen seltener nach (nur noch bei sichtbarem Tab).'],
+      ['fix', '„Laufendes Spiel gefunden“ und Einladungen erscheinen nur noch, wenn die Lobby wirklich noch existiert. Verwaiste Lobbys und Sitzungen werden regelmäßig aufgeräumt; „Verlassen“ wird bei einem Fehler noch einmal versucht.'],
+      ['beta', 'Turbo Rush Evolution: Am Brückenanfang springt der Seitenstreifen nicht mehr in einem Schritt, und die Brüstung läuft an Anfang und Ende keilförmig aus – keine dicke Kante mehr.']
+    ] },
     { v: 305, date: '2026-11-22', title: 'Zeichnen & Raten: größere Farben und Werkzeuge · Schach: Figuren springen nicht mehr zurück', items: [
       ['update', 'Zeichnen & Raten und Bilderpost: Werkzeuge (46 statt 38–42 px) und Farbfelder (am Handy 38 px, am PC 27 px) sind deutlich größer. In Bilderpost teilen sich die Werkzeuge am schmalen Handy die Breite der Leiste, nichts wird mehr abgeschnitten.'],
       ['fix', 'Schach online: Ein veralteter Spielstand vom Server setzte den eigenen Zug kurz zurück (die Figur sprang zum Startfeld und dann wieder vor). Solange der eigene Zug unterwegs ist, werden solche Stände jetzt ignoriert.'],
