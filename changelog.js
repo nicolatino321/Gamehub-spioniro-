@@ -11,6 +11,9 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 344, date: '2026-11-24', title: 'Billard: Einladen funktioniert', items: [
+      ['fix', 'Billard: Freunde einladen funktioniert jetzt. Vorher meldete das Spiel die Lobby nicht, deshalb wurde jede Einladung abgelehnt. Die Einladung enthält den Raumcode und öffnet Billard direkt in deinem Raum.'],
+    ] },
     { v: 343, date: '2026-11-24', title: 'Billard: Startknöpfe', items: [
       ['update', 'Billard: „Lokal spielen“ steht jetzt oben, „Raum erstellen“ darunter – beide Knöpfe sind gleich groß.'],
     ] },

@@ -277,7 +277,7 @@ function memoryRealtimeStub() {
   };
 }
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) });
 try {
   for (const config of [
     { name: 'desktop', viewport: { width: 1440, height: 900 }, locale: 'de-DE' },

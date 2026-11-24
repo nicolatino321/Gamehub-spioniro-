@@ -340,6 +340,9 @@ Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Test
 - **Oberfläche:** Startmenü = `games/shared/start-menu.js` (Raum erstellen · Lokal spielen · Code eingeben, wie überall), Lokal-Einstellungen
   und Online-Lobby = `games/shared/mp-lobby.js` (Raumcode, Spielerliste mit Profilbildern, Einladen-Fenster mit Freunden/Link/QR,
   Schalter für `guide`/`firstHit`) – dieselbe Oberfläche wie GeoGuessr/Minigolf.
+- **Einladen:** Der Server (`social_invite_send`) erlaubt Einladungen nur, wenn der Absender per Presence als „in dieser Lobby“ gemeldet ist.
+  Billard meldet das über `SpioniroSocial.setGameContext({ gameId:'billiard', lobbyId: Raumcode, … })` (`syncSocial` in `game.js`,
+  Löschen beim Verlassen) und steht dafür in der `GAMES`-Liste von `social.js`. Ohne diese Meldung scheitert „Einladen“ mit „lobby no longer exists“.
 - **Online spielen:** nur mit Konto (`online-gate.js`). „Raum erstellen“ → 6-stelliger Code + Einladungslink
   (`/games/billiard/?join=CODE`), der Gastgeber startet, sobald beide da sind. Wiedereinstieg: Sitzung in
   `localStorage['sp-billiard-session']` (Neuladen) oder mit demselben Konto über Code/Link (auch anderes Gerät).

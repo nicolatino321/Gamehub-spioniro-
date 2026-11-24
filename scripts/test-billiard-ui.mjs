@@ -18,12 +18,13 @@ const shot = async (s, name) => { if (shots) await s.page.screenshot({ path: `${
 const db = await setupBilliardDb();
 const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 const offline = new Set(), dropAfterShoot = new Set();
+const presence = new Map(), invites = [];   // Ersatz für social_*: wer ist in welcher Lobby, gesendete Einladungen
 
 // ── Nachgebauter Server ──────────────────────────────────────────────────
 function rpcHandler(id) {
   return async route => {
     const req = route.request(), url = new URL(req.url());
-    const m = url.pathname.match(/\/rest\/v1\/rpc\/(billiard_[a-z]+)$/);
+    const m = url.pathname.match(/\/rest\/v1\/rpc\/((?:billiard_[a-z]+)|social_presence_heartbeat|social_friends_get|social_invite_send)$/);
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (!m) return route.fulfill({ status: 404, headers: cors, contentType: 'application/json', body: JSON.stringify({ message: 'Im Test nicht nachgebaut' }) });
@@ -31,6 +32,14 @@ function rpcHandler(id) {
     const args = JSON.parse(req.postData() || '{}'), keys = Object.keys(args);
     if (!keys.every(k => /^p_[a-z_]+$/.test(k))) return route.fulfill({ status: 400, headers: cors, body: '{}' });
     const vals = keys.map(k => (args[k] === null ? null : typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+    const reply = (b, status = 200) => route.fulfill({ status, headers: cors, contentType: 'application/json', body: JSON.stringify(b) });
+    if (m[1] === 'social_presence_heartbeat') { presence.set(args.p_username, { status: args.p_status, game: args.p_game_id, lobby: args.p_lobby_id }); return reply(null); }
+    if (m[1] === 'social_friends_get') return reply([{ user_id: '00000000-0000-4000-8000-0000000000b1', username: 'ben', display_name: 'Ben', avatar: '', relationship: 'accepted', presence: { status: 'ONLINE' } }]);
+    if (m[1] === 'social_invite_send') {   // Regel aus social_invite_send (05_social.sql): Absender muss in genau dieser Lobby gemeldet sein
+      const p = presence.get(args.p_username) || {};
+      if (!['IN_LOBBY', 'IN_GAME'].includes(p.status) || p.game !== args.p_game_id || p.lobby !== (args.p_lobby_id || '')) return reply({ code: 'P0001', message: 'lobby no longer exists' }, 400);
+      invites.push(args); return reply('00000000-0000-4000-8000-0000000000c1');
+    }
     try {
       const r = (await db.query(`select public.${m[1]}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as r`, vals)).rows[0].r;
       if (m[1] === 'billiard_shoot' && dropAfterShoot.has(id)) { dropAfterShoot.delete(id); offline.add(id); }
@@ -230,6 +239,15 @@ try {
   ok(/^[A-Z2-9]{6}$/.test(code), 'Raum erstellt, Code ' + code);
   ok((await text(A, '#lobby [data-r="count"]')) === '1/2' && await A.page.locator('#lobby [data-r="start"]').isDisabled(), 'Lobby (gemeinsame Oberfläche): 1/2 Spieler, Start erst zu zweit');
   ok(await A.page.locator('#lobby [data-r="invite"]').isVisible(), 'Einladen-Knopf wie bei den anderen Spielen');
+  await A.page.waitForFunction(() => { const c = window.SpioniroSocial && window.SpioniroSocial.getGameContext(); return !!c && c.gameId === 'billiard' && c.status === 'IN_LOBBY'; }, null, { timeout: 8000 });
+  ok(await A.page.evaluate(code => { const c = window.SpioniroSocial.getGameContext(); return c.lobbyId === code && c.joinUrl === '/games/billiard/?join=' + code && c.capacity === 2; }, code), 'Lobby ist als „Billard“ für Einladungen gemeldet (Code und Link stimmen)');
+  await A.page.click('#lobby [data-r="invite"]');
+  await A.page.locator('.overlay:not(.hidden) .invite-sheet [data-invite-user]').first().waitFor({ timeout: 8000 });
+  ok(/Ben/.test(await text(A, '.overlay:not(.hidden) .invite-sheet [data-i="on"]')), 'Einladen-Fenster listet die Freunde');
+  await A.page.click('.overlay:not(.hidden) .invite-sheet [data-invite-user]');
+  await A.page.waitForFunction(() => /Gesendet/.test(document.querySelector('.overlay:not(.hidden) .invite-sheet [data-invite-user]').textContent), null, { timeout: 8000 });
+  ok(invites.length === 1 && invites[0].p_game_id === 'billiard' && invites[0].p_lobby_id === code && invites[0].p_join_url === '/games/billiard/?join=' + code, 'Einladung gesendet: Spiel „billiard“, Raumcode und Link stimmen, Server hätte sie angenommen');
+  await A.page.click('.overlay:not(.hidden) .invite-sheet [data-i="close"]');
   await A.page.click('#lobby [data-sw="0"]');
   await A.page.waitForFunction(() => document.querySelector('#lobby [data-sw="0"]').getAttribute('aria-checked') === 'false', null, { timeout: 8000 });
   await shot(A, 'online-raum');

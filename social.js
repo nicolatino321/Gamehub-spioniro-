@@ -26,6 +26,7 @@ window.SpioniroSocial = (function () {
     minesweeper: { name: 'Minesweeper', url: '/games/minesweeper/' },
     solitaire: { name: 'Solitär', url: '/games/solitaire/' },
     minigolf: { name: 'Minigolf', url: '/games/minigolf/' },
+    billiard: { name: 'Billard', url: '/games/billiard/' },
     rush: { name: 'Spioniro Rush', url: '/games/rush/' },
   };
   const HEARTBEAT_MS = 15000;

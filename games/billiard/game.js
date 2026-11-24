@@ -368,7 +368,7 @@
     try { history.replaceState(null, '', location.pathname); } catch (_) {}
   }
   function roomGone() {
-    stopOnline(); Net.forget();
+    stopOnline(); Net.forget(); clearSocial();
     room = null; view = null; S = null; mode = null; anim = null;
     show('menu'); menuReset();
     status('#menuStatus', 'Diesen Raum gibt es nicht mehr.', true);
@@ -377,10 +377,28 @@
     for (const m of v.members) names[m.seat] = m.name;
     for (const s of [0, 1]) if (!names[s] || (!v.members.find(m => m.seat === s) && /^Spieler [12]$/.test(names[s]))) names[s] = names[s] || 'Spieler ' + (s + 1);
   }
+  // Presence für Einladungen: Der Server erlaubt „Einladen“ nur, wenn der Absender als „in dieser Lobby“ gemeldet ist
+  let socialKey = '';
+  function syncSocial() {
+    const SS = window.SpioniroSocial;
+    if (!SS || !SS.setGameContext || mode !== 'online' || !view) return;
+    const phase = view.state.phase === 'lobby' ? 'IN_LOBBY' : 'IN_GAME', size = view.members.length;
+    const key = [view.code, phase, size].join('|');
+    if (key === socialKey) return;
+    socialKey = key;
+    try {
+      SS.setGameContext({ gameId: 'billiard', lobbyId: view.code, matchId: view.code, joinUrl: SS.buildJoinUrl ? SS.buildJoinUrl('billiard', view.code) : '/games/billiard/?join=' + view.code,
+        joinPermission: 'INVITE_ONLY', status: phase, lateJoin: phase === 'IN_LOBBY', capacity: 2, size });
+    } catch (_) {}
+  }
+  function clearSocial() {
+    socialKey = '';
+    try { const r = window.SpioniroSocial && window.SpioniroSocial.clearGameContext && window.SpioniroSocial.clearGameContext({ finished: true }); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  }
   function acceptView(v) {
     if (!v || mode !== 'online') return;
     if (view && v.room_id === view.room_id && v.version < view.version) return;   // veraltete Antwort
-    view = v; mySeat = v.seat; syncNames(v);
+    view = v; mySeat = v.seat; syncNames(v); syncSocial();
     const st = v.state;
     if (st.phase === 'lobby') { S = null; anim = null; show('lobby'); renderLobby(); return; }
     if (anim) { afterAnimView = v; renderPlayers(); renderHud(); return; }   // nach der Animation übernehmen
@@ -459,7 +477,7 @@
     try { acceptView(await Net.start(room)); } catch (e) { lobbyUi.status(e.message, true); renderLobby(); }
   }
   async function leaveOnline() {
-    const r = room; stopOnline(); room = null; view = null; S = null; mode = null; anim = null;
+    const r = room; stopOnline(); clearSocial(); room = null; view = null; S = null; mode = null; anim = null;
     show('menu'); menuReset();
     if (r) await Net.leave(r);
   }
