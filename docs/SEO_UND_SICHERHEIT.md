@@ -13,12 +13,21 @@ Kurzfassung:
 - **SEO-Grundlagen** sind jetzt für alle 52 Seiten zentral gepflegt und per CI geprüft.
 - **Erledigt am 24.11.2026:** Backup-Skript und täglicher Cron auf dem Pi eingerichtet,
   erste Sicherung erstellt, Backup-Frist in der Datenschutzerklärung genannt.
-- **Noch offen:** Migration Teil 1 → Website veröffentlichen → Migration Teil 2
-  (siehe [Rollout](#rollout-reihenfolge-wichtig)), Google Search Console bestätigen.
+- **Live seit 24.11.2026 (v345):** Migration Teil 1 eingespielt → Website veröffentlicht
+  (Commit `13b1572`) → Migration Teil 2 eingespielt, danach live geprüft (siehe
+  [Rollout](#rollout-reihenfolge-wichtig)).
+- **Noch offen:** Google Search Console bestätigen (braucht das Google-Konto).
 
 ---
 
 ## Rollout-Reihenfolge (wichtig)
+
+> **Durchgeführt am 24.11.2026:** Backup → Teil 1 → Deploy (`main` = `13b1572`, sw v345 nach
+> ~30 s live) → Teil 2. Live geprüft: interne Dateien 404, eigene 404-Seite, saubere
+> Rechtstext-URLs 200, Sicherheits-Header gesetzt; direkte Schreibzugriffe auf
+> `uno_rooms`/`race_lobbies` liefern `permission denied`, `lobbies` ist nicht mehr lesbar;
+> UNO-, Turbo-Rush- und Schach-RPCs mit Testräumen erfolgreich (Testräume entfernt);
+> Hub, UNO, Turbo Rush, Imposter, Schach, Casino, Impressum ohne JS-Fehler.
 
 Die Website ruft für UNO und Turbo Rush neue RPCs auf, und die Datenbank schließt die
 alten direkten Schreibrechte. Damit es zu keinem Ausfall kommt, ist die Migration
@@ -54,7 +63,7 @@ beitreten, bereit, Rennen/Runde, verlassen).
 
 ## Was noch von Hand zu tun ist
 
-1. **Rollout** wie oben.
+1. ~~Rollout~~ – **erledigt 24.11.2026** (siehe oben).
 2. ~~Backup-Cron auf dem Pi einrichten~~ – **erledigt 24.11.2026** (Cron `37 3 * * *`, Kommentar
    `spioniro-backup`, alte Crontab in `~/backups/crontab-vor-backup-20261124.txt`); Frist in
    `legal-config.js` genannt. Vor der Migration zusätzlich `~/backups/spioniro-vor-sicherheit-20261124.dump`.
@@ -73,43 +82,43 @@ beitreten, bereit, Rennen/Runde, verlassen).
 
 ## Checkliste – Stand nach der Umsetzung
 
-Legende: ✅ erfüllt · 🔧 im Code umgesetzt, wirkt nach dem Rollout · 👤 braucht einen Handgriff · – trifft nicht zu
+Legende: ✅ erfüllt (seit dem Rollout am 24.11.2026 live) · 👤 braucht einen Handgriff · – trifft nicht zu
 
 | # | Punkt | Stand | Umsetzung / Nachweis |
 |---|---|---|---|
 | 1 | Saubere URLs | ✅ | Spiele unter `/games/<name>/`; Rechtstexte jetzt unter `/impressum`, `/datenschutz`, `/nutzungsbedingungen`, `/kontakt` verlinkt (44 Links umgestellt). Netlify liefert `x.html` für `/x` aus; `serve-local.mjs` macht es lokal gleich. |
-| 2 | Ohne JavaScript lesbar | 🔧 | Hub: statische Spieleliste mit 18 Links und Beschreibungen in `#gameSections` (wird bei JS durch die Kacheln ersetzt). Jede Spielseite: `<noscript>`-Hinweis mit Beschreibung und Link zum Hub. Rechtstexte waren schon statisch. |
+| 2 | Ohne JavaScript lesbar | ✅ | Hub: statische Spieleliste mit 18 Links und Beschreibungen in `#gameSections` (wird bei JS durch die Kacheln ersetzt). Jede Spielseite: `<noscript>`-Hinweis mit Beschreibung und Link zum Hub. Rechtstexte waren schon statisch. |
 | 3 | Eigener Title pro Seite | ✅ | 52 Seiten, alle eindeutig; für die 32 indexierten Seiten neue, beschreibende Titel (`seo-pages.mjs`). CI prüft Eindeutigkeit und Länge ≤ 70. |
-| 4 | 404-Seite | 🔧 | Neue `404.html` (Cartoon-Design, ohne JS lesbar, `noindex`). Die Regel `/* → /index.html 200` ist entfernt – vorher bekam jede falsche URL die Startseite mit Status 200 („Soft-404“). |
+| 4 | 404-Seite | ✅ | Neue `404.html` (Cartoon-Design, ohne JS lesbar, `noindex`). Die Regel `/* → /index.html 200` ist entfernt – vorher bekam jede falsche URL die Startseite mit Status 200 („Soft-404“). |
 | 5 | Google Search Console | 👤 | Kein Bestätigungseintrag vorhanden (DNS geprüft). Schritte siehe oben. |
 | 6 | Alt-Texte | ✅ | Die wenigen `<img>` haben `alt`; Icons sind SVG mit `aria-hidden`/`aria-label`. |
-| 7 | Genau eine H1 | 🔧 | Alle 32 indexierten Seiten haben genau eine `<h1>` (fehlende ergänzt `seo-sync` unsichtbar für Screenreader/Suchmaschinen; Turbo Rush „TIME TRIAL“ ist jetzt `<h2>`). CI prüft es. Ausnahme: Partieanalyse (Alpha, `noindex`) zeigt zwei H1 nie gleichzeitig. |
+| 7 | Genau eine H1 | ✅ | Alle 32 indexierten Seiten haben genau eine `<h1>` (fehlende ergänzt `seo-sync` unsichtbar für Screenreader/Suchmaschinen; Turbo Rush „TIME TRIAL“ ist jetzt `<h2>`). CI prüft es. Ausnahme: Partieanalyse (Alpha, `noindex`) zeigt zwei H1 nie gleichzeitig. |
 | 8 | Server-Side Rendering | ✅ (bewusst anders) | Kein Server-Rendering – das Projekt ist absichtlich ohne Build/Server. Stattdessen ist alles SEO-Relevante **statisch im HTML** (Titel, Meta, JSON-LD, H1, noscript, Spieleliste). Google rendert JavaScript zusätzlich. |
 | 9 | robots.txt | ✅ | Erlaubt alles, verweist auf die Sitemap. Gesperrte Seiten steuern `noindex`-Tags, nicht robots.txt (sonst sähe Google das `noindex` nicht). |
 | 10 | Mobil zuerst | ✅ | Responsives Cartoon-Design, Viewport-Tag auf allen Seiten. Die Zoom-Sperre in Spielen (`user-scalable=no`, `no-zoom.js`) ist bewusst (Doppeltipp/Pinch stört das Spielen). |
-| 11 | Meta-Description | 🔧 | Alle 52 Seiten haben genau eine (40–165 Zeichen); vorher fehlte sie auf ~30 Seiten. |
-| 12 | Interne Links | 🔧 | Hub verlinkt alle Live-Spiele statisch; 404-Seite verlinkt Hub und beliebte Spiele; jede Spielseite verlinkt den Hub. |
-| 13 | Sitemap | 🔧 | Wird aus `seo-pages.mjs` erzeugt: 32 URLs mit `lastmod` (vorher 12, z. B. fehlten Memory, Sudoku, Wordle, Casino, Schach). |
-| 14 | Strukturierte Daten | 🔧 | JSON-LD: Hub `WebSite` + `ItemList` aller Spiele; jede Spielseite `VideoGame` (kostenlos, Webbrowser, Genre, Herausgeber). Keine erfundenen Bewertungen. |
+| 11 | Meta-Description | ✅ | Alle 52 Seiten haben genau eine (40–165 Zeichen); vorher fehlte sie auf ~30 Seiten. |
+| 12 | Interne Links | ✅ | Hub verlinkt alle Live-Spiele statisch; 404-Seite verlinkt Hub und beliebte Spiele; jede Spielseite verlinkt den Hub. |
+| 13 | Sitemap | ✅ | Wird aus `seo-pages.mjs` erzeugt: 32 URLs mit `lastmod` (vorher 12, z. B. fehlten Memory, Sudoku, Wordle, Casino, Schach). |
+| 14 | Strukturierte Daten | ✅ | JSON-LD: Hub `WebSite` + `ItemList` aller Spiele; jede Spielseite `VideoGame` (kostenlos, Webbrowser, Genre, Herausgeber). Keine erfundenen Bewertungen. |
 | 15 | Bilder komprimieren | ✅ | Alle ausgelieferten Spielgrafiken < 100 KB. 12 ungenutzte Playwright-Screenshots im Wurzelordner (~2 MB) entfernt, `.gitignore` verhindert neue. |
-| 16 | Ladezeit unter 2 Sek. | 🔧 | Messung live (`measure-load.mjs`): Spielseiten 0,6–1,1 s; Hub LCP 0,7–1,4 s, aber `load` 2,0–2,3 s wegen einer Ladekette. Hub lädt die Konto-/Social-Skripte jetzt parallel (Reihenfolge bleibt): mobil 4G **2,50 s → 1,57 s**. |
-| 17 | Vorschaubild für Links | 🔧 | Neues `og-image.png` (1200×630, `npm run og:image`) + Open-Graph- und Twitter-Tags auf allen indexierten Seiten (vorher nur Startseite, mit Logo). |
-| 18 | Ranking-Killer markieren | 🔧 | `noindex` auf Beta/Alpha/Werkzeugseiten (DevArena, Minesweeper, Rush, Skyward, Evolution, Next, Quoridor, Geo-Suche, Seed-Lab, Schiffe versenken, Solitär …), Rechtstexten, 404, Admin. Testseiten von Turbo Rush liefern 404. Canonical-Tags auf allen indexierten Seiten. Soft-404 beseitigt. |
+| 16 | Ladezeit unter 2 Sek. | ✅ | Messung live (`measure-load.mjs`): Spielseiten 0,6–1,1 s; Hub LCP 0,7–1,4 s, aber `load` 2,0–2,3 s wegen einer Ladekette. Hub lädt die Konto-/Social-Skripte jetzt parallel (Reihenfolge bleibt): mobil 4G **2,50 s → 1,57 s** (lokal). Live nach dem Rollout (24.11.2026, mobil 4G, `load`): Hub 1,16 s, Wordle 1,09 s, UNO 1,09 s, Block Boom 1,10 s; Desktop 0,35–0,67 s. |
+| 17 | Vorschaubild für Links | ✅ | Neues `og-image.png` (1200×630, `npm run og:image`) + Open-Graph- und Twitter-Tags auf allen indexierten Seiten (vorher nur Startseite, mit Logo). |
+| 18 | Ranking-Killer markieren | ✅ | `noindex` auf Beta/Alpha/Werkzeugseiten (DevArena, Minesweeper, Rush, Skyward, Evolution, Next, Quoridor, Geo-Suche, Seed-Lab, Schiffe versenken, Solitär …), Rechtstexten, 404, Admin. Testseiten von Turbo Rush liefern 404. Canonical-Tags auf allen indexierten Seiten. Soft-404 beseitigt. |
 | 19 | Admin-Bereich absichern | ✅ | Admin-Konsole: eigener Schlüssel + Dev-Konto, 5 Fehlversuche → 10 Min. Sperre, Sitzung 30 Min., `noindex`. Das Konto dahinter ist jetzt zusätzlich durch SEC-001 geschützt. |
 | 20 | Passwörter hashen | ✅ | Codes mit bcrypt (`crypt` + `gen_salt('bf')`), Admin-Schlüssel mit Kostenfaktor 12. |
 | 21 | API-Keys raus aus dem Frontend | ✅ | Im Frontend nur der öffentliche Supabase-Key und der Google-Maps-Browser-Key. Maps-Key ist auf HTTP-Referrer beschränkt (geprüft: Web-Dienst lehnt ihn ab). Service-Key nur in der Edge Function. |
 | 22 | Ausgabelimit für KI-API | – | Die Seite nutzt keine KI-API. |
-| 23 | Fehler ohne Details | 🔧 | Login meldet nur noch „Benutzername oder Code falsch“ (gleiche Laufzeit, verrät keine Namen). Das öffentlich abrufbare Komplettschema verschwindet mit SEC-004. Edge Functions geben nur allgemeine Meldungen. |
+| 23 | Fehler ohne Details | ✅ | Login meldet nur noch „Benutzername oder Code falsch“ (gleiche Laufzeit, verrät keine Namen). Das öffentlich abrufbare Komplettschema verschwindet mit SEC-004. Edge Functions geben nur allgemeine Meldungen. |
 | 24 | Login auf jeder Route | ✅ | Kein Sitzungs-Token: Jede Konto-RPC prüft Name + Code selbst (jetzt mit Bremse); Admin über Sitzungstoken. Gäste-Räume (UNO, Turbo Rush, Schach) sind bewusst ohne Konto spielbar und jetzt auf RPCs mit Prüfungen beschränkt. |
 | 25 | CORS einschränken | ✅ | Edge Functions nur `spioniro.de`/`www`/localhost. `/api/estimation-data` liefert öffentliche Zahlen mit `*` – unkritisch. |
 | 26 | Eingaben serverseitig prüfen | ✅ | RPCs prüfen Form, Länge und Größe; neu: Raumcodes, Zustandsgröße, Positionswerte, Anzeigename ≤ 20. |
 | 27 | Keine Passwörter in Logs | ✅ | Pi geprüft: `log_statement=ddl`, keine Slow-Query-Logs, `log_parameter_max_length_on_error=0` → RPC-Parameter (Codes) werden nie geloggt. Der Client loggt keine Codes. |
-| 28 | Row Level Security an | 🔧 | RLS war auf allen 70 Tabellen an, aber 9 Policies erlaubten mit `using (true)` jedem alles. Jetzt nur noch Lese-Policies, Schreiben über RPCs (SEC-003). |
+| 28 | Row Level Security an | ✅ | RLS war auf allen 70 Tabellen an, aber 9 Policies erlaubten mit `using (true)` jedem alles. Jetzt nur noch Lese-Policies, Schreiben über RPCs (SEC-003). |
 | 29 | Pakete aktualisieren | ✅ | axe-core 4.14.1, playwright 1.65.1, supabase-CLI 3.4.0; `npm audit`: 0 Lücken; `npm outdated`: nichts. |
-| 30 | Rate Limits | 🔧 | Neu: Code-Fehlversuche (SEC-001), Registrierung (SEC-002). Vorhanden: Freundschaften, Einladungen, Nachrichten, Feedback, Admin-Login. |
+| 30 | Rate Limits | ✅ | Neu: Code-Fehlversuche (SEC-001), Registrierung (SEC-002). Vorhanden: Freundschaften, Einladungen, Nachrichten, Feedback, Admin-Login. |
 | 31 | Uploads prüfen | ✅ | Profilbilder: Typ am Dateiinhalt (PNG/WebP), 64 B–64 KB; Storage-Bucket mit Größenlimit und erlaubten Typen; JSON-Spielstände mit Größenlimits. |
 | 32 | Backups an | ✅ | Vorher nur manuelle Dumps vor Migrationen. Jetzt `scripts/pi-backup.sh` täglich um 3:37 per Cron auf dem Pi (geprüft, 14 Tage + 8 Wochen), erster Lauf 24.11.2026 OK (2,3 MB). Kopie außer Haus fehlt noch (Empfehlung). |
-| 33 | Andere Lücken suchen | 🔧 | Gefunden und behoben: interne Dateien öffentlich (SEC-004), Schach-RPCs ohne `SECURITY DEFINER`, fehlende Sicherheits-Header auf Verzeichnis-URLs. XSS-Stichprobe (Social, Konto, Admin, Draw) ohne Befund. Offene Folgeaufgaben siehe unten. |
+| 33 | Andere Lücken suchen | ✅ | Gefunden und behoben: interne Dateien öffentlich (SEC-004), Schach-RPCs ohne `SECURITY DEFINER`, fehlende Sicherheits-Header auf Verzeichnis-URLs. XSS-Stichprobe (Social, Konto, Admin, Draw) ohne Befund. Offene Folgeaufgaben siehe unten. |
 
 ---
 
@@ -290,7 +299,7 @@ ssh claude-pcnico 'docker exec -i supabase-db pg_restore -U postgres -d postgres
 | SEC-005 | P2 | UNO und Turbo Rush auf das Token-Modell (wie Billard/Draw) umstellen: Schreiben nur mit Mitglieds-Token, Raumliste nicht mehr öffentlich lesbar. |
 | SEC-006 | P3 | Suika-Rekord kommt ungeprüft über `account_save` (`highscores.suika`). Serverseitige Plausibilitätsprüfung oder Replay wie bei Block Boom/2048. |
 | OPS-001 | P2 | ~~Backup-Cron~~ erledigt 24.11.2026. Offen: Kopie der Sicherungen außer Haus (SD-Karten-Defekt). |
-| OPS-002 | P1 | Rollout: Migration Teil 1 auf dem Pi einspielen, dann Website veröffentlichen, dann Teil 2. Die neue Website darf **nicht** vor Teil 1 live gehen (UNO/Turbo Rush online). |
+| OPS-002 | – | ~~Rollout Teil 1 → Website → Teil 2~~ – erledigt 24.11.2026. |
 | SEO-001 | P1 | Google Search Console bestätigen, Sitemap einreichen, nach 1–2 Wochen Abdeckung prüfen. |
 | TEST-001 | P3 | `npm run test:player-profiles` scheitert beim Schach-Matt-Overlay (`#endOverlay.show`) – auch auf dem unveränderten Stand `7389699`, also nicht durch diese Arbeit. |
 | A11Y-001 | P2 | `test-readability.mjs` meldet 143 Kontrast-Verstöße (WCAG AA) – ausschließlich in Casino-Spielen, 75 davon in Roulette – und zwei abgeschnittene Titel auf dem Handy („Chicken Cross BETA“, „Pferdewette BETA“). Keines der betroffenen Elemente wurde in dieser Arbeit geändert; Hub und alle anderen Spiele: 0. |

@@ -906,7 +906,9 @@ Die wichtigsten Regeln für die Weiterentwicklung:
 - **Interne Dateien** (Doku, SQL, Skripte, Archive) sind per `netlify.toml` gesperrt;
   `npm run check:public` meldet neue, die noch fehlen.
 - **404:** `404.html`; es gibt keinen Fallback mehr auf die Startseite.
-- **Backups:** `scripts/pi-backup.sh` (Cron auf dem Pi einrichten, siehe Dokument).
+- **Backups:** `scripts/pi-backup.sh` läuft täglich per Cron auf dem Pi (14 Tages-, 8 Wochenstände).
+- **Live:** Migrationen `20261124120000_sicherheit_teil1.sql` und `…_teil2.sql` am 24.11.2026
+  auf dem Pi eingespielt, Website v345 veröffentlicht.
 
 ## Aufgaben und Entscheidungen
 

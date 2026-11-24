@@ -6,6 +6,7 @@
 >
 > **Nachtrag 24.11.2026:** Sicherheits- und SEO-Prüfung (33 Punkte) mit Umsetzung und
 > neuen Aufgaben SEC-005/006, OPS-001, SEO-001: [docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md).
+> Am selben Tag live ausgerollt (Migration Teil 1 → Website v345 → Teil 2) und geprüft.
 
 **Stand:** 2026-06-24 · **Branch:** `main` · **Letzter Commit:** `d0e7e78`
 
