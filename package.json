@@ -31,6 +31,11 @@
     "ci:check": "node scripts/ci-check.js",
     "lint:html": "echo 'HTML validation: add html-validate if needed'",
     "serve": "node scripts/serve-local.mjs",
+    "test:smoke": "node scripts/smoketest.mjs",
+    "seo:sync": "node scripts/seo-sync.mjs",
+    "seo:check": "node scripts/seo-sync.mjs --check",
+    "check:public": "node scripts/check-public-files.mjs",
+    "og:image": "node scripts/build-og-image.mjs",
     "test:sudoku": "node scripts/test-sudoku.mjs",
     "test:personal-sync": "node scripts/test-personal-sync.mjs",
     "test:personal-sync-live": "node scripts/test-personal-sync-live.mjs",
@@ -46,6 +51,7 @@
     "test:turborush-collision": "node scripts/test-turborush-collision.mjs",
     "test:turborush-finish-line": "node scripts/test-turborush-finish-line.mjs",
     "test:turborush-net-smoothing": "node scripts/test-turborush-net-smoothing.mjs",
+    "test:turborush-rpc": "node scripts/test-turborush-rpc.mjs",
     "test:turborush-seed-lab": "node scripts/test-turborush-seed-lab.mjs",
     "test:requested-fixes": "node scripts/test-requested-game-fixes.mjs",
     "test:turborush-time-trial": "node scripts/test-turborush-time-trial.mjs",
@@ -81,6 +87,8 @@
     "test:estimation-input": "node scripts/test-estimation-input.mjs",
     "test:memory-header": "node scripts/test-memory-header.mjs",
     "security:check": "node scripts/check-public-config.mjs",
+    "test:security-sql": "node scripts/test-security-sql.mjs",
+    "test:security-migration": "node scripts/test-security-migration.mjs",
     "db:build": "node scripts/build_setup.mjs",
     "db:check": "node scripts/build_setup.mjs --check",
     "test:custom-avatar": "node scripts/test-custom-avatar.mjs",
@@ -152,8 +160,8 @@
   ],
   "license": "UNLICENSED",
   "devDependencies": {
-    "axe-core": "^4.10.2",
-    "playwright": "^1.60.0",
-    "supabase": "^2.117.0"
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.1",
+    "supabase": "^3.4.0"
   }
 }

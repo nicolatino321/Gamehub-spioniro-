@@ -57,6 +57,15 @@ for(const file of required.filter(x=>x.endsWith('.js'))){const check=spawnSync(p
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-minesweeper-match.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 // Billard: deterministische Physik, Taschen, Platzieren, Ziellinie, 8-Ball-Regeln
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-billiard-engine.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+// Sicherheitsprüfung 24.11.2026 (docs/SEO_UND_SICHERHEIT.md)
+for(const file of ['404.html','og-image.png','robots.txt','sitemap.xml','scripts/seo-pages.mjs','scripts/seo-sync.mjs','scripts/check-public-files.mjs','supabase/schema/85_sicherheit.sql','supabase/migrations/20261124120000_sicherheit_teil1.sql','supabase/migrations/20261124120100_sicherheit_teil2.sql','docs/SEO_UND_SICHERHEIT.md']){if(!fs.existsSync(path.join(root,file)))throw new Error(`Pflichtdatei fehlt: ${file}`)}
+// SEC-004: keine internen Dateien öffentlich (netlify.toml-Sperren)
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','check-public-files.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+// SEO: Titel, Beschreibung, eine H1, canonical, JSON-LD, Sitemap aktuell, jede HTML-Seite eingetragen
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','seo-sync.mjs'),'--check'],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+// DB: SETUP_COMPLETE.sql aus schema/ aktuell; keine Code-Prüfung ohne Fehlversuch-Bremse (SEC-001)
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','build_setup.mjs'),'--check'],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+{const bad=fs.readdirSync(path.join(root,'supabase','schema')).filter(f=>f.endsWith('.sql')&&/code_hash\s*(<>|=)\s*(extensions\.)?crypt\(/.test(fs.readFileSync(path.join(root,'supabase','schema',f),'utf8')));if(bad.length)throw new Error('Code-Vergleich ohne private.code_matches in: '+bad.join(', '))}
 console.log(`CI-Check: ${required.length} Pflichtdateien, JSON und JavaScript-Syntax OK.`);
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-solitaire.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 

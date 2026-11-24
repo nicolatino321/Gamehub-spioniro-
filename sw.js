@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v344';
+const CACHE = 'spy-platform-v345';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -35,6 +35,7 @@ const PRECACHE = [
   '/datenschutz.html',
   '/nutzungsbedingungen.html',
   '/kontakt.html',
+  '/404.html',
   '/legal.css',
   '/legal-nav.js',
   '/legal-config.js',
@@ -470,6 +471,10 @@ async function offlineResponse(request) {
       const pathWithIndex = url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
       const index = await cache.match(pathWithIndex);
       if (index) return index;
+      // Saubere Adressen der Rechtstexte (/impressum, /datenschutz …) → gecachte .html-Datei
+      const clean = url.pathname.replace(/\/$/, '');
+      const legal = await cache.match(clean === '/impressum' ? '/imprint.html' : clean + '.html');
+      if (legal) return legal;
       const parent = url.pathname.match(/^(.*\/)[^/]+\/?$/);
       if (parent) { const entry = await cache.match(parent[1]); if (entry) return entry; }
       const home = await cache.match('/index.html');

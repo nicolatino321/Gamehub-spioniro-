@@ -22,12 +22,16 @@ create table if not exists chess_rooms (
 );
 create index if not exists chess_rooms_created_idx on chess_rooms(created_at);
 
--- ── RLS + Policy (Zugriff über Client + RPC) ────────────────────────────────
+-- ── RLS + Policy (SEC-003) ───────────────────────────────────────────────────
+--    Der Client liest nur (Polling + Realtime) und schreibt ausschließlich über
+--    die RPCs unten (SECURITY DEFINER, prüfen Mitgliedschaft und Version).
 alter table chess_rooms enable row level security;
+drop policy if exists "chess_rooms all" on chess_rooms;
 do $$ begin
-  create policy "chess_rooms all" on chess_rooms
-    for all to anon, authenticated using (true) with check (true);
+  create policy "chess_rooms read" on chess_rooms
+    for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
+revoke insert, update, delete, truncate on chess_rooms from anon, authenticated;
 
 -- ── updated_at-Trigger (set_updated_at kommt aus 00_core.sql; hier zur
 --    Sicherheit nochmal, falls diese Datei einzeln ausgeführt wird) ──────────
@@ -62,7 +66,7 @@ begin
   end loop;
   return v_code;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum erstellen (Host = Weiß, phase 'waiting') ───────────────────────────
 create or replace function chess_create_room(
@@ -74,6 +78,9 @@ declare
   v_state jsonb;
   v_now  bigint := extract(epoch from now())::bigint;
 begin
+  if p_state is null or jsonb_typeof(p_state) <> 'object' or octet_length(p_state::text) > 262144 then
+    raise exception 'Ungültiger Spielstand';
+  end if;
   v_state := p_state
     || jsonb_build_object(
          'phase', 'waiting',
@@ -87,7 +94,7 @@ begin
   returning id into v_id;
   return query select v_id, v_code;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum beitreten (Gast = Schwarz; Re-Join = reconnect; phase 'ready') ─────
 create or replace function chess_join_room(
@@ -124,7 +131,7 @@ begin
   update chess_rooms set state = v_state, version = version + 1 where id = v_room.id;
   return query select v_room.id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── State setzen (optimistic locking) ───────────────────────────────────────
 create or replace function chess_set_state(
@@ -133,6 +140,9 @@ create or replace function chess_set_state(
 declare
   v_room chess_rooms; v_new int; v_is_member boolean;
 begin
+  if p_new_state is null or jsonb_typeof(p_new_state) <> 'object' or octet_length(p_new_state::text) > 262144 then
+    raise exception 'Ungültiger Spielstand';
+  end if;
   select * into v_room from chess_rooms where id = p_room_id for update;
   if v_room.id is null then raise exception 'Raum existiert nicht'; end if;
   select exists(select 1 from jsonb_array_elements(coalesce(v_room.state->'players','[]'::jsonb)) e
@@ -145,7 +155,7 @@ begin
   update chess_rooms set state = p_new_state, version = v_new where id = p_room_id;
   return v_new;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Heartbeat (lastSeen, ohne version zu erhöhen) ───────────────────────────
 create or replace function chess_heartbeat(p_room_id uuid, p_player_id text) returns void as $$
@@ -160,7 +170,7 @@ begin
   if v_players is null then return; end if;
   update chess_rooms set state = jsonb_set(v_room.state, '{players}', v_players) where id = p_room_id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum verlassen (markiert 'left'; letzter löscht den Raum) ───────────────
 create or replace function chess_leave_room(p_room_id uuid, p_player_id text) returns void as $$
@@ -182,7 +192,7 @@ begin
   v_state := jsonb_set(v_state, '{phase}', '"left"');
   update chess_rooms set state = v_state, version = version + 1 where id = p_room_id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Offene Lobbys (nur wartend, 1 Spieler, Host kürzlich aktiv) ─────────────
 create or replace function chess_list_public()
@@ -198,7 +208,7 @@ returns table(code text, name text, seats_used int, created_at timestamptz) as $
     and coalesce((r.state->'players'->0->>'lastSeen')::bigint, 0)
         > extract(epoch from now())::bigint - 30
   order by r.created_at desc limit 30;
-$$ language sql stable;
+$$ language sql stable security definer set search_path = public;
 
 -- ── Aufräumen (alte / verlassene Räume) ─────────────────────────────────────
 create or replace function chess_cleanup_abandoned() returns void as $$
@@ -212,7 +222,7 @@ begin
      and not exists (select 1 from jsonb_array_elements(coalesce(r.state->'players','[]'::jsonb)) e
        where coalesce((e->>'lastSeen')::bigint, 0) > v_now - 120);
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Rechte ───────────────────────────────────────────────────────────────────
 grant execute on function chess_create_room(text, text, jsonb, boolean) to anon, authenticated;

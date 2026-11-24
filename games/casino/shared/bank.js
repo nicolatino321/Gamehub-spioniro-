@@ -705,7 +705,7 @@ window.CasinoBank = (function () {
       wrap.innerHTML =
         '<button class="casino-btn casino-btn-ghost" id="settingsOpenAccount" type="button">' +
           '👤 Konto-Einstellungen</button>' +
-        '<a class="casino-btn casino-btn-ghost" href="/imprint.html" ' +
+        '<a class="casino-btn casino-btn-ghost" href="/impressum" ' +
           'style="text-decoration:none;text-align:center;">Impressum</a>';
       actions.parentNode.insertBefore(wrap, actions);
       const accBtn = wrap.querySelector('#settingsOpenAccount');

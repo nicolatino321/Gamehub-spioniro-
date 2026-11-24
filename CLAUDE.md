@@ -23,7 +23,8 @@ Ein Hub (`index.html`) verlinkt eigenständige Spiele unter `games/<name>/`.
   synchron im `<head>` jeder Seite), `icons.js` (eigene SVG-Icons/-Avatare +
   Emoji-Ersetzer; keine Emojis im UI, statisch `<i data-ic="name">`), `cartoon-legacy.css`
   (Design-Brücke für Seiten ohne `<html data-c-native>`), Schriften in `/fonts`.
-- **Hub-Spieleliste:** Konfig-Arrays `CATEGORIES`/`GAMES` im Inline-Script von `index.html`.
+- **Hub-Spieleliste:** Konfig-Arrays `CATEGORIES`/`GAMES` im Inline-Script von `index.html`
+  (daraus erzeugt `npm run seo:sync` die statische Liste für Besucher ohne JavaScript).
 - **Backend:** Supabase-RPCs (`SECURITY DEFINER`) + RLS. Schema-Quelle:
   `supabase/schema/`; daraus generiert: `supabase/SETUP_COMPLETE.sql`
   (siehe `supabase/schema/README.md`).
@@ -62,7 +63,16 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 - **Einheitlicher Dev-Port: 3000** (`npm run serve`, Live Server, launch.json) — TD-006.
 - **Sicherheit:** keine geheimen Keys im Frontend; nur Anon-Key (Schutz via RLS).
   Sensible Logik in RPCs, nicht im Client. Nutzer-Strings nicht ungefiltert in
-  `innerHTML` (XSS → TD-002).
+  `innerHTML` (XSS → TD-002). Details und Stand: `docs/SEO_UND_SICHERHEIT.md`.
+  - Konto-Codes **nur** über `private.code_matches(code_hash, code)` prüfen
+    (Fehlversuch-Bremse SEC-001), nie `code_hash = crypt(...)`.
+  - Keine Policies `for all … using (true)`; Clients lesen Tabellen, schreiben über
+    `SECURITY DEFINER`-RPCs mit Form-/Größenprüfung (SEC-003).
+  - Das ganze Repo wird veröffentlicht: interne Dateien in `netlify.toml` (Abschnitt 1)
+    per 404 sperren – `npm run check:public` meldet Lücken (SEC-004).
+- **SEO:** Jede HTML-Seite steht in `scripts/seo-pages.mjs` (indexiert oder `noindex`);
+  `npm run seo:sync` schreibt Titel, Meta, Open Graph, JSON-LD, H1/noscript, die statische
+  Hub-Spieleliste und `sitemap.xml`. Die Blöcke `<!-- seo:… -->` nie von Hand ändern.
 - **Sprache:** UI/Doku/Commits auf Deutsch (bestehende Konvention).
 
 ## Aktive Features (Live im Hub)
@@ -80,7 +90,8 @@ Die folgende Liste ist historisch. Aktuelle Prüfungen siehe `package.json`.
   komplett scheitern (**BUG-002**).
 - **P0** `env.js` ist getrackt trotz `.gitignore` → Anon-Key in Git-Historie (**BUG-005/006**).
 - **P1** Memory + Casino-Spiele fehlen im SW-Precache → offline kaputt (**BUG-003**).
-- **P1** Tote Netlify-Redirects (Catch-all vor spezifischen Regeln) (**BUG-004**).
+- **P1** Tote Netlify-Redirects (Catch-all vor spezifischen Regeln) (**BUG-004**) –
+  erledigt 24.11.2026: Catch-all entfernt, eigene `404.html`.
 - **P1** Drei überlappende DB-Schema-Quellen (**TD-001**); RLS nur im Backend prüfbar (**TD-005**).
 
 ## Offene Aufgaben
@@ -95,6 +106,10 @@ mit ihren IDs bleiben in `PROJECT_HEALTH_REPORT.md` und `CODE_AUDIT.md` erhalten
 3. **Bei Spiel-/Asset-Änderung** `sw.js`-Precache (+ Version hochzählen) und
    `netlify.toml` mitpflegen. Jede neue `sw.js`-Version bekommt einen Eintrag in
    `changelog.js` (Einstellungen → Versionsverlauf; `npm run ci:check` prüft das).
+   Neue Seiten/Spiele zusätzlich in `scripts/seo-pages.mjs` eintragen + `npm run seo:sync`.
+8. **DB-Änderungen, die Clients brechen können** (Rechte entziehen, Policies schließen),
+   als zwei Migrationen ausrollen: erst ergänzen → Website veröffentlichen → dann schließen
+   (Muster: `supabase/migrations/20261124120000_sicherheit_teil1.sql` / `…_teil2.sql`).
 4. **Keine Secrets committen**; `env.js` bleibt lokal (Vorlage: `env.example.js`).
 5. **Port 3000** überall; Tests/Smoketests dagegen laufen lassen.
 6. **Architekturentscheidungen** in `PROJEKT_DOKUMENTATION.md` oder einem dort verlinkten Repository-Dokument festhalten.

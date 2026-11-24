@@ -52,6 +52,108 @@ begin
   return v_code;
 end$$;
 
+-- ── Fehlversuch-Bremse für Konto-Codes (SEC-001) ─────────────────────────────
+-- Ein Code hat nur 4 Zeichen (36^4 ≈ 1,7 Mio.). Ohne Bremse ließe er sich über
+-- jede RPC mit (username, code) durchprobieren. ALLE Code-Prüfungen laufen
+-- deshalb über private.code_matches(hash, code).
+--
+-- Warum Sequenzen statt einer Zähler-Tabelle: Eine falsche Eingabe endet fast
+-- immer mit `raise exception`, und die macht jedes UPDATE in derselben
+-- Transaktion rückgängig. nextval()/setval() werden NICHT zurückgerollt – der
+-- Zähler überlebt also den Fehler.
+--
+-- Aufbau: 1024 Sequenzen private.code_fail_0..1023. Der Bucket ergibt sich aus
+-- dem bcrypt-Hash (eindeutig je Konto, ändert sich mit jedem neuen Code). Der
+-- Sequenzwert kodiert Zeitfenster und Anzahl: fenster * 1e6 + fehlversuche.
+-- Grenze: 20 Fehlversuche je 15-Minuten-Fenster, danach wird jede Prüfung für
+-- dieses Konto bis zum nächsten Fenster abgelehnt (auch mit richtigem Code,
+-- sonst wäre die Sperre wirkungslos). Teilen sich zwei Konten einen Bucket,
+-- trifft eine laufende Attacke beide – bewusst in Kauf genommen.
+create schema if not exists private;
+do $$ begin
+  for i in 0..1023 loop
+    execute pg_catalog.format('create sequence if not exists private.code_fail_%s as bigint minvalue 0 start with 0', i);
+    execute pg_catalog.format('revoke all on sequence private.code_fail_%s from public', i);
+  end loop;
+end $$;
+
+create or replace function private.code_fail_seq(p_hash text) returns regclass
+language sql stable set search_path = '' as $$
+  select pg_catalog.format('private.code_fail_%s', pg_catalog.hashtext(p_hash) & 1023)::regclass
+$$;
+
+create or replace function private.code_matches(p_hash text, p_code text) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  c_limit  constant int := 20;
+  v_base   bigint := (pg_catalog.floor(extract(epoch from pg_catalog.clock_timestamp()) / 900))::bigint * 1000000;
+  v_seq    regclass;
+  v_last   bigint;
+begin
+  if p_hash is null or p_hash = '' then return false; end if;
+  v_seq := private.code_fail_seq(p_hash);
+  v_last := pg_catalog.pg_sequence_last_value(v_seq);
+  if v_last is not null and v_last - v_base >= c_limit then
+    raise exception 'Zu viele falsche Codes. Bitte in 15 Minuten erneut versuchen.'
+      using errcode = 'P0001', hint = 'too many attempts';
+  end if;
+  if p_hash = extensions.crypt(coalesce(p_code, ''), p_hash) then return true; end if;
+  v_last := pg_catalog.nextval(v_seq);
+  if v_last <= v_base then perform pg_catalog.setval(v_seq, v_base + 1); end if;
+  return false;
+end $$;
+revoke all on function private.code_fail_seq(text) from public;
+revoke all on function private.code_matches(text, text) from public;
+
+-- ── Bremse für neue Konten (SEC-002) ─────────────────────────────────────────
+-- Höchstens 10 neue Konten je Anschluss und Stunde, 60 insgesamt je Stunde.
+-- Die IP kommt aus dem Header, den Cloudflare vor api.spioniro.de setzt
+-- (cf-connecting-ip, nicht fälschbar). Gespeichert wird nur ein SHA-256-Hash aus
+-- IP + Tagesdatum, nach 24 Stunden gelöscht. Scheitert die Registrierung
+-- (z. B. Name vergeben), rollt der Eintrag mit zurück und zählt nicht.
+create table if not exists private.signup_rate (
+  ip_hash    bytea not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists signup_rate_lookup_idx on private.signup_rate (ip_hash, created_at);
+revoke all on private.signup_rate from public;
+
+create or replace function private.client_ip() returns text
+language plpgsql stable set search_path = '' as $$
+declare v_h jsonb;
+begin
+  begin
+    v_h := nullif(pg_catalog.current_setting('request.headers', true), '')::jsonb;
+  exception when others then return null;
+  end;
+  if v_h is null then return null; end if;
+  return coalesce(nullif(v_h->>'cf-connecting-ip', ''),
+                  nullif(pg_catalog.btrim(pg_catalog.split_part(coalesce(v_h->>'x-forwarded-for', ''), ',', 1)), ''),
+                  nullif(v_h->>'x-real-ip', ''));
+end $$;
+
+create or replace function private.signup_rate_check() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_ip   text := private.client_ip();
+  v_hash bytea := '\x00'::bytea;
+begin
+  delete from private.signup_rate where created_at < pg_catalog.now() - interval '1 day';
+  if (select count(*) from private.signup_rate where created_at > pg_catalog.now() - interval '1 hour') >= 60 then
+    raise exception 'Gerade werden sehr viele Konten erstellt. Bitte versuche es in einer Stunde erneut.';
+  end if;
+  if v_ip is not null then
+    v_hash := extensions.digest(v_ip || '|' || pg_catalog.to_char(pg_catalog.now() at time zone 'UTC', 'YYYY-MM-DD'), 'sha256');
+    if (select count(*) from private.signup_rate r
+        where r.ip_hash = v_hash and r.created_at > pg_catalog.now() - interval '1 hour') >= 10 then
+      raise exception 'Zu viele neue Konten von diesem Anschluss. Bitte versuche es in einer Stunde erneut.';
+    end if;
+  end if;
+  insert into private.signup_rate(ip_hash) values (v_hash);
+end $$;
+revoke all on function private.client_ip() from public;
+revoke all on function private.signup_rate_check() from public;
+
 
 -- =============================================================================
 -- 3) TABELLEN
@@ -356,38 +458,30 @@ do $$ begin
     for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 
--- suika_scores: legacy lesen + schreiben für alle.
+-- suika_scores: alte Bestenliste, nur noch lesbar (keine Einträge mehr vom Client).
 do $$ begin
   create policy "suika_scores anon select" on suika_scores
     for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "suika_scores anon insert" on suika_scores
-    for insert to anon, authenticated with check (true);
-exception when duplicate_object then null; end $$;
 
--- Multiplayer-Räume: alles erlaubt (laufen über client + RPC).
+-- Multiplayer-Räume (SEC-003): nur LESEN direkt (Polling + Realtime brauchen
+-- eine SELECT-Policy). Schreiben ausschließlich über SECURITY-DEFINER-RPCs in
+-- schema/85_sicherheit.sql (uno_room_*, race_*), die Code, Größe und Form prüfen.
+-- lobbies/lobby_members/poker_rooms nutzt kein Client mehr → keine Policy, kein Zugriff.
 do $$ begin
-  create policy "lobbies all" on lobbies for all to anon, authenticated using (true) with check (true);
+  create policy "uno_rooms read" on uno_rooms for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "lobby_members all" on lobby_members for all to anon, authenticated using (true) with check (true);
+  create policy "uno_room_members read" on uno_room_members for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "uno_rooms all" on uno_rooms for all to anon, authenticated using (true) with check (true);
+  create policy "race_lobbies read" on race_lobbies for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "uno_room_members all" on uno_room_members for all to anon, authenticated using (true) with check (true);
+  create policy "race_positions read" on race_positions for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "race_lobbies all" on race_lobbies for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "race_positions all" on race_positions for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "poker_rooms all" on poker_rooms for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
+revoke insert, update, delete, truncate on suika_scores, lobbies, lobby_members, uno_rooms,
+  uno_room_members, race_lobbies, race_positions, poker_rooms from anon, authenticated;
 -- battleships_rooms: Policy + Spalten-Grants in schema/20_battleships.sql.
 
 -- system_flags: lesen öffentlich (Klienten müssen Flag lesen), schreiben via RPC.
@@ -429,6 +523,8 @@ begin
   if v_user is null or length(v_user) < 2 then raise exception 'Benutzername mind. 2 Zeichen'; end if;
   if v_user !~ '^[a-z0-9_-]{2,16}$' then raise exception 'Benutzername darf nur a-z, 0-9, _ und - enthalten'; end if;
   if p_display_name is null or length(trim(p_display_name)) < 2 then raise exception 'Anzeigename mind. 2 Zeichen'; end if;
+  if length(trim(p_display_name)) > 20 then raise exception 'Anzeigename max. 20 Zeichen'; end if;
+  perform private.signup_rate_check();
   if p_code is not null and length(trim(p_code)) > 0 then
     v_code := upper(trim(p_code));
     if v_code !~ '^[A-Z0-9]{4}$' then raise exception 'Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)'; end if;
@@ -455,9 +551,13 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_user text := lower(trim(p_username)); v_code text := upper(trim(p_code)); v_acc record;
 begin
   select * into v_acc from accounts where accounts.username = v_user;
-  if not found then raise exception 'Benutzername unbekannt'; end if;
-  if v_acc.code_hash is null or not (v_acc.code_hash = crypt(v_code, v_acc.code_hash)) then
-    raise exception 'Code falsch';
+  -- Eine Meldung für beide Fälle und gleiche Laufzeit (Dummy-bcrypt): verrät nicht, ob es den Namen gibt.
+  if not found then
+    perform crypt(coalesce(v_code, ''), gen_salt('bf'));
+    raise exception 'Benutzername oder Code falsch';
+  end if;
+  if not private.code_matches(v_acc.code_hash, v_code) then
+    raise exception 'Benutzername oder Code falsch';
   end if;
   -- Gesperrt: erst nach richtigem Code melden (der Grund geht nur an den Besitzer), Grund steht im DETAIL
   if coalesce(v_acc.locked, false) then
@@ -487,7 +587,7 @@ begin
   if not found then raise exception 'account not found'; end if;
   if coalesce(v_a.locked, false) then raise exception 'account locked'; end if;
   if v_a.locked_until is not null and v_a.locked_until > now() then raise exception 'account locked'; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   if coalesce(v_a.ban_name, false) then raise exception 'name ban: Bitte zuerst deinen Namen ändern'; end if;
   v_new_highscores := coalesce(v_a.highscores, '{}'::jsonb);
   if p_patch ? 'highscores' and jsonb_typeof(p_patch->'highscores') = 'object' then
@@ -525,7 +625,7 @@ begin
   if length(v_new) < 2 or length(v_new) > 20 then raise exception 'display_name must be 2-20 chars'; end if;
   select * into v_a from accounts where username = v_username for update;
   if not found then raise exception 'account not found'; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   if coalesce(v_a.ban_name, false) then
     -- Namensbann: keine Wartezeit, aber es muss ein wirklich anderer Name sein (nicht der gebannte,
     -- nicht wieder „Player12345“, nicht derselbe Name mit anderen Ziffern/Zeichen).
@@ -566,7 +666,7 @@ declare
 begin
   select * into v_acc from accounts where username = v_user;
   if not found then raise exception 'Account nicht gefunden'; end if;
-  if v_acc.code_hash is null or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
+  if v_acc.code_hash is null or not (private.code_matches(v_acc.code_hash, upper(trim(p_code)))) then
     raise exception 'Code falsch';
   end if;
   if v_acc.last_code_change_at is not null and v_acc.last_code_change_at > v_now - v_min_age then
@@ -595,7 +695,7 @@ declare
 begin
   select * into v_a from accounts where username = v_username for update;
   if not found then return; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   delete from accounts where username = v_username;
 end$$;
 grant execute on function account_delete(text, text) to anon, authenticated;
@@ -631,7 +731,7 @@ declare
 begin
   select * into v_admin from accounts where accounts.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -656,7 +756,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -677,7 +777,7 @@ declare v_admin record;
 begin
   select * into v_admin from accounts a where a.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -705,7 +805,7 @@ declare
 begin
   select * into v_admin from accounts a where a.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -737,7 +837,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -766,7 +866,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -791,7 +891,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -830,7 +930,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -854,7 +954,7 @@ declare v_admin record;
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -879,7 +979,7 @@ declare v_acc record; v_name text;
 begin
   if p_balance is null or p_balance < 0 or p_balance > 1000000000000000 then raise exception 'Ungültiger Betrag'; end if;
   select * into v_acc from accounts where username = lower(trim(p_username));
-  if not found or v_acc.code_hash is null or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
+  if not found or v_acc.code_hash is null or not (private.code_matches(v_acc.code_hash, upper(trim(p_code)))) then
     raise exception 'Account-Verifizierung fehlgeschlagen';
   end if;
   v_name := left(trim(coalesce(v_acc.display_name, v_acc.username, p_name, '')), 14);

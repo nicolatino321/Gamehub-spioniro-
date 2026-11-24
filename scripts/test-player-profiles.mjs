@@ -26,6 +26,8 @@ function sdkStub(){
       data={room_id:room.id,room_code:room.code,member_token:'44444444-4444-4444-8444-444444444444',version:room.version};
     }
     if(name==='chess_set_state'){room.state=args.p_new_state;room.version++;data=room.version;setTimeout(notify,10)}
+    if(name==='uno_room_create'){room={code:args.p_code,state:args.p_state,updated_at:new Date().toISOString()};room.state.players.push({id:'account:'+peer,name:'Alex',isBot:false,connected:true,emoji:'🐼',seat:1});}
+    if(name==='uno_room_save'&&room){room.state=args.p_state;room.updated_at=new Date().toISOString();data=room.updated_at}
     if(name==='draw_sync'||name==='tel_sync'||name==='spy_sync')data={now:Date.now()};
     if(name==='draw_get_custom')data='';
     return {data,error:null};

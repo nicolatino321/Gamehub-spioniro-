@@ -30,6 +30,9 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
   `games/turborush/dev/` (aus dem Deploy-Pfad nehmen) — sicherer als Löschen,
   Wissen bleibt erhalten.
 - **Betroffen:** 8 Dateien unter `games/turborush/`.
+- **Stand 24.11.2026:** Teilweise – `test.html`, `test-geometry.html`, `test-preview.html` liefert
+  `netlify.toml` jetzt mit 404 aus (SEC-004), `seed-lab.html` hat `noindex`. Das Verschieben nach
+  `dev/` ist weiter offen (die Testskripte `test:turborush-seed-lab` nutzen die Seiten lokal).
 
 ### A2 — Verwaister Smoketest `_tt.mjs`
 - **Was:** `_tt.mjs` im Repo-Root.
@@ -39,6 +42,8 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 - **Empfehlung:** **Verschieben** nach `scripts/smoketest.mjs`, Port auf 3000
   angleichen, `package.json`-Script `"test:smoke"` ergänzen. Nicht ersatzlos löschen.
 - **Betroffen:** `_tt.mjs`, `package.json`.
+- **Erledigt 24.11.2026:** per `git mv` nach `scripts/smoketest.mjs`, Basis-URL als Argument
+  (Standard Port 3000), Script `npm run test:smoke`.
 
 ### A3 — Playwright-Profilordner (lokaler Müll)
 - **Was:** `playwright_chromiumdev_profile-*` (zwei Ordner im Arbeitsbaum).
@@ -46,6 +51,12 @@ Strukturverbesserungen. Jeder Eintrag nennt **Was**, **Warum**, **Risiko** und
 - **Risiko:** Keins (nicht getrackt).
 - **Empfehlung:** Lokal löschen (`rm -rf`); kein Repo-Effekt.
 - **Betroffen:** nur Arbeitsverzeichnis.
+
+### A4 — Playwright-Screenshots im Repo-Root — erledigt 24.11.2026
+- **Was:** 12 Dateien `playwright-{desktop,phone,small,tablet}-games-casino-{hilo,keno,roulette}-.png` (~2 MB).
+- **Warum:** Testausgaben, nirgends referenziert, wurden öffentlich mit ausgeliefert
+  (Prüfpunkt „Bilder komprimieren“, docs/SEO_UND_SICHERHEIT.md).
+- **Gemacht:** per `git rm` entfernt; `.gitignore` enthält `/playwright-*.png` und `games/*.zip`.
 
 ---
 

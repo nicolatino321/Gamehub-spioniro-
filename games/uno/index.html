@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
   <meta name="apple-mobile-web-app-title" content="UNO"/>
   <meta name="theme-color" content="#2b2152" id="metaThemeColor"/>
-  <title>UNO – Kartenspiel</title>
+  <title>UNO – Kartenspiel online &amp; gegen Bots · Spioniro</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9"/>
   <link rel="manifest" href="/manifest.webmanifest?v=9"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -568,8 +568,30 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
+  <meta name="description" content="Der Kartenspiel-Klassiker mit Farben und Zahlen: gegen Bots oder online mit bis zu 4 Spielern per Lobby-Code. Kostenlos im Browser.">
+  <meta name="spioniro-game" content="UNO">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://spioniro.de/games/uno/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spioniro">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="UNO – Kartenspiel online &amp; gegen Bots · Spioniro">
+  <meta property="og:description" content="Der Kartenspiel-Klassiker mit Farben und Zahlen: gegen Bots oder online mit bis zu 4 Spielern per Lobby-Code. Kostenlos im Browser.">
+  <meta property="og:url" content="https://spioniro.de/games/uno/">
+  <meta property="og:image" content="https://spioniro.de/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Spioniro – kostenlose Partyspiele und Browserspiele">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"UNO","description":"Der Kartenspiel-Klassiker mit Farben und Zahlen: gegen Bots oder online mit bis zu 4 Spielern per Lobby-Code. Kostenlos im Browser.","url":"https://spioniro.de/games/uno/","image":"https://spioniro.de/og-image.png","inLanguage":"de","genre":"Kartenspiel","gamePlatform":"Webbrowser","applicationCategory":"Game","operatingSystem":"Webbrowser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"},"isPartOf":{"@id":"https://spioniro.de/#website"}}</script>
+  <!-- /seo:head -->
 </head>
 <body>
+  <!-- seo:body (generiert: scripts/seo-sync.mjs) -->
+  <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">UNO</h1>
+  <noscript><div style="display:block;max-width:560px;margin:24px auto;padding:18px 20px;border:3px solid #150f2b;border-radius:16px;background:#fff7ea;color:#24183f;font:16px/1.5 system-ui,sans-serif"><p style="margin:0 0 8px"><strong>UNO</strong> – Der Kartenspiel-Klassiker mit Farben und Zahlen: gegen Bots oder online mit bis zu 4 Spielern per Lobby-Code. Kostenlos im Browser.</p><p style="margin:0">Dieses Spiel braucht JavaScript. Bitte aktiviere es in deinem Browser. <a href="/" style="color:#7e22ce">Zum Spielehub</a></p></div></noscript>
+  <!-- /seo:body -->
 <div id="app">
   <div class="topbar">
     <div class="topbar-left">
@@ -1609,7 +1631,8 @@ async function initSupabase(){
 }
 async function saveRoom(){
   if(!state.roomCode||!state.onlineAvailable||!state.game)return;
-  try{await state.supabase.from('uno_rooms').update({state:state.game,updated_at:new Date().toISOString()}).eq('code',state.roomCode)}catch(e){console.warn('saveRoom',e)}
+  // Schreiben nur per RPC (supabase/schema/85_sicherheit.sql); Lesen/Realtime weiter direkt
+  try{const{error}=await state.supabase.rpc('uno_room_save',{p_code:state.roomCode,p_state:state.game});if(error)console.warn('saveRoom',error)}catch(e){console.warn('saveRoom',e)}
 }
 // Raumcode vom Server: 6 Zeichen, nie doppelt (supabase/schema/63_room_codes.sql)
 async function newRoomCode(){const{data,error}=await state.supabase.rpc('room_code_new',{p_game:'uno'});if(error||!data)throw new Error(error?.message||'Kein Raumcode erhalten');return String(data)}
@@ -1700,10 +1723,7 @@ async function openChannel(code){
   state.hbTimer=setInterval(async()=>{
     if(!state.roomCode||!state.onlineAvailable||!state.supabase)return;
     const myName=(state.myOnlineName||'Spieler').slice(0,18);
-    try{await state.supabase.from('uno_room_members').upsert(
-      {code:state.roomCode,player_id:state.myPlayerId,name:myName,last_seen:new Date().toISOString()},
-      {onConflict:'code,player_id',ignoreDuplicates:false}
-    )}catch(_){}
+    try{await state.supabase.rpc('uno_room_seen',{p_code:state.roomCode,p_player_id:state.myPlayerId,p_name:myName})}catch(_){}
     // Offline-Erkennung: members mit alter last_seen markieren
     if(state.isHost&&state.game?.players){
       try{
@@ -1738,7 +1758,7 @@ async function createRoom(){
   state.playerEmojis={};assignEmojis(players);
   const game=createGame({players,mode:'online',roomCode:code,hostId:state.myPlayerId});
   game.lobby={hostId:state.myPlayerId,started:false};game.lastAction='Lobby erstellt – warte auf Spieler.';
-  const {error}=await state.supabase.from('uno_rooms').insert({code,state:game,updated_at:new Date().toISOString()});   // insert statt upsert: nie einen bestehenden Raum überschreiben
+  const {error}=await state.supabase.rpc('uno_room_create',{p_code:code,p_state:game});   // legt nur neu an, überschreibt nie einen bestehenden Raum
   if(error){console.error('createRoom error:',error);return showNotice('Fehler','Lobby konnte nicht erstellt werden: '+(error.message||error.code||'Unbekannt'));}
   state.roomCode=code;state.isHost=true;state.game=game;
   await openChannel(code);enterLobby();toast(`Lobby ${code} erstellt.`);
@@ -1770,7 +1790,8 @@ async function joinRoom(code){
     const maxSeat=g.players.reduce((m,p)=>Math.max(m,typeof p.seat==='number'?p.seat:-1),-1);
     g.players.push({id:state.myPlayerId,name,isBot:false,connected:true,hand:[],emoji:myEmoji||undefined,seat:maxSeat+1});
   }
-  await state.supabase.from('uno_rooms').update({state:g,updated_at:new Date().toISOString()}).eq('code',code);
+  const{error:joinErr}=await state.supabase.rpc('uno_room_save',{p_code:code,p_state:g});
+  if(joinErr)return showNotice('Fehler','Beitritt fehlgeschlagen: '+(joinErr.message||'Unbekannt'));
   state.playerEmojis={};assignEmojis(g.players||[]);  state.roomCode=code;state.isHost=g.lobby?.hostId===state.myPlayerId;state.game=g;
   await openChannel(code);enterLobby();toast(`Lobby ${code} beigetreten.`);
 }
@@ -1937,22 +1958,8 @@ async function leaveLobby(){
   if(window.SpioniroSocial)await window.SpioniroSocial.clearGameContext();
   // Server-Side: Spieler entfernen, Room löschen wenn leer (via RPC)
   if(code&&pid&&state.supabase){
-    try{await state.supabase.rpc('uno_leave_room',{p_code:code,p_player_id:pid})}catch(e){
-      // Fallback: manuell Player aus Room-State entfernen
-      try{
-        const{data}=await state.supabase.from('uno_rooms').select('state').eq('code',code).maybeSingle();
-        if(data?.state){
-          const g=JSON.parse(JSON.stringify(data.state));
-          const pi=g.players.findIndex(p=>p.id===pid);
-          if(pi>=0)g.players.splice(pi,1);
-          if(g.players.length===0){
-            await state.supabase.from('uno_rooms').delete().eq('code',code);
-          }else{
-            await state.supabase.from('uno_rooms').update({state:g,updated_at:new Date().toISOString()}).eq('code',code);
-          }
-        }
-      }catch(_){}
-    }
+    // Server trägt aus, entfernt den Spieler vor dem Start aus der Lobby und löscht leere Räume
+    try{await state.supabase.rpc('uno_leave_room',{p_code:code,p_player_id:pid})}catch(_){}
   }
   switchTo('setup');
 }

@@ -192,7 +192,8 @@ window.MultiplayerManager = (function () {
     // Code-Kollision (sehr selten): mit neuem Code erneut versuchen
     let error = null;
     for (let i = 0; i < 5; i++) {
-      ({ error } = await sb.from('race_lobbies').insert({ code, state: initial }));
+      // Schreiben nur per RPC (supabase/schema/85_sicherheit.sql), Lesen weiter direkt
+      ({ error } = await sb.rpc('race_lobby_create', { p_code: code, p_state: initial }));
       if (!error) break;
       if (!/duplicate|unique/i.test(error.message || '')) break;
       code = await genCode();
@@ -222,13 +223,9 @@ window.MultiplayerManager = (function () {
       if (rErr || !data) { err('lobby read', rErr); return false; }
       const nextState = mutator(structuredClone(data.state || {}));
       if (!nextState) return false;
-      const nextUpdatedAt = new Date().toISOString();
+      // RPC schreibt nur, wenn updated_at noch passt (sonst keine Zeile zurück)
       const { data: written, error: wErr } = await sb
-        .from('race_lobbies')
-        .update({ state: nextState, updated_at: nextUpdatedAt })
-        .eq('code', code)
-        .eq('updated_at', data.updated_at)
-        .select('state,updated_at')
+        .rpc('race_lobby_update', { p_code: code, p_state: nextState, p_expected: data.updated_at })
         .maybeSingle();
       if (!wErr && written) {
         lobbyState = written.state || nextState;
@@ -947,7 +944,7 @@ window.MultiplayerManager = (function () {
     });
     // 2) Eigene Position aus race_positions löschen
     try {
-      if (sb && code) await sb.from('race_positions').delete().eq('lobby_code', code).eq('player_id', playerId);
+      if (sb && code) await sb.rpc('race_position_delete', { p_code: code, p_player_id: playerId });
     } catch (_) {}
     // 3) Broadcast → Client zeigt Meldung
     _send('kicked', { id: playerId });
@@ -977,7 +974,7 @@ window.MultiplayerManager = (function () {
     // Alle Race-Positionen dieser Lobby löschen (nicht nur die eigenen),
     // damit Reconnect-Snapshots aus dem alten Race keine neue Runde verseuchen.
     try {
-      if (sb && code) await sb.from('race_positions').delete().eq('lobby_code', code);
+      if (sb && code) await sb.rpc('race_position_delete', { p_code: code, p_player_id: null });
     } catch (_) {}
   }
 
@@ -1011,14 +1008,13 @@ window.MultiplayerManager = (function () {
       if (!localCar || !sb) return;
       const s = localCar.state;
       try {
-        await sb.from('race_positions').upsert({
-          lobby_code: code, player_id: myId,
-          x: s.x, z: s.z, yaw: s.yaw,
-          speed: s.speed || 0, lap: s.lap || 1,
-          finished: !!s.hasFinished,
-          finish_time: s.finishTime || null,
-          last_seen: new Date().toISOString()
-        }, { onConflict: 'lobby_code,player_id' });
+        await sb.rpc('race_position_upsert', {
+          p_code: code, p_player_id: myId,
+          p_x: s.x, p_z: s.z, p_yaw: s.yaw || 0,
+          p_speed: s.speed || 0, p_lap: s.lap || 1,
+          p_finished: !!s.hasFinished,
+          p_finish_time: s.finishTime || null
+        });
       } catch (e) { /* silent: realtime ist primär */ }
     }, 1000 / SNAPSHOT_HZ);
   }
@@ -1106,8 +1102,7 @@ window.MultiplayerManager = (function () {
     try {
       // DB-Position löschen (best effort)
       if (sb && code && myId) {
-        await sb.from('race_positions')
-          .delete().eq('lobby_code', code).eq('player_id', myId);
+        await sb.rpc('race_position_delete', { p_code: code, p_player_id: myId });
       }
     } catch (_) {}
     try {
@@ -1133,14 +1128,8 @@ window.MultiplayerManager = (function () {
       });
     } catch (_) {}
     try {
-      // Falls Lobby leer → löschen (best effort)
-      if (sb && code) {
-        const { data } = await sb.from('race_lobbies')
-          .select('state').eq('code', code).maybeSingle();
-        if (data && data.state && Array.isArray(data.state.players) && data.state.players.length === 0) {
-          await sb.from('race_lobbies').delete().eq('code', code);
-        }
-      }
+      // Falls Lobby leer → löschen (best effort; der Server prüft selbst, ob sie leer ist)
+      if (sb && code) await sb.rpc('race_lobby_delete_if_empty', { p_code: code });
     } catch (_) {}
     if (channel) {
       try { await channel.untrack(); } catch (_) {}

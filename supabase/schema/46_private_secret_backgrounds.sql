@@ -28,10 +28,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
@@ -85,10 +82,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
@@ -168,10 +162,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;

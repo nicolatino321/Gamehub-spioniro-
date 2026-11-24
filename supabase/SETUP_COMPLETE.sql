@@ -44,6 +44,7 @@
 --   • schema/82_rush.sql
 --   • schema/83_feedback.sql
 --   • schema/84_billiard.sql
+--   • schema/85_sicherheit.sql
 --
 -- Änderungen IMMER in den Einzeldateien machen, dann neu bauen. So bleibt
 -- diese Datei automatisch aktuell (siehe supabase/schema/README.md).
@@ -106,6 +107,108 @@ begin
   end loop;
   return v_code;
 end$$;
+
+-- ── Fehlversuch-Bremse für Konto-Codes (SEC-001) ─────────────────────────────
+-- Ein Code hat nur 4 Zeichen (36^4 ≈ 1,7 Mio.). Ohne Bremse ließe er sich über
+-- jede RPC mit (username, code) durchprobieren. ALLE Code-Prüfungen laufen
+-- deshalb über private.code_matches(hash, code).
+--
+-- Warum Sequenzen statt einer Zähler-Tabelle: Eine falsche Eingabe endet fast
+-- immer mit `raise exception`, und die macht jedes UPDATE in derselben
+-- Transaktion rückgängig. nextval()/setval() werden NICHT zurückgerollt – der
+-- Zähler überlebt also den Fehler.
+--
+-- Aufbau: 1024 Sequenzen private.code_fail_0..1023. Der Bucket ergibt sich aus
+-- dem bcrypt-Hash (eindeutig je Konto, ändert sich mit jedem neuen Code). Der
+-- Sequenzwert kodiert Zeitfenster und Anzahl: fenster * 1e6 + fehlversuche.
+-- Grenze: 20 Fehlversuche je 15-Minuten-Fenster, danach wird jede Prüfung für
+-- dieses Konto bis zum nächsten Fenster abgelehnt (auch mit richtigem Code,
+-- sonst wäre die Sperre wirkungslos). Teilen sich zwei Konten einen Bucket,
+-- trifft eine laufende Attacke beide – bewusst in Kauf genommen.
+create schema if not exists private;
+do $$ begin
+  for i in 0..1023 loop
+    execute pg_catalog.format('create sequence if not exists private.code_fail_%s as bigint minvalue 0 start with 0', i);
+    execute pg_catalog.format('revoke all on sequence private.code_fail_%s from public', i);
+  end loop;
+end $$;
+
+create or replace function private.code_fail_seq(p_hash text) returns regclass
+language sql stable set search_path = '' as $$
+  select pg_catalog.format('private.code_fail_%s', pg_catalog.hashtext(p_hash) & 1023)::regclass
+$$;
+
+create or replace function private.code_matches(p_hash text, p_code text) returns boolean
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  c_limit  constant int := 20;
+  v_base   bigint := (pg_catalog.floor(extract(epoch from pg_catalog.clock_timestamp()) / 900))::bigint * 1000000;
+  v_seq    regclass;
+  v_last   bigint;
+begin
+  if p_hash is null or p_hash = '' then return false; end if;
+  v_seq := private.code_fail_seq(p_hash);
+  v_last := pg_catalog.pg_sequence_last_value(v_seq);
+  if v_last is not null and v_last - v_base >= c_limit then
+    raise exception 'Zu viele falsche Codes. Bitte in 15 Minuten erneut versuchen.'
+      using errcode = 'P0001', hint = 'too many attempts';
+  end if;
+  if p_hash = extensions.crypt(coalesce(p_code, ''), p_hash) then return true; end if;
+  v_last := pg_catalog.nextval(v_seq);
+  if v_last <= v_base then perform pg_catalog.setval(v_seq, v_base + 1); end if;
+  return false;
+end $$;
+revoke all on function private.code_fail_seq(text) from public;
+revoke all on function private.code_matches(text, text) from public;
+
+-- ── Bremse für neue Konten (SEC-002) ─────────────────────────────────────────
+-- Höchstens 10 neue Konten je Anschluss und Stunde, 60 insgesamt je Stunde.
+-- Die IP kommt aus dem Header, den Cloudflare vor api.spioniro.de setzt
+-- (cf-connecting-ip, nicht fälschbar). Gespeichert wird nur ein SHA-256-Hash aus
+-- IP + Tagesdatum, nach 24 Stunden gelöscht. Scheitert die Registrierung
+-- (z. B. Name vergeben), rollt der Eintrag mit zurück und zählt nicht.
+create table if not exists private.signup_rate (
+  ip_hash    bytea not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists signup_rate_lookup_idx on private.signup_rate (ip_hash, created_at);
+revoke all on private.signup_rate from public;
+
+create or replace function private.client_ip() returns text
+language plpgsql stable set search_path = '' as $$
+declare v_h jsonb;
+begin
+  begin
+    v_h := nullif(pg_catalog.current_setting('request.headers', true), '')::jsonb;
+  exception when others then return null;
+  end;
+  if v_h is null then return null; end if;
+  return coalesce(nullif(v_h->>'cf-connecting-ip', ''),
+                  nullif(pg_catalog.btrim(pg_catalog.split_part(coalesce(v_h->>'x-forwarded-for', ''), ',', 1)), ''),
+                  nullif(v_h->>'x-real-ip', ''));
+end $$;
+
+create or replace function private.signup_rate_check() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_ip   text := private.client_ip();
+  v_hash bytea := '\x00'::bytea;
+begin
+  delete from private.signup_rate where created_at < pg_catalog.now() - interval '1 day';
+  if (select count(*) from private.signup_rate where created_at > pg_catalog.now() - interval '1 hour') >= 60 then
+    raise exception 'Gerade werden sehr viele Konten erstellt. Bitte versuche es in einer Stunde erneut.';
+  end if;
+  if v_ip is not null then
+    v_hash := extensions.digest(v_ip || '|' || pg_catalog.to_char(pg_catalog.now() at time zone 'UTC', 'YYYY-MM-DD'), 'sha256');
+    if (select count(*) from private.signup_rate r
+        where r.ip_hash = v_hash and r.created_at > pg_catalog.now() - interval '1 hour') >= 10 then
+      raise exception 'Zu viele neue Konten von diesem Anschluss. Bitte versuche es in einer Stunde erneut.';
+    end if;
+  end if;
+  insert into private.signup_rate(ip_hash) values (v_hash);
+end $$;
+revoke all on function private.client_ip() from public;
+revoke all on function private.signup_rate_check() from public;
 
 
 -- =============================================================================
@@ -411,38 +514,30 @@ do $$ begin
     for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 
--- suika_scores: legacy lesen + schreiben für alle.
+-- suika_scores: alte Bestenliste, nur noch lesbar (keine Einträge mehr vom Client).
 do $$ begin
   create policy "suika_scores anon select" on suika_scores
     for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "suika_scores anon insert" on suika_scores
-    for insert to anon, authenticated with check (true);
-exception when duplicate_object then null; end $$;
 
--- Multiplayer-Räume: alles erlaubt (laufen über client + RPC).
+-- Multiplayer-Räume (SEC-003): nur LESEN direkt (Polling + Realtime brauchen
+-- eine SELECT-Policy). Schreiben ausschließlich über SECURITY-DEFINER-RPCs in
+-- schema/85_sicherheit.sql (uno_room_*, race_*), die Code, Größe und Form prüfen.
+-- lobbies/lobby_members/poker_rooms nutzt kein Client mehr → keine Policy, kein Zugriff.
 do $$ begin
-  create policy "lobbies all" on lobbies for all to anon, authenticated using (true) with check (true);
+  create policy "uno_rooms read" on uno_rooms for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "lobby_members all" on lobby_members for all to anon, authenticated using (true) with check (true);
+  create policy "uno_room_members read" on uno_room_members for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "uno_rooms all" on uno_rooms for all to anon, authenticated using (true) with check (true);
+  create policy "race_lobbies read" on race_lobbies for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
 do $$ begin
-  create policy "uno_room_members all" on uno_room_members for all to anon, authenticated using (true) with check (true);
+  create policy "race_positions read" on race_positions for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "race_lobbies all" on race_lobbies for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "race_positions all" on race_positions for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
-do $$ begin
-  create policy "poker_rooms all" on poker_rooms for all to anon, authenticated using (true) with check (true);
-exception when duplicate_object then null; end $$;
+revoke insert, update, delete, truncate on suika_scores, lobbies, lobby_members, uno_rooms,
+  uno_room_members, race_lobbies, race_positions, poker_rooms from anon, authenticated;
 -- battleships_rooms: Policy + Spalten-Grants in schema/20_battleships.sql.
 
 -- system_flags: lesen öffentlich (Klienten müssen Flag lesen), schreiben via RPC.
@@ -484,6 +579,8 @@ begin
   if v_user is null or length(v_user) < 2 then raise exception 'Benutzername mind. 2 Zeichen'; end if;
   if v_user !~ '^[a-z0-9_-]{2,16}$' then raise exception 'Benutzername darf nur a-z, 0-9, _ und - enthalten'; end if;
   if p_display_name is null or length(trim(p_display_name)) < 2 then raise exception 'Anzeigename mind. 2 Zeichen'; end if;
+  if length(trim(p_display_name)) > 20 then raise exception 'Anzeigename max. 20 Zeichen'; end if;
+  perform private.signup_rate_check();
   if p_code is not null and length(trim(p_code)) > 0 then
     v_code := upper(trim(p_code));
     if v_code !~ '^[A-Z0-9]{4}$' then raise exception 'Code muss aus 4 Zeichen bestehen (A-Z oder 0-9)'; end if;
@@ -510,9 +607,13 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare v_user text := lower(trim(p_username)); v_code text := upper(trim(p_code)); v_acc record;
 begin
   select * into v_acc from accounts where accounts.username = v_user;
-  if not found then raise exception 'Benutzername unbekannt'; end if;
-  if v_acc.code_hash is null or not (v_acc.code_hash = crypt(v_code, v_acc.code_hash)) then
-    raise exception 'Code falsch';
+  -- Eine Meldung für beide Fälle und gleiche Laufzeit (Dummy-bcrypt): verrät nicht, ob es den Namen gibt.
+  if not found then
+    perform crypt(coalesce(v_code, ''), gen_salt('bf'));
+    raise exception 'Benutzername oder Code falsch';
+  end if;
+  if not private.code_matches(v_acc.code_hash, v_code) then
+    raise exception 'Benutzername oder Code falsch';
   end if;
   -- Gesperrt: erst nach richtigem Code melden (der Grund geht nur an den Besitzer), Grund steht im DETAIL
   if coalesce(v_acc.locked, false) then
@@ -542,7 +643,7 @@ begin
   if not found then raise exception 'account not found'; end if;
   if coalesce(v_a.locked, false) then raise exception 'account locked'; end if;
   if v_a.locked_until is not null and v_a.locked_until > now() then raise exception 'account locked'; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   if coalesce(v_a.ban_name, false) then raise exception 'name ban: Bitte zuerst deinen Namen ändern'; end if;
   v_new_highscores := coalesce(v_a.highscores, '{}'::jsonb);
   if p_patch ? 'highscores' and jsonb_typeof(p_patch->'highscores') = 'object' then
@@ -580,7 +681,7 @@ begin
   if length(v_new) < 2 or length(v_new) > 20 then raise exception 'display_name must be 2-20 chars'; end if;
   select * into v_a from accounts where username = v_username for update;
   if not found then raise exception 'account not found'; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   if coalesce(v_a.ban_name, false) then
     -- Namensbann: keine Wartezeit, aber es muss ein wirklich anderer Name sein (nicht der gebannte,
     -- nicht wieder „Player12345“, nicht derselbe Name mit anderen Ziffern/Zeichen).
@@ -621,7 +722,7 @@ declare
 begin
   select * into v_acc from accounts where username = v_user;
   if not found then raise exception 'Account nicht gefunden'; end if;
-  if v_acc.code_hash is null or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
+  if v_acc.code_hash is null or not (private.code_matches(v_acc.code_hash, upper(trim(p_code)))) then
     raise exception 'Code falsch';
   end if;
   if v_acc.last_code_change_at is not null and v_acc.last_code_change_at > v_now - v_min_age then
@@ -650,7 +751,7 @@ declare
 begin
   select * into v_a from accounts where username = v_username for update;
   if not found then return; end if;
-  if v_a.code_hash <> crypt(v_code, v_a.code_hash) then raise exception 'wrong code'; end if;
+  if not private.code_matches(v_a.code_hash, v_code) then raise exception 'wrong code'; end if;
   delete from accounts where username = v_username;
 end$$;
 grant execute on function account_delete(text, text) to anon, authenticated;
@@ -686,7 +787,7 @@ declare
 begin
   select * into v_admin from accounts where accounts.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -711,7 +812,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -732,7 +833,7 @@ declare v_admin record;
 begin
   select * into v_admin from accounts a where a.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -760,7 +861,7 @@ declare
 begin
   select * into v_admin from accounts a where a.username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -792,7 +893,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -821,7 +922,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -846,7 +947,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -885,7 +986,7 @@ declare
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -909,7 +1010,7 @@ declare v_admin record;
 begin
   select * into v_admin from accounts where username = lower(trim(p_admin_username));
   if not found then raise exception 'Admin nicht gefunden'; end if;
-  if v_admin.code_hash is null or not (v_admin.code_hash = crypt(upper(trim(p_admin_code)), v_admin.code_hash)) then
+  if v_admin.code_hash is null or not (private.code_matches(v_admin.code_hash, upper(trim(p_admin_code)))) then
     raise exception 'Admin-Code falsch';
   end if;
   if v_admin.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
@@ -934,7 +1035,7 @@ declare v_acc record; v_name text;
 begin
   if p_balance is null or p_balance < 0 or p_balance > 1000000000000000 then raise exception 'Ungültiger Betrag'; end if;
   select * into v_acc from accounts where username = lower(trim(p_username));
-  if not found or v_acc.code_hash is null or not (v_acc.code_hash = crypt(upper(trim(p_code)), v_acc.code_hash)) then
+  if not found or v_acc.code_hash is null or not (private.code_matches(v_acc.code_hash, upper(trim(p_code)))) then
     raise exception 'Account-Verifizierung fehlgeschlagen';
   end if;
   v_name := left(trim(coalesce(v_acc.display_name, v_acc.username, p_name, '')), 14);
@@ -1527,7 +1628,7 @@ begin
     raise exception 'account locked';
   end if;
   if v_account.code_hash is null
-     or v_account.code_hash <> crypt(upper(trim(coalesce(p_code, ''))), v_account.code_hash) then
+     or not private.code_matches(v_account.code_hash, upper(trim(coalesce(p_code, '')))) then
     raise exception 'wrong code';
   end if;
   -- Namensbann: Account unbenutzbar, bis der Name geändert ist (account_login/account_change_name gehen weiter)
@@ -2533,12 +2634,16 @@ create table if not exists chess_rooms (
 );
 create index if not exists chess_rooms_created_idx on chess_rooms(created_at);
 
--- ── RLS + Policy (Zugriff über Client + RPC) ────────────────────────────────
+-- ── RLS + Policy (SEC-003) ───────────────────────────────────────────────────
+--    Der Client liest nur (Polling + Realtime) und schreibt ausschließlich über
+--    die RPCs unten (SECURITY DEFINER, prüfen Mitgliedschaft und Version).
 alter table chess_rooms enable row level security;
+drop policy if exists "chess_rooms all" on chess_rooms;
 do $$ begin
-  create policy "chess_rooms all" on chess_rooms
-    for all to anon, authenticated using (true) with check (true);
+  create policy "chess_rooms read" on chess_rooms
+    for select to anon, authenticated using (true);
 exception when duplicate_object then null; end $$;
+revoke insert, update, delete, truncate on chess_rooms from anon, authenticated;
 
 -- ── updated_at-Trigger (set_updated_at kommt aus 00_core.sql; hier zur
 --    Sicherheit nochmal, falls diese Datei einzeln ausgeführt wird) ──────────
@@ -2573,7 +2678,7 @@ begin
   end loop;
   return v_code;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum erstellen (Host = Weiß, phase 'waiting') ───────────────────────────
 create or replace function chess_create_room(
@@ -2585,6 +2690,9 @@ declare
   v_state jsonb;
   v_now  bigint := extract(epoch from now())::bigint;
 begin
+  if p_state is null or jsonb_typeof(p_state) <> 'object' or octet_length(p_state::text) > 262144 then
+    raise exception 'Ungültiger Spielstand';
+  end if;
   v_state := p_state
     || jsonb_build_object(
          'phase', 'waiting',
@@ -2598,7 +2706,7 @@ begin
   returning id into v_id;
   return query select v_id, v_code;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum beitreten (Gast = Schwarz; Re-Join = reconnect; phase 'ready') ─────
 create or replace function chess_join_room(
@@ -2635,7 +2743,7 @@ begin
   update chess_rooms set state = v_state, version = version + 1 where id = v_room.id;
   return query select v_room.id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── State setzen (optimistic locking) ───────────────────────────────────────
 create or replace function chess_set_state(
@@ -2644,6 +2752,9 @@ create or replace function chess_set_state(
 declare
   v_room chess_rooms; v_new int; v_is_member boolean;
 begin
+  if p_new_state is null or jsonb_typeof(p_new_state) <> 'object' or octet_length(p_new_state::text) > 262144 then
+    raise exception 'Ungültiger Spielstand';
+  end if;
   select * into v_room from chess_rooms where id = p_room_id for update;
   if v_room.id is null then raise exception 'Raum existiert nicht'; end if;
   select exists(select 1 from jsonb_array_elements(coalesce(v_room.state->'players','[]'::jsonb)) e
@@ -2656,7 +2767,7 @@ begin
   update chess_rooms set state = p_new_state, version = v_new where id = p_room_id;
   return v_new;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Heartbeat (lastSeen, ohne version zu erhöhen) ───────────────────────────
 create or replace function chess_heartbeat(p_room_id uuid, p_player_id text) returns void as $$
@@ -2671,7 +2782,7 @@ begin
   if v_players is null then return; end if;
   update chess_rooms set state = jsonb_set(v_room.state, '{players}', v_players) where id = p_room_id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Raum verlassen (markiert 'left'; letzter löscht den Raum) ───────────────
 create or replace function chess_leave_room(p_room_id uuid, p_player_id text) returns void as $$
@@ -2693,7 +2804,7 @@ begin
   v_state := jsonb_set(v_state, '{phase}', '"left"');
   update chess_rooms set state = v_state, version = version + 1 where id = p_room_id;
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Offene Lobbys (nur wartend, 1 Spieler, Host kürzlich aktiv) ─────────────
 create or replace function chess_list_public()
@@ -2709,7 +2820,7 @@ returns table(code text, name text, seats_used int, created_at timestamptz) as $
     and coalesce((r.state->'players'->0->>'lastSeen')::bigint, 0)
         > extract(epoch from now())::bigint - 30
   order by r.created_at desc limit 30;
-$$ language sql stable;
+$$ language sql stable security definer set search_path = public;
 
 -- ── Aufräumen (alte / verlassene Räume) ─────────────────────────────────────
 create or replace function chess_cleanup_abandoned() returns void as $$
@@ -2723,7 +2834,7 @@ begin
      and not exists (select 1 from jsonb_array_elements(coalesce(r.state->'players','[]'::jsonb)) e
        where coalesce((e->>'lastSeen')::bigint, 0) > v_now - 120);
 end;
-$$ language plpgsql;
+$$ language plpgsql security definer set search_path = public;
 
 -- ── Rechte ───────────────────────────────────────────────────────────────────
 grant execute on function chess_create_room(text, text, jsonb, boolean) to anon, authenticated;
@@ -3177,7 +3288,7 @@ begin
     raise exception 'account locked';
   end if;
   if v_account.code_hash is null
-     or v_account.code_hash <> crypt(upper(trim(coalesce(p_code, ''))), v_account.code_hash) then
+     or not private.code_matches(v_account.code_hash, upper(trim(coalesce(p_code, '')))) then
     raise exception 'wrong code';
   end if;
 
@@ -3392,7 +3503,7 @@ begin
     where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_admin_username, '')));
   if not found or v_admin.role is distinct from 'dev'
      or v_admin.code_hash is null
-     or v_admin.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))), v_admin.code_hash) then
+     or not private.code_matches(v_admin.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, '')))) then
     raise exception 'Keine Berechtigung';
   end if;
   insert into public.admin_console_config(id, key_hash, updated_by)
@@ -3422,7 +3533,7 @@ begin
   where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_admin_username, '')));
   if not found or v_admin.role is distinct from 'dev' or coalesce(v_admin.locked, false)
      or v_admin.code_hash is null
-     or v_admin.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))), v_admin.code_hash)
+     or not private.code_matches(v_admin.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))))
      or v_cfg.key_hash <> extensions.crypt(coalesce(p_key, ''), v_cfg.key_hash) then
     update public.admin_console_config
     set failed_attempts = failed_attempts + 1,
@@ -3639,7 +3750,7 @@ begin
   end if;
   select * into v_account from public.accounts where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_username, '')));
   if not found or coalesce(v_account.locked, false) or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))), v_account.code_hash) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Account-Verifizierung fehlgeschlagen';
   end if;
   insert into public.turborush_tournament_scores(tournament_id, account_id, time_ms, ghost_data)
@@ -3764,10 +3875,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then
@@ -3823,10 +3931,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then
@@ -4120,10 +4225,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
@@ -4177,10 +4279,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
@@ -4260,10 +4359,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
@@ -4454,10 +4550,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then
@@ -4509,10 +4602,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then
@@ -4559,10 +4649,7 @@ begin
 
   if not found
      or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(
-       pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))),
-       v_account.code_hash
-     ) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Anmeldung ungültig';
   end if;
   if coalesce(v_account.locked, false) then
@@ -13740,3 +13827,237 @@ grant execute on function public.billiard_create(text, text), public.billiard_jo
   public.billiard_settle(uuid, uuid, int, jsonb, jsonb), public.billiard_leave(uuid, uuid) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/85_sicherheit.sql
+-- #############################################################################
+
+-- =============================================================================
+-- 85_sicherheit — Schreibzugriffe auf alte Multiplayer-Tabellen nur noch per RPC
+-- =============================================================================
+-- SEC-003 (Sicherheitsprüfung 24.11.2026, docs/SEO_UND_SICHERHEIT.md):
+-- uno_rooms, uno_room_members, race_lobbies, race_positions, chess_rooms und
+-- suika_scores hatten Policies „for all … using (true)“. Mit dem öffentlichen
+-- Anon-Key konnte jeder ALLE Räume mit einer einzigen Anfrage ändern oder löschen
+-- (z. B. DELETE ohne Filter) oder beliebig große Daten ablegen.
+--
+-- Jetzt:
+--   • Lesen bleibt erlaubt (Polling + Realtime brauchen eine SELECT-Policy;
+--     Policies stehen in 00_core.sql bzw. 10_chess.sql).
+--   • Schreiben nur über die RPCs unten: immer genau EIN Raum (Code nötig),
+--     Form und Größe werden geprüft, Positionen nur für Mitglieder der Lobby.
+--   • lobbies, lobby_members, poker_rooms nutzt kein Client mehr → kein Zugriff.
+--
+-- Bewusstes Restrisiko (siehe Doku): UNO und Turbo Rush bleiben clientseitig
+-- autoritativ. Wer einen Raumcode kennt, kann den Zustand dieses einen Raums
+-- weiterhin verändern. Die serverseitige Variante (Tokens wie bei Billard/Draw)
+-- ist als Folgeaufgabe notiert.
+--
+-- Idempotent, einzeln ausführbar. Aufrufer: games/uno/index.html,
+-- games/turborush/multiplayer.js.
+-- =============================================================================
+
+-- ── 1) Alte offene Policies entfernen (Bestands-Datenbanken) ─────────────────
+drop policy if exists "lobbies all"          on public.lobbies;
+drop policy if exists "lobby_members all"    on public.lobby_members;
+drop policy if exists "poker_rooms all"      on public.poker_rooms;
+drop policy if exists "uno_rooms all"        on public.uno_rooms;
+drop policy if exists "uno_room_members all" on public.uno_room_members;
+drop policy if exists "race_lobbies all"     on public.race_lobbies;
+drop policy if exists "race_positions all"   on public.race_positions;
+drop policy if exists "chess_rooms all"      on public.chess_rooms;
+drop policy if exists "suika_scores anon insert" on public.suika_scores;
+
+-- Lese-Policies (falls 00_core/10_chess auf dieser DB noch in alter Fassung liefen)
+do $$ begin
+  create policy "uno_rooms read" on public.uno_rooms for select to anon, authenticated using (true);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy "uno_room_members read" on public.uno_room_members for select to anon, authenticated using (true);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy "race_lobbies read" on public.race_lobbies for select to anon, authenticated using (true);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy "race_positions read" on public.race_positions for select to anon, authenticated using (true);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  create policy "chess_rooms read" on public.chess_rooms for select to anon, authenticated using (true);
+exception when duplicate_object then null; end $$;
+
+revoke insert, update, delete, truncate on public.suika_scores, public.lobbies, public.lobby_members,
+  public.uno_rooms, public.uno_room_members, public.race_lobbies, public.race_positions,
+  public.poker_rooms, public.chess_rooms from anon, authenticated;
+revoke select on public.lobbies, public.lobby_members, public.poker_rooms from anon, authenticated;
+
+-- ── 2) Gemeinsame Prüfungen ──────────────────────────────────────────────────
+create or replace function private.room_code_ok(p_code text) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(p_code ~ '^[A-Z0-9]{4,8}$', false)
+$$;
+
+create or replace function private.room_state_ok(p_state jsonb, p_max int) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_state is not null
+     and pg_catalog.jsonb_typeof(p_state) = 'object'
+     and pg_catalog.octet_length(p_state::text) <= p_max
+$$;
+
+create or replace function private.state_has_player(p_state jsonb, p_player_id text) returns boolean
+language sql immutable set search_path = '' as $$
+  select pg_catalog.jsonb_typeof(p_state->'players') = 'array'
+     and exists (select 1 from pg_catalog.jsonb_array_elements(p_state->'players') e where e->>'id' = p_player_id)
+$$;
+
+revoke all on function private.room_code_ok(text) from public;
+revoke all on function private.room_state_ok(jsonb, int) from public;
+revoke all on function private.state_has_player(jsonb, text) from public;
+
+-- ── 3) UNO (Color Clash) ─────────────────────────────────────────────────────
+create or replace function public.uno_room_create(p_code text, p_state jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) then raise exception 'Ungültiger Lobby-Code'; end if;
+  if not private.room_state_ok(p_state, 262144) then raise exception 'Ungültiger Spielstand'; end if;
+  -- insert statt upsert: nie einen bestehenden Raum überschreiben
+  insert into public.uno_rooms(code, state, updated_at) values (p_code, p_state, pg_catalog.now());
+end $$;
+
+create or replace function public.uno_room_save(p_code text, p_state jsonb)
+returns timestamptz language plpgsql security definer set search_path = '' as $$
+declare v_at timestamptz;
+begin
+  if not private.room_code_ok(p_code) then raise exception 'Ungültiger Lobby-Code'; end if;
+  if not private.room_state_ok(p_state, 262144) then raise exception 'Ungültiger Spielstand'; end if;
+  update public.uno_rooms set state = p_state, updated_at = pg_catalog.clock_timestamp()
+  where code = p_code returning updated_at into v_at;
+  if v_at is null then raise exception 'Lobby nicht gefunden'; end if;
+  return v_at;
+end $$;
+
+create or replace function public.uno_room_seen(p_code text, p_player_id text, p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) or coalesce(pg_catalog.length(p_player_id), 0) not between 1 and 80 then return; end if;
+  if not exists (select 1 from public.uno_rooms r where r.code = p_code) then return; end if;
+  insert into public.uno_room_members(code, player_id, name, last_seen)
+  values (p_code, p_player_id, pg_catalog.left(coalesce(p_name, ''), 18), pg_catalog.now())
+  on conflict (code, player_id) do update set name = excluded.name, last_seen = excluded.last_seen;
+end $$;
+
+-- Ersetzt die alte Archiv-Fassung: Mitglied austragen. Vor dem Start wird der
+-- Spieler auch aus der Lobby-Liste entfernt; ein laufendes Spiel bleibt
+-- unangetastet (Zugreihenfolge), dort markieren die Clients „getrennt“.
+-- Leere Räume werden gelöscht.
+create or replace function public.uno_leave_room(p_code text, p_player_id text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_state jsonb; v_players jsonb;
+begin
+  if not private.room_code_ok(p_code) then return; end if;
+  delete from public.uno_room_members where code = p_code and player_id = p_player_id;
+  select state into v_state from public.uno_rooms where code = p_code for update;
+  if not found then return; end if;
+  if coalesce((v_state->'lobby'->>'started')::boolean, false) then
+    if not exists (select 1 from public.uno_room_members m where m.code = p_code) then
+      delete from public.uno_rooms where code = p_code;
+    end if;
+    return;
+  end if;
+  if pg_catalog.jsonb_typeof(v_state->'players') = 'array' then
+    select coalesce(pg_catalog.jsonb_agg(e), '[]'::jsonb) into v_players
+    from pg_catalog.jsonb_array_elements(v_state->'players') e where e->>'id' is distinct from p_player_id;
+    if pg_catalog.jsonb_array_length(v_players) = 0
+       or not exists (select 1 from pg_catalog.jsonb_array_elements(v_players) e where coalesce((e->>'isBot')::boolean, false) = false) then
+      delete from public.uno_rooms where code = p_code;
+      return;
+    end if;
+    update public.uno_rooms set state = pg_catalog.jsonb_set(v_state, '{players}', v_players), updated_at = pg_catalog.clock_timestamp()
+    where code = p_code;
+  end if;
+end $$;
+
+-- ── 4) Turbo Rush ────────────────────────────────────────────────────────────
+create or replace function public.race_lobby_create(p_code text, p_state jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) then raise exception 'Ungültiger Lobby-Code'; end if;
+  if not private.room_state_ok(p_state, 65536) then raise exception 'Ungültiger Lobby-Zustand'; end if;
+  insert into public.race_lobbies(code, state) values (p_code, p_state);
+end $$;
+
+-- Optimistic Concurrency wie bisher im Client: nur schreiben, wenn updated_at
+-- noch dem gelesenen Stand entspricht. Keine Zeile zurück = jemand war schneller.
+create or replace function public.race_lobby_update(p_code text, p_state jsonb, p_expected timestamptz)
+returns table(state jsonb, updated_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if not private.room_code_ok(p_code) then raise exception 'Ungültiger Lobby-Code'; end if;
+  if not private.room_state_ok(p_state, 65536) then raise exception 'Ungültiger Lobby-Zustand'; end if;
+  return query
+    with u as (
+      update public.race_lobbies r set state = p_state, updated_at = pg_catalog.clock_timestamp()
+      where r.code = p_code and r.updated_at = p_expected
+      returning r.state as s, r.updated_at as t
+    )
+    select u.s, u.t from u;
+end $$;
+
+create or replace function public.race_lobby_delete_if_empty(p_code text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) then return; end if;
+  delete from public.race_lobbies r
+  where r.code = p_code
+    and (pg_catalog.jsonb_typeof(r.state->'players') is distinct from 'array'
+         or pg_catalog.jsonb_array_length(r.state->'players') = 0);
+end $$;
+
+create or replace function public.race_position_upsert(
+  p_code text, p_player_id text, p_x double precision, p_z double precision, p_yaw double precision,
+  p_speed double precision, p_lap integer, p_finished boolean, p_finish_time double precision
+) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) then return; end if;
+  -- nur Mitglieder der Lobby; Zahlen müssen endlich und plausibel sein
+  if not exists (select 1 from public.race_lobbies r where r.code = p_code and private.state_has_player(r.state, p_player_id)) then return; end if;
+  if p_x is null or p_z is null or pg_catalog.abs(p_x) > 1e6 or pg_catalog.abs(p_z) > 1e6
+     or p_x = 'NaN' or p_z = 'NaN' or coalesce(p_lap, 1) not between 0 and 100 then return; end if;
+  insert into public.race_positions(lobby_code, player_id, x, z, yaw, speed, lap, finished, finish_time, last_seen)
+  values (p_code, p_player_id, p_x, p_z, coalesce(p_yaw, 0), coalesce(p_speed, 0), coalesce(p_lap, 1),
+          coalesce(p_finished, false), p_finish_time, pg_catalog.now())
+  on conflict (lobby_code, player_id) do update set
+    x = excluded.x, z = excluded.z, yaw = excluded.yaw, speed = excluded.speed, lap = excluded.lap,
+    finished = excluded.finished, finish_time = excluded.finish_time, last_seen = excluded.last_seen;
+end $$;
+
+-- p_player_id null = alle Positionen der Lobby (Host setzt nach dem Rennen zurück)
+create or replace function public.race_position_delete(p_code text, p_player_id text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.room_code_ok(p_code) then return; end if;
+  delete from public.race_positions
+  where lobby_code = p_code and (p_player_id is null or player_id = p_player_id);
+end $$;
+
+-- ── 5) Rechte ────────────────────────────────────────────────────────────────
+revoke all on function public.uno_room_create(text, jsonb) from public;
+revoke all on function public.uno_room_save(text, jsonb) from public;
+revoke all on function public.uno_room_seen(text, text, text) from public;
+revoke all on function public.uno_leave_room(text, text) from public;
+revoke all on function public.race_lobby_create(text, jsonb) from public;
+revoke all on function public.race_lobby_update(text, jsonb, timestamptz) from public;
+revoke all on function public.race_lobby_delete_if_empty(text) from public;
+revoke all on function public.race_position_upsert(text, text, double precision, double precision, double precision, double precision, integer, boolean, double precision) from public;
+revoke all on function public.race_position_delete(text, text) from public;
+
+grant execute on function public.uno_room_create(text, jsonb) to anon, authenticated;
+grant execute on function public.uno_room_save(text, jsonb) to anon, authenticated;
+grant execute on function public.uno_room_seen(text, text, text) to anon, authenticated;
+grant execute on function public.uno_leave_room(text, text) to anon, authenticated;
+grant execute on function public.race_lobby_create(text, jsonb) to anon, authenticated;
+grant execute on function public.race_lobby_update(text, jsonb, timestamptz) to anon, authenticated;
+grant execute on function public.race_lobby_delete_if_empty(text) to anon, authenticated;
+grant execute on function public.race_position_upsert(text, text, double precision, double precision, double precision, double precision, integer, boolean, double precision) to anon, authenticated;
+grant execute on function public.race_position_delete(text, text) to anon, authenticated;

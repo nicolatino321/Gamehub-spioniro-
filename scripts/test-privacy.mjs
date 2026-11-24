@@ -25,8 +25,8 @@ try {
       assert.equal(await page.evaluate(() => window.__registered), 0);
       assert.equal(await page.locator('.legal-access').count(), 0);
       if (!path.startsWith('/games/')) {
-        assert.ok(await page.locator('a[href="/imprint.html"]:visible').count() > 0);
-        assert.ok(await page.locator('a[href="/datenschutz.html"]:visible').count() > 0);
+        assert.ok(await page.locator('a[href="/impressum"]:visible').count() > 0);
+        assert.ok(await page.locator('a[href="/datenschutz"]:visible').count() > 0);
       }
       await page.waitForFunction(() => window.__unregistered > 0);
     }

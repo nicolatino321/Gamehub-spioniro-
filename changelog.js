@@ -11,6 +11,14 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 345, date: '2026-11-24', title: 'Sicherheit und bessere Auffindbarkeit', items: [
+      ['update', 'Mehr Schutz für dein Konto: Nach zu vielen falschen Codes wird das Konto für 15 Minuten gesperrt. So lässt sich dein Code nicht durch Ausprobieren erraten.'],
+      ['update', 'Beim Anmelden heißt es jetzt nur noch „Benutzername oder Code falsch“ – niemand kann so herausfinden, welche Namen es gibt.'],
+      ['update', 'UNO, Turbo Rush und Schach online: Räume lassen sich nicht mehr von außen löschen oder überschreiben.'],
+      ['update', 'Jede Spieleseite hat jetzt einen eigenen Titel, eine Beschreibung und ein Vorschaubild, wenn du einen Link teilst.'],
+      ['neu', 'Eigene Fehlerseite: Ein falscher Link führt jetzt auf „Diese Seite gibt es nicht“ mit Wegen zurück zu den Spielen.'],
+      ['update', 'Impressum, Datenschutz und Kontakt haben kurze Adressen, z. B. spioniro.de/impressum.'],
+    ] },
     { v: 344, date: '2026-11-24', title: 'Billard: Einladen funktioniert', items: [
       ['fix', 'Billard: Freunde einladen funktioniert jetzt. Vorher meldete das Spiel die Lobby nicht, deshalb wurde jede Einladung abgelehnt. Die Einladung enthält den Raumcode und öffnet Billard direkt in deinem Raum.'],
     ] },

@@ -871,15 +871,18 @@ window.SpioniroAccount = (function () {
   //      sichtbar eingeloggt, kein Flackern. Der Server-Refresh läuft danach.
   //   2. Auf Supabase warten (CDN-Script lädt evtl. erst kurz nach uns).
   //   3. Re-Login mit Retry/Backoff. Ausgeloggt wird NUR bei einem eindeutigen
-  //      Auth-Fehler vom Server ("Benutzername unbekannt" / "Code falsch").
+  //      Auth-Fehler vom Server ("Benutzername oder Code falsch").
   //      Alles andere (Timeout, leeres Resultat, Netzwerk, Supabase fehlt) →
   //      Creds + gecachten Snapshot behalten, niemals stillschweigend ausloggen.
+  //      Auch die Fehlversuch-Sperre ("Zu viele falsche Codes …", SEC-001) meldet
+  //      NICHT ab – sonst könnte ein Angreifer Spieler gezielt rauswerfen.
 
   // Liste echter Auth-Fehler (genau die raise exception aus account_login).
   // Nur DIESE rechtfertigen das Löschen der Creds.
   function isDefiniteAuthError(e) {
     const msg = ((e && e.message) || String(e || '')).toLowerCase();
-    return msg.includes('benutzername unbekannt') ||
+    return msg.includes('benutzername oder code falsch') ||
+           msg.includes('benutzername unbekannt') ||   // alte Server-Meldung
            msg.includes('code falsch') ||
            msg.includes('account not found') ||
            msg.includes('nicht gefunden');

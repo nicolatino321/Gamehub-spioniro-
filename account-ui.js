@@ -280,7 +280,7 @@ window.SpioniroAccountUI = (function () {
           <div class="sa-label">Code</div>
           <input class="sa-input code" id="saLogCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
         </div>
-        <p class="sa-info">Informationen zu deinem Konto und zur Speicherung der Anmeldedaten: <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>. Es gelten die <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a>.</p>
+        <p class="sa-info">Informationen zu deinem Konto und zur Speicherung der Anmeldedaten: <a href="/datenschutz" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>. Es gelten die <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a>.</p>
         <div class="sa-error" id="saLogErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saLogBtn" type="button">Anmelden</button>
@@ -324,8 +324,8 @@ window.SpioniroAccountUI = (function () {
           <input class="sa-input code" id="saRegCode" autocomplete="off" maxlength="4" inputmode="text" placeholder="····">
           <div class="sa-info">Merke dir diesen Code — du brauchst ihn zum Anmelden. Für die automatische Anmeldung werden Benutzername und Code in diesem Browser gespeichert. Melde dich auf gemeinsam genutzten Geräten wieder ab.</div>
         </div>
-        <p class="sa-info">Dein Anzeigename und Spielergebnisse können für andere sichtbar sein. Verwende möglichst einen Spitznamen. Informationen vor der Registrierung: <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>, <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und <a href="/imprint.html" target="_blank" rel="noopener">Impressum (neuer Tab)</a>.</p>
-        <label class="sa-legal-check"><input type="checkbox" id="saRegLegal"><span>Ich akzeptiere die <a href="/nutzungsbedingungen.html" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und habe die <a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzhinweise (neuer Tab)</a> zur Kenntnis genommen.</span></label>
+        <p class="sa-info">Dein Anzeigename und Spielergebnisse können für andere sichtbar sein. Verwende möglichst einen Spitznamen. Informationen vor der Registrierung: <a href="/datenschutz" target="_blank" rel="noopener">Datenschutz (neuer Tab)</a>, <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und <a href="/impressum" target="_blank" rel="noopener">Impressum (neuer Tab)</a>.</p>
+        <label class="sa-legal-check"><input type="checkbox" id="saRegLegal"><span>Ich akzeptiere die <a href="/nutzungsbedingungen" target="_blank" rel="noopener">Spielregeln &amp; Nutzung (neuer Tab)</a> und habe die <a href="/datenschutz" target="_blank" rel="noopener">Datenschutzhinweise (neuer Tab)</a> zur Kenntnis genommen.</span></label>
         <div class="sa-error" id="saRegErr"></div>
         <div class="sa-row">
           <button class="sa-btn sa-btn-gold" id="saRegBtn" type="button">Registrieren</button>
@@ -454,9 +454,9 @@ window.SpioniroAccountUI = (function () {
             <div data-sa-host="konto"></div>
             <div class="set-actions">
               <button class="c-btn c-btn--ghost" type="button" data-sa-refresh title="App komplett neu laden, Cache leeren">${icon('refresh')} App aktualisieren</button>
-              <a class="c-btn c-btn--ghost" href="/imprint.html">${icon('doc')} Impressum</a>
-              <a class="c-btn c-btn--ghost" href="/datenschutz.html">Datenschutz</a>
-              <a class="c-btn c-btn--ghost" href="/kontakt.html">Kontakt &amp; Melden</a>
+              <a class="c-btn c-btn--ghost" href="/impressum">${icon('doc')} Impressum</a>
+              <a class="c-btn c-btn--ghost" href="/datenschutz">Datenschutz</a>
+              <a class="c-btn c-btn--ghost" href="/kontakt">Kontakt &amp; Melden</a>
             </div>
           </section>
           <section class="set-pane" data-pane="versionen">

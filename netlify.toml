@@ -1,25 +1,248 @@
 [build]
   publish = "."
 
+# =============================================================================
+# Weiterleitungen – Reihenfolge zählt (erste passende Regel gewinnt).
+# Doku: docs/SEO_UND_SICHERHEIT.md · Prüfung: npm run check:public (Teil von ci:check)
+# =============================================================================
+
+# ── 1) Interne Dateien NICHT ausliefern (SEC-004) ───────────────────────────
+# Das Repo wird komplett veröffentlicht (publish = "."). Alles, was nur für die
+# Entwicklung da ist, bekommt deshalb hier eine echte 404 – auch wenn die Datei
+# existiert („force“). Neue interne Dateien/Ordner hier ergänzen; der CI-Check
+# meldet getrackte Dateien, die versehentlich öffentlich wären.
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/server/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/docs/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/test-artifacts/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/test-results/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/dist/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/build/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.claude/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.codex/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.supabase/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.vscode/*"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/casino/shared/SUPABASE_SCHEMA.sql"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/casino/shared/SUPABASE_MIGRATION_CODE_AND_ROLES.sql"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/casino/poker.zip"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/turborush/test.html"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/turborush/test-geometry.html"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/turborush/test-preview.html"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/chess/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/chess-lab/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/games/wordle/data/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+# Projektdateien im Wurzelverzeichnis (Splats gehen bei Netlify nur am Pfadende,
+# deshalb einzeln)
+[[redirects]]
+  from = "/CLAUDE.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/CLEANUP_PLAN.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/CODE_AUDIT.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/OBSIDIAN_ENTKOPPLUNG.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/PROJECT_HEALTH_REPORT.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/PROJECT_MASTER_REPORT.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/PROJEKT_DOKUMENTATION.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/RELEASES.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/SOCIAL_SYSTEM.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/readme.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package-lock.json"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/.gitignore"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/debug.log"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/fermi-fragen.zip"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# ── 2) Saubere Adressen ─────────────────────────────────────────────────────
+# /datenschutz, /kontakt, /nutzungsbedingungen liefert Netlify von selbst aus
+# (datenschutz.html usw.). Das Impressum heißt intern imprint.html:
 [[redirects]]
   from = "/impressum"
   to = "/imprint.html"
   status = 200
-
 [[redirects]]
   from = "/impressum/"
   to = "/imprint.html"
   status = 200
 
+# Spioniro: alte Lobby-Links /games/spioniro/lobby/CODE
 [[redirects]]
-  from = "/games/solitaire"
-  to = "/games/solitaire/index.html"
+  from = "/games/spioniro/lobby/*"
+  to = "/games/spioniro/index.html"
   status = 200
 
-[[redirects]]
-  from = "/games/solitaire/"
-  to = "/games/solitaire/index.html"
-  status = 200
+# Unbekannte Adressen: KEIN Fallback auf die Startseite mehr (das war eine
+# „Soft-404“ mit Status 200). Netlify liefert automatisch /404.html mit 404.
+# Verzeichnisse ohne Schrägstrich (/games/uno) leitet Netlify selbst per 301 um.
+
+# =============================================================================
+# Header
+# =============================================================================
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Language = "de-DE"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    # HSTS setzt Netlify selbst (max-age=31536000)
 
 [[headers]]
   for = "/*.html"
@@ -27,10 +250,6 @@
     Cache-Control = "no-cache, no-store, must-revalidate"
     Pragma = "no-cache"
     Expires = "0"
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
 [[headers]]
   for = "/sw.js"
@@ -74,108 +293,6 @@
     Cache-Control = "public, max-age=86400"
 
 [[headers]]
-  for = "/*"
+  for = "/sitemap.xml"
   [headers.values]
-    Content-Language = "de-DE"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-
-[[redirects]]
-  from = "/games/spioniro"
-  to = "/games/spioniro/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/spioniro/"
-  to = "/games/spioniro/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/spioniro/lobby/*"
-  to = "/games/spioniro/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/admin"
-  to = "/admin/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/admin/"
-  to = "/admin/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/turborush"
-  to = "/games/turborush/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/turborush/"
-  to = "/games/turborush/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/uno"
-  to = "/games/uno/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/uno/"
-  to = "/games/uno/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/memory"
-  to = "/games/memory/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/memory/"
-  to = "/games/memory/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/billiard"
-  to = "/games/billiard/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/billiard/"
-  to = "/games/billiard/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/poker"
-  to = "/games/poker/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/poker/"
-  to = "/games/poker/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/casino/hilo"
-  to = "/games/casino/hilo/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/casino/hilo/"
-  to = "/games/casino/hilo/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/devarena"
-  to = "/games/devarena/index.html"
-  status = 200
-
-[[redirects]]
-  from = "/games/devarena/"
-  to = "/games/devarena/index.html"
-  status = 200
+    Cache-Control = "public, max-age=3600"

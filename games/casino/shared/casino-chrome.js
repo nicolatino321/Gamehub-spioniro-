@@ -201,7 +201,7 @@
     // 6. Run zurücksetzen
     addItem('btnResetRun', '↻', 'Run zurücksetzen', { danger: true });
     // 7. Impressum
-    addAction('📄', 'Impressum', () => { window.location.href = '/imprint.html'; });
+    addAction('📄', 'Impressum', () => { window.location.href = '/impressum'; });
 
     // Online-Pille ganz unten (klein)
     const onlineRow = document.createElement('div');

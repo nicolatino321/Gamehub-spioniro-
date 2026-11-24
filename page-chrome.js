@@ -306,7 +306,9 @@
     getRules,
     gameTitle() {
       const t = document.querySelector('[data-sp-title]') || document.querySelector('.topbar .brand, header .brand, .topbar h1, header h1');
-      return (t && t.textContent.trim()) || document.title.replace(/\s*[–|-].*$/, '').trim();
+      // Spielname aus scripts/seo-sync.mjs (<meta name="spioniro-game">) – der <title> ist für Suchmaschinen formuliert
+      const meta = document.querySelector('meta[name="spioniro-game"]');
+      return (t && t.textContent.trim()) || (meta && meta.content.trim()) || document.title.replace(/\s*(?:[–|·]|\s-\s).*$/, '').trim();
     },
     sync: schedule,
   };

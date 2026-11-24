@@ -21,3 +21,5 @@ env.js
 package-lock.json
 yarn.lock
 pnpm-lock.yaml
+/playwright-*.png
+games/*.zip

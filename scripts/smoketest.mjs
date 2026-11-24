@@ -1,5 +1,6 @@
 import { chromium, devices } from 'playwright';
-const BASE='http://localhost:3100';
+// Aufruf: npm run serve (Port 3000), dann npm run test:smoke [basis-url]
+const BASE=(process.argv[2]||'http://127.0.0.1:3000').replace(/\/$/,'');
 const b=await chromium.launch();
 const p=await (await b.newContext({...devices['iPhone 12']})).newPage();
 const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
@@ -31,5 +32,5 @@ await go('/games/casino/blackjack/');
 {const t=await p.locator('.casino-dock-cashout .lbl').textContent().catch(()=>''); R.push(`DOCK label="${t}" -> ${/Cashout/.test(t)?'OK':'FAIL'}`);}
 R.push('JS-Errors: '+JSON.stringify(errs.filter(e=>!/404|CasinoBank|not loaded|Leaderboard/i.test(e))));
 await b.close();
-require('fs').writeFileSync('_ttout.txt', R.join('\n'));
 console.log(R.join('\n'));
+if (R.some(line => /FAIL/.test(line)) || /JS-Errors: \[.+\]/.test(R[R.length - 1])) process.exitCode = 1;

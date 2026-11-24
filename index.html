@@ -13,14 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="Spioniro" />
   <meta name="application-name" content="Spioniro" />
   <meta name="theme-color" content="#2b2152" id="metaThemeColor">
-  <title>Spioniro – Dein Spieleabend</title>
-  <meta name="description" content="Spioniro: Imposter, Color Clash, Wordle, Turbo Rush und mehr – kostenlose Party-Spiele für Gruppen, lokal und online." />
-  <link rel="canonical" href="https://spioniro.de/" />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://spioniro.de/" />
-  <meta property="og:title" content="Spioniro – Dein Spieleabend" />
-  <meta property="og:description" content="Imposter, Color Clash, Wordle und mehr – kostenlose Party-Spiele für Gruppen." />
-  <meta property="og:image" content="https://spioniro.de/logo-512.png?v=9" />
+  <title>Spioniro – Kostenlose Partyspiele &amp; Browserspiele</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=9">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
@@ -29,8 +22,9 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <link rel="mask-icon" href="/favicon-mask.svg?v=9" color="#ff5fa2">
   <link rel="manifest" href="/manifest.webmanifest?v=9">
-<script>
+  <script>
     /* Theme so früh wie möglich setzen (kein Aufblitzen) */
+    document.documentElement.setAttribute('data-js','');
     (function(){try{var f=localStorage.getItem('spyFamily')||'neutral',m={neutral:'dark',pastel:'pastel-dark',mint:'mint-dark',peach:'peach-dark',sky:'sky-dark'};document.documentElement.setAttribute('data-theme',m[f]||'dark')}catch(_){document.documentElement.setAttribute('data-theme','dark')}})();
   </script>
 <style>
@@ -63,6 +57,12 @@
     .hub-settings-btn{position:fixed;top:calc(var(--sa-top) + 14px);right:calc(var(--sa-right) + 14px);z-index:50;width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;font-size:21px}
     .hub-settings-btn .gear{display:inline-flex}
     .hub-settings-btn .ic{width:22px;height:22px}
+
+    /* ---------- Statische Spieleliste (ohne JavaScript, generiert von scripts/seo-sync.mjs) ---------- */
+    [data-js] .seo-static{display:none}
+    .seo-list{margin:0 0 24px;padding:0 0 0 22px;color:var(--c-muted);line-height:1.55}
+    .seo-list li{margin:0 0 6px}
+    .seo-list a{color:var(--c-text);font-weight:700}
 
     /* ---------- Titel ---------- */
     .hero{text-align:center;padding:2px 0 28px}
@@ -252,6 +252,23 @@
   <link rel="stylesheet" href="/hub-online.css">
   <link rel="stylesheet" href="/social.css?v=12">
   <script src="/theme-guard.js"></script>
+  <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
+  <meta name="description" content="Kostenlose Partyspiele im Browser: Imposter, Zeichnen &amp; Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://spioniro.de/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spioniro">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Spioniro – Kostenlose Partyspiele &amp; Browserspiele">
+  <meta property="og:description" content="Kostenlose Partyspiele im Browser: Imposter, Zeichnen &amp; Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.">
+  <meta property="og:url" content="https://spioniro.de/">
+  <meta property="og:image" content="https://spioniro.de/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Spioniro – kostenlose Partyspiele und Browserspiele">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spioniro.de/#website","name":"Spioniro","url":"https://spioniro.de/","inLanguage":"de-DE","description":"Kostenlose Partyspiele im Browser: Imposter, Zeichnen & Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.","publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"}},{"@type":"ItemList","name":"Spiele auf Spioniro","itemListElement":[{"@type":"ListItem","position":1,"url":"https://spioniro.de/games/draw/","name":"Zeichnen & Raten"},{"@type":"ListItem","position":2,"url":"https://spioniro.de/games/spioniro/","name":"Imposter"},{"@type":"ListItem","position":3,"url":"https://spioniro.de/games/estimation/","name":"Schätzfragen"},{"@type":"ListItem","position":4,"url":"https://spioniro.de/games/stille-post/","name":"Bilderpost"},{"@type":"ListItem","position":5,"url":"https://spioniro.de/games/uno/","name":"UNO"},{"@type":"ListItem","position":6,"url":"https://spioniro.de/games/memory/","name":"Memory"},{"@type":"ListItem","position":7,"url":"https://spioniro.de/games/chess/","name":"Schach"},{"@type":"ListItem","position":8,"url":"https://spioniro.de/games/connect-four/","name":"4 Gewinnt"},{"@type":"ListItem","position":9,"url":"https://spioniro.de/games/turborush/","name":"Turbo Rush"},{"@type":"ListItem","position":10,"url":"https://spioniro.de/games/suika/","name":"Suika"},{"@type":"ListItem","position":11,"url":"https://spioniro.de/games/billiard/","name":"Billard"},{"@type":"ListItem","position":12,"url":"https://spioniro.de/games/minigolf/","name":"Minigolf"},{"@type":"ListItem","position":13,"url":"https://spioniro.de/games/wordle/","name":"Wordle"},{"@type":"ListItem","position":14,"url":"https://spioniro.de/games/sudoku/","name":"Sudoku"},{"@type":"ListItem","position":15,"url":"https://spioniro.de/games/blockboom/","name":"Block Boom"},{"@type":"ListItem","position":16,"url":"https://spioniro.de/games/2048/","name":"2048"},{"@type":"ListItem","position":17,"url":"https://spioniro.de/games/geo/","name":"GeoGuessr"},{"@type":"ListItem","position":18,"url":"https://spioniro.de/games/casino/","name":"Casino"}]}]}</script>
+  <!-- /seo:head -->
 </head>
 <body class="c-body">
   <div class="c-backdrop" aria-hidden="true">
@@ -313,14 +330,60 @@
     </div>
 
     <nav class="cat-bar" id="catBar" aria-label="Kategorien"></nav>
-    <div id="gameSections"></div>
+    <div id="gameSections">
+    <!-- seo:hub (generiert: scripts/seo-sync.mjs) -->
+    <section class="cat-section seo-static" aria-labelledby="seo-cat-party">
+      <h2 class="cat-head" id="seo-cat-party">Partyspiele</h2>
+      <ul class="seo-list">
+        <li><a href="/games/draw/">Zeichnen &amp; Raten</a> – Zeichnen &amp; Raten: Einer zeichnet, alle anderen raten in Echtzeit. Private Räume für 2 bis 20 Spieler – kostenlos im Browser.</li>
+        <li><a href="/games/spioniro/">Imposter</a> – Das Partyspiel für 3–12 Spieler: Alle kennen das geheime Wort – nur der Imposter nicht. Findet ihn! Lokal an einem Handy oder online.</li>
+        <li><a href="/games/estimation/">Schätzfragen</a> – Wie hoch, wie viele, wie weit? Jeden Tag drei neue Schätzfragen oder ein Schätzduell mit 2–8 Freunden – wer liegt am nächsten dran?</li>
+        <li><a href="/games/stille-post/">Bilderpost</a> – Bilderpost: Sätze werden zu Zeichnungen, Zeichnungen wieder zu Sätzen – und am Ende lacht ihr gemeinsam über das Ergebnis. Für 3–20 Spieler.</li>
+      </ul>
+    </section>
+    <section class="cat-section seo-static" aria-labelledby="seo-cat-cards">
+      <h2 class="cat-head" id="seo-cat-cards">Karten &amp; Brett</h2>
+      <ul class="seo-list">
+        <li><a href="/games/uno/">UNO</a> – Der Kartenspiel-Klassiker mit Farben und Zahlen: gegen Bots oder online mit bis zu 4 Spielern per Lobby-Code. Kostenlos im Browser.</li>
+        <li><a href="/games/memory/">Memory</a> – Klassisches Memory für 2–6 Spieler: Karten aufdecken, Paare finden, Punkte sammeln. Kostenlos im Browser, auf Handy, Tablet und PC.</li>
+        <li><a href="/games/chess/">Schach</a> – Schach im Browser: gegen Computer-Gegner in mehreren Stärken oder online gegen Freunde per Raumcode. Kostenlos und ohne Download.</li>
+        <li><a href="/games/connect-four/">4 Gewinnt</a> – Vier in einer Reihe: 4 Gewinnt zu zweit an einem Gerät oder online gegen Freunde per Raumcode. Kostenlos im Browser.</li>
+      </ul>
+    </section>
+    <section class="cat-section seo-static" aria-labelledby="seo-cat-action">
+      <h2 class="cat-head" id="seo-cat-action">Action &amp; Arcade</h2>
+      <ul class="seo-list">
+        <li><a href="/games/turborush/">Turbo Rush</a> – Turbo Rush: Arcade-Rennen in 3D – allein auf Bestzeitjagd im Time Trial oder online gegen bis zu 3 Freunde. Kostenlos im Browser.</li>
+        <li><a href="/games/suika/">Suika</a> – Lass Früchte fallen, verbinde gleiche zu größeren und schaffe die Wassermelone. Das Suika-Puzzle kostenlos im Browser – mit Bestenliste.</li>
+        <li><a href="/games/billiard/">Billard</a> – Billard (8-Ball): zu zweit an einem Gerät oder online in einem privaten Raum mit Einladungslink. Kostenlos im Browser.</li>
+        <li><a href="/games/minigolf/">Minigolf</a> – Minigolf in Low-Poly-Welten: zufällig erzeugte Bahnen für 1–8 Spieler, allein oder online mit Freunden. Kostenlos im Browser.</li>
+      </ul>
+    </section>
+    <section class="cat-section seo-static" aria-labelledby="seo-cat-brain">
+      <h2 class="cat-head" id="seo-cat-brain">Rätsel</h2>
+      <ul class="seo-list">
+        <li><a href="/games/wordle/">Wordle</a> – Das deutsche Wort des Tages: Errate das gesuchte Wort mit fünf Buchstaben in sechs Versuchen. Jeden Tag ein neues Rätsel – kostenlos.</li>
+        <li><a href="/games/sudoku/">Sudoku</a> – Sudoku im Browser: jeden Tag ein neues Daily-Rätsel mit Zeitvergleich unter Freunden oder beliebig viele Zufallsrätsel. Kostenlos.</li>
+        <li><a href="/games/blockboom/">Block Boom</a> – Block Boom: Platziere Blöcke, fülle Reihen und Spalten und knacke den Highscore. Mit geprüfter Bestenliste – kostenlos im Browser.</li>
+        <li><a href="/games/2048/">2048</a> – 2048: Schiebe gleiche Zahlen zusammen, erreiche die 2048 und knacke den Highscore. Mit geprüfter Bestenliste – kostenlos im Browser.</li>
+        <li><a href="/games/geo/">GeoGuessr</a> – Straßenansicht ansehen, Ort auf der Weltkarte tippen: täglich 5 neue Orte, freies Spiel oder eine Lobby mit Freunden. Kostenlos im Browser.</li>
+      </ul>
+    </section>
+    <section class="cat-section seo-static" aria-labelledby="seo-cat-casino">
+      <h2 class="cat-head" id="seo-cat-casino">Casino</h2>
+      <ul class="seo-list">
+        <li><a href="/games/casino/">Casino</a> – Blackjack, Roulette, Plinko, Crash und mehr: 12 Casino-Spiele mit virtuellem Spielgeld – ohne Echtgeld, ohne Auszahlung, nur zum Spaß.</li>
+      </ul>
+    </section>
+    <!-- /seo:hub -->
+    </div>
 
     <footer class="hub-footer">
       <nav aria-label="Rechtliche Informationen" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px">
-        <a href="/imprint.html">Impressum</a>
-        <a href="/datenschutz.html">Datenschutz</a>
-        <a href="/nutzungsbedingungen.html">Spielregeln &amp; Nutzung</a>
-        <a href="/kontakt.html">Kontakt &amp; Melden</a>
+        <a href="/impressum">Impressum</a>
+        <a href="/datenschutz">Datenschutz</a>
+        <a href="/nutzungsbedingungen">Spielregeln &amp; Nutzung</a>
+        <a href="/kontakt">Kontakt &amp; Melden</a>
       </nav>
     </footer>
   </main>
@@ -404,9 +467,9 @@
           <div data-sa-host="konto"><p class="set-hint sa-loading">Konto wird geladen …</p></div>
           <div class="set-actions">
             <button class="c-btn c-btn--ghost" id="hubRefresh" type="button" title="App komplett neu laden, Cache leeren"><i data-ic="refresh"></i> App aktualisieren</button>
-            <a class="c-btn c-btn--ghost" href="/imprint.html"><i data-ic="doc"></i> Impressum</a>
-            <a class="c-btn c-btn--ghost" href="/datenschutz.html">Datenschutz</a>
-            <a class="c-btn c-btn--ghost" href="/kontakt.html">Kontakt &amp; Melden</a>
+            <a class="c-btn c-btn--ghost" href="/impressum"><i data-ic="doc"></i> Impressum</a>
+            <a class="c-btn c-btn--ghost" href="/datenschutz">Datenschutz</a>
+            <a class="c-btn c-btn--ghost" href="/kontakt">Kontakt &amp; Melden</a>
           </div>
         </section>
 
@@ -911,31 +974,30 @@
 
     /* ---------- Online-Counter, Account & Social (Supabase) ---------- */
     (function loadOnline(){
-      function inject(src,cb){var s=document.createElement('script');s.src=src;s.onload=cb||null;document.head.appendChild(s)}
-      inject('/env.js?v=2',function(){
-        inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',function(){
-          // Online-Zähler oben links entfernt (24.11.2026); hub-online.js lädt weiter für den Netz-Hinweis am Freunde-Knopf.
-          inject('/hub-online.js?v=4');
-          inject('/player-identity.js?v=2',function(){
-            inject('/account.js?v=4',function(){
-              inject('/account-ui.js?v=9',function(){
-                  refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
-                inject('/social.js?v=19',function(){
-                  if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
-                });
-                // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.
-                if(ov.classList.contains('is-open'))showPane(curPane,true);
-                const devBtn=$('#hubDevBtn');
-                function syncDev(snap){
-                  gateSync();
-                  if(devBtn){const role=snap&&snap.role;devBtn.style.display=(role==='dev'||role==='support')?'inline-flex':'none'}
-                  syncProfile();
-                }
-                if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(syncDev);
-              });
-            });
-          });
-        });
+      // Alle Skripte laden PARALLEL, werden aber in genau dieser Reihenfolge ausgeführt (async=false).
+      // Vorher lud jedes erst nach dem vorherigen → Ladekette von ~0,6 s (Ladezeit-Prüfung 24.11.2026).
+      // Der load-Callback eines Skripts läuft direkt nach dessen Ausführung, vor dem nächsten Skript.
+      function inject(src,cb){var s=document.createElement('script');s.src=src;s.async=false;s.onload=cb||null;document.head.appendChild(s)}
+      inject('/env.js?v=2');
+      inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      // Online-Zähler oben links entfernt (24.11.2026); hub-online.js lädt weiter für den Netz-Hinweis am Freunde-Knopf.
+      inject('/hub-online.js?v=4');
+      inject('/player-identity.js?v=2');
+      inject('/account.js?v=4');
+      inject('/account-ui.js?v=9',function(){
+        refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
+        // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.
+        if(ov.classList.contains('is-open'))showPane(curPane,true);
+        const devBtn=$('#hubDevBtn');
+        function syncDev(snap){
+          gateSync();
+          if(devBtn){const role=snap&&snap.role;devBtn.style.display=(role==='dev'||role==='support')?'inline-flex':'none'}
+          syncProfile();
+        }
+        if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(syncDev);
+      });
+      inject('/social.js?v=19',function(){
+        if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
       });
     })();
 

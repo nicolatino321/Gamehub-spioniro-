@@ -131,7 +131,7 @@ begin
     where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_admin_username, '')));
   if not found or v_admin.role is distinct from 'dev'
      or v_admin.code_hash is null
-     or v_admin.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))), v_admin.code_hash) then
+     or not private.code_matches(v_admin.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, '')))) then
     raise exception 'Keine Berechtigung';
   end if;
   insert into public.admin_console_config(id, key_hash, updated_by)
@@ -161,7 +161,7 @@ begin
   where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_admin_username, '')));
   if not found or v_admin.role is distinct from 'dev' or coalesce(v_admin.locked, false)
      or v_admin.code_hash is null
-     or v_admin.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))), v_admin.code_hash)
+     or not private.code_matches(v_admin.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_admin_code, ''))))
      or v_cfg.key_hash <> extensions.crypt(coalesce(p_key, ''), v_cfg.key_hash) then
     update public.admin_console_config
     set failed_attempts = failed_attempts + 1,
@@ -378,7 +378,7 @@ begin
   end if;
   select * into v_account from public.accounts where username = pg_catalog.lower(pg_catalog.btrim(coalesce(p_username, '')));
   if not found or coalesce(v_account.locked, false) or v_account.code_hash is null
-     or v_account.code_hash <> extensions.crypt(pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, ''))), v_account.code_hash) then
+     or not private.code_matches(v_account.code_hash, pg_catalog.upper(pg_catalog.btrim(coalesce(p_code, '')))) then
     raise exception 'Account-Verifizierung fehlgeschlagen';
   end if;
   insert into public.turborush_tournament_scores(tournament_id, account_id, time_ms, ghost_data)

@@ -68,9 +68,9 @@ try {
     await page.waitForFunction(() => !!window.SpioniroUI);
     assert.equal(await page.locator('.legal-access').count(), 0, 'Schwebender Datenschutz-Knopf muss entfernt sein');
     assert.equal(await page.locator('.privacy-dialog,[data-privacy-open]').count(), 0);
-    if (path === '/') await page.locator('footer a[href="/imprint.html"]').first().click();
-    else await page.goto(base + '/imprint.html');
-    await page.waitForURL('**/imprint.html');
+    if (path === '/') await page.locator('footer a[href="/impressum"]').first().click();
+    else await page.goto(base + '/impressum');
+    await page.waitForURL('**/impressum');
     assert.equal(await page.locator('h1').textContent(), 'Impressum');
   }
   await page.goto(base + '/');
@@ -81,7 +81,7 @@ try {
     const overlay = document.querySelector('.sa-overlay');
     return overlay && getComputedStyle(overlay).opacity === '1';
   });
-  assert.equal(await page.locator('#saAuthBody a[href="/datenschutz.html"]').first().isVisible(), true, 'Datenschutzhinweise vor Registrierung fehlen');
+  assert.equal(await page.locator('#saAuthBody a[href="/datenschutz"]').first().isVisible(), true, 'Datenschutzhinweise vor Registrierung fehlen');
   assert.match(await page.locator('#saAuthBody').textContent(), /automatische Anmeldung/);
   await page.locator('#saRegBtn').click({ trial: true });
   await page.screenshot({ path: new URL('registrierung-390.png', folder).pathname.replace(/^\/(.:)/, '$1') });
@@ -104,7 +104,7 @@ try {
     await p.goto(base + path);
     assert.equal(await p.locator('h1').isVisible(), true);
     assert.equal(await p.locator('[data-legal-draft], .legal-notice').count(), 0, 'Auch ohne JavaScript keine Entwurfshinweise');
-    assert.equal(await p.locator('footer nav a[href="/datenschutz.html"]').isVisible(), true);
+    assert.equal(await p.locator('footer nav a[href="/datenschutz"]').isVisible(), true);
     if (path === '/imprint.html') assert.equal(await p.locator('[data-legal-phone] a').getAttribute('href'), 'tel:+491705597364');
   }
   await plain.close();

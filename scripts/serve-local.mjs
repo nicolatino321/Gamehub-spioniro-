@@ -22,10 +22,14 @@ createServer(async (request, response) => {
       response.end(body);
       return;
     }
-    const safePath = normalize(pathname).replace(/^([/\\])+/, '');
+    // wie Netlify (netlify.toml): /impressum → imprint.html, /datenschutz → datenschutz.html
+    const alias = pathname === '/impressum' || pathname === '/impressum/' ? '/imprint.html' : pathname;
+    const safePath = normalize(alias).replace(/^([/\\])+/, '');
     let file = resolve(join(root, safePath));
     if (!file.startsWith(root)) throw new Error('invalid path');
-    let info = await stat(file);
+    let info = await stat(file).catch(() => null);
+    if (!info && !extname(file)) { file += '.html'; info = await stat(file); }
+    if (!info) throw new Error('not found');
     if (info.isDirectory()) { file = join(file, 'index.html'); info = await stat(file); }
     response.writeHead(200, {
       'Content-Type': types[extname(file).toLowerCase()] || 'application/octet-stream',
@@ -34,8 +38,16 @@ createServer(async (request, response) => {
     });
     createReadStream(file).pipe(response);
   } catch (_) {
-    response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    response.end('Not found');
+    // wie Netlify: eigene 404-Seite mit echtem Status 404 (kein Fallback auf die Startseite)
+    try {
+      const page = join(root, '404.html');
+      const info = await stat(page);
+      response.writeHead(404, { 'Content-Type': types['.html'], 'Content-Length': info.size, 'Cache-Control': 'no-store' });
+      createReadStream(page).pipe(response);
+    } catch {
+      response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      response.end('Not found');
+    }
   }
 }).listen(port, '127.0.0.1', () => {
   console.log(`Spioniro laeuft auf http://127.0.0.1:${port}`);

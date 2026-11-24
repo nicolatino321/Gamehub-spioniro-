@@ -890,6 +890,24 @@ Konten sehen den bisherigen Ergebnisdialog ohne Analyse. Details: `games/chess/R
   kurz (80/150 ms Hitstop). „Animationen reduzieren“ schaltet alle Bewegungseffekte ab.
 - **Tests:** `npm run test:suika-leaderboard` (live), `node scripts/test-suika-67.mjs <URL>` (Browser).
 
+## SEO und Sicherheit (Stand 2026-11-24)
+
+Vollständige Prüfung einer 33-Punkte-Liste mit Umsetzung, Rollout-Reihenfolge,
+offenen Handgriffen und Folgeaufgaben: **[docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md)**.
+Die wichtigsten Regeln für die Weiterentwicklung:
+
+- **Konto-Codes** nur über `private.code_matches(code_hash, code)` vergleichen
+  (Fehlversuch-Bremse, SEC-001). `ci:check` findet direkte `crypt`-Vergleiche.
+- **Raumtabellen** von UNO, Turbo Rush und Schach nur lesen; geschrieben wird über
+  RPCs (`85_sicherheit.sql`, SEC-003).
+- **Neue Seite/neues Spiel:** in `scripts/seo-pages.mjs` eintragen und `npm run seo:sync`
+  ausführen (Titel, Meta, Vorschaubild, JSON-LD, H1, noscript, Hub-Liste, Sitemap).
+  Die Blöcke `<!-- seo:… -->` nie von Hand ändern.
+- **Interne Dateien** (Doku, SQL, Skripte, Archive) sind per `netlify.toml` gesperrt;
+  `npm run check:public` meldet neue, die noch fehlen.
+- **404:** `404.html`; es gibt keinen Fallback mehr auf die Startseite.
+- **Backups:** `scripts/pi-backup.sh` (Cron auf dem Pi einrichten, siehe Dokument).
+
 ## Aufgaben und Entscheidungen
 
 Neue Aufgaben werden als GitHub-Issues oder als Markdown im Repository geführt.
@@ -915,9 +933,18 @@ aktuellen Testergebnisse.
 - Vollständige Sudoku-Bretter mit Zahlen, Notizen, Zeit und Rückgängig sowie persönliche Spioniro-Wortlisten, Spieler und Vorgaben: gemeinsamer Konto-Abgleich in `games/shared/account-game-sync.js`, Schema `71_account_game_state.sql` auf dem Pi aktiv. `test:personal-sync` prüft zwei Browser gegen einen lokalen Server (URL als Argument), `test:personal-sync-live` die SQL-Rechte mit ROLLBACK und `test:personal-sync-backend` die öffentliche API mit temporären Konten.
 
 - Rechtstexte, öffentliche Betreiberkonfiguration und offene rechtliche/technische Punkte: [Rechtliche Freigabeliste](docs/RECHTLICHE_FREIGABE.md). Die Seiten sind bis zum Ergänzen und Prüfen der Angaben ausdrücklich Entwürfe. `npm run legal:render` übernimmt Angaben statisch, `npm run legal:check` prüft den Ausfüllstatus; `npm run test:legal` prüft Darstellung und Navigation lokal auf Port 3000.
-- `npm run ci:check`: Pflichtdateien, JSON und JavaScript-Syntax.
+- `npm run ci:check`: Pflichtdateien, JSON und JavaScript-Syntax; außerdem `check:public`
+  (keine internen Dateien öffentlich), `seo:check` (SEO-Blöcke und Sitemap aktuell),
+  `db:check` und „keine Code-Prüfung ohne Fehlversuch-Bremse“.
 - `npm run security:check`: öffentliche Konfiguration und getrackte Texte.
 - `npm run db:check`: Konsistenz des generierten SQL-Setups.
+- `npm run test:security-sql` / `test:security-migration` / `test:turborush-rpc`:
+  Fehlversuch- und Registrierungs-Bremse, Raum-RPCs, Migration auf altem DB-Stand,
+  Turbo Rush ohne direkte Tabellenzugriffe (Details: [docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md)).
+- `node scripts/measure-load.mjs [url]`: Ladezeiten (FCP, LCP, load; Desktop und mobil 4G).
+- `npm run test:smoke`: Casino-Layout-Smoketest (früher `_tt.mjs`, jetzt `scripts/smoketest.mjs`, Port 3000).
+  Meldet derzeit 3 veraltete Erwartungen aus der Zeit vor dem Casino-Umbau (TEST-002 in
+  [docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md)).
 - Spielbezogene Browserprüfungen stehen als `test:*`-Skripte in `package.json`.
   Eine lokale Test-URL kann als Argument übergeben werden.
 - Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst seit 15.11.2026 9.774 erlaubte Ratewörter und 1.370 Lösungswörter (Schema 2: Ä/Ö/Ü → AE/OE/UE, ß → SS, Lösungen nur ohne Umlaut; Lösungen zusätzlich nach Hunspell, Wortschatz Leipzig, Häufigkeit und redaktioneller Prüfung). Herkunft, Kriterien und Update-Anleitung stehen in `games/wordle/data/README.md`, die Auswertung doppelter Buchstaben in `games/wordle/score.js`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Die Wordle-Freundesliste im Tagesergebnis verwendet seit 2026-11-16 dieselben Bestenlisten-Zeilen wie Geo, Block Boom, 2048 und Schätzfragen (Medaille für Rang 1–3, Profilbild + Name, „Du“-Marke, Ergebnis rechts; gleiche Versuche = gleicher Rang, Nicht-Gelöste ohne Medaille am Ende); `wordle_daily_friends` liefert dafür zusätzlich `username` und `avatar` (Migration `20261116100000_wordle_daily_avatar.sql`, auf dem Raspberry Pi eingespielt). Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind lokal vorbereitet und noch nicht auf Netlify veröffentlicht.

@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,follow">
   <meta name="theme-color" content="#2b2152">
   <title>Datenschutz · Spioniro</title>
   <link rel="icon" href="/favicon.svg">
@@ -11,12 +10,16 @@
   <script defer src="/legal-config.js?v=2"></script>
   <script defer src="/legal-page.js?v=2"></script>
   <script defer src="/privacy.js?v=1"></script>
+  <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
+  <meta name="description" content="Datenschutzhinweise von spioniro.de: welche Daten beim Spielen verarbeitet werden und welche Rechte du hast.">
+  <meta name="robots" content="noindex,follow">
+  <!-- /seo:head -->
 </head>
 <body class="legal-page">
   <a class="legal-skip" href="#inhalt">Zum Inhalt</a>
   <header class="legal-header"><a href="/">← Zum Spielehub</a><span>Spioniro</span></header>
   <main id="inhalt">
-    <p class="legal-eyebrow">Rechtliches · Stand: 12. November 2026</p>
+    <p class="legal-eyebrow">Rechtliches · Stand: 24. November 2026</p>
     <h1>Datenschutzerklärung</h1>
     <p>Hier erfährst du, welche Daten beim Spielen auf Spioniro verarbeitet werden. Das Angebot ist kostenlos und ohne Werbung. Im geprüften Website-Code sind keine Werbetracker oder externen Analysedienste eingebunden.</p>
     <nav class="legal-toc" aria-label="Inhalt der Datenschutzerklärung"><a href="#verantwortlich">Verantwortlicher</a><a href="#dienste">Dienste &amp; Daten</a><a href="#speicher">Browser-Speicherung</a><a href="#fristen">Löschung</a><a href="#rechte">Deine Rechte</a></nav>
@@ -25,14 +28,14 @@
       <p><strong data-legal="operatorName">Paul Nico Becke</strong><br><span class="legal-preserve" data-legal="address">Marienhofstrasse 9
 53721 Siegburg
 Deutschland</span></p>
-      <p>Datenschutzkontakt: <span data-legal-email data-subject="Datenschutzanfrage zu Spioniro"><a href="mailto:support@spioniro.de?subject=Datenschutzanfrage%20zu%20Spioniro">support@spioniro.de</a></span>. Weitere Anbieterangaben stehen im <a href="/imprint.html">Impressum</a>.</p>
+      <p>Datenschutzkontakt: <span data-legal-email data-subject="Datenschutzanfrage zu Spioniro"><a href="mailto:support@spioniro.de?subject=Datenschutzanfrage%20zu%20Spioniro">support@spioniro.de</a></span>. Weitere Anbieterangaben stehen im <a href="/impressum">Impressum</a>.</p>
     </section>
     <section class="legal-card" id="dienste">
       <h2>2. Hosting und externe Dienste</h2>
       <h3>Netlify</h3>
       <p>Die Website wird bei Netlify, Inc., USA, bereitgestellt. Beim Aufruf werden IP-Adresse, Zeitpunkt, angeforderte Adresse, Browser- und Geräteinformationen sowie gegebenenfalls die verweisende Seite an die Server übermittelt. Netlify kann diese Daten in technischen Protokollen verarbeiten.</p>
       <p>Die Verarbeitung zur sicheren Bereitstellung beruht auf Art. 6 Abs. 1 Buchst. f DSGVO. Das berechtigte Interesse besteht in einem verfügbaren, gegen Fehler und Missbrauch geschützten Angebot. Soweit eine Verarbeitung unmittelbar für eine angefragte vertragliche Funktion erforderlich ist, gilt Art. 6 Abs. 1 Buchst. b DSGVO. Weitere Informationen: <a href="https://www.netlify.com/privacy/" rel="noreferrer">Netlify-Datenschutzhinweise</a>.</p>
-      <p><strong>Protokoll- und Backupfristen:</strong> <span data-legal="hostingRetention">Die statische Website wird bei Netlify bereitgestellt. Die Aufbewahrungsdauer der dortigen Verbindungs- und Sicherheitsprotokolle hängt von den eingesetzten Diensteinstellungen ab; eine konkrete Frist ist noch nicht bestätigt. Dasselbe gilt für Verbindungsdaten im Cloudflare-Netz. Auf dem Raspberry Pi entstehen zusätzlich technische Containerprotokolle. Eine verbindliche automatische Löschfrist für diese Protokolle und etwaige Sicherungskopien ist derzeit nicht nachgewiesen.</span></p>
+      <p><strong>Protokoll- und Backupfristen:</strong> <span data-legal="hostingRetention">Die statische Website wird bei Netlify bereitgestellt. Die Aufbewahrungsdauer der dortigen Verbindungs- und Sicherheitsprotokolle hängt von den eingesetzten Diensteinstellungen ab; eine konkrete Frist ist noch nicht bestätigt. Dasselbe gilt für Verbindungsdaten im Cloudflare-Netz. Auf dem Raspberry Pi entstehen zusätzlich technische Containerprotokolle. Eine verbindliche automatische Löschfrist für diese Protokolle ist derzeit nicht nachgewiesen. Die Datenbank wird täglich auf dem Raspberry Pi gesichert; automatische Sicherungen werden nach höchstens acht Wochen gelöscht (14 Tagesstände, 8 Wochenstände). Zusätzliche Sicherungen vor Wartungsarbeiten werden von Hand verwaltet.</span></p>
       <h3>Selbst gehostete Supabase-Datenbank und Cloudflare</h3>
       <p>Konten, Bestenlisten, Multiplayer, Freundschaften und Nachrichten verwenden eine vom Betreiber selbst betriebene Supabase-/PostgreSQL-Installation auf einem Raspberry Pi. Das Backend verarbeitet die für die aufgerufene Funktion benötigten Daten und technische Verbindungsdaten. Auch ohne Konto können beim Online-Spiel zufällige Spielerkennungen, gewählte Namen, Raumzugehörigkeit, Spielaktionen und Ergebnisse verarbeitet werden. Diese Kennungen bedeuten keine vollständige Anonymität.</p>
       <p class="legal-preserve" data-legal="supabaseRegion">Die Spiel- und Kontodatenbank läuft als selbst gehostete Supabase-/PostgreSQL-Installation auf einem Raspberry Pi des Betreibers. Sie wird über api.spioniro.de und einen Cloudflare-Tunnel erreicht. Es wird dafür kein verwaltetes Supabase-Cloud-Projekt verwendet. Der physische Serverstandort ist noch nicht abschließend bestätigt.</p>
@@ -48,6 +51,7 @@ Deutschland</span></p>
       <h2>3. Konten, Spiele und Kommunikation</h2>
       <h3>Konto und Spielstände</h3>
       <p>Die Registrierung verarbeitet Benutzername, Anzeigename und einen selbst gewählten Zugangscode. Eine E-Mail-Adresse wird dafür nicht abgefragt. Der Server speichert einen Hash des Codes. Für die automatische Anmeldung speichert der Browser jedoch Benutzername und Zugangscode lesbar im lokalen Website-Speicher. Personen oder Software mit Zugriff auf dein Browserprofil könnten diese Daten auslesen. Melde dich auf gemeinsam genutzten Geräten nach dem Spielen ab.</p>
+      <p>Schutz vor Missbrauch: Damit niemand massenhaft Konten anlegt oder Zugangscodes durch Ausprobieren errät, speichert der Server bei einer Registrierung einen Hashwert aus deiner IP-Adresse und dem Tagesdatum – nicht die IP-Adresse selbst – für höchstens 24 Stunden. Falsche Code-Eingaben werden je Konto ohne weiteren Personenbezug gezählt; nach 20 Fehlversuchen ist das Konto für 15 Minuten gesperrt, danach verfällt der Zähler. Grundlage ist Art. 6 Abs. 1 Buchst. f DSGVO (Schutz der Konten und des Dienstes).</p>
       <p>Zum Konto gehören je nach Nutzung Profilbild, Profilangaben, Privatsphäre-Einstellungen, Spielstände, virtuelle Guthaben, Highscores, tägliche Ergebnisse, Belohnungen und Turnierergebnisse. Grundlage für die angefragten Konto- und Spielfunktionen ist Art. 6 Abs. 1 Buchst. b DSGVO.</p>
       <p>Andere Spieler können je nach Funktion und Einstellungen deinen Benutzernamen, Anzeigenamen, Avatar, Profilangaben, Ergebnisse und Status sehen. Bestenlisten und Wettbewerbsergebnisse können öffentlich sein. Die Einstellung zur Profil-Sichtbarkeit entfernt dich nicht automatisch aus allen Bestenlisten. Verwende möglichst einen Spitznamen.</p>
       <h3>Freunde, Nachrichten und Spielräume</h3>
@@ -93,6 +97,6 @@ Deutschland</span></p>
     </section>
     <section class="legal-card"><h2>7. Kinder und Änderungen</h2><p>Teile in Spielen und Chats keine Adresse, Telefonnummer oder vertraulichen Angaben. Kinder sollten Online-Funktionen gemeinsam mit Erziehungsberechtigten nutzen. Die für das Angebot geltenden Alters- und Jugendschutzanforderungen müssen noch geprüft werden; diese Hinweise ersetzen keine erforderlichen Schutzmaßnahmen.</p><p>Bei Änderungen der Funktionen, Dienstleister oder Datenverarbeitung muss diese Erklärung aktualisiert werden.</p></section>
   </main>
-  <footer class="legal-footer"><nav aria-label="Rechtliche Informationen"><a href="/imprint.html">Impressum</a><a href="/datenschutz.html" aria-current="page">Datenschutz</a><a href="/nutzungsbedingungen.html">Spielregeln &amp; Nutzung</a><a href="/kontakt.html">Kontakt &amp; Melden</a></nav></footer>
+  <footer class="legal-footer"><nav aria-label="Rechtliche Informationen"><a href="/impressum">Impressum</a><a href="/datenschutz" aria-current="page">Datenschutz</a><a href="/nutzungsbedingungen">Spielregeln &amp; Nutzung</a><a href="/kontakt">Kontakt &amp; Melden</a></nav></footer>
 </body>
 </html>

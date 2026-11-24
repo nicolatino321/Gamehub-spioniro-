@@ -3,6 +3,9 @@
 > Historischer Bericht vom 24. Juni 2026. Die externe Dokumentationskopplung wurde
 > am 7. November 2026 aufgehoben. Aktueller Einstieg: [Projektdokumentation](PROJEKT_DOKUMENTATION.md).
 > Frühere Befunde und Kennzahlen unten bleiben als historische Bestandsaufnahme erhalten.
+>
+> **Nachtrag 24.11.2026:** Sicherheits- und SEO-Prüfung (33 Punkte) mit Umsetzung und
+> neuen Aufgaben SEC-005/006, OPS-001, SEO-001: [docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md).
 
 **Stand:** 2026-06-24 · **Branch:** `main` · **Letzter Commit:** `d0e7e78`
 
@@ -40,7 +43,7 @@ jetzt exzellenter Doku. Die Risiken liegen in **Betriebssicherheit (Key/RLS)**,
 | BUG-002 | P0 | SW precached nicht existente `apple-touch-icon.svg` | Bug |
 | BUG-005 | P0 | `env.js` getrackt trotz `.gitignore` (Key in Historie) | Bug |
 | BUG-003 | P1 | Memory/Casino fehlen im SW-Precache (Offline-Lücke) | Bug |
-| BUG-004 | P1 | Tote Netlify-Redirects (Reihenfolge) | Bug |
+| BUG-004 | P1 | Tote Netlify-Redirects (Reihenfolge) – **erledigt 24.11.2026** (Catch-all entfernt, `404.html`) | Bug |
 | BUG-006 | P1 | Supabase-Anon-Key in Git-Historie → rotieren | Bug |
 | TD-001 | P1 | Drei überlappende DB-Schema-Quellen | Tech Debt |
 | TD-005 | P1 | RLS/RPC nur im Backend verifizierbar | Tech Debt |
@@ -49,11 +52,11 @@ jetzt exzellenter Doku. Die Risiken liegen in **Betriebssicherheit (Key/RLS)**,
 | TD-004 | P2 | Monolithische Spieldateien (bis 163 KB) | Tech Debt |
 | FEAT-001 | P2 | Battleships fertigstellen | Feature |
 | FEAT-002 | P2 | Skyward Defense aus Beta überführen | Feature |
-| TODO-002 | P2 | TurboRush-Testseiten aus Deploy-Pfad | Todo |
+| TODO-002 | P2 | TurboRush-Testseiten aus Deploy-Pfad – **teilweise 24.11.2026** (404 per `netlify.toml`) | Todo |
 | TD-006 | P3 | Inkonsistente Dev-Ports (3000/5500/3100) | Tech Debt |
 | TD-007 | P3 | `readme.md`-Drift (nennt fehlende CI) | Tech Debt |
 | TODO-001 | P3 | Verwaiste `update-notify.js` klären | Todo |
-| TODO-003 | P3 | Smoketest `_tt.mjs` integrieren | Todo |
+| TODO-003 | P3 | Smoketest `_tt.mjs` integrieren – **erledigt 24.11.2026** (`npm run test:smoke`) | Todo |
 | TODO-004 | P3 | Asset-Naming `spike`/`spikes` | Todo |
 | TODO-005 | P3 | TODO/FIXME-Marker im Code verfolgen | Todo |
 

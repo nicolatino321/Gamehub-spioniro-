@@ -477,7 +477,7 @@ begin
     raise exception 'account locked';
   end if;
   if v_account.code_hash is null
-     or v_account.code_hash <> crypt(upper(trim(coalesce(p_code, ''))), v_account.code_hash) then
+     or not private.code_matches(v_account.code_hash, upper(trim(coalesce(p_code, '')))) then
     raise exception 'wrong code';
   end if;
   -- Namensbann: Account unbenutzbar, bis der Name geändert ist (account_login/account_change_name gehen weiter)
