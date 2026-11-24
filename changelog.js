@@ -11,6 +11,13 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 343, date: '2026-11-24', title: 'Billard: Startknöpfe', items: [
+      ['update', 'Billard: „Lokal spielen“ steht jetzt oben, „Raum erstellen“ darunter – beide Knöpfe sind gleich groß.'],
+    ] },
+    { v: 342, date: '2026-11-24', title: 'Billard: Menü und Lobby wie bei den anderen Spielen', items: [
+      ['update', 'Billard: Das Startmenü ist jetzt wie bei den anderen Spielen – „Raum erstellen“, „Lokal spielen“ und „Code eingeben“ auf einer Karte.'],
+      ['update', 'Billard: Die Online-Lobby hat dasselbe Design wie GeoGuessr und Minigolf – Raumcode, Spielerliste mit Profilbildern, „Einladen“ für Freunde (auch per Link/QR) und die Einstellungen als Schalter.'],
+    ] },
     { v: 341, date: '2026-11-24', title: 'Billard auch im Beta-Bereich', items: [
       ['beta', 'Billard steht jetzt zusätzlich im Beta-Bereich der Startseite (für freigeschaltete Konten) – neben der normalen Kachel unter „Action & Arcade“.'],
     ] },

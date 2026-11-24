@@ -25,18 +25,16 @@
 
   // ── Bildschirme ─────────────────────────────────────────────────────────
   function show(id) {
-    for (const s of ['menu', 'local', 'lobby', 'game']) $('#' + s).hidden = s !== id;
+    for (const s of ['menu', 'lobby', 'game']) $('#' + s).hidden = s !== id;
     document.body.classList.toggle('bl-in-game', id === 'game');
     if (id === 'game') requestAnimationFrame(() => { renderer.resize(); draw(); });
     if (id !== 'game') { hideEnd(); renderer.clearOverlay(); }
   }
   function status(el, text, isError) { const n = $(el); if (!n) return; n.textContent = text || ''; n.classList.toggle('error', !!isError); }
-  function menuView(which) {
-    $('#menuMain').classList.toggle('sm-hidden', which !== 'main');
-    $('#menuOnline').classList.toggle('sm-hidden', which !== 'online');
-    $('#btnOnlineBack').hidden = which !== 'online';
-    if (which === 'online') setTimeout(() => $('#smCode').focus({ preventScroll: true }), 50);
-  }
+  // gemeinsames Startmenü / Lobby (unten erzeugt): Menü auf die Startkarte zurücksetzen, „Zurück in die Partie“ ein-/ausblenden
+  let startMenu = null, soloUi = null, lobbyUi = null;
+  const menuReset = () => { if (startMenu) startMenu.reset(); };
+  const setResume = on => { if (startMenu) startMenu.update('btnResume', { hidden: !on }); };
 
   // ── Regeln (Dialog + Einstellungen → Spiel) ─────────────────────────────
   const RULES = `
@@ -275,7 +273,6 @@
   // ── Lokal ───────────────────────────────────────────────────────────────
   function startLocal() {
     names = ['Spieler 1', 'Spieler 2'];
-    localOpts = { guide: $('#lGuide').checked, firstHit: $('#lFirst').checked };
     try { localStorage.setItem('sp-billiard-opts', JSON.stringify(localOpts)); } catch (_) {}
     stopOnline();
     mode = 'local'; mySeat = null; view = null;
@@ -343,14 +340,14 @@
     room = { roomId: sess.roomId, code: sess.code, token: sess.token };
     try {
       const v = await Net.sync(room);
-      if (quiet && v.state.phase === 'over') { Net.forget(); room = null; $('#resumeBox').hidden = true; return; }
+      if (quiet && v.state.phase === 'over') { Net.forget(); room = null; setResume(false); return; }
       v.token = sess.token;
       enterRoom(v);
       ui('toast', 'Willkommen zurück in der Partie!');
     } catch (e) {
-      if (/Kein Zugriff/.test(e.message)) { Net.forget(); room = null; $('#resumeBox').hidden = true; return; }
+      if (/Kein Zugriff/.test(e.message)) { Net.forget(); room = null; setResume(false); return; }
       room = null;
-      $('#resumeBox').hidden = false;
+      setResume(true);
       status('#menuStatus', 'Deine laufende Partie konnte nicht geladen werden: ' + e.message, true);
     }
   }
@@ -362,7 +359,7 @@
     stopOnline();
     mode = 'online'; room = { roomId: v.room_id, code: v.code, token: v.token || (room && room.token) };
     view = null; seenRound = null; anim = null; hold = null; endShown = null; connOk = true;
-    $('#resumeBox').hidden = true;
+    setResume(false);
     acceptView(v);
     watcher = Net.watch(room, (nv, err) => {
       if (!nv) { roomGone(err); return; }
@@ -373,7 +370,7 @@
   function roomGone() {
     stopOnline(); Net.forget();
     room = null; view = null; S = null; mode = null; anim = null;
-    show('menu'); menuView('main');
+    show('menu'); menuReset();
     status('#menuStatus', 'Diesen Raum gibt es nicht mehr.', true);
   }
   function syncNames(v) {
@@ -442,48 +439,28 @@
     };
     settleTimer = setTimeout(() => go(0), delay);
   }
-  function inviteUrl() { return location.origin + '/games/billiard/?join=' + (room ? room.code : ''); }
   function renderLobby() {
-    if (!view) return;
-    $('#lobbyCode').textContent = view.code;
-    const seats = [0, 1].map(seat => {
-      const m = view.members.find(x => x.seat === seat);
-      if (!m) return `<li class="bl-seat is-empty"><span class="bl-dot" style="--seat:${SEAT_COLORS[seat]}"></span><span>Warte auf Mitspieler<span class="bl-dots"><i>.</i><i>.</i><i>.</i></span></span></li>`;
-      const tags = (seat === 0 ? '<small class="bl-tag">Gastgeber</small>' : '') + (seat === mySeat ? '<small class="bl-tag is-me">Du</small>' : '') + (m.away > AWAY_S ? '<small class="bl-tag is-off">nicht verbunden</small>' : '');
-      return `<li class="bl-seat">${avatarHtml(seat, m, 'bl-pav')}<b${profileAttrs(m)}>${esc(m.name)}</b>${tags}</li>`;
-    }).join('');
-    $('#lobbySeats').innerHTML = seats;
-    const o = E.cleanOpts(view.state.opts);
-    $('#oGuide').checked = o.guide; $('#oFirst').checked = o.firstHit;
-    for (const id of ['#oGuide', '#oFirst']) $(id).disabled = mySeat !== 0 || !connOk;
-    $('#optsNote').textContent = mySeat === 0 ? '' : 'Die Einstellungen wählt, wer den Raum erstellt hat.';
-    const full = view.members.length >= 2, host = mySeat === 0;
-    $('#btnStart').hidden = !host;
-    $('#btnStart').disabled = !full || !connOk;
-    const hostName = (view.members.find(m => m.seat === 0) || {}).name || 'der Gastgeber';
-    $('#lobbyWait').textContent = !full ? 'Teile den Code oder Link. Sobald ihr zu zweit seid, kann die Partie starten.'
-      : host ? 'Ihr seid komplett – los geht’s!' : `Warte, bis ${hostName} die Partie startet …`;
-    status('#lobbyStatus', connOk ? '' : 'Verbindung unterbrochen – neuer Versuch läuft …', !connOk);
+    if (!view || !lobbyUi) return;
+    const host = mySeat === 0, full = view.members.length >= 2, o = E.cleanOpts(view.state.opts);
+    const hostName = (view.members.find(m => m.seat === 0) || {}).name || 'der Host';
+    lobbyUi.render({
+      code: view.code, isHost: host, cfg: { guide: o.guide, firstHit: o.firstHit },
+      players: view.members.map(m => ({ id: String(m.seat), name: m.name, avatar: m.avatar || '', dot: SEAT_COLORS[m.seat], host: m.seat === 0, me: m.seat === mySeat, off: m.away > AWAY_S })),
+      startText: 'Partie starten', startDisabled: !full || !connOk,
+      hint: !full ? 'Teile den Code oder den Einladungslink.' : host ? 'Ihr seid komplett – los geht’s!' : `Warte, bis ${hostName} die Partie startet …`,
+    });
+    lobbyUi.status(connOk ? '' : 'Verbindung unterbrochen – neuer Versuch läuft …', !connOk);
   }
-  async function configureOnline() {
-    const o = { guide: $('#oGuide').checked, firstHit: $('#oFirst').checked };
-    try { acceptView(await Net.configure(room, o)); } catch (e) { status('#lobbyStatus', e.message, true); renderLobby(); }
+  async function configureOnline(key, value) {
+    const o = Object.assign({}, E.cleanOpts(view && view.state.opts), { [key]: !!value });
+    try { acceptView(await Net.configure(room, o)); } catch (e) { lobbyUi.status(e.message, true); renderLobby(); }
   }
   async function startOnline() {
-    $('#btnStart').disabled = true;
-    try { acceptView(await Net.start(room)); } catch (e) { status('#lobbyStatus', e.message, true); renderLobby(); }
-  }
-  async function share() {
-    const url = inviteUrl(), text = `Spiel Billard mit mir auf Spioniro! Raumcode: ${room.code}`;
-    try {
-      if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'Billard · Spioniro', text, url }); return; }
-    } catch (_) { return; }
-    try { await navigator.clipboard.writeText(url); ui('toast', 'Einladungslink kopiert'); }
-    catch (_) { status('#lobbyStatus', url); }
+    try { acceptView(await Net.start(room)); } catch (e) { lobbyUi.status(e.message, true); renderLobby(); }
   }
   async function leaveOnline() {
     const r = room; stopOnline(); room = null; view = null; S = null; mode = null; anim = null;
-    show('menu'); menuView('main');
+    show('menu'); menuReset();
     if (r) await Net.leave(r);
   }
 
@@ -533,7 +510,7 @@
   async function toMenu() {
     hideEnd();
     if (mode === 'online') { await leaveOnline(); return; }
-    mode = null; S = null; show('menu'); menuView('main');
+    mode = null; S = null; show('menu'); menuReset();
   }
 
   // ── Eingabe: Zielen, Weiße ziehen, Feinjustierung, Tastatur ─────────────
@@ -588,37 +565,60 @@
     } else if (e.key === ' ' && tag !== 'BUTTON') { e.preventDefault(); shoot(); }
   });
 
-  // ── Menü-Knöpfe ─────────────────────────────────────────────────────────
-  $('#btnLocal').addEventListener('click', () => {
-    try { const o = E.cleanOpts(JSON.parse(localStorage.getItem('sp-billiard-opts') || 'null')); $('#lGuide').checked = o.guide; $('#lFirst').checked = o.firstHit; } catch (_) {}
-    show('local'); setTimeout(() => $('#btnLocalStart').focus({ preventScroll: true }), 50);
+  // ── Startmenü + Lobby: gleiche Oberfläche wie bei den anderen Spielen (games/shared) ──
+  try { localOpts = E.cleanOpts(JSON.parse(localStorage.getItem('sp-billiard-opts') || 'null')); } catch (_) {}
+  const SWITCHES = [
+    { key: 'guide', label: 'Laufrichtung anzeigen', sub: 'wohin die getroffene Kugel rollt', kind: 'switch' },
+    { key: 'firstHit', label: 'Eigene Kugel zuerst treffen', sub: 'sonst Foul', kind: 'switch', desc: cfg => (cfg.firstHit ? '' : 'Aus: Jede Kugel darf zuerst berührt werden.') },
+  ];
+  soloUi = window.SpioniroMpLobby.create({
+    root: $('#localSetup'), solo: true, title: 'Lokal spielen', gameId: 'billiard', gameName: 'Billard', settings: SWITCHES,
+    onChange(k, v) { localOpts = Object.assign({}, localOpts, { [k]: !!v }); renderSolo(); },
+    onStart() { startLocal(); },
   });
-  $('#btnOnline').addEventListener('click', () => { status('#menuStatus', ''); menuView('online'); });
-  $('#btnOnlineBack').addEventListener('click', () => { status('#menuStatus', ''); menuView('main'); });
-  $('#btnLocalBack').addEventListener('click', () => show('menu'));
-  $('#localForm').addEventListener('submit', e => { e.preventDefault(); startLocal(); });
-  $('#smCreate').addEventListener('click', createRoom);
-  $('#smJoin').addEventListener('click', () => joinRoom($('#smCode').value));
-  $('#smCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
-  $('#smCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#smJoin').click(); } });
-  $('#btnResume').addEventListener('click', () => { const s = Net.session(); status('#menuStatus', ''); if (s) resume(s, false); });
-  $('#lobbyCode').addEventListener('click', async () => { try { await navigator.clipboard.writeText(room.code); ui('toast', 'Code kopiert'); } catch (_) {} });
-  $('#btnShare').addEventListener('click', share);
-  $('#btnStart').addEventListener('click', startOnline);
-  for (const id of ['#oGuide', '#oFirst']) $(id).addEventListener('change', configureOnline);
-  $('#btnLobbyLeave').addEventListener('click', leaveOnline);
+  function renderSolo() { soloUi.render({ code: '', players: [], cfg: localOpts, isHost: true, startText: 'Los geht’s' }); }
+  lobbyUi = window.SpioniroMpLobby.create({
+    root: $('#lobby'), gameId: 'billiard', gameName: 'Billard', maxPlayers: 2, title: 'Lobby',
+    joinUrl: c => '/games/billiard/?join=' + encodeURIComponent(c), settings: SWITCHES,
+    onChange(k, v) { configureOnline(k, v); }, onStart() { startOnline(); },
+  });
+  const MENU_ART = '<svg viewBox="0 0 220 130"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round">'
+    + '<rect x="14" y="20" width="192" height="100" rx="20" fill="#a8673a"/><rect x="28" y="33" width="164" height="74" rx="8" fill="#2fb67a"/>'
+    + '<g fill="#150f2b"><circle cx="30" cy="35" r="8"/><circle cx="110" cy="31" r="7"/><circle cx="190" cy="35" r="8"/><circle cx="30" cy="105" r="8"/><circle cx="110" cy="109" r="7"/><circle cx="190" cy="105" r="8"/></g>'
+    + '<circle cx="140" cy="62" r="9" fill="#ffd23f"/><circle cx="155" cy="54" r="9" fill="#ff4d5e"/><circle cx="155" cy="70" r="9" fill="#231a3d"/><circle cx="170" cy="62" r="9" fill="#3fa7ff"/>'
+    + '<circle class="sm-bob" cx="70" cy="70" r="9" fill="#fff7ea"/>'
+    + '<path d="M58 76 6 104" stroke-width="10" stroke-linecap="round"/><path d="M58 76 6 104" stroke="#f2c6a0" stroke-width="4" stroke-linecap="round"/></g></svg>';
+  startMenu = window.SpioniroStartMenu.mount({
+    into: '#menuMount', title: 'Billard', sub: '8-Ball · zu zweit an einem Gerät oder online', art: MENU_ART,
+    localFirst: true, createLabel: 'Raum erstellen', createIcon: 'globe', localLabel: 'Lokal spielen', localSub: 'Abwechselnd an einem Gerät', localIcon: 'users',
+    codeNumeric: false, codeMax: 6, codePlaceholder: 'Code eingeben',
+    onLocal: () => { renderSolo(); }, setup: ['#localSetup'],
+    onCreate: () => createRoom(), onJoin: code => joinRoom(code), status: ['#menuStatus'],
+    extras: [{ id: 'btnResume', label: 'Zurück in die Partie', icon: 'refresh', cls: 'sm-accent', order: -1, onClick: () => { const s = Net.session(); status('#menuStatus', ''); if (s) resume(s, false); } }],
+  });
+  setResume(false);
+  { // kleiner „Regeln“-Link unter der Startkarte
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'bl-link'; b.id = 'btnRulesMenu';
+    b.innerHTML = (window.SpioniroIcons ? window.SpioniroIcons.svg('question') : '') + ' Regeln';
+    startMenu.card.appendChild(b);
+    b.addEventListener('click', openRules);
+  }
+  renderSolo();
+  $('#btnRules').addEventListener('click', openRules);
   $('#endRematch').addEventListener('click', rematch);
   $('#endMenu').addEventListener('click', toMenu);
   $('#endView').addEventListener('click', () => { hideEnd(); $('#btnEnd').hidden = false; });
   $('#btnEnd').addEventListener('click', () => { $('#btnEnd').hidden = true; showEnd(); });
-  for (const id of ['#btnRules', '#btnRulesMenu']) $(id).addEventListener('click', openRules);
   $('#rulesClose').addEventListener('click', closeRules);
   $('#rulesOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeRules(); });
 
   $('#backLink').addEventListener('click', async e => {
-    if (!$('#menu').hidden) return;                      // Menü → Startseite
+    if (!$('#menu').hidden) {                            // Menü → Startseite; offene Lokal-Einstellungen zuerst schließen
+      if (startMenu.card.classList.contains('sm-hidden')) { e.preventDefault(); startMenu.reset(); }
+      return;
+    }
     e.preventDefault();
-    if (!$('#local').hidden) { show('menu'); return; }
     if (mode === 'online') {
       const inGame = S && S.phase === 'playing';
       const ok = !window.SpioniroUI || !window.SpioniroUI.confirm ? true : await window.SpioniroUI.confirm(inGame
@@ -642,18 +642,18 @@
 
   // ── Start ───────────────────────────────────────────────────────────────
   $('#power').value = Math.round(power * 100);
-  show('menu'); menuView('main');
+  show('menu'); menuReset();
   const join = (new URLSearchParams(location.search).get('join') || '').toUpperCase();
   const sess = Net.session();
   if (/^[A-Z2-9]{6}$/.test(join)) {
     if (sess && sess.code === join) resume(sess, false);
     else {
-      menuView('online'); $('#smCode').value = join;
+      $('#smCode').value = join;
       const go = () => joinRoom(join);
       if (window.SpioniroOnlineGate) window.SpioniroOnlineGate.run(go, { invite: true }); else go();
     }
   } else if (sess) {
-    $('#resumeBox').hidden = false;
+    setResume(true);
     resume(sess, true);
   }
 

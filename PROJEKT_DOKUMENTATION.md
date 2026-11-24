@@ -337,6 +337,9 @@ Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Test
   (`BilliardRender.groupSvg`). Der Queue liegt auf einer eigenen Ebene über der Seite (`#cueLayer`) und wird nur am
   Bildschirmrand gekürzt. Online echte
   Profilbilder (Konto-Avatar, Klick öffnet das Profil) in Lobby, Leiste und Endstand (`versus-end.js`).
+- **Oberfläche:** Startmenü = `games/shared/start-menu.js` (Raum erstellen · Lokal spielen · Code eingeben, wie überall), Lokal-Einstellungen
+  und Online-Lobby = `games/shared/mp-lobby.js` (Raumcode, Spielerliste mit Profilbildern, Einladen-Fenster mit Freunden/Link/QR,
+  Schalter für `guide`/`firstHit`) – dieselbe Oberfläche wie GeoGuessr/Minigolf.
 - **Online spielen:** nur mit Konto (`online-gate.js`). „Raum erstellen“ → 6-stelliger Code + Einladungslink
   (`/games/billiard/?join=CODE`), der Gastgeber startet, sobald beide da sind. Wiedereinstieg: Sitzung in
   `localStorage['sp-billiard-session']` (Neuladen) oder mit demselben Konto über Code/Link (auch anderes Gerät).

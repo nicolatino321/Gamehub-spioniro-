@@ -100,9 +100,12 @@ try {
   // ═══ 1. Lokal (Desktop, Maus) ════════════════════════════════════════
   console.log('Lokal – Desktop mit Maus');
   const L = await open('L', { width: 1280, height: 800 }, null);
-  await L.page.click('#btnLocal');
-  ok(await L.page.locator('#lGuide').isChecked() && await L.page.locator('#lFirst').isChecked() && !(await L.page.locator('#local input.input').count()), 'Lokal: keine Namen, zwei Einstellungen (beide an)');
-  await L.page.click('#btnLocalStart');
+  ok(await L.page.locator('#smCreate').isVisible() && await L.page.locator('#smLocal').isVisible() && await L.page.locator('#smCode').isVisible(), 'Startmenü wie bei den anderen Spielen: Raum erstellen, Lokal spielen, Code eingeben');
+  { const a = await L.page.locator('#smLocal').boundingBox(), b = await L.page.locator('#smCreate').boundingBox();
+    ok(a.y + a.height <= b.y && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1, '„Lokal spielen“ steht über „Raum erstellen“ und ist genauso groß'); }
+  await L.page.click('#smLocal');
+  ok(await L.page.locator('#localSetup [data-sw="0"]').getAttribute('aria-checked') === 'true' && await L.page.locator('#localSetup [data-sw="1"]').getAttribute('aria-checked') === 'true' && !(await L.page.locator('#localSetup input').count()), 'Lokal: keine Namen, zwei Schalter (beide an)');
+  await L.page.click('#localSetup [data-r="start"]');
   await until(L, "s.phase === 'playing' && s.isBreak");
   ok((await L.page.locator('#pl0.is-turn').count()) === 1 && /Spieler 1/.test(await text(L, '#pl0')), 'Spieler 1 ist markiert');
   ok(await L.page.locator('#msg[data-kind="hint"]').isVisible() && /Anstoß/.test(await text(L, '#msg')), 'Hinweis-Banner (gelb) zum Anstoß');
@@ -174,9 +177,9 @@ try {
   await L.page.click('#endMenu');
   ok(await L.page.locator('#menu').isVisible(), 'Zum Menü');
   // Einstellungen aus: keine Laufrichtung, fremde Kugel zuerst ist kein Foul
-  await L.page.click('#btnLocal');
-  await L.page.click('label:has(#lGuide)'); await L.page.click('label:has(#lFirst)');
-  await L.page.click('#btnLocalStart');
+  await L.page.click('#smLocal');
+  await L.page.click('#localSetup [data-sw="0"]'); await L.page.click('#localSetup [data-sw="1"]');
+  await L.page.click('#localSetup [data-r="start"]');
   await until(L, "s.phase === 'playing'");
   ok(await L.page.evaluate(() => { const o = window.__billiard.opts; return o.guide === false && o.firstHit === false; }), 'Einstellungen übernommen (Laufrichtung aus, Regel aus)');
   await L.page.evaluate(st => window.__billiard.loadLocal(st), layout({ turn: 0, opts: { guide: false, firstHit: false } }));
@@ -186,17 +189,18 @@ try {
   s = await state(L);
   ok(s.last.first === 10 && s.last.code !== 'wrong_first' && !(s.last.foul && s.last.code === 'wrong_first'), 'Regel aus: Halbe zuerst getroffen ohne Foul (' + s.last.code + ')');
   await L.page.click('#backLink'); await L.page.locator('.c-confirm [data-ok]').click();
-  await L.page.click('#btnLocal');
-  ok(!(await L.page.locator('#lGuide').isChecked()) && !(await L.page.locator('#lFirst').isChecked()), 'Einstellungen bleiben gespeichert');
-  await L.page.click('label:has(#lGuide)'); await L.page.click('label:has(#lFirst)');
-  await L.page.click('#btnLocalBack');
+  await L.page.click('#smLocal');
+  ok(await L.page.locator('#localSetup [data-sw="0"]').getAttribute('aria-checked') === 'false' && await L.page.locator('#localSetup [data-sw="1"]').getAttribute('aria-checked') === 'false', 'Einstellungen bleiben gespeichert');
+  await L.page.click('#localSetup [data-sw="0"]'); await L.page.click('#localSetup [data-sw="1"]');
+  await L.page.click('#menu .sm-back');
+  ok(await L.page.locator('#smCreate').isVisible(), 'Zurück zur Startkarte');
   ok(L.errors.length === 0, 'keine Browserfehler (lokal) ' + L.errors.join(' | '));
   await L.ctx.close();
 
   // ═══ 2. Lokal (Handy, Touch) ═════════════════════════════════════════
   console.log('Lokal – Handy mit Touch');
   const T = await open('T', { width: 390, height: 844, touch: true }, null);
-  await T.page.tap('#btnLocal'); await T.page.tap('#btnLocalStart');
+  await T.page.tap('#smLocal'); await T.page.tap('#localSetup [data-r="start"]');
   await until(T, "s.phase === 'playing'");
   ok(await T.page.evaluate(() => window.innerHeight >= document.documentElement.scrollHeight - 1), 'Handy: kein Scrollen nötig');
   const box = await T.page.locator('#table').boundingBox(), sb = await T.page.locator('#btnShoot').boundingBox(), pw = await T.page.locator('#power').boundingBox();
@@ -220,22 +224,24 @@ try {
   // ═══ 3. Online: zwei Fenster ═════════════════════════════════════════
   console.log('Online – Anna (Desktop) und Ben (Handy, Touch)');
   const A = await open('A', { width: 1280, height: 800 }, { u: 'anna', c: 'ABCD', d: 'Anna' });
-  await A.page.click('#btnOnline'); await A.page.click('#smCreate');
+  await A.page.click('#smCreate');
   await A.page.locator('#lobby').waitFor({ state: 'visible', timeout: 15000 });
-  const code = (await text(A, '#lobbyCode')).trim();
+  const code = (await text(A, '#lobby [data-r="code"]')).trim();
   ok(/^[A-Z2-9]{6}$/.test(code), 'Raum erstellt, Code ' + code);
-  ok(/Warte auf Mitspieler/.test(await text(A, '#lobbySeats')) && await A.page.locator('#btnStart').isDisabled(), 'Start erst zu zweit');
-  await A.page.click('label:has(#oGuide)');
-  await A.page.waitForFunction(() => window.__billiard.room && !document.getElementById('oGuide').checked, null, { timeout: 5000 });
+  ok((await text(A, '#lobby [data-r="count"]')) === '1/2' && await A.page.locator('#lobby [data-r="start"]').isDisabled(), 'Lobby (gemeinsame Oberfläche): 1/2 Spieler, Start erst zu zweit');
+  ok(await A.page.locator('#lobby [data-r="invite"]').isVisible(), 'Einladen-Knopf wie bei den anderen Spielen');
+  await A.page.click('#lobby [data-sw="0"]');
+  await A.page.waitForFunction(() => document.querySelector('#lobby [data-sw="0"]').getAttribute('aria-checked') === 'false', null, { timeout: 8000 });
   await shot(A, 'online-raum');
   const B = await open('B', { width: 390, height: 844, touch: true }, { u: 'ben', c: 'BBBB', d: 'Ben' }, '/games/billiard/?join=' + code);
   await B.page.locator('#lobby').waitFor({ state: 'visible', timeout: 15000 });
-  ok(/Warte, bis Anna/.test(await text(B, '#lobbyWait')), 'Ben (per Einladungslink) wartet auf den Start');
-  await A.page.waitForFunction(() => !document.getElementById('btnStart').disabled, null, { timeout: 10000 });
-  ok(/Ben/.test(await text(A, '#lobbySeats')), 'Anna sieht Ben im Raum');
-  await B.page.waitForFunction(() => !document.getElementById('oGuide').checked, null, { timeout: 10000 });
-  ok(await B.page.locator('#oGuide').isDisabled() && await B.page.locator('#oFirst').isChecked(), 'Ben sieht Annas Einstellungen (nur lesen)');
-  await A.page.click('#btnStart');
+  ok(/Warte, bis Anna/.test(await text(B, '#lobby [data-r="hint"]')), 'Ben (per Einladungslink) wartet auf den Start');
+  await A.page.waitForFunction(() => !document.querySelector('#lobby [data-r="start"]').disabled, null, { timeout: 10000 });
+  ok(/Ben/.test(await text(A, '#lobby [data-r="players"]')) && (await text(A, '#lobby [data-r="count"]')) === '2/2', 'Anna sieht Ben im Raum (2/2)');
+  await B.page.waitForFunction(() => document.querySelector('#lobby [data-sw="0"]').getAttribute('aria-checked') === 'false', null, { timeout: 10000 });
+  ok(await B.page.locator('#lobby [data-sw="0"]').isDisabled() && await B.page.locator('#lobby [data-sw="1"]').getAttribute('aria-checked') === 'true', 'Ben sieht Annas Einstellungen (nur lesen)');
+  ok(await B.page.locator('#lobby [data-r="start"]').isHidden(), 'Nur der Host sieht „Partie starten“');
+  await A.page.click('#lobby [data-r="start"]');
   for (const X of [A, B]) await until(X, "s.phase === 'playing' && s.isBreak");
   ok(await A.page.evaluate(() => window.__billiard.seat) === 0 && await B.page.evaluate(() => window.__billiard.seat) === 1, 'Plätze: Anna 0, Ben 1');
   ok((await text(A, '#pl0 .bl-turn-tag')) === 'Anstoß' && (await text(B, '#pl0 .bl-turn-tag')) === 'Anstoß', 'Schild „Anstoß“ auf beiden Geräten');
@@ -313,7 +319,7 @@ try {
   ok(await B.page.evaluate(() => window.__billiard.seat) === 1 && JSON.stringify(await state(A)) === JSON.stringify(await state(B)), 'Ben lädt neu und ist sofort zurück in der Partie');
   // anderes Gerät, gleiches Konto, ohne gespeicherte Sitzung: Code eingeben
   const C = await open('C', { width: 1024, height: 700 }, { u: 'ben', c: 'BBBB', d: 'Ben' });
-  await C.page.click('#btnOnline'); await C.page.fill('#smCode', code.toLowerCase()); await C.page.click('#smJoin');
+  await C.page.fill('#smCode', code.toLowerCase()); await C.page.click('#smJoin');
   await until(C, 's.shotNo === 51', 15000);
   ok(await C.page.evaluate(() => window.__billiard.seat) === 1, 'Ben kommt per Code von einem anderen Gerät auf seinen Platz zurück');
   await C.ctx.close();
