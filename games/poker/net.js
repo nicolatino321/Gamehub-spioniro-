@@ -49,7 +49,9 @@ window.PokerNet = (function () {
         h.onPresence && h.onPresence();
       });
       chan.subscribe(status => {
-        if (status === 'SUBSCRIBED') { if (!done) { done = true; chan.track({ at: Date.now() }).catch(() => {}); resolve(api); } }
+        // Presence bei JEDER (Wieder-)Anmeldung melden: nach einem automatischen Rejoin ist die alte Meldung beim Server weg
+        // und der Spieler stünde sonst dauerhaft als „offline“ da.
+        if (status === 'SUBSCRIBED') { chan.track({ at: Date.now() }).catch(() => {}); if (!done) { done = true; resolve(api); } }
         else if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && !done) { done = true; reject(new Error('Verbindung zum Tisch fehlgeschlagen.')); }
       });
       setTimeout(() => { if (!done) { done = true; reject(new Error('Verbindung zum Tisch fehlgeschlagen (Zeitüberschreitung).')); } }, 10000);

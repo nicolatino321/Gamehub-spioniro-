@@ -266,7 +266,8 @@
           </div>
         </div>
       </a>
-      <a class="casino-tile" style="--t1:#ff5fa2;--t2:#8f1f5c;--i:12" href="/games/poker/" aria-label="Poker spielen">
+      <!-- Poker ist noch Beta: nur für verifizierte, Support- und Dev-Konten sichtbar (Sperre im Spiel: beta-guard.js) -->
+      <a class="casino-tile" data-beta-tile style="--t1:#ff5fa2;--t2:#8f1f5c;--i:12;display:none" href="/games/poker/" aria-label="Poker spielen">
         <div class="casino-tile-header"><svg class="game-icon" aria-hidden="true"><use href="/game-icons.svg#icon-poker"></use></svg></div>
         <div class="casino-tile-body">
           <div class="casino-tile-title">Poker</div>
@@ -440,6 +441,19 @@
   <script src="/hub-online.js?v=4"></script>
   <script src="/games/casino/shared/casino-fx.js?v=1"></script>
   <script src="/games/casino/shared/casino-chrome.js?v=3"></script>
+  <script>
+  // Beta-Kacheln (Poker) nur für verifizierte, Support- und Dev-Konten zeigen
+  (function () {
+    function update() {
+      var snap = window.SpioniroAccount && window.SpioniroAccount.getSnapshot && window.SpioniroAccount.getSnapshot();
+      var role = String((snap && snap.role) || '').toLowerCase();
+      var ok = role === 'verified' || role === 'support' || role === 'dev';
+      document.querySelectorAll('[data-beta-tile]').forEach(function (el) { el.style.display = ok ? '' : 'none'; });
+    }
+    update();
+    if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(update);
+  })();
+  </script>
   <script>
   // Globaler Error-Handler: zeigt Fehler im UI statt silent stop
   window.addEventListener('error', function(e){

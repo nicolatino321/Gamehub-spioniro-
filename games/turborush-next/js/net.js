@@ -144,9 +144,13 @@ export function createNet(handlers = {}) {
     });
   }
 
-  function scheduleRetry() {
-    if (retryTimer || closing) return;
-    const wait = Math.min(20000, 10000 * Math.pow(1.5, retry++));
+  // Wiederaufbau nach 1,5 s / 3 s / 6 s … (max. 15 s) statt frühestens nach 10 s; sofort bei „online“ und
+  // wenn der Tab wieder sichtbar wird (siehe MULTIPLAYER_STABILITY_REPORT.md).
+  function scheduleRetry(immediately) {
+    if (closing || (retryTimer && !immediately)) return;
+    clearTimeout(retryTimer);
+    const wait = immediately ? 0 : [1500, 3000, 6000, 10000, 15000][Math.min(retry, 4)];
+    retry++;
     retryTimer = setTimeout(async () => {
       retryTimer = null;
       if (subscribed) return;                            // hat sich der Client inzwischen selbst wieder verbunden: nichts tun
@@ -163,8 +167,33 @@ export function createNet(handlers = {}) {
     joinedAt = Date.now();
     me = { id: myId, v: NET_PROTO, joined: asHost ? joinedAt - 60000 : joinedAt, host: !!asHost, ready: false, ...identity };
     if (asHost) hostId = myId;
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
+    clearInterval(watchTimer); watchTimer = setInterval(watch, 1000); deadSince = 0;
     await subscribe();
     return { code, id: myId };
+  }
+  // Wächter gegen „tote“ Verbindungen: Socket oder Kanal seit 3 s nicht verbunden, ohne dass ein Kanal-Ereignis kam
+  // (z. B. Socket ohne Benachrichtigung abgebaut) → Kanal neu aufbauen. Siehe MULTIPLAYER_STABILITY_REPORT.md.
+  function linkAlive() {
+    try {
+      const rt = sb && sb.realtime;
+      if (rt && typeof rt.isConnected === 'function' && !rt.isConnected()) return false;
+      const st = channel && channel.state;
+      return !st || st === 'joined' || st === 'joining';
+    } catch (_) { return true; }
+  }
+  let deadSince = 0, watchTimer = null;
+  function watch() {
+    if (!code || closing || !channel) { deadSince = 0; return; }
+    if (subscribed && !linkAlive()) {
+      if (!deadSince) deadSince = Date.now();
+      else if (Date.now() - deadSince > 3000) { deadSince = 0; subscribed = false; statusOffline(); scheduleRetry(true); }
+    } else deadSince = 0;
+  }
+  function wake() {
+    if (!code || closing || document.hidden) return;
+    if (subscribed && !linkAlive()) subscribed = false;
+    if (!subscribed) scheduleRetry(true);
   }
 
   // Gäste fragen den Host regelmäßig nach der Uhrzeit (sehr kleine Pakete): erst schnell hintereinander, dann alle 4 s
@@ -182,6 +211,8 @@ export function createNet(handlers = {}) {
 
   async function leave() {
     closing = true;
+    document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake);
+    clearInterval(watchTimer); watchTimer = null; deadSince = 0;
     clearInterval(clockTimer); clockTimer = null; clockSamples = []; clockOffset = 0; clockReady = false;
     clearTimeout(retryTimer); retryTimer = null; clearTimeout(offlineTimer); offlineTimer = null; offlineShown = false; clearTimeout(hostTimer); hostLostT = 0;
     if (channel) { try { await channel.untrack(); } catch (_) {} try { await sb.removeChannel(channel); } catch (_) {} }

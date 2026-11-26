@@ -20,7 +20,8 @@ Three.js r128 (CDN, global wie bei Turbo Rush) + ES-Module ohne Build.
 | `js/course/index.js` | `generateHole` (Versuche bis gültig, Par, Signatur), `buildHole`, `planMatch` |
 | `js/physics/ball.js` | Ballphysik, `simulate()` für Löser und Zielhilfe |
 | `js/render/*` | Gelände, Bahn, Hindernisse, Deko (Instancing), Bälle, Effekte, Kamera |
-| `js/net.js`, `js/match.js` | Realtime-Kanal, Host-Wahl, Uhr; autoritativer Match-Ablauf |
+| `js/net.js`, `js/match.js` | Realtime-Kanal, Host-Wahl (mit Host-Epoche), Uhr, Wiederverbindung; autoritativer Match-Ablauf |
+| `js/sync.js` | eigener Fortschritt mit Sequenznummer, Wiederholung bis zur Bestätigung, sessionStorage (Neuladen) |
 | `js/gen-worker.js` | Erzeugung + Prüfung im Web Worker (Rückfall: Hauptthread) |
 | `js/main.js` | Bildschirme, Spielschleife, Eingabe, HUD |
 
@@ -85,20 +86,37 @@ Die Plattform hat keinen eigenen Spielserver (statisch auf Netlify + Supabase). 
 Supabase Realtime** (Kanal `golf-<CODE>`, Presence + Broadcast, keine Tabelle) – wie Turbo Rush (neu).
 
 - **Host** (frühester Beitritt) führt `match.js`: verteilt Bahnen nur als Seed + Versuch, wartet auf „geladen“
-  (max. 12 s), setzt Countdown/Startzeit, zählt Schläge und Strafschläge (prüft Kraftbereich und Reihenfolge),
-  beendet Bahnen bei Einlochen, Schlaglimit (`Limit + 1`), Zeitlimit oder Verbindungsabbruch (> 25 s), wechselt
-  für alle gemeinsam. Zustand wird bei jeder Änderung und alle 2 s verteilt.
+  (max. 12 s), setzt Countdown/Startzeit, übernimmt die Fortschritts-Schnappschüsse der Spieler (`sync.js`),
+  beendet Bahnen bei Einlochen, Schlaglimit (`Limit + 1`), Zeitlimit oder Verbindungsabbruch (> 45 s; wer vor Bahnende
+  zurückkommt, spielt weiter), wechselt für alle gemeinsam. Zustand wird bei Änderungen (gebündelt, höchstens alle 120 ms)
+  und alle 2 s verteilt. Im Hintergrund-Tab läuft der Host-Takt über einen Timer weiter.
+- **Verbindlicher Fortschritt (26.11.2026):** Jeder Spieler meldet `{k:'prog', m, q, h, n, p, st, ht, ld, sk, sc}` mit
+  Sequenznummer `q`; der Host übernimmt nur `q` > bisher (Duplikate/Verspätete wirkungslos) und veröffentlicht `S.P[id].q`
+  als Bestätigung. Unbestätigtes wird wiederholt (0,8 s → 3 s), nach Wiederverbindung/Host-Wechsel sofort. Der Schnappschuss
+  liegt im `sessionStorage` (`mgProg:<CODE>`) – Neuladen stellt Position, Schläge und „eingelocht“ wieder her.
+  Einzelheiten, Ursachenanalyse und Tests: [MULTIPLAYER_STABILITY_REPORT.md](../MULTIPLAYER_STABILITY_REPORT.md).
 - **Zwischenwertung (23.11.2026):** 10 s sichtbar (`HOLE_END_DELAY` 2,3 s + `HOLE_END_SHOW` 10 s in `match.js`). Jeder kann „Weiter“
   drücken (Ereignis `skip` → `p.sk = Bahn`); sobald alle verbundenen Spieler weiter wollen, lädt der Host sofort die nächste Bahn.
   Nach der **letzten** Bahn gibt es keine Zwischenwertung: direkt `final`. Menüs werden nur bei echten Änderungen neu aufgebaut
   (`setText`/`setHtml`, Signatur in `renderFinal`), sonst starten Einflug-Animationen bei jeder Host-Meldung neu (Zittern).
-- **Host-Wechsel:** fällt der Host weg, übernimmt der nächste mit dem zuletzt verteilten Zustand.
+- **Host-Wechsel:** fällt der Host weg (10 s Gnadenfrist), übernimmt der nächste mit dem zuletzt verteilten Zustand und
+  erhöht die Host-Epoche `S.ep`. Clients übernehmen nur Zustände mit (ep, v) ≥ bekanntem Stand; bei zwei Host-Ansprüchen
+  in der Presence gewinnt die höhere Epoche. Hing beim alten Host gerade die Bahnerzeugung, erzeugt der neue sie selbst.
 - **Uhr:** Ping/Pong zum Host (kleinste Laufzeit) → Countdown und bewegliche Hindernisse laufen bei allen gleich
   (Hindernisse sind reine Funktionen der Spielzeit, `dmath`).
-- **Bälle:** jeder simuliert nur den eigenen Ball (lokale Vorhersage), sendet ~10 Hz in Bewegung, 0,4 Hz in Ruhe;
-  fremde Bälle werden 140 ms verzögert interpoliert (kurz extrapoliert). Keine Ball-Ball-Kollision.
-- **Reconnect:** Spieler-ID je Lobby-Code in `sessionStorage`; nach Neuladen (`?join=CODE`) übernimmt der Host
-  Schläge und letzte Ruheposition. Späte Beitritte schauen bis zur Revanche zu.
+- **Bälle (nur Darstellung, 26.11.2026):** fremde Bälle werden **nachgebildet**: je Schlag eine Nachricht `bs`
+  (Startpunkt, Richtung, Tempo, Spielzeit), jeder Client simuliert den Ball selbst (Physik deterministisch, geprüft
+  bit-genau). Seltene Korrekturbilder (0,7–4 s je nach Spielerzahl) erkennen Abweichungen, dann Interpolation der
+  Bilder (zeitlich einsortiert, Duplikate verworfen, kubisch). Mit Ball-Kollision wird weiter gestreamt (10 Hz bei
+  2–3 Spielern bis ≈ 2,9 Hz bei 8). Grund: Ein Positionsstrom sprengte bei 6–8 Spielern das Nachrichtenlimit des
+  Realtime-Servers („Too many messages per second“, gegen den echten Server gemessen). Meldet der Host eine Ruheposition oder „eingelocht“, ohne dass ein Ball-Bild
+  ankam, wird die Darstellung nachgezogen. Sende-Budget je Client (Token-Bucket): Ball-Bilder fallen bei Engpass weg,
+  verbindliche Nachrichten nicht.
+- **Reconnect:** Spieler-ID je Lobby-Code in `sessionStorage`; nach Neuladen (`?join=CODE`, 15 s Wartezeit für
+  Rückkehrer) gilt der eigene gespeicherte Fortschritt. Kanal-Wiederaufbau nach 1,5/3/6/10/15 s, sofort bei `online`
+  und sichtbarem Tab; danach `hello` → Host verteilt den vollen Zustand. Hinweis „Verbindung wird wiederhergestellt …“
+  nach 2 s ohne Verbindung. Späte Beitritte schauen bis zur Revanche zu. Diagnose: `?mpdebug=1` bzw.
+  `SpioniroMpDebug.dump()` (`games/shared/mp-debug.js`).
 - **Lobby:** links Spieler, rechts Einstellungen (Schwierigkeit, Bahnen 3/6/9/18, Themenwelt zufällig/gemischt/fest,
   Schlaglimit, Zeit je Bahn, privat/öffentlich). Öffentliche Lobbys melden sich im Presence-Kanal `golf-public`
   und erscheinen auf der Startseite des Spiels. Einladungen über `SpioniroSocial` (`gameId: 'minigolf'`).
@@ -114,6 +132,10 @@ Supabase Realtime** (Kanal `golf-<CODE>`, Presence + Broadcast, keine Tabelle) �
   Leertaste, Q/E, W/S, C (Übersicht), F (Ball), R, Tab, Esc. Zielhilfe = echte Simulation, Länge je Schwierigkeit.
 - Kamera: weiches Folgen, nach Stillstand hinter den Ball Richtung Bahnverlauf (abschaltbar), Übersicht, Gelände-
   Kollision, unter Überführungen/in Tunneln flacher und näher; Hochformat mit mehr Abstand + Hinweis.
+- Durchblick (`render/cutaway.js`, 26.11.2026): alle beleuchteten Materialien der Bahn (Bahn, Überführungen, Tunnel,
+  Hindernisse inkl. Windmühlen, Deko, Gelände) werden je Pixel ausgeblendet, wenn sie zwischen Kamera und Ball liegen,
+  ≥ 0,25 über dem Ball und nicht deutlich unter der Blicklinie (weicher Schlauch, Dither, Ein-/Ausblenden ~0,3 s).
+  Nur Darstellung; Schatten, Kollision und Physik unverändert. Kriterium als `cutKeep()` in `test:minigolf-sync` geprüft.
 - Gelände: `min(max(natürlich, Tunnelberg, Stütze), Kappe)` – Kappe hält das Gelände unter der Bahn, Stütze lässt
   nichts schweben, niedriges Rauschen verhindert Nadelspitzen. Deko per `InstancedMesh`, nie auf der Bahn.
 - Qualität Auto/Niedrig/Mittel/Hoch (Schatten, Pixelrate, Deko-Dichte); adaptive Pixelrate bei < 38 fps.

@@ -66,10 +66,15 @@ console.log('Ball-Kollision');
   const res = await A.page.evaluate(async () => {
     const G = window.__mg.G, b = G.ball, o = [...G.others.values()][0];
     b.vx = 0; b.vz = 0; b.rest = true;
+    // Spielregel (main.js, ballCollisions): Kollision erst, wenn beide schon geschlagen haben
+    G.strokes = Math.max(1, G.strokes); o.str = 1;
     const x0 = b.x;
     // fremder Ball rast von rechts auf den liegenden Ball zu
-    o.buf = [{ t: window.__mg.net.now() + 1e7, x: b.x + 0.18, y: b.y, z: b.z, vx: -3, vz: 0, m: 1 }];
+    // künstlichen Ball während der ganzen Prüfung festhalten (echte Ruhebilder des Mitspielers würden ihn sonst verdrängen)
+    const inj = () => { o.sim = null; o.buf = [{ t: window.__mg.net.now() + 1e7, x: b.x + 0.18, y: b.y, z: b.z, vx: -3, vz: 0, m: 1 }]; };
+    inj(); const iv = setInterval(inj, 30);
     await new Promise(r => setTimeout(r, 600));
+    clearInterval(iv);
     return { vx: b.vx, moved: Math.abs(b.x - x0), rest: b.rest };
   });
   ok(res.moved > 0.02 || res.vx < -0.2, `Eigener Ball wird angestoßen (bewegt ${res.moved.toFixed(2)}, vx ${res.vx.toFixed(2)})`);

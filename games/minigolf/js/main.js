@@ -6,7 +6,7 @@ import { DIFFS, ARCHETYPES, VMAX, R, CUP_R, PHYS_DT, GEN_VERSION } from './core/
 import { randomSeed } from './core/rng.js';
 import { BIOMES, BIOME_IDS } from './course/biomes.js';
 import { buildHole, planMatch, generateHole } from './course/index.js';
-import { createBall, placeBall, shoot, stepBall, simulate, nudgeResting } from './physics/ball.js';
+import { createBall, placeBall, shoot, stepBall, simulate, nudgeResting, safeSpot } from './physics/ball.js';
 import { stepFall, createDrop, stepDrop } from './physics/fall.js';
 import { buildWorld } from './render/world.js';
 import { createBalls, colorCss } from './render/balls.js';
@@ -15,8 +15,11 @@ import { createFx } from './render/fx.js';
 import { createCamera } from './render/camera.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
-import { createNet, netAvailable } from './net.js';
+import { createNet, netAvailable, realtimeClient } from './net.js';
 import { createMatch, standings, scoreName, penaltyScore } from './match.js';
+import { createProgress, sessionStore } from './sync.js';
+/** Diagnose-Protokoll (games/shared/mp-debug.js); ohne das Skript passiert nichts. */
+const dbg = (kind, data) => { try { if (window.SpioniroMpDebug) window.SpioniroMpDebug.log('golf', kind, data); } catch (_) {} };
 /** Text/HTML nur setzen, wenn er sich ändert (verhindert Flackern und neu startende Animationen). */
 const setText = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
 const setHtml = (el, h) => { if (el && el.__h !== h) { el.__h = h; el.innerHTML = h; } };
@@ -205,15 +208,32 @@ const now = () => mode === 'online' ? net.now() : (paused ? pauseAt : Date.now()
 const myId = () => mode === 'online' ? net.id : 'me';
 const isHost = () => mode === 'solo' || net.isHost;
 
+let netEp = 0;
 const match = createMatch({
   now, isHost, myId,
-  publish(S) { if (mode === 'online') net.state(S); onState(S); },
+  publish(S) {
+    if (mode === 'online') {
+      net.state(S);
+      if (net.isHost && (S.ep | 0) !== netEp) { netEp = S.ep | 0; net.update({ ep: netEp }); }   // Host-Epoche in der Presence: bei zwei Ansprüchen gewinnt die höhere
+    }
+    onState(S);
+  },
   generate: (entry, idx) => generateFor(entry, idx),
+  log: (k, d) => dbg('host-' + k, d),
+  pubMin: () => (mode !== 'online' ? 250 : net.congested ? 700 : net.players.length >= 6 ? 400 : 250),
 });
-function report(m) {
-  if (isHost()) match.handle(myId(), m);
-  else net.ev(m);
-}
+/**
+ * Eigener Fortschritt (Schläge, Ruheposition, eingelocht, geladen, „weiter“) – zuverlässig mit Sequenznummer und
+ * Wiederholung bis zur Bestätigung durch den Host; online zusätzlich im sessionStorage (übersteht Neuladen).
+ */
+const prog = createProgress({
+  store: sessionStore(),
+  now: () => now(),
+  send: m => { if (isHost()) { match.handle(myId(), m); return true; } return net.ev(m); },
+  log: (k, d) => dbg(k, d),
+});
+prog.bind(null);
+let pendSince = 0, netSoft = false;
 
 let lastHostToast = -1e9, leftMatchId = null;
 const net = createNet({
@@ -222,25 +242,56 @@ const net = createNet({
   onState(S) {
     if (S && leftMatchId && S.id === leftMatchId) return;               // ich bin schon in der Lobby; das alte Ergebnis bleibt außen vor
     if (S && S.ph === 'lobby') { match.clear(); leaveGame(); show('lobby'); renderLobby(); return; }
-    match.apply(S); onState(match.S);
+    if (match.apply(S)) onState(match.S);
   },
   onEvent(from, m) { match.handle(from, m); },
   onBall(b) { remoteBall(b); },
   onPush(m) { remotePush(m); },
-  onStatus(st) { if (lobbyUi) lobbyUi.status(st === 'offline' ? 'Verbindung unterbrochen – verbinde neu …' : '', st === 'offline'); if (st === 'offline') toast('Verbindung unterbrochen – verbinde neu …'); if (st === 'online' && G) toast('Wieder verbunden.'); },
-  onKicked() { toast('Du wurdest aus der Lobby entfernt.'); leaveGame(); show('home'); },
+  onStatus(st) {
+    netSoft = st === 'reconnecting' || st === 'offline';
+    if (lobbyUi) lobbyUi.status(st === 'offline' ? 'Verbindung unterbrochen – verbinde neu …' : '', st === 'offline');
+    if (st === 'offline' && !G) toast('Verbindung unterbrochen – verbinde neu …');
+    if (st === 'online' && G) toast('Wieder verbunden.');
+    updateNetBadge();
+  },
+  onKicked() { toast('Du wurdest aus der Lobby entfernt.'); prog.forget(); prog.bind(null); leaveGame(); show('home'); },
   onHostChange(h, prev) {
     renderLobby();
-    if (prev && h === net.id && match.S && performance.now() - lastHostToast > 30000) { lastHostToast = performance.now(); toast('Du bist jetzt Host.'); }
+    if (prev && h === net.id && match.S) {
+      match.adopt();                                                      // Zustand übernehmen, Epoche erhöhen, sofort verteilen
+      if (performance.now() - lastHostToast > 30000) { lastHostToast = performance.now(); toast('Du bist jetzt Host.'); }
+    }
+    prog.kick('host-change');                                             // offenen Fortschritt sofort an den (neuen) Host
   },
+  onResync(why) { prog.kick(why); },
 });
+/** Dezenter Hinweis bei echten Verbindungsproblemen bzw. wenn der eigene Fortschritt länger unbestätigt ist. */
+function updateNetBadge() {
+  const el = $('#netBadge'); if (!el) return;
+  let txt = '';
+  if (mode === 'online' && net.active) {
+    if (prog.pending) { if (!pendSince) pendSince = performance.now(); } else pendSince = 0;
+    if (netSoft) txt = 'Verbindung wird wiederhergestellt …';             // erst nach 2 s ohne Verbindung (net.js)
+    else if (pendSince && performance.now() - pendSince > 4000) txt = 'Spielstand wird abgeglichen …';
+  } else pendSince = 0;
+  if (el.textContent !== txt) el.textContent = txt;
+  if (el.hidden !== !txt) el.hidden = !txt;
+}
+setInterval(() => {
+  if (mode === 'online') {
+    prog.tick();
+    // Host im Hintergrund-Tab: requestAnimationFrame steht still – der Match-Takt läuft hier weiter (Fristen, Veröffentlichen)
+    if (document.hidden && isHost() && match.S) match.tick();
+  }
+  updateNetBadge();
+}, 250);
 
 /* ═════════════ Lobby ═════════════ */
 function identity() { return { name: displayName(), color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
 async function createLobby() {
   if (!netAvailable()) { toast('Online-Modus ist hier nicht verfügbar.'); return; }
   loading(true, 'Lobby wird erstellt …');
-  try { mode = 'online'; await net.create(identity(), { ...lobbyCfg }); show('lobby'); renderLobby(); history.replaceState(null, '', '?join=' + net.code + (params.get('mock') ? '&mock=1' : '')); }
+  try { mode = 'online'; await net.create(identity(), { ...lobbyCfg }); prog.bind(net.code); show('lobby'); renderLobby(); history.replaceState(null, '', '?join=' + net.code + (params.get('mock') ? '&mock=1' : '')); }
   catch (e) { mode = 'none'; toast(e.message || 'Lobby konnte nicht erstellt werden.'); }
   finally { loading(false); }
 }
@@ -251,15 +302,22 @@ async function joinLobby(code) {
   loading(true, 'Lobby wird gesucht …');
   try {
     mode = 'online';
+    // Gespeicherten Fortschritt VOR dem Verbinden laden: der Match-Zustand des Hosts kann schon eintreffen, während
+    // net.join() noch auf die Spielerliste wartet – dann muss die Wiederherstellung (loadHole) ihn bereits kennen.
+    prog.bind(code);
     await net.join(code, identity());
-    show('lobby'); renderLobby();
+    // Läuft schon ein Match (Zustand kam während des Beitritts), NICHT zurück in die Lobby schalten – sonst stünde das
+    // Spiel still (frame() rechnet nur im Spielbildschirm) und man bliebe für alle anderen stehen.
+    if (!G) show('lobby');
+    renderLobby();
     history.replaceState(null, '', '?join=' + code + (params.get('mock') ? '&mock=1' : ''));
-  } catch (e) { mode = 'none'; toast(e.message || 'Beitritt fehlgeschlagen.'); show('home'); }
+  } catch (e) { mode = 'none'; prog.bind(null); toast(e.message || 'Beitritt fehlgeschlagen.'); show('home'); }
   finally { loading(false); }
 }
 async function leaveLobby() {
   leaveGame();
   match.clear();
+  prog.forget(); prog.bind(null);
   await net.leave();
   mode = 'none';
   try { window.SpioniroSocial && window.SpioniroSocial.clearGameContext && window.SpioniroSocial.clearGameContext(); } catch (_) {}
@@ -311,6 +369,7 @@ function hostStart() {
 let testSeed = params.get('seed') || '';
 function startSolo(override) {
   mode = 'solo'; paused = false; pauseAcc = 0;
+  prog.bind(null);                                       // allein: nichts zu speichern, der Host bin ich selbst
   const cfg = effCfg(override || soloCfg);
   const seedTxt = override ? '' : String(testSeed || '').trim();      // nur für Tests (?seed=… oder __mg.seed); im Menü gibt es keine Seed-Eingabe mehr
   const seed = /^\d{1,10}$/.test(seedTxt) ? Number(seedTxt) >>> 0 || 1 : randomSeed();
@@ -329,6 +388,12 @@ function onState(S) {
   if (!G || G.matchId !== S.id) enterGame(S);
   const me = S.P[myId()];
   G.spectator = !me || !!me.spec;
+  if (me && !me.spec) {
+    prog.sync(me.q | 0);                                   // Bestätigung: was der Host von mir übernommen hat
+    // Abweichung trotz Bestätigung (sollte nie vorkommen) ins Diagnose-Protokoll
+    if (!prog.pending && G.ball && S.hole === G.hole && S.ph === 'play' && !me.done && me.cur !== G.strokes) dbg('deviation', { hole: S.hole, host: me.cur, local: G.strokes, q: me.q | 0 });
+  }
+  reconcileOthers(S);
   // Bahn laden?
   if (S.info && (!G.info || G.hole !== S.hole || G.info.sig !== S.info.sig || G.info.attempt !== S.info.attempt)) loadHole(S);
   else if (!S.info && S.ph === 'loading') { loading(true, 'Bahn ' + (S.hole + 1) + ' wird erzeugt …', 'Jede Bahn wird vor dem Start mit Schuss-Simulationen auf Spielbarkeit geprüft.'); }
@@ -349,7 +414,8 @@ function onState(S) {
   }
   if (me && G.ball && !me.spec) {
     if (me.cur > G.strokes) G.strokes = me.cur;            // Host-Zählung ist maßgeblich
-    if (me.done && !G.done) { G.done = true; if (me.why === 'time') showMsg('Zeit abgelaufen', 'Schlaglimit + 1 gewertet', 'bad', 2200); if (me.why === 'limit' && !G.ball.holed) showMsg('Schlaglimit erreicht', `${penaltyScore(S.cfg)} Schläge gewertet`, 'bad', 2200); startSpectate(); }
+    // „Verbindung weg“ gilt nur, solange ich wirklich weg war – bin ich wieder da, öffnet der Host die Bahn erneut
+    if (me.done && !G.done && me.why !== 'left') { G.done = true; if (me.why === 'time') showMsg('Zeit abgelaufen', 'Schlaglimit + 1 gewertet', 'bad', 2200); if (me.why === 'limit' && !G.ball.holed) showMsg('Schlaglimit erreicht', `${penaltyScore(S.cfg)} Schläge gewertet`, 'bad', 2200); startSpectate(); }
   }
   G.dirtyHud = true;
 }
@@ -357,6 +423,8 @@ function onState(S) {
 function enterGame(S) {
   leaveGame(true);
   G = { matchId: S.id, hole: -1, info: null, C: null, world: null, ball: null, strokes: 0, done: false, lastPh: null, others: new Map(), physT: 0, lastRest: null, aim: null, kb: null, watch: null, dirtyHud: true, sendT: 0, restSendT: 0, holedT: 0, outT: 0, camManual: -10 };
+  prog.begin(S.id);
+  dbg('enter', { match: S.id, ep: S.ep | 0, v: S.v, hole: S.hole, ph: S.ph });
   show('game');
   modal('#holeEnd', false); modal('#final', false);
   syncSocial(); announce();
@@ -386,18 +454,32 @@ function loadHole(S) {
     balls.clear(); G.others.clear();
     G.C = built.C; G.info = info; G.hole = myHole;
     G.world = buildWorld(scene, G.C, quality());
+    G.C.terrain = { h: G.world.terrain.heightAt, water: G.world.T.waterY };      // fester Boden außerhalb der Bahn (nur im laufenden Spiel)
     G.done = false; G.strokes = 0; G.ball = null; G.watch = null; G.aim = null; G.kb = null; G.holedT = 0; G.outT = 0; G.roundSnd = false; G.fall = null; G.drop = null; G.lastZt = '';
     const me = match.S.P[myId()];
     if (me && !me.spec) {
-      const p = me.pos && !me.done ? { x: me.pos[0], y: me.pos[1], z: me.pos[2] } : { x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z };
-      G.ball = createBall(p.x, p.y, p.z);
-      placeBall(G.ball, p.x, p.y - R, p.z);
-      G.lastRest = { x: p.x, y: p.y, z: p.z };
-      G.strokes = me.cur || 0;
-      G.done = !!me.done;
-      balls.add(myId(), me.c, me.n, true);
+      // Eigener gespeicherter Stand dieser Bahn (Neuladen) hat Vorrang vor dem evtl. veralteten Host-Stand:
+      // Position, Schläge und „eingelocht“ kommen aus dem eigenen Schnappschuss, der Host bekommt ihn nachgeliefert.
+      const sv = mode === 'online' ? prog.saved(match.S.id, myHole) : null;
+      let pos = me.pos && !me.done ? me.pos : null, n = me.cur || 0, holed = !!me.done && me.why === 'holed';
+      if (sv) { if (sv.p) pos = sv.p; n = Math.max(n, sv.n | 0); holed = holed || sv.st === 2; }
+      const done = holed || (!!me.done && me.why !== 'left') || n >= match.S.cfg.maxStrokes;
+      const p = pos ? { x: pos[0], y: pos[1], z: pos[2] } : { x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z };
+      G.strokes = n;
+      G.done = done;
+      if (holed) { G.ball = null; dbg('restore', { hole: myHole, n, holed: true }); }       // schon eingelocht: zuschauen, nicht zurück an den Abschlag
+      else {
+        G.ball = createBall(p.x, p.y, p.z);
+        placeBall(G.ball, p.x, p.y - R, p.z);
+        G.lastRest = { x: p.x, y: p.y, z: p.z };
+        balls.add(myId(), me.c, me.n, true);
+        if (sv) dbg('restore', { hole: myHole, n, x: p.x, z: p.z });
+      }
+      // Stand erneut melden (falls der Host ihn nicht hat); ein beim Neuladen rollender Ball liegt jetzt wieder an der letzten Ruheposition
+      if (sv) prog.set({ h: myHole, ld: myHole, n, st: holed ? 2 : 1 });
+      else prog.set({ h: myHole, ld: myHole, n, p: pos ? [round(p.x), round(p.y), round(p.z)] : null, st: holed ? 2 : 1, ht: 0 });
     } else G.done = true;   // Zuschauer
-    for (const [id, p] of Object.entries(match.S.P)) if (id !== myId() && !p.spec) { balls.add(id, p.c, p.n, false); const st = { buf: [], holed: p.done && p.why === 'holed', n: p.n }; if (p.pos) st.buf.push({ t: 0, x: p.pos[0], y: p.pos[1], z: p.pos[2], vx: 0, vz: 0 }); else st.buf.push({ t: 0, x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z, vx: 0, vz: 0 }); G.others.set(id, st); }
+    for (const [id, p] of Object.entries(match.S.P)) if (id !== myId() && !p.spec) { balls.add(id, p.c, p.n, false); const st = { buf: [], holed: p.done && p.why === 'holed', gone: p.done && p.why === 'holed', n: p.n, str: p.cur | 0 }; if (p.pos) st.buf.push({ t: 0, x: p.pos[0], y: p.pos[1], z: p.pos[2], vx: 0, vz: 0 }); else st.buf.push({ t: 0, x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z, vx: 0, vz: 0 }); G.others.set(id, st); }
     cam.setMode('ball');
     if (!loadHole.boardSet) { loadHole.boardSet = true; if (innerWidth < 640 || innerHeight < 520) { $('#board').classList.add('closed'); $('#boardToggle').setAttribute('aria-expanded', 'false'); } }   // Handy: Wertung erst auf Wunsch aufklappen
     const tgt = G.ball ? G.ball : { x: G.C.tee.x, y: G.C.tee.h, z: G.C.tee.z };
@@ -408,7 +490,6 @@ function loadHole(S) {
     $('#menuSeed').textContent = `Seed ${match.S.seed} · Bahn ${myHole + 1}: ${info.seed}/${info.attempt} · Generator v${GEN_VERSION}`;
     showIntro();
     loading(false);
-    report({ k: 'loaded', h: myHole });
     if (G.done) startSpectate();
     G.dirtyHud = true;
   }, 30);
@@ -448,25 +529,28 @@ function norm2(x, z) { const l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
 
 function canShoot() {
   const S = match.S;
-  return !!(G && G.ball && S && S.ph === 'play' && !G.done && G.ball.rest && !G.ball.holed && !G.ball.out && !G.outT && !paused && G.strokes < S.cfg.maxStrokes);
+  return !!(G && G.ball && S && S.ph === 'play' && !G.done && G.ball.rest && !G.ball.holed && !G.ball.out && !G.outT && !paused && G.strokes < S.cfg.maxStrokes
+    && !(S.endAt && now() >= S.endAt));                                    // nach Zeitablauf kein Schlag mehr (der Host gibt nur eine kurze Nachfrist für Unterwegs-Bälle)
 }
 function doShoot(dir, power) {
   if (!canShoot()) return;
   const v = VMAX * (0.04 + 0.96 * Math.pow(clamp(power, 0, 1), 1.18));
   G.lastRest = { x: G.ball.x, y: G.ball.y, z: G.ball.z };
+  const sx = G.ball.x, sy = G.ball.y, sz = G.ball.z;
   shoot(G.ball, dir[0], dir[1], v);
   G.physT = gameTime();
   G.strokes++;
-  report({ k: 'shot', h: G.hole, n: G.strokes, pw: Math.round(power * 1000) / 1000 });
+  prog.set({ h: G.hole, n: G.strokes, st: 0 });
   audio.putt(power);
   bumpStrokes();
   G.aim = null; G.kb = null; fx.aim(null);
-  sendBall(true);
+  // Andere bilden den Schlag selbst nach (eine Nachricht statt Positionsstrom); mit Ball-Kollision wird gestreamt
+  if (sendShot(sx, sy, sz, dir[0], dir[1], v, G.physT)) G.sendT = performance.now(); else sendBall(true);
 }
 function bumpStrokes() { const b = $('#hudStrokes'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); G.dirtyHud = true; }
 function penalty(text) {
   G.strokes++;
-  report({ k: 'pen', h: G.hole, n: G.strokes });
+  prog.set({ h: G.hole, n: G.strokes });
   showMsg(text, '+1 Strafschlag', 'bad', 1700);
   audio.penalty();
   bumpStrokes();
@@ -475,7 +559,9 @@ function resetBall(withPenalty) {
   if (!G || !G.ball || G.ball.holed || G.done) return;
   const p = G.lastRest || { x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z };
   if (withPenalty) penalty('Ball zurückgesetzt');
-  placeBall(G.ball, p.x, p.y - R, p.z);
+  const sp = safeSpot(G.C, gameTime(), p.x, p.y, p.z);            // nie mitten in ein bewegliches Hindernis zurücksetzen
+  placeBall(G.ball, sp.x, sp.y - R, sp.z);
+  G.ball.ghost = true;
   G.outT = 0; G.fall = null; G.drop = null;
   cam.setTarget(G.ball, true);
   afterRest();
@@ -483,8 +569,10 @@ function resetBall(withPenalty) {
 function afterRest() {
   const b = G.ball;
   G.lastRest = { x: b.x, y: b.y, z: b.z };
-  report({ k: 'rest', h: G.hole, n: G.strokes, p: [round(b.x), round(b.y), round(b.z)] });
-  sendBall(true);
+  prog.set({ h: G.hole, n: G.strokes, p: [round(b.x), round(b.y), round(b.z)], st: 1 });
+  // Ruhebild nur ohne Nachbildung (Ball-Kollision). Mit Nachbildung bleibt die Simulation der anderen an genau derselben
+  // Stelle stehen; Abweichungen (z. B. nach Zurücksetzen) zieht der verbindliche Host-Stand nach.
+  if (!replayOn()) sendBall(true);
   if (prefs.follow && performance.now() - cam.st.manualT > 2500) { const d = aimDirFor(b); cam.behind(d[0], d[1]); }
   const S = match.S;
   if (S && G.strokes >= S.cfg.maxStrokes && !b.holed) { G.done = true; showMsg('Schlaglimit erreicht', `${penaltyScore(S.cfg)} Schläge gewertet`, 'bad', 2400); startSpectate(); }
@@ -504,6 +592,8 @@ function handleEvents(evs, t) {
     else if (e.t === 'holed') onHoled();
     else if (e.t === 'water') { audio.water(); fx.FX.water(e.x, e.y, e.z); G.outT = performance.now(); G.fall = { t: 0, sunk: true, sunkT: 0 }; G.ball.vy = -0.5; penalty('Wasser!'); }
     else if (e.t === 'fall') { audio.fall(); G.outT = performance.now(); G.fall = { t: 0, sunk: false }; penalty('Ins Aus!'); }
+    else if (e.t === 'hop') audio.land(1.6);
+    else if (e.t === 'rescue') { audio.hit(0.8, 'post'); cam.setTarget(G.ball, true); showMsg('Zurück auf die Bahn', 'Eingeklemmt – kein Strafschlag', '', 1600); }
     else if (e.t === 'rest') afterRest();
   }
 }
@@ -512,7 +602,9 @@ function onHoled() {
   G.holedT = performance.now();
   G.done = true;
   G.drop = createDrop(G.C.cup, b.x, b.y, b.z, b.vx, b.vz);
-  report({ k: 'holed', h: G.hole, n: G.strokes });
+  const own = prog.snap ? { ...(prog.snap.sc || {}) } : {};
+  own[G.hole] = G.strokes;
+  prog.set({ h: G.hole, n: G.strokes, st: 2, ht: now(), sc: own });       // verbindlich: wird wiederholt, bis der Host es bestätigt
   audio.hit(1.6, 'post');                                   // Klonk: Ball fällt in den Schacht
   sendBall(true, 'h');
   const matchId = G.matchId, hole = G.hole;
@@ -536,35 +628,172 @@ function fallEv(e) {
 const DROP_HIDE = 1.25;      // Sekunden nach dem Einlochen: Ball liegt im Schacht und wird ausgeblendet
 
 /* ═════════════ Fremde Bälle ═════════════ */
+/**
+ * Fremde Bälle werden NACHGEBILDET statt gestreamt: Die Physik ist deterministisch (fester Zeitschritt, gleiche Bahn,
+ * bewegliche Hindernisse hängen nur an der gemeinsamen Spielzeit). Je Schlag geht EINE Nachricht an alle
+ * ({k:'s'}: Startpunkt, Richtung, Tempo, Spielzeit) – jeder Client simuliert den Ball selbst, flüssig wie den eigenen.
+ * Ein Positionsstrom (vorher 10 Hz je rollendem Ball an alle Mitspieler) sprengte bei 6–8 Spielern das Nachrichtenlimit
+ * des Realtime-Servers („Too many messages per second“, im Test gegen den echten Server belegt).
+ *  • Seltene Korrekturbilder (2 Spieler alle 0,7 s … 8 Spieler alle 4 s) vergleichen mit der Nachbildung; weicht sie
+ *    ab (> 0,5), geht der Ball in die Interpolation der Bilder über.
+ *  • Das Ruhebild bzw. der verbindliche Host-Stand beendet die Nachbildung; kleine Abweichungen gleiten weich aus.
+ *  • Mit Ball-Kollision (Stöße anderer Spieler sind nicht vorhersagbar) wird wie bisher gestreamt.
+ */
+const nPlayers = () => (mode === 'online' ? Math.max(2, net.players.length) : 2);
+const replayOn = () => !(match.S && match.S.cfg && match.S.cfg.coll);
+/** Abstand der Ball-Bilder: Stream (Kollision) 100–350 ms; sonst nur Korrekturbilder 0,7–4 s. Bei Server-Engpass seltener. */
+function ballInterval() {
+  const n = nPlayers();
+  const base = replayOn() ? clamp(700 * (n - 1), 700, 4000) : clamp(50 * (n - 1), 100, 350);
+  return net.congested ? Math.max(base, 1500) * 2 : base;
+}
+const interpDelay = () => (replayOn() ? 260 : ballInterval() * 1.5 + 60);
 function sendBall(force, st) {
   if (mode !== 'online' || !G || !G.ball) return;
   const t = performance.now();
   const b = G.ball;
-  if (!force && t - G.sendT < (b.rest ? 2500 : 100)) return;
+  if (!force && t - G.sendT < (b.rest ? (replayOn() ? 30000 : 5000) : ballInterval())) return;
   G.sendT = t;
-  net.ball({ id: net.id, h: G.hole, t: net.now(), x: round(b.x), y: round(b.y), z: round(b.z), vx: round(b.vx), vz: round(b.vz), m: b.rest ? 0 : 1, n: G.strokes, st: st || (b.holed ? 'h' : '') });
+  net.ball({ id: net.id, h: G.hole, t: net.now(), gt: round(G.physT), x: round(b.x), y: round(b.y), z: round(b.z), vx: round(b.vx), vz: round(b.vz), m: b.rest ? 0 : 1, n: G.strokes, st: st || (b.holed ? 'h' : '') });
+}
+/** Schlag an alle: genügt, damit jeder den Ball selbst nachbilden kann. Doppelt Empfangenes wird erkannt (Schlagnummer). */
+function sendShot(x, y, z, dx, dz, v, gt) {
+  if (mode !== 'online' || !G || !replayOn()) return false;
+  const msg = { k: 's', id: net.id, h: G.hole, t: net.now(), gt, x, y, z, dx, dz, v, n: G.strokes };
+  net.shot(msg);
+  return true;
+}
+function otherState(id) {
+  let o = G.others.get(id);
+  if (!o) { const P = match.S && match.S.P[id]; if (!P || P.spec) return null; balls.add(id, P.c, P.n, false); o = { buf: [], holed: false, n: P.n }; G.others.set(id, o); }
+  return o;
+}
+/** Nachbildung beenden und mit der aktuellen (nachgebildeten) Position in die Bild-Interpolation übergehen. */
+function endSim(o, why) {
+  if (!o.sim) return;
+  const b = o.sim, tn = mode === 'online' ? net.now() : now();
+  o.buf = [{ t: tn - interpDelay() - 1, x: b.x, y: b.y, z: b.z, vx: 0, vz: 0, m: 0 }];
+  o.sim = null; o.simTrail = null;
+  if (why) dbg('ball-sim-end', { why });
 }
 function remoteBall(p) {
-  if (!G || !G.C || p.h !== G.hole || p.id === myId()) return;
-  let o = G.others.get(p.id);
-  if (!o) { const P = match.S && match.S.P[p.id]; if (!P || P.spec) return; balls.add(p.id, P.c, P.n, false); o = { buf: [], holed: false, n: P.n }; G.others.set(p.id, o); }
-  o.buf.push({ t: p.t, x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, m: p.m });
-  if (p.n != null) o.str = p.n;                                   // Schläge des anderen auf dieser Bahn (Kollision erst nach dem ersten Schlag)
+  if (!G || !G.C || p.h !== G.hole || p.id === myId() || !Number.isFinite(p.t)) return;
+  const o = otherState(p.id); if (!o) return;
+  o.lastRecv = performance.now();
+  if (p.n != null && !(o.str > p.n)) o.str = p.n;                 // Schläge des anderen auf dieser Bahn (Kollision erst nach dem ersten Schlag)
+  if (p.k === 's') {                                               // Schlag → selbst nachbilden
+    if (o.simN === p.n || !(p.v > 0) || !Number.isFinite(p.gt)) return;   // doppelt oder ungültig
+    o.simN = p.n;
+    if (o.holed && !o.authHoled) { o.holed = false; o.drop = null; }
+    const b = createBall(p.x, p.y, p.z);
+    placeBall(b, p.x, p.y - R, p.z);
+    shoot(b, p.dx, p.dz, p.v);
+    o.sim = b; o.simT = p.gt; o.simTrail = [];
+    dbg('ball-sim', { id: p.id, n: p.n });
+    o.buf = [];
+    return;
+  }
+  if (p.st === 'h') { o.authHoled = true; markOtherHoled(o, true); }
+  if (o.sim) {
+    // Ruhebild beendet die Nachbildung; Korrekturbild nur bei Abweichung
+    if (!p.m) endSim(o);
+    else if (Number.isFinite(p.gt) && o.simTrail && o.simTrail.length) {
+      let best = null;
+      for (const q of o.simTrail) if (!best || Math.abs(q[0] - p.gt) < Math.abs(best[0] - p.gt)) best = q;
+      if (best && Math.abs(best[0] - p.gt) < 0.2 && Math.hypot(best[1] - p.x, best[3] - p.z) > 0.5) endSim(o, 'diverged');
+      else return;                                                 // Nachbildung stimmt: Bild nicht nötig
+    } else return;
+  } else if (!p.m && o.holed && !o.authHoled) { o.holed = false; o.drop = null; }   // Nachbildung hatte fälschlich eingelocht
+  // nach Zeit einsortieren (Nachrichten können vertauscht ankommen), Duplikate verwerfen
+  const smp = { t: p.t, x: p.x, y: p.y, z: p.z, vx: p.vx || 0, vz: p.vz || 0, m: p.m };
+  let i = o.buf.length;
+  while (i > 0 && o.buf[i - 1].t > smp.t) i--;
+  if (i > 0 && o.buf[i - 1].t === smp.t) return;
+  o.buf.splice(i, 0, smp);
   if (o.buf.length > 30) o.buf.splice(0, o.buf.length - 30);
-  if (p.st === 'h' && !o.holed) { o.holed = true; o.holedT = performance.now(); fx.FX.holed(G.C.cup.x, G.C.cup.h, G.C.cup.z); audio.hit(1, 'post'); }
+}
+function markOtherHoled(o, fxOn) {
+  if (o.holed) return;
+  o.holed = true; o.holedT = performance.now();
+  if (fxOn) { fx.FX.holed(G.C.cup.x, G.C.cup.h, G.C.cup.z); audio.hit(1, 'post'); }
+}
+/**
+ * Verbindlicher Zustand des Hosts → Darstellung der anderen: Hat jemand eingelocht oder liegt sein Ball laut Host
+ * woanders, als die (evtl. verlorenen) Ball-Bilder zeigen, wird die Darstellung nachgezogen. So bleibt niemand
+ * „stehen“, auch wenn kein einziges Ball-Bild ankommt.
+ */
+function reconcileOthers(S) {
+  if (!G || !G.C || S.hole !== G.hole || mode !== 'online') return;
+  for (const [id, p] of Object.entries(S.P)) {
+    if (id === myId() || p.spec) continue;
+    const o = otherState(id); if (!o) continue;
+    if (p.cur > (o.str | 0)) o.str = p.cur;
+    if (p.done && p.why === 'holed' && !o.authHoled) { o.authHoled = true; if (!o.holed) { markOtherHoled(o, false); dbg('ball-fix', { id, why: 'holed' }); } }
+    if (p.pos && !p.done) { const k = p.pos.join(','); if (o.authKey !== k) { o.authKey = k; o.auth = p.pos; o.authT = performance.now(); } }
+  }
+}
+const simEvs = [];
+/** Nachbildung bis zur aktuellen Spielzeit vorrechnen (fester Zeitschritt wie beim eigenen Ball). */
+function stepSim(o) {
+  const b = o.sim, t = gameTime();
+  if (b.rest || b.out) return;
+  if (b.holed) return;
+  if (t - o.simT > 4) o.simT = t - 4;                              // sehr späte Nachricht: nicht ewig nachrechnen
+  let n = 0;
+  while (o.simT + PHYS_DT <= t && n++ < 600) {
+    o.simT += PHYS_DT;
+    simEvs.length = 0;
+    stepBall(b, G.C, o.simT, PHYS_DT, simEvs);
+    if (b.rest || b.holed || b.out) break;
+  }
+  const tr = o.simTrail;
+  if (tr && (!tr.length || o.simT - tr[tr.length - 1][0] >= 0.05)) { tr.push([o.simT, b.x, b.y, b.z]); if (tr.length > 120) tr.shift(); }
 }
 const lastPos = new Map();
 function updateOthers(dt) {
-  const rt = (mode === 'online' ? net.now() : now()) - 140;
+  const rt = (mode === 'online' ? net.now() : now()) - interpDelay();
+  const maxEx = Math.min(1, ballInterval() / 1000) + 0.05;
   for (const [id, o] of G.others) {
-    const buf = o.buf;
-    if (!buf.length) continue;
+    if (o.gone) { balls.set(id, 0, -999, 0, 0, 0, dt, true); continue; }   // war beim Laden schon eingelocht: kein Ball auf der Bahn
     let x, y, z, vx = 0, vz = 0;
-    let i = buf.length - 1;
-    while (i > 0 && buf[i].t > rt) i--;
-    const a = buf[i], b = buf[i + 1];
-    if (b && b.t > a.t) { const k = clamp((rt - a.t) / (b.t - a.t), 0, 1); x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; z = a.z + (b.z - a.z) * k; vx = a.vx + (b.vx - a.vx) * k; vz = a.vz + (b.vz - a.vz) * k; }
-    else { const ex = a.m ? clamp((rt - a.t) / 1000, 0, 0.15) : 0; x = a.x + a.vx * ex; y = a.y; z = a.z + a.vz * ex; vx = a.m ? a.vx : 0; vz = a.m ? a.vz : 0; }
+    if (o.sim) {
+      stepSim(o);
+      const b = o.sim;
+      if (b.holed && !o.holed) markOtherHoled(o, true);           // Nachbildung locht ein (der verbindliche Stand bestätigt es)
+      if (b.out) endSim(o, 'out');                                  // ins Aus: der Spieler setzt zurück und meldet die neue Ruheposition
+      else { x = b.x; y = b.y; z = b.z; vx = b.vx; vz = b.vz; }
+    }
+    if (x === undefined) {
+      const buf = o.buf;
+      // Der Host meldet eine neue Ruheposition, die durch kein Ball-Bild bestätigt wurde: nach 0,8 s dorthin gleiten
+      // (statt stehen zu bleiben). Nur wenn die Meldung NACH dem letzten Ball-Bild kam – ein rollender Ball mit
+      // verlorenen Bildern wird so nicht auf die alte Ruheposition zurückgezogen.
+      const tp = performance.now();
+      if (o.auth && !o.holed && o.authT > (o.lastRecv || 0) - 300 && tp - o.authT > 800 && tp - (o.lastRecv || 0) > 800) {
+        const L = buf[buf.length - 1];
+        if (!L || L.m || Math.hypot(L.x - o.auth[0], L.z - o.auth[2]) > 0.03 || Math.abs(L.y - o.auth[1]) > 0.06) {
+          const tn = mode === 'online' ? net.now() : now();
+          buf.push({ t: Math.max(tn, L ? L.t + 1 : tn), x: o.auth[0], y: o.auth[1], z: o.auth[2], vx: 0, vz: 0, m: 0 });
+          if (buf.length > 30) buf.splice(0, buf.length - 30);
+          dbg('ball-fix', { id, why: 'rest' });
+        }
+      }
+      if (!buf.length) continue;
+      let i = buf.length - 1;
+      while (i > 0 && buf[i].t > rt) i--;
+      const a = buf[i], b = buf[i + 1];
+      if (b && b.t > a.t) {
+        const span = (b.t - a.t) / 1000, k = clamp((rt - a.t) / (b.t - a.t), 0, 1);
+        if (a.m && b.m && span < 0.6) {
+          // kubisch (Hermite) mit den mitgesendeten Geschwindigkeiten: weiche Kurven auch bei seltenen Bildern
+          const k2 = k * k, k3 = k2 * k, h00 = 2 * k3 - 3 * k2 + 1, h10 = k3 - 2 * k2 + k, h01 = -2 * k3 + 3 * k2, h11 = k3 - k2;
+          x = h00 * a.x + h10 * span * a.vx + h01 * b.x + h11 * span * b.vx;
+          z = h00 * a.z + h10 * span * a.vz + h01 * b.z + h11 * span * b.vz;
+        } else { x = a.x + (b.x - a.x) * k; z = a.z + (b.z - a.z) * k; }
+        y = a.y + (b.y - a.y) * k; vx = a.vx + (b.vx - a.vx) * k; vz = a.vz + (b.vz - a.vz) * k;
+      }
+      else { const ex = a.m ? clamp((rt - a.t) / 1000, 0, maxEx) : 0; x = a.x + a.vx * ex; y = a.y; z = a.z + a.vz * ex; vx = a.m ? a.vx : 0; vz = a.m ? a.vz : 0; }
+    }
     let hidden = false;
     o.vx = vx; o.vz = vz;
     if (o.holed) {
@@ -834,7 +1063,7 @@ $('#heGo').onclick = () => {
   const S = match.S; if (!S || !G || S.ph !== 'holeEnd') return;
   audio.click();
   G.skipped = S.hole;
-  report({ k: 'skip', h: S.hole });
+  prog.set({ sk: S.hole });
   updateHoleEndBar();
 };
 function renderFinal() {
@@ -949,7 +1178,7 @@ function remotePush(m) {
   audio.hit(Math.min(1.5, Math.hypot(m.dvx, m.dvz) * 0.35 + 0.3), 'post');
 }
 const fallGround = (x, z) => {
-  let g = G.world ? G.world.T.height(x, z) : -99;
+  let g = G.world ? G.world.terrain.heightAt(x, z) : -99;      // genau das gezeichnete Gelände
   const f = G.C.floorAt(x, z, G.ball.y - R + 0.08);
   if (f) g = Math.max(g, f.h);
   return g;
@@ -962,7 +1191,8 @@ const evs = [];
 // sonst würde die Kamera darüber geschoben (Vogelperspektive). Sie sind durchsichtig (cutaway.js).
 let camRefY = 0;
 const groundFn = (x, z) => {
-  let g = G.world ? G.world.T.height(x, z) : -99;
+  // gezeichnetes Gelände (nicht die glatte Höhenformel: dazwischen liegen die Dreiecke) und die Wasseroberfläche – die Kamera taucht nirgends darunter
+  let g = G.world ? Math.max(G.world.terrain.heightAt(x, z), G.world.T.waterY + 0.05) : -99;
   const f = G.C.floorAt(x, z, camRefY + 0.9);
   if (f) g = Math.max(g, f.h);
   return g;
@@ -1015,7 +1245,7 @@ function frame(ts) {
     // Fahne ziehen, wenn der Ball nahe ist
     const near = Math.hypot(b.x - G.C.cup.x, b.z - G.C.cup.z) < 1.8 && !b.holed;
     const fl = G.world.course.flag; fl.position.y += ((G.C.cup.h + (near ? 0.9 : 0)) - fl.position.y) * Math.min(1, dt * 6);
-    if (b.rest && !b.holed && canShoot()) sendBall(false);
+    if (b.rest && !b.holed && canShoot()) sendBall(false);         // ruhender Ball: Lebenszeichen alle 5 s (verbindlich ist der Fortschritt)
     audio.rolling(Math.hypot(b.vx, b.vz), b.surf, b.air || b.rest || b.holed);
   } else audio.rolling(0, 0, true);
   updateOthers(dt);
@@ -1167,7 +1397,7 @@ if (joinParam) setTimeout(() => joinLobby(joinParam), 400);
 
 /* Testzugang */
 window.__mg = {
-  get G() { return G; }, get S() { return match.S; }, match, net, cam, prefs,
+  get G() { return G; }, get S() { return match.S; }, match, net, cam, prefs, rt: () => realtimeClient(),
   shoot: (dx, dz, power) => doShoot(norm2(dx, dz), power),
   shootV: (dx, dz, v) => doShoot(norm2(dx, dz), Math.pow(Math.max(0, (v / VMAX - 0.04) / 0.96), 1 / 1.18)),
   canShoot, gameTime, now,

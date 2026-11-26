@@ -66,9 +66,10 @@ export function createCamera(aspect) {
     const cp = Math.cos(wantP), sp = Math.sin(wantP);
     pos.set(st.target.x + Math.sin(st.yaw) * cp * st.dist, st.target.y + sp * st.dist, st.target.z + Math.cos(st.yaw) * cp * st.dist);
     if (ground) {
-      // entlang des Sichtstrahls nicht unter das Gelände
-      for (let i = 1; i <= 6; i++) {
-        const f = i / 6;
+      // entlang des Sichtstrahls nicht unter das Gelände (dicht abgetastet: auch schmale Hügel und Kanten seitlich der Bahn zählen)
+      const n = clamp(Math.ceil(st.dist / 0.45), 8, 48);
+      for (let i = 1; i <= n; i++) {
+        const f = i / n;
         const x = st.target.x + (pos.x - st.target.x) * f, z = st.target.z + (pos.z - st.target.z) * f, y = st.target.y + (pos.y - st.target.y) * f;
         const g = ground(x, z) + 0.35;
         if (y < g) pos.y += (g - y) / f;

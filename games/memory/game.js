@@ -812,6 +812,9 @@
           state.onlinePlayers.forEach(player => { if (player.id === state.myId) player.host = false; });
           state.players.forEach(player => { if (player.id === state.myId) player.host = false; });
           syncHostControls();
+          // Vorher blieb der Raum nach einem Reconnect des Hosts ohne Host (niemand wählte neu) – Start/Revanche
+          // waren dann für alle gesperrt. Nach dem Presence-Abgleich wird deterministisch neu gewählt.
+          scheduleElect();
         }
         subscribedOnce = true;
         if (state.channel.track) {
@@ -929,6 +932,19 @@
     updateWaitingPlayers();
     if (state.isHost) { broadcastSettings(); broadcastPresence(); }
     if (state.inGame && payload.id !== state.myId) sendGameState(payload.id);
+    if (!state.onlinePlayers.some(player => player.host)) scheduleElect();   // Host hat seinen Anspruch verloren (z. B. Reconnect)
+  }
+
+  // Kurz warten, bis alle Presence-Meldungen da sind; dann wählen alle dasselbe Ergebnis (frühester Beitritt)
+  let electTimer = null;
+  function scheduleElect() {
+    clearTimeout(electTimer);
+    electTimer = setTimeout(() => {
+      electTimer = null;
+      if (!state.channel || state.onlinePlayers.some(player => player.host)) return;
+      try { window.SpioniroMpDebug && window.SpioniroMpDebug.log('memory', 'elect', { players: state.onlinePlayers.length }); } catch (_) {}
+      electHost();
+    }, 1500);
   }
 
   function applyHostChange(hostId, announce) {

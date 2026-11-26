@@ -3,7 +3,7 @@
  * Einheiten: 1 Einheit ≈ 0,5 m einer echten Minigolfbahn.
  */
 export const GEN_VERSION = 5;      // erhöhen, sobald derselbe Seed eine andere Bahn ergibt
-export const NET_PROTO = 1;        // Mehrspieler-Protokoll
+export const NET_PROTO = 2;        // Mehrspieler-Protokoll (2: Fortschritt mit Sequenznummer + Bestätigung, Host-Epoche)
 export const DS = 0.25;            // Abstand der Mittellinien-Stützpunkte
 export const R = 0.11;             // Ballradius
 export const CUP_R = 0.2;          // Lochradius (arcade-freundlich ≈ 1,8 × Ball)

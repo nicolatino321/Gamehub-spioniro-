@@ -11,6 +11,32 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 348, date: '2026-11-26', title: 'Beta-Spiele für verifizierte Accounts', items: [
+      ['beta', 'Minesweeper ist jetzt für alle verifizierten Accounts spielbar – wie die anderen Spiele im Bereich „Beta-Spiele“.'],
+      ['beta', 'Poker gehört jetzt fest zu den Beta-Spielen: spielbar für verifizierte Accounts, auch über die Casino-Kachel.'],
+      ['update', 'Billard steht nicht mehr doppelt im Beta-Bereich – es ist längst für alle freigegeben und unter „Action“ zu finden.'],
+    ] },
+    { v: 347, date: '2026-11-26', title: 'Mehrspieler: stabiler und ohne Fortschrittsverlust', items: [
+      ['fix', 'Minigolf online: Niemand bleibt mehr für die anderen stehen. Schläge, Ruheposition und Einlochen werden so lange erneut gesendet, bis der Host sie bestätigt – auch bei schlechtem Netz und mit 6 bis 8 Spielern.'],
+      ['fix', 'Minigolf online: Neu laden behält deine Schläge, deine Ballposition und „eingelocht“. Du wirst nicht mehr auf eine alte Position zurückgesetzt.'],
+      ['fix', 'Minigolf online: Nach dem Neuladen landest du nicht mehr in der Lobby, während die anderen weiterspielen.'],
+      ['fix', 'Minigolf online: Bricht die Verbindung unbemerkt ab, wird sie jetzt von selbst wieder aufgebaut. Vorher konntest du dauerhaft „weg“ sein, obwohl du weitergespielt hast.'],
+      ['fix', 'Minigolf online: Nach einem kurzen Verbindungsabbruch spielst du einfach weiter. Erst nach 45 Sekunden ohne Verbindung wird die Bahn als „Verbindung weg“ gewertet, und wer zurückkommt, bevor sie endet, spielt weiter.'],
+      ['fix', 'Minigolf online: Das Match läuft weiter, wenn der Host den Browser minimiert oder das Handy wegsteckt.'],
+      ['update', 'Minigolf online: Die Bälle der anderen rollen jetzt flüssig und genau so, wie sie wirklich gespielt wurden – auch mit 8 Spielern, ohne die Verbindung zu überlasten.'],
+      ['update', 'Minigolf: Windmühlen, Brücken, Gebäude, Bäume und höhere Bahnen werden durchsichtig, sobald sie die Sicht auf deinen Ball verdecken, mit weichem Übergang.'],
+      ['update', 'Minigolf online: Bei Verbindungsproblemen erscheint der Hinweis „Verbindung wird wiederhergestellt …“, die Verbindung baut sich schneller wieder auf.'],
+      ['fix', 'Memory online: Nach einem Verbindungsabbruch des Hosts wird automatisch wieder ein Host bestimmt.'],
+      ['fix', 'Poker, Minesweeper und GeoGuessr-Suche online: Nach einem kurzen Verbindungsabbruch wirst du nicht mehr dauerhaft als offline angezeigt.'],
+      ['beta', 'Turbo Rush (neu/Evolution): Die Verbindung baut sich nach einem Abbruch schneller wieder auf.'],
+    ] },
+    { v: 346, date: '2026-11-25', title: 'Minigolf: fairer Rand und festes Gelände', items: [
+      ['update', 'Minigolf: Das Gelände neben der Bahn ist jetzt fest – der Ball fliegt nicht mehr durch Hügel und prallt am Boden ab.'],
+      ['update', 'Minigolf: Rutscht oder springt der Ball knapp über den Rand, hüpft er einmal zurück auf die Bahn. Ins Aus geht es erst, wenn er wirklich draußen liegt.'],
+      ['update', 'Minigolf: Springst du knapp unter eine höhere Kante, landet der Ball jetzt auf der Kante statt wieder unten.'],
+      ['fix', 'Minigolf: Der Ball kann nicht mehr von der Seite unter die Bahn rollen – er hüpft stattdessen zurück auf die Fläche. Die Kamera taucht auch nicht mehr unter Gelände oder Wasser.'],
+      ['fix', 'Minigolf: Bewegliche Hindernisse drücken den Ball nicht mehr durch die Bande. Wird er eingeklemmt, geht er ohne Strafschlag zurück auf die Bahn und startet nie mehr mitten im Hindernis.'],
+    ] },
     { v: 345, date: '2026-11-24', title: 'Sicherheit und bessere Auffindbarkeit', items: [
       ['update', 'Mehr Schutz für dein Konto: Nach zu vielen falschen Codes wird das Konto für 15 Minuten gesperrt. So lässt sich dein Code nicht durch Ausprobieren erraten.'],
       ['update', 'Beim Anmelden heißt es jetzt nur noch „Benutzername oder Code falsch“ – niemand kann so herausfinden, welche Namen es gibt.'],

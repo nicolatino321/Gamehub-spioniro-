@@ -77,9 +77,9 @@ PROJEKT_DOKUMENTATION.md  Architektur, Inhaltsquellen und Entwicklungsworkflow
 
 ## Aktive Features (Live im Hub)
 
-Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Poker (Texas Hold’em; Bot-Match live, Online-Tische gebaut aber noch ausgeschaltet – `ONLINE` in `game.js`; im Hub im Beta-Bereich + Casino-Kachel) · Turbo Rush (3D-Rennen, MP) ·
+Spioniro · Schätzfragen (Daily + Gegeneinander) · Zeichnen & Raten (2–20 Spieler) · Bilderpost (3–20 Spieler, Ordner `stille-post`) · Color Clash (UNO) · Poker (Texas Hold’em; Bot-Match live, Online-Tische gebaut aber noch ausgeschaltet – `ONLINE` in `game.js`; nur für verifizierte/Support/Dev-Konten: Hub-Beta-Bereich, Casino-Kachel, `beta-guard.js` im Spiel) · Turbo Rush (3D-Rennen, MP) ·
 Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte über shared/casino-fx.js) · Suika · Memory · Sudoku (Daily + Zufall) · Block Boom (Block-Puzzle, servervalidierte Bestenliste) · 2048 (gleiches Bestenlisten-System wie Block Boom) · GeoGuessr (Daily + Online-Lobby) · Minigolf (1–8 Spieler, Online-Versus) · Billard (8-Ball, lokal zu zweit oder online im privaten Raum; Schema `84_billiard.sql`, auf dem Pi noch einzuspielen). Multiplayer via Supabase Realtime + DB-Tabellen.
-Minesweeper (Solo; private Räume gebaut, aber noch ausgeschaltet – `ENABLED` in `room.js`) im Hub nur im Beta-Bereich (gate) und in der DevArena.
+Minesweeper (Solo; private Räume gebaut, aber noch ausgeschaltet – `ENABLED` in `room.js`) im Hub nur im Beta-Bereich (gate, verifizierte/Support/Dev-Konten; `beta-guard.js` mit `data-roles`) und in der DevArena.
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 

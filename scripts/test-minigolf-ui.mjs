@@ -191,9 +191,11 @@ if (withMp) {
   ok(sigs[0] === sigs[1], 'beide spielen dieselbe Bahn');
   // gleichzeitig schlagen
   await Promise.all([autoShot(A), autoShot(B)]);
+  // Der fremde Ball wird aus den Schlagdaten nachgebildet (kein Positionsstrom): er muss sich bei A sichtbar bewegen
+  const p0 = await A.page.evaluate(() => { const o = [...window.__mg.G.others.values()][0]; return o && o.x != null ? [o.x, o.z] : null; });
   await A.page.waitForTimeout(500);
-  const seen = await A.page.evaluate(() => { const o = [...window.__mg.G.others.values()][0]; return o && o.buf.length; });
-  ok(seen > 1, 'fremder Ball wird live übertragen');
+  const seen = await A.page.evaluate(p => { const o = [...window.__mg.G.others.values()][0]; return { moved: o && p ? Math.hypot(o.x - p[0], o.z - p[1]) : 0, sim: !!(o && o.sim), buf: o ? o.buf.length : 0 }; }, p0);
+  ok(seen.moved > 0.05 && (seen.sim || seen.buf > 1), `fremder Ball bewegt sich live (${seen.moved.toFixed(2)} in 0,5 s, ${seen.sim ? 'Nachbildung' : 'Bilder'})`);
   await A.page.screenshot({ path: `${out}/ui-mp.png` });
   await Promise.all([waitRest(A), waitRest(B)]);
   // Reconnect: Ben lädt neu

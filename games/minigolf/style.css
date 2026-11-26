@@ -175,6 +175,13 @@ body:has(.mg-modal:not([hidden])) .sp-chrome,body:has(.mg-modal:not([hidden])) #
 .fin-best:empty{display:none}
 .mg-toast{position:fixed;left:50%;bottom:calc(var(--sa-b) + 22px);transform:translate(-50%,20px);z-index:60;padding:10px 18px;border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-ink,#150f2b);border:3px solid var(--c-ink,#150f2b);font-weight:800;opacity:0;pointer-events:none;transition:.2s;max-width:calc(100vw - 32px);text-align:center}
 .mg-toast.is-on{opacity:1;transform:translate(-50%,0)}
+/* Dezenter Verbindungshinweis (Mehrspieler) – erst nach 2 s ohne Verbindung bzw. 4 s unbestätigtem Fortschritt */
+.mg-net{position:fixed;left:50%;top:calc(var(--sa-t) + 10px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;padding:5px 13px 5px 10px;border-radius:999px;background:rgba(21,15,43,.78);color:#fff7ea;font-weight:800;font-size:12.5px;pointer-events:none;max-width:calc(100vw - 32px)}
+.mg-net[hidden]{display:none}
+.mg-net::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#ffd23f;animation:mgNetPulse 1s ease-in-out infinite}
+body.in-game .mg-net{top:calc(var(--sa-t) + 112px)}
+@keyframes mgNetPulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.mg-net::before{animation:none}}
 body.in-game .mg-toast{bottom:auto;top:calc(var(--sa-t) + 70px)}
 
 /* Niedrige Bildschirme (Handy quer): Startkarte, Spielmenü und Einstellungen passen ohne Suchen in die Höhe */

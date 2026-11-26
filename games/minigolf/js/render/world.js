@@ -64,12 +64,14 @@ export function buildWorld(scene, C, quality) {
   const deco = buildDeco(C, B, T, seed, quality, course.extraDeco);
   root.add(deco.group);
 
-  // Durchblick nur für Überführungen/Spiralen (obere Fahrbahn) und Tunnelröhren – Steine, Hindernisse, Bäume und Bälle bleiben unverändert
+  // Durchblick für alles, was zwischen Kamera und Ball liegen kann: Bahn (Überführungen, Spiralen, Tunnel, Brücken),
+  // Hindernisse (Windmühlen u. a., auch bewegliche), Deko (Gebäude, Bäume) und Gelände. Ausgenommen: Himmel, Wasser,
+  // Hintergrundberge. Bälle und Zielhilfe liegen außerhalb von root und bleiben ohnehin unverändert.
   const cut = createCutaway();
-  course.group.traverse(o => { if (o.isMesh && (o.name === 'over' || o.name === 'tunnel')) cut.apply(o.material); });
+  const cutCount = cut.applyTree(root, o => o === sky || o.name === 'water' || o.name === 'far');
   scene.add(root);
   return {
-    root, T, B, course, terrain, cut,
+    root, T, B, course, terrain, cut, cutCount,
     occluders: [terrain.mesh, ...course.occluders],
     update(t) { water.update(t); course.update(t); obstacles.update(t); deco.update(t); },
     dispose() {

@@ -91,6 +91,10 @@ Raumformat und den Umgang mit geheimen Schiffsdaten. Die Auswertung erfolgt
 serverseitig; der Client erhält die gegnerischen Schiffe erst bei der Auflösung.
 Schach und Schiffe versenken speichern jeweils einen Raum als Datenbankzeile.
 
+Mehrspieler-Stabilität (26.11.2026): Ursachenanalyse, Synchronisationsarchitektur (Fortschritt mit Sequenznummer
+und Bestätigung, Host-Epoche, Wiederverbindung), Prüfung aller Online-Spiele, Diagnose-Protokoll
+(`games/shared/mp-debug.js`) und Tests: [MULTIPLAYER_STABILITY_REPORT.md](MULTIPLAYER_STABILITY_REPORT.md).
+
 ## Datenbankschema
 
 Die SQL-Quelldateien liegen in `supabase/schema/`. Das vollständige Setup
@@ -368,7 +372,7 @@ Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Test
 
 ### Poker (Stand 2026-11-23)
 
-**Freigabe:** Im Hub steht Poker im Bereich „Beta-Spiele“ (`gate: true`) und zusätzlich als Kachel im Casino. Spielbar ist das Bot-Match. Die Online-Tische (Match erstellen/beitreten, Einladungslinks) sind **gebaut und getestet, aber ausgeschaltet** (`ONLINE` in `game.js`): die Knöpfe sind ausgegraut mit „noch nicht fertig“. Zum Testen/Freigeben: `?online=1` bzw. `localStorage['sp-poker-online'] = '1'`; für die Freigabe `ONLINE = true`.
+**Freigabe:** Im Hub steht Poker im Bereich „Beta-Spiele“ (`gate: true`) und zusätzlich als Kachel im Casino; beides sehen nur verifizierte, Support- und Dev-Konten (Casino: `data-beta-tile`), das Spiel sperrt per `beta-guard.js` (`data-roles="dev,support,verified"`). Prüfung: `npm run test:beta-access`. Spielbar ist das Bot-Match. Die Online-Tische (Match erstellen/beitreten, Einladungslinks) sind **gebaut und getestet, aber ausgeschaltet** (`ONLINE` in `game.js`): die Knöpfe sind ausgegraut mit „noch nicht fertig“. Zum Testen/Freigeben: `?online=1` bzw. `localStorage['sp-poker-online'] = '1'`; für die Freigabe `ONLINE = true`.
 
 `games/poker/` – Texas Hold'em (No Limit), komplett neu: Bot-Match (1–5 Bots, Stärke Locker/Normal/Stark) und
 Online-Tisch per 5-stelligem Code (2–6 Plätze, freie Plätze mit Bots auffüllen). Spielgeld-Chips je Partie, **nicht** das
@@ -765,7 +769,7 @@ alle schlagen gleichzeitig, Bälle live, gemeinsamer Bahnwechsel, Reconnect), Ei
 Keine Datenbank. **Vorerst nur in der DevArena** (`beta-guard.js`). Übergang Bahn ↔ Steg: Bande und Geländer laufen über wenige Stützpunkte auf die Höhe der Gegenseite aus (`nodeDist`/`topNode` in `render/courseMesh.js`), nie niedriger als der Ballradius. Anschluss an die Landschaft (20.11.2026): Das Gelände steigt außerhalb der Bande bis 0,06 unter die Spielfläche (`terrain.js`, Damm-Profil und Kappe), sodass die Bande aus dem Boden wächst und keine Böschungsplatte nötig ist; am Spalt ist die Abbruchkante geneigt und in Geländefarben, Bande und Schanzenwange laufen aus (`courseMesh.js`: `nodeDist`/`topNode`, `wallEnd`, `kickAhead`/`cheekD`). Prüfstand `test:minigolf-edges` (Gelände darf nie durch die Spielfläche ragen). Architektur, Algorithmen, Netzprotokoll,
 
 Ränder (21.11.2026): Alles, was an das Gelände anschließt, richtet sich nach der *gezeichneten* Höhe (`buildTerrainMesh().heightAt`, gleiche Dreiecksteilung wie das Gitter; zwischen den Gitterpunkten oft tiefer als `height()`). Die Böschung neben der Bande ist ein Profil (`profileAt` in `courseMesh.js`): gerundete Schulter, aber jeder Punkt höchstens knapp unter dem gezeichneten Boden – sie kann nicht schweben und verschwindet, wo das Gelände höher liegt. Wo sie endet (Stufe, offene Kante, Brücke, Rampe), schließt `skirtCap` bis zum Boden; an Startecken und am Spalt dreht ein Fächer (`skirtFan`) im Bogen weiter, am Spalt stufenlos in die Schluchtwand (gleiche Form wie das Gelände dort: 0,3 unter der Kante, Steigung 1,3). Offene Kanten, Stirnflächen, Pfeiler und Rampenbretter reichen ebenfalls bis zur gezeichneten Höhe. Rampenmündung: Die Bande endet in Physik und Bild genau an den Rampenbrettern (`C.wallPart` aus `build.js`, Daten `side/ka/kb` in `spec.ramps`), ohne Auslaufen. Zonen (Eis, Sand, Wasser) werden als Raster in Bahnkoordinaten gezeichnet (`zoneTris`), nicht als Fächer – sonst zerfallen sie in Kehren. Prüfung: `npm run test:minigolf-edges`; Bildprüfung aller Formate: `node scripts/alpha-ui-formats.mjs`.
-Prüfungen (`test:minigolf`, `test:minigolf-ui`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
+Prüfungen (`test:minigolf`, `test:minigolf-ui`, `test:minigolf-sync`, `test:minigolf-mp`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
 
 ### Spioniro Rush
 
