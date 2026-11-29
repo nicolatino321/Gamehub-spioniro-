@@ -387,17 +387,24 @@ Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `2026
 - Trigger fangen eigene Fehler ab (Warnung im Log), damit das Levelsystem nie ein Spielergebnis blockiert.
   Test: `npm run test:progression-sql` (PGlite).
 
-### One in a Million (Stand 2026-11-28)
+### One in a Million (Stand 2026-11-29)
 
 Quiz der seltenen Antworten, das Wort sinkt durch Erdschichten ins Erdinnere: `games/one-in-a-million/` (Welt `world.js`,
 Logik `logic.js`, Netz `net.js`, Ablauf `game.js`; kein Sound), Backend `supabase/schema/86_one_in_a_million.sql`
 (Migration `supabase/migrations/20261127120000_one_in_a_million.sql`), Fragen-Seed `supabase/seed/oiam_questions.sql`
 in zwei Stufen: Import `scripts/build-oiam-data.mjs` (Wikidata, PokéAPI, Listen; `npm run db:oiam-import`) und Katalog
-`scripts/build-oiam-catalog.mjs` (264 Fragen, 60.044 Antworten, 10 Themen, 4 Fragetypen; `npm run db:oiam`). Bewertung
+`scripts/build-oiam-catalog.mjs` (466 aktive Fragen, 25.742 aktive Antworten aus dem Seed; `npm run db:oiam`). Bewertung
 nur auf dem Server, ungültige Versuche beenden die Frage nicht, Tippfehler → Vorschlag mit Bestätigung. Seltenheit =
-Bekanntheit gemischt mit Spielerstatistik, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste), Endlos,
+Bekanntheitsdaten aus Wikipedia und Google Books Ngram, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste) und
+Endlos umfassen je fünf Fragen. 129 Fragen sind für die Daily reserviert. Dazu kommen
 Räume 2–12 Spieler (gemeinsames Startmenü `start-menu.js` und Lobby `games/shared/mp-lobby.js`). Vollständige
 technische Dokumentation: [ONE_IN_A_MILLION.md](ONE_IN_A_MILLION.md).
+
+Am 29.11.2026 wurden `20261129100000_oiam_neuer_katalog.sql` und der neue Fragen-Seed gemeinsam auf dem Pi eingespielt.
+Die Prüfung danach bestätigte 129 aktive Daily-Fragen, 337 aktive freie Fragen und die neue Daily-Rangliste für Gäste.
+Die öffentliche Ranglisten-API antwortet. Die Produktivseite liefert Service Worker v364 aus, aber `/env.js`
+antwortete beim Rollout mit HTTP 404. Dadurch kann das Spiel im Browser keine Verbindung zur API herstellen.
+
 Tests: `npm run test:oiam-logic`, `test:oiam-data`, `test:oiam-sql`, `test:oiam-sql-full`, `test:oiam-ui`.
 
 ### Billard (Stand 2026-11-23)
