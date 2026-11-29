@@ -1,5 +1,6 @@
 // Schiffe versenken online mit zwei getrennten Sitzungen gegen das echte Backend:
-// Platzieren bleibt trotz Heartbeat stabil, Sperre nach „Bereit“, Schuss + Effekte auf beiden Seiten.
+// Lobby (Host startet, Items-Schalter), Platzieren trotz Heartbeat stabil, Sperre nach „Bereit“, Schuss auf beiden Seiten.
+// Braucht die Migration 20261129150000_battleships_items.sql auf dem Server.
 // Aufruf: node scripts/test-battleships-online.mjs http://127.0.0.1:3000
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -18,10 +19,18 @@ async function open(name, viewport, mobile) {
 const A = await open('Host', { width: 1280, height: 800 }, false);
 const B = await open('Gast', { width: 390, height: 844 }, true);
 await A.page.locator('#smCreate').click();
-await A.page.locator('#screenWait:not(.hidden)').waitFor({ timeout: 15000 });
-const code = (await A.page.locator('#waitCode').textContent()).trim();
+await A.page.locator('#lobby:not(.hidden)').waitFor({ timeout: 15000 });
+const code = (await A.page.locator('#lobby .room-code').textContent()).trim();
 await B.page.locator('#smCode').fill(code); await B.page.locator('#smJoin').click();
-for (const s of [A, B]) { await s.page.waitForFunction(() => !document.getElementById('btnGoPlace').disabled, null, { timeout: 15000 }); await s.page.locator('#btnGoPlace').click(); }
+await B.page.locator('#lobby:not(.hidden)').waitFor({ timeout: 15000 });
+// Lobby wie bei den anderen Spielen: nur der Host schaltet Items und startet
+assert.equal(await B.page.locator('#lobby [data-r="start"]:not(.hidden)').count(), 0, 'Gast sieht Start-Knopf');
+await A.page.waitForFunction(() => !document.querySelector('#lobby [data-r="start"]').disabled, null, { timeout: 15000 });
+const sw = A.page.locator('#lobby .switch');
+if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.click();
+await B.page.waitForFunction(() => document.querySelector('#lobby .switch')?.getAttribute('aria-checked') === 'true', null, { timeout: 10000 });
+await A.page.locator('#lobby [data-r="start"]').click();
+for (const s of [A, B]) await s.page.locator('#screenPlace:not(.hidden)').waitFor({ timeout: 15000 });
 // Länger als ein Heartbeat-Intervall (8 s) im Platzier-Bildschirm bleiben
 await A.page.locator('#btnRandom').click();
 await A.page.waitForTimeout(9500);
@@ -37,7 +46,10 @@ await shooter.page.waitForFunction(() => document.querySelector('#bigBoard.is-ta
 await shooter.page.locator('#bigBoard .cell.open').first().click();
 await shooter.page.waitForFunction(() => document.querySelector('#bigBoard .mark'), null, { timeout: 10000 });
 await other.page.waitForFunction(() => document.querySelector('#bigBoard .mark, #miniBoard .mark'), null, { timeout: 15000 });
-console.log('✓ Schiffe online: Platzieren bleibt trotz Heartbeat, Sperre nach Bereit, Schuss auf beiden Seiten sichtbar');
+// Items online: Sonar-Knöpfe sichtbar, ohne Punkte gesperrt (Zählung testet test-battleships-sql)
+for (const s of [A, B]) assert.ok(await s.page.locator('[data-items]:not([hidden]) .bs-sonar').count(), 'Items-Leiste fehlt');
+assert.ok(await shooter.page.locator('[data-items]:not([hidden]) .bs-sonar').first().isDisabled(), 'Sonar ohne Punkte nutzbar');
+console.log('✓ Schiffe online: Lobby (Host startet, Items-Schalter), Platzieren trotz Heartbeat, Sperre nach Bereit, Schuss beidseitig, Items-Leiste');
 for (const s of [A, B]) await s.ctx.close();
 assert.deepEqual([...A.errors, ...B.errors], [], 'Browserfehler');
 await browser.close();

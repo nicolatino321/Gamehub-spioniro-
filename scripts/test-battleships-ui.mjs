@@ -49,17 +49,14 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   const cell = (r, c) => page.locator(`#placeBoard .cell[data-r="${r}"][data-c="${c}"]`);
   try {
     await page.goto(base + '/games/battleships/', { waitUntil: 'domcontentloaded' });
-    await page.locator('#smLocal').click();   // Startmenü: „Gegen Computer“
+    await page.locator('#smLocal').click();   // Startmenü: „Gegen Computer“ → Einrichtung
+    await page.locator('#localSetup [data-r="start"]').click();
     await page.locator('#screenPlace:not(.hidden)').waitFor();
 
-    // Kopfleiste: Trennlinie liegt unter den Knöpfen und geht über die volle Breite
-    const top = await page.evaluate(() => {
-      const t = document.querySelector('.bs-top').getBoundingClientRect();
-      const b = document.getElementById('backBtn').getBoundingClientRect();
-      return { bottom: t.bottom, btnBottom: b.bottom, width: t.width, vw: innerWidth };
-    });
-    assert.ok(top.bottom >= top.btnBottom + 4, `${name}: Kopfleisten-Linie schneidet die Knöpfe`);
-    assert.ok(Math.abs(top.width - top.vw) < 2, `${name}: Kopfleiste nicht über volle Breite`);
+    // Seitenrahmen wie überall: Zurück-Knopf fest oben links, kein waagerechtes Scrollen
+    const top = await page.evaluate(() => ({ back: !!document.querySelector('#spChromeL #backBtn'), sw: document.documentElement.scrollWidth, vw: innerWidth }));
+    assert.ok(top.back, `${name}: Zurück-Knopf nicht im Seitenrahmen`);
+    assert.ok(top.sw <= top.vw + 1, `${name}: waagerechter Überlauf`);
 
     // Scroll-Schutz: Flotte und Schiffe sperren Touch-Scrollen
     assert.equal(await page.locator('.ship-chip').first().evaluate(e => getComputedStyle(e).touchAction), 'none', `${name}: Chip ohne touch-action:none`);
@@ -176,6 +173,7 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
   try {
     await page.goto(base + '/games/battleships/', { waitUntil: 'domcontentloaded' });
     await page.locator('#smLocal').click();
+    await page.locator('#localSetup [data-r="start"]').click();
     await page.locator('#btnRandom').click();
     await page.locator('#btnReady').click();
     await page.waitForFunction(() => document.querySelector('#bigBoard.is-target'), null, { timeout: 15000 });
@@ -183,6 +181,30 @@ for (const [name, vp, touch] of [['pc', { width: 1280, height: 800 }, false], ['
     await page.waitForTimeout(60);
     assert.equal(await page.locator('#bigWrap .bs-fx .fx').count(), 0, 'reduced-motion: Effekte trotzdem erzeugt');
   } catch (e) { fails.push(`reduced-motion: ${e.message.split('\n')[0]}`); }
+  await ctx.close();
+}
+// Einrichtung „Gegen Computer“: Items-Schalter (Lobby-Baustein), ohne Leiste „Gegner: Computer“
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  await page.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  try {
+    for (const items of [false, true]) {
+      await page.goto(base + '/games/battleships/', { waitUntil: 'domcontentloaded' });
+      await page.locator('#smLocal').click();
+      const sw = page.locator('#localSetup .switch');
+      await sw.waitFor();
+      if ((await sw.getAttribute('aria-checked') === 'true') !== items) await sw.click();
+      assert.equal(await sw.getAttribute('aria-checked'), String(items), 'Schalter reagiert nicht');
+      await page.locator('#localSetup [data-r="start"]').click();
+      await page.locator('#btnRandom').click(); await page.locator('#btnReady').click();
+      await page.locator('#screenGame:not(.hidden)').waitFor();
+      assert.equal(await page.locator('#screenGame .room-info').isVisible(), false, 'Leiste „Gegner: Computer“ noch sichtbar');
+      assert.equal(await page.locator('#screenPlace .room-info').isVisible(), false, 'Leiste beim Aufstellen gegen den Computer sichtbar');
+      assert.equal(await page.evaluate(() => window.__bs.local.items), items, 'Items-Einstellung nicht übernommen');
+      assert.equal(await page.locator('[data-items]:not([hidden])').count() > 0, items, 'Items-Leiste passt nicht zur Einstellung');
+    }
+  } catch (e) { fails.push(`Einrichtung/Items: ${e.message.split('\n')[0]}`); }
   await ctx.close();
 }
 await browser.close();

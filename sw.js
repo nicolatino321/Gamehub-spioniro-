@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v364';
+const CACHE = 'spy-platform-v366';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -48,10 +48,15 @@ const PRECACHE = [
   '/games/solitaire/',
   '/games/solitaire/index.html',
   '/games/solitaire/style.css',
-  '/games/solitaire/engine.js',
-  '/games/solitaire/store.js',
+  '/games/solitaire/logic.js',
   '/games/solitaire/net.js',
   '/games/solitaire/game.js',
+  '/games/battleships/',
+  '/games/battleships/index.html',
+  '/games/battleships/style.css',
+  '/games/battleships/engine.js',
+  '/games/battleships/net.js',
+  '/games/battleships/game.js',
   '/',
   '/index.html',
   '/theme-guard.js',

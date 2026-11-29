@@ -2,51 +2,138 @@
 <html lang="de" data-c-native>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#211a42">
-  <title>Solitär Beta · Spioniro</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <script src="/no-zoom.js?v=2"></script>
   <link rel="stylesheet" href="/cartoon.css?v=4">
   <script src="/privacy.js?v=1"></script>
-  <script src="/cartoon.js?v=16"></script><script src="/icons.js?v=4"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=4"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>Solitär – Klondike kostenlos im Browser · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <script src="/theme-guard.js"></script>
-  <link rel="icon" href="/favicon.svg?v=9"><link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
   <link rel="stylesheet" href="/social.css?v=13">
-  <link rel="stylesheet" href="./style.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=3">
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
-  <meta name="description" content="Solitär auf Spioniro: klassisches Klondike mit 1 oder 3 Karten – noch in Bearbeitung.">
+  <meta name="description" content="Solitär auf Spioniro (Beta): Klondike mit 1 oder 3 Karten, Tipps, Rückgängig und Bestenliste.">
   <meta name="robots" content="noindex,follow">
   <!-- /seo:head -->
 </head>
-<body>
-  <main class="sol-app">
-    <header class="sol-header">
-      <a class="sol-icon" href="/games/devarena/" aria-label="Zurück zum Beta-Bereich"><i data-ic="back"></i></a>
-      <div class="sol-brand"><svg viewBox="0 0 44 48" aria-hidden="true"><rect x="6" y="5" width="31" height="39" rx="7" fill="#fff7ea" stroke="#150f2b" stroke-width="3" transform="rotate(-9 22 24)"/><path d="M22 14C18 20 11 23 14 28c2 3 6 2 8 0-1 5-3 7-3 7h6s-2-2-3-7c2 2 6 3 8 0 3-5-4-8-8-14Z" fill="#633bb5"/></svg><div><h1>Solitär</h1><span>Ein Moment für dich.</span></div></div>
-      <span class="sol-beta-label">BETA</span><div class="sol-head-actions"><button class="sol-icon" id="statsBtn" aria-label="Statistiken und Bestenliste" title="Bestenliste" data-sp-dock><i data-ic="trophy"></i></button><button class="sol-icon" id="settingsBtn" aria-label="Einstellungen"><i data-ic="gear"></i></button></div>
+<body class="so-body">
+  <main class="so-app" id="app">
+    <header class="topbar so-topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="brand so-brand"><i data-ic="solitaire"></i> Solitär</div>
+      <div class="so-top-actions">
+        <button class="so-icon-btn" id="btnBoard" type="button" aria-label="Bestenliste und Statistik" title="Bestenliste" data-sp-dock><i data-ic="trophy"></i></button>
+        <button class="so-icon-btn" id="btnMenu" type="button" aria-label="Menü und Spielregeln" aria-haspopup="dialog"><i data-ic="menu"></i></button>
+      </div>
     </header>
-    <section class="sol-table" aria-label="Klondike Solitär">
-      <div class="sol-hud"><div><span class="sol-kicker">PUNKTE</span><strong id="score">0</strong></div><div><span class="sol-kicker">ZEIT</span><strong id="time">00:00</strong></div><div><span class="sol-kicker">ZÜGE</span><strong id="moves">0</strong></div><button id="pauseBtn" class="sol-icon" aria-label="Spiel pausieren"><i data-ic="pause"></i></button><span class="sol-mode" id="modeBadge">1 Karte</span></div>
-      <div class="sol-board" id="board" aria-label="Spielfeld mit sieben Spielspalten"><div id="slots"></div><div id="cards"></div></div>
-      <div class="sol-table-footer"><span id="saveStatus" role="status">Lokal gespeichert</span><span id="passes">Durchläufe unbegrenzt</span></div>
+
+    <!-- Startmenü (games/shared/start-menu.js, Solo): Weiterspielen · 1 Karte · 3 Karten · Bestenliste -->
+    <section class="so-menu" id="menu"></section>
+
+    <!-- Spiel -->
+    <section class="so-play" id="play" hidden aria-label="Solitär">
+      <div class="so-hud">
+        <div class="so-hud-l">
+          <div class="so-score" id="score" aria-label="Punkte">0</div>
+          <div class="so-best" title="Persönlicher Rekord in diesem Modus"><i data-ic="crown"></i><small>Rekord</small><span id="best">0</span></div>
+        </div>
+        <div class="so-hud-r">
+          <div class="so-chips">
+            <span class="so-chip" title="Spielzeit"><i data-ic="timer"></i><b id="time">0:00</b></span>
+            <span class="so-chip" title="Züge"><i data-ic="cards"></i><b id="moves">0</b></span>
+          </div>
+          <div class="so-chips">
+            <span class="so-tag" id="modeTag">1 Karte</span>
+            <span class="so-tag so-tag--warn hidden" id="unofficial" title="Diese Partie zählt nicht für die Bestenliste">nicht gewertet</span>
+          </div>
+        </div>
+      </div>
+      <div class="so-table" id="table">
+        <div class="so-board" id="board" aria-label="Spielfeld: Vorrat, Ablage, vier Zielstapel und sieben Spalten"></div>
+      </div>
+      <div class="so-tools">
+        <button class="so-btn secondary" id="btnUndo" type="button"><i data-ic="back"></i> <span>Zurück</span></button>
+        <button class="so-btn secondary" id="btnHint" type="button"><i data-ic="bulb"></i> <span>Tipp</span></button>
+        <button class="so-btn so-finish hidden" id="btnFinish" type="button"><i data-ic="sparkle"></i> <span>Fertig legen</span></button>
+      </div>
+      <p class="so-msg" id="msg" role="status" aria-live="polite"></p>
     </section>
-    <nav class="sol-toolbar" aria-label="Spielaktionen">
-      <button class="sol-tool" id="undoBtn"><i data-ic="back"></i><span>Rückgängig</span></button>
-      <button class="sol-tool" id="hintBtn"><i data-ic="bulb"></i><span>Tipp</span></button>
-      <button class="sol-tool" id="restartBtn"><i data-ic="refresh"></i><span>Neustart</span></button>
-      <button class="sol-tool sol-primary" id="newBtn"><i data-ic="plus"></i><span>Neues Spiel</span></button>
-    </nav>
-    <button class="c-btn sol-finish" id="finishBtn" hidden><i data-ic="sparkle"></i> Automatisch beenden</button>
-    <p class="sol-help" id="message" role="status" aria-live="polite">Antippen oder ziehen. Asse nach oben, Könige auf freie Spalten.</p>
-    <details class="sol-rules"><summary>So spielst du Solitär</summary><p>Baue die sieben Spalten absteigend und mit wechselnden Farben auf. Ganze geordnete Folgen dürfen gemeinsam umziehen. Auf freie Spalten passen nur Könige. Oben sammelst du jede Kartenfarbe vom Ass bis zum König. Nur die vorderste Karte der Ablage ist spielbar, auch bei „3 Karten“.</p><p>Verdeckte Karte aufdecken: +5. Karte auf einen Zielstapel: +10 (zurück: −10). Sieg: +500. Rückgängig stellt auch die Punkte zurück. Tipps kosten keine Punkte. Der Vorrat kann in beiden Modi beliebig oft durchlaufen werden. Zufällige Partien sind nicht immer lösbar.</p><p>Tastatur: Tab und Enter zum Auswählen und Ablegen, N zum Nachziehen, H für einen Tipp, Strg/⌘+Z für Rückgängig, Escape für Pause.</p></details>
   </main>
-  <dialog id="pauseDialog" class="sol-dialog"><div class="sol-pause-mark"><i data-ic="pause"></i></div><h2>Eine kleine Pause</h2><p>Dein Spiel ist gespeichert. Die Zeit steht still.</p><button class="c-btn" id="resumeBtn">Weiterspielen</button><a class="sol-home" href="/">Zur Spieleübersicht</a></dialog>
-  <dialog id="settingsDialog" class="sol-dialog"><div class="sol-dialog-head"><h2>Dein Spiel</h2><button class="sol-icon" data-close aria-label="Schließen">×</button></div><p>Wähle deinen Rhythmus. Ein Moduswechsel beginnt eine neue Partie nach Bestätigung.</p><div class="sol-modes"><button id="mode1" data-mode="1"><b>Einfach</b><span>1 Karte ziehen</span></button><button id="mode3" data-mode="3"><b>Klassisch</b><span>3 Karten ziehen</span></button></div><label class="sol-setting">Sound <input type="checkbox" id="soundOpt"></label><label class="sol-setting">Weniger Animationen <input type="checkbox" id="motionOpt"></label><p class="sol-small">Sound und Animationen verwenden deine globalen Spioniro-Einstellungen.</p></dialog>
-  <dialog id="statsDialog" class="sol-dialog sol-wide"><div class="sol-dialog-head"><h2>Deine Erfolge</h2><button class="sol-icon" data-close aria-label="Schließen">×</button></div><div class="sol-modes"><button data-stats-mode="1" class="is-on">1 Karte</button><button data-stats-mode="3">3 Karten</button></div><div id="statsBody" class="sol-stats"></div><h3>Bestenliste</h3><label class="sol-sort">Sortieren nach <select id="boardSort"><option value="score">Punktzahl</option><option value="time">Schnellste Partie</option><option value="moves">Wenigste Züge</option></select></label><div id="leaderboard" aria-live="polite"></div><p class="sol-small">Nur gewonnene Partien mit servergeprüften Zügen zählen. Lokale und Offline-Partien bleiben in deiner persönlichen Statistik.</p></dialog>
-  <dialog id="winDialog" class="sol-dialog sol-win"><div class="sol-pause-mark"><i data-ic="crown"></i></div><span class="sol-kicker">ALLE KARTEN AM RICHTIGEN PLATZ</span><h2>Wunderbar gespielt!</h2><strong class="sol-win-score" id="winScore"></strong><p id="winSummary"></p><p id="winRecord"></p><button class="c-btn" id="winNew">Noch eine Partie</button><button class="sol-text-btn" data-close>Spielfeld ansehen</button></dialog>
-  <dialog id="conflictDialog" class="sol-dialog"><h2>Zwei Spielstände</h2><p id="conflictText">Auf einem anderen Gerät liegt ein anderer Spielstand. Dein lokaler Stand wird erst nach deiner Auswahl ersetzt.</p><button class="c-btn" id="useCloud">Online-Stand fortsetzen</button><button class="sol-text-btn" id="keepLocal">Lokalen Stand behalten</button></dialog>
+
+  <!-- Menü (oben rechts) -->
+  <section class="so-overlay hidden" id="menuDialog" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="so-dialog">
+      <div class="so-dlg-head"><h2 id="menuTitle">Solitär</h2><button class="so-x" type="button" data-close aria-label="Schließen">×</button></div>
+      <p class="so-dlg-sub" id="menuInfo"></p>
+      <div class="so-dlg-actions">
+        <button class="so-btn" id="mResume" type="button"><i data-ic="play"></i> Weiterspielen</button>
+        <button class="so-btn secondary" id="mNew" type="button"><i data-ic="plus"></i> Neue Partie</button>
+        <button class="so-btn secondary" id="mRestart" type="button"><i data-ic="refresh"></i> Gleiche Karten neu</button>
+        <button class="so-btn secondary" id="mHome" type="button"><i data-ic="home"></i> Zum Startmenü</button>
+      </div>
+      <details class="so-rules" id="rules" data-sp-rules>
+        <summary>So spielst du Solitär</summary>
+        <ul>
+          <li><b>Ziel:</b> Alle 52 Karten auf die vier Zielstapel oben rechts legen – jede Farbe vom Ass bis zum König.</li>
+          <li><b>Spalten:</b> Karten absteigend und abwechselnd rot/schwarz anlegen (z. B. Herz 7 auf Pik 8). Geordnete Folgen ziehen gemeinsam um. In eine leere Spalte passt nur ein König.</li>
+          <li><b>Vorrat:</b> Antippen zieht 1 oder 3 Karten auf die Ablage. Nur die oberste Ablagekarte ist spielbar. Ist der Vorrat leer, holt ein Tipp darauf die Ablage zurück – so oft du willst.</li>
+          <li><b>Bedienung:</b> Karte antippen legt sie automatisch an den besten Platz. Oder ziehen und ablegen. „Fertig legen“ erscheint, sobald alle Karten offen liegen.</li>
+          <li><b>Punkte:</b> +5 je aufgedeckter Karte, +10 je Karte auf einem Zielstapel, +500 für den Sieg. „Zurück“ nimmt Züge samt Punkten zurück.</li>
+          <li><b>Bestenliste:</b> Mit Konto spielt der Server jede gewonnene Partie Zug für Zug nach – nur geprüfte Siege zählen. Ohne Konto bleibt alles in deiner Statistik auf diesem Gerät.</li>
+          <li>Nicht jede Verteilung ist lösbar. Tastatur: Leertaste = ziehen, Z = zurück, H = Tipp.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Bestenliste + Statistik -->
+  <section class="so-overlay hidden" id="boardDialog" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="so-dialog so-dialog--board">
+      <div class="so-dlg-head"><h2 id="boardTitle"><i data-ic="trophy"></i> Bestenliste</h2><button class="so-x" type="button" data-close aria-label="Schließen">×</button></div>
+      <div class="so-seg" aria-label="Modus" id="boardMode"><button type="button" data-mode="1" class="on">1 Karte</button><button type="button" data-mode="3">3 Karten</button></div>
+      <div class="so-stats" id="stats"></div>
+      <div class="so-seg so-seg--small" aria-label="Sortierung" id="boardSort"><button type="button" data-sort="score" class="on">Punkte</button><button type="button" data-sort="time">Schnellste</button><button type="button" data-sort="moves">Wenigste Züge</button></div>
+      <ol class="so-lb" id="boardList" aria-live="polite"></ol>
+      <p class="so-note" id="boardNote"></p>
+    </div>
+  </section>
+
+  <!-- Sieg -->
+  <section class="so-overlay hidden" id="winDialog" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="so-dialog so-win">
+      <div class="so-win-icon" aria-hidden="true"><i data-ic="crown"></i></div>
+      <h2 id="winTitle">Gewonnen!</h2>
+      <div class="so-win-score" id="winScore">0</div>
+      <p class="so-win-line" id="winLine"></p>
+      <p class="so-win-record" id="winRecord" role="status"></p>
+      <div class="so-dlg-actions">
+        <button class="so-btn" id="winNew" type="button"><i data-ic="play"></i> Neue Partie</button>
+        <button class="so-btn secondary" id="winView" type="button"><i data-ic="eye"></i> Spielfeld ansehen</button>
+        <button class="so-btn secondary" id="winHome" type="button"><i data-ic="home"></i> Zum Startmenü</button>
+      </div>
+    </div>
+  </section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="/env.js" defer></script><script src="/player-identity.js?v=6" defer></script><script src="/account.js?v=5" defer></script><script src="/account-ui.js?v=16" defer></script><script src="/social.js?v=23" defer></script>
-  <script src="/beta-guard.js?v=3" defer></script>
-  <script src="./engine.js?v=1" defer></script><script src="./store.js?v=1" defer></script><script src="./net.js?v=1" defer></script><script src="./game.js?v=1" defer></script>
+  <script src="/env.js" defer></script>
+  <script src="/player-identity.js?v=6" defer></script>
+  <script src="/account.js?v=5" defer></script>
+  <script src="/account-ui.js?v=16" defer></script>
+  <script src="/social.js?v=23" defer></script>
+  <!-- Beta: nur verifizierte, Support- und Dev-Konten (auch per Direkt-Link) -->
+  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
+  <script src="/games/shared/start-menu.js?v=4" defer></script>
+  <script src="./logic.js?v=1" defer></script>
+  <script src="./net.js?v=2" defer></script>
+  <script src="./game.js?v=3" defer></script>
 </body>
 </html>

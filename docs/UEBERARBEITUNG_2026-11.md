@@ -67,7 +67,7 @@ Turbo Rush, Admin, Registrierung, Schätzfragen, Sudoku, Schach, Melden). Abhake
 - [x] Ruhiger Hub-Hintergrund für alle Seiten mit `game-shell.css` (Verlauf, Lichtschein, Punkte, Deko, keine Animation).
       Ursache „Hintergrund fehlt/flach“: deckender Body-Hintergrund lag über `body::before` (z-index:-1).
       Sudoku/Schätzfragen: 28 px unnötiges Scrollen behoben.
-- [ ] Ruhiger Hub-Hintergrund für Seiten ohne `game-shell.css` (UNO, Turbo Rush, Spioniro, Memory, Schach, Schiffe, Suika, Solitär …)
+- [ ] Ruhiger Hub-Hintergrund für Seiten ohne `game-shell.css` (UNO, Turbo Rush, Spioniro, Memory, Schach, Suika …) – Schiffe versenken und Solitär nutzen `game-shell.css` seit 29.11.2026
 - [ ] Zentrierte Startseiten ohne unnötiges Scrollen (dvh, Safe Areas)
 - [ ] GeoGuessr-Lobby: Spieler links, Einstellungen rechts (ohne Ausklappmenü), Host verschiebt Teams, Beta-Hinweis
 - [ ] Schätzfragen und weitere Lobbys angleichen

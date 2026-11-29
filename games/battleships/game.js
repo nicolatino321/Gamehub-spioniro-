@@ -29,13 +29,11 @@
 
   const $ = id => document.getElementById(id);
   const dom = {
-    lobby: $('lobby'),
+    lobby: $('menu'),                // Startmenü (+ Einrichtung „Gegen Computer“)
     onlineBox: $('onlineBox'),
     btnCreate: $('btnCreate'), btnJoin: $('btnJoin'), inputCode: $('inputCode'), btnBot: $('btnBot'),
 
-    screenWait: $('screenWait'), waitCode: $('waitCode'),
-    waitPlayers: $('waitPlayers'), waitMsg: $('waitMsg'),
-    btnGoPlace: $('btnGoPlace'),
+    screenWait: $('lobby'),          // Online-Lobby (games/shared/mp-lobby.js)
 
     screenPlace: $('screenPlace'), roomCode: $('roomCode'), placeStatus: $('placeStatus'),
     shipPool: $('shipPool'), placeBoard: $('placeBoard'),
@@ -48,9 +46,7 @@
     gameStatus: $('gameStatus'), lastAction: $('lastAction'),
 
     endOverlay: $('endOverlay'), endTitle: $('endTitle'), endText: $('endText'),
-    endLeave: $('endLeave'), endRematch: $('endRematch'),
-    settingsOverlay: $('settingsOverlay'), settingsClose: $('settingsClose'), btnSettings: $('btnSettings'),
-    toast: $('toast'),
+    endLeave: $('endLeave'), endRematch: $('endRematch'), endReview: $('endReview'), endReopen: $('endReopen'),
   };
 
   // ── State ───────────────────────────────────────────────────────────
@@ -61,7 +57,6 @@
   let unsubRoom = null;
   let hbTimer = null;
   let placement = { ships: [], activeIdx: 0, orient: 'h' };
-  let localPlacingActive = false;  // online: Spieler ist (in Phase 'lobby') im Platzier-Bildschirm
 
   // Lokaler Modus
   let local = null;                // { myShips, botShips, myShots:[], botShots:[], turn:'me'|'bot', over:false }
@@ -86,11 +81,9 @@
     window.SpioniroAccount.onChange(snap => { if (snap && snap.display_name) playerName = snap.display_name; });
   }
 
-  function toast(msg, kind) {
-    dom.toast.textContent = msg;
-    dom.toast.className = 'toast show' + (kind ? ' ' + kind : '');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => dom.toast.classList.remove('show'), 2400);
+  // Hinweise über den Plattform-Toast (cartoon.js); „kind“ bleibt für die Aufrufer erhalten.
+  function toast(msg) {
+    if (window.SpioniroUI && window.SpioniroUI.toast) window.SpioniroUI.toast(msg, 2400);
   }
   function openOverlay(el) { el.classList.add('show'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible'))); }
   function closeOverlay(el) { el.classList.remove('visible'); setTimeout(() => { if (!el.classList.contains('visible')) el.classList.remove('show'); }, 280); }
@@ -100,10 +93,8 @@
   function hide(el) { el.classList.add('hidden'); }
   function coordLabel(r, c) { return String.fromCharCode(65 + c) + (r + 1); }
 
-  if (window.HubOnline && window.HubOnline.mountPill) window.HubOnline.mountPill('hubOnlinePill');
-
-  // Online-only (wie UNO): kein Modus-Umschalter mehr. Der Bot läuft über den
-  // kleinen 🤖-Button in der Topbar (startLocalSetup).
+  // Startmenü (index.html, games/shared/start-menu.js) löst die unsichtbaren Knöpfe
+  // #btnCreate, #btnJoin und #btnBot aus.
 
   dom.btnCreate.addEventListener('click', async () => {
     playerId = window.SpioniroPlayerIdentity?.onlineId(playerId) || playerId;
@@ -135,7 +126,6 @@
     syncSocialRoom(code);
     resetBattleView();
     placement = { ships: [], activeIdx: 0, orient: 'h' };
-    localPlacingActive = false;
     // Eigene Flotte + bekannte Wracks aus vorherigem Besuch wiederherstellen (Reload während Spiel).
     try {
       const saved = localStorage.getItem('battleShips:' + roomId);
@@ -185,6 +175,8 @@
     hide(dom.screenWait); hide(dom.screenPlace); hide(dom.screenGame);
     show(dom.lobby);
     closeOverlay(dom.endOverlay);
+    hide(dom.endReopen);
+    if (window.__bsMenu) window.__bsMenu.reset();
   }
 
   // ── RENDER-Dispatcher ───────────────────────────────────────────────
@@ -193,11 +185,11 @@
     if (!room) return;
     const s = room.state;
     if (s.phase === 'lobby') {
-      // Platzieren läuft in Phase 'lobby' (Server schaltet erst auf 'playing', wenn beide bereit
-      // sind). Heartbeats/Umbenennungen dürfen den Spieler nicht in den Warteraum zurückwerfen.
+      // Der Host startet (battleships_start → 'placing'). Wer schon platziert hat (Räume alter Clients
+      // ohne Start), bleibt beim Aufstellen; Heartbeats werfen niemanden zurück in die Lobby.
       const me = myPlayer();
-      if ((localPlacingActive || (me && me.ready)) && (s.players || []).length >= 2) renderPlacement();
-      else { if ((s.players || []).length < 2) localPlacingActive = false; renderWait(); }
+      if (me && me.ready && (s.players || []).length >= 2) renderPlacement();
+      else renderLobby();
     }
     else if (s.phase === 'placing') renderPlacement();
     else if (s.phase === 'playing') renderGame();
@@ -209,68 +201,54 @@
   function myIdx() { return room ? (room.state.players || []).findIndex(p => p.id === playerId) : -1; }
   const iAmHost = () => myIdx() === 0;
 
-  // ── WARTERAUM ───────────────────────────────────────────────────────
-  function renderWait() {
+  // ── LOBBY (online) und Einrichtung „Gegen Computer“: gleiche Bausteine wie Billard/Minigolf ──
+  const ITEM_DESC = cfg => cfg.items
+    ? 'Jedes versenkte Schiff bringt 1 Punkt. Für 2 Punkte zeigt das Sonar, wie viele Schiffsfelder in einem 3 × 3-Bereich liegen – ohne deinen Zug zu verbrauchen.'
+    : 'Klassisch: nur schießen, keine Items.';
+  const SETTINGS = [{ key: 'items', label: 'Items', sub: 'Sonar für 2 Punkte', kind: 'switch', desc: ITEM_DESC }];
+  let localOpts = { items: true };
+  try { localOpts.items = localStorage.getItem('bsItems') !== '0'; } catch (_) {}
+  const MPL = window.SpioniroMpLobby;
+  const soloUi = MPL && $('localSetup') ? MPL.create({
+    root: $('localSetup'), solo: true, title: 'Gegen Computer', gameId: 'battleships', gameName: 'Schiffe versenken', settings: SETTINGS,
+    onChange(k, v) { localOpts = Object.assign({}, localOpts, { [k]: !!v }); try { localStorage.setItem('bsItems', localOpts.items ? '1' : '0'); } catch (_) {} renderSolo(); },
+    onStart() { startLocalSetup(); },
+  }) : null;
+  function renderSolo() { if (soloUi) soloUi.render({ code: '', players: [], cfg: localOpts, isHost: true, startText: 'Flotte aufstellen' }); }
+  renderSolo();
+  const lobbyUi = MPL ? MPL.create({
+    root: dom.screenWait, gameId: 'battleships', gameName: 'Schiffe versenken', maxPlayers: 2, title: 'Lobby',
+    joinUrl: c => '/games/battleships/?join=' + encodeURIComponent(c), settings: SETTINGS,
+    onChange(k, v) { configureOnline(k, v); }, onStart() { startOnline(); },
+  }) : null;
+  const serverMissing = e => /could not find the function|does not exist|schema cache/i.test((e && e.message) || '');
+
+  function renderLobby() {
     hide(dom.screenPlace); hide(dom.screenGame);
     show(dom.screenWait);
-    dom.waitCode.textContent = room.code;
-    const players = room.state.players || [];
-
-    const avatarHtml = () => (window.SpioniroIcons && window.SpioniroIcons.svg ? window.SpioniroIcons.svg('ship') : '');
-    let html = '';
-    for (const p of players) {
-      const isMe = p.id === playerId;
-      const tags = [];
-      if (isMe) tags.push('<span class="you-chip me">Du</span>');
-      if (players.indexOf(p) === 0) tags.push('<span class="you-chip host">Host</span>');
-      html += `<div class="player-row">
-        <span class="avatar" aria-hidden="true">${avatarHtml()}</span>
-        ${isMe ? `<input class="wp-name-input" data-pid="${escapeHtml(p.id)}" value="${escapeHtml(p.name)}" maxlength="14" aria-label="Dein Name">` : `<span class="wp-name-input"${window.SpioniroPlayerIdentity?.profileAttrs(p) || ''}>${escapeHtml(p.name)}</span>`}
-        ${tags.join('')}
-        ${window.SpioniroPlayerIdentity?.friendButton(p) || ''}
-      </div>`;
-    }
-    if (players.length < 2) {
-      html += `<div class="player-row empty">
-        <span class="avatar" aria-hidden="true">?</span>
-        <span style="color:var(--muted);font-weight:700;">Warte auf 2. Spieler…</span>
-      </div>`;
-    }
-    dom.waitPlayers.innerHTML = html;
-
-    // Eigenes Namensfeld editierbar → rename (debounced bei blur/enter)
-    const myInput = dom.waitPlayers.querySelector(`.wp-name-input[data-pid="${CSS.escape(playerId)}"]`);
-    if (myInput) {
-      const commit = async () => {
-        const v = (myInput.value || '').trim().slice(0, 14) || 'Spieler';
-        if (v === (myPlayer() && myPlayer().name)) return;
-        playerName = v;
-        try { localStorage.setItem('battleName', v); } catch (_) {}
-        try { await N.rename(room.id, playerId, v); } catch (_) {}
-      };
-      myInput.addEventListener('blur', commit);
-      myInput.addEventListener('keydown', e => { if (e.key === 'Enter') myInput.blur(); });
-    }
-
-    const full = players.length >= 2;
-    dom.btnGoPlace.disabled = !full;
-    dom.waitMsg.textContent = full
-      ? 'Beide da! Weiter zum Platzieren.'
-      : 'Teile den Code – warte auf den 2. Spieler…';
+    if (!lobbyUi) return;
+    const players = room.state.players || [], host = iAmHost(), full = players.length >= 2;
+    const hostName = (players[0] && players[0].name) || 'der Host';
+    lobbyUi.render({
+      code: room.code, isHost: host, cfg: { items: !!room.state.items },
+      players: players.map((p, i) => ({
+        id: p.id, uid: String(p.id).indexOf('account:') === 0 ? String(p.id).slice(8) : null,
+        name: p.name, host: i === 0, me: p.id === playerId,
+      })),
+      startText: 'Schiffe aufstellen', startDisabled: !full,
+      hint: !full ? 'Teile den Code mit deinem Gegner.' : host ? 'Ihr seid komplett – los geht’s!' : 'Warte, bis ' + hostName + ' startet …',
+    });
   }
-
-  dom.waitCode.addEventListener('click', () => {
+  async function configureOnline(key, value) {
+    if (!room || key !== 'items') return;
+    try { const v = await N.configure(room.id, playerId, !!value); if (room) { room.version = v; room.state.items = !!value; } renderLobby(); lobbyUi.status(''); }
+    catch (e) { lobbyUi.status(serverMissing(e) ? 'Items online sind nach dem nächsten Server-Update verfügbar.' : 'Fehler: ' + (e.message || e), true); }
+  }
+  async function startOnline() {
     if (!room) return;
-    try { navigator.clipboard.writeText(room.code).then(() => toast('Code kopiert', 'success')).catch(() => toast('Code: ' + room.code)); } catch (_) { toast('Code: ' + room.code); }
-  });
-  // „Schiffe platzieren →": lokal in placing wechseln (Phase im State bleibt
-  // 'lobby', bis beide platziert haben → place-RPC schaltet auf 'playing').
-  dom.btnGoPlace.addEventListener('click', () => {
-    if ((room.state.players || []).length < 2) { toast('Warte auf 2. Spieler', 'danger'); return; }
-    localPlacingActive = true;
-    hide(dom.screenWait);
-    renderPlacement();
-  });
+    try { await N.start(room.id, playerId); lobbyUi.status(''); }
+    catch (e) { lobbyUi.status(serverMissing(e) ? 'Der Server ist noch nicht aktualisiert – bitte später erneut versuchen.' : 'Fehler: ' + (e.message || e), true); }
+  }
 
   // ════════════════════════════════════════════════════════════════════
   //  GEMEINSAME BRETT-DARSTELLUNG (Platzieren, Online, Bot)
@@ -851,6 +829,7 @@
     seen.enemy.clear(); seen.mine.clear();
     knownSunk = [];
     if (fxLayer) fxLayer.innerHTML = '';
+    hide(dom.endReopen);
   }
   function freshShots(set, shots) {
     const out = new Set();
@@ -868,7 +847,7 @@
         enemyWrecks: local.over ? [] : local.botShips.filter(s => s.hits.length >= s.length),
         myLeft: FLEET_N - sunkCount(local.myShips), enemyLeft: FLEET_N - sunkCount(local.botShips),
         lastShot: local.lastShot || null, fire: localFire,
-        items: true, points: sunkCount(local.botShips) - (local.sonarSpent || 0), sonars: local.sonars || [],
+        items: !!local.items, points: sunkCount(local.botShips) - (local.sonarSpent || 0), sonars: local.sonars || [], sonar: localSonar,
       };
     }
     const s = room.state, me = myPlayer(), opp = opponent();
@@ -879,7 +858,8 @@
       enemyReveal: reveal, enemyWrecks: reveal.length ? [] : knownSunk,
       myLeft: FLEET_N - ((opp && opp.sunk) || 0), enemyLeft: FLEET_N - ((me && me.sunk) || 0),
       lastShot: s.lastShot ? { ...s.lastShot, mine: s.lastShot.shooterId === playerId } : null, fire: fireAt,
-      items: false, points: 0, sonars: [],   // Items online: braucht eine serverseitige Sonar-Funktion (Gegnerflotte liegt verborgen auf dem Server)
+      // Items online: Sonar zählt der Server gegen die geheime Flotte (battleships_sonar)
+      items: !!s.items, points: me ? (me.sunk || 0) - (me.spent || 0) : 0, sonars: (me && me.sonars) || [], sonar: onlineSonar,
     };
   }
 
@@ -932,7 +912,7 @@
     const canFire = showBig === 'enemy' && m.myTurn && !m.over && !holding;
     renderItems(m, canFire);
     if (sonarArmed && canFire) dom.gameStatus.textContent = 'Sonar: tippe die Mitte des Suchgebiets (3×3)';
-    drawBoard(dom.bigBoard, { ...bigView, size: 'big', target: canFire, onCell: canFire ? ((r, c, el) => { if (sonarArmed && m.items) { localSonar(r, c); return; } if (el.classList.contains('open')) m.fire(r, c); }) : null });
+    drawBoard(dom.bigBoard, { ...bigView, size: 'big', target: canFire, onCell: canFire ? ((r, c, el) => { if (sonarArmed && m.items) { m.sonar(r, c); return; } if (el.classList.contains('open')) m.fire(r, c); }) : null });
     dom.bigBoard.classList.toggle('is-sonar', sonarArmed && canFire);
     drawBoard(dom.miniBoard, { ...miniView, size: 'mini' });
     dom.bigTitle.textContent = showBig === 'enemy' ? 'Feld von ' + m.oppName : 'Dein Feld';
@@ -997,6 +977,8 @@
 
     if (m.over && !endShown) {
       endShown = true;
+      dom.endOverlay.classList.toggle('lose', !m.iWon);
+      dom.endRematch.textContent = mode === 'local' ? 'Nochmal spielen' : 'Neue Lobby';
       dom.endTitle.textContent = m.iWon ? 'Gewonnen!' : 'Verloren';
       dom.endText.textContent = m.iWon
         ? (mode === 'local' ? 'Du hast die Computer-Flotte versenkt!' : 'Du hast alle Schiffe deines Gegners versenkt!')
@@ -1008,7 +990,6 @@
 
   // ── SPIEL (online) ──────────────────────────────────────────────────
   function renderGame() {
-    localPlacingActive = false;
     dom.gameCode.textContent = room.code;
     dom.gameCode.parentElement.classList.remove('is-bot');
     const opp = opponent();
@@ -1047,6 +1028,9 @@
     if (window.SpioniroSocial) window.SpioniroSocial.clearGameContext({ finished: true });
   }
 
+  // „Spielfeld ansehen“: Endstand schließen, beide Felder bleiben sichtbar; unten holt ein Knopf ihn zurück.
+  dom.endReview.addEventListener('click', () => { closeOverlay(dom.endOverlay); show(dom.endReopen); scheduleFit(); });
+  dom.endReopen.addEventListener('click', () => { hide(dom.endReopen); openOverlay(dom.endOverlay); });
   dom.endLeave.addEventListener('click', async () => {
     closeOverlay(dom.endOverlay);
     if (mode === 'online' && room) { try { await N.leaveRoom(room.id, playerId); } catch (_) {} }
@@ -1078,6 +1062,7 @@
 
   function startLocalGame() {
     local = {
+      items: !!localOpts.items,
       myShips: placement.ships.map(s => ({ name: s.name, length: s.length, cells: s.cells.map(x => x.slice()), hits: [] })),
       botShips: E.randomFleet(),
       myShots: [], botShots: [],
@@ -1160,6 +1145,18 @@
     if (sonarArmed) toast('Sonar bereit – tippe die Mitte des Suchgebiets.');
     renderBattle();
   }));
+  async function onlineSonar(r, c) {
+    if (!room) return;
+    sonarArmed = false; renderBattle();
+    try {
+      const res = await N.sonar(room.id, playerId, r, c);
+      sfx('flip');
+      toast(res.n ? 'Sonar: ' + res.n + ' Schiffsfeld' + (res.n > 1 ? 'er' : '') + ' im Bereich' : 'Sonar: hier ist nichts');
+    } catch (e) {
+      const m = (e && e.message) || '';
+      toast(/not enough points/.test(m) ? 'Zu wenig Punkte für das Sonar.' : /not your turn/.test(m) ? 'Nicht dein Zug' : 'Sonar fehlgeschlagen.');
+    }
+  }
   function localSonar(r, c) {
     if (!local || local.turn !== 'me' || local.over) return;
     const earned = local.botShips.filter(s => s.hits.length >= s.length).length;
@@ -1188,13 +1185,13 @@
     const inGame = !dom.screenGame.classList.contains('hidden'), inPlace = !dom.screenPlace.classList.contains('hidden');
     const board = inGame ? dom.bigBoard : inPlace ? dom.placeBoard : null;
     if (!board) { root.style.removeProperty('--bs-board'); return; }
-    const wrap = document.querySelector('.bs-wrap');
+    const wrap = document.querySelector('.bs-shell');
     const pad = parseFloat(getComputedStyle(wrap).paddingBottom) || 16;
     const rect = board.getBoundingClientRect(), y = window.scrollY;
     const visible = el => el && el.offsetParent !== null ? el.getBoundingClientRect().bottom + y : 0;
     let below = pad;
     if (inGame) {
-      const la = visible(dom.lastAction);
+      const la = Math.max(visible(dom.lastAction), visible(dom.endReopen));
       if (la) below += la - (rect.bottom + y) + 10;
     } else if (getComputedStyle(board.closest('.bs-place')).display === 'flex') {
       const after = Math.max(visible(document.querySelector('.placement-actions')), visible(dom.btnReady));   // gestapelt: Aktionen + „Bereit“ liegen unter dem Feld
@@ -1209,37 +1206,12 @@
   window.addEventListener('resize', scheduleFit);
   window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 250));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
-  if (window.ResizeObserver) new ResizeObserver(scheduleFit).observe(document.querySelector('.bs-wrap'));
+  if (window.ResizeObserver) new ResizeObserver(scheduleFit).observe(document.querySelector('.bs-shell'));
   scheduleFit();
 
-  // ── Settings / Navigation ───────────────────────────────────────────
-  dom.btnSettings.addEventListener('click', () => openOverlay(dom.settingsOverlay));
-  dom.settingsClose.addEventListener('click', () => closeOverlay(dom.settingsOverlay));
-  dom.settingsOverlay.addEventListener('click', e => { if (e.target === dom.settingsOverlay) closeOverlay(dom.settingsOverlay); });
-
-  // Bestätigungsdialog im Spiel-Look (ersetzt Browser-confirm())
-  function bsConfirm(title, text, okLabel) {
-    return new Promise(resolve => {
-      const ov = document.createElement('div');
-      ov.className = 'overlay bs-dialog';
-      ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-      ov.innerHTML = `<div class="overlay-box"><h3></h3><p></p><div class="overlay-actions">
-        <button class="btn btn-secondary" type="button" data-no>Abbrechen</button>
-        <button class="btn btn-primary" type="button" data-yes></button></div></div>`;
-      ov.querySelector('h3').textContent = title;
-      ov.querySelector('p').textContent = text;
-      ov.querySelector('[data-yes]').textContent = okLabel || 'OK';
-      document.body.appendChild(ov);
-      openOverlay(ov);
-      const done = v => { document.removeEventListener('keydown', onKey); closeOverlay(ov); setTimeout(() => ov.remove(), 320); resolve(v); };
-      const onKey = e => { if (e.key === 'Escape') done(false); };
-      document.addEventListener('keydown', onKey);
-      ov.querySelector('[data-no]').onclick = () => done(false);
-      ov.querySelector('[data-yes]').onclick = () => done(true);
-      ov.addEventListener('click', e => { if (e.target === ov) done(false); });
-      setTimeout(() => ov.querySelector('[data-yes]').focus(), 50);
-    });
-  }
+  // ── Navigation ──────────────────────────────────────────────────────
+  // Einstellungen und Spielregeln kommen aus dem gemeinsamen Seitenrahmen (page-chrome.js, [data-sp-rules]).
+  const confirmUI = o => (window.SpioniroUI && window.SpioniroUI.confirm ? window.SpioniroUI.confirm(o) : Promise.resolve(true));
 
   document.getElementById('backBtn').addEventListener('click', async (e) => {
     const inMenu = !dom.lobby.classList.contains('hidden') && dom.screenWait.classList.contains('hidden') &&
@@ -1250,7 +1222,7 @@
       const running = room.state.phase === 'playing' || room.state.phase === 'placing';
       const over = room.state.phase === 'won';
       if (!over) {
-        const ok = await window.SpioniroUI.confirm(running
+        const ok = await confirmUI(running
           ? { title: 'Partie verlassen?', text: 'Wenn du jetzt gehst, gibst du das Spiel auf.', ok: 'Aufgeben', cancel: 'Weiterspielen' }
           : { title: 'Lobby verlassen?', text: 'Du kehrst zur Startseite zurück. Über den Code kannst du wieder beitreten.', ok: 'Verlassen', cancel: 'Bleiben' });
         if (!ok) return;
@@ -1259,15 +1231,15 @@
       cleanupRoom();
       return;
     }
-    const finished = !dom.endOverlay.classList.contains('show') ? false : true;
+    const finished = !!(local && local.over);
     if (!dom.screenGame.classList.contains('hidden') && !finished &&
-        !(await bsConfirm('Partie abbrechen?', 'Die Runde gegen den Computer wird beendet.', 'Abbrechen'))) return;
+        !(await confirmUI({ title: 'Partie abbrechen?', text: 'Die Runde gegen den Computer wird beendet.', ok: 'Abbrechen', cancel: 'Weiterspielen' }))) return;
     mode = null; local = null;
     cleanupRoom();
   });
 
   // Test-Hook (Playwright)
-  window.__bs = { get local() { return local; }, renderLocal: () => renderLocal() };
+  window.__bs = { get local() { return local; }, get room() { return room; }, renderLocal: () => renderLocal(), renderSolo };
 
   const requestedJoin = new URLSearchParams(location.search).get('join');
   if (requestedJoin) {

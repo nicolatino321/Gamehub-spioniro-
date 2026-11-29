@@ -11,7 +11,7 @@
   <script src="/online-gate.js?v=1"></script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
   <meta name="theme-color" content="#211a42">
-  <title>Minesweeper · Spioniro</title>
+  <title>Minesweeper – allein oder online gegen Freunde · Spioniro</title>
   <link rel="manifest" href="/manifest.webmanifest?v=9">
   <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
@@ -24,14 +24,14 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
-  <meta name="description" content="Minesweeper auf Spioniro (Beta): allein oder in privaten Räumen mit Freunden.">
+  <meta name="description" content="Minesweeper auf Spioniro (Beta): Felder ohne Raten lösbar – allein oder in Räumen mit Freunden.">
   <meta name="robots" content="noindex,follow">
   <!-- /seo:head -->
 </head>
 <body class="ms-body">
   <main class="ms-app" id="app" data-view="menu">
     <header class="ms-topbar" id="topbar">
-      <a class="back" id="backLink" href="/games/devarena/" aria-label="Zurück zum Alpha-Bereich">←</a>
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
       <div class="brand ms-brand"><i data-ic="bomb"></i><span>Minesweeper</span></div>
       <div class="ms-top-actions">
         <button class="ms-icon-btn" id="btnMenu" type="button" aria-label="Menü und Regeln" aria-haspopup="dialog"><i data-ic="gear"></i></button>
@@ -146,7 +146,7 @@
           <li>Großes Feld auf dem Handy: mit zwei Fingern zoomen, mit einem Finger verschieben. Auf Hochformat-Displays wird das Expertenfeld gedreht angezeigt.</li>
         </ul>
       </details>
-      <a class="btn secondary ms-home" href="/games/devarena/"><i data-ic="home"></i> Zur Spieleübersicht</a>
+      <a class="btn secondary ms-home" href="/"><i data-ic="home"></i> Zur Spieleübersicht</a>
     </div>
   </section>
 
@@ -168,6 +168,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
   <script src="/player-identity.js?v=6" defer></script><script src="/account.js?v=5" defer></script><script src="/account-ui.js?v=16" defer></script><script src="/social.js?v=23" defer></script>
+  <!-- Beta: nur verifizierte, Support- und Dev-Konten (auch per Direkt-Link) -->
   <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
   <script src="/games/shared/start-menu.js?v=4" defer></script>
   <script src="/games/shared/mp-lobby.js?v=4" defer></script>

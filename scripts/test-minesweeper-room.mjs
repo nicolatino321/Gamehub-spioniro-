@@ -23,11 +23,11 @@ const errors = [];
 
 async function open(name, vp = { width: 1280, height: 800 }, o = {}) {
   const ctx = await browser.newContext({ viewport: vp, hasTouch: !!o.touch, isMobile: !!o.touch, deviceScaleFactor: 1 });
-  await ctx.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await ctx.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));   // Beta-Sperre: Mechanik im Test ohne Rollenkonto
   await ctx.addInitScript(() => { try { localStorage.setItem('spioniro-privacy-choice', JSON.stringify({ v: 1 })); localStorage.removeItem('sp-mines-room-cfg-v1'); } catch (_) {} });
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(name + ': ' + e.message));
-  await page.goto(base + '/games/minesweeper/' + (o.query != null ? o.query : '?rooms=1'), { waitUntil: 'domcontentloaded' });   // ?rooms=1: Räume freischalten (sonst „noch nicht fertig“)
+  await page.goto(base + '/games/minesweeper/' + (o.query != null ? o.query : ''), { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.MinesRoom && window.MinesApp && window.SpioniroAccount && window.SpioniroStartMenu);
   if (!o.guest) await page.evaluate(n => { const A = window.SpioniroAccount; A.isLoggedIn = () => true; A.getDisplayName = () => n; A.getUsername = () => n; A.getCode = () => '0000'; }, name);
   return { ctx, page, name };
@@ -63,26 +63,14 @@ const endText = P => P.page.evaluate(() => ({ title: document.getElementById('en
 const closeAll = async (...Ps) => { for (const P of Ps.flat()) if (P) await P.ctx.close(); };
 
 try {
-  /* ───── Räume noch nicht freigegeben ───── */
-  console.log('Räume gesperrt (Standard)');
+  /* ───── Räume freigegeben (seit 29.11.2026) ───── */
+  console.log('Räume freigegeben');
   {
     const P = await open('Tester', { width: 1280, height: 800 }, { query: '' });
-    ok(await P.page.locator('#smCreate').getAttribute('aria-disabled') === 'true' && await P.page.locator('#smJoin').getAttribute('aria-disabled') === 'true', 'Raum erstellen und Raum beitreten sind ausgegraut');
-    ok(/noch nicht fertig/i.test(await P.page.locator('#smCreate').innerText()), 'Hinweis „noch nicht fertig“ am Knopf');
-    ok(/noch nicht fertig/.test(await P.page.locator('#homeStatus').innerText()), 'Hinweis im Startmenü');
-    await P.page.click('#smCreate', { force: true });
-    await P.page.waitForTimeout(300);
-    ok(await view(P) === 'menu' && await P.page.evaluate(() => !window.MinesRoom.debug.ST && window.MinesRoom.debug.mode === 'none'), 'Raum erstellen tut nichts (kein Raum, kein Wechsel)');
-    await P.page.fill('#smCode', '12345', { force: true }); await P.page.click('#smJoin', { force: true });
-    await P.page.waitForTimeout(300);
-    ok(await P.page.evaluate(() => window.MinesRoom.debug.mode === 'none'), 'Beitreten tut nichts');
-    ok(await P.page.locator('#smLocal').getAttribute('aria-disabled') === null, 'Solo bleibt frei');
-    if (shots) await P.page.screenshot({ path: `${OUT}/start-ohne-raeume.png` });
+    ok(await P.page.locator('.sm-card .ms-soon').count() === 0 && !(await P.page.locator('#smCreate').getAttribute('title') || '').includes('Noch nicht fertig'), 'Raum erstellen und Raum beitreten nicht mehr als „bald“ gesperrt');
+    ok(!/noch nicht fertig/i.test(await P.page.locator('.sm-card').innerText()), 'kein Hinweis „noch nicht fertig“');
+    ok(await P.page.evaluate(() => window.MinesRoom.enabled === true), 'MinesRoom.enabled');
     await closeAll(P);
-    const Q = await open('Tester', { width: 1280, height: 800 }, { query: '?join=12345' });
-    await Q.page.waitForTimeout(1500);
-    ok(await Q.page.evaluate(() => window.MinesRoom.debug.mode === 'none') && await view(Q) === 'menu', 'Einladungslink führt nicht in einen Raum');
-    await closeAll(Q);
   }
 
   /* ───── Startseite und Solo-Menü ───── */

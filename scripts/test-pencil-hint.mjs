@@ -61,7 +61,7 @@ try{
     }
   }
   await lobbies.page.goto(base+'/games/blockboom/');await lobbies.page.waitForFunction(()=>window.SpioniroPencilHint);await gone(lobbies.page);
-  await lobbies.page.goto(base+'/games/solitaire/');await lobbies.page.waitForSelector('#betaGuardOverlay');await gone(lobbies.page);await lobbies.ctx.close();
-  console.log('✓ Vorhandene Mehrspieler-Menüs und Schach-Wartelobby; kein Hinweis in Solo-Spielen oder über einer Zugangssperre');
+  await lobbies.page.goto(base+'/games/solitaire/');await lobbies.page.waitForFunction(()=>window.SpioniroPencilHint);await gone(lobbies.page);await lobbies.ctx.close();
+  console.log('✓ Vorhandene Mehrspieler-Menüs und Schach-Wartelobby; kein Hinweis in Solo-Spielen');
   assert.deepEqual(errors,[]);console.log('✓ Keine JavaScript-Fehler');
 }finally{await browser.close();}

@@ -27,9 +27,8 @@ const VIEWPORTS = [
 
 async function open(vp, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.touch, isMobile: !!vp.touch, deviceScaleFactor: 1, reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
+  if (!opts.guard) await ctx.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));   // Beta-Sperre: Mechanik im Test ohne Rollenkonto
   await ctx.addInitScript(() => { try { localStorage.setItem('spioniro-privacy-choice', JSON.stringify({ v: 1 })); } catch (_) {} });
-  // Minesweeper liegt (vorerst) in der DevArena hinter beta-guard.js – für die Gast-Tests ausblenden
-  if (!opts.guard) await ctx.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(`${vp.name}: ${e.message}`));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|favicon|403|401|realtime|websocket/i.test(m.text())) errors.push(`${vp.name} console: ${m.text()}`); });
@@ -66,15 +65,17 @@ async function touch(page) {
 }
 
 try {
-  // ── DevArena: nicht im Hub, Karte in der Alpha-Liste, Sperre für Gäste ──────
+  // ── Beta-Bereich: Sperre für Gäste, nicht in der Gästeansicht des Hubs, DevArena-Karte; Räume eingeschaltet ──
   {
     const { ctx, page } = await open(VIEWPORTS[0], { guard: true });
     await page.locator('#betaGuardOverlay').waitFor({ state: 'visible', timeout: 15000 });
     ok(true, 'Sperre für Gäste');
-    ok(await page.locator('#backLink').getAttribute('href') === '/games/devarena/', 'Zurück führt in die DevArena');
+    ok(await page.locator('#backLink').getAttribute('href') === '/', 'Zurück führt zur Startseite');
+    ok(await page.locator('.ms-soon, .ms-soon-tag').count() === 0, 'Räume nicht als „noch nicht fertig“ markiert');
+    ok(await page.evaluate(() => window.MinesRoom && window.MinesRoom.enabled), 'Räume eingeschaltet');
     await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
     await page.locator('.tile').first().waitFor({ timeout: 15000 });
-    ok(await page.locator('.tile[data-game="minesweeper"]').count() === 0, 'nicht im Hub');
+    ok(await page.locator('.tile[data-game="minesweeper"]').count() === 0, 'für Gäste nicht im Hub');
     await page.goto(`${base}/games/devarena/`, { waitUntil: 'domcontentloaded' });
     ok(await page.locator('a.card[href="/games/minesweeper/"]').count() === 1, 'Karte in der DevArena');
     await ctx.close();
