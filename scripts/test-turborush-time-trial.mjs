@@ -127,8 +127,8 @@ assert.match(schemaSource, /turborush_time_trial_period_end/);
 assert.match(socialSchemaSource, /_social_turborush_time_trial_wins/);
 assert.match(socialSchemaSource, /'turborush_time_trial_wins'/);
 assert.match(socialSchemaSource, /turborush_time_trial_period_end[\s\S]*?<= pg_catalog\.now\(\)/);
-assert.match(socialSource, /Turbo Rush · 1\. Plätze/);
-assert.match(socialSource, /timeTrialWins\.three_hour/);
+// Die 1. Plätze stehen seit v361 nicht mehr im Profil (der Server liefert sie weiterhin).
+assert.doesNotMatch(socialSource, /Turbo Rush · 1\. Plätze/);
 
 // A completed 3-hour ghost is kept locally until the RPC confirms that the
 // replay was persisted. This protects the run from login/network races.

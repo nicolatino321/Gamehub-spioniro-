@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="de" data-c-native>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <script src="/no-zoom.js?v=2"></script>
+  <link rel="stylesheet" href="/cartoon.css?v=4">
+  <script src="/privacy.js?v=1"></script>
+  <script src="/cartoon.js?v=16"></script>
+  <script src="/icons.js?v=5"></script>
+  <script src="/online-gate.js?v=1"></script>
+  <meta name="theme-color" content="#2b2152">
+  <title>One in a Million – das Quiz der seltenen Antworten · Spioniro</title>
+  <link rel="manifest" href="/manifest.webmanifest?v=9">
+  <link rel="icon" href="/favicon.svg?v=9">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
+  <script src="/theme-guard.js"></script>
+  <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
+  <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
+  <link rel="stylesheet" href="/social.css?v=13">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=10">
+  <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
+  <meta name="description" content="Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.">
+  <meta name="spioniro-game" content="One in a Million">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://spioniro.de/games/one-in-a-million/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Spioniro">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="One in a Million – das Quiz der seltenen Antworten · Spioniro">
+  <meta property="og:description" content="Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.">
+  <meta property="og:url" content="https://spioniro.de/games/one-in-a-million/">
+  <meta property="og:image" content="https://spioniro.de/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Spioniro – kostenlose Partyspiele und Browserspiele">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"One in a Million","description":"Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.","url":"https://spioniro.de/games/one-in-a-million/","image":"https://spioniro.de/og-image.png","inLanguage":"de","genre":"Quiz","gamePlatform":"Webbrowser","applicationCategory":"Game","operatingSystem":"Webbrowser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"},"isPartOf":{"@id":"https://spioniro.de/#website"}}</script>
+  <!-- /seo:head -->
+</head>
+<body class="oiam mp-body" data-mode="menu">
+  <!-- seo:body (generiert: scripts/seo-sync.mjs) -->
+  <noscript><div style="display:block;max-width:560px;margin:24px auto;padding:18px 20px;border:3px solid #150f2b;border-radius:16px;background:#fff7ea;color:#24183f;font:16px/1.5 system-ui,sans-serif"><p style="margin:0 0 8px"><strong>One in a Million</strong> – Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.</p><p style="margin:0">Dieses Spiel braucht JavaScript. Bitte aktiviere es in deinem Browser. <a href="/" style="color:#7e22ce">Zum Spielehub</a></p></div></noscript>
+  <!-- /seo:body -->
+  <h1 class="sr-only">One in a Million</h1>
+  <!-- Spielwelt: Canvas (Erdschichten, Tiefenskala) + DOM-Ebene (Fragekarte, Stufenlinien, das sinkende Wort) -->
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="wl" id="wl" aria-live="polite"></div>
+
+  <!-- Menüs wie bei den anderen Spielen: Startkarte (games/shared/start-menu.js), Lobby (games/shared/mp-lobby.js) -->
+  <main class="mp-app" id="app">
+    <header class="mp-topbar">
+      <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
+      <div class="mp-top-actions">
+        <button class="mp-icon-btn" id="btnSettings" type="button" aria-label="Einstellungen" title="Einstellungen"><i data-ic="gear"></i></button>
+      </div>
+    </header>
+
+    <section class="mp-screen mp-screen-menu" id="scrHome">
+      <div class="mp-menu">
+        <div id="menuMount"></div>
+        <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
+        <section class="panel oiam-how" aria-labelledby="howTitle" data-sp-rules hidden>
+          <div class="panel-title" id="howTitle">So funktioniert’s</div>
+          <p>Tippe eine richtige Antwort ein, auf die möglichst wenige andere kommen. Dein Wort sinkt in die Erde – je seltener, desto tiefer. Vertippt? Du darfst es nochmal versuchen, solange die Zeit läuft.</p>
+          <ul class="oiam-tiers" id="tierLegend"></ul>
+          <p class="oiam-best" id="menuBest"></p>
+        </section>
+      </div>
+    </section>
+
+    <section class="mp-screen mp-screen-menu" id="scrLobby" hidden>
+      <div id="lobby"></div>
+    </section>
+
+    <!-- Daily: Tagesrangliste (erscheint nach der Daily und beim erneuten Antippen von „Daily“) -->
+    <section class="mp-screen mp-screen-menu" id="scrDaily" hidden aria-labelledby="dailyTitle">
+      <div class="oiam-final">
+        <section class="panel oiam-day">
+          <div class="oiam-day-head">
+            <div><p class="oiam-kicker" id="dailyKicker">Daily</p><h2 class="oiam-day-title" id="dailyTitle">Tagesrangliste</h2></div>
+            <div class="oiam-day-me" id="dailyMe" hidden></div>
+          </div>
+          <div class="chips oiam-day-scope"><button type="button" class="chip" data-dboard="all">Alle</button><button type="button" class="chip" data-dboard="friends">Freunde</button></div>
+          <ol class="oiam-day-list" id="dailyList" aria-live="polite"></ol>
+          <p class="oiam-note" id="dailyNote"></p>
+          <p class="oiam-note" id="dailyCountdown"></p>
+          <div class="oiam-actions">
+            <button type="button" class="btn" id="dailyMine">Meine Antworten</button>
+            <button type="button" class="btn secondary" id="dailyEndless">Endlos spielen</button>
+            <button type="button" class="btn secondary" id="dailyMenu">Menü</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- Ergebnis -->
+    <section class="mp-screen mp-screen-menu" id="scrFinal" hidden aria-labelledby="finalDepth">
+      <div class="oiam-final">
+        <section class="panel oiam-sum">
+          <p class="oiam-kicker" id="finalKicker"></p>
+          <h2 class="oiam-depth" id="finalDepth">0 m</h2>
+          <p class="oiam-layer" id="finalLayer"></p>
+          <p class="oiam-verdict" id="finalVerdict"></p>
+          <p class="oiam-record" id="finalRecord"></p>
+          <p class="oiam-progress" id="finalProgress" hidden></p>
+          <div class="oiam-chart" id="finalChart" aria-hidden="true"></div>
+          <div class="oiam-actions">
+            <button type="button" class="btn" id="finalAgain">Nochmal</button>
+            <button type="button" class="btn secondary" id="finalShare">Teilen</button>
+            <button type="button" class="btn secondary hidden" id="finalLobby">Zur Lobby</button>
+            <button type="button" class="btn secondary hidden" id="finalBoard">Tagesrangliste</button>
+            <button type="button" class="btn secondary" id="finalMenu">Menü</button>
+          </div>
+        </section>
+        <section class="panel hidden" id="finalRankBox"><div class="panel-title">Rangliste</div><ol class="oiam-rank" id="finalRank"></ol></section>
+        <section class="panel"><div class="panel-title">Deine Antworten</div>
+          <p class="oiam-note oiam-jp-hint">Jetzt, wo alles vorbei ist: Tippe bei jeder Frage auf „One in a Million aufdecken“.</p>
+          <ol class="oiam-review" id="finalReview"></ol></section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Kopfzeile im Spiel -->
+  <header class="hud" id="hud" hidden>
+    <button type="button" class="mp-icon-btn hud-leave" id="btnLeave" aria-label="Spiel verlassen">←</button>
+    <div class="hud-depth"><small>Tiefe</small><b id="hudDepth">0 m</b></div>
+    <div class="hud-place hidden" id="hudPlace"><small>Platz</small><b id="hudPlaceVal">–</b></div>
+    <div class="hud-progress"><small id="hudRound"></small></div>
+    <div class="hud-dots" id="hudDots" aria-label="Tiefe je Frage"></div>
+  </header>
+  <p class="conn-note hidden" id="connNote" role="status">Verbindung wird wiederhergestellt …</p>
+
+  <!-- Antwortfeld (unten, über der Bildschirmtastatur) -->
+  <form class="answer hidden" id="answer" autocomplete="off">
+    <p class="answer-msg" id="answerMsg" role="status" aria-live="polite"></p>
+    <div class="answer-row">
+      <div class="answer-timer" id="answerTimer" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg" id="timerArc"/></svg><b id="timerNum">25</b></div>
+      <input id="answerInput" maxlength="60" placeholder="Deine Antwort …" aria-label="Deine Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <button type="submit" class="btn answer-send" id="answerSend">Senden</button>
+    </div>
+  </form>
+
+  <!-- Ergebnis einer Frage -->
+  <section class="landed hidden" id="landed" aria-live="polite">
+    <p class="landed-tier" id="landedTier"></p>
+    <p class="landed-word" id="landedWord"></p>
+    <p class="landed-m" id="landedM"></p>
+    <p class="landed-blurb" id="landedBlurb"></p>
+    <button type="button" class="btn landed-next" id="landedNext">Tiefer ▼</button>
+    <p class="landed-wait hidden" id="landedWait"></p>
+  </section>
+
+  <!-- Rundenübersicht (Mehrspieler) -->
+  <section class="round hidden" id="round" aria-live="polite"><div class="panel-title" id="roundTitle"></div><ol id="roundList"></ol></section>
+
+  <!-- Einstellungen -->
+  <section class="overlay hidden" id="settingsDialog" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="dialog oiam-dialog">
+      <h2 id="setTitle">Einstellungen</h2>
+      <div class="set-row"><span class="set-label" id="lblReduced">Reduzierte Animationen <small>kürzere Wortfahrten, kein Wackeln</small></span>
+        <button type="button" class="switch" id="setReduced" role="switch" aria-checked="false" aria-labelledby="lblReduced"><span></span></button></div>
+      <div class="set-row set-col"><span class="set-label" id="lblTheme">Welt <small>wohin dein Wort sinkt – nur Optik, gleiche Punkte</small></span>
+        <div class="oiam-world" role="radiogroup" aria-labelledby="lblTheme">
+          <button type="button" class="chip" role="radio" data-theme-pick="earth"><i class="oiam-sw earth"></i>Erdinneres</button>
+          <button type="button" class="chip" role="radio" data-theme-pick="sea"><i class="oiam-sw sea"></i>Unterwasser</button>
+        </div></div>
+      <button type="button" class="btn" id="settingsClose">Fertig</button>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/env.js"></script>
+  <script src="/player-identity.js?v=6"></script>
+  <script src="/account.js?v=5"></script>
+  <script src="/account-ui.js?v=16"></script>
+  <script src="/progress.js?v=6"></script>
+  <script src="/social.js?v=23"></script>
+  <script src="/games/shared/start-menu.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=4"></script>
+  <script src="./logic.js?v=4"></script>
+  <script src="./world.js?v=3"></script>
+  <script src="./net.js?v=4"></script>
+  <script src="./game.js?v=9"></script>
+</body>
+</html>

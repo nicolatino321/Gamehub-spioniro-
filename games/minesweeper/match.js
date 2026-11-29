@@ -4,7 +4,8 @@
  *
  *   MinesMatch.GOALS · MinesMatch.LIMITS (Zeitlimits in Sekunden, höchstens 5 Minuten) · MinesMatch.DIFF_IDS
  *   MinesMatch.makeCard(seed, diffId, n)        → Karte n (0, 1, 2 …) aus Match-Seed + Schwierigkeit + Kartennummer;
- *                                                  für alle gleich: gleiche Minen, gleicher aufgedeckter Startbereich
+ *                                                  für alle gleich: gleiche Minen, gleicher aufgedeckter Startbereich;
+ *                                                  ohne Raten lösbar (MinesLogic.generateNoGuess)
  *   new MinesMatch.Run({ seed, diff, goal })     → Spielstand EINES Spielers
  *       run.move({ card, a: 'reveal'|'flag'|'chord', c: Feld, fl: [Flaggen] })  → { ok, ev, … }
  *       run.finalScore() · run.progress() · run.card · run.pts · run.total · run.status
@@ -41,7 +42,7 @@
     var d = L.DIFFS[diffId];
     if (!d) throw new Error('Unbekannte Schwierigkeit');
     var total = d.w * d.h, start = Math.floor(d.h / 2) * d.w + Math.floor(d.w / 2);
-    var mines = L.generate(d.w, d.h, d.m, start, L.rng(hash32(key)));
+    var mines = L.generateNoGuess(d.w, d.h, d.m, start, L.rng(hash32(key)));
     var cnt = L.counts(d.w, d.h, mines);
     var first = L.apply(d.w, d.h, mines, new Uint8Array(total), 'reveal', start, [], cnt);
     var card = { n: n, diffId: diffId, w: d.w, h: d.h, m: d.m, total: total, safe_total: total - d.m, start: start, mines: mines, cnt: cnt, open: first.cells };

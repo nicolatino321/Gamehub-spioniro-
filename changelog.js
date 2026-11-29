@@ -11,6 +11,90 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 364, date: '2026-11-29', title: 'Minigolf: glatte Bahn und echte Sprünge', items: [
+      ['update', 'Minigolf: Die Bahn ist jetzt glatt – der Ball rollt ruhig durch Steilkurven und über Hügel, statt über kleine Kanten zu holpern. Die Fläche sieht auch so aus.'],
+      ['update', 'Minigolf: Mit einem kräftigen Schlag hebt der Ball über Hügel und Wellen ab, wie ein echter Ball. Streift er im Flug die Oberkante einer Bande, springt er hoch oder fliegt drüber – auch aus der Bahn. Normale Schläge bleiben am Boden.'],
+      ['fix', 'Minigolf: In Steilkurven fliegt der Ball an den Übergängen zur Geraden nicht mehr einfach aus der Bahn.'],
+    ] },
+    { v: 363, date: '2026-11-29', title: 'One in a Million: neue Fragen und Tagesrangliste', items: [
+      ['neu', 'One in a Million: alle Fragen neu – verständlich formuliert, mit vielen seltenen Antworten. Wie selten eine Antwort ist, richtet sich jetzt danach, wie bekannt sie ist (Wikipedia-Aufrufe und Bücher), nicht mehr nach anderen Spielern.'],
+      ['neu', 'Daily und Endlos: jetzt 5 Fragen pro Runde statt 7.'],
+      ['neu', 'Daily: eigene Fragen nur für die Daily – jede kommt genau einmal dran und war vorher nirgends zu sehen.'],
+      ['neu', 'Tagesrangliste: Nach der Daily siehst du, wie tief alle getaucht sind und welche Antworten sie gegeben haben. „Meine Antworten“ führt zur ausführlichen Ansicht.'],
+      ['neu', 'Zu ungenau: Passt eine Antwort zu mehreren richtigen Antworten (z. B. „Borussia“ oder „Spider-Man“), steht dort „Zu ungenau“ – du kannst sofort genauer werden. Falsche Antworten bleiben „Nichts gefunden“.'],
+      ['fix', 'Daily: Wer schon gespielt hat, sieht beim Antippen sofort die Rangliste statt einer langen Ladezeit.'],
+    ] },
+    { v: 362, date: '2026-11-29', title: 'Eigene Minigolfbälle und Profilbilder als Belohnung', items: [
+      ['neu', 'Secret-Codes können jetzt eigene Minigolfbälle freischalten – mit eigenen Farben, Muster und Bild. Mitspieler sehen deinen Ball auch, wenn sie ihn selbst nicht haben.'],
+      ['neu', 'Secret-Codes können eigene Profilbilder freischalten. Du findest sie danach unter „Profilbild ändern“ bei „Deine Belohnungen“.'],
+    ] },
+    { v: 361, date: '2026-11-28', title: 'Level, Streaks und Belohnungen', items: [
+      ['neu', 'Level für alle Spiele: Jede abgeschlossene Daily bringt einmal am Tag XP – auch am Wochenende. Neue persönliche Rekorde in Block Boom und 2048 geben zusätzlich XP. Level und Streak siehst du, wenn du ein Profil öffnest – dein eigenes oder das eines Freundes.'],
+      ['neu', 'Daily-Streak: Es zählen nur Werktage. Wer am Wochenende aussetzt, behält seine Streak; reißen tut sie erst, wenn nach deiner letzten Daily 48 Werktagsstunden ohne neue vergangen sind.'],
+      ['neu', 'Belohnungen: Profilrahmen für lange Streaks und für One-in-a-Million-Partien, Ballspuren für Minigolf ab bestimmten Levels und neue Billard-Queues nach 10, 25 und 50 Online-Partien. Unter Einstellungen → Profil öffnet „Ansehen“ eine Übersicht wie ein Battle Pass: Je Mission siehst du alle Belohnungen der Reihe nach, wie weit du bist und was als Nächstes kommt – und kannst sie dort tragen.'],
+      ['neu', 'Profilrahmen: Unter Einstellungen → Profil sitzt am Profilbild ein blauer Stift. Damit wählst du, welcher deiner freigeschalteten Rahmen um dein Profilbild zu sehen ist – oder gar keiner. Deinen ersten Rahmen trägst du automatisch, bis du selbst etwas wählst.'],
+      ['neu', 'Profilrahmen überall: Dein Rahmen ist jetzt auch in der Freundesliste, in Bestenlisten und in den Lobbys um dein Profilbild zu sehen.'],
+      ['update', 'Lobbys: In Minigolf, One in a Million und Billard kannst du Mitspieler jetzt antippen, um ihr Profil zu öffnen, und sie direkt als Freund hinzufügen. 4 Gewinnt und Imposter zeigen in der Lobby die Profilbilder.'],
+      ['update', 'Einstellungen: Der Schalter für den Apple-Pencil-Hinweis steht in den Spielen jetzt im Tab „Spiel“.'],
+      ['update', 'Profil: Die Turbo-Rush-Siegerplätze stehen nicht mehr im Profil. Dafür steht dort das Level, sobald du ein Profil öffnest. In deinem eigenen Profil öffnet ein Tipp aufs Level direkt die Übersicht „Level & Belohnungen“.'],
+      ['update', 'Minigolf: Zu Beginn gibt es die acht einfarbigen Bälle. Weitere kommen mit Online-Runden und mit dem Level dazu – welcher als Nächstes kommt, bleibt eine Überraschung.'],
+    ] },
+    { v: 360, date: '2026-11-28', title: 'One in a Million: nur noch ein Zurück-Knopf', items: [
+      ['fix', 'One in a Million: Im Spiel stehen oben links nicht mehr zwei Zurück-Knöpfe übereinander.'],
+    ] },
+    { v: 359, date: '2026-11-28', title: 'Minesweeper: nie mehr raten', items: [
+      ['beta', 'Minesweeper: Jedes Feld lässt sich jetzt vom ersten Klick an mit reiner Logik lösen – keine 50/50-Stellen mehr, an denen nur Raten hilft. Das gilt auch für gewertete Spiele. Nur bei sehr dichten eigenen Feldern klappt das nicht immer.'],
+    ] },
+    { v: 358, date: '2026-11-28', title: 'One in a Million: klarere Fragen und der Jackpot zum Aufdecken', items: [
+      ['neu', 'One in a Million: 140 neue Fragen – von „Nenne eine Eissorte“ über Superhelden und Disney-Filme bis zu Bergen über 8.000 Metern. Jede hat eine fest umrissene Antwortliste, die gegen Nachschlagewerke geprüft wurde.'],
+      ['update', 'One in a Million: Fragen, die nur Fachleute beantworten können, sind raus, und viele Fragen sind einfacher formuliert – „Nenne einen Berg, der höher als 8.000 Meter ist“ statt „Nenne einen Achttausender“.'],
+      ['neu', 'One in a Million: Jede Frage hat jetzt eine „One in a Million“-Antwort – selten, aber gut zu erraten. Ist die Partie vorbei, kannst du sie im Ergebnis bei jeder Frage aufdecken, mit einer kurzen Erklärung und dem Hinweis, wer sie gefunden hat.'],
+      ['update', 'One in a Million: Aufgeräumte Startseite und neue Kachel im Hub. Erdinneres oder Unterwasser stellst du jetzt in den Einstellungen oben rechts ein.'],
+      ['fix', 'One in a Million: Der Zurück-Knopf oben links überlappt nicht mehr mit der Tiefenanzeige.'],
+      ['update', 'Minigolf: Das Feld „Geheimcode“ in der Ballauswahl gibt es nicht mehr.'],
+    ] },
+    { v: 357, date: '2026-11-28', title: 'Minigolf: Aus, Loch und Abkürzungen', items: [
+      ['fix', 'Minigolf: Wer mit Schwung von der Bahn fliegt, springt nicht mehr von selbst zurück, sondern ist im Aus. Nur ein Ball, der langsam über die Kante rollt, hüpft noch einmal zurück. Neben der Bahn prallt der Ball kaum noch ab.'],
+      ['fix', 'Minigolf online: Der Ball der anderen rollt am Loch nicht mehr scheinbar darüber hinweg oder hin und her, wenn eine Positionsmeldung ausbleibt.'],
+      ['update', 'Minigolf: Abkürzungsrampen gibt es nur noch, wenn sie sich lohnen – sie schneiden eine Kurve ab und sparen deutlich mehr Weg, als der Sprung lang ist.'],
+    ] },
+    { v: 356, date: '2026-11-28', title: 'Minigolf: Zielbereich repariert', items: [
+      ['fix', 'Minigolf: Rund um das Loch ragt kein Stück Rasen mehr seitlich über die Bande hinaus.'],
+    ] },
+    { v: 355, date: '2026-11-28', title: 'Minigolf: Hindernisse auf Schrägen', items: [
+      ['fix', 'Minigolf: Drehkreuze und Karussells drehen sich auf Schrägen parallel zum Boden, statt auf einer Seite im Boden zu stecken. Windmühlenflügel, Klötze, Steine, Trichter und Federbanden folgen ebenfalls der Neigung.'],
+    ] },
+    { v: 354, date: '2026-11-28', title: 'Minigolf: Schrägen fair, kein Rausfliegen bergauf', items: [
+      ['fix', 'Minigolf: Der Ball bleibt jetzt auf jeder Schräge liegen, statt den ganzen Hang zurückzurollen, und wird bergab nicht mehr unkontrollierbar schnell.'],
+      ['fix', 'Minigolf: Bergauf in Kurven fliegt der Ball nicht mehr über die Bande. Auch an Kuppen und Wellen bleibt er am Boden.'],
+      ['fix', 'Minigolf: Enge Kurven sind am Innenrand nicht mehr viel steiler als in der Mitte. Eis und Kanten ohne Bande liegen nur noch auf ebenen Stücken.'],
+    ] },
+    { v: 353, date: '2026-11-28', title: 'Minigolf: Hindernisse verschwinden nicht mehr', items: [
+      ['fix', 'Minigolf: Steine, Klötze und Pfosten neben dem Ball werden nicht mehr ausgeblendet oder hohl dargestellt. Durchsichtig wird nur noch, was wirklich vor dem Ball liegt und ihn verdeckt – Brücken, Dächer, Mühlen und Bäume.'],
+    ] },
+    { v: 352, date: '2026-11-28', title: 'Minigolf: Kamera repariert', items: [
+      ['fix', 'Minigolf: Die Kamera springt auf hügeligen Bahnen nicht mehr hoch. Steht ein Hügel im Weg, rückt sie näher an den Ball, statt plötzlich von oben zu schauen.'],
+      ['fix', 'Minigolf: Die Karte lässt sich jetzt ganz flach kippen, ohne zu zucken. Zurück beim Ball ist die Kamera wieder so wie vorher.'],
+    ] },
+    { v: 351, date: '2026-11-28', title: 'Minigolf: Bahnen mit Höhen, Tiefen und Überführungen', items: [
+      ['update', 'Minigolf: Die Bahnen sind kompakter und gehen deutlich bergauf und bergab – mit längeren Anstiegen, Abfahrten und Wellen, die abwechselnd nach oben und nach unten führen.'],
+      ['neu', 'Minigolf: Neue Bahnform „Überführung“ – die Bahn führt auf einer Brücke über sich selbst hinweg oder unten hindurch. Spiralen und Serpentinen winden sich jetzt auch nach oben.'],
+      ['update', 'Minigolf: Jede Welt spielt sich anders. Waldtal: sanfte Wellen. Wüstencanyon: Stufen, Schanzen und türkiser Belag. Schneegipfel: Abfahrten mit Steilkurven. Bergabenteuer: große Höhenunterschiede, Überführungen und felsiges Gelände.'],
+    ] },
+    { v: 350, date: '2026-11-28', title: 'Chat, Minigolf-Kamera und Unterwasser-Welt', items: [
+      ['neu', 'Nachrichten: Lesebestätigungen (✓ gesendet, ✓✓ gelesen) und eine Anzeige, wenn dein Freund gerade tippt.'],
+      ['neu', 'One in a Million: Unterwasser-Design mit Fischen, Quallen und Anglerfischen – in den Einstellungen oder auf der Startseite wählbar. Neues Titelbild und eine aufgeräumte Startseite.'],
+      ['fix', 'Minigolf: Bäume und Steine verschwinden nicht mehr am Bildrand. Tunnel sind heller, haben Lampen und ein gut sichtbares Portal.'],
+      ['update', 'Minigolf und Billard: neue Startseiten-Bilder und Kacheln auf der Startseite, gleiche Beschriftungen wie in den anderen Spielen.'],
+    ] },
+    { v: 349, date: '2026-11-28', title: 'Neues Spiel: One in a Million', items: [
+      ['neu', 'One in a Million: Nenne richtige Antworten, auf die sonst kaum jemand kommt – je seltener die Antwort, desto tiefer sinkt dein Wort ins Erdinnere. 264 Fragen mit zusammen über 60.000 gültigen Antworten aus 10 Themen, von Geografie über Sport bis zu Wortfragen.'],
+      ['neu', 'Vertippt oder falsch? Die Frage läuft weiter, du kannst es bis zum Ablauf der Zeit erneut versuchen. Bei Tippfehlern schlägt das Spiel die richtige Schreibweise vor.'],
+      ['neu', 'Daily Challenge: jeden Tag dieselben 7 Fragen für alle, ein gewerteter Versuch, Tagesrangliste (auch nur mit Freunden) und teilbares Ergebnis. Dazu der Endlos-Modus mit persönlichen Rekorden.'],
+      ['neu', 'Lobbys für 2 bis 12 Spieler: Alle beantworten dieselbe Frage, die Antworten werden gemeinsam aufgedeckt. Fragenanzahl und Antwortzeit stellt der Host ein, mit Revanche.'],
+      ['neu', 'Oben siehst du jederzeit, wie tief du bei jeder einzelnen Frage gekommen bist – in der Farbe der Stufe. Seltene Antworten landen mit Partikeln, Wackeln und bei One in a Million mit Goldblitz.'],
+      ['update', 'Schätzfragen: 34 Fragen, die nur mit einer Spezialstatistik lösbar waren, lassen sich jetzt aus Alltagswissen herleiten (Einwohner, Haushalte, Gewohnheiten).'],
+    ] },
     { v: 348, date: '2026-11-26', title: 'Beta-Spiele für verifizierte Accounts', items: [
       ['beta', 'Minesweeper ist jetzt für alle verifizierten Accounts spielbar – wie die anderen Spiele im Bereich „Beta-Spiele“.'],
       ['beta', 'Poker gehört jetzt fest zu den Beta-Spielen: spielbar für verifizierte Accounts, auch über die Casino-Kachel.'],

@@ -19,7 +19,7 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
-  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/social.css?v=13">
   <style>
     .connect-play{width:min(100%,530px);margin:24px auto;display:grid;gap:14px}
     .game-head{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:11px 16px;border:1px solid var(--border);border-radius:15px;background:var(--surface)}
@@ -47,7 +47,8 @@
     .player-dot{width:14px;height:14px;flex:none;border-radius:50%}.player-dot.red{background:var(--connect-red)}.player-dot.yellow{background:var(--connect-yellow)}
     .online-join{display:flex;gap:8px}.online-join .input{min-width:0;flex:1;text-align:center;letter-spacing:.12em;text-transform:uppercase}.online-join .btn{width:auto;padding-inline:14px;border-radius:12px;font-size:13px}
     .or-label{text-align:center;color:var(--muted);font-size:12px;font-weight:600}
-    .connect-lobby{width:min(100%,520px);margin:20px auto 0;display:grid;gap:14px}.connect-lobby h2{margin:0;text-align:center;font:800 24px var(--font-display)}.connect-lobby .panel{padding:20px;border-radius:22px}.connect-lobby .room-code{width:100%;cursor:pointer}.connect-lobby .lobby-hint,.connect-lobby .lobby-wait{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px}.connect-lobby .lobby-wait{font-size:13px}.connect-lobby .btn{border-radius:999px}.connect-lobby .player{margin-top:8px}.connect-lobby .player:first-child{margin-top:0}
+    .connect-lobby{width:min(100%,520px);margin:20px auto 0;display:grid;gap:14px}.connect-lobby h2{margin:0;text-align:center;font:800 24px var(--font-display)}.connect-lobby .panel{padding:20px;border-radius:22px}.connect-lobby .room-code{width:100%;cursor:pointer}.connect-lobby .lobby-hint,.connect-lobby .lobby-wait{margin:8px 0 0;text-align:center;color:var(--muted);font-size:12px}.connect-lobby .lobby-wait{font-size:13px}.connect-lobby .btn{border-radius:999px}.connect-lobby .player{margin-top:8px}
+.lobby-who{display:inline-flex;align-items:center;gap:8px;min-width:0}.lobby-who .spi-avatar .c-av{width:30px;height:30px;display:block;border-radius:50%}.lobby-stone{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--c-ink,#150f2b);background:#ff4d5e}.lobby-stone.yellow{background:#ffd23f}.connect-lobby .player:first-child{margin-top:0}
     .connect-lobby .room-code:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     @media(max-width:390px){.online-join{flex-direction:column}.online-join .btn{width:100%}}
 
@@ -199,13 +200,13 @@
       <div class="connect-end-actions"><button class="btn" id="endReview" type="button">Spielfeld ansehen</button><button class="btn secondary" id="endRematch" type="button">Nochmal spielen</button><button class="btn secondary" id="endMenu" type="button">Zum Menü</button></div>
     </div>
   </div>
-  <script src="/player-identity.js?v=3"></script>
-  <script src="/account.js?v=4"></script>
-  <script src="/account-ui.js?v=9"></script>
-  <script src="/social.js?v=19"></script>
+  <script src="/player-identity.js?v=6"></script>
+  <script src="/account.js?v=5"></script>
+  <script src="/account-ui.js?v=16"></script>
+  <script src="/social.js?v=23"></script>
   <script src="/games/shared/room-net.js"></script>
   <script src="/games/shared/versus-end.js?v=1"></script>
-  <script src="./game.js?v=12"></script>
+  <script src="./game.js?v=13"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
   <script>
     // Startmenü im UNO-Stil: Lobby erstellen · Lokal spielen · Code eingeben

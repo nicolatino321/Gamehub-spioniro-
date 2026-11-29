@@ -5,8 +5,7 @@ export const CATEGORY = 'Wirtschaft & Geld';
 export const QUESTIONS = [
   ['fq-1251', 'n', 'Wie viele Euro gibt ein Kinobesucher in Deutschland in einem Jahr insgesamt aus, wenn er einmal im Monat mit Snacks ins Kino geht?', 'Euro',
     [[12, 'Kinobesuche pro Jahr'], [17, 'Euro pro Besuch (Ticket und Snack)']]],
-  ['fq-1252', 'd', 'Wie viele Euro Umsatz machen alle Kinos in Deutschland an einem durchschnittlichen Tag?', 'Euro',
-    [[868000000, 'Euro Kinoumsatz 2024 (Tickets)'], ['/', 365, 'Tage pro Jahr']], '✓ FFA: Kinoumsatz 2024 rund 868 Mio. Euro (Tickets)'],
+  ['fq-1252', 'd', 'Wie viele Euro Umsatz machen alle Kinos in Deutschland an einem durchschnittlichen Tag?', 'Euro', [[84000000, 'Einwohner'], [1, 'Kinobesuch pro Person und Jahr (viele gehen nie, manche oft)'], [10, 'Euro pro Ticket'], ['/', 365, 'Tage pro Jahr']], '✓ FFA: Kinoumsatz 2024 rund 868 Mio. Euro (Tickets)'],
   ['fq-1253', 'n', 'Wie viele Euro kostet es, ein Jahr lang jeden Tag eine Flasche Wasser für 1 Euro unterwegs zu kaufen statt Leitungswasser zu trinken?', 'Euro',
     [[1, 'Euro pro Flasche'], [365, 'Tage pro Jahr']]],
   ['fq-1254', 'n', 'Wie viele Euro Pfand stecken in einem vollen gelben Sack mit Plastik-Einwegflaschen?', 'Euro',

@@ -39,7 +39,7 @@ try{
   await page.goto(base+'/games/stille-post/');await page.waitForSelector('#pencilHint:visible');
   console.log('✓ Globale Einstellung gespeichert; erneutes Aktivieren gibt den Hinweis wieder frei; Stiftnutzung über Seitenwechsel gemerkt');
   await page.evaluate(()=>SpioniroUI.setPref('pencilHints',false));await gone(page);
-  await page.evaluate(()=>SpioniroAccountUI.openSettings());await page.waitForSelector('#saSettings.is-open');
+  await page.evaluate(()=>SpioniroAccountUI.openSettings('spiel'));await page.waitForSelector('#saSettings.is-open');
   const gamePref=page.locator('#saSettings input[data-pencil-hints]');assert.equal(await gamePref.isChecked(),false);
   await gamePref.check();await gone(page); // Der Hinweis bleibt hinter den offenen Einstellungen geschlossen.
   await page.evaluate(()=>SpioniroAccountUI.closeSettings());await page.waitForSelector('#pencilHint:visible');

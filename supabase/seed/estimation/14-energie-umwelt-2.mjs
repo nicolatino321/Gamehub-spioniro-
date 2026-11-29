@@ -5,12 +5,10 @@ const STROM_REF = '✓ AG Energiebilanzen: Bruttostromerzeugung in Deutschland 2
 const ABFALL_REF = '✓ Destatis/Umweltbundesamt: 36,7 Mio. Tonnen Haushaltsabfälle im Jahr 2023 (433 kg je Einwohner)';
 const WALD_REF = '✓ Thünen-Institut, Bundeswaldinventur 2022: rund 11,5 Mio. Hektar Wald in Deutschland';
 export const QUESTIONS = [
-  ['fq-1451', 'n', 'Wie viele Kilowattstunden Strom werden in Deutschland in einer einzigen Sekunde erzeugt?', 'Kilowattstunden',
-    [[501000000000, 'Kilowattstunden Bruttostromerzeugung 2024'], ['/', 31536000, 'Sekunden pro Jahr']], STROM_REF],
+  ['fq-1451', 'n', 'Wie viele Kilowattstunden Strom werden in Deutschland in einer einzigen Sekunde erzeugt?', 'Kilowattstunden', [[84000000, 'Einwohner'], [6000, 'kWh Strom pro Person und Jahr (Haushalt nur etwa 1.500, dazu Industrie, Handel, Bahn)'], ['/', 31536000, 'Sekunden pro Jahr']], STROM_REF],
   ['fq-1452', 'd', 'Wie viele Kilowattstunden Strom werden in Deutschland pro Einwohnerin und Einwohner und Jahr erzeugt?', 'Kilowattstunden',
     [[501000000000, 'Kilowattstunden Bruttostromerzeugung 2024'], ['/', 83600000, 'Einwohner (Ende 2024)']], STROM_REF + ' · ✓ Destatis: rund 83,6 Mio. Einwohner Ende 2024'],
-  ['fq-1453', 'n', 'Wie viele Lkw-Ladungen (je 20 Tonnen) entsprechen den Haushaltsabfällen Deutschlands an einem Tag?', 'Lkw-Ladungen',
-    [[36700000, 'Tonnen Haushaltsabfälle pro Jahr (2023)'], ['/', 365, 'Tage pro Jahr'], ['/', 20, 'Tonnen pro Lkw']], ABFALL_REF],
+  ['fq-1453', 'n', 'Wie viele Lkw-Ladungen (je 20 Tonnen) entsprechen den Haushaltsabfällen Deutschlands an einem Tag?', 'Lkw-Ladungen', [[84000000, 'Einwohner'], [440, 'kg Haushaltsabfälle pro Person und Jahr (Restmüll, Bio, Papier, Gelber Sack, Sperrmüll)'], ['/', 1000, 'kg pro Tonne'], ['/', 365, 'Tage pro Jahr'], ['/', 20, 'Tonnen pro Lkw']], ABFALL_REF],
   ['fq-1454', 'n', 'Wie viele Tonnen CO₂ binden die Wälder Deutschlands in einem Jahr, wenn ein Hektar fünf Tonnen aufnimmt?', 'Tonnen',
     [[11500000, 'Hektar Wald'], [5, 'Tonnen CO₂ pro Hektar und Jahr (Annahme für einen wachsenden Wald)']], WALD_REF],
   ['fq-1455', 'n', 'Wie viele Kilowattstunden verbraucht eine Wärmepumpe in einem gut gedämmten Einfamilienhaus in einem Jahr?', 'Kilowattstunden',

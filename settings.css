@@ -53,6 +53,7 @@
 .set-box .profile-edit svg,.set-box .profile-edit .ic{width:18px;height:18px}
 .set-box .profile-edit:active{transform:scale(.9)}
 .set-box .profile-edit-ava{position:absolute;top:-6px;right:-10px;z-index:1}
+.set-box .profile-edit-frame{position:absolute;bottom:-6px;left:-10px;z-index:1;background:var(--c-blue,#3fa7ff);color:#0b2140}
 .set-box .profile-edit:focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 /* Profil-Formular aus account-ui.js: Speichern-Leiste an den Innenabstand anpassen */

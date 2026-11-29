@@ -9,8 +9,8 @@ import { buildHole, planMatch, generateHole } from './course/index.js';
 import { createBall, placeBall, shoot, stepBall, simulate, nudgeResting, safeSpot } from './physics/ball.js';
 import { stepFall, createDrop, stepDrop } from './physics/fall.js';
 import { buildWorld } from './render/world.js';
-import { createBalls, colorCss } from './render/balls.js';
-import { ballImage, availableIndexes, skinName, SOLID_COUNT, redeemCode, onSkinsChanged } from './render/ballskins.js';
+import { createBalls, colorCss, trailId } from './render/balls.js';
+import { ballImage, availableIndexes, skinName, SOLID_COUNT, onSkinsChanged, customSkin, customDef, isCustom } from './render/ballskins.js';
 import { createFx } from './render/fx.js';
 import { createCamera } from './render/camera.js';
 import { createInput } from './input.js';
@@ -121,39 +121,30 @@ function segOptions(el, opts, value, onPick, disabled) {
   el.innerHTML = opts.map(([v, l]) => `<button type="button" class="seg-btn${String(v) === String(value) ? ' is-on' : ''}" data-v="${esc(v)}"${disabled ? ' disabled' : ''}>${esc(l)}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => { audio.click(); onPick(b.dataset.v); });
 }
-const syncBallPrev = () => { $$('.ball-prev').forEach(el => { el.src = ballImage(profile.color, 72); }); $$('[data-ballname]').forEach(el => { el.textContent = skinName(profile.color); }); };
+const syncBallPrev = () => {
+  $$('.ball-prev').forEach(el => { el.src = ballImage(profile.color, 72); }); $$('[data-ballname]').forEach(el => { el.textContent = skinName(profile.color); });
+  // Fortschritt zum nächsten Ball – welcher es ist, bleibt eine Überraschung
+  const P = window.SpioniroProgress, acc = window.SpioniroAccount, logged = !!(acc && acc.isLoggedIn && acc.isLoggedIn());
+  const hint = logged ? (P && P.nextHint ? P.nextHint('ball') : '') : 'Mit Konto schaltest du in Online-Runden weitere Bälle frei.';
+  $$('[data-ballnext]').forEach(el => { el.textContent = hint; el.hidden = !hint; });
+};
 function renderColors(sel, taken = []) {
   const host = document.querySelector(`[data-colors="${sel}"]`);
   if (!host) return;
-  if (!availableIndexes().includes(profile.color)) profile.color = 0;
+  myColor();
   host.innerHTML = availableIndexes().map(i => `<button type="button" class="ball-opt${i === profile.color ? ' is-on' : ''}" data-c="${i}" aria-label="${esc(skinName(i))}" title="${esc(skinName(i))}"${taken.includes(i) && i !== profile.color ? ' disabled' : ''}><img src="${ballImage(i, 44)}" alt="" width="44" height="44" draggable="false"></button>`).join('');
   host.querySelectorAll('.ball-opt').forEach(b => b.onclick = () => {
     audio.click();
-    profile.color = Number(b.dataset.c); LS.set('mgProfile', profile);
+    profile.color = isCustom(b.dataset.c) ? b.dataset.c : Number(b.dataset.c); LS.set('mgProfile', profile);
     renderColors(sel, taken);
-    if (net.active) net.update({ color: profile.color });
+    if (net.active) net.update({ color: profile.color, skin: customDef(profile.color) });
     if (screen === 'lobby') renderLobby();
   });
   syncBallPrev();
 }
 function ballPickEl(tag) {
   const d = document.createElement('div'); d.className = 'ball-pick';
-  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div>`
-    + `<form class="ball-code" autocomplete="off"><input class="c-input" name="code" maxlength="24" placeholder="Geheimcode" aria-label="Geheimcode für besondere Bälle" autocapitalize="characters" spellcheck="false"><button class="c-btn c-btn--ghost" type="submit">Einlösen</button></form>`;
-  const form = d.querySelector('.ball-code');
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const inp = form.elements.code, v = inp.value;
-    if (!v.trim()) return;
-    const idx = await redeemCode(v);
-    if (idx < 0) { toast('Dieser Code passt nicht.'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake'); return; }
-    inp.value = '';
-    profile.color = idx; LS.set('mgProfile', profile);
-    if (net.active) net.update({ color: profile.color });
-    refreshBallPickers();
-    audio.click();
-    toast(`Freigeschaltet: ${skinName(idx)}!`);
-  };
+  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div><small class="ball-next" data-ballnext hidden></small>`;
   return d;
 }
 /** Alle Ball-Auswahlen neu zeichnen (z. B. nach Freischaltung oder wenn ein Ball-Bild geladen ist). */
@@ -237,7 +228,7 @@ let pendSince = 0, netSoft = false;
 
 let lastHostToast = -1e9, leftMatchId = null;
 const net = createNet({
-  onPlayers(list) { if (isHost() && match.S) match.roster(list.map(p => ({ id: p.id, name: p.name, color: p.color, avatar: p.avatar }))); renderLobby(); syncSocial(); announce(); },
+  onPlayers(list) { list.forEach(p => { if (p.skin) ensureSkin(p.skin, false); }); if (isHost() && match.S) match.roster(list.map(p => ({ id: p.id, name: p.name, color: p.color, skin: p.skin, avatar: p.avatar, trail: p.trail }))); renderLobby(); syncSocial(); announce(); },
   onSettings(s) { Object.assign(lobbyCfg, s); renderLobby(); },
   onState(S) {
     if (S && leftMatchId && S.id === leftMatchId) return;               // ich bin schon in der Lobby; das alte Ergebnis bleibt außen vor
@@ -287,7 +278,13 @@ setInterval(() => {
 }, 250);
 
 /* ═════════════ Lobby ═════════════ */
-function identity() { return { name: displayName(), color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
+/** Ausgerüstete Ballspur aus dem Levelsystem (progress.js) – nur mit Konto */
+function myTrail() { const P = window.SpioniroProgress; return (P && P.equipped && trailId(P.equipped('trail'))) || ''; }
+/** Gewählter Ball, falls (noch) nicht freigeschaltet: der passende einfarbige */
+function myColor() { if (!availableIndexes().includes(profile.color)) profile.color = (Number(profile.color) || 0) % SOLID_COUNT; return profile.color; }
+/** Konto-ID für Profil-Link, Freund-Knopf und Profilrahmen in der Lobby (Gäste: keine) */
+function myUid() { const a = window.SpioniroAccount; return (a && a.isLoggedIn && a.isLoggedIn() && a.getUserId && a.getUserId()) || ''; }
+function identity() { return { name: displayName(), uid: myUid(), color: myColor(), skin: customDef(myColor()), trail: myTrail(), avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
 async function createLobby() {
   if (!netAvailable()) { toast('Online-Modus ist hier nicht verfügbar.'); return; }
   loading(true, 'Lobby wird erstellt …');
@@ -329,13 +326,13 @@ function renderLobby(force) {
   if (screen !== 'lobby' && screen !== 'game') return;
   const list = net.players;
   // Nichts neu zeichnen, wenn sich nichts geändert hat (Presence-Meldungen kommen sehr oft)
-  const sig = screen + '|' + net.code + '|' + net.hostId + '|' + net.id + '|' + JSON.stringify(lobbyCfg) + '|' + list.map(p => [p.id, p.name, p.color, p.avatar, p.off].join(',')).join(';') + '|' + profile.color;
+  const sig = screen + '|' + net.code + '|' + net.hostId + '|' + net.id + '|' + JSON.stringify(lobbyCfg) + '|' + list.map(p => [p.id, p.uid, p.name, p.color, p.avatar, p.off].join(',')).join(';') + '|' + profile.color;
   if (!force && sig === lobbySig) return;
   lobbySig = sig;
   const D = DIFFS[lobbyCfg.diff];
   lobbyUi.render({
     code: net.code, isHost: net.isHost, cfg: lobbyCfg,
-    players: list.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, dot: colorCss(p.color || 0), ball: ballImage(p.color || 0, 34), host: p.id === net.hostId, me: p.id === net.id })),
+    players: list.map(p => ({ id: p.id, uid: p.uid, name: p.name, avatar: p.avatar, dot: colorCss(p.color || 0), ball: ballImage(p.color || 0, 34), host: p.id === net.hostId, me: p.id === net.id })),
     summary: `${D ? D.name : 'Gemischt'} · ${lobbyCfg.holes} Bahnen`,
     startText: 'Match starten',
     modeHint: lobbyCfg.coll ? 'Bälle stoßen sich ab: Wer auf einen anderen Ball trifft, schiebt ihn an.' : '',
@@ -361,7 +358,7 @@ function hostStart() {
   const seed = randomSeed();
   const plan = planMatch(seed, cfg);
   fingerprints.length = 0;
-  match.start(cfg, net.players.map(p => ({ id: p.id, name: p.name, color: p.color || 0, avatar: p.avatar })), seed, plan);
+  match.start(cfg, net.players.map(p => ({ id: p.id, name: p.name, color: p.color || 0, skin: p.skin, avatar: p.avatar, trail: p.trail })), seed, plan);
   announce(); syncSocial();
 }
 
@@ -376,18 +373,37 @@ function startSolo(override) {
   const plan = planMatch(seed, cfg);
   if (params.get('arch') && ARCHETYPES[params.get('arch')]) plan.forEach(h => { h.arch = params.get('arch'); });   // Testhilfe
   fingerprints.length = 0;
-  match.start(cfg, [{ id: 'me', name: displayName(), color: profile.color }], seed, plan);
+  match.start(cfg, [{ id: 'me', name: displayName(), color: profile.color, skin: customDef(profile.color), trail: myTrail() }], seed, plan);
 }
 
 /* ═════════════ Spielzustand ═════════════ */
 let G = null;            // aktuelles Match im Client
 const UP = new THREE.Vector3(0, 1, 0);
 
+/* Levelsystem: Online-Runden für neue Bälle melden. Der Server zählt nur, wenn ≥ 2 Konten dieselbe Runde begonnen
+ * haben, die Mindestdauer erreicht ist und das Tageslimit nicht voll ist (supabase/schema/88_progression.sql). */
+const roundsReported = { start: new Set(), end: new Set() };
+function reportRound(S, me) {
+  const P = window.SpioniroProgress;
+  if (!P || mode !== 'online' || !me || me.spec || !S.id || !net.code) return;
+  const key = String(net.code) + ':' + String(S.id), holes = S.plan ? S.plan.length : 0;
+  if (!/^[A-Za-z0-9:_-]{6,80}$/.test(key) || ![3, 6, 9, 18].includes(holes)) return;
+  if (S.ph !== 'final' && S.hole === 0 && !roundsReported.start.has(key)) { roundsReported.start.add(key); P.minigolfStart(key, holes, { seed: S.seed, settings: S.cfg, players: Object.values(S.P).filter(p => !p.spec).map(p => p.n) }); }
+  if (S.ph === 'final' && !S.err && !roundsReported.end.has(key)) {
+    roundsReported.end.add(key);
+    // regulär: jede Bahn gespielt, keine verlassen
+    const full = S.plan.every((_, i) => me.sc[i] != null) && !(me.lv && Object.keys(me.lv).length);
+    if (full) P.minigolfFinish(key).then(r => { if (r && r.counted) refreshBallPickers(); });
+  }
+}
+
 function onState(S) {
   if (!S) return;
+  for (const id in S.P) if (S.P[id].sk) ensureSkin(S.P[id].sk, false);
   if (!G || G.matchId !== S.id) enterGame(S);
   const me = S.P[myId()];
   G.spectator = !me || !!me.spec;
+  reportRound(S, me);
   if (me && !me.spec) {
     prog.sync(me.q | 0);                                   // Bestätigung: was der Host von mir übernommen hat
     // Abweichung trotz Bestätigung (sollte nie vorkommen) ins Diagnose-Protokoll
@@ -472,14 +488,14 @@ function loadHole(S) {
         G.ball = createBall(p.x, p.y, p.z);
         placeBall(G.ball, p.x, p.y - R, p.z);
         G.lastRest = { x: p.x, y: p.y, z: p.z };
-        balls.add(myId(), me.c, me.n, true);
+        balls.add(myId(), me.c, me.n, true, me.t);
         if (sv) dbg('restore', { hole: myHole, n, x: p.x, z: p.z });
       }
       // Stand erneut melden (falls der Host ihn nicht hat); ein beim Neuladen rollender Ball liegt jetzt wieder an der letzten Ruheposition
       if (sv) prog.set({ h: myHole, ld: myHole, n, st: holed ? 2 : 1 });
       else prog.set({ h: myHole, ld: myHole, n, p: pos ? [round(p.x), round(p.y), round(p.z)] : null, st: holed ? 2 : 1, ht: 0 });
     } else G.done = true;   // Zuschauer
-    for (const [id, p] of Object.entries(match.S.P)) if (id !== myId() && !p.spec) { balls.add(id, p.c, p.n, false); const st = { buf: [], holed: p.done && p.why === 'holed', gone: p.done && p.why === 'holed', n: p.n, str: p.cur | 0 }; if (p.pos) st.buf.push({ t: 0, x: p.pos[0], y: p.pos[1], z: p.pos[2], vx: 0, vz: 0 }); else st.buf.push({ t: 0, x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z, vx: 0, vz: 0 }); G.others.set(id, st); }
+    for (const [id, p] of Object.entries(match.S.P)) if (id !== myId() && !p.spec) { balls.add(id, p.c, p.n, false, p.t); const st = { buf: [], holed: p.done && p.why === 'holed', gone: p.done && p.why === 'holed', n: p.n, str: p.cur | 0 }; if (p.pos) st.buf.push({ t: 0, x: p.pos[0], y: p.pos[1], z: p.pos[2], vx: 0, vz: 0 }); else st.buf.push({ t: 0, x: G.C.tee.x, y: G.C.tee.h + R, z: G.C.tee.z, vx: 0, vz: 0 }); G.others.set(id, st); }
     cam.setMode('ball');
     if (!loadHole.boardSet) { loadHole.boardSet = true; if (innerWidth < 640 || innerHeight < 520) { $('#board').classList.add('closed'); $('#boardToggle').setAttribute('aria-expanded', 'false'); } }   // Handy: Wertung erst auf Wunsch aufklappen
     const tgt = G.ball ? G.ball : { x: G.C.tee.x, y: G.C.tee.h, z: G.C.tee.z };
@@ -665,7 +681,7 @@ function sendShot(x, y, z, dx, dz, v, gt) {
 }
 function otherState(id) {
   let o = G.others.get(id);
-  if (!o) { const P = match.S && match.S.P[id]; if (!P || P.spec) return null; balls.add(id, P.c, P.n, false); o = { buf: [], holed: false, n: P.n }; G.others.set(id, o); }
+  if (!o) { const P = match.S && match.S.P[id]; if (!P || P.spec) return null; balls.add(id, P.c, P.n, false, P.t); o = { buf: [], holed: false, n: P.n }; G.others.set(id, o); }
   return o;
 }
 /** Nachbildung beenden und mit der aktuellen (nachgebildeten) Position in die Bild-Interpolation übergehen. */
@@ -792,7 +808,18 @@ function updateOthers(dt) {
         } else { x = a.x + (b.x - a.x) * k; z = a.z + (b.z - a.z) * k; }
         y = a.y + (b.y - a.y) * k; vx = a.vx + (b.vx - a.vx) * k; vz = a.vz + (b.vz - a.vz) * k;
       }
-      else { const ex = a.m ? clamp((rt - a.t) / 1000, 0, maxEx) : 0; x = a.x + a.vx * ex; y = a.y; z = a.z + a.vz * ex; vx = a.m ? a.vx : 0; vz = a.m ? a.vz : 0; }
+      else {
+        // Nach dem letzten Bild weiterrechnen – aber gebremst (ein rollender Ball wird langsamer) und nie ins Loch hinein:
+        // Mit gleichbleibendem Tempo rollte der Ball der anderen über das Loch hinaus und wurde dann zurückgezogen.
+        const ex = a.m ? clamp((rt - a.t) / 1000, 0, maxEx) : 0, sp = Math.hypot(a.vx, a.vz), DEC = 2.2;
+        x = a.x; z = a.z;
+        if (ex > 0 && sp > 1e-3) {
+          const te = Math.min(ex, sp / DEC), dist = sp * te - 0.5 * DEC * te * te;
+          const nx2 = a.x + a.vx / sp * dist, nz2 = a.z + a.vz / sp * dist;
+          if (o.holed || Math.hypot(nx2 - G.C.cup.x, nz2 - G.C.cup.z) > CUP_R + R) { x = nx2; z = nz2; }
+        }
+        y = a.y; vx = a.m ? a.vx : 0; vz = a.m ? a.vz : 0;
+      }
     }
     let hidden = false;
     o.vx = vx; o.vz = vz;
@@ -1320,7 +1347,7 @@ $('#finAgain').onclick = () => {
   modal('#final', false);
   const seed = randomSeed();
   fingerprints.length = 0;
-  const roster = mode === 'online' ? net.players.map(p => ({ id: p.id, name: p.name, color: p.color || 0, avatar: p.avatar })) : [{ id: 'me', name: displayName(), color: profile.color }];
+  const roster = mode === 'online' ? net.players.map(p => ({ id: p.id, name: p.name, color: p.color || 0, skin: p.skin, avatar: p.avatar, trail: p.trail })) : [{ id: 'me', name: displayName(), color: profile.color, skin: customDef(profile.color), trail: myTrail() }];
   match.start(S.cfg, roster, seed, planMatch(seed, S.cfg));
 };
 $('#finLobby').onclick = () => { if (match.S) leftMatchId = match.S.id; match.clear(); leaveGame(); show('lobby'); renderLobby(); announce(); syncSocial(); };   // nur für mich: die anderen sehen weiter ihr Ergebnis
@@ -1367,20 +1394,26 @@ function renderSolo() {
   soloUi.render({ code: '', players: [], cfg: soloCfg, isHost: true, startText: 'Los geht’s' });
   renderColors('solo'); bindName();
 }
-const MENU_ART = '<svg viewBox="0 0 220 120"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
-  + '<ellipse cx="110" cy="100" rx="96" ry="15" fill="#5aae52"/>'
-  + '<g class="sm-bob2"><path d="M158 96V24" fill="none" stroke="#fff7ea"/><path d="M158 24l38 12-38 14z" fill="#ff5fa2"/></g>'
-  + '<ellipse cx="158" cy="98" rx="11" ry="4" fill="#150f2b"/>'
-  + '<g class="sm-bob"><circle cx="70" cy="76" r="20" fill="#fff7ea"/><path d="M60 70c3-5 9-6 14-3M58 82c4 3 9 4 14 2" fill="none" stroke="#c8bdec" stroke-width="3"/></g>'
-  + '<path d="M26 104l22-30" fill="none" stroke="#3fa7ff" stroke-width="7"/></g></svg>';
+// Titelbild: Bahn von oben mit weißer Bande und Mähstreifen, Ziellinie vom Ball zum Loch, Fahne ragt über den Rahmen
+// (gerahmtes Motiv wie beim Billardtisch – einheitlich mit den anderen Startseiten)
+const MENU_ART = '<svg viewBox="0 0 220 130"><g stroke="#150f2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'
+  + '<rect x="14" y="28" width="192" height="94" rx="22" fill="#fff7ea"/>'
+  + '<rect x="24" y="38" width="172" height="74" rx="14" fill="#4fbf5a"/>'
+  + '<path d="M54 40h22v70H54zM98 40h22v70H98zM142 40h22v70h-22z" fill="#62cf6c" stroke="none"/>'
+  + '<path d="M88 80L146 77" fill="none" stroke="#fff7ea" stroke-width="3" stroke-dasharray="2 7"/>'
+  + '<ellipse cx="160" cy="77" rx="11" ry="6" fill="#150f2b"/>'
+  + '<g class="sm-bob2"><path d="M160 75V10" fill="none" stroke-width="7"/><path d="M160 75V10" fill="none" stroke="#fff7ea" stroke-width="3"/><path d="M161 10l34 11-34 13z" fill="#ff5fa2"/></g>'
+  + '<g class="sm-bob"><circle cx="76" cy="80" r="10" fill="#fff"/><circle cx="72" cy="77" r="1.8" fill="#d9d9e8" stroke="none"/><circle cx="79" cy="83" r="1.8" fill="#d9d9e8" stroke="none"/></g>'
+  + '<path d="M44 42l14 40" fill="none" stroke-width="7"/><path d="M44 42l14 40" fill="none" stroke="#c8c3d8" stroke-width="3"/><path d="M52 80h15l2 8H50z" fill="#3fa7ff"/>'
+  + '</g></svg>';
 const startMenu = window.SpioniroStartMenu.mount({
-  into: '#menuMount', title: 'Minigolf', sub: 'Jede Bahn neu erzeugt und geprüft – alleine oder online gleichzeitig', art: MENU_ART,
+  into: '#menuMount', title: 'Minigolf', sub: 'Zufällige Bahnen · allein oder online mit bis zu 8 Spielern', art: MENU_ART,
   localFirst: true, localLabel: 'Alleine spielen', localSub: 'Bahnen einstellen', localIcon: 'flag',
   createLabel: 'Lobby erstellen', createIcon: 'users', codeNumeric: false, codeMax: 6, codePlaceholder: 'Lobby-Code',
   onLocal: () => { renderSolo(); }, setup: ['#soloSetup'],
   onCreate: () => createLobby(), onJoin: code => joinLobby(code), status: ['#homeStatus'],
   // Zufallsrunde: Schwierigkeit, Bahnform und Themenwelt werden automatisch ausgewürfelt
-  extras: [{ id: 'smQuick', label: 'Zufallsrunde', sub: '6 Bahnen, alles gemischt', icon: 'dice', cls: 'sm-accent', order: -1, onClick: () => { audio.click(); startSolo({ diff: 'mix', holes: 6, biome: 'mixed', maxStrokes: 'auto', timeLimit: 0 }); } }],
+  extras: [{ id: 'smQuick', label: 'Zufallsrunde', sub: '6 Bahnen, alles gemischt', icon: 'dice', order: -1, onClick: () => { audio.click(); startSolo({ diff: 'mix', holes: 6, biome: 'mixed', maxStrokes: 'auto', timeLimit: 0 }); } }],
 });
 // Zurück-Pfeil: in der Online-Lobby verlässt er die Lobby statt die Seite
 $('#backLink').addEventListener('click', e => { if (mode === 'online' && screen === 'lobby') { e.preventDefault(); leaveLobby(); } });
@@ -1389,7 +1422,44 @@ $('#backLink').addEventListener('click', e => { if (mode === 'online' && screen 
 show('home');
 renderSolo();
 bindName();
-if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(() => bindName());
+if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(() => { bindName(); loadProgress(); if (net.active) net.update({ uid: myUid() }); });
+// Levelsystem: freigeschaltete Bälle und ausgerüstete Ballspur holen (Auswahl zeichnet sich über 'spioniro:progress' neu)
+function loadProgress() {
+  const P = window.SpioniroProgress, acc = window.SpioniroAccount;
+  if (P && acc && acc.isLoggedIn && acc.isLoggedIn()) P.me(true).catch(() => {});
+  else refreshBallPickers();
+  loadOwnedSkins();
+}
+/* ───── Eigene Bälle aus Secret-Codes (Admin-Konsole) ─────
+ * Definition anmelden (Farben sofort), Aufdruck nachladen. Eigene (owned) erscheinen in der Ballauswahl,
+ * fremde nur auf der Bahn/in der Lobby. */
+const skinUrls = new Map();
+function ensureSkin(def, owned) {
+  if (!def || !/^[a-z0-9]{4,24}$/i.test(String(def.id || ''))) return null;
+  const url = def.image_id ? skinUrls.get(def.image_id) : null;
+  const key = customSkin(def, url || undefined, owned);
+  const A = window.SpioniroAccount;
+  if (def.image_id && !skinUrls.has(def.image_id) && A && A.rewardImages) {
+    skinUrls.set(def.image_id, null);
+    A.rewardImages([def.image_id]).then(m => {
+      const u = m && m[def.image_id];
+      if (u) { skinUrls.set(def.image_id, u); customSkin(def, u, owned); } else skinUrls.delete(def.image_id);
+    }).catch(() => skinUrls.delete(def.image_id));
+  }
+  return key;
+}
+async function loadOwnedSkins() {
+  const A = window.SpioniroAccount;
+  if (!A || !A.isLoggedIn || !A.isLoggedIn() || !A.getSecretRewards) return;
+  try {
+    const list = await A.getSecretRewards(true);
+    let any = false;
+    (list || []).forEach(e => { const r = e && e.reward; if (r && r.kind === 'ball_skin' && r.skin) { ensureSkin(r.skin, true); any = true; } });
+    if (any) refreshBallPickers();
+  } catch (_) {}
+}
+document.addEventListener('spioniro:progress', () => { if (net.active) net.update({ color: myColor(), trail: myTrail() }); });
+loadProgress();
 addEventListener('beforeunload', () => { if (mode === 'online') net.leave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'solo' && G && $('#menu').hidden) toggleMenu(true); });
 const joinParam = params.get('join');

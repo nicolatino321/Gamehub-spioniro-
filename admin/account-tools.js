@@ -1,4 +1,6 @@
-/* Account-Verwaltung: Filter bleiben bei Aktualisierung erhalten, Details nur nach Admin-Auth. */
+/* Account-Verwaltung: Filter bleiben bei Aktualisierung erhalten, Details nur nach Admin-Auth.
+ * Oben: Aktivität aller Spieler (Tages-Raster wie GitHub + Wochentag × Uhrzeit, admin/activity.js).
+ * „Details“ öffnet ein Fenster (api.modal) mit Aktivität der Person, Rolle, Sperren und Löschen. */
 window.SpioniroAdminAccounts = (function () {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,7 +36,7 @@ window.SpioniroAdminAccounts = (function () {
       </div>
       <p class="note" id="accountCount"></p>
       <p class="error" id="accountLoadError">${esc(data.account_info_error || '')}</p>
-      <div id="accountDetail" class="panel account-detail${selected ? '' : ' hidden'}" aria-live="polite"></div>
+      <div class="panel activity-panel" id="activityAll"></div>
       <div class="table-wrap"><table><thead><tr><th>Account</th><th>Rolle</th><th>Status / Spiel</th><th>Letzte Aktivität · Berlin</th><th>Erstellt · Berlin</th><th>Highscores / Guthaben</th><th>Verwaltung</th></tr></thead><tbody id="accountRows"></tbody></table></div>
       <p class="note">Online: Kontakt innerhalb von 90 Sekunden. Aktivitätsphasen und Rollenrechte stehen in den Details. Automatische Aktualisierung alle 15 Sekunden.</p>`;
     const paint = () => paintRows(data);
@@ -43,7 +45,14 @@ window.SpioniroAdminAccounts = (function () {
     $('accountSort').onchange = e => { sort = e.target.value; paint(); };
     $('refreshAccounts').onclick = actions.reload;
     paint();
-    if (selected) loadDetail(selected);
+    paintActivityAll(data.overview);
+  }
+  function paintActivityAll(o) {
+    const el = $('activityAll'), A = window.SpioniroAdminActivity;
+    if (!el) return;
+    if (!o || !A) { el.innerHTML = '<p class="note">Aktivität ist erst nach dem Server-Update verfügbar (89_admin_konsole.sql).</p>'; return; }
+    el.innerHTML = `<div class="activity-cols"><section><h3>Aktivität aller Spieler · letzte 12 Monate</h3>${A.daysHtml(o.days, { players: true })}</section>
+      <section><h3>Wann ist am meisten los?</h3>${A.heatHtml(o.heat, o.heat_weeks, { average: true })}</section></div>`;
   }
   function paintRows(data) {
     const q = query.toLowerCase().trim();
@@ -58,19 +67,22 @@ window.SpioniroAdminAccounts = (function () {
       <td class="${a.locked || a.ban_name || a.ban_leaderboard ? 'banned' : a.is_online ? 'live' : ''}">${esc(presence(a) + banPills(a))}${a.game_id ? `<br><span class="meta">${esc(a.game_id)}${a.lobby_id ? ' · ' + esc(a.lobby_id) : ''}</span>` : ''}</td>
       <td>${esc(date(a.last_seen_at))}<br><span class="meta">${esc(ago(a.last_seen_at))}</span></td>
       <td>${esc(date(a.created_at))}</td><td>${Number(a.highscore_count || 0)} Highscores<br><span class="meta">${esc(money(a.balance_cents))}</span></td>
-      <td><button class="btn secondary small" type="button" data-account="${esc(a.username)}">Details & Rolle</button></td>
+      <td><button class="btn secondary small" type="button" data-account="${esc(a.username)}">Ansehen</button></td>
     </tr>`).join('') || '<tr><td colspan="7" class="empty">Keine passenden Accounts.</td></tr>';
     $('accountRows').querySelectorAll('[data-account]').forEach(b => b.onclick = () => loadDetail(b.dataset.account));
   }
   async function loadDetail(username) {
     const request = ++seq; selected = username; profile = null;
-    $('accountDetail').classList.remove('hidden');
+    if (!$('accountDetail')) api.modal(`<div id="accountDetail" class="account-detail" aria-live="polite"></div>`, closeDetail);
     $('accountDetail').textContent = `Lade @${username} …`;
     try {
-      const result = await api.rpc('admin_console_account_detail', { p_token: api.token, p_target_username: username });
-      if (request !== seq || selected !== username) return;
+      const [result, activity] = await Promise.all([
+        api.rpc('admin_console_account_detail', { p_token: api.token, p_target_username: username }),
+        api.rpc('admin_console_activity', { p_token: api.token, p_target_username: username }).catch(e => { if (api.handleError(e)) throw e; return null; }),
+      ]);
+      if (request !== seq || selected !== username || !$('accountDetail')) return;
       if (!result) throw new Error('Accountdetails sind nicht verfügbar.');
-      profile = result; paintDetail();
+      profile = result; profile._activity = activity; paintDetail();
     } catch (e) {
       if (request !== seq) return;
       if (!api.handleError(e)) {
@@ -79,7 +91,7 @@ window.SpioniroAdminAccounts = (function () {
       }
     }
   }
-  function closeDetail() { ++seq; selected = ''; profile = null; $('accountDetail').classList.add('hidden'); }
+  function closeDetail() { ++seq; selected = ''; profile = null; api.closeModal(); }
   // ── Sperren & Bann ──────────────────────────────────────────────────────────
   // Drei Arten (Server: schema/77_account_bans.sql): Name sperren (Name wird zu „Player12345“, Account unbenutzbar
   // bis zur Namensänderung), Bestenlisten-Bann (alle Rekorde gelöscht, aus allen Listen ausgeblendet), komplette Sperre.
@@ -118,24 +130,57 @@ window.SpioniroAdminAccounts = (function () {
         const res = await api.rpc('admin_console_set_account_ban', { p_token: api.token, p_target_username: p.username, p_kind: def.kind, p_on: on, p_reason: reason || null });
         const del = res && res.deleted ? Object.values(res.deleted).reduce((a, n) => a + Number(n || 0), 0) : 0;
         api.toast(on ? (def.kind === 'leaderboard' ? `Bestenlisten-Bann gesetzt · ${del} Einträge gelöscht` : def.kind === 'name' ? `Name gesperrt → ${res.display_name}` : 'Account gesperrt') : 'Bann aufgehoben');
-        await api.reload();
+        await api.reload(); loadDetail(p.username);
       } catch (e) {
         if (!api.handleError(e)) { $('banError').textContent = e.message || 'Bann konnte nicht gesetzt werden.'; document.querySelectorAll('#accountDetail [data-ban]').forEach(b => { b.disabled = false; }); }
       }
     });
   }
+  function activitySection(p) {
+    const A = window.SpioniroAdminActivity, a = p._activity;
+    const phases = (p.activity || []).slice(0, 8).map(h => `<li><b>${esc(date(h.started_at))}</b> bis ${esc(date(h.last_seen_at))}${h.last_game_id ? ' · ' + esc(h.last_game_id) : ''}</li>`).join('');
+    if (!A || !a) return `<div class="account-role-editor"><strong>Aktivität</strong><p class="note">Erst nach dem Server-Update verfügbar.</p></div>`;
+    return `<div class="activity-cols account-activity"><section><h3>Online in den letzten 12 Monaten</h3>${A.daysHtml(a.days)}</section>
+      <section><h3>Wann ist die Person online?</h3>${A.heatHtml(a.heat, a.heat_weeks)}</section></div>
+      ${phases ? `<details class="note"><summary>Letzte Sitzungen</summary><ol class="account-timeline">${phases}</ol></details>` : ''}`;
+  }
+  // Endgültig löschen: Benutzername eintippen (Server prüft dasselbe noch einmal)
+  function deleteSection(p) {
+    if (p.role === 'dev') return '';
+    return `<div class="account-role-editor account-delete"><strong>Account löschen</strong>
+      <p class="note">Löscht den Account sofort und endgültig – mit Freunden, Rekorden, Belohnungen und Fortschritt. Das lässt sich nicht rückgängig machen.</p>
+      <label for="deleteConfirm">Zur Bestätigung den Benutzernamen eintippen: <b class="code">${esc(p.username)}</b></label>
+      <div class="row wrap"><input id="deleteConfirm" class="code grow" autocomplete="off" spellcheck="false"><button class="btn danger" type="button" id="deleteAccount" disabled>Endgültig löschen</button></div>
+      <p class="error" id="deleteError" role="status"></p></div>`;
+  }
+  function wireDelete(p) {
+    const input = $('deleteConfirm'), btn = $('deleteAccount');
+    if (!input || !btn) return;
+    input.oninput = () => { btn.disabled = input.value.trim().toLowerCase() !== p.username; };
+    btn.onclick = async () => {
+      if (!confirm(`@${p.username} jetzt endgültig löschen?`)) return;
+      btn.disabled = true; $('deleteError').textContent = '';
+      try {
+        await api.rpc('admin_console_delete_account', { p_token: api.token, p_target_username: p.username, p_confirm: input.value.trim() });
+        api.toast(`@${p.username} gelöscht`); closeDetail(); await api.reload();
+      } catch (e) { if (!api.handleError(e)) { $('deleteError').textContent = e.message || 'Löschen fehlgeschlagen.'; btn.disabled = false; } }
+    };
+  }
   function paintDetail() {
     const p = profile, hs = Object.entries(p.highscores || {});
     $('accountDetail').innerHTML = `<div class="row wrap"><div class="grow"><h2>${esc(p.display_name || p.username)}</h2><span class="meta code">@${esc(p.username)} · ${esc(presence(p))}</span></div><button class="btn secondary" id="accountDetailRefresh" type="button">Details aktualisieren</button><button class="btn secondary" id="accountDetailClose" type="button">Schließen</button></div>
       ${facts([['Zuletzt aktiv',date(p.last_seen_at)],['Erstellt',date(p.created_at)],['Spiel / Lobby',p.game_id ? p.game_id + (p.lobby_id ? ' / ' + p.lobby_id : '') : 'Kein aktives Spiel'],['Guthaben',money(p.balance_cents)],['Name zuletzt geändert',date(p.last_name_change_at)],['Code zuletzt geändert',date(p.last_code_change_at)],['Profilbild zeichnen',p.can_draw_avatar ? 'Erlaubt' : 'Gesperrt'],['Alpha-Spiele',p.can_access_alpha ? 'Erlaubt' : 'Gesperrt']])}
+      ${activitySection(p)}
       <div class="account-role-editor"><label for="accountRole">Rolle vergeben</label><div class="row wrap"><select id="accountRole">${Object.entries(roles).map(([v,l]) => `<option value="${v}"${(p.role || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn" type="button" id="accountRoleSave">Rolle speichern</button>${p.role === 'dev' ? '<span class="meta">Admin-Account vor Sperren geschützt</span>' : ''}</div>
         <p class="note">Verifiziert: Profilbilder zeichnen. Supporter: zusätzlich Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins können Rollen vergeben.</p><p class="error" id="accountRoleError" role="status"></p></div>
       ${banSection(p)}
-      <div class="account-columns"><section><h3>Aktivitätsphasen · letzte 30 Tage</h3><p class="note">Ab der Umstellung erfasst, bis zu 20 Phasen. „Bis“ bezeichnet den letzten bestätigten Kontakt. Pausen ab 5 Minuten beginnen eine neue Phase. Alle Uhrzeiten: Berlin.</p><ol class="account-timeline">${(p.activity || []).map(h => `<li><b>${esc(date(h.started_at))}</b><br>bis ${esc(date(h.last_seen_at))}${h.last_game_id ? `<br><span class="meta">Zuletzt: ${esc(h.last_game_id)}</span>` : ''}</li>`).join('') || '<li>Noch keine Aktivitätsphase erfasst.</li>'}</ol></section>
-      <section><h3>Letzte Admin-Änderungen</h3><ol class="account-timeline">${(p.audit || []).map(h => `<li><b>${esc(date(h.created_at))}</b><br>@${esc(h.admin_username)} · ${esc(h.action)}</li>`).join('') || '<li>Keine Änderungen erfasst.</li>'}</ol><details><summary>Highscores (${hs.length})</summary>${facts(hs)}</details></section></div>`;
+      <div class="account-columns">
+      <section><h3>Letzte Admin-Änderungen</h3><ol class="account-timeline">${(p.audit || []).map(h => `<li><b>${esc(date(h.created_at))}</b><br>@${esc(h.admin_username)} · ${esc(h.action)}</li>`).join('') || '<li>Keine Änderungen erfasst.</li>'}</ol><details><summary>Highscores (${hs.length})</summary>${facts(hs)}</details></section></div>
+      ${deleteSection(p)}`;
     $('accountDetailClose').onclick = closeDetail;
     $('accountDetailRefresh').onclick = () => loadDetail(p.username);
     wireBans(p);
+    wireDelete(p);
     $('accountRoleSave').onclick = async () => {
       const role = $('accountRole').value;
       if (role === (p.role || '')) return;
@@ -143,7 +188,7 @@ window.SpioniroAdminAccounts = (function () {
       try {
         await api.rpc('admin_console_set_account_role', { p_token: api.token, p_target_username: p.username, p_role: role || null });
         api.toast('Rolle gespeichert');
-        await api.reload();
+        await api.reload(); loadDetail(p.username);
       } catch (e) { if (!api.handleError(e)) $('accountRoleError').textContent = e.message || 'Rolle konnte nicht gespeichert werden.'; }
       finally { if (button.isConnected) button.disabled = false; }
     };

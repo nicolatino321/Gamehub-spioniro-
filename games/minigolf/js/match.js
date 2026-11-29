@@ -27,6 +27,16 @@ const TIME_TOL = 1500;                 // Einlochen kurz vor Zeitablauf, das ers
 const PUB_MIN = 250, PUB_HEARTBEAT = 2000;
 export const HOLE_END_DELAY = 2300, HOLE_END_SHOW = 10000;    // Ball fällt ins Loch + Meldung, danach 10 s Zwischenwertung
 
+/** Ballspur (Levelsystem): nur kurze Kennungen ins Match übernehmen */
+const trailOf = t => (typeof t === 'string' && /^[a-z]{2,12}$/.test(t) ? t : '');
+/** Eigener Ball (Secret-Code): nur die bekannten, geprüften Felder der Definition übernehmen */
+const hexOk = v => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : undefined);
+function skinOf(d) {
+  if (!d || typeof d !== 'object' || !/^[a-z0-9]{4,24}$/i.test(String(d.id || ''))) return undefined;
+  return { id: String(d.id), name: String(d.name || '').slice(0, 24), base: hexOk(d.base), accent: hexOk(d.accent),
+    pattern: /^[a-z]{3,12}$/.test(String(d.pattern || '')) ? d.pattern : undefined,
+    image_id: /^[0-9a-f-]{36}$/i.test(String(d.image_id || '')) ? d.image_id : undefined };
+}
 export function penaltyScore(cfg) { return cfg.maxStrokes + 1; }
 const okPos = p => Array.isArray(p) && p.length === 3 && p.every(v => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e4);
 
@@ -122,7 +132,7 @@ export function createMatch(o) {
     /** Host: neues Match. roster: [{id,name,color,avatar}] */
     start(cfg, roster, seed, plan) {
       const P = {};
-      for (const r of roster) P[r.id] = { n: r.name, c: r.color, a: r.avatar || '', sc: [], cur: 0, done: false, why: null, ld: -1, pos: null, q: 0 };
+      for (const r of roster) P[r.id] = { n: r.name, c: r.color, sk: skinOf(r.skin), t: trailOf(r.trail), a: r.avatar || '', sc: [], cur: 0, done: false, why: null, ld: -1, pos: null, q: 0 };
       const ep = S ? S.ep | 0 : 0;
       S = { id: Math.random().toString(36).slice(2, 10), ep, v: 0, ph: 'loading', cfg, seed, plan, hole: 0, info: null, pars: [], startAt: 0, endAt: 0, nextAt: 0, loadT: o.now(), P };
       offlineSince = {}; prefetch = null;
@@ -160,7 +170,7 @@ export function createMatch(o) {
     roster(list) {
       if (!S) return;
       const ids = new Set(list.map(x => x.id));
-      for (const x of list) if (!S.P[x.id]) { S.P[x.id] = { n: x.name, c: x.color, a: x.avatar || '', sc: [], cur: 0, done: true, why: 'spec', spec: true, ld: -1, pos: null, q: 0 }; mark(); }
+      for (const x of list) if (!S.P[x.id]) { S.P[x.id] = { n: x.name, c: x.color, sk: skinOf(x.skin), t: trailOf(x.trail), a: x.avatar || '', sc: [], cur: 0, done: true, why: 'spec', spec: true, ld: -1, pos: null, q: 0 }; mark(); }
       const t = o.now();
       for (const id in S.P) {
         const p = S.P[id];

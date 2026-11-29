@@ -4,14 +4,11 @@ export const CATEGORY = 'Sport & Freizeit';
 const DFL_REF = '✓ DFL: in der Saison 2024/25 fast 21 Mio. verkaufte Tickets in Bundesliga und 2. Bundesliga; Schnitt der 1. Liga in der Hinrunde 38.079 pro Spiel';
 const KINO_REF = '✓ FFA: rund 85,7 Mio. verkaufte Kinotickets in Deutschland im Jahr 2024 (Medienberichte nennen bis zu 90 Mio.)';
 export const QUESTIONS = [
-  ['fq-0951', 'n', 'Wie viele Stadiontickets werden an einem Spieltag der 1. und 2. Bundesliga zusammen verkauft?', 'Tickets',
-    [[21000000, 'Tickets pro Saison (2024/25)'], ['/', 34, 'Spieltage']], DFL_REF],
+  ['fq-0951', 'n', 'Wie viele Stadiontickets werden an einem Spieltag der 1. und 2. Bundesliga zusammen verkauft?', 'Tickets', [[36, 'Vereine in 1. und 2. Bundesliga'], [0.5, 'Heimspiele pro Verein und Spieltag'], [33000, 'Zuschauer pro Spiel (1. Liga voller, 2. Liga leerer)']], DFL_REF],
   ['fq-0952', 'd', 'Wie viele Zuschauerinnen und Zuschauer sehen eine komplette Saison der 1. Bundesliga im Stadion?', 'Zuschauer',
     [[306, 'Spiele pro Saison (18 Teams)'], [38079, 'Zuschauer pro Spiel (Hinrundenschnitt 2024/25)']], DFL_REF],
-  ['fq-0953', 'n', 'Wie viele Kinotickets werden in Deutschland an einem durchschnittlichen Tag verkauft?', 'Tickets',
-    [[85700000, 'Tickets pro Jahr (2024)'], ['/', 365, 'Tage pro Jahr']], KINO_REF],
-  ['fq-0954', 'n', 'Wie viele Kilogramm Popcorn essen die Kinobesucher in Deutschland in einem Jahr?', 'Kilogramm',
-    [[85700000, 'Kinotickets (2024)'], [0.4, 'Anteil mit Popcorn'], [0.1, 'Kilogramm Popcorn pro Tüte']], KINO_REF],
+  ['fq-0953', 'n', 'Wie viele Kinotickets werden in Deutschland an einem durchschnittlichen Tag verkauft?', 'Tickets', [[84000000, 'Einwohner'], [1, 'Kinobesuch pro Person und Jahr (viele gehen nie, manche oft)'], ['/', 365, 'Tage pro Jahr']], KINO_REF],
+  ['fq-0954', 'n', 'Wie viele Kilogramm Popcorn essen die Kinobesucher in Deutschland in einem Jahr?', 'Kilogramm', [[84000000, 'Einwohner'], [1, 'Kinobesuch pro Person und Jahr (viele gehen nie, manche oft)'], [0.4, 'Anteil mit Popcorn'], [0.1, 'Kilogramm Popcorn pro Tüte']], KINO_REF],
   ['fq-0955', 'n', 'Wie viele Kilometer läuft ein Schiedsrichter in einem Bundesligaspiel?', 'Kilometer',
     [[90, 'Minuten Spielzeit plus Nachspielzeit gerundet'], [0.12, 'Kilometer pro Minute']]],
   ['fq-0956', 'n', 'Wie viele Bälle schlägt ein Tennis-Hobbyspieler in einer Trainingsstunde?', 'Schläge',

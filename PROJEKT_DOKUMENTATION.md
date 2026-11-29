@@ -71,7 +71,7 @@ Reduzierte Animationen aus System und Spioniro werden berücksichtigt.
 
 `SpioniroUI.prefs.pencilHints` nutzt den bestehenden Einstellungsspeicher
 `spCartoonPrefs`. Schalter: Hub-Einstellungen → Aussehen; in den gemeinsamen
-Spieleinstellungen unter Profil. Es gibt keine Änderung der nativen Tastatur
+Spieleinstellungen im Tab Spiel. Es gibt keine Änderung der nativen Tastatur
 oder der iPad-Systemeinstellungen. Die Lobby-Erkennung beobachtet nur die
 relevanten Screen-Elemente/Eltern und den bestehenden Social-Kontext, nicht
 laufende Zeichenaktionen oder einzelne Karten. Browserprüfung:
@@ -321,6 +321,84 @@ am Knopf; RPCs `feedback_list/_set_status/_delete` mit Benutzername + Code) und 
 `supabase/migrations/20261123120000_feedback.sql` (auf dem Raspberry Pi eingespielt am 23.11.2026 über `ssh claude-pcnico 'docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1' < supabase/migrations/20261123120000_feedback.sql`;
 Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Testeintrag wieder gelöscht). Tests: `npm run test:feedback-ui` (Browser, Server nachgebaut),
 `npm run test:feedback-sql` (PGlite: `npm i --no-save @electric-sql/pglite`). Datenschutzerklärung: Abschnitt „Feedback“.
+
+### Admin-Konsole v2 (Stand 2026-11-29)
+
+Server `supabase/schema/89_admin_konsole.sql` (Migration `20261129130000_admin_konsole.sql`), Oberfläche `admin/` und
+Schnellansicht in `account-ui.js`. Gemeinsames Darstellungsmodul `admin/activity.js` (`window.SpioniroAdminActivity`).
+
+- **Aktivität wie bei GitHub:** Tages-Raster der letzten 12 Monate (je Person und gesamt mit Spielerzahl) und Karte
+  Wochentag × Uhrzeit (gesamt als „Ø gleichzeitig online“). Grundlage: Online-Sekunden je Konto, Tag und Stunde aus dem
+  Heartbeat (Lücken bis 5 Minuten zählen als online). Die alte Phasenliste steht nur noch eingeklappt.
+- **Accounts:** „Ansehen“ öffnet ein Fenster statt eines Bereichs oben auf der Seite; darin Aktivität, Rolle, Sperren und
+  **Account löschen** (Benutzername eintippen, keine Dev-Konten, Eintrag im Protokoll).
+- **Lobbys (ein Tab für alle Spiele):** Trigger auf allen Raum-Tabellen schreiben den Stand (ohne Tokens/Geheimnisse) und
+  die Mitglieder ins Archiv (30 Tage). Liste mit offenen Lobbys je Spiel, Archiv-Umschalter, Fenster mit Seed, Spielern,
+  Einstellungen und komplettem JSON-Stand. Minigolf (kein Server-Raum) meldet Runden über `minigolf_round_start`
+  (nur angemeldete Spieler). Der Tab „Gefahrene Strecken“ ist entfallen; die Kachel zeigt die offenen Lobbys.
+- **Secret-Codes:** Vorschau, wie der Spieler die Belohnung sieht. Neue Vorlagen „Minigolf: eigener Ball“ (Farben, Muster,
+  optional Bild als Aufdruck, drehende 3D-Vorschau mit dem echten Ball-Code) und „Eigenes Profilbild“ (rund zugeschnitten).
+  Bilder liegen in `private.reward_images` und sind über `reward_images_get` für alle abrufbar (Mitspieler sehen Ball und Bild).
+  Minigolf: eigene Bälle haben den Schlüssel `x:<id>` statt einer Listennummer; die Definition reist in Präsenz und Match mit.
+  Profilbild: „Profilbild ändern“ → „Deine Belohnungen“ (`account_reward_avatar_use` kopiert das Bild ins eigene Profilbild).
+
+### Levelsystem: XP, Streaks, Belohnungen (Stand 2026-11-28)
+
+Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `20261128200000_levelsystem.sql`), Browser `progress.js`
+(`window.SpioniroProgress`, von `account-ui.js`/`social.js` nachgeladen, in Minigolf, Billard und One in a Million direkt eingebunden).
+
+- **XP nur serverseitig:** Trigger auf den Daily-Ergebnissen (Schätzfragen nach Frage 3, Wordle, Sudoku, GeoGuessr-Daily,
+  One-in-a-Million-Daily) geben 40 XP je Spiel und Tag, auch am Wochenende. Neue persönliche Bestleistung auf einer
+  öffentlichen, nachgerechneten Bestenliste (`private.prog_boards`: Block Boom, 2048; Solitär/Rush/Minesweeper vorbereitet,
+  aber aus) gibt 25 XP, höchstens einmal je Liste und Tag; Konten mit Bestenlisten-Bann bekommen keine. Doppelte Vergabe
+  verhindert der Primärschlüssel von `private.prog_events` (Konto, Art, Bezug). Level L → L+1 kostet 100 + 25·(L−1) XP.
+- **Streak:** zählt Werktage (Mo–Fr, Europe/Berlin, Feiertage = Werktage) mit mindestens einer Daily. Sie reißt, wenn seit
+  der letzten Werktags-Daily mehr als 48 Stunden Werktagszeit vergangen sind; Samstag/Sonntag zählen nicht mit.
+- **Belohnungen** (`private.prog_rewards`, freigeschaltet bleibt freigeschaltet): Minigolf-Bälle (die acht einfarbigen hat
+  jeder; weitere über Online-Runden 1–100 und Level 2–20, gesperrte werden nirgends angezeigt), Ballspuren (Level 5/15/30),
+  Billard-Queues (10/25/50 regulär beendete Online-Partien, ≥ 8 Stöße, nicht durch Verlassen), Profilrahmen (beste Streak
+  5/20/50, One-in-a-Million-Partien 10/25/50).
+- **Einstellungen → Profil:** Kachel „Level & Belohnungen“ (gleiche Kachelform wie die übrigen Schalter) mit Level und
+  fehlenden XP; „Ansehen“ öffnet das Battle-Pass-Fenster (`SpioniroProgress.openPass`): Missionen Level, Streak, Minigolf,
+  Billard, One in a Million, je Mission alle Belohnungen der Reihe nach mit Fortschritt, Ausrüsten/Abnehmen über
+  `progress_equip`. Den Katalog liefert `progress_me` (`catalog`, Migration `20261128210000_levelsystem_katalog.sql`);
+  gesperrte Bälle kommen ohne Namen und erscheinen als „Überraschungsball“. Profilrahmen wählt man am Profilbild im
+  Profilkopf (blauer Stift unten links, `data-sa-frame`, `SpioniroProgress.toggleFramePicker`): klappt darunter alle
+  freigeschalteten Rahmen und „Kein Rahmen“ auf (`progress_equip` mit Platz `frame`). Der Rahmen liegt um
+  `.profile-ava-wrap`, weil `.profile-ava` mit `overflow:hidden` alles außerhalb abschneidet (mit Rahmen wippt das Bild
+  nicht). Neu freigeschaltete Rahmen trägt man automatisch, solange man nie gewählt hat; „Kein Rahmen“ speichert
+  `equipped.frame = ''` und zählt als Wahl (Migration `20261129120000_levelsystem_rahmen_automatisch.sql` inkl. Nachtrag).
+- **Minigolf-Runden** meldet jedes Konto selbst (`minigolf_round_start` bei Bahn 1, `minigolf_round_finish` nach dem
+  Ergebnis, nur wenn alle Bahnen gespielt und keine verlassen). Gezählt wird nur mit ≥ 2 Konten in derselben Runde,
+  ≥ 15 s je Bahn und höchstens 30 Runden am Tag – der Server rechnet die Schläge nicht nach.
+- **Anzeige:** Level/Streak rechts neben Name und Online-Status im geöffneten Profil (eigenes und fremdes, gleiche
+  Sichtbarkeit wie das Profil; im eigenen Profil öffnet Antippen das Battle-Pass-Fenster `openPass`),
+  Rahmen um das Profilbild; Fortschritt zur nächsten Belohnung im Battle-Pass-Fenster, im Minigolf-Ballwähler,
+  nach Online-Billardpartien und im One-in-a-Million-Ergebnis. Neu Freigeschaltetes meldet ein kurzer Hinweis.
+- **Profilrahmen überall** (`player-identity.js`, „Profilrahmen überall“): Jedes Profilbild (`svg.c-av`) mit Konto bekommt
+  den getragenen Rahmen als Ring (box-shadow, damit `overflow:hidden` der Hülle ihn nicht abschneidet). Zuordnung über
+  `data-frame-id` → `data-profile-id` → eigene Zeile mit genau einem Konto und einem Bild. Daten: `progress_frames(uuid[])`
+  (bis 100 IDs, ohne Anmeldung, 5 min Cache; Migration `20261128220000_levelsystem_rahmen_listen.sql`). Ausnahmen:
+  `[data-no-frame]`, `<html data-sp-frames="off">`, GeoGuessr-Kartenmarker (`.geo-av-face`, Ring = Spielerfarbe).
+  `render()` und `decorateLobby()` setzen `data-frame-id` selbst, `social.js` an den Bildern der Freundesliste.
+- **Lobbys über `games/shared/mp-lobby.js`** (Minigolf, One in a Million, Billard, Minesweeper, Poker, Turbo Rush
+  Evolution, Geo-Suche): Spieler mit `uid` (Konto-ID) bekommen Profil-Link an Bild und Name, „Freund hinzufügen“ und Rahmen.
+  Test: `npm run test:player-profiles` (Lobbys aller Raumspiele + mp-lobby; `--games=uno,mp-lobby` für eine Auswahl).
+- Trigger fangen eigene Fehler ab (Warnung im Log), damit das Levelsystem nie ein Spielergebnis blockiert.
+  Test: `npm run test:progression-sql` (PGlite).
+
+### One in a Million (Stand 2026-11-28)
+
+Quiz der seltenen Antworten, das Wort sinkt durch Erdschichten ins Erdinnere: `games/one-in-a-million/` (Welt `world.js`,
+Logik `logic.js`, Netz `net.js`, Ablauf `game.js`; kein Sound), Backend `supabase/schema/86_one_in_a_million.sql`
+(Migration `supabase/migrations/20261127120000_one_in_a_million.sql`), Fragen-Seed `supabase/seed/oiam_questions.sql`
+in zwei Stufen: Import `scripts/build-oiam-data.mjs` (Wikidata, PokéAPI, Listen; `npm run db:oiam-import`) und Katalog
+`scripts/build-oiam-catalog.mjs` (264 Fragen, 60.044 Antworten, 10 Themen, 4 Fragetypen; `npm run db:oiam`). Bewertung
+nur auf dem Server, ungültige Versuche beenden die Frage nicht, Tippfehler → Vorschlag mit Bestätigung. Seltenheit =
+Bekanntheit gemischt mit Spielerstatistik, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste), Endlos,
+Räume 2–12 Spieler (gemeinsames Startmenü `start-menu.js` und Lobby `games/shared/mp-lobby.js`). Vollständige
+technische Dokumentation: [ONE_IN_A_MILLION.md](ONE_IN_A_MILLION.md).
+Tests: `npm run test:oiam-logic`, `test:oiam-data`, `test:oiam-sql`, `test:oiam-sql-full`, `test:oiam-ui`.
 
 ### Billard (Stand 2026-11-23)
 

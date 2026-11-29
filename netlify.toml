@@ -154,6 +154,17 @@
   status = 404
   force = true
 [[redirects]]
+  from = "/ONE_IN_A_MILLION.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/PROGRESS.md"
+  to = "/404.html"
+  status = 404
+  force = true
+[[redirects]]
   from = "/PROJECT_HEALTH_REPORT.md"
   to = "/404.html"
   status = 404

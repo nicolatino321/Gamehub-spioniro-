@@ -13,6 +13,8 @@ function sdkStub(){
   const rpc=async(name,args={})=>{
     window.__rpcCalls.push({name,args});let data=[];
     if(name==='account_login')data=[me];
+    // Levelsystem: Alex trägt den Gold-Rahmen (player-identity.js zeigt ihn an jedem Profilbild)
+    if(name==='progress_frames')data=Object.fromEntries((args.p_ids||[]).filter(id=>id===peer).map(id=>[id,'frame.gold']));
     if(name==='social_profile_get')data=args.p_target_user_id===peer?{user_id:peer,username:'alex',display_name:'Alex',avatar:'🐼',highscores:{},badges:[],is_self:false,is_friend:false}:{...me,is_self:true,settings:{}};
     if(name==='social_friends_get')data=friends;
     if(name==='social_friend_request'){window.__requests++;friends=[{user_id:peer,display_name:'Alex',username:'alex',relationship:'pending',direction:'outgoing',friendship_id:'f1'}];data='f1'}
@@ -51,9 +53,11 @@ function sdkStub(){
   };return ch}
   window.supabase={createClient:()=>({rpc,from,channel,removeChannel(){},getChannels:()=>[]})};
 }
-const browser=await chromium.launch();const errors=[];
+const browser=await chromium.launch();const errors=[];const frameGames=[],noAvatar=[];
 try{
-  for(const [game,create]of[['chess','#smCreate'],['battleships','#smCreate'],['connect-four','#smCreate'],['estimation','#smCreate'],['draw','#smCreate'],['stille-post','#smCreate'],['memory','#smCreate'],['uno','#btnHost'],['spioniro','#smCreate']]){
+  // Auswahl: node scripts/test-player-profiles.mjs <url> --games=uno,memory
+  const only=(process.argv.find(a=>a.startsWith('--games='))||'').slice(8).split(',').filter(Boolean);
+  for(const [game,create]of[['chess','#smCreate'],['battleships','#smCreate'],['connect-four','#smCreate'],['estimation','#smCreate'],['draw','#smCreate'],['stille-post','#smCreate'],['memory','#smCreate'],['uno','#btnHost'],['spioniro','#smCreate']].filter(([g])=>!only.length||only.includes(g))){
     const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
     await ctx.addInitScript(()=>{localStorage.setItem('spioniroAccountUsername','profile_test');localStorage.setItem('spioniroAccountCode','A1B2')});
     await ctx.route('**/*supabase-js@2*',r=>r.fulfill({contentType:'text/javascript',body:`(${sdkStub.toString()})()`}));
@@ -64,6 +68,12 @@ try{
     const add=page.locator(`[data-add-friend-id="${peer}"]`).filter({visible:true}).first();
     await add.waitFor({state:'visible',timeout:10000});
     assert.equal(await add.textContent(),'','Lobby-Symbol enthält ausgeschriebenen Text');
+    // Profilrahmen: Alex' Profilbild in der Lobby bekommt den Gold-Ring (falls die Lobby Profilbilder zeigt)
+    const avatars=await page.evaluate(id=>[...document.querySelectorAll('svg.c-av')].filter(s=>{const r=s.getBoundingClientRect();return r.width>0&&(s.closest('[data-profile-id]')?.getAttribute('data-profile-id')===id||s.closest('[data-frame-id]')?.dataset.frameId===id)}).length,peer);
+    if(avatars){
+      await page.waitForFunction(()=>document.querySelector('.spi-ring')?.dataset.spiRing?.startsWith('frame.gold'),null,{timeout:5000});
+      frameGames.push(game);
+    } else noAvatar.push(game);
     assert.equal(await page.locator(`[data-add-friend-id="${own}"]`).count(),0,'Sich selbst als Freund hinzufügen');
     const name=page.locator(`[data-add-friend-id="${peer}"]`).locator('..').filter({visible:true}).first().locator(`[data-profile-id="${peer}"]`).first();
     await name.click();await page.locator('.soc-profile-hero h2').waitFor();
@@ -106,6 +116,31 @@ try{
     await page.screenshot({path:`test-artifacts/profiles-${game}-mobile.png`});
     await ctx.close();console.log('✓ '+game+': Profil in Lobby, Symbol/Text, Anfragezustand'+(game==='chess'?', stabile Online-Matt-Ansicht':''));
   }
+  // Gemeinsames Lobby-Modul (games/shared/mp-lobby.js: Minigolf, One in a Million, Billard, Minesweeper, Poker …):
+  // Profil per Klick auf Bild/Name, „Freund hinzufügen“, Profilrahmen am Bild – nicht bei sich selbst, nicht bei Gästen.
+  if(!only.length||only.includes('mp-lobby')){
+    const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+    await ctx.addInitScript(()=>{localStorage.setItem('spioniroAccountUsername','profile_test');localStorage.setItem('spioniroAccountCode','A1B2')});
+    await ctx.route('**/*supabase-js@2*',r=>r.fulfill({contentType:'text/javascript',body:`(${sdkStub.toString()})()`}));
+    const page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push('mp-lobby: '+e.message));
+    await page.goto(base+'/games/billiard/');
+    await page.waitForFunction(()=>window.SpioniroAccount?.isLoggedIn?.()&&window.SpioniroSocial&&window.SpioniroMpLobby);
+    await page.evaluate(({own,peer})=>{
+      const root=document.createElement('div');root.id='testLobby';root.style.cssText='position:fixed;inset:0;z-index:50;overflow:auto;background:var(--c-bg,#2b2152)';document.body.appendChild(root);
+      const ui=SpioniroMpLobby.create({root,title:'Lobby',gameId:'billiard',gameName:'Billard',settings:[]});
+      ui.render({code:'ABC234',isHost:true,cfg:{},players:[{id:'0',uid:own,name:'Profil Test',avatar:'🦊',host:true,me:true},{id:'1',uid:peer,name:'Alex',avatar:'🐼'},{id:'2',name:'Gast',avatar:'🐸'}]});
+    },{own,peer});
+    assert.equal(await page.locator(`#testLobby [data-add-friend-id="${peer}"]`).count(),1,'mp-lobby: Freund-Knopf für Mitspieler');
+    assert.equal(await page.locator(`#testLobby [data-add-friend-id="${own}"]`).count(),0,'mp-lobby: kein Knopf für sich selbst');
+    assert.equal(await page.locator('#testLobby .lp').nth(2).locator('[data-add-friend-id],[data-profile-id]').count(),0,'mp-lobby: Gast ohne Profil/Knopf');
+    await page.waitForFunction(id=>{const r=document.querySelector(`#testLobby [data-frame-id="${id}"]`);return r&&r.classList.contains('spi-ring')&&r.dataset.spiRing.startsWith('frame.gold')},peer,{timeout:5000});
+    assert.equal(await page.locator('#testLobby .lp').nth(2).locator('.spi-ring').count(),0,'mp-lobby: Gast ohne Rahmen');
+    await page.screenshot({path:'test-artifacts/profiles-mp-lobby-mobile.png'});
+    await page.locator(`#testLobby .lp-name[data-profile-id="${peer}"]`).click();
+    await page.locator('.soc-profile-hero h2').waitFor();
+    assert.match(await page.locator('.soc-profile-hero h2').textContent(),/Alex/);
+    await ctx.close();console.log('✓ mp-lobby: Profil per Klick, Freund-Knopf, Profilrahmen, Gäste/eigene Zeile ausgenommen');
+  }
   // Profilklick in einem Spielknopf darf dessen Spielaktion nicht auslösen.
   const page=await browser.newPage();await page.goto(base+'/games/sudoku/');
   await page.evaluate(({own,peer})=>{
@@ -119,4 +154,6 @@ try{
   await page.locator('#profileActionRow [data-profile-id]').focus();await page.keyboard.press('Enter');
   assert.equal(await page.evaluate(()=>window.__opened.length),2);
   assert.deepEqual(errors,[],'Browserfehler');
+  console.log('✓ Profilrahmen am Profilbild in der Lobby: '+(frameGames.join(', ')||'–'));
+  if(noAvatar.length)console.log('  (Lobby ohne Profilbild des Mitspielers: '+noAvatar.join(', ')+')');
 }finally{await browser.close()}

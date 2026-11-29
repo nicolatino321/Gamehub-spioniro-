@@ -782,7 +782,7 @@ function togglePause(force) {
 
 /* ════════════════════════ Mehrspieler-Lobby ════════════════════════ */
 const lobbyCfg = { difficulty: 1, length: 1, layout: 'auto', biome: 'auto', bots: 0, items: 'normal', shortcuts: 0, seed: randomSeed() };
-function identity() { return { name: displayName(), type: profile.type, color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
+function identity() { const a = window.SpioniroAccount; return { name: displayName(), uid: (a && a.isLoggedIn && a.isLoggedIn() && a.getUserId && a.getUserId()) || '', type: profile.type, color: profile.color, avatar: (window.SpioniroAccount && window.SpioniroAccount.getAvatar && window.SpioniroAccount.getAvatar()) || '' }; }
 function identityChanged() { if (net.code) net.update(identity()); }
 
 async function createLobby() {
@@ -815,7 +815,7 @@ function renderLobby() {
   const players = net.players;
   lobbyUi.render({
     code: net.code, isHost: host, cfg: lobbyCfg,
-    players: players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, dot: colorCss(p.color), host: p.id === net.hostId, me: p.id === net.id })),
+    players: players.map(p => ({ id: p.id, uid: p.uid, name: p.name, avatar: p.avatar, dot: colorCss(p.color), host: p.id === net.hostId, me: p.id === net.id })),
     summary: `${(OPT.difficulty.find(o => o[0] === lobbyCfg.difficulty) || [0, ''])[1]} · ${(OPT.length.find(o => o[0] === lobbyCfg.length) || [0, ''])[1]}`,
     startText: 'Rennen starten',
     startDisabled: players.length + lobbyCfg.bots < 1,

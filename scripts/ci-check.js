@@ -28,6 +28,7 @@ const required=[
   'games/blockboom/index.html','games/blockboom/style.css','games/blockboom/logic.js','games/blockboom/store.js','games/blockboom/net.js','games/blockboom/fx.js','games/blockboom/input.js','games/blockboom/leaderboard.js','games/blockboom/game.js','supabase/schema/65_blockboom.sql',
   'games/2048/index.html','games/2048/style.css','games/2048/logic.js','games/2048/store.js','games/2048/net.js','games/2048/leaderboard.js','games/2048/game.js','supabase/schema/76_g2048.sql','ban-ui.js','supabase/schema/77_account_bans.sql','supabase/migrations/20261115210000_account_bans.sql',
   'games/minesweeper/index.html','games/minesweeper/style.css','games/minesweeper/logic.js','games/minesweeper/board.js','games/minesweeper/match.js','games/minesweeper/net.js','games/minesweeper/room.js','games/minesweeper/game.js','supabase/schema/78_minesweeper.sql','supabase/migrations/20261117120000_minesweeper.sql',
+  'games/one-in-a-million/index.html','games/one-in-a-million/style.css','games/one-in-a-million/logic.js','games/one-in-a-million/world.js','games/one-in-a-million/net.js','games/one-in-a-million/game.js','supabase/schema/86_one_in_a_million.sql','supabase/seed/oiam_questions.sql','supabase/seed/oiam/dataset.json','supabase/seed/oiam/ids.json','scripts/oiam/questions.mjs',
   'games/skyward-defense/index.html','games/skyward-defense/style.css','games/skyward-defense/js/towers.js','games/skyward-defense/js/enemies.js','games/skyward-defense/js/maps.js','games/skyward-defense/js/sim.js','games/skyward-defense/js/art.js','games/skyward-defense/js/render.js','games/skyward-defense/js/audio.js','games/skyward-defense/js/progress.js','games/skyward-defense/js/app.js','supabase/migrations/20261117180000_skyward_progress.sql',
 ];
 for(const file of required){if(!fs.existsSync(path.join(root,file)))throw new Error(`Pflichtdatei fehlt: ${file}`)}
@@ -55,6 +56,9 @@ for(const file of required.filter(x=>x.endsWith('.js'))){const check=spawnSync(p
 // Minesweeper: Generierung, sicheres erstes Feld, Flood-Fill, Flaggen, Chording, Sieg/Niederlage
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-minesweeper-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-minesweeper-match.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+// One in a Million: Normalisierung, Tippfehler, Seltenheitsmodell, Zonen, Konfiguration = SQL, Datensatz; Seed-SQL aktuell
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','test-oiam-logic.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
+{const r=spawnSync(process.execPath,[path.join(root,'scripts','build-oiam-catalog.mjs'),'--check'],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 // Billard: deterministische Physik, Taschen, Platzieren, Ziellinie, 8-Ball-Regeln
 {const r=spawnSync(process.execPath,[path.join(root,'scripts','test-billiard-engine.mjs')],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout)}
 // Sicherheitsprüfung 24.11.2026 (docs/SEO_UND_SICHERHEIT.md)

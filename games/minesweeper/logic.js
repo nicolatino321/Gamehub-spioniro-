@@ -5,6 +5,8 @@
  *   MinesLogic.DIFFS                    feste Schwierigkeiten (Anfänger, Mittel, Experte)
  *   MinesLogic.custom(w, h, m)          eigene Größe auf gültige Grenzen bringen
  *   MinesLogic.generate(w, h, m, safe, rand) → Uint8Array (1 = Mine); safe + Nachbarn bleiben frei (wenn Platz)
+ *   MinesLogic.generateNoGuess(w, h, m, safe, rand) → wie generate, aber vom Startfeld aus ohne Raten lösbar
+ *   MinesLogic.solvable(w, h, m, mines, start) → true, wenn das Feld vom Startfeld aus ohne Raten lösbar ist
  *   MinesLogic.counts(w, h, mines)      → Int8Array Nachbarminen je Feld
  *   MinesLogic.apply(w, h, mines, rev, action, cell, flags) → { rev, cells: [[i, n]…], hit, revealed, changed }
  *   new MinesLogic.LocalRun({ w, h, m, seed })   lokales (nicht gewertetes) Spiel mit derselben Schnittstelle wie der Server
@@ -86,6 +88,137 @@
     return mines;
   }
 
+  // ── Ohne Raten ─────────────────────────────────────────────────────────────
+  // Logik-Löser wie ein Mensch ohne Glück: (1) Zahl − erkannte Minen = 0 → Rest sicher; = Zahl verdeckter Nachbarn → alles
+  // Minen. (2) Paarregel für zwei offene Zahlen mit gemeinsamen verdeckten Feldern (deckt die Teilmengenregel ab).
+  // (3) Gesamtzahl der Minen. st: 0 verdeckt, 1 offen, 2 als Mine erkannt – wird fortgeschrieben; queue: zu prüfende
+  // offene Felder. → true, wenn alle sicheren Felder offen sind; false, wenn der Löser raten müsste.
+  // Gleicher Ablauf wie private.mines_solve (supabase/schema/78_minesweeper.sql).
+  function nbTable(w, h) {
+    var n = w * h, nb = new Int32Array(n * 8).fill(-1);
+    for (var i = 0; i < n; i++) nbrs(w, h, i).forEach(function (q, k) { nb[i * 8 + k] = q; });
+    return nb;
+  }
+  function solve(w, h, m, mines, cnt, nb, st, queue) {
+    var n = w * h, open = 0, known = 0, i, k, q;
+    for (i = 0; i < n; i++) { if (st[i] === 1) open++; else if (st[i] === 2) known++; }
+    function touch(p) { for (var k = 0; k < 8; k++) { var q = nb[p * 8 + k]; if (q >= 0 && st[q] === 1) queue.push(q); } }
+    function reveal(p) {
+      var stack = [p];
+      while (stack.length) {
+        var c = stack.pop();
+        if (st[c]) continue;
+        if (mines[c]) throw new Error('Löser: Mine geöffnet');
+        st[c] = 1; open++; queue.push(c); touch(c);
+        if (cnt[c] === 0) for (var k = 0; k < 8; k++) { var r = nb[c * 8 + k]; if (r >= 0 && !st[r]) stack.push(r); }
+      }
+    }
+    function mark(p) { if (!st[p]) { st[p] = 2; known++; touch(p); } }
+    function near(a, q) { var ax = a % w, qx = q % w; return Math.abs(ax - qx) <= 1 && Math.abs((a - ax) / w - (q - qx) / w) <= 1; }
+    for (;;) {
+      // 1. Einzelregel
+      while (queue.length) {
+        i = queue.pop();
+        if (st[i] !== 1 || cnt[i] === 0) continue;
+        var u = 0, f = 0;
+        for (k = 0; k < 8; k++) { q = nb[i * 8 + k]; if (q < 0) continue; if (st[q] === 0) u++; else if (st[q] === 2) f++; }
+        if (!u) continue;
+        if (cnt[i] - f === 0) { for (k = 0; k < 8; k++) { q = nb[i * 8 + k]; if (q >= 0 && st[q] === 0) reveal(q); } }
+        else if (cnt[i] - f === u) { for (k = 0; k < 8; k++) { q = nb[i * 8 + k]; if (q >= 0 && st[q] === 0) mark(q); } }
+      }
+      if (open === n - m) return true;
+      // 2. Paarregel: a und b (Abstand ≤ 2) teilen verdeckte Felder; Aussage über b-Felder außerhalb von a
+      var prog = false;
+      for (var a = 0; a < n; a++) {
+        if (st[a] !== 1 || cnt[a] === 0) continue;
+        var ax = a % w, ay = (a - ax) / w;
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+          var bx = ax + dx, by = ay + dy;
+          if ((!dx && !dy) || bx < 0 || by < 0 || bx >= w || by >= h) continue;
+          var b = by * w + bx;
+          if (st[b] !== 1 || cnt[b] === 0) continue;
+          var ua = 0, fa = 0, ub = 0, fb = 0, both = 0;
+          for (k = 0; k < 8; k++) { q = nb[a * 8 + k]; if (q < 0) continue; if (st[q] === 0) ua++; else if (st[q] === 2) fa++; }
+          if (!ua) continue;
+          for (k = 0; k < 8; k++) {
+            q = nb[b * 8 + k]; if (q < 0) continue;
+            if (st[q] === 0) { ub++; if (near(a, q)) both++; } else if (st[q] === 2) fb++;
+          }
+          var only = ub - both;
+          if (!both || !only) continue;
+          var ra = cnt[a] - fa, rb = cnt[b] - fb;
+          var allMines = rb - Math.min(ra, both) === only, allSafe = rb === Math.max(0, ra - (ua - both));
+          if (!allMines && !allSafe) continue;
+          for (k = 0; k < 8; k++) {
+            q = nb[b * 8 + k];
+            if (q < 0 || st[q] !== 0 || near(a, q)) continue;
+            if (allMines) mark(q); else reveal(q);
+          }
+          prog = true;
+        }
+      }
+      if (prog) continue;
+      // 3. Gesamtzahl: alle Minen gefunden → Rest sicher; Rest = verbleibende Minen → gelöst
+      if (known === m) { for (i = 0; i < n; i++) if (!st[i]) reveal(i); continue; }
+      var unk = 0;
+      for (i = 0; i < n; i++) if (!st[i]) unk++;
+      return m - known === unk;
+    }
+  }
+  // Startfeld öffnen (Flood-Fill) und lösen
+  function solvable(w, h, m, mines, start, nb) {
+    nb = nb || nbTable(w, h);
+    var cnt = counts(w, h, mines), st = new Uint8Array(w * h), queue = [];
+    if (mines[start]) return false;
+    floodOpen(st, queue, cnt, nb, start);
+    return solve(w, h, m, mines, cnt, nb, st, queue);
+  }
+  function floodOpen(st, queue, cnt, nb, start) {
+    var stack = [start];
+    while (stack.length) {
+      var c = stack.pop();
+      if (st[c]) continue;
+      st[c] = 1; queue.push(c);
+      if (cnt[c] === 0) for (var k = 0; k < 8; k++) { var r = nb[c * 8 + k]; if (r >= 0 && !st[r]) stack.push(r); }
+    }
+  }
+  // Minen legen wie generate, aber so, dass das Feld vom Startfeld aus ohne Raten lösbar ist.
+  // Steckt der Löser fest, wird eine Mine am Rand des offenen Bereichs auf ein verdecktes Feld im Inneren umgelegt und
+  // weitergelöst; ist das Feld gelöst, folgt eine frische Prüfung vom Start. Kein Innenfeld frei → neu würfeln.
+  // Sehr dichte Felder (eigene Größe) schaffen das evtl. nicht: nach maxSteps bleibt es beim letzten Versuch.
+  function generateNoGuess(w, h, m, safe, rand, maxSteps) {
+    rand = rand || Math.random;
+    var n = w * h, nb = nbTable(w, h), mines = generate(w, h, m, safe, rand);
+    if (safe == null) return mines;
+    var ex = new Uint8Array(n), cnt, st, queue, resumed, i, k, q;
+    [safe].concat(nbrs(w, h, safe)).forEach(function (p) { if (!mines[p]) ex[p] = 1; });
+    function restart() { cnt = counts(w, h, mines); st = new Uint8Array(n); queue = []; floodOpen(st, queue, cnt, nb, safe); resumed = false; }
+    restart();
+    maxSteps = maxSteps || 400;
+    for (var step = 0; step < maxSteps; step++) {
+      if (solve(w, h, m, mines, cnt, nb, st, queue)) {
+        if (!resumed) return mines;
+        restart(); continue;                       // frische Gegenprüfung vom Startfeld
+      }
+      var front = [], inner = [];
+      for (i = 0; i < n; i++) {
+        if (st[i] || ex[i]) continue;
+        var adj = false;
+        for (k = 0; k < 8; k++) { q = nb[i * 8 + k]; if (q >= 0 && st[q] === 1) { adj = true; break; } }
+        if (adj) { if (mines[i]) front.push(i); } else if (!mines[i]) inner.push(i);
+      }
+      if (!front.length || !inner.length) { mines = generate(w, h, m, safe, rand); restart(); continue; }
+      var c = front[Math.floor(rand() * front.length)], d = inner[Math.floor(rand() * inner.length)];
+      mines[c] = 0; mines[d] = 1;
+      for (k = 0; k < 8; k++) {
+        q = nb[c * 8 + k]; if (q >= 0) { cnt[q]--; if (st[q] === 1) queue.push(q); }
+        q = nb[d * 8 + k]; if (q >= 0) cnt[q]++;
+      }
+      resumed = true;
+    }
+    return mines;
+  }
+
   function counts(w, h, mines) {
     var n = w * h, c = new Int8Array(n);
     for (var i = 0; i < n; i++) if (mines[i]) nbrs(w, h, i).forEach(function (q) { c[q]++; });
@@ -148,7 +281,7 @@
   LocalRun.prototype.act = function (action, cell, flags) {
     if (this.status === 'ready') {
       if (action !== 'reveal') return this.reply([]);
-      this.mines = generate(this.w, this.h, this.m, cell, this.rand);
+      this.mines = generateNoGuess(this.w, this.h, this.m, cell, this.rand);
       this.cnt = counts(this.w, this.h, this.mines);
       this.status = 'playing';
     }
@@ -177,7 +310,7 @@
 
   var api = {
     DIFFS: DIFFS, ORDER: ORDER, LIMITS: LIMITS, custom: custom, nbrs: nbrs, rng: rng, randomSeed: randomSeed,
-    generate: generate, counts: counts, apply: apply, mineList: mineList, LocalRun: LocalRun, formatMs: formatMs,
+    generate: generate, generateNoGuess: generateNoGuess, solvable: solvable, counts: counts, apply: apply, mineList: mineList, LocalRun: LocalRun, formatMs: formatMs,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.MinesLogic = api;

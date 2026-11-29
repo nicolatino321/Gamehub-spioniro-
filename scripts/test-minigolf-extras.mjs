@@ -23,9 +23,15 @@ console.log('Schwerkraft');
   await P.page.click('#smLocal'); await P.page.evaluate(v => { window.__mg.seed = v; }, '777'); await P.page.click('#soloSetup [data-r="start"]');
   await P.page.waitForFunction(() => window.__mg.G && window.__mg.G.world && window.__mg.S.ph === 'play' && window.__mg.canShoot(), null, { timeout: 90000 });
   // Absturz: Ball seitlich weit neben die Bahn setzen und fallen lassen
+  // (Stelle suchen, unter der auf dem ganzen Driftweg keine Bahn liegt – kompakte Bahnen können 8 Einheiten neben dem Abschlag weiterführen)
   const r = await P.page.evaluate(async () => {
-    const G = window.__mg.G, b = G.ball, s0 = G.strokes;
-    b.rest = false; b.air = true; b.x += 8; b.y += 1.2; b.vy = 0; b.vx = 0.6;
+    const G = window.__mg.G, b = G.ball, s0 = G.strokes, C = G.C;
+    // (keine Bahn darunter und weit genug vom Bahnrand, sonst greift die Rückholhilfe; Starthöhe 2,6 über dem Gelände → messbarer freier Fall)
+    const T = G.world.T;
+    let spot = null;
+    const clear = (x, z) => { let g = -Infinity; for (let t = -0.6; t <= 3.2; t += 0.2) for (const q of [-0.6, 0, 0.6]) { if (C.floorAt(x + t, z + q, 99) || T.edgeDist(x + t, z + q) < 2.5) return null; g = Math.max(g, T.height(x + t, z + q)); } return g; };
+    for (const d of [8, 10, 12, 15, 18, 22]) { for (let k = 0; k < 24 && !spot; k++) { const a = k / 24 * Math.PI * 2, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, g = clear(x, z); if (g != null) spot = [x, z, g]; } if (spot) break; }
+    b.rest = false; b.air = true; b.x = spot[0]; b.z = spot[1]; b.y = Math.max(b.y + 1.2, spot[2] + 2.6); b.vy = 0; b.vx = 0.6;
     const ys = []; let hit = null;
     for (let i = 0; i < 70; i++) { await new Promise(r => setTimeout(r, 50)); ys.push(b.y); if (G.fall && G.fall.t > 0.3 && !hit) hit = { y: b.y, vy: b.vy }; if (!b.out && i > 5 && b.rest) break; }
     return { ys, strokes: G.strokes - s0, out: b.out, rest: b.rest };

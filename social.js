@@ -27,6 +27,7 @@ window.SpioniroSocial = (function () {
     solitaire: { name: 'Solitär', url: '/games/solitaire/' },
     minigolf: { name: 'Minigolf', url: '/games/minigolf/' },
     billiard: { name: 'Billard', url: '/games/billiard/' },
+    oiam: { name: 'One in a Million', url: '/games/one-in-a-million/' },
     rush: { name: 'Spioniro Rush', url: '/games/rush/' },
   };
   const HEARTBEAT_MS = 15000;
@@ -460,7 +461,24 @@ window.SpioniroSocial = (function () {
       return result;
     },
     markRead(userId) { return rpc('social_messages_mark_read', { p_friend_user_id: userId }).then(result => { signal(userId); return result; }); },
+    /** Nachrichten + „tippt gerade“ des Freundes; meldet zugleich den eigenen Tippstatus (true/false/null = unverändert). */
+    async poll(userId, typing) {
+      if (!pollMissing) {
+        try {
+          const r = await rpc('social_chat_poll', { p_friend_user_id: userId, p_typing: typing == null ? null : !!typing });
+          return { messages: (r && r.messages || []).map(normalizeMessage), peerTyping: !!(r && r.peer_typing) };
+        } catch (error) {
+          if (!/social_chat_poll|function .* does not exist|PGRST202/i.test(error.message)) throw error;
+          pollMissing = true;                       // Server noch ohne 87_chat_typing.sql: wie bisher, nur ohne Tippanzeige
+        }
+      }
+      return { messages: await this.getConversation(userId, null), peerTyping: false };
+    },
   };
+  let pollMissing = false;
+  function normalizeMessage(message) {
+    return { ...message, text: message.text == null ? 'Ältere Nachricht ist nicht mehr verfügbar.' : String(message.text), encrypted: false };
+  }
 
   const NotificationService = {
     getNotifications(limit) { return rpc('social_notifications_get', { p_limit: limit || 50 }); },
@@ -621,7 +639,7 @@ window.SpioniroSocial = (function () {
   function lobbyInviteFriendHtml(friend, context) {
     const presence = friend.presence || {};
     const alreadyHere = presence.game_id === context.gameId && String(presence.lobby_id || '') === String(context.lobbyId || '');
-    return `<div class="soc-invite-friend"><span class="soc-avatar" aria-hidden="true">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(presence.status)}"></i></span><span class="soc-invite-friend-name">${identityName(friend)}</span><button type="button" data-invite-user="${attr(friend.user_id)}"${alreadyHere ? ' disabled' : ''}>${alreadyHere ? 'Im Raum' : 'Einladen'}</button></div>`;
+    return `<div class="soc-invite-friend"><span class="soc-avatar" aria-hidden="true" data-frame-id="${attr(friend.user_id)}">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(presence.status)}"></i></span><span class="soc-invite-friend-name">${identityName(friend)}</span><button type="button" data-invite-user="${attr(friend.user_id)}"${alreadyHere ? ' disabled' : ''}>${alreadyHere ? 'Im Raum' : 'Einladen'}</button></div>`;
   }
 
   function openLobbyInvite(returnFocus) {
@@ -1254,7 +1272,7 @@ window.SpioniroSocial = (function () {
     const inviteHint = !canInvite && !canJoin && isOnline;
     return `<article class="soc-person soc-friend ${isOnline ? 'is-online' : 'is-offline'}" data-user-id="${attr(friend.user_id)}" data-status="${attr(statusClass(p.status))}">
       <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}">
-        <span class="soc-avatar">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(p.status)}"></i></span>
+        <span class="soc-avatar" data-frame-id="${attr(friend.user_id)}">${socialAvatarHtml(friend)}<i class="soc-status ${statusClass(p.status)}"></i></span>
         <span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>${esc(statusLabel(p, friend.last_seen_at))}</small></span>
       </button>
       <div class="soc-actions">
@@ -1268,7 +1286,7 @@ window.SpioniroSocial = (function () {
 
   function requestHtml(friend, incoming) {
     return `<article class="soc-person soc-request ${incoming ? 'is-incoming' : 'is-outgoing'}">
-      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar">${socialAvatarHtml(friend)}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
+      <button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(friend.user_id)}"><span class="soc-avatar" data-frame-id="${attr(friend.user_id)}">${socialAvatarHtml(friend)}</span><span class="soc-person-copy"><strong>${identityName(friend)}</strong><small>@${esc(friend.username)}</small></span></button>
       <div class="soc-actions">${incoming
         ? `<button type="button" data-soc-action="decline-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Ablehnen</button><button class="soc-primary" type="button" data-soc-action="accept-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Annehmen</button>`
         : `<button type="button" data-soc-action="cancel-friend" data-id="${attr(friend.friendship_id)}" data-user-id="${attr(friend.user_id)}">Zurückziehen</button>`}</div>
@@ -1277,7 +1295,7 @@ window.SpioniroSocial = (function () {
 
   function searchResultsHtml(results) {
     if (!results.length) return '<div class="soc-empty"><p>Niemand gefunden.</p></div>';
-    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar">${socialAvatarHtml(user)}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
+    return results.map(user => `<article class="soc-person"><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(user.user_id)}"><span class="soc-avatar" data-frame-id="${attr(user.user_id)}">${socialAvatarHtml(user)}</span><span class="soc-person-copy"><strong>${identityName(user)}</strong><small>@${esc(user.username)}</small></span></button><div class="soc-actions">${user.friendship_status === 'accepted' ? '<span class="soc-muted">Freund</span>' : user.friendship_status === 'pending' ? '<span class="soc-muted">Angefragt</span>' : `<button class="soc-primary" type="button" data-soc-action="add-friend" data-user-id="${attr(user.user_id)}">Hinzufügen</button>`}</div></article>`).join('');
   }
 
   function renderRewards() {
@@ -1331,21 +1349,47 @@ window.SpioniroSocial = (function () {
       const p = profile.presence || {};
       const self = !!profile.is_self;
       const highscores = Object.entries(profile.highscores || {}).sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 6);
-      const timeTrialWins = profile.turborush_time_trial_wins || {};
       ui.body.innerHTML = `<div class="soc-profile">
         <button class="soc-back" type="button" data-soc-action="profile-back">← Zurück</button>
-        <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges, { profile: true })}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div></div>
+        <div class="soc-profile-hero"><span class="soc-profile-avatar">${socialAvatarHtml(profile)}</span><div class="soc-profile-id"><h2>${esc(profile.display_name)} ${badgesHtml(profile.badges, { profile: true })}</h2><p>@${esc(profile.username)}</p><span class="soc-presence-line"><i class="soc-status ${statusClass(p.status)}"></i>${esc(statusLabel(p))}</span></div><div class="soc-profile-level" data-soc-progress hidden></div></div>
         ${self ? profileSettingsShortcutHtml() : profileActionsHtml(profile)}
-        <section class="soc-stats"><h3>Turbo Rush · 1. Plätze</h3>
-          <div><span>Daily</span><strong>${esc(Number(timeTrialWins.daily) || 0)}</strong></div>
-          <div><span>3 Stunden</span><strong>${esc(Number(timeTrialWins.three_hour) || 0)}</strong></div>
-          <div><span>7 Tage</span><strong>${esc(Number(timeTrialWins.weekly) || 0)}</strong></div>
-        </section>
         <section class="soc-stats"><h3>Highscores</h3>${highscores.length ? highscores.map(([game, score]) => `<div><span>${esc(gameName(game))}</span><strong>${esc(formatScore(score))}</strong></div>`).join('') : '<p class="soc-muted">Noch keine Highscores.</p>'}</section>
       </div>`;
+      renderProfileProgress(userId, profile);
     } catch (error) {
       ui.body.innerHTML = `<div class="soc-empty"><strong>Profil nicht verfügbar</strong><p>${esc(error.message)}</p><button type="button" data-soc-action="profile-back">Zurück</button></div>`;
     }
+  }
+
+  // Level, Streak und Profilrahmen (progress.js, Server: supabase/schema/88_progression.sql) – nur im geöffneten Profil,
+  // rechts neben Name und Online-Status
+  function loadProgress() {
+    if (window.SpioniroProgress) return Promise.resolve(window.SpioniroProgress);
+    if (window.SpioniroAccountUI?.loadProgress) return window.SpioniroAccountUI.loadProgress();
+    return Promise.resolve(null);
+  }
+  async function renderProfileProgress(userId, profile) {
+    try {
+      const P = await loadProgress();
+      if (!P || !ui) return;
+      const d = await P.profile(profile.user_id);
+      if (!ui || ui.profileId !== userId) return;
+      const line = ui.body.querySelector('[data-soc-progress]');
+      if (line) {
+        line.innerHTML = P.levelBoxHtml(d);
+        line.hidden = !line.innerHTML;
+        // Nur im eigenen Profil: Antippen öffnet „Level & Belohnungen“ (Battle Pass)
+        if (profile.is_self && line.innerHTML && P.openPass) {
+          line.classList.add('is-self');
+          line.setAttribute('role', 'button'); line.tabIndex = 0;
+          line.setAttribute('aria-haspopup', 'dialog'); line.title = 'Level & Belohnungen ansehen';
+          const open = () => P.openPass();
+          line.addEventListener('click', open);
+          line.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+        }
+      }
+      P.applyFrame(ui.body.querySelector('.soc-profile-avatar'), d && d.frame);
+    } catch (_) { /* Level ist Beiwerk – ohne bleibt das Profil wie gehabt */ }
   }
 
   function profileSettingsShortcutHtml() {
@@ -1371,7 +1415,7 @@ window.SpioniroSocial = (function () {
     const chat = ui.root.querySelector('.soc-chat');
     chat.classList.remove('closing');
     chat.hidden = false;
-    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar">${socialAvatarHtml(friend)}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
+    chat.innerHTML = `<header><button class="soc-person-main" type="button" data-soc-action="profile" data-user-id="${attr(userId)}"><span class="soc-avatar" data-frame-id="${attr(friend.user_id)}">${socialAvatarHtml(friend)}</span><span><strong>${identityName(friend)}</strong><small>${esc(statusLabel(friend.presence, friend.last_seen_at))}</small></span></button><button class="soc-icon" type="button" data-soc-action="close-chat" aria-label="Chat schließen">&times;</button></header><div class="soc-messages"><div class="soc-loading">Nachrichten werden geladen...</div></div><div class="soc-chat-expiry">Nachrichten werden nach 24 Stunden gelöscht.</div><form class="soc-chat-form"><input name="message" maxlength="300" autocomplete="off" placeholder="Nachricht"><button class="soc-primary" type="submit" aria-label="Senden">↑</button></form>`;
     await loadChat(userId);
     startChatRefresh();
   }
@@ -1387,15 +1431,27 @@ window.SpioniroSocial = (function () {
 
   async function loadChat(userId) {
     try {
-      const messages = await ChatService.getConversation(userId, null);
+      const typing = ownTypingState();
+      const { messages, peerTyping } = await ChatService.poll(userId, typing);
+      if (typing != null) ui.typingSent = typing;
       if (!ui || !ui.chatUser || ui.chatUser.user_id !== userId) return;
+      renderTyping(peerTyping);
       renderChatSecurity(userId);
       const ownId = account().getUserId();
       const box = ui.root.querySelector('.soc-messages');
       const signature = messages.map(m => `${m.id}:${m.read_at || ''}:${m.ciphertext || ''}`).join('|');
       if (box.dataset.signature !== signature) {
         const stayAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-        box.innerHTML = messages.length ? messages.map(m => `<div class="soc-message ${m.sender_id === ownId ? 'mine' : ''}"><span>${esc(m.text)}</span><small>${esc(timeOnly(m.created_at))}</small></div>`).join('') : '<div class="soc-empty"><p>Schreib die erste Nachricht.</p></div>';
+        // Lesebestätigung: ✓ gesendet, ✓✓ gelesen; unter der letzten gelesenen eigenen Nachricht „Gelesen hh:mm“
+        let lastOwn = -1;
+        messages.forEach((m, i) => { if (m.sender_id === ownId) lastOwn = i; });
+        box.innerHTML = messages.length ? messages.map((m, i) => {
+          const mine = m.sender_id === ownId;
+          const tick = mine ? `<b class="soc-tick${m.read_at ? ' read' : ''}" aria-label="${m.read_at ? 'Gelesen' : 'Gesendet'}" title="${m.read_at ? 'Gelesen' : 'Gesendet'}">${m.read_at ? '✓✓' : '✓'}</b>` : '';
+          const seen = i === lastOwn && m.read_at
+            ? `<div class="soc-seen">Gelesen ${esc(timeOnly(m.read_at))}</div>` : '';
+          return `<div class="soc-message ${mine ? 'mine' : ''}"><span>${esc(m.text)}</span><small>${esc(timeOnly(m.created_at))}${tick}</small></div>${seen}`;
+        }).join('') : '<div class="soc-empty"><p>Schreib die erste Nachricht.</p></div>';
         box.dataset.signature = signature;
         if (stayAtBottom || !box.dataset.loaded) box.scrollTop = box.scrollHeight;
         box.dataset.loaded = '1';
@@ -1405,6 +1461,44 @@ window.SpioniroSocial = (function () {
         note.type === 'message' && note.actor_id === userId);
       if (hasUnreadMessage || hasMessageNotice) markConversationRead(userId).catch(() => {});
     } catch (error) { toast(error.message, 'error'); }
+  }
+
+  // ── „tippt gerade …“ ──
+  // Eigener Status: tippt = Eingabe nicht leer und letzte Taste < 4 s her. Nur Änderungen werden gemeldet (sonst null).
+  const TYPING_IDLE_MS = 4000;
+  function ownTypingState() {
+    if (!ui) return null;
+    const input = ui.root.querySelector('.soc-chat-form input[name="message"]');
+    const now = Date.now();
+    const typing = !!(input && input.value.trim() && now - (ui.typedAt || 0) < TYPING_IDLE_MS);
+    if (typing) return now - (ui.typingPingAt || 0) > 2500 ? (ui.typingPingAt = now, true) : null;   // alle 2,5 s erneuern (Server: 6 s gültig)
+    return ui.typingSent ? false : null;
+  }
+  function renderTyping(on) {
+    const chat = ui && ui.root.querySelector('.soc-chat');
+    if (!chat || !ui.chatUser) return;
+    let row = chat.querySelector('.soc-typing');
+    if (on && !row) {
+      row = document.createElement('div');
+      row.className = 'soc-typing'; row.setAttribute('role', 'status');
+      row.innerHTML = `<i></i><i></i><i></i><span>${identityName(ui.chatUser)} tippt gerade …</span>`;
+      chat.querySelector('.soc-chat-expiry').before(row);
+      const box = chat.querySelector('.soc-messages');
+      if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 80) box.scrollTop = box.scrollHeight;
+    } else if (!on && row) row.remove();
+    const sub = chat.querySelector('header small');
+    if (sub) sub.textContent = on ? 'tippt gerade …' : statusLabel(ui.chatUser.presence, ui.chatUser.last_seen_at);
+  }
+  function chatTyped() {
+    if (!ui || !ui.chatUser) return;
+    const now = Date.now(), first = now - (ui.typedAt || 0) > TYPING_IDLE_MS;
+    ui.typedAt = now;
+    // Beginn des Tippens: sofort melden und den Freund zum Abfragen anstoßen (sonst bis zu 2 s + 2 s Verzögerung)
+    if (first && now - (ui.typingSignalAt || 0) > 4000) {
+      ui.typingSignalAt = now;
+      const peer = ui.chatUser.user_id;
+      loadChat(peer).then(() => signal(peer)).catch(() => {});
+    }
   }
 
   function removeNotifications(predicate) {
@@ -1453,6 +1547,8 @@ window.SpioniroSocial = (function () {
   function closeChat(immediate) {
     if (!ui) return;
     stopChatRefresh();
+    if (ui.chatUser && ui.typingSent) { const peer = ui.chatUser.user_id; ui.typingSent = false; ChatService.poll(peer, false).catch(() => {}); }
+    ui.typedAt = 0; ui.typingPingAt = 0;
     const chat = ui.root.querySelector('.soc-chat');
     ui.chatUser = null;
     if (!chat || chat.hidden) return;
@@ -1505,6 +1601,7 @@ window.SpioniroSocial = (function () {
 
   function handleInput(event) {
     const input = event.target;
+    if (input && input.name === 'message' && input.closest('.soc-chat-form')) { chatTyped(); return; }
     if (!input || input.name !== 'query' || !input.closest('.soc-search-form')) return;
     ui.searchQuery = input.value;
   }
@@ -1549,8 +1646,9 @@ window.SpioniroSocial = (function () {
 
   async function sendChat(userId, text) {
     if (!userId || !text) return;
+    ui.typedAt = 0; ui.typingPingAt = 0;
     await ChatService.sendMessage(userId, text);
-    await loadChat(userId);
+    await loadChat(userId);                      // meldet dabei „tippt nicht mehr“
   }
 
   function switchTab(name) {

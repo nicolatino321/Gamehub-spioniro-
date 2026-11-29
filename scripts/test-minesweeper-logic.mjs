@@ -40,6 +40,61 @@ for (const d of Object.values(L.DIFFS)) {
 // Deterministisch mit gleichem Seed
 { const a = L.generate(16, 16, 40, 5, L.rng(42)), b = L.generate(16, 16, 40, 5, L.rng(42)); ok(a.join() === b.join(), 'gleicher Seed → gleiches Feld'); }
 
+// ── Ohne Raten ────────────────────────────────────────────────────────────────
+// Unabhängiger Referenz-Löser (Mengen statt Warteschlange): Einzelregel, Paarregel, Gesamtzahl.
+function refSolvable(w, h, m, mines, start) {
+  const n = w * h, cnt = L.counts(w, h, mines), nb = [...Array(n).keys()].map(i => L.nbrs(w, h, i));
+  const st = new Uint8Array(n); let open = 0, known = 0;
+  const reveal = p => { const s = [p]; while (s.length) { const q = s.pop(); if (st[q]) continue; assert.equal(mines[q], 0, 'Referenz öffnet Mine'); st[q] = 1; open++; if (!cnt[q]) s.push(...nb[q].filter(r => !st[r])); } };
+  const info = i => ({ u: nb[i].filter(q => st[q] === 0), r: cnt[i] - nb[i].filter(q => st[q] === 2).length });
+  reveal(start);
+  for (;;) {
+    if (open === n - m) return true;
+    let prog = false;
+    const nums = [...Array(n).keys()].filter(i => st[i] === 1 && cnt[i] > 0 && info(i).u.length);
+    for (const i of nums) {
+      const { u, r } = info(i); if (!u.length) continue;
+      if (r === 0) { u.forEach(reveal); prog = true; } else if (r === u.length) { u.forEach(q => { st[q] = 2; known++; }); prog = true; }
+    }
+    if (prog) continue;
+    for (const a of nums) for (const b of nums) {
+      if (a === b) continue;
+      const A = info(a), B = info(b), both = B.u.filter(q => A.u.includes(q)), only = B.u.filter(q => !A.u.includes(q));
+      if (!both.length || !only.length) continue;
+      if (B.r - Math.min(A.r, both.length) === only.length) { only.forEach(q => { st[q] = 2; known++; }); prog = true; }
+      else if (B.r === Math.max(0, A.r - (A.u.length - both.length))) { only.forEach(reveal); prog = true; }
+    }
+    if (prog) continue;
+    if (known === m) { for (let i = 0; i < n; i++) if (!st[i]) reveal(i); continue; }
+    return m - known === st.reduce((s, v) => s + (v === 0), 0);
+  }
+}
+{
+  let raw = 0, rawBad = 0;
+  for (const d of Object.values(L.DIFFS)) {
+    for (let seed = 1; seed <= 150; seed++) {
+      const r = L.rng(seed * 104729 + d.w), n = d.w * d.h, safe = Math.floor(r() * n);
+      const mines = L.generateNoGuess(d.w, d.h, d.m, safe, r);
+      ok(mines.reduce((a, b) => a + b, 0) === d.m, `${d.id}: ohne Raten – genau ${d.m} Minen`);
+      ok(!mines[safe] && L.nbrs(d.w, d.h, safe).every(q => !mines[q]), `${d.id}: ohne Raten – Startbereich frei`);
+      ok(L.solvable(d.w, d.h, d.m, mines, safe) && refSolvable(d.w, d.h, d.m, mines, safe), `${d.id} #${seed}: ohne Raten lösbar`);
+      // Gegenprobe: gewöhnliche Felder – Löser und Referenz sind sich einig, und manche brauchen Raten
+      const plain = L.generate(d.w, d.h, d.m, safe, r), a = L.solvable(d.w, d.h, d.m, plain, safe);
+      assert.equal(a, refSolvable(d.w, d.h, d.m, plain, safe), `${d.id} #${seed}: Löser = Referenz`); checks++;
+      raw++; if (!a) rawBad++;
+    }
+  }
+  ok(rawBad > 0 && rawBad < raw, `gewöhnliche Felder brauchen teils Raten (${rawBad}/${raw}) – der Löser unterscheidet`);
+  // Hinter einer Minenwand: oberste Reihe ohne jede Zahl, eine Mine unter vier Feldern → nur Raten hilft
+  //   M ? ? ?      Start unten rechts; die Wand (Reihe 2) ist erkennbar, Reihe 1 nicht.
+  //   M M M M
+  { const w = 4, h = 4, mines = new Uint8Array(16); mines[0] = 1; [4, 5, 6, 7].forEach(i => { mines[i] = 1; });
+    ok(!L.solvable(w, h, 5, mines, 15), 'Raten nötig wird erkannt'); }
+  ok(String(L.generateNoGuess(16, 16, 40, 100, L.rng(9))) === String(L.generateNoGuess(16, 16, 40, 100, L.rng(9))), 'ohne Raten: deterministisch mit gleichem Seed');
+  { const run = new L.LocalRun({ w: 30, h: 16, m: 99, seed: 77 }); run.act('reveal', 200, []);
+    ok(L.solvable(30, 16, 99, run.mines, 200), 'LocalRun legt Felder ohne Raten'); }
+}
+
 // ── Flood-Fill (unabhängige Referenz) ─────────────────────────────────────────
 function refFlood(w, h, mines, cnt, start, flags) {
   const seen = new Set(), out = new Set(), stack = [start];

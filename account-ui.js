@@ -49,6 +49,8 @@ window.SpioniroAccountUI = (function () {
       .dev-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;font-size:13px}
       .dev-fact b{overflow-wrap:anywhere}
       .dev-activity{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:8px}
+      .dev-activity-grid{flex-shrink:0;min-width:0;max-width:100%;box-sizing:border-box;margin:0 0 14px;padding:10px;border:2px solid var(--k);border-radius:14px;background:var(--c-bg-2,#211a42);min-width:0}
+      .dev-activity-grid .spa{--spa0:rgba(255,255,255,.09)}
       .dev-activity li{padding:10px;border-left:3px solid var(--c-purple,#9b6bff);background:var(--c-bg-2,#211a42);border-radius:0 10px 10px 0;font-size:12px}
       .dev-acc-row{width:100%;text-align:left;background:transparent;color:inherit;border:0;font:inherit}
       .dev-acc-row:focus-visible{outline:3px solid var(--c-yellow);outline-offset:-3px}
@@ -410,13 +412,13 @@ window.SpioniroAccountUI = (function () {
   function ensureSettingsCss() {
     if (document.querySelector('link[href^="/settings.css"]')) return;   // (Version in der Adresse: ?v=4)
     const link = document.createElement('link');
-    link.rel = 'stylesheet'; link.href = '/settings.css?v=5';
+    link.rel = 'stylesheet'; link.href = '/settings.css?v=6';
     document.head.appendChild(link);
   }
 
   function headHtml() {
     return `<div class="profile-card">
-      <span class="profile-ava-wrap"><span class="profile-ava" data-avatar data-sa-head-ava></span><button class="profile-edit profile-edit-ava" type="button" data-sa-edit="avatar" aria-label="Avatar ändern" title="Avatar ändern" hidden>${icon('pencil')}</button></span>
+      <span class="profile-ava-wrap"><span class="profile-ava" data-avatar data-sa-head-ava></span><button class="profile-edit profile-edit-ava" type="button" data-sa-edit="avatar" aria-label="Avatar ändern" title="Avatar ändern" hidden>${icon('pencil')}</button><button class="profile-edit profile-edit-frame" type="button" data-sa-frame aria-label="Profilrahmen ändern" title="Profilrahmen ändern" aria-expanded="false" hidden>${icon('pencil')}</button></span>
       <div><span class="profile-name-row"><strong data-sa-head-name>Gast</strong><button class="profile-edit" type="button" data-sa-edit="name" aria-label="Name ändern" title="Name ändern" hidden>${icon('pencil')}</button></span><span class="profile-user" data-sa-head-user>Nicht angemeldet</span></div>
     </div>`;
   }
@@ -445,7 +447,6 @@ window.SpioniroAccountUI = (function () {
           <section class="set-pane" data-pane="profil">
             <h3>Profil</h3>
             ${headHtml()}
-            <label class="set-row ph-pref"><div><strong>Apple-Pencil-Hinweis</strong><small class="set-hint">Tastatur-Tipp in Lobbys nach Stiftnutzung auf dem iPad.</small></div><span class="c-switch"><input type="checkbox" data-pencil-hints checked><span class="c-switch-track"></span></span></label>
             <div data-sa-host="profil"></div>
             <div class="set-actions"><button class="c-btn c-btn--ghost" type="button" data-sa-friends>${icon('users')} Freunde öffnen</button></div>
           </section>
@@ -536,11 +537,36 @@ window.SpioniroAccountUI = (function () {
     const ava = root.querySelector('[data-sa-head-ava]');
     const nm = root.querySelector('[data-sa-head-name]');
     const us = root.querySelector('[data-sa-head-user]');
-    root.querySelectorAll('[data-sa-edit]').forEach(b => { b.hidden = !logged; });
+    root.querySelectorAll('[data-sa-edit], [data-sa-frame]').forEach(b => { b.hidden = !logged; });
+    if (!logged) root.querySelectorAll('.sp-frame-pick').forEach(n => n.remove());
     if (ava && !S.previewAvatar) ava.innerHTML = logged ? avatarHtml(acc.getAvatar ? acc.getAvatar() : snap.avatar) : avatarSvg('');
     if (nm) nm.textContent = name || 'Gast';
     if (us) us.innerHTML = logged ? '@' + escapeHtml(user) + ' ' + ((acc.badgeHtml && acc.badgeHtml(snap)) || '') : 'Nicht angemeldet';
+    syncHeadFrame(root);
   }
+  // Levelsystem (progress.js, Server: supabase/schema/88_progression.sql) – erst bei Bedarf nachladen
+  function loadProgress() {
+    if (window.SpioniroProgress) return Promise.resolve(window.SpioniroProgress);
+    if (!loadProgress.p) loadProgress.p = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = '/progress.js?v=6';
+      s.onload = () => resolve(window.SpioniroProgress || null);
+      s.onerror = () => { loadProgress.p = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+    return loadProgress.p;
+  }
+  function syncHeadFrame(root) {
+    const ava = root && root.querySelector('[data-sa-head-ava]');
+    const P = window.SpioniroProgress, acc = A();
+    if (!ava || !P) return;
+    const logged = !!(acc && acc.isLoggedIn && acc.isLoggedIn());
+    // Rahmen um den Bildbereich (das Bild selbst schneidet mit overflow:hidden alles außerhalb ab)
+    const target = ava.closest('.profile-ava-wrap') || ava;
+    if (target !== ava) P.applyFrame(ava, '');
+    P.applyFrame(target, logged ? P.equipped('frame') : '');
+  }
+  document.addEventListener('spioniro:progress', () => syncHeadFrame(settingsRoot()));
   function setHeadAvatar(html) {
     const root = settingsRoot(); const ava = root && root.querySelector('[data-sa-head-ava]');
     if (ava) ava.innerHTML = html;
@@ -602,7 +628,8 @@ window.SpioniroAccountUI = (function () {
       ${box.textContent.trim() ? `<details class="set-rules" open><summary>Spielregeln</summary><div class="set-rules-body"></div></details>` : ''}
       ${sw('sound', 'Töne', '', p.sound !== false)}
       ${sw('haptics', 'Vibration', 'Nur auf Geräten, die das unterstützen.', p.haptics !== false)}
-      ${sw('motion', 'Weniger Animationen', '', p.motion === 'reduced')}`;
+      ${sw('motion', 'Weniger Animationen', '', p.motion === 'reduced')}
+      <label class="set-row ph-pref"><div><strong>Apple-Pencil-Hinweis</strong><small class="set-hint">Tastatur-Tipp in Lobbys nach Stiftnutzung auf dem iPad.</small></div><span class="c-switch"><input type="checkbox" data-pencil-hints${p.pencilHints !== false ? ' checked' : ''}><span class="c-switch-track"></span></span></label>`;
     const body = host.querySelector('.set-rules-body');
     if (body) body.append(...box.childNodes);
     host.querySelectorAll('[data-sa-pref]').forEach(input => input.addEventListener('change', () => {
@@ -656,6 +683,7 @@ window.SpioniroAccountUI = (function () {
     const vis = [['EVERYONE', 'Alle'], ['FRIENDS', 'Freunde'], ['NOBODY', 'Niemand']];
 
     inner.innerHTML = `
+      <div id="saProgress" class="sa-progress-tile"></div>
       <form class="sa-pro sa-social-form" id="saSocialForm" novalidate>
         <div class="sa-section">
           <h4>${icon('eye')}Privatsphäre</h4>
@@ -671,6 +699,11 @@ window.SpioniroAccountUI = (function () {
         </div>
       </form>`;
 
+    loadProgress().then(P => {
+      const box = inner.querySelector('#saProgress');
+      if (!box) return;
+      if (P) P.renderOwn(box); else box.innerHTML = '';
+    });
     const form = inner.querySelector('#saSocialForm');
     const saveBtn = form.querySelector('#saSaveProfile');
     const msg = form.querySelector('#saSocialMsg');
@@ -805,6 +838,7 @@ window.SpioniroAccountUI = (function () {
     box.innerHTML = `
       <div class="sa-h">${icon('pencil')}<span>Avatar ändern</span></div>
       ${A()?.canDrawAvatar?.() ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>` : '<p class="sa-info">Eigene Profilbilder zeichnen: ab der Rolle Verifiziert. Die Rolle vergibt ein Admin.</p>'}
+      <div class="sa-reward-avatars" hidden></div>
       <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
         ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
       </div>
@@ -815,6 +849,22 @@ window.SpioniroAccountUI = (function () {
       </div>`;
     const grid = box.querySelector('.sa-avatar-grid'), save = box.querySelector('#peSave'), err = box.querySelector('#peErr');
     let pickedId = '';
+    // Freigeschaltete Profilbilder aus Secret-Codes (supabase/schema/89_admin_konsole.sql): Antippen übernimmt sofort
+    (async () => {
+      const host = box.querySelector('.sa-reward-avatars');
+      try {
+        const list = (await A().getSecretRewards(true) || []).filter(e => e && e.reward && e.reward.kind === 'avatar' && e.reward.image_id);
+        if (!list.length || !host.isConnected) return;
+        const imgs = await A().rewardImages(list.map(e => e.reward.image_id));
+        host.innerHTML = `<div class="sa-label">Deine Belohnungen</div><div class="sa-avatar-grid">${list.map(e => imgs[e.reward.image_id] ? `<button class="sa-avatar-choice" type="button" data-reward-avatar="${escapeHtml(e.entitlement_key)}" title="${escapeHtml(e.label)}" aria-label="${escapeHtml(e.label)}"><img src="${imgs[e.reward.image_id]}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover"></button>` : '').join('')}</div>`;
+        host.hidden = false;
+        host.querySelectorAll('[data-reward-avatar]').forEach(b => b.onclick = async () => {
+          host.querySelectorAll('button').forEach(x => { x.disabled = true; }); err.textContent = '';
+          try { await A().useRewardAvatar(b.dataset.rewardAvatar); await finishProfileEdit(social); }
+          catch (e) { err.textContent = friendlyError(e); host.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+        });
+      } catch (_) { /* ohne Belohnungen bleibt der Bereich verborgen */ }
+    })();
     grid.addEventListener('click', e => {
       const b = e.target.closest('[data-avatar-id]'); if (!b) return;
       pickedId = b.dataset.avatarId;
@@ -843,7 +893,10 @@ window.SpioniroAccountUI = (function () {
   // Ein Listener für alle Profilköpfe (Hub-Einstellungen und Spiel-Einstellungen)
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-sa-edit]');
-    if (b) { e.preventDefault(); openProfileEdit(b.dataset.saEdit); }
+    if (b) { e.preventDefault(); openProfileEdit(b.dataset.saEdit); return; }
+    // Zweiter Stift am Profilbild: Profilrahmen direkt unter dem Profilkopf auswählen
+    const f = e.target.closest && e.target.closest('[data-sa-frame]');
+    if (f) { e.preventDefault(); loadProgress().then(P => { if (P) P.toggleFramePicker(f.closest('.profile-card'), f); }); }
   });
 
   // ── Tab "Konto" ──────────────────────────────────────────────────────
@@ -1042,10 +1095,36 @@ window.SpioniroAccountUI = (function () {
   const devPresence = p => p.locked ? 'Gesperrt' : p.is_online
     ? ({ IN_GAME: 'Im Spiel', IN_LOBBY: 'In Lobby', AWAY: 'Abwesend' }[p.presence_status] || 'Online') : 'Offline';
   const devFacts = pairs => `<div class="dev-facts">${pairs.map(([k,v]) => `<div class="dev-fact"><small>${escapeHtml(k)}</small><b>${escapeHtml(v)}</b></div>`).join('')}</div>`;
+  // Aktivität wie bei GitHub (admin/activity.js, Daten: account_admin_activity) – wird nach dem Öffnen nachgeladen
+  function loadActivityModule() {
+    if (window.SpioniroAdminActivity) return Promise.resolve(window.SpioniroAdminActivity);
+    if (!loadActivityModule.p) loadActivityModule.p = new Promise(resolve => {
+      const s = document.createElement('script'); s.src = '/admin/activity.js?v=1';
+      s.onload = () => resolve(window.SpioniroAdminActivity || null); s.onerror = () => { loadActivityModule.p = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+    return loadActivityModule.p;
+  }
+  async function fillDevActivity(host, username) {
+    if (!host) return;
+    try {
+      const [M, a] = await Promise.all([loadActivityModule(), A().adminActivity(username || null, _devAuthCode)]);
+      if (!host.isConnected) return;
+      if (!M || !a) { host.innerHTML = '<p class="sa-info">Aktivität gerade nicht verfügbar.</p>'; return; }
+      host.innerHTML = `<div class="sa-label">${username ? 'Online in den letzten 12 Monaten' : 'Aktivität aller Spieler'}</div>${M.daysHtml(a.days, { players: !username })}
+        <div class="sa-label" style="margin-top:12px">${username ? 'Wann ist die Person online?' : 'Wann ist am meisten los?'}</div>${M.heatHtml(a.heat, a.heat_weeks, { average: !username })}`;
+      if (!username && a.open_lobbies) {
+        const n = Object.values(a.open_lobbies).reduce((x, y) => x + Number(y || 0), 0);
+        devOpenLobbies = String(n); const el = document.getElementById('devStatLobbies'); if (el) el.textContent = devOpenLobbies;
+      }
+    } catch (e) {
+      if (host.isConnected) host.innerHTML = `<p class="sa-info">Aktivität erst nach dem Server-Update verfügbar.</p>`;
+    }
+  }
+  let devOpenLobbies = '…';
   function devActivityHtml(p) {
-    return `<div class="sa-label">Aktivitätsphasen · letzte 30 Tage</div>
-      <p class="sa-info">Bis zu 20 Phasen ab der Umstellung. „Bis“ ist der letzte bestätigte Kontakt; Pausen ab 5 Minuten beginnen eine neue Phase. Uhrzeiten: Berlin.</p>
-      <ul class="dev-activity">${(p.activity || []).map(h => `<li><b>${escapeHtml(devDate(h.started_at))}</b><br>bis ${escapeHtml(devDate(h.last_seen_at))}${h.last_game_id ? `<br>Zuletzt: ${escapeHtml(h.last_game_id)}` : ''}</li>`).join('') || '<li>Noch keine Aktivitätsphase erfasst.</li>'}</ul>
+    return `<div class="dev-activity-grid" data-dev-activity="${escapeHtml(p.username)}"><p class="sa-info">Aktivität wird geladen …</p></div>
+      <details><summary>Letzte Sitzungen</summary><ul class="dev-activity">${(p.activity || []).map(h => `<li><b>${escapeHtml(devDate(h.started_at))}</b><br>bis ${escapeHtml(devDate(h.last_seen_at))}${h.last_game_id ? `<br>Zuletzt: ${escapeHtml(h.last_game_id)}` : ''}</li>`).join('') || '<li>Noch keine Aktivitätsphase erfasst.</li>'}</ul>
       <details><summary>Letzte Admin-Änderungen</summary><ul class="dev-activity">${(p.audit || []).map(h => `<li>${escapeHtml(devDate(h.created_at))} · @${escapeHtml(h.admin_username)}<br>${escapeHtml(h.action)}</li>`).join('') || '<li>Keine Änderungen erfasst.</li>'}</ul></details>`;
   }
   function openDevPanel() {
@@ -1101,6 +1180,7 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-h">${icon('wrench')}<span>Admin-Schnellansicht</span></div>
 
       <div class="dev-stats" id="devStats" aria-live="polite"></div>
+      <div class="dev-activity-grid" id="devActivityAll"><p class="sa-info">Aktivität wird geladen …</p></div>
       <a class="sa-btn sa-btn-ghost" href="/admin/" style="margin-bottom:14px">Vollständige Admin-Konsole öffnen</a>
 
       <div class="sa-field">
@@ -1188,7 +1268,7 @@ window.SpioniroAccountUI = (function () {
         const overview = await A().adminOverview(_devAuthCode);
         if (!box.querySelector('#devAccList')) return;
         accountRows = overview.accounts || [];
-        box.querySelector('#devStats').innerHTML = [['Accounts',accountRows.length],['Online',accountRows.filter(r => r.is_online).length],['Gesperrt',accountRows.filter(r => r.locked).length]].map(([label,n]) => `<div class="dev-stat"><b>${n}</b><small>${label}</small></div>`).join('');
+        box.querySelector('#devStats').innerHTML = [['Accounts',accountRows.length],['Online',accountRows.filter(r => r.is_online).length],['Offene Lobbys',devOpenLobbies,'devStatLobbies']].map(([label,n,id]) => `<div class="dev-stat"><b${id ? ` id="${id}"` : ''}>${n}</b><small>${label}</small></div>`).join('');
         box.querySelector('#devAccUpdated').textContent = 'Stand: ' + devDate(overview.generated_at) + ' · Uhrzeiten: Berlin';
         paintAccounts();
       } catch (e) {
@@ -1199,6 +1279,7 @@ window.SpioniroAccountUI = (function () {
     box.querySelector('#devAccFilter').addEventListener('change', paintAccounts);
     box.querySelector('#devAccRefresh').addEventListener('click', renderAccounts);
     renderAccounts();
+    fillDevActivity(box.querySelector('#devActivityAll'), null);
 
     box.querySelector('#devClose').addEventListener('click', () => { _devAuthCode = null; closeAuth(); });
   }
@@ -1303,6 +1384,7 @@ window.SpioniroAccountUI = (function () {
         <button class="sa-btn sa-btn-ghost" id="devBack">‹ Zurück</button>
       </div>`;
 
+    fillDevActivity(box.querySelector('[data-dev-activity]'), p.username);
     const errEl = box.querySelector('#devPErr');
     const okEl = box.querySelector('#devPOk');
     const flash = (msg, ok) => {
@@ -1395,7 +1477,7 @@ window.SpioniroAccountUI = (function () {
     }
     if (!window.SpioniroSocial && !document.querySelector('script[src^="/social.js"]')) {
       const script = document.createElement('script');
-      script.src = '/social.js?v=17';
+      script.src = '/social.js?v=23';
       document.body.appendChild(script);
     }
   }
@@ -1405,6 +1487,12 @@ window.SpioniroAccountUI = (function () {
   } else {
     setTimeout(ensureSocialAssets, 0);
   }
+  // Nur auf der Startseite (und in Spielen, die progress.js selbst einbinden): Stand laden → Hinweis auf Neues, Rahmen im Profilkopf
+  setTimeout(() => {
+    const acc = A();
+    if (!hub() || !acc || !acc.isLoggedIn || !acc.isLoggedIn()) return;
+    loadProgress().then(P => { if (P) P.me().then(() => syncHeadFrame(settingsRoot())).catch(() => {}); });
+  }, 1500);
 
-  return { open, openLogin, openRegister, openSettings, openSocial, openSecret, openTab, requireAccount, openDev: openDevPanel, close, closeSettings, canLeave, syncHead };
+  return { open, openLogin, openRegister, openSettings, openSocial, openSecret, openTab, requireAccount, openDev: openDevPanel, close, closeSettings, canLeave, syncHead, loadProgress };
 })();

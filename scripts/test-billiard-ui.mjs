@@ -109,9 +109,11 @@ try {
   // ═══ 1. Lokal (Desktop, Maus) ════════════════════════════════════════
   console.log('Lokal – Desktop mit Maus');
   const L = await open('L', { width: 1280, height: 800 }, null);
-  ok(await L.page.locator('#smCreate').isVisible() && await L.page.locator('#smLocal').isVisible() && await L.page.locator('#smCode').isVisible(), 'Startmenü wie bei den anderen Spielen: Raum erstellen, Lokal spielen, Code eingeben');
+  ok(await L.page.locator('#smCreate').isVisible() && await L.page.locator('#smLocal').isVisible() && await L.page.locator('#smCode').isVisible(), 'Startmenü wie bei den anderen Spielen: Lobby erstellen, Lokal spielen, Lobby-Code');
+  // erst messen, wenn die Einblend-Animation der Startkarte (smIn, skaliert) fertig ist
+  await L.page.waitForFunction(() => { const c = document.querySelector('.sm-card'); return c && c.getAnimations().every(a => a.playState === 'finished'); }, null, { timeout: 5000 }).catch(() => {});
   { const a = await L.page.locator('#smLocal').boundingBox(), b = await L.page.locator('#smCreate').boundingBox();
-    ok(a.y + a.height <= b.y && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1, '„Lokal spielen“ steht über „Raum erstellen“ und ist genauso groß'); }
+    ok(a.y + a.height <= b.y && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1, '„Lokal spielen“ steht über „Lobby erstellen“ und ist genauso groß'); }
   await L.page.click('#smLocal');
   ok(await L.page.locator('#localSetup [data-sw="0"]').getAttribute('aria-checked') === 'true' && await L.page.locator('#localSetup [data-sw="1"]').getAttribute('aria-checked') === 'true' && !(await L.page.locator('#localSetup input').count()), 'Lokal: keine Namen, zwei Schalter (beide an)');
   await L.page.click('#localSetup [data-r="start"]');

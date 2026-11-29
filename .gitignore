@@ -23,3 +23,4 @@ yarn.lock
 pnpm-lock.yaml
 /playwright-*.png
 games/*.zip
+.supabase/

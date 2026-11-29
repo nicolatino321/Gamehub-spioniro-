@@ -45,6 +45,10 @@
 --   • schema/83_feedback.sql
 --   • schema/84_billiard.sql
 --   • schema/85_sicherheit.sql
+--   • schema/86_one_in_a_million.sql
+--   • schema/87_chat_typing.sql
+--   • schema/88_progression.sql
+--   • schema/89_admin_konsole.sql
 --
 -- Änderungen IMMER in den Einzeldateien machen, dann neu bauen. So bleibt
 -- diese Datei automatisch aktuell (siehe supabase/schema/README.md).
@@ -11805,8 +11809,8 @@ language sql immutable set search_path = '' as $$
     and (p_i / p_w) + dy between 0 and p_h - 1
 $$;
 
--- Minen legen: p_safe und (wenn genug Platz) seine Nachbarn bleiben frei → das Startfeld ist eine 0.
-create or replace function private.mines_generate(p_w integer, p_h integer, p_m integer, p_safe integer) returns text
+-- Minen zufällig legen: p_safe und (wenn genug Platz) seine Nachbarn bleiben frei → das Startfeld ist eine 0.
+create or replace function private.mines_place(p_w integer, p_h integer, p_m integer, p_safe integer) returns text
 language plpgsql volatile set search_path = '' as $$
 declare n integer := p_w * p_h; v_ex integer[]; v_out text;
 begin
@@ -11817,6 +11821,244 @@ begin
   from generate_series(0, n - 1) g(i)
   left join (select s.i from generate_series(0, n - 1) s(i) where not (s.i = any(v_ex)) order by random() limit p_m) c on c.i = g.i;
   return v_out;
+end $$;
+
+-- ── Ohne Raten ─────────────────────────────────────────────────────────────────
+-- Arrays hier mit Untergrenze 0 (Feldindex = Arrayindex). Nachbartabelle: 8 Einträge je Feld, -1 = keiner (nur am Ende).
+create or replace function private.mines_nbtable(p_w integer, p_h integer) returns integer[]
+language plpgsql immutable set search_path = '' as $$
+declare n integer := p_w * p_h; v integer[] := array_fill(-1, array[n * 8], array[0]); i integer; k integer; x integer; y integer; dx integer; dy integer;
+begin
+  for i in 0 .. n - 1 loop
+    x := i % p_w; y := i / p_w; k := 0;
+    for dy in -1 .. 1 loop for dx in -1 .. 1 loop
+      if (dx <> 0 or dy <> 0) and x + dx between 0 and p_w - 1 and y + dy between 0 and p_h - 1 then
+        v[i * 8 + k] := (y + dy) * p_w + x + dx; k := k + 1;
+      end if;
+    end loop; end loop;
+  end loop;
+  return v;
+end $$;
+
+-- Logik-Löser, gleiche Regeln wie MinesLogic.solve (games/minesweeper/logic.js):
+--   1. Zahl − erkannte Minen = 0 → verdeckte Nachbarn sicher; = Zahl verdeckter Nachbarn → alles Minen
+--   2. Paarregel: zwei offene Zahlen (Abstand ≤ 2) mit gemeinsamen verdeckten Feldern → Aussage über die Felder von b außerhalb von a
+--   3. Gesamtzahl der Minen
+-- p_st: 0 verdeckt, 1 offen, 2 als Mine erkannt (wird fortgeschrieben). p_queue: zu prüfende offene Felder,
+-- p_reveal: Feld, das zuerst geöffnet wird (Startfeld) oder null. p_ok: alle sicheren Felder offen (ohne Raten).
+create or replace function private.mines_solve(p_w integer, p_h integer, p_m integer, p_mines smallint[], p_cnt smallint[],
+  p_nb integer[], p_queue integer[], p_reveal integer, inout p_st smallint[], out p_ok boolean)
+language plpgsql immutable set search_path = '' as $$
+declare
+  n integer := p_w * p_h; q integer[]; qt integer := 0; fl integer[]; ft integer := 0; v_open integer := 0; v_known integer := 0;
+  i integer; k integer; c integer; r integer; u integer; f integer; ua integer; fa integer; ub integer; fb integer;
+  v_both integer; v_only integer; ra integer; rb integer; ax integer; ay integer; bx integer; b integer;
+  v_prog boolean; v_mine boolean; v_safe boolean; v_unk integer;
+begin
+  q := array_fill(0, array[18 * n + coalesce(array_length(p_queue, 1), 0) + 16], array[0]);
+  fl := array_fill(0, array[9 * n + 16], array[0]);
+  foreach i in array coalesce(p_queue, '{}') loop q[qt] := i; qt := qt + 1; end loop;
+  if p_reveal is not null then fl[0] := p_reveal; ft := 1; end if;
+  for i in 0 .. n - 1 loop
+    if p_st[i] = 1 then v_open := v_open + 1; elsif p_st[i] = 2 then v_known := v_known + 1; end if;
+  end loop;
+  loop
+    -- Öffnen (Flood-Fill); jede neu offene Zahl und ihre offenen Nachbarn kommen in die Warteschlange
+    while ft > 0 loop
+      ft := ft - 1; c := fl[ft];
+      continue when p_st[c] <> 0;
+      if p_mines[c] = 1 then raise exception 'mines: Löser öffnet Mine'; end if;
+      p_st[c] := 1; v_open := v_open + 1; q[qt] := c; qt := qt + 1;
+      for k in 0 .. 7 loop
+        r := p_nb[c * 8 + k]; exit when r < 0;
+        if p_st[r] = 1 then q[qt] := r; qt := qt + 1;
+        elsif p_st[r] = 0 and p_cnt[c] = 0 then fl[ft] := r; ft := ft + 1; end if;
+      end loop;
+    end loop;
+    -- 1. Einzelregel (je Eintrag; sichere Felder werden oben geöffnet)
+    if qt > 0 then
+      qt := qt - 1; i := q[qt];
+      continue when p_st[i] <> 1 or p_cnt[i] = 0;
+      u := 0; f := 0;
+      for k in 0 .. 7 loop
+        c := p_nb[i * 8 + k]; exit when c < 0;
+        if p_st[c] = 0 then u := u + 1; elsif p_st[c] = 2 then f := f + 1; end if;
+      end loop;
+      continue when u = 0;
+      if p_cnt[i] - f = 0 then
+        for k in 0 .. 7 loop c := p_nb[i * 8 + k]; exit when c < 0; if p_st[c] = 0 then fl[ft] := c; ft := ft + 1; end if; end loop;
+      elsif p_cnt[i] - f = u then
+        for k in 0 .. 7 loop
+          c := p_nb[i * 8 + k]; exit when c < 0;
+          if p_st[c] = 0 then
+            p_st[c] := 2; v_known := v_known + 1;
+            for b in 0 .. 7 loop r := p_nb[c * 8 + b]; exit when r < 0; if p_st[r] = 1 then q[qt] := r; qt := qt + 1; end if; end loop;
+          end if;
+        end loop;
+      end if;
+      continue;
+    end if;
+    if v_open = n - p_m then p_ok := true; return; end if;
+    -- 2. Paarregel
+    v_prog := false;
+    <<la>> for a in 0 .. n - 1 loop
+      continue la when p_st[a] <> 1 or p_cnt[a] = 0;
+      ax := a % p_w; ay := a / p_w;
+      for dy in -2 .. 2 loop
+        continue when ay + dy < 0 or ay + dy >= p_h;
+        <<lb>> for dx in -2 .. 2 loop
+          bx := ax + dx;
+          continue lb when (dx = 0 and dy = 0) or bx < 0 or bx >= p_w;
+          b := (ay + dy) * p_w + bx;
+          continue lb when p_st[b] <> 1 or p_cnt[b] = 0;
+          ua := 0; fa := 0;
+          for k in 0 .. 7 loop
+            c := p_nb[a * 8 + k]; exit when c < 0;
+            if p_st[c] = 0 then ua := ua + 1; elsif p_st[c] = 2 then fa := fa + 1; end if;
+          end loop;
+          continue la when ua = 0;
+          ub := 0; fb := 0; v_both := 0;
+          for k in 0 .. 7 loop
+            c := p_nb[b * 8 + k]; exit when c < 0;
+            if p_st[c] = 0 then
+              ub := ub + 1;
+              if abs(c % p_w - ax) <= 1 and abs(c / p_w - ay) <= 1 then v_both := v_both + 1; end if;
+            elsif p_st[c] = 2 then fb := fb + 1; end if;
+          end loop;
+          v_only := ub - v_both;
+          continue lb when v_both = 0 or v_only = 0;
+          ra := p_cnt[a] - fa; rb := p_cnt[b] - fb;
+          v_mine := rb - least(ra, v_both) = v_only;
+          v_safe := rb = greatest(0, ra - (ua - v_both));
+          continue lb when not v_mine and not v_safe;
+          for k in 0 .. 7 loop
+            c := p_nb[b * 8 + k]; exit when c < 0;
+            continue when p_st[c] <> 0 or (abs(c % p_w - ax) <= 1 and abs(c / p_w - ay) <= 1);
+            if v_mine then
+              p_st[c] := 2; v_known := v_known + 1;
+              for i in 0 .. 7 loop r := p_nb[c * 8 + i]; exit when r < 0; if p_st[r] = 1 then q[qt] := r; qt := qt + 1; end if; end loop;
+            else
+              -- sofort öffnen (wie MinesLogic.solve), damit die nächsten Paare den neuen Stand sehen
+              fl[ft] := c; ft := ft + 1;
+              while ft > 0 loop
+                ft := ft - 1; i := fl[ft];
+                continue when p_st[i] <> 0;
+                if p_mines[i] = 1 then raise exception 'mines: Löser öffnet Mine'; end if;
+                p_st[i] := 1; v_open := v_open + 1; q[qt] := i; qt := qt + 1;
+                for f in 0 .. 7 loop
+                  r := p_nb[i * 8 + f]; exit when r < 0;
+                  if p_st[r] = 1 then q[qt] := r; qt := qt + 1;
+                  elsif p_st[r] = 0 and p_cnt[i] = 0 then fl[ft] := r; ft := ft + 1; end if;
+                end loop;
+              end loop;
+            end if;
+          end loop;
+          v_prog := true;
+        end loop;
+      end loop;
+    end loop;
+    continue when v_prog;
+    -- 3. Gesamtzahl der Minen
+    if v_known = p_m then
+      for i in 0 .. n - 1 loop if p_st[i] = 0 then fl[ft] := i; ft := ft + 1; end if; end loop;
+      continue;
+    end if;
+    v_unk := 0;
+    for i in 0 .. n - 1 loop if p_st[i] = 0 then v_unk := v_unk + 1; end if; end loop;
+    p_ok := p_m - v_known = v_unk;
+    return;
+  end loop;
+end $$;
+
+-- Minenkette ('0'/'1') → Array mit Untergrenze 0 und Zahlen
+create or replace function private.mines_bits(p_mines text) returns smallint[]
+language plpgsql immutable set search_path = '' as $$
+declare n integer := char_length(p_mines); v smallint[] := array_fill(0::smallint, array[n], array[0]); i integer;
+begin
+  for i in 0 .. n - 1 loop if substr(p_mines, i + 1, 1) = '1' then v[i] := 1; end if; end loop;
+  return v;
+end $$;
+create or replace function private.mines_counts(p_mines smallint[], p_nb integer[]) returns smallint[]
+language plpgsql immutable set search_path = '' as $$
+declare n integer := array_length(p_mines, 1); v smallint[] := array_fill(0::smallint, array[n], array[0]); i integer; k integer; c integer;
+begin
+  for i in 0 .. n - 1 loop
+    continue when p_mines[i] = 0;
+    for k in 0 .. 7 loop c := p_nb[i * 8 + k]; exit when c < 0; v[c] := v[c] + 1; end loop;
+  end loop;
+  return v;
+end $$;
+
+-- Ist das Feld vom Startfeld aus ohne Raten lösbar? (= MinesLogic.solvable)
+create or replace function private.mines_solvable(p_w integer, p_h integer, p_m integer, p_mines text, p_start integer) returns boolean
+language plpgsql immutable set search_path = '' as $$
+declare v_mines smallint[] := private.mines_bits(p_mines); v_nb integer[] := private.mines_nbtable(p_w, p_h); r record;
+begin
+  if v_mines[p_start] = 1 then return false; end if;
+  select * into r from private.mines_solve(p_w, p_h, p_m, v_mines, private.mines_counts(v_mines, v_nb), v_nb, '{}', p_start,
+                                            array_fill(0::smallint, array[p_w * p_h], array[0]));
+  return r.p_ok;
+end $$;
+
+-- Minen legen, vom Startfeld p_safe aus ohne Raten lösbar (Ablauf wie MinesLogic.generateNoGuess):
+-- zufällig legen und lösen; steckt der Löser fest, eine Mine am Rand des offenen Bereichs auf ein verdecktes Innenfeld
+-- umlegen und weiterlösen. Gelöst nach Umlegen → frische Prüfung vom Start. Kein Innenfeld frei → neu würfeln.
+create or replace function private.mines_generate(p_w integer, p_h integer, p_m integer, p_safe integer) returns text
+language plpgsql volatile set search_path = '' as $$
+declare
+  n integer := p_w * p_h; v_txt text; v_mines smallint[]; v_cnt smallint[]; v_nb integer[]; v_st smallint[]; v_ex boolean[];
+  v_queue integer[] := '{}'; v_reveal integer; v_resumed boolean := false; v_front integer[]; v_inner integer[]; nf integer; ni integer;
+  v_adj boolean; r record; i integer; k integer; c integer; d integer; q integer; step integer;
+begin
+  v_txt := private.mines_place(p_w, p_h, p_m, p_safe);
+  if p_safe is null then return v_txt; end if;
+  v_nb := private.mines_nbtable(p_w, p_h);
+  v_mines := private.mines_bits(v_txt);
+  v_ex := array_fill(false, array[n], array[0]);
+  v_ex[p_safe] := true;
+  for k in 0 .. 7 loop c := v_nb[p_safe * 8 + k]; exit when c < 0; if v_mines[c] = 0 then v_ex[c] := true; end if; end loop;
+  v_cnt := private.mines_counts(v_mines, v_nb);
+  v_st := array_fill(0::smallint, array[n], array[0]); v_reveal := p_safe;
+  v_front := array_fill(0, array[n], array[0]); v_inner := array_fill(0, array[n], array[0]);
+  for step in 1 .. 400 loop
+    select * into r from private.mines_solve(p_w, p_h, p_m, v_mines, v_cnt, v_nb, v_queue, v_reveal, v_st);
+    v_st := r.p_st; v_queue := '{}'; v_reveal := null;
+    if r.p_ok then
+      if not v_resumed then
+        return array_to_string(array(select v_mines[g] from generate_series(0, n - 1) g order by g), '');
+      end if;
+      -- frische Gegenprüfung vom Startfeld
+      v_cnt := private.mines_counts(v_mines, v_nb);
+      v_st := array_fill(0::smallint, array[n], array[0]); v_reveal := p_safe; v_resumed := false;
+      continue;
+    end if;
+    nf := 0; ni := 0;
+    for i in 0 .. n - 1 loop
+      continue when v_st[i] <> 0 or v_ex[i];
+      v_adj := false;
+      for k in 0 .. 7 loop q := v_nb[i * 8 + k]; exit when q < 0; if v_st[q] = 1 then v_adj := true; exit; end if; end loop;
+      if v_adj then
+        if v_mines[i] = 1 then v_front[nf] := i; nf := nf + 1; end if;
+      elsif v_mines[i] = 0 then v_inner[ni] := i; ni := ni + 1; end if;
+    end loop;
+    if nf = 0 or ni = 0 then
+      v_mines := private.mines_bits(private.mines_place(p_w, p_h, p_m, p_safe));
+      v_cnt := private.mines_counts(v_mines, v_nb);
+      v_st := array_fill(0::smallint, array[n], array[0]); v_reveal := p_safe; v_resumed := false;
+      continue;
+    end if;
+    c := v_front[floor(random() * nf)::integer]; d := v_inner[floor(random() * ni)::integer];
+    v_mines[c] := 0; v_mines[d] := 1;
+    for k in 0 .. 7 loop
+      q := v_nb[c * 8 + k];
+      if q >= 0 then v_cnt[q] := v_cnt[q] - 1; if v_st[q] = 1 then v_queue := v_queue || q; end if; end if;
+      q := v_nb[d * 8 + k];
+      if q >= 0 then v_cnt[q] := v_cnt[q] + 1; end if;
+    end loop;
+    v_resumed := true;
+  end loop;
+  -- (nur bei sehr dichten Feldern denkbar) letzter Stand, Startbereich bleibt frei
+  return array_to_string(array(select v_mines[g] from generate_series(0, n - 1) g order by g), '');
 end $$;
 
 -- Ein Zug. p_action: reveal | chord. p_flags: Flaggen des Spielers (nur fürs Chording und damit Flood-Fill
@@ -12136,6 +12378,9 @@ end $$;
 
 revoke execute on function private.mines_cfg(text), private.mines_now_ms(), private.mines_ms(timestamptz, timestamptz),
   private.mines_nbrs(integer, integer, integer), private.mines_generate(integer, integer, integer, integer),
+  private.mines_place(integer, integer, integer, integer), private.mines_nbtable(integer, integer),
+  private.mines_solve(integer, integer, integer, smallint[], smallint[], integer[], integer[], integer, smallint[]),
+  private.mines_bits(text), private.mines_counts(smallint[], integer[]), private.mines_solvable(integer, integer, integer, text, integer),
   private.mines_apply(integer, integer, text, text, text, integer, integer[]), private.mines_cells(integer, integer, text, text),
   private.mines_list(text), private.mines_clamp_ms(integer, integer), private.mines_who(uuid), private.mines_run_json(uuid, boolean),
   private.mines_match_json(uuid, smallint), private.mines_room_json(uuid, uuid), private.mines_solo_stats(uuid, text, boolean, integer),
@@ -14061,3 +14306,2344 @@ grant execute on function public.race_lobby_update(text, jsonb, timestamptz) to 
 grant execute on function public.race_lobby_delete_if_empty(text) to anon, authenticated;
 grant execute on function public.race_position_upsert(text, text, double precision, double precision, double precision, double precision, integer, boolean, double precision) to anon, authenticated;
 grant execute on function public.race_position_delete(text, text) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/86_one_in_a_million.sql
+-- #############################################################################
+
+-- =============================================================================
+--  ONE IN A MILLION – seltene, aber richtige Antworten bohren tiefer ins Erdinnere
+-- =============================================================================
+--  Self-contained & idempotent. Aufrufer: games/one-in-a-million/net.js
+--  Braucht: accounts + _social_require_account/_social_are_friends/_social_is_blocked (00/05),
+--           private.room_code_issue (63). Fragen/Antworten: supabase/seed/oiam_questions.sql
+--           (npm run db:oiam). Doku: ONE_IN_A_MILLION.md.
+--
+--  Grundsätze
+--   • Bewertung nur auf dem Server: Normalisierung (private.oiam_norm = norm() in logic.js), Alias-Abgleich,
+--     kontrollierte Ähnlichkeitssuche (Levenshtein mit längenabhängiger Grenze, Mehrdeutiges zählt nicht).
+--     Antworten und Aliasse liegen im Schema private und sind für Clients nicht lesbar.
+--   • Seltenheit (seit 29.11.2026, docs/OIAM_FRAGEN_SYSTEM.md Abschnitt 4): nur aus Bekanntheitsdaten (Wikipedia-Aufrufe,
+--     Google Books Ngram) – Rangplatz innerhalb der Frage → Stufe, gesetzt vom Fragen-Seed. Antworten anderer Spieler
+--     fließen nicht ein; sie werden nur noch gezählt (Statistik, Prüfliste).
+--   • Stände („Epochen“): private.oiam_recalc legt geänderte Stufen (nach einem neuen Seed) als neue Epoche ab. Jede
+--     Partie merkt sich beim Start ihre Epoche → dieselbe Bewertungsgrundlage für alle, bis zum Ende.
+--   • Daily-Pool: Fragen mit pool = 'daily' kommen nur in der Daily dran, jede genau einmal; vorher erscheinen sie
+--     nirgends (Endlos und Räume nehmen nur pool = 'frei' und Daily-Fragen vergangener Tage).
+--   • Räume (2–12 Spieler): Zustand nur über oiam_room_*-RPCs, Antworten bis zur Auflösung verborgen
+--     (private.oiam_room_answers), zeitgesteuerte Übergänge idempotent in oiam_room_sync (jeder Client ruft es
+--     regelmäßig auf). Wer kurz weg ist, bleibt im Spiel (keine Antwort = 0 m), niemand wird automatisch entfernt.
+-- =============================================================================
+
+create schema if not exists private;
+do $$ begin create extension if not exists fuzzystrmatch with schema extensions; exception when others then null; end $$;
+
+-- ── Fragen (öffentlich lesbar) ────────────────────────────────────────────────
+create table if not exists public.oiam_categories (
+  key  text primary key check (key ~ '^[a-z]{2,20}$'),
+  name text not null,
+  sort int not null default 0
+);
+create table if not exists public.oiam_questions (
+  id           int primary key,
+  key          text not null unique,
+  cat          text not null references public.oiam_categories(key),
+  prompt       text not null check (char_length(prompt) between 5 and 200),
+  difficulty   smallint not null default 2 check (difficulty between 1 and 3),   -- 1 leicht (viele Antworten) … 3 schwer
+  daily_ok     boolean not null default true,
+  answer_count int not null default 0,
+  active       boolean not null default true,
+  fam          text not null default '',          -- Familie: fast gleiche Antwortmengen → höchstens eine je Partie
+  kind         text not null default 'sache'      -- name | sache | kombi | wort
+);
+alter table public.oiam_questions add column if not exists fam text not null default '';
+alter table public.oiam_questions add column if not exists kind text not null default 'sache';
+-- Pool (29.11.2026): 'daily' = nur für die Daily (jede Frage genau einmal), 'frei' = Endlos und Räume
+alter table public.oiam_questions add column if not exists pool text not null default 'frei';
+do $$ begin
+  alter table public.oiam_questions add constraint oiam_questions_pool_chk check (pool in ('frei', 'daily'));
+exception when duplicate_object then null; end $$;
+create index if not exists oiam_questions_cat_idx on public.oiam_questions(cat) where active;
+alter table public.oiam_categories enable row level security;
+alter table public.oiam_questions enable row level security;
+drop policy if exists "oiam categories read" on public.oiam_categories;
+create policy "oiam categories read" on public.oiam_categories for select to anon, authenticated using (true);
+drop policy if exists "oiam questions read" on public.oiam_questions;
+create policy "oiam questions read" on public.oiam_questions for select to anon, authenticated using (active);
+revoke all on public.oiam_categories, public.oiam_questions from public, anon, authenticated;
+grant select on public.oiam_categories to anon, authenticated;
+grant select (id, cat, difficulty, active) on public.oiam_questions to anon, authenticated;   -- Fragetexte erst im Spiel
+
+-- ── Antworten, Aliasse, Statistik (geheim) ───────────────────────────────────
+create table if not exists private.oiam_answers (
+  id            int primary key,
+  question_id   int not null references public.oiam_questions(id) on delete cascade,
+  ref           text not null,                 -- Wikidata-ID, poke:<nr> oder list:<name>
+  name          text not null,
+  pop           real not null default 0,        -- Bekanntheitsindex (log10 Aufrufe + ½·log10 Sitelinks)
+  views         int not null default 0,         -- Monatsmittel Aufrufe de.wikipedia
+  prior_tier    smallint not null check (prior_tier between 0 and 5),
+  tier_override smallint check (tier_override between 0 and 5),   -- redaktionell gesetzt (Prüfliste)
+  active        boolean not null default true,
+  source        text not null default 'seed' check (source in ('seed', 'review')),
+  unique (question_id, ref)
+);
+create index if not exists oiam_answers_q_idx on private.oiam_answers(question_id) where active;
+create table if not exists private.oiam_aliases (
+  question_id int not null,
+  key         text not null check (key ~ '^[a-z0-9]{1,60}$'),
+  answer_id   int not null references private.oiam_answers(id) on delete cascade,
+  source      text not null default 'seed' check (source in ('seed', 'review')),
+  primary key (question_id, key)
+);
+create index if not exists oiam_aliases_len_idx on private.oiam_aliases(question_id, (char_length(key)));
+-- Kuratierte Fragen (scripts/oiam/kuratiert/, Stand 28.11.2026): Seltenheit je Antwort redaktionell geschätzt
+-- (prior_basis = 'redaktion'; Wikidata-/Wortfragen: 'bekanntheit'), je Frage genau eine „One in a Million“-Antwort
+-- mit kurzer Begründung (private.oiam_jackpots, erst nach Abschluss der Frage abrufbar) und Quellen. Rein additiv:
+-- ältere Fragen ohne Eintrag funktionieren unverändert.
+alter table private.oiam_answers add column if not exists prior_basis text not null default 'bekanntheit';
+do $$ begin
+  alter table private.oiam_answers add constraint oiam_answers_prior_basis_chk check (prior_basis in ('bekanntheit', 'redaktion'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table private.oiam_answers add constraint oiam_answers_id_question_key unique (id, question_id);
+exception when duplicate_table or duplicate_object then null; end $$;
+create table if not exists private.oiam_jackpots (
+  question_id int primary key references public.oiam_questions(id) on delete cascade,
+  answer_id   int not null,
+  reason      text not null check (char_length(reason) between 10 and 240),
+  basis       text not null default 'redaktion' check (basis in ('redaktion', 'spieldaten')),
+  foreign key (answer_id, question_id) references private.oiam_answers(id, question_id) on delete cascade   -- Antwort gehört zur Frage
+);
+create table if not exists private.oiam_sources (
+  question_id int not null references public.oiam_questions(id) on delete cascade,
+  n           smallint not null,
+  label       text not null check (char_length(label) between 3 and 200),
+  url         text check (url is null or url ~ '^https://'),
+  primary key (question_id, n)
+);
+-- Sammelbegriffe (29.11.2026, System Regel 5a): Eingaben, die zu mehreren Antworten passen („Spider-Man“, „Borussia“).
+-- Sie werden nicht gewertet, sondern mit „Zu ungenau“ beantwortet – nur diese Liste, nie bei falschen Eingaben.
+create table if not exists private.oiam_vague (
+  question_id int not null references public.oiam_questions(id) on delete cascade,
+  key         text not null check (key ~ '^[a-z0-9]{2,60}$'),
+  source      text not null default 'seed' check (source in ('seed', 'review')),
+  primary key (question_id, key)
+);
+create table if not exists private.oiam_config (key text primary key, value jsonb not null);
+insert into private.oiam_config(key, value) values
+  ('meters', '[100, 150, 300, 600, 850, 1000]'::jsonb),   -- Tiefe je Stufe: Naheliegend, Zu clever, Solide, Selten, Tiefgang, One in a Million
+  ('epoch', '1'::jsonb),
+  ('recalc_at', '0'::jsonb)
+on conflict (key) do nothing;
+update private.oiam_config set value = '[100, 150, 300, 600, 850, 1000]'::jsonb where key = 'meters' and value = '[100, 250, 450, 650, 850, 1000]'::jsonb;
+
+-- Je Konto zählt die erste gültige Antwort je Frage (Manipulationsschutz: Wiederholen verschiebt nichts)
+create table if not exists private.oiam_picks (
+  question_id int not null, account_id uuid not null, answer_id int not null, at timestamptz not null default now(),
+  primary key (question_id, account_id)
+);
+create table if not exists private.oiam_counts (question_id int not null, answer_id int not null, n int not null default 0, primary key (question_id, answer_id));
+create table if not exists private.oiam_qtotals (question_id int primary key, n int not null default 0);
+create table if not exists private.oiam_tiers (answer_id int not null, epoch int not null, tier smallint not null, primary key (answer_id, epoch));
+-- Unbekannte Antworten (Prüfliste für die Redaktion) und Einsprüche
+create table if not exists private.oiam_unknown (
+  question_id int not null, norm text not null, sample text not null, n int not null default 1, appeals int not null default 0,
+  status text not null default 'open' check (status in ('open', 'accepted', 'rejected')),
+  first_at timestamptz not null default now(), last_at timestamptz not null default now(),
+  primary key (question_id, norm)
+);
+
+-- ── Daily und Solo-Läufe ──────────────────────────────────────────────────────
+create table if not exists private.oiam_daily (day date primary key, questions int[] not null, epoch int not null, created_at timestamptz not null default now());
+create table if not exists private.oiam_runs (
+  id          uuid primary key default gen_random_uuid(),
+  secret      uuid not null default gen_random_uuid(),
+  account_id  uuid,
+  mode        text not null check (mode in ('daily', 'unlimited')),
+  day         date,
+  settings    jsonb not null default '{}'::jsonb,
+  questions   int[] not null,
+  epoch       int not null,
+  idx         int not null default 0,
+  q_opened    bigint,                           -- Serverzeit (ms), zu der die aktuelle Frage geöffnet wurde
+  time_s      int not null default 30,
+  depth       int not null default 0,
+  results     jsonb not null default '[]'::jsonb,
+  status      text not null default 'active' check (status in ('active', 'done')),
+  created_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  tries       int not null default 0,               -- Versuche zur aktuellen Frage (ungültige zählen, beenden aber nichts)
+  last_raw    text not null default ''              -- letzter Versuch (wird bei Zeitablauf angezeigt)
+);
+alter table private.oiam_runs add column if not exists tries int not null default 0;
+alter table private.oiam_runs add column if not exists last_raw text not null default '';
+create unique index if not exists oiam_runs_daily_uidx on private.oiam_runs(account_id, day) where mode = 'daily' and account_id is not null;
+create index if not exists oiam_runs_day_idx on private.oiam_runs(day, depth desc) where mode = 'daily' and status = 'done';
+create table if not exists private.oiam_players (
+  account_id     uuid primary key,
+  best_daily     int not null default 0,
+  best_unlimited int not null default 0,
+  best_by_count  jsonb not null default '{}'::jsonb,
+  games          int not null default 0,
+  correct        int not null default 0,
+  oiam           int not null default 0,
+  recent         int[] not null default '{}',
+  updated_at     timestamptz not null default now()
+);
+
+-- ── Räume ─────────────────────────────────────────────────────────────────────
+create table if not exists public.oiam_rooms (
+  id         uuid primary key default gen_random_uuid(),
+  code       text not null unique check (code ~ '^[A-Z2-9]{6}$'),
+  state      jsonb not null default '{}'::jsonb,
+  version    int not null default 0,
+  is_public  boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists oiam_rooms_updated_idx on public.oiam_rooms(updated_at);
+create table if not exists public.oiam_members (
+  room_id      uuid not null references public.oiam_rooms(id) on delete cascade,
+  account_id   uuid not null,
+  player_name  text not null check (char_length(player_name) between 1 and 24),
+  avatar       text check (avatar is null or char_length(avatar) <= 80),
+  color        smallint not null default 0 check (color between 0 and 11),
+  member_token uuid not null default gen_random_uuid(),
+  joined_at    timestamptz not null default now(),
+  last_seen    timestamptz not null default now(),
+  primary key (room_id, account_id)
+);
+create index if not exists oiam_members_token_idx on public.oiam_members(member_token);
+create table if not exists private.oiam_room_plan (room_id uuid not null references public.oiam_rooms(id) on delete cascade, round_no int not null, question_id int not null, primary key (room_id, round_no));
+create table if not exists private.oiam_room_answers (
+  room_id uuid not null references public.oiam_rooms(id) on delete cascade, round_no int not null, account_id uuid not null,
+  result jsonb not null, at timestamptz not null default now(),
+  primary key (room_id, round_no, account_id)
+);
+-- Versuche je Runde und Spieler (Begrenzung, letzter Versuch für die Anzeige bei Zeitablauf)
+create table if not exists private.oiam_room_tries (
+  room_id uuid not null references public.oiam_rooms(id) on delete cascade, round_no int not null, account_id uuid not null,
+  n int not null default 0, last_raw text not null default '',
+  primary key (room_id, round_no, account_id)
+);
+-- Räume: Zustand lesbar (Realtime-Weckruf), Schreiben nur per RPC. Mitglieder (Token) gar nicht direkt lesbar.
+alter table public.oiam_rooms enable row level security;
+alter table public.oiam_members enable row level security;
+drop policy if exists "oiam rooms read" on public.oiam_rooms;
+create policy "oiam rooms read" on public.oiam_rooms for select to anon, authenticated using (true);
+revoke all on public.oiam_rooms, public.oiam_members from public, anon, authenticated;
+grant select (id, code, state, version, updated_at) on public.oiam_rooms to anon, authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.oiam_rooms;
+exception when duplicate_object then null; when undefined_object then null; end $$;
+revoke all on private.oiam_answers, private.oiam_aliases, private.oiam_config, private.oiam_picks, private.oiam_counts, private.oiam_qtotals,
+  private.oiam_tiers, private.oiam_unknown, private.oiam_daily, private.oiam_runs, private.oiam_players, private.oiam_room_plan,
+  private.oiam_room_answers, private.oiam_room_tries, private.oiam_jackpots, private.oiam_sources, private.oiam_vague from public, anon, authenticated;
+
+-- Frühere Fassungen (andere Parameterlisten) entfernen, damit keine Überladungen zurückbleiben
+drop function if exists private.oiam_eval(int, text, int);
+drop function if exists private.oiam_pick_questions(jsonb, int, int[]);
+drop function if exists public.oiam_run_answer(uuid, uuid, int, text);
+drop function if exists public.oiam_room_answer(uuid, uuid, int, text);
+drop function if exists public.oiam_room_list();
+
+-- ── Normalisierung und Abgleich (= games/one-in-a-million/logic.js) ──────────
+create or replace function private.oiam_norm(p text) returns text
+language plpgsql immutable set search_path = '' as $$
+declare s text := left(coalesce(p, ''), 120);
+begin
+  s := replace(replace(s, 'ß', 'ss'), 'ẞ', 'ss');
+  s := replace(replace(s, 'Æ', 'ae'), 'æ', 'ae');
+  s := replace(replace(s, 'Œ', 'oe'), 'œ', 'oe');
+  s := translate(s,
+    'ÄÖÜäöüÀÁÂÃÅĀĂĄàáâãåāăąÇĆČçćčĎĐďđÈÉÊËĒĖĘĚèéêëēėęěĞğÌÍÎÏĪĮİìíîïīįıŁĽĹłľĺÑŃŇñńňÒÓÔÕØŌŐòóôõøōőŔŘŕřŚŠŞȘśšşșŤŢȚťţțÙÚÛŮŪŰŲùúûůūűųÝŸýÿŹŽŻźžż',
+    'AOUaouAAAAAAAAaaaaaaaaCCCcccDDddEEEEEEEEeeeeeeeeGgIIIIIIIiiiiiiiLLLlllNNNnnnOOOOOOOoooooooRRrrSSSSssssTTTtttUUUUUUUuuuuuuuYYyyZZZzzz');
+  s := translate(s, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+  s := regexp_replace(s, '[\t\n\v\f\r   -​  　]+', ' ', 'g');
+  s := btrim(s, ' ');
+  s := regexp_replace(s, '^(der|die|das|the|la|le|les|el|il|los|las) +', '');
+  return regexp_replace(s, '[^a-z0-9]', '', 'g');
+end $$;
+
+create or replace function private.oiam_norm_alt(p text) returns text
+language sql immutable set search_path = '' as $$ select replace(replace(replace(p, 'ae', 'a'), 'oe', 'o'), 'ue', 'u') $$;
+
+-- Erlaubter Abstand für einen Rechtschreibvorschlag (= fuzzyMax in logic.js); kurze Eingaben bekommen keinen Vorschlag
+create or replace function private.oiam_fuzzy_max(p_len int) returns int
+language sql immutable set search_path = '' as $$ select case when p_len <= 3 then 0 when p_len <= 6 then 1 when p_len <= 10 then 2 else 3 end $$;
+
+-- Abstand mit Vertauschung zweier Nachbarbuchstaben („Optimal String Alignment“, = dist in logic.js), mit Obergrenze
+create or replace function private.oiam_dist(a text, b text, mx int) returns int
+language plpgsql immutable set search_path = '' as $$
+declare la int := char_length(a); lb int := char_length(b); pp int[]; prev int[]; cur int[]; i int; j int; c int; rowmin int;
+begin
+  if a = b then return 0; end if;
+  if abs(la - lb) > mx then return mx + 1; end if;
+  if la = 0 then return least(lb, mx + 1); end if;
+  if lb = 0 then return least(la, mx + 1); end if;
+  prev := array(select generate_series(0, lb));
+  for i in 1..la loop
+    cur := array[i]; rowmin := i;
+    for j in 1..lb loop
+      c := least(prev[j + 1] + 1, cur[j] + 1, prev[j] + case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end);
+      if i > 1 and j > 1 and substr(a, i, 1) = substr(b, j - 1, 1) and substr(a, i - 1, 1) = substr(b, j, 1) then c := least(c, pp[j - 1] + 1); end if;
+      cur := cur || c;
+      if c < rowmin then rowmin := c; end if;
+    end loop;
+    if rowmin > mx then return mx + 1; end if;
+    pp := prev; prev := cur;
+  end loop;
+  return least(prev[lb + 1], mx + 1);
+end $$;
+
+-- Levenshtein mit Obergrenze: fuzzystrmatch, sonst eigene Umsetzung (gleiches Ergebnis für Abstände ≤ Grenze)
+create or replace function private.oiam_lev_plain(a text, b text, mx int) returns int
+language plpgsql immutable set search_path = '' as $$
+declare la int := char_length(a); lb int := char_length(b); prev int[]; cur int[]; i int; j int; c int; rowmin int;
+begin
+  if a = b then return 0; end if;
+  if abs(la - lb) > mx then return mx + 1; end if;
+  if la = 0 then return least(lb, mx + 1); end if;
+  if lb = 0 then return least(la, mx + 1); end if;
+  prev := array(select generate_series(0, lb));
+  for i in 1..la loop
+    cur := array[i]; rowmin := i;
+    for j in 1..lb loop
+      c := least(prev[j + 1] + 1, cur[j] + 1, prev[j] + case when substr(a, i, 1) = substr(b, j, 1) then 0 else 1 end);
+      cur := cur || c;
+      if c < rowmin then rowmin := c; end if;
+    end loop;
+    if rowmin > mx then return mx + 1; end if;
+    prev := cur;
+  end loop;
+  return least(prev[lb + 1], mx + 1);
+end $$;
+do $$ begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'extensions' and p.proname = 'levenshtein_less_equal') then
+    execute $f$create or replace function private.oiam_lev(a text, b text, mx int) returns int language sql immutable set search_path = '' as
+      $b$ select least(extensions.levenshtein_less_equal(a, b, mx), mx + 1) $b$ $f$;
+  else
+    execute $f$create or replace function private.oiam_lev(a text, b text, mx int) returns int language sql immutable set search_path = '' as
+      $b$ select private.oiam_lev_plain(a, b, mx) $b$ $f$;
+  end if;
+end $$;
+
+-- Abgleich: exakt → Umlaut-Umschreibung → Vorschlag („Meinst du …?“, = matchAnswer in logic.js).
+-- Ein Vorschlag wird nie automatisch gewertet; ab Abstand 2 muss der erste Buchstabe stimmen; gleich nahe Kandidaten →
+-- die bekannteste Antwort. Vorauswahl über levenshtein_less_equal (C), genauer Abstand mit Vertauschung nur für wenige.
+create or replace function private.oiam_match(p_question int, p_input text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n text := private.oiam_norm(p_input); alt text; mx int; aid int; best int;
+begin
+  if n = '' then return jsonb_build_object('id', null, 'how', 'empty', 'norm', n); end if;
+  select al.answer_id into aid from private.oiam_aliases al join private.oiam_answers a on a.id = al.answer_id and a.active
+    where al.question_id = p_question and al.key = n;
+  if aid is not null then return jsonb_build_object('id', aid, 'how', 'exact', 'dist', 0, 'norm', n); end if;
+  alt := private.oiam_norm_alt(n);
+  if alt <> n then
+    select al.answer_id into aid from private.oiam_aliases al join private.oiam_answers a on a.id = al.answer_id and a.active
+      where al.question_id = p_question and al.key = alt;
+    if aid is not null then return jsonb_build_object('id', aid, 'how', 'alt', 'dist', 0, 'norm', n); end if;
+  end if;
+  -- Sammelbegriff (passt zu mehreren Antworten) → „Zu ungenau“, nicht gewertet; vor der Tippfehler-Suche
+  if exists (select 1 from private.oiam_vague v where v.question_id = p_question and v.key in (n, alt)) then
+    return jsonb_build_object('id', null, 'how', 'vague', 'norm', n);
+  end if;
+  mx := private.oiam_fuzzy_max(char_length(n));
+  if mx = 0 then return jsonb_build_object('id', null, 'how', 'none', 'norm', n); end if;
+  with pre as materialized (
+    select al.answer_id, al.key from private.oiam_aliases al
+    where al.question_id = p_question and char_length(al.key) >= 4
+      and char_length(al.key) between char_length(n) - mx and char_length(n) + mx
+      and private.oiam_lev(n, al.key, mx + 1) <= mx + 1
+  ), c as materialized (
+    select pre.answer_id, a.pop, private.oiam_dist(n, pre.key, mx) as d, left(pre.key, 1) = left(n, 1) as same1
+    from pre join private.oiam_answers a on a.id = pre.answer_id and a.active
+  )
+  select c.answer_id, c.d into aid, best from c
+    where c.d <= mx and (c.d <= 1 or c.same1)
+    order by c.d, c.pop desc, c.answer_id limit 1;
+  if aid is null then return jsonb_build_object('id', null, 'how', 'none', 'norm', n); end if;
+  return jsonb_build_object('id', aid, 'how', 'suggest', 'dist', best, 'norm', n);
+end $$;
+
+-- ── Seltenheitsmodell (= priorTier/shareTier/blendTier in logic.js) ──────────
+-- Stufen: 0 Naheliegend · 1 Zu clever · 2 Solide · 3 Selten · 4 Tiefgang · 5 One in a Million.
+-- Seltenheitsachse ohne „Zu clever“: Rang 0…4 ↔ Stufe 0, 2, 3, 4, 5.
+create or replace function private.oiam_tier_rank(p_tier int) returns int
+language sql immutable set search_path = '' as $$ select case when p_tier <= 1 then 0 else p_tier - 1 end $$;
+create or replace function private.oiam_rank_tier(p_rank int) returns smallint
+language sql immutable set search_path = '' as $$ select (case when p_rank <= 0 then 0 else least(p_rank, 4) + 1 end)::smallint $$;
+-- Beobachteter Anteil → Stufe (Spieldesign-Schwellen: ≥ 8 % / 2,5 % / 0,8 % / 0,2 %)
+create or replace function private.oiam_share_tier(p_count int, p_total int) returns int
+language plpgsql immutable set search_path = '' as $$
+declare s numeric;
+begin
+  if p_total <= 0 then return 5; end if;
+  s := p_count::numeric / p_total;
+  return case when s >= 0.08 then 0 when s >= 0.025 then 2 when s >= 0.008 then 3 when s >= 0.002 then 4 else 5 end;
+end $$;
+-- Mischung Vorab/Statistik. „Zu clever“: vorab als selten eingeschätzt, tatsächlich aber oft genannt (ab 60 Antworten).
+-- Seit 29.11.2026 NICHT mehr in der Bewertung benutzt (Seltenheit nur aus Bekanntheitsdaten); bleibt für Auswertungen.
+create or replace function private.oiam_blend_tier(p_prior int, p_count int, p_total int) returns smallint
+language plpgsql immutable set search_path = '' as $$
+declare lam numeric; v numeric; seen int;
+begin
+  if p_total <= 0 then return p_prior; end if;
+  seen := private.oiam_share_tier(p_count, p_total);
+  if p_total >= 60 and private.oiam_tier_rank(p_prior) >= 2 and private.oiam_tier_rank(seen) <= 1 then return 1; end if;
+  lam := p_total::numeric / (p_total + 150);
+  v := (1 - lam) * private.oiam_tier_rank(p_prior) + lam * private.oiam_tier_rank(seen);
+  return private.oiam_rank_tier(greatest(0, least(4, round(v + 0.000000001)))::int);
+end $$;
+create or replace function private.oiam_epoch() returns int
+language sql stable security definer set search_path = '' as $$ select coalesce((select (value #>> '{}')::int from private.oiam_config where key = 'epoch'), 1) $$;
+create or replace function private.oiam_meters(p_tier int) returns int
+language sql stable security definer set search_path = '' as $$
+  select case when p_tier between 0 and 5 then coalesce((select (value ->> p_tier)::int from private.oiam_config where key = 'meters'), 0) else 0 end $$;
+-- Stufe einer Antwort zum Stand p_epoch (neuester Eintrag ≤ Epoche)
+create or replace function private.oiam_tier_at(p_answer int, p_epoch int) returns smallint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select t.tier from private.oiam_tiers t where t.answer_id = p_answer and t.epoch <= p_epoch order by t.epoch desc limit 1),
+    (select coalesce(a.tier_override, a.prior_tier) from private.oiam_answers a where a.id = p_answer)) $$;
+
+-- Neuberechnung: geänderte Stufen als neue Epoche. Laufende Partien behalten ihre Epoche. Stufe = redaktionelle
+-- Korrektur oder Vorab-Stufe aus den Bekanntheitsdaten – keine Spielerstatistik (seit 29.11.2026). Läuft nur noch nach
+-- einem Fragen-Seed (private.oiam_seed_tiers), nicht mehr täglich.
+create or replace function private.oiam_recalc() returns int
+language plpgsql security definer set search_path = '' as $$
+declare e int := private.oiam_epoch(); n int;
+begin
+  insert into private.oiam_tiers(answer_id, epoch, tier)
+  select x.id, e + 1, x.nt from (
+    select a.id, coalesce(a.tier_override, a.prior_tier) as nt,
+           (select tt.tier from private.oiam_tiers tt where tt.answer_id = a.id and tt.epoch <= e order by tt.epoch desc limit 1) as ot
+    from private.oiam_answers a
+    where a.active) x
+  where x.ot is distinct from x.nt;
+  get diagnostics n = row_count;
+  if n > 0 then update private.oiam_config set value = to_jsonb(e + 1) where key = 'epoch'; end if;
+  update private.oiam_config set value = to_jsonb((extract(epoch from now()) * 1000)::bigint) where key = 'recalc_at';
+  return n;
+end $$;
+create or replace function private.oiam_seed_tiers() returns int
+language sql security definer set search_path = '' as $$ select private.oiam_recalc() $$;
+
+create or replace function private.oiam_ms() returns bigint language sql volatile set search_path = '' as $$
+  select (extract(epoch from pg_catalog.clock_timestamp()) * 1000)::bigint $$;
+create or replace function private.oiam_today() returns date language sql stable set search_path = '' as $$
+  select (now() at time zone 'Europe/Berlin')::date $$;
+
+-- Antwortversuch bewerten (zum Stand p_epoch). Ergebnis st:
+--   'ok'      gültig → gewertet (exakt, Umlaut-Umschreibung oder bestätigter Vorschlag)
+--   'suggest' ähnlich einer gültigen Antwort → Vorschlag 'name', nichts gewertet; erneutes Absenden mit p_confirm wertet ihn
+--   'vague'   Sammelbegriff, passt zu mehreren Antworten („Zu ungenau“), nichts gewertet, nicht in der Prüfliste
+--   'wrong'   unbekannt (landet in der Prüfliste) · 'empty' leer
+create or replace function private.oiam_eval(p_question int, p_input text, p_epoch int, p_confirm boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare raw text := left(btrim(coalesce(p_input, '')), 60); m jsonb; a private.oiam_answers; t int;
+begin
+  m := private.oiam_match(p_question, raw);
+  if m->>'how' = 'vague' then
+    return jsonb_build_object('raw', raw, 'name', null, 'tier', -1, 'm', 0, 'st', 'vague');
+  end if;
+  if m->>'id' is null then
+    if m->>'how' <> 'empty' then
+      insert into private.oiam_unknown(question_id, norm, sample) values (p_question, m->>'norm', raw)
+      on conflict (question_id, norm) do update set n = private.oiam_unknown.n + 1, last_at = now();
+    end if;
+    return jsonb_build_object('raw', raw, 'name', null, 'tier', -1, 'm', 0, 'st', case when m->>'how' = 'empty' then 'empty' else 'wrong' end);
+  end if;
+  select * into a from private.oiam_answers where id = (m->>'id')::int;
+  if m->>'how' = 'suggest' and not coalesce(p_confirm, false) then
+    return jsonb_build_object('raw', raw, 'name', a.name, 'tier', -1, 'm', 0, 'st', 'suggest');
+  end if;
+  t := private.oiam_tier_at(a.id, p_epoch);
+  return jsonb_build_object('raw', raw, 'name', a.name, 'aid', a.id, 'tier', t, 'm', private.oiam_meters(t), 'st', 'ok',
+    'how', case when m->>'how' = 'suggest' then 'confirmed' else m->>'how' end);
+end $$;
+
+-- Statistik: erste gültige Antwort eines Kontos je Frage
+create or replace function private.oiam_pick(p_question int, p_account uuid, p_answer int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  if p_account is null or p_answer is null then return; end if;
+  insert into private.oiam_picks(question_id, account_id, answer_id) values (p_question, p_account, p_answer) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then return; end if;
+  insert into private.oiam_counts(question_id, answer_id, n) values (p_question, p_answer, 1)
+    on conflict (question_id, answer_id) do update set n = private.oiam_counts.n + 1;
+  insert into private.oiam_qtotals(question_id, n) values (p_question, 1)
+    on conflict (question_id) do update set n = private.oiam_qtotals.n + 1;
+end $$;
+
+-- Beispiele für den Ergebnisbildschirm (zum Stand p_epoch): zwei naheliegende und drei seltene (Tiefgang/One in a Million),
+-- die jeweils bekanntesten. Erst nach der Partie abrufbar.
+create or replace function private.oiam_examples(p_question int, p_epoch int) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', y.name, 'tier', y.t) order by y.g, y.pop desc), '[]'::jsonb) from (
+    (select x.name, x.pop, x.t, 0 as g from (
+      select a.name, a.pop, private.oiam_tier_at(a.id, p_epoch) as t from private.oiam_answers a
+      where a.question_id = p_question and a.active order by a.pop desc, a.id limit 12) x
+     where x.t = 0 order by x.pop desc limit 2)
+    union all
+    (select x.name, x.pop, x.t, 1 as g from (
+      select a.name, a.pop, private.oiam_tier_at(a.id, p_epoch) as t from private.oiam_answers a
+      where a.question_id = p_question and a.active and a.prior_tier >= 3
+      order by a.pop desc, a.id limit 80) x
+     where x.t >= 4 order by x.pop desc limit 3)) y $$;
+
+-- „One in a Million aufdecken“: die One-in-a-Million-Antwort einer Frage mit Begründung (zum Stand p_epoch). Aufrufer
+-- prüfen, dass die Partie beendet ist – vorher verlässt die Antwort den Server nicht.
+--   basis 'redaktion'   Antwort und Begründung redaktionell gewählt (private.oiam_jackpots; seit 28.11.2026 jede Frage).
+--                       tier_basis: Seltenheit der Antwort redaktionell geschätzt ('redaktion') oder aus Bekanntheitsdaten.
+--   basis 'automatisch' Rückfallebene für eine Frage ohne Eintrag: die bekannteste Antwort, die zum Stand der Partie
+--                       die höchste Stufe hat (Bekanntheitsdaten + Spielerstatistik), ohne Erklärung
+create or replace function private.oiam_jackpot(p_question int, p_epoch int) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare j private.oiam_jackpots; a private.oiam_answers; aid int; nm text;
+begin
+  select * into j from private.oiam_jackpots where question_id = p_question;
+  if j.question_id is not null then
+    select * into a from private.oiam_answers where id = j.answer_id and question_id = p_question;
+    if a.id is not null then
+      return jsonb_build_object('name', a.name, 'reason', j.reason, 'basis', j.basis, 'tier_basis', a.prior_basis,
+        'tier', private.oiam_tier_at(a.id, p_epoch));
+    end if;
+  end if;
+  select x.id, x.name into aid, nm from (
+    select aa.id, aa.name, aa.pop, private.oiam_tier_at(aa.id, p_epoch) as t from private.oiam_answers aa
+    where aa.question_id = p_question and aa.active and aa.prior_tier >= 4 order by aa.pop desc, aa.id limit 200) x
+  where x.t = 5 order by x.pop desc, x.id limit 1;
+  if aid is null then return null; end if;
+  return jsonb_build_object('name', nm, 'basis', 'automatisch', 'tier', 5);   -- ohne Erklärung
+end $$;
+
+-- ── Partie zusammenstellen ────────────────────────────────────────────────────
+-- Nicht einfach zufällig: Kandidaten in (gesäter) Zufallsreihenfolge, dann je Position die erste Frage, die alle Regeln
+-- erfüllt. Regeln (Stufe 0 = alle, jede weitere Stufe lockert eine Regel, falls sonst nichts mehr passt):
+--   • jede Familie höchstens einmal je Partie (fast gleiche Antwortmengen, z. B. „Land in Europa“/„Land in Asien“)
+--   • je Themenbereich höchstens eine Frage (Wörter: zwei; ab 11 Fragen je eine mehr), nie zwei Fragen desselben
+--     Bereichs oder zwei Wortfragen direkt hintereinander
+--   • keine Familie aus den zuletzt gespielten Fragen (p_avoid, neueste zuerst: Familien der letzten 14 Fragen)
+--   • keine kürzlich gespielte Frage (ganz p_avoid)
+-- Stufe 1 erlaubt kürzlich gespielte Familien, Stufe 2 kürzlich gespielte Fragen, Stufe 3 einen Bereich mehr, Stufe 4 alles.
+-- Pool (gilt auf jeder Stufe): 'daily' = nur Daily-Fragen, die noch nie in einer Daily vorkamen; 'frei' = freie Fragen
+-- und Daily-Fragen, deren Tag vorbei ist (vorher erscheint eine Daily-Frage nirgends).
+drop function if exists private.oiam_compose(int, int[], text);
+create or replace function private.oiam_compose(p_n int, p_avoid int[], p_seed text, p_pool text default 'frei') returns int[]
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  avoid int[] := coalesce(p_avoid, '{}'); recent_fams text[]; used_fams text[] := '{}'; qs int[] := '{}';
+  cat_n jsonb := '{}'::jsonb; prev_cat text := ''; prev_kind text := ''; lvl int; cap int; pick record; pos int;
+  seed text := coalesce(p_seed, random()::text); daily_used int[]; daily_past int[]; today date := private.oiam_today();
+begin
+  select coalesce(array_agg(distinct u.q), '{}') into daily_used from private.oiam_daily d, unnest(d.questions) u(q);
+  select coalesce(array_agg(distinct u.q), '{}') into daily_past from private.oiam_daily d, unnest(d.questions) u(q) where d.day < today;
+  select coalesce(array_agg(distinct q.fam), '{}') into recent_fams from public.oiam_questions q where q.id = any(avoid[1:14]) and q.fam <> '';
+  for pos in 1..p_n loop
+    pick := null;
+    for lvl in 0..4 loop
+      cap := case when p_n > 10 then 2 else 1 end + case when lvl >= 3 then 1 else 0 end;
+      select c.id, c.cat, c.fam, c.kind into pick from public.oiam_questions c
+      where c.active and c.answer_count >= 10 and not (c.id = any(qs))
+        and (case when p_pool = 'daily' then c.pool = 'daily' and not (c.id = any(daily_used))
+                  else c.pool = 'frei' or c.id = any(daily_past) end)
+        and (lvl >= 4 or not (c.fam = any(used_fams)))
+        and (lvl >= 1 or not (c.fam = any(recent_fams)))
+        and (lvl >= 2 or not (c.id = any(avoid)))
+        and (lvl >= 4 or coalesce((cat_n->>c.cat)::int, 0) < cap + case when c.cat = 'sprache' then 1 else 0 end)
+        and (lvl >= 4 or (c.cat <> prev_cat and not (c.kind = 'wort' and prev_kind = 'wort')))
+      order by md5(seed || ':' || c.id) limit 1;
+      exit when pick.id is not null;
+    end loop;
+    exit when pick.id is null;
+    qs := qs || pick.id;
+    used_fams := used_fams || pick.fam;
+    cat_n := jsonb_set(cat_n, array[pick.cat], to_jsonb(coalesce((cat_n->>pick.cat)::int, 0) + 1), true);
+    prev_cat := pick.cat; prev_kind := pick.kind;
+  end loop;
+  return qs;
+end $$;
+
+-- ── Daily ─────────────────────────────────────────────────────────────────────
+-- 5 Fragen (seit 29.11.2026, vorher 7), für alle gleich, einmal je Tag festgelegt: aus dem Daily-Pool, jede Frage genau einmal und vorher nirgends
+-- gespielt; keine Familie von gestern. Ist der Pool erschöpft, wird mit freien Fragen aufgefüllt (keine der letzten
+-- 60 Tage). Keine Neuberechnung der Seltenheit mehr beim ersten Abruf (Stufen ändern sich nur mit einem neuen Seed).
+create or replace function private.oiam_daily_for(p_day date) returns private.oiam_daily
+language plpgsql security definer set search_path = '' as $$
+declare d private.oiam_daily; qs int[]; recent int[]; n int;
+begin
+  select * into d from private.oiam_daily where day = p_day;
+  if d.day is not null then return d; end if;
+  select coalesce(array_agg(x.q order by x.day desc, x.o), '{}') into recent
+    from (select dd.day, u.q, u.o from private.oiam_daily dd, unnest(dd.questions) with ordinality u(q, o) where dd.day between p_day - 60 and p_day - 1) x;
+  qs := private.oiam_compose(5, recent, 'daily:' || p_day::text, 'daily');
+  n := coalesce(array_length(qs, 1), 0);
+  if n < 5 then qs := qs || private.oiam_compose(5 - n, recent || qs, 'daily:' || p_day::text, 'frei'); end if;
+  if coalesce(array_length(qs, 1), 0) < 1 then raise exception 'Noch keine Fragen eingespielt.'; end if;
+  insert into private.oiam_daily(day, questions, epoch) values (p_day, qs, private.oiam_epoch()) on conflict (day) do nothing;
+  select * into d from private.oiam_daily where day = p_day;
+  return d;
+end $$;
+
+-- ── Solo-Läufe ────────────────────────────────────────────────────────────────
+-- 25 Sekunden je Frage; Endlos und Daily je 5 Fragen (seit 29.11.2026, vorher 7).
+create or replace function private.oiam_settings(p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$ select '{"count":5,"time":25}'::jsonb $$;
+-- Zuletzt gespielte Fragen von Gästen (aus dem Browser, nur Zahlen, höchstens 60) – neueste zuerst
+create or replace function private.oiam_client_recent(p jsonb) returns int[]
+language sql immutable set search_path = '' as $$
+  select coalesce(array_agg(x.v::int order by x.o), '{}') from jsonb_array_elements_text(case when jsonb_typeof(p->'recent') = 'array' then p->'recent' else '[]'::jsonb end)
+    with ordinality x(v, o) where x.v ~ '^[0-9]{1,9}$' and x.o <= 60 $$;
+
+create or replace function private.oiam_run_json(r private.oiam_runs, p_with_secret boolean default false) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare q public.oiam_questions; total int := coalesce(array_length(r.questions, 1), 0); cur jsonb := null; ex jsonb := '[]'::jsonb; i int;
+begin
+  if r.status = 'active' and r.q_opened is not null and r.idx < total then
+    select * into q from public.oiam_questions where id = r.questions[r.idx + 1];
+    cur := jsonb_build_object('id', q.id, 'prompt', q.prompt, 'cat', q.cat, 'opened', r.q_opened, 'deadline', r.q_opened + r.time_s * 1000);
+  end if;
+  if r.status = 'done' then
+    for i in 1..total loop
+      ex := ex || jsonb_build_array(private.oiam_examples(r.questions[i], r.epoch));
+    end loop;
+  end if;
+  return jsonb_strip_nulls(jsonb_build_object(
+    'id', r.id, 'secret', case when p_with_secret then r.secret end, 'mode', r.mode, 'day', r.day, 'settings', r.settings,
+    'total', total, 'idx', r.idx, 'depth', r.depth, 'status', r.status, 'time', r.time_s, 'q', cur,
+    'results', r.results, 'examples', case when r.status = 'done' then ex end, 'now', private.oiam_ms(),
+    'ranked', r.mode = 'daily' and r.account_id is not null));
+end $$;
+
+-- Abgelaufene Frage als „Zeit abgelaufen“ werten (Tab geschlossen, Neuladen nach der Frist …)
+create or replace function private.oiam_run_expire(r private.oiam_runs) returns private.oiam_runs
+language plpgsql security definer set search_path = '' as $$
+declare q public.oiam_questions;
+begin
+  while r.status = 'active' and r.q_opened is not null and private.oiam_ms() > r.q_opened + r.time_s * 1000 + 1500 loop
+    select * into q from public.oiam_questions where id = r.questions[r.idx + 1];
+    r := private.oiam_run_record(r, jsonb_build_object('raw', r.last_raw, 'name', null, 'aid', null, 'tier', -1, 'm', 0, 'st', 'timeout'));
+  end loop;
+  return r;
+end $$;
+
+-- Ergebnis eintragen, nächste Frage (noch nicht geöffnet), am Ende abschließen
+create or replace function private.oiam_run_record(r private.oiam_runs, res jsonb) returns private.oiam_runs
+language plpgsql security definer set search_path = '' as $$
+declare q public.oiam_questions; total int := array_length(r.questions, 1); d0 int := r.depth; ok int; om int; p private.oiam_players;
+begin
+  select * into q from public.oiam_questions where id = r.questions[r.idx + 1];
+  res := res || jsonb_build_object('i', r.idx, 'q', q.id, 'prompt', q.prompt, 'cat', q.cat, 'd0', d0, 'd1', d0 + coalesce((res->>'m')::int, 0));
+  if res->>'st' = 'ok' then perform private.oiam_pick(q.id, r.account_id, (res->>'aid')::int); end if;
+  update private.oiam_runs set results = results || jsonb_build_array(res - 'aid'), depth = depth + coalesce((res->>'m')::int, 0),
+    idx = idx + 1, q_opened = null, tries = 0, last_raw = '',
+    status = case when idx + 1 >= total then 'done' else 'active' end,
+    finished_at = case when idx + 1 >= total then now() end
+  where id = r.id returning * into r;
+  if r.status = 'done' and r.account_id is not null then
+    select count(*) filter (where x->>'st' = 'ok'), count(*) filter (where (x->>'tier')::int = 5) into ok, om from jsonb_array_elements(r.results) x;
+    insert into private.oiam_players(account_id) values (r.account_id) on conflict do nothing;
+    update private.oiam_players set games = games + 1, correct = correct + ok, oiam = oiam + om,
+      best_daily = case when r.mode = 'daily' then greatest(best_daily, r.depth) else best_daily end,
+      best_unlimited = case when r.mode = 'unlimited' then greatest(best_unlimited, r.depth) else best_unlimited end,
+      best_by_count = case when r.mode = 'unlimited' then jsonb_set(best_by_count, array[total::text],
+        to_jsonb(greatest(coalesce((best_by_count->>total::text)::int, 0), r.depth))) else best_by_count end,
+      recent = (r.questions || recent)[1:150], updated_at = now()
+    where account_id = r.account_id;
+  end if;
+  return r;
+end $$;
+
+create or replace function private.oiam_account(p_username text, p_code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts;
+begin
+  if p_username is null or btrim(p_username) = '' then return null; end if;
+  me := public._social_require_account(p_username, p_code);
+  return me.id;
+end $$;
+
+create or replace function private.oiam_run_get(p_run uuid, p_secret uuid) returns private.oiam_runs
+language plpgsql security definer set search_path = '' as $$
+declare r private.oiam_runs;
+begin
+  select * into r from private.oiam_runs where id = p_run and secret = p_secret for update;
+  if r.id is null then raise exception 'Spiel nicht gefunden.'; end if;
+  return r;
+end $$;
+
+-- ── Öffentliche RPCs: Solo ────────────────────────────────────────────────────
+-- Überblick: Kategorien (mit Anzahl), Meter je Stufe, Daily-Status, persönliche Rekorde, Serverzeit
+create or replace function public.oiam_meta(p_username text default null, p_code text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid; pl private.oiam_players; dr private.oiam_runs; today date := private.oiam_today();
+begin
+  me := private.oiam_account(p_username, p_code);
+  if me is not null then
+    select * into pl from private.oiam_players where account_id = me;
+    select * into dr from private.oiam_runs where account_id = me and mode = 'daily' and day = today;
+  end if;
+  return jsonb_build_object(
+    'now', private.oiam_ms(), 'day', today,
+    'next', (extract(epoch from ((today + 1)::timestamp at time zone 'Europe/Berlin')) * 1000)::bigint,
+    'meters', (select value from private.oiam_config where key = 'meters'),
+    'categories', (select coalesce(jsonb_agg(jsonb_build_object('key', c.key, 'name', c.name, 'n',
+        (select count(*) from public.oiam_questions q where q.cat = c.key and q.active)) order by c.sort), '[]'::jsonb) from public.oiam_categories c),
+    'questions', (select count(*) from public.oiam_questions where active),
+    'best', case when me is null then null else jsonb_build_object('daily', coalesce(pl.best_daily, 0), 'unlimited', coalesce(pl.best_unlimited, 0),
+        'byCount', coalesce(pl.best_by_count, '{}'::jsonb), 'games', coalesce(pl.games, 0), 'oiam', coalesce(pl.oiam, 0)) end,
+    'daily', case when dr.id is null then null else jsonb_build_object('id', dr.id, 'secret', dr.secret, 'status', dr.status, 'depth', dr.depth, 'idx', dr.idx, 'total', coalesce(array_length(dr.questions, 1), 5)) end);
+end $$;
+
+-- Neues Spiel. Daily mit Konto: genau ein gewerteter Versuch (bestehender Lauf wird fortgesetzt).
+create or replace function public.oiam_run_start(p_username text, p_code text, p_mode text, p_settings jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid; r private.oiam_runs; d private.oiam_daily; s jsonb; qs int[]; avoid int[];
+begin
+  me := private.oiam_account(p_username, p_code);
+  delete from private.oiam_runs where account_id is null and created_at < now() - interval '2 days';
+  if p_mode = 'daily' then
+    d := private.oiam_daily_for(private.oiam_today());
+    if me is not null then
+      select * into r from private.oiam_runs where account_id = me and mode = 'daily' and day = d.day;
+      if r.id is not null then return private.oiam_run_json(r, true); end if;
+    end if;
+    insert into private.oiam_runs(account_id, mode, day, settings, questions, epoch, time_s)
+      values (me, 'daily', d.day, private.oiam_settings(null), d.questions, d.epoch, 25)
+      on conflict do nothing returning * into r;
+    if r.id is null then select * into r from private.oiam_runs where account_id = me and mode = 'daily' and day = d.day; end if;
+    return private.oiam_run_json(r, true);
+  elsif p_mode = 'unlimited' then
+    s := private.oiam_settings(p_settings);
+    if me is not null then select recent into avoid from private.oiam_players where account_id = me; end if;
+    avoid := coalesce(avoid, '{}') || private.oiam_client_recent(p_settings);
+    qs := private.oiam_compose((s->>'count')::int, avoid, null);
+    if coalesce(array_length(qs, 1), 0) < 1 then raise exception 'Keine passenden Fragen gefunden.'; end if;
+    s := jsonb_set(s, '{count}', to_jsonb(array_length(qs, 1)));
+    insert into private.oiam_runs(account_id, mode, settings, questions, epoch, time_s)
+      values (me, 'unlimited', s, qs, private.oiam_epoch(), (s->>'time')::int) returning * into r;
+    return private.oiam_run_json(r, true);
+  end if;
+  raise exception 'Unbekannter Modus.';
+end $$;
+
+-- Zustand abrufen; p_open = true öffnet die aktuelle Frage: Fragetext sofort, Uhr startet 3 s später (Ankündigung wie beim
+-- Referenzspiel). Der Timer läuft serverseitig – Neuladen setzt ihn nicht zurück.
+create or replace function public.oiam_run_state(p_run uuid, p_secret uuid, p_open boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r private.oiam_runs;
+begin
+  r := private.oiam_run_get(p_run, p_secret);
+  r := private.oiam_run_expire(r);
+  if p_open and r.status = 'active' and r.q_opened is null then
+    update private.oiam_runs set q_opened = private.oiam_ms() + 3000 where id = r.id returning * into r;
+  end if;
+  return private.oiam_run_json(r);
+end $$;
+
+-- Antwortversuch. Ungültige Versuche und Vorschläge beenden die Frage nicht (final = false, Timer läuft weiter);
+-- erst eine gültige Antwort (oder der Zeitablauf) wird verbindlich gespeichert (final = true).
+-- p_confirm = true bestätigt den Vorschlag zur selben Eingabe. Wiederholung einer schon gewerteten Frage (Netzfehler,
+-- Doppelklick) liefert das gespeicherte Ergebnis. Höchstens 30 Versuche je Frage (Schutz vor automatischem Durchprobieren).
+create or replace function public.oiam_run_answer(p_run uuid, p_secret uuid, p_idx int, p_answer text, p_confirm boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r private.oiam_runs; res jsonb; q int; raw text := left(btrim(coalesce(p_answer, '')), 60);
+begin
+  r := private.oiam_run_get(p_run, p_secret);
+  if p_idx < r.idx then
+    return jsonb_build_object('result', r.results -> p_idx, 'final', true, 'repeat', true, 'run', private.oiam_run_json(r));
+  end if;
+  if r.status <> 'active' or p_idx <> r.idx or r.q_opened is null then raise exception 'Diese Frage ist nicht offen.'; end if;
+  q := r.questions[r.idx + 1];
+  if private.oiam_ms() > r.q_opened + r.time_s * 1000 + 1500 then
+    r := private.oiam_run_record(r, jsonb_build_object('raw', coalesce(nullif(raw, ''), r.last_raw), 'name', null, 'aid', null, 'tier', -1, 'm', 0, 'st', 'timeout'));
+    return jsonb_build_object('result', r.results -> p_idx, 'final', true, 'repeat', false, 'run', private.oiam_run_json(r));
+  end if;
+  if private.oiam_ms() < r.q_opened - 300 then raise exception 'Die Uhr läuft noch nicht.'; end if;
+  if r.tries >= 30 then
+    return jsonb_build_object('result', jsonb_build_object('raw', raw, 'st', 'limit', 'tier', -1, 'm', 0), 'final', false, 'run', private.oiam_run_json(r));
+  end if;
+  res := private.oiam_eval(q, raw, r.epoch, p_confirm);
+  if res->>'st' <> 'ok' then
+    update private.oiam_runs set tries = tries + 1, last_raw = case when raw <> '' then raw else last_raw end where id = r.id returning * into r;
+    return jsonb_build_object('result', res, 'final', false, 'run', private.oiam_run_json(r));
+  end if;
+  r := private.oiam_run_record(r, res);
+  return jsonb_build_object('result', r.results -> p_idx, 'final', true, 'repeat', false, 'run', private.oiam_run_json(r));
+end $$;
+
+-- Einspruch zum letzten nicht erkannten Versuch: „Meine Antwort war richtig“ → landet mit Gewicht in der Prüfliste
+-- (keine nachträgliche Wertung)
+create or replace function public.oiam_appeal(p_run uuid, p_secret uuid, p_idx int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r private.oiam_runs; x jsonb;
+begin
+  select * into r from private.oiam_runs where id = p_run and secret = p_secret;
+  if r.id is null then raise exception 'Spiel nicht gefunden.'; end if;
+  x := r.results -> p_idx;
+  if x is null or x->>'st' <> 'timeout' or coalesce(x->>'raw', '') = '' or coalesce((x->>'appealed')::boolean, false) then return; end if;
+  update private.oiam_unknown set appeals = appeals + 1 where question_id = (x->>'q')::int and norm = private.oiam_norm(x->>'raw');
+  update private.oiam_runs set results = jsonb_set(results, array[p_idx::text, 'appealed'], 'true'::jsonb) where id = r.id;
+end $$;
+
+-- „One in a Million aufdecken“ (Solo): erst am Ende, wenn alle Fragen des Laufs abgeschlossen sind (Lauf „done“) –
+-- auch für Fragen, die niemand gefunden hat. found = die eigene Antwort war genau diese.
+create or replace function public.oiam_run_jackpot(p_run uuid, p_secret uuid, p_idx int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r private.oiam_runs; x jsonb; j jsonb;
+begin
+  r := private.oiam_run_get(p_run, p_secret);
+  r := private.oiam_run_expire(r);
+  if r.status <> 'done' then raise exception 'Die One-in-a-Million-Antworten gibt es erst am Ende der Partie.'; end if;
+  x := case when p_idx >= 0 then r.results -> p_idx end;
+  if x is null then raise exception 'Diese Frage gehört nicht zur Partie.'; end if;
+  j := private.oiam_jackpot((x->>'q')::int, r.epoch);
+  if j is null then return null; end if;
+  return j || jsonb_build_object('idx', p_idx, 'found', x->>'st' = 'ok' and private.oiam_norm(x->>'name') = private.oiam_norm(j->>'name'));
+end $$;
+
+-- Daily-Rangliste (alle oder Freunde) für einen Tag. Wer die Daily dieses Tages beendet hat (Konto – oder als Gast mit
+-- Lauf + Geheimnis) bzw. bei vergangenen Tagen, bekommt zusätzlich die Fragen und die Antworten aller Spieler
+-- (reveal = true). Vorher nur Tiefe und Stufenmuster – niemand kann sich Antworten abschauen.
+drop function if exists public.oiam_daily_board(text, text, date, text, int);
+create or replace function public.oiam_daily_board(p_username text default null, p_code text default null, p_day date default null,
+  p_scope text default 'all', p_limit int default 50, p_run uuid default null, p_secret uuid default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid; d date := coalesce(p_day, private.oiam_today()); lim int := greatest(1, least(coalesce(p_limit, 50), 100));
+  rows jsonb; mine jsonb; total int; reveal boolean; prompts jsonb := null; dq private.oiam_daily;
+begin
+  me := private.oiam_account(p_username, p_code);
+  if p_scope = 'friends' and me is null then raise exception 'Anmeldung nötig.'; end if;
+  reveal := d < private.oiam_today()
+    or (me is not null and exists (select 1 from private.oiam_runs r where r.account_id = me and r.mode = 'daily' and r.day = d and r.status = 'done'))
+    or (p_run is not null and exists (select 1 from private.oiam_runs r where r.id = p_run and r.secret = p_secret and r.mode = 'daily' and r.day = d and r.status = 'done'));
+  if reveal then
+    select * into dq from private.oiam_daily where day = d;
+    if dq.day is not null then
+      select coalesce(jsonb_agg(q.prompt order by u.o), '[]'::jsonb) into prompts
+        from unnest(dq.questions) with ordinality u(id, o) join public.oiam_questions q on q.id = u.id;
+    end if;
+  end if;
+  with x as (
+    select r.account_id, r.depth, r.finished_at, r.results,
+      (select count(*) from jsonb_array_elements(r.results) e where (e->>'tier')::int = 5) as om,
+      (select count(*) from jsonb_array_elements(r.results) e where e->>'st' = 'ok') as ok,
+      (select string_agg(case when (e->>'tier')::int >= 0 then (e->>'tier') else 'x' end, '' order by (e->>'i')::int) from jsonb_array_elements(r.results) e) as pattern
+    from private.oiam_runs r join public.accounts a on a.id = r.account_id
+    where r.mode = 'daily' and r.day = d and r.status = 'done'
+      and not coalesce(a.locked, false) and not coalesce(a.ban_leaderboard, false)
+      and (p_scope <> 'friends' or r.account_id = me or (public._social_are_friends(me, r.account_id) and not public._social_is_blocked(me, r.account_id)))
+  ), ranked as (
+    select x.*, rank() over (order by x.depth desc) as rnk, row_number() over (order by x.depth desc, x.finished_at, x.account_id) as pos from x
+  )
+  select (select coalesce(jsonb_agg(jsonb_build_object('rank', r.rnk, 'name', a.display_name, 'username', a.username, 'avatar', a.avatar,
+            'depth', r.depth, 'oiam', r.om, 'ok', r.ok, 'pattern', r.pattern, 'me', r.account_id = me,
+            'answers', case when reveal then (select coalesce(jsonb_agg(jsonb_build_object(
+                'n', case when e->>'st' = 'ok' then e->>'name' else nullif(e->>'raw', '') end,
+                't', (e->>'tier')::int, 'm', coalesce((e->>'m')::int, 0)) order by (e->>'i')::int), '[]'::jsonb)
+              from jsonb_array_elements(r.results) e) end) order by r.pos), '[]'::jsonb)
+          from ranked r join public.accounts a on a.id = r.account_id where r.pos <= lim or r.account_id = me),
+         (select jsonb_build_object('rank', r.rnk, 'depth', r.depth) from ranked r where r.account_id = me),
+         (select count(*) from ranked)
+    into rows, mine, total;
+  return jsonb_build_object('day', d, 'rows', rows, 'me', mine, 'total', total, 'reveal', reveal, 'prompts', prompts);
+end $$;
+
+-- ── Prüfliste (nur Dev-Konten) ────────────────────────────────────────────────
+create or replace function private.oiam_need_dev(p_username text, p_code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts;
+begin
+  me := public._social_require_account(p_username, p_code);
+  if me.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
+  return me.id;
+end $$;
+create or replace function public.oiam_review_list(p_username text, p_code text, p_limit int default 100) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.oiam_need_dev(p_username, p_code);
+  return (select coalesce(jsonb_agg(jsonb_build_object('q', u.question_id, 'prompt', q.prompt, 'norm', u.norm, 'sample', u.sample, 'n', u.n,
+      'appeals', u.appeals, 'last', u.last_at) order by u.appeals desc, u.n desc), '[]'::jsonb)
+    from (select * from private.oiam_unknown where status = 'open' order by appeals desc, n desc limit greatest(1, least(p_limit, 500))) u
+    join public.oiam_questions q on q.id = u.question_id);
+end $$;
+-- p_action: 'alias' (als Schreibweise von p_answer_id), 'new' (neue gültige Antwort p_name mit Stufe p_tier), 'reject'
+create or replace function public.oiam_review_resolve(p_username text, p_code text, p_question int, p_norm text, p_action text,
+  p_answer_id int default null, p_name text default null, p_tier int default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare nid int; k text := private.oiam_norm(p_norm);
+begin
+  perform private.oiam_need_dev(p_username, p_code);
+  if p_action = 'alias' then
+    if not exists (select 1 from private.oiam_answers where id = p_answer_id and question_id = p_question) then raise exception 'Antwort gehört nicht zur Frage.'; end if;
+    insert into private.oiam_aliases(question_id, key, answer_id, source) values (p_question, k, p_answer_id, 'review') on conflict (question_id, key) do update set answer_id = excluded.answer_id, source = 'review';
+  elsif p_action = 'new' then
+    if p_name is null or char_length(btrim(p_name)) not between 1 and 70 or coalesce(p_tier, -1) not between 0 and 5 then raise exception 'Name und Stufe 0–5 angeben.'; end if;
+    select greatest(coalesce(max(id), 0), 100000000) + 1 into nid from private.oiam_answers;
+    insert into private.oiam_answers(id, question_id, ref, name, pop, views, prior_tier, tier_override, source)
+      values (nid, p_question, 'review:' || k, btrim(p_name), 0, 0, p_tier, p_tier, 'review');
+    insert into private.oiam_aliases(question_id, key, answer_id, source) values (p_question, k, nid, 'review') on conflict (question_id, key) do update set answer_id = excluded.answer_id, source = 'review';
+    update public.oiam_questions set answer_count = answer_count + 1 where id = p_question;
+  elsif p_action <> 'reject' then raise exception 'Unbekannte Aktion.';
+  end if;
+  update private.oiam_unknown set status = case when p_action = 'reject' then 'rejected' else 'accepted' end where question_id = p_question and norm = k;
+end $$;
+
+-- ── Räume ─────────────────────────────────────────────────────────────────────
+create or replace function private.oiam_room_settings(p jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare i jsonb := coalesce(p_old, '{}'::jsonb) || coalesce(p, '{}'::jsonb); n int; t int;
+begin
+  -- Nur was das Spiel braucht: Anzahl Fragen (Standard 7 wie im Solo) und Antwortzeit (Standard 25 s)
+  n := case when jsonb_typeof(i->'rounds') = 'number' then (i->>'rounds')::int else 7 end;
+  if n not between 5 and 15 then n := 7; end if;
+  t := case when jsonb_typeof(i->'time') = 'number' then (i->>'time')::int else 25 end;
+  if t not in (15, 25, 40) then t := 25; end if;
+  return jsonb_build_object('rounds', n, 'time', t);
+end $$;
+
+create or replace function private.oiam_member(p_room uuid, p_token uuid) returns public.oiam_members
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members;
+begin
+  select * into m from public.oiam_members where room_id = p_room and member_token = p_token;
+  if m.room_id is null then raise exception 'Kein Zugriff auf diesen Raum.'; end if;
+  if m.last_seen < now() - interval '4 seconds' then
+    update public.oiam_members set last_seen = now() where room_id = p_room and account_id = m.account_id;
+  end if;
+  return m;
+end $$;
+
+create or replace function private.oiam_room_write(p_room uuid, s jsonb) returns void
+language sql security definer set search_path = '' as $$
+  update public.oiam_rooms set state = s, version = version + 1, updated_at = now()
+  where id = p_room $$;
+
+create or replace function private.oiam_active(p_room uuid, p_secs int default 20) returns text[]
+language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(m.account_id::text order by m.joined_at), '{}') from public.oiam_members m
+  where m.room_id = p_room and m.last_seen > now() - make_interval(secs => p_secs) $$;
+
+-- Ansicht für einen Client: Zustand + Mitglieder (Abwesenheit in Sekunden) + Serverzeit
+create or replace function private.oiam_room_view(p_room uuid, p_me uuid, p_token uuid default null) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_strip_nulls(jsonb_build_object('room_id', r.id, 'code', r.code, 'version', r.version, 'state', r.state, 'me', p_me::text, 'token', p_token,
+    'now', private.oiam_ms(),
+    'members', (select coalesce(jsonb_agg(jsonb_build_object('id', m.account_id::text, 'name', m.player_name, 'avatar', m.avatar, 'color', m.color,
+        'away', extract(epoch from now() - m.last_seen)::int) order by m.joined_at), '[]'::jsonb) from public.oiam_members m where m.room_id = r.id),
+    'mine', (select x.result - 'aid' - 'how' from private.oiam_room_answers x where x.room_id = r.id and x.account_id = p_me and x.round_no = coalesce((r.state->>'round')::int, 0)
+             and r.state->>'phase' = 'question')))
+  from public.oiam_rooms r where r.id = p_room $$;
+
+create or replace function private.oiam_fix_host(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare nh text;
+begin
+  if exists (select 1 from public.oiam_members m where m.room_id = p_room and m.account_id::text = s->>'host' and m.last_seen > now() - interval '30 seconds') then return s; end if;
+  select m.account_id::text into nh from public.oiam_members m where m.room_id = p_room
+    order by (m.last_seen > now() - interval '30 seconds') desc, m.joined_at limit 1;
+  if nh is null or nh = s->>'host' then return s; end if;
+  return jsonb_set(s, '{host}', to_jsonb(nh));
+end $$;
+
+-- Runde n eröffnen: kurzer Vorlauf (Frage wird angekündigt), dann Antwortzeit
+create or replace function private.oiam_room_round(p_room uuid, s jsonb, p_n int, p_lead int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare q public.oiam_questions; st bigint := private.oiam_ms() + p_lead;
+begin
+  select qq.* into q from private.oiam_room_plan pl join public.oiam_questions qq on qq.id = pl.question_id where pl.room_id = p_room and pl.round_no = p_n;
+  if q.id is null then raise exception 'Plan unvollständig.'; end if;
+  return s || jsonb_build_object('phase', 'question', 'round', p_n, 'q', jsonb_build_object('id', q.id, 'prompt', q.prompt, 'cat', q.cat),
+    'answered', '{}'::jsonb, 'startAt', st, 'deadline', st + (s #>> '{settings,time}')::int * 1000, 'revealUntil', 0);
+end $$;
+
+-- Runde auswerten: verborgene Antworten aufdecken, Tiefen fortschreiben. Dauer der Auflösung = Animationszeit.
+create or replace function private.oiam_room_resolve(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare rn int := (s->>'round')::int; pid text; res jsonb; a jsonb := '{}'::jsonb; d0 jsonb := coalesce(s->'depth', '{}'::jsonb); d1 jsonb := d0;
+  mt int := -1; dur int;
+begin
+  for pid in select jsonb_array_elements_text(coalesce(s->'players', '[]'::jsonb)) loop
+    select x.result into res from private.oiam_room_answers x where x.room_id = p_room and x.round_no = rn and x.account_id::text = pid;
+    if res is null then
+      res := jsonb_build_object('raw', coalesce((select t.last_raw from private.oiam_room_tries t where t.room_id = p_room and t.round_no = rn and t.account_id::text = pid), ''),
+        'name', null, 'tier', -1, 'm', 0, 'st', 'timeout');
+    end if;
+    if res->>'st' = 'ok' then perform private.oiam_pick((s#>>'{q,id}')::int, pid::uuid, (res->>'aid')::int); end if;
+    a := a || jsonb_build_object(pid, res - 'aid' - 'how');
+    d1 := jsonb_set(d1, array[pid], to_jsonb(coalesce((d0->>pid)::int, 0) + coalesce((res->>'m')::int, 0)), true);
+    mt := greatest(mt, coalesce((res->>'tier')::int, -1));
+  end loop;
+  -- Wer zuletzt geantwortet hat, sieht noch sein Wort sinken (höchstens SINK_MAX = 4,6 s in logic.js), danach die Rundenübersicht
+  dur := 4600 + 4400;
+  return s || jsonb_build_object('phase', 'reveal', 'depth', d1, 'revealUntil', private.oiam_ms() + dur,
+    'results', coalesce(s->'results', '[]'::jsonb) || jsonb_build_array(jsonb_build_object('n', rn, 'q', s->'q', 'a', a, 'd0', d0, 'd1', d1)));
+end $$;
+
+create or replace function private.oiam_room_finish(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare pid text; dep int; ok int; om int; plan int[];
+begin
+  select coalesce(array_agg(pl.question_id order by pl.round_no), '{}') into plan from private.oiam_room_plan pl where pl.room_id = p_room;
+  for pid in select jsonb_array_elements_text(coalesce(s->'players', '[]'::jsonb)) loop
+    dep := coalesce((s#>>array['depth', pid])::int, 0);
+    select count(*) filter (where x.value #>> array['a', pid, 'st'] = 'ok'), count(*) filter (where (x.value #>> array['a', pid, 'tier'])::int = 5)
+      into ok, om from jsonb_array_elements(coalesce(s->'results', '[]'::jsonb)) x;
+    insert into private.oiam_players(account_id) values (pid::uuid) on conflict do nothing;
+    update private.oiam_players set games = games + 1, correct = correct + ok, oiam = oiam + om, recent = (plan || recent)[1:150], updated_at = now() where account_id = pid::uuid;
+  end loop;
+  return s || jsonb_build_object('phase', 'final', 'finishedAt', private.oiam_ms());
+end $$;
+
+-- Zeitgesteuerte Übergänge (idempotent, unter Zeilensperre)
+create or replace function private.oiam_room_advance(p_room uuid, s jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare guard int := 0; now_ms bigint; pend int; act int;
+begin
+  loop
+    guard := guard + 1; exit when guard > 4;
+    now_ms := private.oiam_ms();
+    if s->>'phase' = 'question' then
+      if now_ms >= (s->>'deadline')::bigint + 1500 then s := private.oiam_room_resolve(p_room, s); continue; end if;
+      if now_ms >= (s->>'startAt')::bigint then
+        select count(*) filter (where not (coalesce(s->'answered', '{}'::jsonb) ? p)), count(*) into pend, act
+          from unnest(private.oiam_active(p_room, 20)) p where coalesce(s->'players', '[]'::jsonb) ? p;
+        if act > 0 and pend = 0 then s := private.oiam_room_resolve(p_room, s); continue; end if;
+      end if;
+      exit;
+    elsif s->>'phase' = 'reveal' then
+      if now_ms < (s->>'revealUntil')::bigint then exit; end if;
+      if (s->>'round')::int >= (s->>'total')::int then s := private.oiam_room_finish(p_room, s); exit; end if;
+      s := private.oiam_room_round(p_room, s, (s->>'round')::int + 1, 3000);
+      continue;
+    else
+      exit;
+    end if;
+  end loop;
+  return s;
+end $$;
+
+create or replace function private.oiam_room_profile(p_me public.accounts) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('n', left(coalesce(nullif(btrim(p_me.display_name), ''), p_me.username), 24), 'a', left(coalesce(p_me.avatar, ''), 80)) $$;
+
+create or replace function public.oiam_room_create(p_username text, p_code text, p_settings jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; rid uuid; tok uuid := gen_random_uuid(); s jsonb;
+begin
+  me := public._social_require_account(p_username, p_code);
+  delete from public.oiam_rooms g where g.updated_at < now() - interval '6 hours'
+    and not exists (select 1 from public.oiam_members m where m.room_id = g.id and m.last_seen > now() - interval '10 minutes');
+  s := jsonb_build_object('phase', 'lobby', 'round', 0, 'total', 0, 'host', me.id::text, 'settings', private.oiam_room_settings(p_settings),
+    'profiles', jsonb_build_object(me.id::text, private.oiam_room_profile(me) || '{"c":0}'::jsonb), 'players', '[]'::jsonb,
+    'depth', '{}'::jsonb, 'results', '[]'::jsonb, 'answered', '{}'::jsonb, 'kicked', '[]'::jsonb, 'game', 0);
+  insert into public.oiam_rooms(code, state) values (private.room_code_issue('oiam'), s) returning id into rid;
+  insert into public.oiam_members(room_id, account_id, player_name, avatar, color, member_token)
+    values (rid, me.id, (private.oiam_room_profile(me))->>'n', (private.oiam_room_profile(me))->>'a', 0, tok);
+  return private.oiam_room_view(rid, me.id, tok);
+end $$;
+
+-- Beitreten: neue Spieler in Lobby/Endstand; wer schon Mitglied ist (gleiches Konto), kommt jederzeit zurück.
+create or replace function public.oiam_room_join(p_room_code text, p_username text, p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; r public.oiam_rooms; m public.oiam_members; n int; col int; s jsonb;
+begin
+  me := public._social_require_account(p_username, p_code);
+  select * into r from public.oiam_rooms where code = upper(btrim(coalesce(p_room_code, ''))) for update;
+  if r.id is null then raise exception 'Kein Raum mit diesem Code gefunden.'; end if;
+  s := r.state;
+  if coalesce(s->'kicked', '[]'::jsonb) ? me.id::text then raise exception 'Der Host hat dich aus diesem Raum entfernt.'; end if;
+  select * into m from public.oiam_members where room_id = r.id and account_id = me.id;
+  if m.room_id is not null then
+    update public.oiam_members set last_seen = now() where room_id = r.id and account_id = me.id;
+    return private.oiam_room_view(r.id, me.id, m.member_token);
+  end if;
+  if s->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft gerade – beitreten kannst du, sobald sie vorbei ist.'; end if;
+  select count(*) into n from public.oiam_members where room_id = r.id;
+  if n >= 12 then raise exception 'Der Raum ist voll (max. 12 Spieler).'; end if;
+  select min(c) into col from generate_series(0, 11) c where c not in (select color from public.oiam_members where room_id = r.id);
+  insert into public.oiam_members(room_id, account_id, player_name, avatar, color) values (r.id, me.id, (private.oiam_room_profile(me))->>'n', (private.oiam_room_profile(me))->>'a', coalesce(col, 0))
+    returning * into m;
+  s := jsonb_set(s, array['profiles', me.id::text], private.oiam_room_profile(me) || jsonb_build_object('c', coalesce(col, 0)), true);
+  perform private.oiam_room_write(r.id, s);
+  return private.oiam_room_view(r.id, me.id, m.member_token);
+end $$;
+
+create or replace function public.oiam_room_sync(p_room_id uuid, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms; s jsonb;
+begin
+  m := private.oiam_member(p_room_id, p_token);
+  select * into r from public.oiam_rooms where id = p_room_id for update skip locked;
+  if r.id is not null then
+    s := private.oiam_fix_host(r.id, private.oiam_room_advance(r.id, r.state));
+    if s is distinct from r.state then perform private.oiam_room_write(r.id, s); end if;
+  end if;
+  return private.oiam_room_view(p_room_id, m.account_id);
+end $$;
+
+create or replace function private.oiam_room_lock(p_room uuid, p_token uuid, p_host boolean) returns public.oiam_rooms
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms;
+begin
+  m := private.oiam_member(p_room, p_token);
+  select * into r from public.oiam_rooms where id = p_room for update;
+  if p_host and r.state->>'host' <> m.account_id::text then raise exception 'Nur der Host kann das.'; end if;
+  return r;
+end $$;
+
+create or replace function public.oiam_room_configure(p_room_id uuid, p_token uuid, p_settings jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.oiam_rooms; m public.oiam_members;
+begin
+  r := private.oiam_room_lock(p_room_id, p_token, true);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Einstellungen nur vor dem Spiel.'; end if;
+  perform private.oiam_room_write(r.id, jsonb_set(r.state, '{settings}', private.oiam_room_settings(p_settings, r.state->'settings')));
+  m := private.oiam_member(p_room_id, p_token);
+  return private.oiam_room_view(r.id, m.account_id);
+end $$;
+
+-- Start (auch Revanche aus dem Endstand): alle gerade aktiven Mitglieder spielen mit, alle starten bei 0 m
+create or replace function public.oiam_room_start(p_room_id uuid, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.oiam_rooms; m public.oiam_members; act text[]; qs int[]; s jsonb; avoid int[]; i int;
+begin
+  r := private.oiam_room_lock(p_room_id, p_token, true);
+  if r.state->>'phase' not in ('lobby', 'final') then raise exception 'Die Partie läuft bereits.'; end if;
+  act := private.oiam_active(r.id, 30);
+  if coalesce(array_length(act, 1), 0) < 2 then raise exception 'Mindestens 2 Spieler nötig.'; end if;
+  -- Zuletzt gespielte Fragen: vorige Partie in diesem Raum zuerst, dann die Verläufe aller Mitspieler
+  select coalesce(array_agg(pl.question_id order by pl.round_no desc), '{}') into avoid from private.oiam_room_plan pl where pl.room_id = r.id;
+  select avoid || coalesce(array_agg(x.q order by x.o), '{}') into avoid
+    from (select u.q, u.o from private.oiam_players p, unnest(p.recent[1:40]) with ordinality u(q, o) where p.account_id::text = any(act)) x;
+  qs := private.oiam_compose((r.state#>>'{settings,rounds}')::int, avoid, null);
+  if coalesce(array_length(qs, 1), 0) < 3 then raise exception 'Noch keine Fragen eingespielt.'; end if;
+  delete from private.oiam_room_tries where room_id = r.id;
+  delete from private.oiam_room_plan where room_id = r.id;
+  delete from private.oiam_room_answers where room_id = r.id;
+  for i in 1..array_length(qs, 1) loop insert into private.oiam_room_plan(room_id, round_no, question_id) values (r.id, i, qs[i]); end loop;
+  s := r.state || jsonb_build_object('players', to_jsonb(act), 'total', array_length(qs, 1), 'epoch', private.oiam_epoch(),
+    'depth', (select jsonb_object_agg(x, 0) from unnest(act) x), 'results', '[]'::jsonb, 'game', coalesce((r.state->>'game')::int, 0) + 1);
+  s := private.oiam_room_round(r.id, s, 1, 3500);
+  perform private.oiam_room_write(r.id, s);
+  m := private.oiam_member(p_room_id, p_token);
+  return private.oiam_room_view(r.id, m.account_id);
+end $$;
+
+-- Antwortversuch im Raum. Wie im Solo: ungültige Versuche und Vorschläge beenden nichts, die erste gültige Antwort wird
+-- verbindlich gespeichert (genau eine je Runde, Wiederholungen liefern sie unverändert). Das eigene Ergebnis geht sofort an
+-- den Spieler (eigene Wortanimation); für die anderen bleibt es bis zur Auflösung verborgen.
+create or replace function public.oiam_room_answer(p_room_id uuid, p_token uuid, p_round int, p_answer text, p_confirm boolean default false) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms; s jsonb; now_ms bigint := private.oiam_ms(); res jsonb; n int; old jsonb; tries int;
+  raw text := left(btrim(coalesce(p_answer, '')), 60);
+begin
+  m := private.oiam_member(p_room_id, p_token);
+  select * into r from public.oiam_rooms where id = p_room_id for update;
+  s := r.state;
+  select x.result into old from private.oiam_room_answers x where x.room_id = r.id and x.round_no = p_round and x.account_id = m.account_id;
+  if old is not null then return jsonb_build_object('result', old - 'aid' - 'how', 'final', true, 'repeat', true); end if;
+  if s->>'phase' <> 'question' or (s->>'round')::int is distinct from p_round then raise exception 'Diese Runde ist schon vorbei.'; end if;
+  if not (coalesce(s->'players', '[]'::jsonb) ? m.account_id::text) then raise exception 'Du schaust in dieser Partie zu.'; end if;
+  if now_ms < (s->>'startAt')::bigint - 300 then raise exception 'Die Runde hat noch nicht begonnen.'; end if;
+  if now_ms > (s->>'deadline')::bigint + 1500 then raise exception 'Die Zeit ist abgelaufen.'; end if;
+  select t.n into tries from private.oiam_room_tries t where t.room_id = r.id and t.round_no = p_round and t.account_id = m.account_id;
+  if coalesce(tries, 0) >= 30 then return jsonb_build_object('result', jsonb_build_object('raw', raw, 'st', 'limit', 'tier', -1, 'm', 0), 'final', false); end if;
+  res := private.oiam_eval((s#>>'{q,id}')::int, raw, (s->>'epoch')::int, p_confirm);
+  if res->>'st' <> 'ok' then
+    insert into private.oiam_room_tries(room_id, round_no, account_id, n, last_raw) values (r.id, p_round, m.account_id, 1, raw)
+      on conflict (room_id, round_no, account_id) do update set n = private.oiam_room_tries.n + 1,
+        last_raw = case when excluded.last_raw <> '' then excluded.last_raw else private.oiam_room_tries.last_raw end;
+    return jsonb_build_object('result', res, 'final', false);
+  end if;
+  insert into private.oiam_room_answers(room_id, round_no, account_id, result) values (r.id, p_round, m.account_id, res) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then s := jsonb_set(s, array['answered', m.account_id::text], 'true'::jsonb, true); end if;
+  s := private.oiam_room_advance(r.id, s);
+  if s is distinct from r.state then perform private.oiam_room_write(r.id, s); end if;
+  return jsonb_build_object('result', res - 'aid' - 'how', 'final', true, 'repeat', n = 0);
+end $$;
+
+create or replace function public.oiam_room_kick(p_room_id uuid, p_token uuid, p_target text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.oiam_rooms; m public.oiam_members; s jsonb;
+begin
+  r := private.oiam_room_lock(p_room_id, p_token, true);
+  m := private.oiam_member(p_room_id, p_token);
+  if p_target = m.account_id::text then raise exception 'Du kannst dich nicht selbst entfernen.'; end if;
+  delete from public.oiam_members where room_id = r.id and account_id::text = p_target;
+  s := jsonb_set(r.state, '{kicked}', coalesce(r.state->'kicked', '[]'::jsonb) || to_jsonb(p_target));
+  perform private.oiam_room_write(r.id, private.oiam_room_advance(r.id, s));
+  return private.oiam_room_view(r.id, m.account_id);
+end $$;
+
+create or replace function public.oiam_room_leave(p_room_id uuid, p_token uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms;
+begin
+  m := private.oiam_member(p_room_id, p_token);
+  select * into r from public.oiam_rooms where id = p_room_id for update;
+  delete from public.oiam_members where room_id = r.id and account_id = m.account_id;
+  if not exists (select 1 from public.oiam_members where room_id = r.id) then delete from public.oiam_rooms where id = r.id; return; end if;
+  perform private.oiam_room_write(r.id, private.oiam_fix_host(r.id, private.oiam_room_advance(r.id, r.state)));
+end $$;
+
+create or replace function public.oiam_room_to_lobby(p_room_id uuid, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.oiam_rooms; m public.oiam_members;
+begin
+  r := private.oiam_room_lock(p_room_id, p_token, true);
+  m := private.oiam_member(p_room_id, p_token);
+  if r.state->>'phase' = 'final' then
+    perform private.oiam_room_write(r.id, (r.state - 'q') || jsonb_build_object('phase', 'lobby', 'round', 0, 'answered', '{}'::jsonb));
+  end if;
+  return private.oiam_room_view(r.id, m.account_id);
+end $$;
+
+-- Seltene Beispielantworten je Runde – erst im Endstand (vorher würde es Antworten verraten)
+create or replace function public.oiam_room_examples(p_room_id uuid, p_token uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms;
+begin
+  m := private.oiam_member(p_room_id, p_token);
+  select * into r from public.oiam_rooms where id = p_room_id;
+  if r.state->>'phase' <> 'final' then return '[]'::jsonb; end if;
+  return (select coalesce(jsonb_agg(private.oiam_examples(pl.question_id, (r.state->>'epoch')::int) order by pl.round_no), '[]'::jsonb)
+          from private.oiam_room_plan pl where pl.room_id = r.id);
+end $$;
+
+-- „One in a Million aufdecken“ (Raum): erst im Endstand, wenn alle Runden aufgelöst sind, für jedes Mitglied.
+-- found = Spieler-IDs, die genau diese Antwort gegeben haben.
+create or replace function public.oiam_room_jackpot(p_room_id uuid, p_token uuid, p_round int) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare m public.oiam_members; r public.oiam_rooms; x jsonb; j jsonb;
+begin
+  m := private.oiam_member(p_room_id, p_token);
+  select * into r from public.oiam_rooms where id = p_room_id;
+  if r.state->>'phase' <> 'final' then raise exception 'Die One-in-a-Million-Antworten gibt es erst am Ende der Partie.'; end if;
+  select e into x from jsonb_array_elements(coalesce(r.state->'results', '[]'::jsonb)) e where (e->>'n')::int = p_round limit 1;
+  if x is null then raise exception 'Diese Runde gehört nicht zur Partie.'; end if;
+  j := private.oiam_jackpot((x #>> '{q,id}')::int, coalesce((r.state->>'epoch')::int, private.oiam_epoch()));
+  if j is null then return null; end if;
+  return j || jsonb_build_object('round', p_round, 'found', (select coalesce(jsonb_agg(e.key order by e.key), '[]'::jsonb)
+    from jsonb_each(coalesce(x->'a', '{}'::jsonb)) e where e.value->>'st' = 'ok' and private.oiam_norm(e.value->>'name') = private.oiam_norm(j->>'name')));
+end $$;
+
+-- ── Rechte ────────────────────────────────────────────────────────────────────
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'private' and p.proname like 'oiam_%' loop
+    execute 'revoke execute on function ' || f.sig || ' from public, anon, authenticated';
+  end loop;
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname like 'oiam_%' loop
+    execute 'revoke all on function ' || f.sig || ' from public';
+    execute 'grant execute on function ' || f.sig || ' to anon, authenticated';
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';
+
+
+-- #############################################################################
+-- ## QUELLE: schema/87_chat_typing.sql
+-- #############################################################################
+
+-- =============================================================================
+-- 87_chat_typing — „tippt gerade …“ und Lesebestätigungen im Freunde-Chat
+-- =============================================================================
+-- Lesebestätigungen nutzen das vorhandene messages.read_at (gesetzt von social_messages_mark_read).
+--
+-- „tippt gerade“: bewusst NICHT über den gemeinsamen Realtime-Kanal 'spioniro-social' – dort lesen alle angemeldeten
+-- Clients mit, wer wem schreibt. Stattdessen ein privater Status je (Schreibender, Empfänger) mit kurzer Lebensdauer,
+-- den nur der jeweilige Freund abfragen kann.
+--
+-- social_chat_poll ersetzt im Client die Abfrage social_messages_get im 2-s-Takt des offenen Chats und meldet dabei
+-- zugleich den eigenen Tippstatus: eine Kontoprüfung (bcrypt) je Abfrage statt zwei. social_messages_get bleibt
+-- unverändert bestehen (ältere Clients). Rein additiv.
+-- =============================================================================
+
+create schema if not exists private;
+
+create table if not exists private.chat_typing (
+  user_id  uuid not null,                  -- schreibt gerade
+  peer_id  uuid not null,                  -- an diesen Freund
+  until_at timestamptz not null,           -- gilt bis (kurz, wird beim Tippen erneuert)
+  primary key (user_id, peer_id)
+);
+revoke all on private.chat_typing from public, anon, authenticated;
+
+create or replace function public.social_chat_poll(
+  p_username text, p_code text, p_friend_user_id uuid, p_typing boolean default null
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare v_me accounts%rowtype; v_msgs jsonb; v_peer boolean;
+begin
+  v_me := _social_require_account(p_username, p_code);
+  if not _social_are_friends(v_me.id, p_friend_user_id) then raise exception 'not friends'; end if;
+  if _social_is_blocked(v_me.id, p_friend_user_id) then raise exception 'interaction blocked'; end if;
+
+  -- eigener Status: true = tippt (6 s gültig, wird beim Weitertippen erneuert), false = fertig/abgeschickt, null = unverändert
+  if p_typing is true then
+    insert into private.chat_typing(user_id, peer_id, until_at) values (v_me.id, p_friend_user_id, now() + interval '6 seconds')
+    on conflict (user_id, peer_id) do update set until_at = excluded.until_at;
+  elsif p_typing is false then
+    delete from private.chat_typing where user_id = v_me.id and peer_id = p_friend_user_id;
+  end if;
+
+  select exists (select 1 from private.chat_typing t
+                 where t.user_id = p_friend_user_id and t.peer_id = v_me.id and t.until_at > now())
+    into v_peer;
+
+  -- dieselbe Auswahl wie social_messages_get (letzte 100 der 24 h), ohne zweite Kontoprüfung
+  perform _social_cleanup_expired_messages();
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', r.id, 'sender_id', r.sender_id, 'receiver_id', r.receiver_id, 'text', r.text, 'ciphertext', r.ciphertext,
+           'created_at', r.created_at, 'read_at', r.read_at) order by r.id), '[]'::jsonb) into v_msgs
+  from (select m.* from messages m
+        where ((m.sender_id = v_me.id and m.receiver_id = p_friend_user_id)
+            or (m.sender_id = p_friend_user_id and m.receiver_id = v_me.id))
+          and m.created_at > now() - interval '24 hours'
+        order by m.id desc limit 100) r;
+
+  return jsonb_build_object('messages', v_msgs, 'peer_typing', v_peer);
+end $$;
+
+revoke execute on function public.social_chat_poll(text, text, uuid, boolean) from public;
+grant execute on function public.social_chat_poll(text, text, uuid, boolean) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/88_progression.sql
+-- #############################################################################
+
+-- =============================================================================
+-- LEVELSYSTEM: XP, DAILY-STREAKS UND KOSMETISCHE BELOHNUNGEN (spielübergreifend)
+-- =============================================================================
+-- XP gibt es nur serverseitig:
+--   • Daily abgeschlossen: 40 XP, einmal je Spiel und Tag (auch Sa/So). Quelle: Trigger auf den Ergebnis-Tabellen
+--     der Dailies (Schätzfragen, Wordle, Sudoku, GeoGuessr, One in a Million).
+--   • Neue persönliche Bestleistung auf einer öffentlichen, serverseitig nachgerechneten Bestenliste: 25 XP,
+--     höchstens einmal je Bestenliste und Tag (Block Boom, 2048; weitere in private.prog_boards freischaltbar).
+--     Private Bestenlisten, Freundeslisten, Räume und Lobbys geben keine Rekord-XP.
+--   Doppelte Vergabe verhindert der Primärschlüssel von private.prog_events (Konto, Art, Bezug).
+-- Streak: zählt Werktage (Mo–Fr, Europe/Berlin; Feiertage sind normale Werktage) mit mindestens einer Daily.
+--   Sie verfällt, wenn seit der letzten Werktags-Daily mehr als 48 Stunden Werktagszeit vergangen sind –
+--   Samstag und Sonntag zählen dabei nicht mit (Fr 20 Uhr gespielt → Frist bis Di 20 Uhr).
+-- Belohnungen (private.prog_rewards) werden freigeschaltet über: Level, beste Streak, Minigolf-Runden,
+--   Billard-Partien und One-in-a-Million-Partien. Freigeschaltetes steht in private.prog_unlocks (bleibt für immer).
+-- Minigolf-Runden zählen nur online mit mindestens 2 Konten, alle Bahnen gespielt, Mindestdauer, ≤ 30 je Tag
+--   (minigolf_round_start/finish). Billard-Partien zählen, wenn eine Online-Partie regulär mit der Acht endet
+--   (nicht durch Verlassen) und mindestens 8 Stöße hatte.
+-- Alle Trigger fangen eigene Fehler ab: Ein Fehler im Levelsystem verhindert nie das Speichern eines Spiels.
+-- Clients: progress_me, progress_profile, progress_equip, minigolf_round_start, minigolf_round_finish.
+
+create schema if not exists private;
+
+-- ── Tabellen ─────────────────────────────────────────────────────────────────
+create table if not exists private.prog_players (
+  account_id  uuid primary key references public.accounts(id) on delete cascade,
+  xp          integer not null default 0 check (xp >= 0),
+  streak      integer not null default 0 check (streak >= 0),
+  streak_best integer not null default 0 check (streak_best >= 0),
+  streak_day  date,                 -- letzter Werktag, der für die Streak gezählt hat
+  streak_at   timestamptz,          -- Zeitpunkt der letzten Werktags-Daily (Beginn der 48-h-Frist)
+  counters    jsonb not null default '{}'::jsonb,   -- minigolf_rounds, billiard_games
+  equipped    jsonb not null default '{}'::jsonb,   -- {frame, trail, cue}: Schlüssel aus prog_unlocks
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists private.prog_events (
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  kind       text not null check (kind ~ '^[a-z_:]{3,40}$'),   -- daily · record · count:<zähler>
+  ref        text not null check (char_length(ref) between 1 and 120),
+  xp         integer not null default 0,
+  created_at timestamptz not null default now(),
+  primary key (account_id, kind, ref)
+);
+create index if not exists prog_events_recent_idx on private.prog_events (account_id, created_at desc);
+
+create table if not exists private.prog_rewards (
+  key       text primary key check (key ~ '^(ball|trail|cue|frame)\.[a-z0-9_]{2,30}$'),
+  kind      text not null check (kind in ('ball', 'trail', 'cue', 'frame')),
+  track     text not null check (track in ('level', 'streak_best', 'minigolf_rounds', 'billiard_games', 'oiam_games')),
+  threshold integer not null check (threshold >= 1),
+  label     text not null check (char_length(label) between 2 and 40),
+  active    boolean not null default true
+);
+
+create table if not exists private.prog_unlocks (
+  account_id  uuid not null references public.accounts(id) on delete cascade,
+  reward_key  text not null references private.prog_rewards(key) on delete cascade,
+  unlocked_at timestamptz not null default now(),
+  primary key (account_id, reward_key)
+);
+
+-- Öffentliche Bestenlisten, die Rekord-XP geben (nur serverseitig nachgerechnete, für alle offene Listen)
+create table if not exists private.prog_boards (
+  board   text primary key,
+  label   text not null,
+  enabled boolean not null default false
+);
+
+-- Minigolf: wer hat welche Online-Runde begonnen/beendet
+create table if not exists private.prog_mg_rounds (
+  match_key   text not null check (match_key ~ '^[A-Za-z0-9:_-]{6,80}$'),
+  account_id  uuid not null references public.accounts(id) on delete cascade,
+  holes       smallint not null check (holes in (3, 6, 9, 18)),
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  counted     boolean not null default false,
+  primary key (match_key, account_id)
+);
+create index if not exists prog_mg_rounds_account_idx on private.prog_mg_rounds (account_id, started_at desc);
+
+alter table private.prog_players enable row level security;
+alter table private.prog_events enable row level security;
+alter table private.prog_rewards enable row level security;
+alter table private.prog_unlocks enable row level security;
+alter table private.prog_boards enable row level security;
+alter table private.prog_mg_rounds enable row level security;
+revoke all on private.prog_players, private.prog_events, private.prog_rewards, private.prog_unlocks,
+  private.prog_boards, private.prog_mg_rounds from public;
+do $$ begin
+  revoke all on private.prog_players, private.prog_events, private.prog_rewards, private.prog_unlocks,
+    private.prog_boards, private.prog_mg_rounds from anon, authenticated;
+exception when undefined_object then null; end $$;
+
+-- ── Katalog ──────────────────────────────────────────────────────────────────
+-- Bälle: Schlüssel = id in games/minigolf/js/render/ballskins.js. Die acht einfarbigen Bälle hat jeder von Anfang an.
+insert into private.prog_rewards(key, kind, track, threshold, label) values
+  ('ball.stripes',  'ball',  'minigolf_rounds',   1, 'Streifen'),
+  ('ball.dots',     'ball',  'minigolf_rounds',   3, 'Punkte'),
+  ('ball.check',    'ball',  'minigolf_rounds',   5, 'Zielflagge'),
+  ('ball.tennis',   'ball',  'minigolf_rounds',  10, 'Tennisball'),
+  ('ball.bands',    'ball',  'minigolf_rounds',  15, 'Bänder'),
+  ('ball.melon',    'ball',  'minigolf_rounds',  20, 'Wassermelone'),
+  ('ball.eight',    'ball',  'minigolf_rounds',  25, 'Billard 8'),
+  ('ball.swirl',    'ball',  'minigolf_rounds',  30, 'Wirbel'),
+  ('ball.lava',     'ball',  'minigolf_rounds',  40, 'Lava'),
+  ('ball.galaxy',   'ball',  'minigolf_rounds',  50, 'Galaxie'),
+  ('ball.disco',    'ball',  'minigolf_rounds',  75, 'Discokugel'),
+  ('ball.rainbow',  'ball',  'minigolf_rounds', 100, 'Regenbogen'),
+  ('ball.mint',     'ball',  'level',             2, 'Minze'),
+  ('ball.smiley',   'ball',  'level',             4, 'Smiley'),
+  ('ball.ladybug',  'ball',  'level',             8, 'Marienkäfer'),
+  ('ball.candy',    'ball',  'level',            12, 'Zuckerstange'),
+  ('ball.earth',    'ball',  'level',            20, 'Erdball'),
+  ('trail.spark',   'trail', 'level',             5, 'Funkenflug'),
+  ('trail.rainbow', 'trail', 'level',            15, 'Regenbogenspur'),
+  ('trail.stardust','trail', 'level',            30, 'Sternenstaub'),
+  ('cue.wood',      'cue',   'billiard_games',   10, 'Edelholz-Queue'),
+  ('cue.neon',      'cue',   'billiard_games',   25, 'Neon-Queue'),
+  ('cue.gold',      'cue',   'billiard_games',   50, 'Gold-Queue'),
+  ('frame.bronze',  'frame', 'streak_best',       5, 'Bronze-Rahmen'),
+  ('frame.silver',  'frame', 'streak_best',      20, 'Silber-Rahmen'),
+  ('frame.gold',    'frame', 'streak_best',      50, 'Gold-Rahmen'),
+  ('frame.rare',    'frame', 'oiam_games',       10, 'Selten-Rahmen'),
+  ('frame.rarity',  'frame', 'oiam_games',       25, 'Raritäten-Rahmen'),
+  ('frame.million', 'frame', 'oiam_games',       50, 'Eins-zu-einer-Million-Rahmen')
+on conflict (key) do update set kind = excluded.kind, track = excluded.track, threshold = excluded.threshold, label = excluded.label;
+
+insert into private.prog_boards(board, label, enabled) values
+  ('blockboom', 'Block Boom', true),
+  ('g2048', '2048', true),
+  ('solitaire', 'Solitär', false),       -- noch „in Bearbeitung“
+  ('rush', 'Spioniro Rush', false),       -- Beta (DevArena)
+  ('minesweeper', 'Minesweeper', false)  -- Beta
+on conflict (board) do update set label = excluded.label;
+
+-- ── Hilfsfunktionen ──────────────────────────────────────────────────────────
+-- XP für den Aufstieg von Level L nach L+1: 100 + 25·(L−1). Level 5 ≈ 550 XP, 15 ≈ 3.675 XP, 30 ≈ 13.050 XP.
+create or replace function private.prog_level(p_xp integer, out level integer, out xp_from integer, out xp_to integer)
+language plpgsql immutable set search_path = '' as $$
+declare step integer;
+begin
+  level := 1; xp_from := 0; step := 100;
+  while p_xp >= xp_from + step and level < 500 loop
+    xp_from := xp_from + step; level := level + 1; step := 100 + 25 * (level - 1);
+  end loop;
+  xp_to := xp_from + step;
+end $$;
+
+-- Sekunden Werktagszeit (Mo–Fr, Europe/Berlin) zwischen a und b
+create or replace function private.prog_weekday_secs(a timestamptz, b timestamptz) returns double precision
+language plpgsql stable set search_path = '' as $$
+declare d date; d_end date; ds timestamptz; de timestamptz; lo timestamptz; hi timestamptz; s double precision := 0;
+begin
+  if a is null or b is null or b <= a then return 0; end if;
+  d := (a at time zone 'Europe/Berlin')::date;
+  d_end := (b at time zone 'Europe/Berlin')::date;
+  if d_end - d > 21 then return 1e9; end if;
+  while d <= d_end loop
+    if extract(isodow from d) < 6 then
+      ds := d::timestamp at time zone 'Europe/Berlin';
+      de := (d + 1)::timestamp at time zone 'Europe/Berlin';
+      lo := greatest(a, ds); hi := least(b, de);
+      if hi > lo then s := s + extract(epoch from hi - lo); end if;
+    end if;
+    d := d + 1;
+  end loop;
+  return s;
+end $$;
+
+-- Zeitpunkt, an dem nach a genau p_secs Sekunden Werktagszeit vergangen sind (Ende der Streak-Frist)
+create or replace function private.prog_weekday_deadline(a timestamptz, p_secs double precision default 172800)
+returns timestamptz language plpgsql stable set search_path = '' as $$
+declare d date; ds timestamptz; de timestamptz; lo timestamptz; avail double precision; rem double precision := p_secs; i integer := 0;
+begin
+  if a is null then return null; end if;
+  d := (a at time zone 'Europe/Berlin')::date;
+  while i < 30 loop
+    ds := d::timestamp at time zone 'Europe/Berlin';
+    de := (d + 1)::timestamp at time zone 'Europe/Berlin';
+    if extract(isodow from d) < 6 then
+      lo := greatest(a, ds);
+      avail := greatest(0, extract(epoch from de - lo));
+      if avail >= rem then return lo + rem * interval '1 second'; end if;
+      rem := rem - avail;
+    end if;
+    d := d + 1; i := i + 1;
+  end loop;
+  return null;
+end $$;
+
+create or replace function private.prog_streak_now(p private.prog_players) returns integer
+language sql stable set search_path = '' as $$
+  select case when p.streak_at is null or private.prog_weekday_secs(p.streak_at, now()) > 172800 then 0 else p.streak end
+$$;
+
+create or replace function private.prog_ensure(p_account uuid) returns void
+language sql security definer set search_path = '' as $$
+  insert into private.prog_players(account_id) values (p_account) on conflict do nothing
+$$;
+
+-- Stand je Spur (für Freischaltungen und Fortschrittsanzeige)
+create or replace function private.prog_track_values(p_account uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p private.prog_players; v_oiam integer := 0;
+begin
+  select * into p from private.prog_players where account_id = p_account;
+  begin
+    select coalesce(games, 0) into v_oiam from private.oiam_players where account_id = p_account;
+  exception when undefined_table then v_oiam := 0;
+  end;
+  return jsonb_build_object(
+    'level', (private.prog_level(coalesce(p.xp, 0))).level,
+    'streak_best', coalesce(p.streak_best, 0),
+    'minigolf_rounds', coalesce((p.counters->>'minigolf_rounds')::integer, 0),
+    'billiard_games', coalesce((p.counters->>'billiard_games')::integer, 0),
+    'oiam_games', coalesce(v_oiam, 0));
+end $$;
+
+-- Alles freischalten, was erreicht ist. → Anzahl neuer Freischaltungen
+create or replace function private.prog_grant(p_account uuid) returns integer
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb; n integer;
+begin
+  if p_account is null then return 0; end if;
+  v := private.prog_track_values(p_account);
+  insert into private.prog_unlocks(account_id, reward_key)
+  select p_account, r.key from private.prog_rewards r
+  where r.active and coalesce((v->>r.track)::integer, 0) >= r.threshold
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  -- Rahmen automatisch tragen, solange das Konto nie selbst gewählt hat („Kein Rahmen“ speichert frame = '' und zählt als Wahl)
+  update private.prog_players p set equipped = jsonb_set(p.equipped, '{frame}', to_jsonb(best.key)), updated_at = now()
+  from (select r.key from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+        where u.account_id = p_account and r.kind = 'frame' order by u.unlocked_at desc, r.threshold desc limit 1) best
+  where p.account_id = p_account and not (p.equipped ? 'frame');
+  return n;
+end $$;
+
+-- Daily abgeschlossen (einmal je Spiel und Tag): XP + Streak
+-- p_now nur für Tests (sonst now())
+drop function if exists private.prog_daily(uuid, text, date);
+create or replace function private.prog_daily(p_account uuid, p_game text, p_day date, p_now timestamptz default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_now timestamptz := coalesce(p_now, now()); v_today date := (coalesce(p_now, now()) at time zone 'Europe/Berlin')::date; p private.prog_players;
+begin
+  if p_account is null or p_game is null then return; end if;
+  insert into private.prog_events(account_id, kind, ref, xp)
+  values (p_account, 'daily', p_game || ':' || coalesce(p_day, v_today)::text, 40)
+  on conflict do nothing;
+  if not found then return; end if;
+  perform private.prog_ensure(p_account);
+  select * into p from private.prog_players where account_id = p_account for update;
+  p.xp := p.xp + 40;
+  if extract(isodow from v_today) < 6 then
+    if p.streak_day is distinct from v_today then
+      if p.streak_at is not null and p.streak > 0 and private.prog_weekday_secs(p.streak_at, v_now) <= 172800 then
+        p.streak := p.streak + 1;
+      else
+        p.streak := 1;
+      end if;
+      p.streak_day := v_today;
+    end if;
+    p.streak_at := v_now;                       -- Frist läuft ab der letzten Werktags-Daily
+    p.streak_best := greatest(p.streak_best, p.streak);
+  end if;
+  update private.prog_players set xp = p.xp, streak = p.streak, streak_best = p.streak_best,
+    streak_day = p.streak_day, streak_at = p.streak_at, updated_at = v_now
+  where account_id = p_account;
+  perform private.prog_grant(p_account);
+end $$;
+
+-- Neue persönliche Bestleistung auf einer freigeschalteten öffentlichen Bestenliste (höchstens 1× je Liste und Tag)
+create or replace function private.prog_record(p_account uuid, p_board text, p_old numeric, p_new numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_banned boolean;
+begin
+  if p_account is null or p_new is null or p_new <= coalesce(p_old, 0) then return; end if;
+  if not exists (select 1 from private.prog_boards b where b.board = p_board and b.enabled) then return; end if;
+  select coalesce(a.ban_leaderboard, false) or coalesce(a.locked, false) into v_banned from public.accounts a where a.id = p_account;
+  if coalesce(v_banned, true) then return; end if;
+  insert into private.prog_events(account_id, kind, ref, xp)
+  values (p_account, 'record', p_board || ':' || (now() at time zone 'Europe/Berlin')::date::text, 25)
+  on conflict do nothing;
+  if not found then return; end if;
+  perform private.prog_ensure(p_account);
+  update private.prog_players set xp = xp + 25, updated_at = now() where account_id = p_account;
+  perform private.prog_grant(p_account);
+end $$;
+
+-- Zähler (Minigolf-Runden, Billard-Partien) um 1 erhöhen – je Bezug (Partie) nur einmal
+create or replace function private.prog_count(p_account uuid, p_counter text, p_ref text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_account is null then return false; end if;
+  insert into private.prog_events(account_id, kind, ref) values (p_account, 'count:' || p_counter, p_ref) on conflict do nothing;
+  if not found then return false; end if;
+  perform private.prog_ensure(p_account);
+  update private.prog_players
+    set counters = jsonb_set(counters, array[p_counter], to_jsonb(coalesce((counters->>p_counter)::integer, 0) + 1)), updated_at = now()
+  where account_id = p_account;
+  perform private.prog_grant(p_account);
+  return true;
+end $$;
+
+-- Ausgerüstete Gegenstände, die (noch) freigeschaltet sind
+create or replace function private.prog_equipped(p_account uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+  from private.prog_players p, jsonb_each_text(p.equipped) e
+  where p.account_id = p_account
+    and exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+                where u.account_id = p_account and u.reward_key = e.value and r.kind = e.key)
+$$;
+
+-- Öffentlicher Teil (für das eigene und fremde Profile)
+create or replace function private.prog_public_json(p_account uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p private.prog_players; lv record;
+begin
+  select * into p from private.prog_players where account_id = p_account;
+  select * into lv from private.prog_level(coalesce(p.xp, 0));
+  return jsonb_build_object(
+    'level', lv.level, 'xp', coalesce(p.xp, 0), 'xp_from', lv.xp_from, 'xp_to', lv.xp_to,
+    'streak', case when p.account_id is null then 0 else private.prog_streak_now(p) end,
+    'streak_best', coalesce(p.streak_best, 0),
+    'frame', private.prog_equipped(p_account)->>'frame');
+end $$;
+
+-- Eigener Stand: Freischaltungen, Ausrüstung und Fortschritt zur nächsten Belohnung je Spur.
+-- Noch nicht freigeschaltete Bälle werden nicht verraten (nur „noch N Runden“ bzw. „ab Level N“).
+create or replace function private.prog_self_json(p_account uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p private.prog_players; v jsonb; base jsonb; today date := (now() at time zone 'Europe/Berlin')::date;
+begin
+  select * into p from private.prog_players where account_id = p_account;
+  v := private.prog_track_values(p_account);
+  base := private.prog_public_json(p_account);
+  return base || jsonb_build_object(
+    'streak_until', case when (base->>'streak')::integer > 0 then private.prog_weekday_deadline(p.streak_at) end,
+    'streak_today', p.streak_day = today,
+    'weekend', extract(isodow from today) >= 6,
+    'dailies_today', coalesce((select jsonb_agg(split_part(e.ref, ':', 1) order by e.created_at) from private.prog_events e
+                               where e.account_id = p_account and e.kind = 'daily' and e.ref like '%:' || today::text), '[]'::jsonb),
+    'counters', v,
+    'equipped', private.prog_equipped(p_account),
+    'unlocks', coalesce((select jsonb_agg(jsonb_build_object('key', r.key, 'kind', r.kind, 'label', r.label, 'at', u.unlocked_at)
+                                          order by r.kind, r.threshold)
+                         from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+                         where u.account_id = p_account), '[]'::jsonb),
+    'next', coalesce((select jsonb_agg(x order by x->>'kind', x->>'track') from (
+        select jsonb_build_object('kind', r.kind, 'track', r.track, 'value', coalesce((v->>r.track)::integer, 0),
+                 'threshold', r.threshold, 'label', case when r.kind = 'ball' then null else r.label end,
+                 'prev', coalesce((select max(r2.threshold) from private.prog_rewards r2
+                                   where r2.active and r2.kind = r.kind and r2.track = r.track and r2.threshold < r.threshold), 0)) x
+        from (select distinct on (r.kind, r.track) r.* from private.prog_rewards r
+              where r.active and not exists (select 1 from private.prog_unlocks u where u.account_id = p_account and u.reward_key = r.key)
+              order by r.kind, r.track, r.threshold) r) s), '[]'::jsonb),
+    -- Alle Belohnungen je Spur der Reihe nach (für die Battle-Pass-Ansicht). Gesperrte Bälle ohne Name und Schlüssel.
+    'catalog', coalesce((select jsonb_agg(jsonb_build_object(
+          'track', r.track, 'threshold', r.threshold, 'kind', r.kind, 'unlocked', u.reward_key is not null,
+          'key', case when r.kind = 'ball' and u.reward_key is null then null else r.key end,
+          'label', case when r.kind = 'ball' and u.reward_key is null then null else r.label end)
+        order by r.track, r.threshold, r.kind)
+      from private.prog_rewards r
+      left join private.prog_unlocks u on u.account_id = p_account and u.reward_key = r.key
+      where r.active), '[]'::jsonb));
+end $$;
+
+-- ── Trigger auf den Spiel-Tabellen ───────────────────────────────────────────
+create or replace function private.prog_trg_daily() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_account uuid; v_day date;
+begin
+  begin
+    if TG_TABLE_NAME = 'estimation_daily_answers' then v_account := new.account_id; v_day := new.day;
+    elsif TG_TABLE_NAME = 'wordle_daily_results' then v_account := new.user_id; v_day := new.day;
+    elsif TG_TABLE_NAME = 'sudoku_daily_results' then v_account := new.user_id; v_day := new.day;
+    elsif TG_TABLE_NAME = 'geo_games' then v_account := new.user_id; v_day := new.day;
+    elsif TG_TABLE_NAME = 'oiam_runs' then v_account := new.account_id; v_day := new.day;
+    end if;
+    perform private.prog_daily(v_account, TG_ARGV[0], v_day);
+  exception when others then
+    raise warning 'Levelsystem (Daily %): %', TG_ARGV[0], sqlerrm;
+  end;
+  return null;
+end $$;
+
+create or replace function private.prog_trg_record() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_old integer := 0;
+begin
+  begin
+    if TG_OP = 'UPDATE' then v_old := old.best_score; end if;
+    perform private.prog_record(new.user_id, TG_ARGV[0], v_old, new.best_score);
+  exception when others then
+    raise warning 'Levelsystem (Rekord %): %', TG_ARGV[0], sqlerrm;
+  end;
+  return null;
+end $$;
+
+create or replace function private.prog_trg_oiam_players() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  begin
+    perform private.prog_ensure(new.account_id);
+    perform private.prog_grant(new.account_id);
+  exception when others then
+    raise warning 'Levelsystem (One in a Million): %', sqlerrm;
+  end;
+  return null;
+end $$;
+
+-- Billard: Online-Partie regulär beendet (Acht gefallen, nicht verlassen, ≥ 8 Stöße) → beide Konten +1
+create or replace function private.prog_trg_billiard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare m record;
+begin
+  begin
+    if coalesce(new.state->'last'->>'code', '') <> 'left' and coalesce((new.state->>'shotNo')::integer, 0) >= 8 then
+      for m in select account_id from public.billiard_members where room_id = new.id loop
+        perform private.prog_count(m.account_id, 'billiard_games', new.id::text || ':' || coalesce(new.state->>'round', '0'));
+      end loop;
+    end if;
+  exception when others then
+    raise warning 'Levelsystem (Billard): %', sqlerrm;
+  end;
+  return null;
+end $$;
+
+do $$
+begin
+  if to_regclass('public.estimation_daily_answers') is not null then
+    drop trigger if exists prog_daily on public.estimation_daily_answers;
+    create trigger prog_daily after insert on public.estimation_daily_answers
+      for each row when (new.slot = 3 and new.account_id is not null) execute function private.prog_trg_daily('estimation');
+  end if;
+  if to_regclass('public.wordle_daily_results') is not null then
+    drop trigger if exists prog_daily on public.wordle_daily_results;
+    create trigger prog_daily after insert on public.wordle_daily_results
+      for each row execute function private.prog_trg_daily('wordle');
+  end if;
+  if to_regclass('public.sudoku_daily_results') is not null then
+    drop trigger if exists prog_daily on public.sudoku_daily_results;
+    create trigger prog_daily after insert on public.sudoku_daily_results
+      for each row execute function private.prog_trg_daily('sudoku');
+  end if;
+  if to_regclass('public.geo_games') is not null then
+    drop trigger if exists prog_daily on public.geo_games;
+    create trigger prog_daily after update on public.geo_games
+      for each row when (new.mode = 'daily' and new.status = 'finished' and old.status is distinct from 'finished')
+      execute function private.prog_trg_daily('geo');
+  end if;
+  if to_regclass('private.oiam_runs') is not null then
+    drop trigger if exists prog_daily on private.oiam_runs;
+    create trigger prog_daily after update on private.oiam_runs
+      for each row when (new.mode = 'daily' and new.status = 'done' and old.status is distinct from 'done' and new.account_id is not null)
+      execute function private.prog_trg_daily('oiam');
+  end if;
+  if to_regclass('private.oiam_players') is not null then
+    drop trigger if exists prog_unlocks on private.oiam_players;
+    create trigger prog_unlocks after insert or update of games on private.oiam_players
+      for each row execute function private.prog_trg_oiam_players();
+  end if;
+  if to_regclass('public.blockboom_players') is not null then
+    drop trigger if exists prog_record on public.blockboom_players;
+    create trigger prog_record after insert or update of best_score on public.blockboom_players
+      for each row when (new.best_score > 0) execute function private.prog_trg_record('blockboom');
+  end if;
+  if to_regclass('public.g2048_players') is not null then
+    drop trigger if exists prog_record on public.g2048_players;
+    create trigger prog_record after insert or update of best_score on public.g2048_players
+      for each row when (new.best_score > 0) execute function private.prog_trg_record('g2048');
+  end if;
+  if to_regclass('public.billiard_rooms') is not null then
+    drop trigger if exists prog_billiard on public.billiard_rooms;
+    create trigger prog_billiard after update on public.billiard_rooms
+      for each row when (old.state->>'phase' = 'playing' and new.state->>'phase' = 'over')
+      execute function private.prog_trg_billiard();
+  end if;
+end $$;
+
+-- ── RPCs ─────────────────────────────────────────────────────────────────────
+create or replace function public.progress_me(p_username text, p_code text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts;
+begin
+  me := public._social_require_account(p_username, p_code);
+  perform private.prog_ensure(me.id);
+  perform private.prog_grant(me.id);          -- z. B. One-in-a-Million-Partien von vor dem Levelsystem
+  return private.prog_self_json(me.id);
+end $$;
+
+-- Fremdes Profil: gleiche Sichtbarkeit wie social_profile_get
+create or replace function public.progress_profile(p_username text, p_code text, p_target_user_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; t public.accounts;
+begin
+  me := public._social_require_account(p_username, p_code);
+  select * into t from public.accounts where id = coalesce(p_target_user_id, me.id);
+  if not found then raise exception 'profile not found'; end if;
+  if t.id <> me.id and (t.show_profile = 'NOBODY' or (t.show_profile = 'FRIENDS' and not public._social_are_friends(me.id, t.id))) then
+    raise exception 'profile is private';
+  end if;
+  return private.prog_public_json(t.id) || jsonb_build_object('user_id', t.id);
+end $$;
+
+-- Rahmen, Ballspur oder Queue ausrüsten (p_key leer = keiner). Nur Freigeschaltetes.
+create or replace function public.progress_equip(p_username text, p_code text, p_slot text, p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; v_key text := nullif(btrim(coalesce(p_key, '')), '');
+begin
+  me := public._social_require_account(p_username, p_code);
+  if p_slot not in ('frame', 'trail', 'cue') then raise exception 'Unbekannter Platz'; end if;
+  perform private.prog_ensure(me.id);
+  if v_key is not null and not exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+                                       where u.account_id = me.id and u.reward_key = v_key and r.kind = p_slot) then
+    raise exception 'Noch nicht freigeschaltet';
+  end if;
+  update private.prog_players
+    -- „Kein Rahmen“ bleibt als Wahl gespeichert (frame = ''), damit neue Rahmen nicht automatisch angelegt werden
+    set equipped = case when v_key is not null then jsonb_set(equipped, array[p_slot], to_jsonb(v_key))
+                        when p_slot = 'frame' then jsonb_set(equipped, '{frame}', '""'::jsonb)
+                        else equipped - p_slot end,
+        updated_at = now()
+  where account_id = me.id;
+  return private.prog_self_json(me.id);
+end $$;
+
+-- Getragene Profilrahmen vieler Konten auf einmal (Lobbys, Bestenlisten, Freundesliste). Rein kosmetisch und ohne
+-- Anmeldung abrufbar; höchstens 100 IDs je Aufruf; nur Rahmen, die das Konto wirklich freigeschaltet hat. → {"<uuid>": "frame.gold", …}
+create or replace function public.progress_frames(p_ids uuid[]) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(p.account_id::text, p.equipped->>'frame'), '{}'::jsonb)
+  from private.prog_players p
+  where p.account_id = any((coalesce(p_ids, '{}'::uuid[]))[1:100])
+    and p.equipped ? 'frame'
+    and exists (select 1 from private.prog_unlocks u where u.account_id = p.account_id and u.reward_key = p.equipped->>'frame')
+$$;
+
+-- Minigolf: Online-Runde begonnen (jedes Konto meldet sich selbst; der erste Start zählt)
+-- p_info (optional): Seed, Einstellungen, Spieler der Runde → Lobby-Archiv der Admin-Konsole (89_admin_konsole.sql)
+drop function if exists public.minigolf_round_start(text, text, text, integer);
+create or replace function public.minigolf_round_start(p_username text, p_code text, p_match text, p_holes integer, p_info jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts;
+begin
+  me := public._social_require_account(p_username, p_code);
+  if p_match is null or p_match !~ '^[A-Za-z0-9:_-]{6,80}$' then raise exception 'Ungültige Runde'; end if;
+  if p_holes is null or p_holes not in (3, 6, 9, 18) then raise exception 'Ungültige Bahnanzahl'; end if;
+  if (select count(*) from private.prog_mg_rounds r where r.account_id = me.id and r.started_at > now() - interval '1 hour') >= 60 then
+    return jsonb_build_object('ok', false, 'reason', 'rate');
+  end if;
+  insert into private.prog_mg_rounds(match_key, account_id, holes) values (p_match, me.id, p_holes) on conflict do nothing;
+  begin
+    if to_regprocedure('private.lobby_archive_put(text,text,text,jsonb,jsonb)') is not null and pg_column_size(coalesce(p_info, '{}'::jsonb)) < 20000 then
+      perform private.lobby_archive_put('minigolf', p_match, split_part(p_match, ':', 1),
+        jsonb_build_object('state', jsonb_build_object('phase', 'playing', 'holes', p_holes) || coalesce(p_info, '{}'::jsonb)),
+        coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.display_name) order by r.started_at)
+                  from private.prog_mg_rounds r join public.accounts a on a.id = r.account_id where r.match_key = p_match), '[]'::jsonb));
+    end if;
+  exception when others then raise warning 'Lobby-Archiv (Minigolf): %', sqlerrm;
+  end;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Minigolf: Runde regulär beendet. Zählt nur, wenn ≥ 2 Konten dieselbe Runde begonnen haben, die Mindestdauer
+-- (15 s je Bahn) erreicht ist und heute noch keine 30 Runden gezählt wurden. → {counted, reason, progress}
+create or replace function public.minigolf_round_finish(p_username text, p_code text, p_match text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; r private.prog_mg_rounds; v_others integer; v_today integer; v_reason text := null;
+begin
+  me := public._social_require_account(p_username, p_code);
+  select * into r from private.prog_mg_rounds where match_key = p_match and account_id = me.id for update;
+  if not found then v_reason := 'not_started';
+  elsif r.finished_at is not null then v_reason := case when r.counted then 'already' else 'done' end;
+  else
+    update private.prog_mg_rounds set finished_at = now() where match_key = r.match_key and account_id = me.id;
+    select count(*) into v_others from private.prog_mg_rounds o
+      where o.match_key = r.match_key and o.account_id <> me.id and abs(extract(epoch from o.started_at - r.started_at)) < 300;
+    select count(*) into v_today from private.prog_mg_rounds o
+      where o.account_id = me.id and o.counted and o.finished_at >= (date_trunc('day', now() at time zone 'Europe/Berlin') at time zone 'Europe/Berlin');
+    if v_others < 1 then v_reason := 'solo';
+    elsif now() - r.started_at < r.holes * interval '15 seconds' then v_reason := 'too_fast';
+    elsif v_today >= 30 then v_reason := 'daily_limit';
+    else
+      update private.prog_mg_rounds set counted = true where match_key = r.match_key and account_id = me.id;
+      perform private.prog_count(me.id, 'minigolf_rounds', r.match_key);
+    end if;
+  end if;
+  return jsonb_build_object('counted', v_reason is null, 'reason', v_reason, 'progress', private.prog_self_json(me.id));
+end $$;
+
+-- Aufräumen: Minigolf-Startmeldungen älter als 30 Tage
+create or replace function private.prog_cleanup() returns void
+language sql security definer set search_path = '' as $$
+  delete from private.prog_mg_rounds where started_at < now() - interval '30 days'
+$$;
+
+-- ── Rechte ───────────────────────────────────────────────────────────────────
+revoke execute on function private.prog_level(integer), private.prog_weekday_secs(timestamptz, timestamptz),
+  private.prog_weekday_deadline(timestamptz, double precision), private.prog_streak_now(private.prog_players),
+  private.prog_ensure(uuid), private.prog_track_values(uuid), private.prog_grant(uuid), private.prog_daily(uuid, text, date, timestamptz),
+  private.prog_record(uuid, text, numeric, numeric), private.prog_count(uuid, text, text), private.prog_equipped(uuid),
+  private.prog_public_json(uuid), private.prog_self_json(uuid), private.prog_cleanup() from public;
+revoke execute on function public.progress_frames(uuid[]) from public;
+grant execute on function public.progress_frames(uuid[]) to anon, authenticated;
+revoke execute on function public.progress_me(text, text), public.progress_profile(text, text, uuid),
+  public.progress_equip(text, text, text, text), public.minigolf_round_start(text, text, text, integer, jsonb),
+  public.minigolf_round_finish(text, text, text) from public;
+grant execute on function public.progress_me(text, text), public.progress_profile(text, text, uuid),
+  public.progress_equip(text, text, text, text), public.minigolf_round_start(text, text, text, integer, jsonb),
+  public.minigolf_round_finish(text, text, text) to anon, authenticated;
+
+
+-- #############################################################################
+-- ## QUELLE: schema/89_admin_konsole.sql
+-- #############################################################################
+
+-- =============================================================================
+-- ADMIN-KONSOLE v2: Aktivität wie bei GitHub, Lobby-Archiv, Konten löschen, Secret-Codes für Ball-Skins/Profilbilder
+-- =============================================================================
+-- 1. Aktivität: private.account_activity_daily speichert je Konto und Berliner Tag die Online-Sekunden je Stunde
+--    (int[24]). Gefüllt aus dem Heartbeat (accounts.last_seen_at, Lücken bis 5 Minuten zählen als online), 400 Tage.
+--    Einmaliger Nachtrag aus private.account_activity (letzte 30 Tage), nur wenn die Tabelle noch leer ist.
+-- 2. Lobby-Archiv: private.lobby_archive hält von jeder Lobby aller Raum-Tabellen den letzten Stand (ohne Tokens/
+--    Geheimnisse) und die Mitglieder, 30 Tage lang. Trigger auf den Raum-Tabellen (höchstens alle 15 s je Raum oder bei
+--    Phasenwechsel), Löschen eines Raums setzt closed_at. Minigolf meldet sich über minigolf_round_start (88).
+-- 3. admin_console_delete_account: Konto endgültig löschen (Benutzername zur Bestätigung, keine Dev-Konten, Protokoll).
+-- 4. Secret-Codes mit Bild: private.reward_images (PNG/WebP, max. 96 KB), admin_console_create_reward_code für
+--    'ball_skin' (Farben, Muster, optional Bild als Aufdruck) und 'avatar' (eigenes Profilbild).
+--    Spieler: reward_images_get (öffentlich, Aufdrucke/Profilbilder sieht jeder), account_reward_avatar_use.
+-- Alle Admin-RPCs prüfen die Admin-Sitzung (private.admin_console_actor); Schnellansicht: Dev-Code (account_admin_*).
+
+create schema if not exists private;
+
+-- ── 1. Aktivität je Tag und Stunde ───────────────────────────────────────────
+create table if not exists private.account_activity_daily (
+  account_id uuid not null references public.accounts(id) on delete cascade,
+  day        date not null,
+  secs       integer[] not null default array_fill(0, array[24]),
+  primary key (account_id, day)
+);
+create index if not exists account_activity_daily_day_idx on private.account_activity_daily(day);
+alter table private.account_activity_daily enable row level security;
+revoke all on private.account_activity_daily from public;
+do $$ begin revoke all on private.account_activity_daily from anon, authenticated; exception when undefined_object then null; end $$;
+
+-- Sekunden zwischen p_from und p_to auf Berliner Tage/Stunden verteilen
+create or replace function private.activity_add(p_account uuid, p_from timestamptz, p_to timestamptz) returns void
+language plpgsql security definer set search_path = '' as $$
+declare t timestamptz := p_from; loc timestamp; d date; h integer; nxt timestamptz; s integer;
+begin
+  if p_account is null or p_from is null or p_to is null or p_to <= p_from then return; end if;
+  while t < p_to loop
+    loc := t at time zone 'Europe/Berlin';
+    d := loc::date; h := extract(hour from loc)::integer;
+    nxt := least(p_to, (date_trunc('hour', loc) + interval '1 hour') at time zone 'Europe/Berlin');
+    if nxt <= t then nxt := least(p_to, t + interval '1 hour'); end if;   -- Zeitumstellung
+    s := greatest(0, round(extract(epoch from nxt - t)))::integer;
+    insert into private.account_activity_daily(account_id, day) values (p_account, d) on conflict do nothing;
+    update private.account_activity_daily set secs[h + 1] = least(3600, secs[h + 1] + s) where account_id = p_account and day = d;
+    t := nxt;
+  end loop;
+end $$;
+
+-- Heartbeat-Trigger (aus 67_admin_account_activity.sql) + Tages-/Stundenzähler
+create or replace function private.track_account_activity()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_id bigint; v_game text;
+begin
+  if new.last_seen_at is null or new.last_seen_at is not distinct from old.last_seen_at then return new; end if;
+  select p.game_id into v_game from public.presence_sessions p
+    where p.user_id = new.id and p.last_seen_at > new.last_seen_at - interval '90 seconds'
+    order by p.last_seen_at desc limit 1;
+  select h.id into v_id from private.account_activity h
+    where h.account_id = new.id and h.last_seen_at >= new.last_seen_at - interval '5 minutes'
+    order by h.last_seen_at desc limit 1;
+  if v_id is null then
+    insert into private.account_activity(account_id, started_at, last_seen_at, last_game_id)
+      values (new.id, new.last_seen_at, new.last_seen_at, v_game);
+  else
+    update private.account_activity set last_seen_at = greatest(last_seen_at, new.last_seen_at),
+      last_game_id = coalesce(v_game, last_game_id) where id = v_id;
+  end if;
+  delete from private.account_activity where account_id = new.id and last_seen_at < now() - interval '30 days';
+  -- Zähler: Lücken bis 5 Minuten gelten als durchgehend online
+  begin
+    if old.last_seen_at is not null and new.last_seen_at > old.last_seen_at
+       and new.last_seen_at - old.last_seen_at <= interval '5 minutes' then
+      perform private.activity_add(new.id, old.last_seen_at, new.last_seen_at);
+    end if;
+    if random() < 0.002 then delete from private.account_activity_daily where day < current_date - 400; end if;
+  exception when others then raise warning 'Aktivitätszähler: %', sqlerrm;
+  end;
+  return new;
+end;
+$$;
+revoke execute on function private.track_account_activity() from public, anon, authenticated;
+
+-- Einmaliger Nachtrag aus den Aktivitätsphasen der letzten 30 Tage
+do $$
+declare r record;
+begin
+  if to_regclass('private.account_activity') is null or exists (select 1 from private.account_activity_daily) then return; end if;
+  for r in select account_id, started_at, last_seen_at from private.account_activity loop
+    perform private.activity_add(r.account_id, r.started_at, r.last_seen_at);
+  end loop;
+end $$;
+
+-- Tages-Raster: Minuten (m) und Spieler (n, nur gesamt) je Tag der letzten p_days Tage (nur Tage mit Aktivität)
+create or replace function private.activity_days(p_account uuid, p_days integer default 371) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('d', x.day, 'm', x.m, 'n', x.n) order by x.day), '[]'::jsonb)
+  from (
+    select d.day, round(sum((select sum(v) from unnest(d.secs) v)) / 60.0)::integer as m, count(distinct d.account_id)::integer as n
+    from private.account_activity_daily d
+    where d.day >= (now() at time zone 'Europe/Berlin')::date - (least(greatest(coalesce(p_days, 371), 7), 400) - 1)
+      and (p_account is null or d.account_id = p_account)
+    group by d.day
+  ) x where x.m > 0
+$$;
+
+-- Wochentag × Uhrzeit (Mo = 0) der letzten p_weeks Wochen: Minuten je Feld
+create or replace function private.activity_heat(p_account uuid, p_weeks integer default 8) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with cells as (
+    select (extract(isodow from d.day)::integer - 1) as wd, (h.i - 1)::integer as hr, sum(h.v) as s
+    from private.account_activity_daily d, unnest(d.secs) with ordinality h(v, i)
+    where d.day > (now() at time zone 'Europe/Berlin')::date - 7 * least(greatest(coalesce(p_weeks, 8), 1), 52)
+      and (p_account is null or d.account_id = p_account)
+    group by 1, 2
+  )
+  select jsonb_agg((select jsonb_agg(coalesce(round((select c.s from cells c where c.wd = w and c.hr = hh) / 60.0), 0) order by hh)
+                    from generate_series(0, 23) hh) order by w)
+  from generate_series(0, 6) w
+$$;
+
+-- ── 2. Lobby-Archiv ──────────────────────────────────────────────────────────
+create table if not exists private.lobby_archive (
+  game       text not null check (char_length(game) between 2 and 40),
+  ref        text not null check (char_length(ref) between 1 and 100),
+  code       text,
+  first_seen timestamptz not null default now(),
+  last_seen  timestamptz not null default now(),
+  closed_at  timestamptz,
+  snapshot   jsonb not null default '{}'::jsonb,
+  members    jsonb not null default '[]'::jsonb,
+  primary key (game, ref)
+);
+create index if not exists lobby_archive_recent_idx on private.lobby_archive(last_seen desc);
+alter table private.lobby_archive enable row level security;
+revoke all on private.lobby_archive from public;
+do $$ begin revoke all on private.lobby_archive from anon, authenticated; exception when undefined_object then null; end $$;
+
+-- Eintrag anlegen/aktualisieren (höchstens alle 15 s je Lobby, sofort bei Phasenwechsel). Zu große Stände werden gekürzt.
+create or replace function private.lobby_archive_put(p_game text, p_ref text, p_code text, p_snapshot jsonb, p_members jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare snap jsonb := coalesce(p_snapshot, '{}'::jsonb);
+begin
+  if p_game is null or p_ref is null then return; end if;
+  if pg_column_size(snap) > 200000 then
+    snap := jsonb_build_object('gekuerzt', true, 'groesse', pg_column_size(snap), 'code', snap->'code', 'created_at', snap->'created_at',
+                               'state', jsonb_build_object('phase', snap#>'{state,phase}', 'seed', snap#>'{state,seed}', 'settings', snap#>'{state,settings}'));
+  end if;
+  insert into private.lobby_archive as a (game, ref, code, snapshot, members)
+  values (left(p_game, 40), left(p_ref, 100), left(p_code, 20), snap, coalesce(p_members, '[]'::jsonb))
+  on conflict (game, ref) do update set last_seen = now(), closed_at = null, code = coalesce(excluded.code, a.code),
+    snapshot = excluded.snapshot, members = case when excluded.members = '[]'::jsonb then a.members else excluded.members end
+  where a.last_seen < now() - interval '15 seconds' or a.closed_at is not null
+     or (a.snapshot#>>'{state,phase}') is distinct from (excluded.snapshot#>>'{state,phase}');
+  if random() < 0.01 then delete from private.lobby_archive where last_seen < now() - interval '30 days'; end if;
+end $$;
+
+-- Mitglieder eines Raums (ohne Tokens)
+create or replace function private.lobby_members(p_table text, p_room uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  if p_room is null then return '[]'::jsonb; end if;
+  if p_table = 'game_rooms' and to_regclass('public.game_room_members') is not null then
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.player_id, 'name', m.player_name, 'host', m.is_host, 'score', m.score, 'last_seen', m.last_seen) order by m.joined_at), '[]') into r
+    from public.game_room_members m where m.room_id = p_room;
+  elsif p_table = 'oiam_rooms' and to_regclass('public.oiam_members') is not null then
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.account_id, 'name', m.player_name, 'last_seen', m.last_seen) order by m.joined_at), '[]') into r
+    from public.oiam_members m where m.room_id = p_room;
+  elsif p_table = 'billiard_rooms' and to_regclass('public.billiard_members') is not null then
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.account_id, 'name', m.player_name, 'seat', m.seat, 'last_seen', m.last_seen) order by m.seat), '[]') into r
+    from public.billiard_members m where m.room_id = p_room;
+  end if;
+  return coalesce(r, '[]'::jsonb);
+end $$;
+
+-- Ein Trigger für alle Raum-Tabellen. TG_ARGV[0] = Spiel ('*' = Spalte game)
+create or replace function private.lobby_archive_trg() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare r jsonb; v_game text := TG_ARGV[0]; v_ref text; v_room uuid;
+begin
+  begin
+    if TG_OP = 'DELETE' then r := to_jsonb(old); else r := to_jsonb(new); end if;
+    if v_game = '*' then v_game := coalesce(r->>'game', 'room'); end if;
+    v_ref := coalesce(r->>'id', r->>'code');
+    if TG_OP = 'DELETE' then
+      update private.lobby_archive a set closed_at = now() where a.game = v_game and a.ref = v_ref;
+      return null;
+    end if;
+    -- gedrosselt: nichts tun (auch keine Mitglieder-Abfrage), solange kürzlich gespeichert und Phase gleich
+    if exists (select 1 from private.lobby_archive a where a.game = v_game and a.ref = v_ref and a.closed_at is null
+               and a.last_seen > now() - interval '15 seconds' and (a.snapshot#>>'{state,phase}') is not distinct from (r#>>'{state,phase}')) then
+      return null;
+    end if;
+    begin v_room := (r->>'id')::uuid; exception when others then v_room := null; end;
+    perform private.lobby_archive_put(v_game, v_ref, r->>'code',
+      r - 'secret' - 'member_token' - 'token' - 'code_hash' - 'host_token',
+      private.lobby_members(TG_TABLE_NAME, v_room));
+  exception when others then
+    raise warning 'Lobby-Archiv (%): %', TG_TABLE_NAME, sqlerrm;
+  end;
+  return null;
+end $$;
+
+do $$
+declare t record;
+begin
+  for t in select * from (values ('race_lobbies', 'turborush'), ('uno_rooms', 'uno'), ('lobbies', 'spioniro'), ('game_rooms', '*'),
+                                 ('chess_rooms', 'chess'), ('battleships_rooms', 'battleships'), ('billiard_rooms', 'billiard'),
+                                 ('oiam_rooms', 'oiam'), ('poker_rooms', 'poker'), ('mines_rooms', 'minesweeper')) v(tbl, game) loop
+    if to_regclass('public.' || t.tbl) is not null then
+      execute format('drop trigger if exists lobby_archive on public.%I', t.tbl);
+      execute format('create trigger lobby_archive after insert or update or delete on public.%I for each row execute function private.lobby_archive_trg(%L)', t.tbl, t.game);
+    end if;
+  end loop;
+end $$;
+
+-- Offene Lobbys je Spiel (in den letzten 15 Minuten aktiv, nicht geschlossen)
+create or replace function private.lobby_open_counts() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(game, n), '{}'::jsonb) from (
+    select game, count(*)::integer n from private.lobby_archive
+    where closed_at is null and last_seen > now() - interval '15 minutes' group by game) x
+$$;
+
+-- ── 3./4. Bilder für Belohnungen ─────────────────────────────────────────────
+create table if not exists private.reward_images (
+  id         uuid primary key default gen_random_uuid(),
+  image      bytea not null check (octet_length(image) between 64 and 98304),
+  mime       text not null check (mime in ('image/png', 'image/webp')),
+  created_by text not null,
+  created_at timestamptz not null default now()
+);
+alter table private.reward_images enable row level security;
+revoke all on private.reward_images from public;
+do $$ begin revoke all on private.reward_images from anon, authenticated; exception when undefined_object then null; end $$;
+
+-- Öffentlich: Aufdrucke von Ball-Skins und Belohnungs-Profilbilder sieht jeder Mitspieler (max. 20 je Aufruf)
+create or replace function public.reward_images_get(p_ids uuid[]) returns table(id uuid, mime text, data text)
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.mime, encode(i.image, 'base64') from private.reward_images i
+  where i.id = any((coalesce(p_ids, '{}'::uuid[]))[1:20])
+$$;
+
+-- ── Admin-RPCs ───────────────────────────────────────────────────────────────
+-- Überblick: offene Lobbys je Spiel, Aktivität gesamt (Tages-Raster + Wochentag × Uhrzeit)
+create or replace function public.admin_console_overview(p_token text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.admin_console_actor(p_token);
+  return jsonb_build_object('open_lobbies', private.lobby_open_counts(), 'days', private.activity_days(null, 371),
+                            'heat', private.activity_heat(null, 8), 'heat_weeks', 8,
+                            'online_now', (select count(*) from public.accounts where last_seen_at > now() - interval '5 minutes'));
+end $$;
+
+-- Aktivität eines Kontos
+create or replace function public.admin_console_activity(p_token text, p_target_username text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid;
+begin
+  perform private.admin_console_actor(p_token);
+  select id into v_id from public.accounts where username = lower(btrim(coalesce(p_target_username, '')));
+  if v_id is null then raise exception 'Account nicht gefunden'; end if;
+  return jsonb_build_object('days', private.activity_days(v_id, 371), 'heat', private.activity_heat(v_id, 8), 'heat_weeks', 8);
+end $$;
+
+-- Lobbys (offen + Archiv), optional je Spiel; Liste ohne vollständigen Stand
+create or replace function public.admin_console_lobbies(p_token text, p_game text default null, p_limit integer default 300) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.admin_console_actor(p_token);
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'game', a.game, 'ref', a.ref, 'code', a.code, 'first_seen', a.first_seen, 'last_seen', a.last_seen, 'closed_at', a.closed_at,
+      'open', a.closed_at is null and a.last_seen > now() - interval '15 minutes',
+      'phase', coalesce(a.snapshot#>>'{state,phase}', a.snapshot#>>'{state,status}', a.snapshot->>'status'),
+      'seed', coalesce(a.snapshot#>>'{state,seed}', a.snapshot#>>'{state,settings,seed}', a.snapshot#>>'{info,seed}', a.snapshot->>'seed'),
+      'players', case when jsonb_array_length(a.members) > 0 then a.members
+                      when jsonb_typeof(a.snapshot#>'{state,players}') = 'array' then a.snapshot#>'{state,players}' else '[]'::jsonb end
+    ) order by (a.closed_at is null and a.last_seen > now() - interval '15 minutes') desc, a.last_seen desc)
+    from (select * from private.lobby_archive where p_game is null or game = p_game
+          order by last_seen desc limit least(greatest(coalesce(p_limit, 300), 1), 1000)) a), '[]'::jsonb);
+end $$;
+
+create or replace function public.admin_console_lobby(p_token text, p_game text, p_ref text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r private.lobby_archive;
+begin
+  perform private.admin_console_actor(p_token);
+  select * into r from private.lobby_archive where game = p_game and ref = p_ref;
+  if not found then raise exception 'Lobby nicht gefunden'; end if;
+  return to_jsonb(r) || jsonb_build_object('open', r.closed_at is null and r.last_seen > now() - interval '15 minutes');
+end $$;
+
+-- Konto endgültig löschen (wie account_delete, aber durch einen Admin). p_confirm = Benutzername.
+create or replace function public.admin_console_delete_account(p_token text, p_target_username text, p_confirm text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_actor text; v_target text := lower(btrim(coalesce(p_target_username, ''))); v_role text;
+begin
+  v_actor := private.admin_console_actor(p_token);
+  if lower(btrim(coalesce(p_confirm, ''))) <> v_target or v_target = '' then raise exception 'Bestätigung stimmt nicht mit dem Benutzernamen überein'; end if;
+  select role into v_role from public.accounts where username = v_target;
+  if not found then raise exception 'Account nicht gefunden'; end if;
+  if v_role = 'dev' then raise exception 'Admin-Accounts können nicht gelöscht werden'; end if;
+  if v_target = v_actor then raise exception 'Den eigenen Account bitte selbst löschen'; end if;
+  insert into public.account_admin_audit(admin_username, target_username, action) values (v_actor, v_target, 'Account gelöscht');
+  delete from public.accounts where username = v_target;
+end $$;
+
+-- Secret-Code mit eigenem Ball-Skin oder Profilbild. p_reward: bei 'ball_skin' {name, base, accent, pattern} (#rrggbb).
+-- p_image_base64: PNG/WebP (Aufdruck bzw. Profilbild), Pflicht bei 'avatar'.
+create or replace function public.admin_console_create_reward_code(
+  p_token text, p_label text, p_entitlement_key text, p_kind text, p_reward jsonb, p_image_base64 text,
+  p_max_redemptions integer default 1, p_expires_at timestamptz default null, p_custom_code text default null
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_actor text; v_label text := btrim(coalesce(p_label, '')); v_key text := lower(btrim(coalesce(p_entitlement_key, '')));
+  v_kind text := lower(btrim(coalesce(p_kind, ''))); v_secret text := regexp_replace(upper(btrim(coalesce(p_custom_code, ''))), '[^A-Z0-9]', '', 'g');
+  v_b64 text := btrim(coalesce(p_image_base64, '')); v_img bytea; v_mime text; v_img_id uuid; v_reward jsonb; v_skin jsonb;
+  v_pattern text;
+begin
+  v_actor := private.admin_console_actor(p_token);
+  if v_kind not in ('ball_skin', 'avatar') then raise exception 'Belohnungsart ist ungültig'; end if;
+  if char_length(v_label) < 2 or char_length(v_label) > 80 then raise exception 'Bezeichnung muss 2 bis 80 Zeichen lang sein'; end if;
+  if v_key !~ '^[a-z0-9][a-z0-9._-]{2,79}$' then raise exception 'Freischaltungs-Schlüssel ist ungültig'; end if;
+  if p_max_redemptions is null or p_max_redemptions < 1 or p_max_redemptions > 100000 then raise exception 'Nutzungen müssen zwischen 1 und 100000 liegen'; end if;
+  if p_expires_at is not null and p_expires_at <= now() then raise exception 'Ablaufzeit muss in der Zukunft liegen'; end if;
+  if v_b64 <> '' then
+    v_b64 := regexp_replace(v_b64, '^data:[^,]*,', '');
+    begin v_img := decode(v_b64, 'base64'); exception when others then raise exception 'Bild ist ungültig'; end;
+    v_mime := case when substr(v_img, 1, 8) = '\x89504e470d0a1a0a'::bytea then 'image/png'
+                   when substr(v_img, 1, 4) = '\x52494646'::bytea and substr(v_img, 9, 4) = '\x57454250'::bytea then 'image/webp' end;
+    if v_mime is null then raise exception 'Bild muss PNG oder WebP sein'; end if;
+    if octet_length(v_img) > 98304 then raise exception 'Bild ist zu groß (höchstens 96 KB)'; end if;
+    insert into private.reward_images(image, mime, created_by) values (v_img, v_mime, v_actor) returning id into v_img_id;
+  elsif v_kind = 'avatar' then
+    raise exception 'Bitte ein Profilbild auswählen';
+  end if;
+  if v_kind = 'ball_skin' then
+    v_pattern := coalesce(nullif(p_reward->>'pattern', ''), 'solid');
+    if v_pattern not in ('solid', 'stripes', 'bands', 'dots', 'check', 'swirl', 'rainbow', 'galaxy', 'lava', 'candy', 'gold') then raise exception 'Muster ist ungültig'; end if;
+    if coalesce(p_reward->>'base', '') !~ '^#[0-9a-fA-F]{6}$' or coalesce(p_reward->>'accent', '#ffffff') !~ '^#[0-9a-fA-F]{6}$' then raise exception 'Farben bitte als #rrggbb'; end if;
+    v_skin := jsonb_strip_nulls(jsonb_build_object('id', substr(md5(v_key), 1, 10), 'name', left(coalesce(nullif(btrim(p_reward->>'name'), ''), v_label), 24),
+      'base', lower(p_reward->>'base'), 'accent', lower(coalesce(p_reward->>'accent', '#ffffff')), 'pattern', v_pattern, 'image_id', v_img_id));
+    v_reward := jsonb_build_object('entitlement_key', v_key, 'kind', 'ball_skin', 'game', 'minigolf', 'label', v_label, 'skin', v_skin);
+  else
+    v_reward := jsonb_build_object('entitlement_key', v_key, 'kind', 'avatar', 'game', 'global', 'label', v_label, 'image_id', v_img_id);
+  end if;
+  if v_secret = '' then v_secret := upper(substr(encode(extensions.gen_random_bytes(8), 'hex'), 1, 12)); end if;
+  if char_length(v_secret) < 8 or char_length(v_secret) > 32 then raise exception 'Secret-Code muss 8 bis 32 Buchstaben oder Zahlen enthalten'; end if;
+  begin
+    insert into public.secret_reward_codes(code_hash, code_hint, label, reward, max_redemptions, expires_at, created_by)
+    values (extensions.digest(v_secret, 'sha256'), right(v_secret, 4), v_label, v_reward, p_max_redemptions, p_expires_at, v_actor);
+  exception when unique_violation then raise exception 'Diesen Secret-Code gibt es schon';
+  end;
+  insert into public.account_admin_audit(admin_username, target_username, action) values (v_actor, '-', 'Secret-Code erstellt: ' || v_label);
+  return jsonb_build_object('secret_code', v_secret, 'label', v_label, 'reward', v_reward);
+end $$;
+
+-- Spieler: freigeschaltetes Belohnungs-Profilbild als eigenes Profilbild verwenden
+create or replace function public.account_reward_avatar_use(p_username text, p_code text, p_entitlement_key text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me public.accounts; e public.account_entitlements; img private.reward_images; v_ver integer; v_avatar text;
+begin
+  me := public._social_require_account(p_username, p_code);
+  select * into e from public.account_entitlements where account_id = me.id and entitlement_key = lower(btrim(coalesce(p_entitlement_key, '')));
+  if not found or e.reward->>'kind' <> 'avatar' then raise exception 'Dieses Profilbild ist nicht freigeschaltet'; end if;
+  select * into img from private.reward_images where id = (e.reward->>'image_id')::uuid;
+  if not found then raise exception 'Bild nicht gefunden'; end if;
+  insert into public.account_custom_avatars as c (account_id, image, mime, version, updated_at)
+  values (me.id, img.image, img.mime, 1, now())
+  on conflict (account_id) do update set image = excluded.image, mime = excluded.mime, version = c.version + 1, updated_at = now()
+  returning version into v_ver;
+  v_avatar := 'custom:' || me.id::text || ':' || v_ver::text;
+  update public.accounts set avatar = v_avatar, avatar_id = null where id = me.id;
+  return v_avatar;
+end $$;
+
+-- Schnellansicht (Dev-Code statt Admin-Sitzung)
+create or replace function public.account_admin_activity(p_admin_username text, p_admin_code text, p_target_username text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v_me public.accounts; v_id uuid;
+begin
+  v_me := public._social_require_account(p_admin_username, p_admin_code);
+  if v_me.role is distinct from 'dev' then raise exception 'Keine Berechtigung'; end if;
+  if nullif(btrim(coalesce(p_target_username, '')), '') is null then
+    return jsonb_build_object('open_lobbies', private.lobby_open_counts(), 'days', private.activity_days(null, 371), 'heat', private.activity_heat(null, 8), 'heat_weeks', 8);
+  end if;
+  select id into v_id from public.accounts where username = lower(btrim(p_target_username));
+  if v_id is null then raise exception 'Account nicht gefunden'; end if;
+  return jsonb_build_object('days', private.activity_days(v_id, 371), 'heat', private.activity_heat(v_id, 8), 'heat_weeks', 8);
+end $$;
+
+-- ── Rechte ───────────────────────────────────────────────────────────────────
+revoke execute on function private.activity_add(uuid, timestamptz, timestamptz), private.activity_days(uuid, integer),
+  private.activity_heat(uuid, integer), private.lobby_archive_put(text, text, text, jsonb, jsonb), private.lobby_members(text, uuid),
+  private.lobby_archive_trg(), private.lobby_open_counts() from public;
+revoke execute on function public.reward_images_get(uuid[]), public.admin_console_overview(text), public.admin_console_activity(text, text),
+  public.admin_console_lobbies(text, text, integer), public.admin_console_lobby(text, text, text),
+  public.admin_console_delete_account(text, text, text),
+  public.admin_console_create_reward_code(text, text, text, text, jsonb, text, integer, timestamptz, text),
+  public.account_reward_avatar_use(text, text, text), public.account_admin_activity(text, text, text) from public;
+grant execute on function public.reward_images_get(uuid[]), public.admin_console_overview(text), public.admin_console_activity(text, text),
+  public.admin_console_lobbies(text, text, integer), public.admin_console_lobby(text, text, text),
+  public.admin_console_delete_account(text, text, text),
+  public.admin_console_create_reward_code(text, text, text, text, jsonb, text, integer, timestamptz, text),
+  public.account_reward_avatar_use(text, text, text), public.account_admin_activity(text, text, text) to anon, authenticated;

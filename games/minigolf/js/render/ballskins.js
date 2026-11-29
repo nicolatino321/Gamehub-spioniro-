@@ -48,8 +48,43 @@ export const BALL_SKINS = [
 ];
 export const BALL_COLORS = BALL_SKINS.map(s => s.mark != null ? s.mark : s.base);   // Markierfarbe je Index
 export const SOLID_COUNT = 8;                                      // die ersten acht sind einfarbig (zufällige Vorgabe)
-const skinOf = i => BALL_SKINS[((Number(i) || 0) % BALL_SKINS.length + BALL_SKINS.length) % BALL_SKINS.length];
-export const colorCss = i => '#' + BALL_COLORS[BALL_SKINS.indexOf(skinOf(i))].toString(16).padStart(6, '0');
+
+/* ───── Eigene Bälle (Secret-Codes aus der Admin-Konsole, supabase/schema/89_admin_konsole.sql) ─────
+ * Ein eigener Ball hat statt einer Listennummer den Schlüssel 'x:<id>' (so sehen ihn auch Mitspieler, die ihn nicht
+ * besitzen – die Definition reist im Profil/Match mit). Definition: { id, name, base:'#rrggbb', accent, pattern, image_id }.
+ * customSkin(def, decalUrl, owned) meldet ihn an (Aufdruck = Bild-URL bzw. data:-URL) und gibt den Schlüssel zurück. */
+const CUSTOM = new Map();
+export const isCustom = i => typeof i === 'string' && i.startsWith('x:');
+const hexNum = (h, d) => /^#[0-9a-f]{6}$/i.test(String(h || '')) ? parseInt(String(h).slice(1), 16) : d;
+const CUSTOM_PATTERNS = ['stripes', 'bands', 'dots', 'check', 'swirl', 'rainbow', 'galaxy', 'lava', 'candy', 'gold'];
+export function customSkin(def, decalUrl, owned) {
+  if (!def || !/^[a-z0-9]{4,24}$/i.test(String(def.id || ''))) return null;
+  const key = 'x:' + def.id, old = CUSTOM.get(key);
+  const pattern = CUSTOM_PATTERNS.includes(def.pattern) ? def.pattern : undefined;
+  const base = hexNum(def.base, 0xffffff), accent = hexNum(def.accent, 0xffffff);
+  const skin = { id: 'x' + def.id, name: String(def.name || 'Eigener Ball').slice(0, 24), base, accent, pattern, mark: pattern ? accent : undefined,
+    decal: decalUrl || undefined, custom: true, def: { id: def.id, name: def.name, base: def.base, accent: def.accent, pattern: def.pattern, image_id: def.image_id }, owned: !!(owned || (old && old.owned)) };
+  const sameLook = old && old.base === skin.base && old.accent === skin.accent && old.pattern === skin.pattern && old.name === skin.name;
+  if (sameLook && old.decal === skin.decal) { old.owned = skin.owned; return key; }
+  if (sameLook) {
+    // nur der Aufdruck kam dazu (Bild nachgeladen): vorhandene 3D-Textur behalten und neu zeichnen
+    old.decal = skin.decal; old.owned = skin.owned;
+    DECAL.delete(old.id); BASE_CANVAS.delete(old.id);
+    for (const k of [...IMG.keys()]) if (k.startsWith(old.id + '@')) IMG.delete(k);
+    const t = BASE.get(old.id); if (t) { t.image = baseCanvas(key); t.needsUpdate = true; }
+    listeners.forEach(fn => { try { fn(old.id); } catch (_) {} });
+    return key;
+  }
+  dropSkinCache(skin.id);
+  CUSTOM.set(key, skin);
+  listeners.forEach(fn => { try { fn(skin.id); } catch (_) {} });
+  return key;
+}
+export const customDef = i => (isCustom(i) && CUSTOM.get(i) ? CUSTOM.get(i).def : null);
+const skinOf = i => isCustom(i) ? (CUSTOM.get(i) || BALL_SKINS[0])
+  : BALL_SKINS[((Number(i) || 0) % BALL_SKINS.length + BALL_SKINS.length) % BALL_SKINS.length];
+export const colorOf = i => { const s = skinOf(i); return s.mark != null ? s.mark : s.base; };
+export const colorCss = i => '#' + colorOf(i).toString(16).padStart(6, '0');
 export const skinName = i => skinOf(i).name;
 
 /* ───── Geheimcodes ─────
@@ -79,8 +114,19 @@ export async function redeemCode(code) {
 /* ───── Freischaltung ───── */
 export function unlockedIds() { try { return JSON.parse(localStorage.getItem('mgUnlocked') || '[]'); } catch (_) { return []; } }
 export function unlockSkin(id) { try { const l = unlockedIds(); if (!l.includes(id)) { l.push(id); localStorage.setItem('mgUnlocked', JSON.stringify(l)); } } catch (_) {} }
-export const isAvailable = i => { const s = skinOf(i); return !s.secret || unlockedIds().includes(s.id); };
-export const availableIndexes = () => BALL_SKINS.map((_, i) => i).filter(isAvailable);
+/** Wer welchen Ball hat:
+ *   • die acht einfarbigen (0–7) hat jeder von Anfang an,
+ *   • Geheimbälle (secret) per Geheimcode (nur auf diesem Gerät),
+ *   • alle anderen schaltet das Levelsystem frei (Minigolf-Runden online, Level – Server: supabase/schema/88_progression.sql,
+ *     Schlüssel 'ball.<id>'). Gesperrte Bälle werden nirgends angezeigt. Ohne Konto: nur die einfarbigen. */
+const progressHas = id => { const P = globalThis.SpioniroProgress; return !!(P && P.has && P.has('ball.' + id)); };
+export const isAvailable = i => {
+  if (isCustom(i)) { const c = CUSTOM.get(i); return !!(c && c.owned); }
+  const k = ((Number(i) || 0) % BALL_SKINS.length + BALL_SKINS.length) % BALL_SKINS.length, s = BALL_SKINS[k];
+  if (s.secret) return unlockedIds().includes(s.id);
+  return k < SOLID_COUNT || progressHas(s.id);
+};
+export const availableIndexes = () => BALL_SKINS.map((_, i) => i).filter(isAvailable).concat(Array.from(CUSTOM.keys()).filter(isAvailable));
 
 /* ───── Muster ───── */
 const hex = n => '#' + n.toString(16).padStart(6, '0');
@@ -177,8 +223,16 @@ function drawPattern(x, s, W, H) {
 /* ───── Aufdruck (Bild) für Geheimbälle ───── */
 const DECAL = new Map();          // id → Image (geladen) | 'loading' | 'missing'
 const listeners = new Set();
+/** Zwischengespeicherte Bilder/Texturen eines Balls verwerfen (eigener Ball geändert) */
+function dropSkinCache(id) {
+  DECAL.delete(id); BASE_CANVAS.delete(id);
+  for (const k of [...IMG.keys()]) if (k.startsWith(id + '@')) IMG.delete(k);
+  BASE.delete(id);   // laufende 3D-Bälle behalten ihre Textur bis zur nächsten Bahn
+}
 /** Wird aufgerufen, wenn ein Ball-Bild fertig geladen ist (Menübilder neu zeichnen). */
 export function onSkinsChanged(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+// Neuer Stand vom Levelsystem (z. B. Ball nach einer Runde freigeschaltet) → Auswahl neu zeichnen
+if (typeof document !== 'undefined') document.addEventListener('spioniro:progress', () => { for (const fn of listeners) { try { fn(); } catch (_) {} } });
 function loadDecal(s) {
   if (!s.decal || DECAL.has(s.id)) return;
   DECAL.set(s.id, 'loading');
@@ -188,7 +242,7 @@ function loadDecal(s) {
     BASE_CANVAS.delete(s.id);
     for (const k of [...IMG.keys()]) if (k.startsWith(s.id + '@')) IMG.delete(k);
     const t = BASE.get(s.id);
-    if (t && t.image) { const c = baseCanvas(BALL_SKINS.indexOf(s)); t.image = c; t.needsUpdate = true; }
+    if (t && t.image) { const c = baseCanvas(s.custom ? 'x:' + s.def.id : BALL_SKINS.indexOf(s)); t.image = c; t.needsUpdate = true; }
     listeners.forEach(fn => { try { fn(s.id); } catch (_) {} });
   };
   img.onerror = () => DECAL.set(s.id, 'missing');

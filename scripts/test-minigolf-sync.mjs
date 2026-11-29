@@ -315,6 +315,12 @@ for (const n of [2, 4, 6, 8]) {
   ok(mid > 0.05 && mid < 1, 'Einblenden ist weich (halbe Stärke → teilweise durchsichtig)');
   const under = { x: 0, y: 0.5, z: -1 }, camLow = { x: 0, y: 2, z: 5 };
   ok(cutKeep({ x: 0, y: 1.2, z: 1.5 }, camLow, under) < 0.5, 'Ball unter einer höheren Bahn: darüberliegender Abschnitt wird durchsichtig');
+  // Draufsicht: ein Stein/Hindernis direkt neben dem Ball verdeckt ihn nicht und bleibt sichtbar
+  const camTop = { x: 0, y: 6, z: 0.3 }, b0 = { x: 0, y: 0.11, z: 0 };
+  ok(cutKeep({ x: 0.5, y: 0.5, z: 0 }, camTop, b0) === 1, 'Draufsicht: Stein 0,5 neben dem Ball bleibt sichtbar');
+  ok(cutKeep({ x: 0, y: 0.6, z: -0.6 }, cam, ball) === 1, 'Hindernis neben/hinter dem Ball (nicht davor) bleibt sichtbar');
+  ok(cutKeep({ x: 0.05, y: 1.0, z: 0 }, camTop, b0) < 0.5, 'Draufsicht: was hoch über dem Ball liegt (Dach, Brücke), wird durchsichtig');
+  ok(cutKeep({ x: 0, y: 0.45, z: 0.7 }, cam, ball) === 1, 'niedriges Hindernis (Stein, Klotz) vor dem Ball bleibt ganz – der Ball scheint durch');
 }
 
 /* ── 6. Schlag-Nachbildung: frisch hingelegter Ball + Schlagdaten = gleiche Bahn wie beim Schützen ── */

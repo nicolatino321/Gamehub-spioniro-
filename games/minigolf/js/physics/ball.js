@@ -6,12 +6,26 @@
  * Kanten/Kuppen, Landung mit gedämpftem Abprall. Banden und Hindernisse sind Kapseln/Kreise
  * mit Höhenbereich; bewegliche Teile geben ihre Geschwindigkeit an den Ball weiter.
  */
-import { R, CUP_R, G, SURF_BY_ID } from '../core/const.js';
+import { R, CUP_R, G, SURF_BY_ID, SLOPE_K } from '../core/const.js';
 
-const LAUNCH = 0.85;      // ab dieser Normal-Geschwindigkeit hebt der Ball an Kuppen ab
+/*
+ * Abheben an Kuppen (siehe docs/MINIGOLF.md, Abschnitt 16): Der Boden besteht aus ebenen Dreiecken – die Normale springt an jeder
+ * Dreieckskante. Statt diesen Sprung zu bewerten (dann lösen kleine Netzkanten aus, weiche Hügel aber nie), schaut der Ball
+ * ballistisch voraus: Fällt der Boden in LIFT_T Sekunden schneller weg als eine Wurfparabel mit LIFT_ADH-facher Schwerkraft,
+ * hebt er ab. Das entspricht v²/r > LIFT_ADH·g an einer Kuppe mit Radius r – nur ein kräftiger Schlag fliegt über einen Hügel,
+ * kleine Kanten bleiben folgenlos. In Steilkurven hebt der Ball nie ab (die Querneigung soll ihn halten, an ihren Ein- und
+ * Ausläufen hat der Außenrand sonst scharfe Kuppen). Schanzen, Stufen und Abkürzungsrampen sind nicht betroffen – dort endet
+ * der Boden, und der Ball fliegt ohnehin.
+ */
+const LIFT_T = 0.12;      // Vorausschau (s)
+const LIFT_ADH = 1.5;     // „Haftung“ (Gras, Drall): so viel stärker als die Schwerkraft muss die Kuppe den Ball nach oben tragen
+const LIFT_CLEAR = 0.015; // Mindestabstand über dem Boden am Ende der Vorausschau
+const LIFT_VN = 0.12;     // erst ab diesem Normalanteil wird überhaupt vorausgeschaut (spart Rechenzeit)
+const LAUNCH = 1.9;       // Rückfall, wenn vor dem Ball kein Boden liegt (Bahnende, Bande)
 const SNAP = 0.06;        // Bodenhaftung nach unten
 const LAND_STICK = 1.3;   // darunter kein Abprall bei der Landung
-const TERR_E = 0.36;      // Abprall am Gelände neben der Bahn
+const TERR_E = 0.2;       // Abprall am Gelände neben der Bahn (gering: der Ball soll im Aus liegen bleiben, nicht zurückspringen)
+const HOP_VMAX = 1.6;     // Rückholsprung nur für Bälle, die langsam über die Kante gerollt sind – wer mit Schwung hinausfliegt, ist im Aus
 const TERR_OUT = 0.45;    // so lange (s) darf der Ball nach der ersten Geländeberührung noch zurück auf die Bahn finden
 const STEP_UP = 0.17;     // Kantenhilfe: so tief unter einer Kante darf ein Sprung noch auf die Kante tragen
 
@@ -95,9 +109,9 @@ function sub(b, C, t, h, ev) {
       b.zt = z ? z.t : '';
       if (f.mover) { bx = f.mover.vx; bz = f.mover.vz; }
       b.surf = z && (z.t === 'sand' || z.t === 'ice') ? (z.t === 'sand' ? 1 : 2) : f.surf;
-      // Schwerkraft entlang der Ebene: g − (g·n)n
+      // Schwerkraft entlang der Ebene: g − (g·n)n, abgeschwächt mit SLOPE_K (Hangabtrieb, siehe const.js)
       const gn = -G * f.ny;
-      const ax = -gn * f.nx, ay = -G - gn * f.ny, az = -gn * f.nz;
+      const ax = -gn * f.nx * SLOPE_K, ay = (-G - gn * f.ny) * SLOPE_K, az = -gn * f.nz * SLOPE_K;
       b.vx += (ax + wax) * h; b.vy += ay * h; b.vz += (az + waz) * h;
       // Rollwiderstand relativ zum Untergrund
       let rx = b.vx - bx, ry = b.vy, rz = b.vz - bz;
@@ -107,18 +121,21 @@ function sub(b, C, t, h, ev) {
       b.vx = rx + bx; b.vy = ry; b.vz = rz + bz;
       // Bewegen
       b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
-      collide(b, C, dyn, ev);
+      const bumped = collide(b, C, dyn, ev);
       // Boden folgen
       const f2 = C.floorAt(b.x, b.z, b.y - R + SNAP + 0.04);
       if (!f2 || b.y - R - f2.h > SNAP) { b.air = true; }
       else {
         b.y = f2.h + R; b.lastH = f2.h; b.s = f2.s; b.u = f2.u;
         b.terrOn = false; b.terrN = 0;
-        const vn = b.vx * f2.nx + b.vy * f2.ny + b.vz * f2.nz;
-        if (vn > LAUNCH) { b.air = true; b.y += 0.002; }
-        else { b.vx -= vn * f2.nx; b.vy -= vn * f2.ny; b.vz -= vn * f2.nz; }
-        if (f2.mover) {
-          b.x += f2.mover.vx * h; b.z += f2.mover.vz * h;
+        const fnx = f2.nx, fny = f2.ny, fnz = f2.nz, mover = f2.mover;   // f2 ist ein geteiltes Objekt (liftOff fragt den Boden erneut ab)
+        const vn = b.vx * fnx + b.vy * fny + b.vz * fnz;
+        // Abheben nur an Kuppen und nie in Steilkurven. Nach einem Bandenstoß nie: Rollt der Ball bergauf an der Bande entlang, lenkt
+        // die Bande nur die waagrechte Bewegung um – die Aufwärtsbewegung bliebe, und der Ball flöge über die Bande.
+        if (!bumped && (mover ? vn > LAUNCH : vn > LIFT_VN && !f2.bank && liftOff(b, C, vn))) { b.air = true; b.y += 0.002; }
+        else { b.vx -= vn * fnx; b.vy -= vn * fny; b.vz -= vn * fnz; }
+        if (mover) {
+          b.x += mover.vx * h; b.z += mover.vz * h;
           collideStatic(b, C, null);          // die Plattform schiebt den Ball nie durch eine Bande
         } else if (b.dynT <= 0) { const sf = b.safe; sf.x = b.x; sf.y = b.y; sf.z = b.z; }
         if (!b.air) {
@@ -126,7 +143,7 @@ function sub(b, C, t, h, ev) {
           teleCheck(b, C, ev);
           // Ruhe?
           const rvx = b.vx - bx, rvz = b.vz - bz, rsp = Math.sqrt(rvx * rvx + b.vy * b.vy + rvz * rvz);
-          const slopeAcc = G * Math.sqrt(Math.max(0, 1 - f2.ny * f2.ny)) + Math.sqrt(wax * wax + waz * waz);   // Wind wirkt wie ein Gefälle
+          const slopeAcc = G * SLOPE_K * Math.sqrt(Math.max(0, 1 - fny * fny)) + Math.sqrt(wax * wax + waz * waz);   // Wind wirkt wie ein Gefälle
           const onBelt = (bx !== 0 || bz !== 0);
           if (rsp < 0.35) b.slowT += h; else b.slowT = 0;
           if (!onBelt && ((rsp < 0.09 && slopeAcc < rest) || (b.slowT > 0.9 && slopeAcc < rest * 1.3))) {
@@ -166,6 +183,32 @@ function sub(b, C, t, h, ev) {
       else if (b.y < C.killY || (!f && b.y - R < b.lastH - 1.6 && (b.nfT || 0) > 0.35)) knockOut(b, C, t, ev);   // Schonfrist: nach einem Sprung über die Bande/Rampe kann der Ball noch zurück auf die Bahn fallen
     }
   }
+}
+
+/**
+ * Ballistische Vorausschau (siehe LIFT_*): Der Ball liegt gerade auf dem Boden und bewegt sich tangential zur bisherigen Fläche.
+ * Bleibt seine Wurfbahn (mit LIFT_ADH-facher Schwerkraft) über die ganze Vorausschau über dem Boden und am Ende mindestens
+ * LIFT_CLEAR darüber, fällt der Boden schneller weg, als die Haftung ihn halten kann → abheben.
+ */
+function liftOff(b, C, vn) {
+  const g = G * LIFT_ADH, y0 = b.y - R;
+  let seen = 0;
+  for (let k = 1; k <= 4; k++) {
+    const t = LIFT_T * k / 4;
+    const px = b.x + b.vx * t, pz = b.z + b.vz * t, py = y0 + b.vy * t - 0.5 * g * t * t;
+    const f = C.floorAt(px, pz, py + 0.5);
+    if (!f) continue;                                   // kein Boden (Bahnrand, Lücke): dieser Punkt sagt nichts
+    seen = k;
+    const c = py - f.h;
+    if (c < 0 || (k === 4 && c < LIFT_CLEAR)) return false;
+  }
+  if (!seen) return vn > LAUNCH;
+  if (seen < 4) {                                       // nur ein Teil der Vorausschau liegt über Boden: Mindestabstand anteilig
+    const t = LIFT_T * seen / 4, px = b.x + b.vx * t, pz = b.z + b.vz * t, py = y0 + b.vy * t - 0.5 * g * t * t;
+    const f = C.floorAt(px, pz, py + 0.5);
+    if (f && py - f.h < LIFT_CLEAR * seen / 4) return false;
+  }
+  return true;
 }
 
 /**
@@ -213,7 +256,7 @@ function terrainContact(b, C, h, ev) {
   b.y = g + R;
   if (!b.terrOn) {
     b.terrOn = true; b.terrT = 0; b.terrN = 0;
-    if (!b.hopUsed && rescueHop(b, C, ev)) return true;
+    if (!b.hopUsed && Math.hypot(b.vx, b.vz) < HOP_VMAX && rescueHop(b, C, ev)) return true;
   }
   const vn = b.vx * nx + b.vy * ny + b.vz * nz;
   if (vn < 0) {
@@ -339,6 +382,31 @@ function segDist(b, s) {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
+/**
+ * Ball streift die Oberkante einer Bande/eines Hindernisses (Mitte höher als die Kante): Kugel gegen Kante in 3D. Die Normale zeigt
+ * schräg nach oben – je höher der Ball, desto eher rollt er über die Kante hinweg, statt wie an einer Wand zurückzuprallen.
+ */
+function edgeHit(b, s, ev) {
+  const abx = s.bx - s.ax, abz = s.bz - s.az, l2 = abx * abx + abz * abz;
+  let t = l2 > 0 ? ((b.x - s.ax) * abx + (b.z - s.az) * abz) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  let hx = b.x - (s.ax + abx * t), hz = b.z - (s.az + abz * t);
+  const hd = Math.sqrt(hx * hx + hz * hz);
+  if (hd > 1e-6) { hx /= hd; hz /= hd; } else { hx = 0; hz = 0; }
+  const dh = Math.max(0, hd - (s.rr || 0)), dy = b.y - s.y1, d = Math.hypot(dh, dy) || 1e-6;
+  if (d >= R) return false;
+  const nx = hx * dh / d, ny = dy / d, nz = hz * dh / d, pen = R - d;
+  b.x += nx * pen; b.y += ny * pen; b.z += nz * pen;
+  const vn = b.vx * nx + b.vy * ny + b.vz * nz;
+  if (vn < 0) {
+    const e = Math.min(s.e || 0.6, 0.4), k = 1 + e;      // streifender Stoß an der Kante: weniger elastisch als frontal an der Wand
+    b.vx -= k * vn * nx; b.vy -= k * vn * ny; b.vz -= k * vn * nz;
+    b.vx *= 0.97; b.vz *= 0.97;
+    if (ev && -vn > 0.25) ev.push({ t: 'hit', v: -vn, kind: s.kind || 'wall', x: b.x, y: b.y, z: b.z, ref: s });
+  }
+  return true;
+}
+
 /** Feste Teile: Banden, Stirnflächen, Pfosten. Gibt true zurück, wenn der Ball etwas berührt hat. */
 function collideStatic(b, C, ev) {
   if (b.air && stepUp(b, C)) return true;
@@ -347,14 +415,22 @@ function collideStatic(b, C, ev) {
   // den Endpunkt des einen (schräge Normale) und prallt danach am anderen noch einmal ab → falscher, verzogener Abprall.
   // Weitere Kontakte (echte Ecken) folgen im nächsten Durchgang.
   const segs = C.segsNear(b.x, b.z);
-  let best = null, bd = Infinity;
+  let best = null, bd = Infinity, edge = false;
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
+    // Ballmitte über der Oberkante (nur im Flug möglich): Kontakt mit der Kante selbst, nicht mit der senkrechten Seitenfläche
+    if (b.y > s.y1 && s.kind !== 'face') {
+      const dy = b.y - s.y1;
+      if (dy >= R || s.y0 >= b.y) continue;
+      const d = Math.hypot(Math.max(0, segDist(b, s) - (s.rr || 0)), dy);
+      if (d < R && d < bd) { bd = d; best = s; edge = true; }
+      continue;
+    }
     if (!inY(b, s)) continue;
     const d = segDist(b, s) - (s.rr || 0);
-    if (d < R && d < bd) { bd = d; best = s; }
+    if (d < R && d < bd) { bd = d; best = s; edge = false; }
   }
-  if (best && capsule(b, best, ev, false)) hit = true;
+  if (best && (edge ? edgeHit(b, best, ev) : capsule(b, best, ev, false))) hit = true;
   const cs = C.circlesNear(b.x, b.z);
   for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (inY(b, c) && circle(b, c, ev, false)) hit = true; }
   return hit;
@@ -387,7 +463,7 @@ function stepUp(b, C) {
 }
 
 function collide(b, C, dyn, ev) {
-  let dynHit = false;
+  let dynHit = false, any = false;
   for (let it = 0; it < 3; it++) {
     let hit = collideStatic(b, C, ev);
     if (b.ghost && !touchesDyn(b, dyn)) b.ghost = false;
@@ -396,6 +472,7 @@ function collide(b, C, dyn, ev) {
       for (const s of d.caps) { s.kind = d.t; if (inY(b, s) && capsule(b, s, ev, true)) hit = dynHit = true; }
       for (const c of d.circ) { c.kind = d.t; if (inY(b, c) && circle(b, c, ev, true)) hit = dynHit = true; }
     }
+    if (hit) any = true;
     if (!hit) break;
   }
   if (dynHit) {
@@ -406,6 +483,7 @@ function collide(b, C, dyn, ev) {
     for (let it = 0; it < 3; it++) if (!collideStatic(b, C, null)) break;
     if (Math.abs(b.x - x0) + Math.abs(b.z - z0) > 0.003 && touchesDyn(b, dyn, 0.03)) b.ghost = true;
   }
+  return any;
 }
 
 /** Berührt oder nähert sich der Ball (mit Sicherheitsabstand) einem beweglichen Hindernis? */

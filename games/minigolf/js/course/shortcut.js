@@ -119,6 +119,12 @@ function tryCandidate(spec, C, D, cd) {
   if (!land) return no('keine-landung');
   const j = C.idx(land.s);
   for (let k = j - 4; k <= j + 4; k++) if (k < 0 || k >= N - 1 || (C.fl[k] & BAD)) return no('landung-flags');
+  // Lohnt sich der Sprung? Die übersprungene Strecke muss deutlich länger sein als der Sprung selbst und eine echte Kurve
+  // enthalten (die Rampe schneidet eine Ecke/Kehre ab). Sonst liegt sie nur neben einer normalen Strecke: schwerer, bringt aber nichts.
+  const skip = S[j].s - p.s, jump = dE + land.D;
+  if (skip < Math.max(9, 2.6 * jump)) return no('lohnt-nicht');
+  let turn = 0; for (let k = i; k < j; k++) turn += Math.abs(S[k + 1].hd - S[k].hd);
+  if (turn < 1.6) return no('keine-kurve');
   const pj = S[j];
   const lt = (land.x - pj.x) * pj.nx + (land.z - pj.z) * pj.nz;
   const landSide = lt > 0 ? 1 : -1;

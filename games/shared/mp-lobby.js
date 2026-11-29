@@ -21,7 +21,8 @@
  *     extraCollapsed: true,             // Extra-Panels erst auf Wunsch zeigen (lobby.showExtra(bool) / Klick auf den eigenen Ball)
  *     onChange(key, value), onStart(), onKick(id), onCopy(), onBall()   // onBall: Klick auf den eigenen Ball in der Spielerliste
  *   });
- *   lobby.render({ code, players:[{ id, name, avatar, dot, ball (Bild-URL), host, me, off }], cfg, isHost, summary, startText,
+ *   lobby.render({ code, players:[{ id, uid, name, avatar, dot, ball (Bild-URL), host, me, off }], cfg, isHost, summary, startText,
+ *                  uid = Konto-ID (UUID): Klick auf Bild/Name öffnet das Profil, „Freund hinzufügen“-Knopf, Profilrahmen
  *                  startDisabled, note });   // kein „Bereit“: der Host startet jederzeit
  *   lobby.status('Text', isError);
  */
@@ -169,7 +170,23 @@ window.SpioniroMpLobby = (function () {
     }
     function avatarHtml(p) {
       const inner = window.SpioniroUI && window.SpioniroUI.avatar && p.avatar ? window.SpioniroUI.avatar(p.avatar, '') : `<span class="av-fallback">${esc(String(p.name || '?').slice(0, 1).toUpperCase())}</span>`;
-      return `<span class="av" style="${p.dot ? '--dot:' + esc(p.dot) : ''}" aria-hidden="true">${inner}</span>`;
+      const uid = accountId(p), PI = window.SpioniroPlayerIdentity;
+      const link = uid && PI.profileAttrs ? PI.profileAttrs({ user_id: uid }) : '';
+      return `<span class="av" style="${p.dot ? '--dot:' + esc(p.dot) : ''}"${link}${uid ? ` data-frame-id="${esc(uid)}"` : ' aria-hidden="true"'}>${inner}</span>`;
+    }
+    // Konto-ID (nur gültige UUID) → Profil-Link, Freund-Knopf, Profilrahmen (player-identity.js)
+    function accountId(p) {
+      const PI = window.SpioniroPlayerIdentity;
+      return p.uid && PI && PI.profileId ? PI.profileId({ user_id: p.uid }) : null;
+    }
+    function nameHtml(p) {
+      const uid = accountId(p), PI = window.SpioniroPlayerIdentity;
+      const link = uid && PI.profileAttrs ? PI.profileAttrs({ user_id: uid }) : '';
+      return `<span class="lp-name"${link}>${esc(p.name)}</span>`;
+    }
+    function friendHtml(p) {
+      const uid = accountId(p), PI = window.SpioniroPlayerIdentity;
+      return uid && !p.me && PI.friendButton ? PI.friendButton({ user_id: uid }) : '';
     }
     let lastSig = '';
     function render(S) {
@@ -179,13 +196,13 @@ window.SpioniroMpLobby = (function () {
       R.code.textContent = S.code || '––––––';
       if (!R.hint.dataset.keep) R.hint.textContent = S.hint || (host ? 'Teile den Code mit deinen Freunden.' : 'Warte, bis der Host startet.');
       R.count.textContent = `${S.players.length}/${o.maxPlayers || 8}`;
-      const sig = JSON.stringify(S.players.map(p => [p.id, p.name, p.avatar, p.dot, p.ball, p.host, p.off, p.me])) + host;
+      const sig = JSON.stringify(S.players.map(p => [p.id, p.uid, p.name, p.avatar, p.dot, p.ball, p.host, p.off, p.me])) + host;
       if (sig !== lastSig) {
         lastSig = sig;
         R.players.innerHTML = S.players.map(p => {
           const tags = (p.host ? '<span class="tag tag--host">Host</span>' : '') + (p.me ? '<span class="tag tag--me">Du</span>' : '');
           const kick = host && !p.me ? `<button type="button" class="kick" data-kick="${esc(p.id)}" aria-label="${esc(p.name)} entfernen">×</button>` : '';
-          return `<li class="lp${p.off ? ' is-off' : ''}">${avatarHtml(p)}${ballHtml(p)}<span class="lp-name">${esc(p.name)}</span>${tags}${kick}</li>`;
+          return `<li class="lp${p.off ? ' is-off' : ''}">${avatarHtml(p)}${ballHtml(p)}${nameHtml(p)}${tags}${friendHtml(p)}${kick}</li>`;
         }).join('');
       }
       R.summary.textContent = S.summary || '';

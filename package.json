@@ -153,7 +153,20 @@
     "test:geo-search-ui": "node scripts/test-geo-search-ui.mjs",
     "test:billiard-engine": "node scripts/test-billiard-engine.mjs",
     "test:billiard-sql": "node scripts/test-billiard-sql.mjs",
-    "test:billiard-ui": "node scripts/test-billiard-ui.mjs"
+    "test:billiard-ui": "node scripts/test-billiard-ui.mjs",
+    "db:oiam-import": "node scripts/build-oiam-data.mjs",
+    "db:oiam-lex": "node scripts/oiam/fetch-lex.mjs",
+    "db:oiam": "node scripts/build-oiam-catalog.mjs",
+    "db:oiam-messen": "node scripts/oiam/messen.mjs",
+    "db:oiam-offline": "node scripts/build-oiam-catalog.mjs --offline",
+    "db:oiam-quellen": "node scripts/oiam/check-sources.mjs",
+    "test:oiam-data": "node scripts/build-oiam-catalog.mjs --check",
+    "test:oiam-logic": "node scripts/test-oiam-logic.mjs",
+    "test:oiam-sql": "node scripts/test-oiam-sql.mjs",
+    "test:oiam-sql-full": "node scripts/test-oiam-sql.mjs --full",
+    "test:oiam-ui": "node scripts/test-oiam-ui.mjs",
+    "test:progression-sql": "node scripts/test-progression-sql.mjs",
+    "test:admin-konsole-sql": "node scripts/test-admin-konsole-sql.mjs"
   },
   "engines": {
     "node": ">=18"

@@ -7,7 +7,7 @@
  *  2. Physik: Best-First-Suche über echte Schuss-Simulationen (gleiche Physik wie im Spiel).
  *     Nur wenn der Löser das Loch innerhalb des Limits erreicht, wird die Bahn veröffentlicht.
  */
-import { R, CUP_R, G, VMAX, DS } from '../core/const.js';
+import { R, CUP_R, G, VMAX, DS, SLOPE_K } from '../core/const.js';
 import { F } from './generator.js';
 import { simulate } from '../physics/ball.js';
 
@@ -30,6 +30,13 @@ export function validateGeometry(C, D) {
     if (C.fl[i] & (F.KICKER | F.GAP)) continue;
     const sl = Math.abs(S[i + 1].h - S[i].h2) / Math.max(1e-3, S[i + 1].s - S[i].s);
     if (sl > D.slope * 1.3 + 0.015) { errors.push('Steigung zu steil @' + i); break; }
+    // auch an beiden Rändern (Innenrand enger Kurven ist kürzer, also steiler; Querneigung der Steilkurven zählt hier nicht mit)
+    let bad = false;
+    for (const E of [C.edgeL, C.edgeR]) {
+      const len = Math.hypot(E[i + 1][0] - E[i][0], E[i + 1][1] - E[i][1]);
+      if (Math.abs(S[i + 1].h - S[i].h2) / Math.max(0.04, len) > D.slope * 1.45 + 0.02) bad = true;
+    }
+    if (bad) { errors.push('Rand zu steil @' + i); break; }
   }
   // Banden vorhanden (Sicherheitsbegrenzung): höchstens ein Viertel offen
   let open = 0, total = 0;
@@ -129,7 +136,7 @@ export function solveCourse(C, D, opts = {}) {
   let sims = 0;
   const cup = C.cup;
   const muEff = 1.75;
-  const needV = (d, dh) => Math.sqrt(Math.max(0.2, 2 * muEff * d + 2 * G * Math.max(-0.5, dh)));
+  const needV = (d, dh) => Math.sqrt(Math.max(0.2, 2 * muEff * d + 2 * G * SLOPE_K * Math.max(-0.5, dh)));
   while (open.length && sims < maxSims) {
     open.sort((a, b) => (b.s - 3.5 * b.strokes) - (a.s - 3.5 * a.strokes));
     const node = open.shift();

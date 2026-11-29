@@ -32,11 +32,42 @@
   "header": []
  },
  "pc|casino": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-title > .casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    },
+    "state": "#btnSettings"
+   }
+  ],
   "header": []
  },
  "pc|casino-blackjack": {
   "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   },
    {
     "sel": "tr:nth-child(4) > td:nth-child(2)",
     "html": "<td style=\"padding:7px 4px;text-align:right;color:var(--casino-danger)\">0×</td>",
@@ -251,32 +282,142 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "pc|casino-plinko": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-mines": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-crash": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-tower": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-chicken": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-craps": {
   "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   },
    {
     "sel": "tr:nth-child(6) > td:nth-child(3)",
     "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger);font-weight:700\">16,7 %</td>",
@@ -337,16 +478,63 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "pc|casino-overunder": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "pc|casino-wheel": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|hub": {
@@ -382,11 +570,42 @@
   "header": []
  },
  "ipad-hoch|casino": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-title > .casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    },
+    "state": "#btnSettings"
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-blackjack": {
   "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   },
    {
     "sel": "tr:nth-child(4) > td:nth-child(2)",
     "html": "<td style=\"padding:7px 4px;text-align:right;color:var(--casino-danger)\">0×</td>",
@@ -601,32 +820,142 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-hoch|casino-plinko": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-mines": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-crash": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-tower": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-chicken": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-craps": {
   "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   },
    {
     "sel": "tr:nth-child(6) > td:nth-child(3)",
     "html": "<td style=\"padding:5px 4px;text-align:right;color:var(--casino-danger);font-weight:700\">16,7 %</td>",
@@ -687,16 +1016,63 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-hoch|casino-overunder": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-hoch|casino-wheel": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|hub": {
@@ -736,7 +1112,23 @@
   "header": []
  },
  "ipad-quer|casino-blackjack": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-roulette": {
@@ -936,32 +1328,143 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-quer|casino-plinko": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-mines": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-crash": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-tower": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-chicken": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-craps": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-horses": {
@@ -993,16 +1496,63 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-quer|casino-overunder": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-quer|casino-wheel": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|hub": {
@@ -1042,7 +1592,23 @@
   "header": []
  },
  "ipad-pro|casino-blackjack": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-roulette": {
@@ -1242,32 +1808,143 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-pro|casino-plinko": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-mines": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-crash": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-tower": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-chicken": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-craps": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-horses": {
@@ -1299,16 +1976,63 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "ipad-pro|casino-overunder": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "ipad-pro|casino-wheel": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|hub": {
@@ -1348,7 +2072,23 @@
   "header": []
  },
  "handy|casino-blackjack": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-roulette": {
@@ -1548,32 +2288,149 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
  "handy|casino-plinko": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-mines": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-crash": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-tower": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-chicken": {
-  "contrast": [],
-  "header": []
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
+  "header": [
+   {
+    "el": "casino-title sp-chrome-title sp-chrome-item",
+    "issue": "Text abgeschnitten",
+    "text": "Chicken Cross BETA"
+   }
+  ]
  },
  "handy|casino-craps": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  },
  "handy|casino-horses": {
@@ -1605,16 +2462,69 @@
      "messageKey": null,
      "expectedContrastRatio": "4.5:1"
     }
+   },
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
+  "header": [
+   {
+    "el": "casino-title sp-chrome-title sp-chrome-item",
+    "issue": "Text abgeschnitten",
+    "text": "Pferdewette BETA"
+   }
+  ]
+ },
+ "handy|casino-overunder": {
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
    }
   ],
   "header": []
  },
- "handy|casino-overunder": {
-  "contrast": [],
-  "header": []
- },
  "handy|casino-wheel": {
-  "contrast": [],
+  "contrast": [
+   {
+    "sel": ".casino-beta-badge",
+    "html": "<span class=\"casino-beta-badge\">BETA</span>",
+    "msg": "Element has insufficient color contrast of 1.12 (foreground color: #24183f, background color: #150f2b, font size: 7.5pt (10px), font weight: bold). Expected con",
+    "data": {
+     "fgColor": "#24183f",
+     "bgColor": "#150f2b",
+     "contrastRatio": 1.12,
+     "fontSize": "7.5pt (10px)",
+     "fontWeight": "bold",
+     "messageKey": null,
+     "expectedContrastRatio": "4.5:1",
+     "shadowColor": "#150f2b"
+    }
+   }
+  ],
   "header": []
  }
 }

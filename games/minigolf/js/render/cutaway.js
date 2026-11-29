@@ -5,8 +5,14 @@
  * Universell statt hartcodiert: applyTree() bereitet ALLE beleuchteten Materialien der Bahn vor – Bahn, Überführungen,
  * Tunnel, Brücken, Windmühlen und andere (auch bewegliche) Hindernisse, Gebäude, Bäume und das Gelände. Ob ein Pixel
  * ausgeblendet wird, entscheidet allein seine Weltposition im Shader:
- *   1. er liegt zwischen Kamera und Ball (Abstand zur Blicklinie < Schlauchradius, weicher Rand),
- *   2. er liegt mindestens 0,25 über dem Ball (Boden und Banden auf Ballhöhe bleiben immer sichtbar),
+ *   1. er liegt zwischen Kamera und Ball, und zwar in einem Kegel um die Blicklinie – auf dem Bildschirm ein fester Kreis um
+ *      den Ball (weicher Rand). Der Kreis ist klein (0,45 am Ball) für Dinge, die nur wenig vor dem Ball liegen (ein Stein
+ *      direkt neben dem Ball verdeckt ihn nicht und bleibt sichtbar), und größer (1,25) für Dinge deutlich davor
+ *      (Brücke, Dach, Mühlenwand: man soll die Umgebung des Balls sehen). Früher war der Schlauch am Ball 1,7 breit –
+ *      dadurch verschwanden bei Draufsicht Steine und Hindernisse neben dem Ball, obwohl sie nichts verdeckten.
+ *   2. er liegt mindestens 0,6 über dem Ball: Boden, Banden und niedrige Hindernisse (Steine, Klötze, Pfosten, Federn – alle
+ *      bis ca. 0,5 hoch) bleiben immer ganz. Liegt der Ball hinter so etwas, scheint er ohnehin durch; ausgeschnitten wurden
+ *      sie nur hohl und hässlich. Ausgeblendet werden Brücken, Dächer, Mühlenhäuser, Bäume und obere Fahrbahnen.
  *   3. er liegt nicht deutlich UNTER der Blicklinie (die Bahn hinter einem Ball auf abschüssiger Strecke verdeckt
  *      nichts und bleibt sichtbar – verdecken kann nur, was die Linie selbst schneidet).
  *  • Mehrere verdeckende Objekte gleichzeitig, verschachtelte Meshes, Instanzen und gemeinsam genutzte Materialien
@@ -29,9 +35,10 @@ const FRAG = `
       if (t > 0.0 && t < L - 0.15) {
         float s = t / L;
         float lineY = uCam.y + dir.y * t;
-        if (vCutWP.y > uTgt.y + 0.25 && vCutWP.y > lineY - (0.06 + 0.16 * s)) {
+        if (vCutWP.y > uTgt.y + 0.6 && vCutWP.y > lineY - (0.06 + 0.16 * s)) {
           float d = length(rel - dir * t);
-          float R = mix(0.5, 1.7, s) * (0.4 + 0.6 * uOn);
+          float Rb = mix(0.45, 1.25, smoothstep(0.4, 1.6, L - t));
+          float R = max(0.12, Rb * s) * (0.4 + 0.6 * uOn);
           float a = mix(1.0, smoothstep(R * 0.55, R, d), uOn);         // 0 in der Mitte, 1 außen
           float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (a < n) discard;                                          // Raster-Transparenz
@@ -49,9 +56,10 @@ export function cutKeep(p, cam, tgt, on = 1) {
   const t = rel[0] * dir[0] + rel[1] * dir[1] + rel[2] * dir[2];
   if (!(t > 0 && t < L - 0.15)) return 1;
   const s = t / L, lineY = cam.y + dir[1] * t;
-  if (!(p.y > tgt.y + 0.25 && p.y > lineY - (0.06 + 0.16 * s))) return 1;
+  if (!(p.y > tgt.y + 0.6 && p.y > lineY - (0.06 + 0.16 * s))) return 1;
   const d = Math.hypot(rel[0] - dir[0] * t, rel[1] - dir[1] * t, rel[2] - dir[2] * t);
-  const R = (0.5 + (1.7 - 0.5) * s) * (0.4 + 0.6 * on);
+  const q = Math.min(1, Math.max(0, (L - t - 0.4) / 1.2)), Rb = 0.45 + 0.8 * q * q * (3 - 2 * q);
+  const R = Math.max(0.12, Rb * s) * (0.4 + 0.6 * on);
   const e0 = R * 0.55, x = Math.min(1, Math.max(0, (d - e0) / (R - e0))), sm = x * x * (3 - 2 * x);
   return 1 + (sm - 1) * on;
 }

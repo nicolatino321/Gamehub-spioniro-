@@ -94,6 +94,11 @@ console.log('Rückholsprung');
   b.air = true; b.rest = false; b.lastH = w.h; b.hopUsed = true;
   run(b, C, 0, 3);
   ok(b.out === 'fall', 'ohne Rückholsprung (schon benutzt) bleibt es beim Aus');
+  // Mit Schwung hinausgeflogen: kein Zurückhüpfen (nur wer langsam über die Kante rollt, bekommt die Hilfe)
+  const bf = createBall(w.mx + w.ox * 0.3, gy + R + 0.03, w.mz + w.oz * 0.3);
+  bf.air = true; bf.rest = false; bf.lastH = w.h; bf.vy = -1.2; bf.vx = w.ox * 3.5; bf.vz = w.oz * 3.5;
+  run(bf, C, 0, 4);
+  ok(bf.out === 'fall', 'mit Schwung hinausgeflogen → Aus, kein Rückholsprung');
 }
 
 console.log('Unter der Bahn');
@@ -174,6 +179,37 @@ console.log("Einklemmen");
   }
   ok(leaks === 0, `Ball wird nie durch die Bande gedrückt (${leaks}/${runs}${OLD ? ', alt: ' + leaksOld : ''})`);
   ok(outs === 0, `Eingeklemmter Ball landet nicht im Aus (${outs}/${runs}${OLD ? ', alt: ' + outsOld : ''})`);
+}
+
+console.log('Bandenkante im Flug');
+{
+  // Ball fliegt waagrecht auf eine Bande zu: unter der Oberkante prallt er flach zurück; trifft er die Kante unter seiner Mitte,
+  // springt er schräg nach oben ab; deutlich darüber rollt er über die Kante hinweg
+  // (vorher prallte er bis 0,088 über der Kante wie an einer senkrechten Wand flach ab).
+  const C = hole('straight');
+  const out = [];
+  for (const k of [0.3, 0.5, 0.7]) {
+    const w = wallSample(C, k), top = w.s.y1;
+    const res = {};
+    for (const [name, dy] of [['unter', -0.04], ['knapp', 0.045], ['drüber', 0.085]]) {
+      const b = createBall(w.mx - w.ox * 0.2, top + dy, w.mz - w.oz * 0.2);
+      b.air = true; b.rest = false; b.lastH = w.h; b.hopUsed = true; b.vx = w.ox * 5; b.vz = w.oz * 5; b.vy = 0;
+      let t = 0, crossed = false, up = null;
+      for (let i = 0; i < 40; i++) {
+        const ev = [];
+        t += PHYS_DT; stepBall(b, C, t, PHYS_DT, ev);
+        if (up === null && ev.some(e => e.t === 'hit')) up = b.vy;       // senkrechte Geschwindigkeit direkt nach dem Stoß
+        if ((b.x - w.mx) * w.ox + (b.z - w.mz) * w.oz > 0.15) crossed = true;
+        if (b.out) break;
+      }
+      res[name] = crossed; res[name + 'Up'] = up === null ? 0 : up;
+    }
+    out.push(res);
+  }
+  ok(out.every(r => !r.unter), 'Ball knapp unter der Oberkante prallt zurück');
+  ok(out.every(r => r.unterUp < 0.5), 'flacher Abprall unter der Oberkante (' + out.map(r => r.unterUp.toFixed(2)).join(' ') + ')');
+  ok(out.every(r => r.knappUp > 1.5), 'Treffer auf die Kante wirft den Ball nach oben (' + out.map(r => r.knappUp.toFixed(2)).join(' ') + ')');
+  ok(out.every(r => r.drüber), 'Ball deutlich über der Oberkante fliegt über die Bande (' + out.map(r => r.drüber ? 1 : 0).join(' ') + ')');
 }
 
 console.log('Zurücksetzen');

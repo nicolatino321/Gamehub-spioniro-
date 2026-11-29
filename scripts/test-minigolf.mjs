@@ -229,7 +229,7 @@ console.log('Abprall an der Bande');
   for (let k = 0; k < 40 && bumpers < 2; k++) {
     const h = generateHole({ seed: 400 + k, diff: 2, biome: 'forest' });
     for (const c of h.C.circles) if (c.kind === 'bumper') {
-      const f = h.C.floorAt(c.x, c.z, 99); if (!f) continue;
+      const f = h.C.floorAt(c.x, c.z, 99), f0 = h.C.floorAt(c.x - 0.9, c.z, f ? f.h + 0.05 : 99); if (!f || !f0 || Math.abs(f0.h - f.h) > 0.05) continue;   // Anlauf muss auf der Bahn liegen
       bumpers++;
       const b = createBall(c.x - 0.9, f.h + R, c.z); placeBall(b, c.x - 0.9, f.h, c.z); shoot(b, 1, 0, 4); b.ghost = false;
       let out = 0;
@@ -238,6 +238,50 @@ console.log('Abprall an der Bande');
       break;
     }
   }
+}
+
+console.log('Abheben: Steilkurven halten, Hügel nur bei kräftigem Schlag');
+{
+  // Abheben = Ball geht in die Luft, obwohl direkt darunter Boden liegt (keine Kante/Schanze)
+  const fly = (C, p, dx, dz, v) => {
+    const b = createBall(p.x, p.y, p.z); b.rest = false; b.lastH = p.y - R; shoot(b, dx, dz, v); b.ghost = false;
+    let was = false, bank = 0, lift = 0, hi = 0;
+    for (let i = 0; i < 1400 && !b.rest && !b.out && !b.holed; i++) {
+      stepBall(b, C, i / 120, 1 / 120, null);
+      if (b.air && !was) { const f = C.floorAt(b.x, b.z, b.y - R + 0.02); if (f && b.y - R - f.h < 0.08) { lift++; if (Math.abs(C.frame(Math.max(0, b.s)).bk) > 1e-3) bank++; } }
+      if (b.air && lift) { const f = C.floorAt(b.x, b.z, b.y); if (f) hi = Math.max(hi, b.y - R - f.h); }
+      was = b.air;
+    }
+    return { lift, bank, hi };
+  };
+  let bankShots = 0, bankLift = 0, crests = 0, hardHigh = 0, softLift = 0;
+  for (let k = 0; k < 30; k++) {
+    const h = generateHole({ seed: 900 + k * 7, diff: 1 + k % 3, biome: 'meadow', arch: k % 2 ? 'banked' : 'ramps' });
+    const C = h.C, S = C.S;
+    // Steilkurven: volle Kraft aus jedem Punkt davor
+    for (let i = 4; i < S.length - 8; i += 6) {
+      if (!S.slice(i, i + 16).some(p => Math.abs(p.bk) > 0.05)) continue;
+      const p = S[i], q = S[Math.min(S.length - 1, i + 10)];
+      for (const v of [VMAX * 0.85, VMAX]) { bankShots++; if (fly(C, { x: p.x, y: p.h + R, z: p.z }, q.x - p.x, q.z - p.z, v).bank) bankLift++; }
+    }
+    // Wellenkuppen (Mittellinie, keine Steilkurve, nicht am Rand der Bahn)
+    for (let i = 12; i < S.length - 12; i++) {
+      const p = S[i];
+      if (p.drop || p.bk || !(p.h > S[i - 4].h + 0.12 && p.h > S[i + 4].h + 0.12 && p.h >= S[i - 1].h && p.h >= S[i + 1].h)) continue;
+      const a = S[i - 10];
+      if (S.slice(i - 10, i + 4).some(q => q.drop || Math.abs(q.bk) > 1e-3)) continue;
+      crests++;
+      if (fly(C, { x: a.x, y: a.h + R, z: a.z }, p.x - a.x, p.z - a.z, VMAX).hi > 0.06) hardHigh++;
+      if (fly(C, { x: a.x, y: a.h + R, z: a.z }, p.x - a.x, p.z - a.z, VMAX * 0.5).lift) softLift++;
+      i += 8;
+    }
+  }
+  ok(bankShots > 20, `Steilkurven gefunden (${bankShots} Schläge)`);
+  ok(bankLift === 0, `Ball hebt in Steilkurven nie ab (${bankLift}/${bankShots})`);
+  ok(crests >= 5, `Wellenkuppen gefunden (${crests})`);
+  ok(hardHigh >= crests * 0.4, `voller Schlag fliegt über die Kuppe (${hardHigh}/${crests})`);
+  console.log(`  Steilkurve ${bankLift}/${bankShots} · Kuppen ${crests}, voll hoch ${hardHigh}, halb abgehoben ${softLift}`);
+  ok(softLift === 0, `halber Schlag bleibt auf der Kuppe am Boden (${softLift}/${crests})`);
 }
 
 console.log('Bewegliche Hindernisse schieben liegende Bälle weg; frisch geschlagener Ball ist geschützt');
