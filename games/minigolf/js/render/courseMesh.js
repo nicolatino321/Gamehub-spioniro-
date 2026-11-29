@@ -443,12 +443,13 @@ export function buildCourseMesh(C, B, T, meshH) {
     const g = T ? T.groundColor(q[1], 1.0, q[1] + 0.45) : top, w = Math.min(1, Math.max(0, (top[3] - q[1]) / 0.9)) * 0.75;
     return [top[0] + (g[0] - top[0]) * w, top[1] + (g[1] - top[1]) * w, top[2] + (g[2] - top[2]) * w];
   };
+  const lampG = new GB();
   solid = solidT;                                   // Tunnelröhre separat: blendet durch, wenn man darin ist
   for (let i = 0; i < N - 1; i++) {
     if (!(fl[i] & F.TUNNEL)) continue;
     const A0 = tunnelRing(i, 0), A1 = tunnelRing(i + 1, 0), B0 = tunnelRing(i, 0.26, true), B1 = tunnelRing(i + 1, 0.26, true);
     for (let k = 0; k < ARC; k++) {
-      solid.quad(A0[k], A0[k + 1], A1[k + 1], A1[k], colorOf(B.rock, -0.22 + (k % 2) * 0.03));
+      solid.quad(A0[k], A0[k + 1], A1[k + 1], A1[k], colorOf(B.rock, -0.04 + (k % 2) * 0.05));
       solid.quad(B0[k + 1], B1[k + 1], B1[k + 2], B0[k + 2], colorOf(B.rock, (hash(i * 9 + k) - 0.5) * 0.08));
     }
     // Beine links/rechts: Fels oben, nach unten in die Bodenfarbe
@@ -457,11 +458,17 @@ export function buildCourseMesh(C, B, T, meshH) {
       const c = (q) => legCol(q, tc);
       solid.quadV(B0[k0], B1[k0], B1[k1], B0[k1], c(B0[k0]), c(B1[k0]), c(B1[k1]), c(B0[k1]));
     }
+    if (i % 2 === 0) {
+      const t0 = A0[ARC >> 1], t1 = A1[ARC >> 1], m = [(t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2 - 0.03, (t0[2] + t1[2]) / 2];
+      const ux = (t1[0] - t0[0]), uz = (t1[2] - t0[2]), ul = Math.hypot(ux, uz) || 1, ax = ux / ul * 0.22, az = uz / ul * 0.22, bx = -az * 0.5, bz = ax * 0.5;
+      lampG.quad([m[0] - ax - bx, m[1], m[2] - az - bz], [m[0] + ax - bx, m[1], m[2] + az - bz], [m[0] + ax + bx, m[1], m[2] + az + bz], [m[0] - ax + bx, m[1], m[2] - az + bz], [1, 0.86, 0.5]);
+    }
     const startHere = i === 0 || !(fl[i - 1] & F.TUNNEL), endHere = !(fl[i + 1] & F.TUNNEL);
     if (startHere || endHere) {
       const j = startHere ? i : i + 1;
       const In = tunnelRing(j, -0.02, true), Out = tunnelRing(j, 0.34, true);
-      for (let k = 0; k < ARC + 2; k++) solid.quad(In[k], Out[k], Out[k + 1], In[k + 1], colorOf(B.rock, k === 0 || k === ARC + 1 ? -0.12 : 0.07 - (k % 2) * 0.03));   // Einfassung aus Fels wie die Röhre (keine dünne Holzplatte)
+      const key = (ARC + 1) >> 1;
+      for (let k = 0; k < ARC + 2; k++) solid.quad(In[k], Out[k], Out[k + 1], In[k + 1], k === key ? colorOf(0xffc83f) : colorOf(0xece4d2, k === 0 || k === ARC + 1 ? -0.1 : -(k % 2) * 0.07));   // helle Steinbogen-Einfassung, goldener Schlussstein
     }
   }
   solid = solidMain;
@@ -560,14 +567,21 @@ export function buildCourseMesh(C, B, T, meshH) {
   group.add(new THREE.Mesh(cupG.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   if (holeR > 0) {
     const discG = new GB(), Rd = holeR + 0.03, y = cup.h + 0.002, RS = 3, DS2 = 28;
-    const ex = S[N - 1].tx, ez = S[N - 1].tz;
+    const ex = S[N - 1].tx, ez = S[N - 1].tz, nx = S[N - 1].nx, nz = S[N - 1].nz, eR = C.endR - 0.005;
+    // Die Scheibe darf nie über die Bahn hinausragen: Vor dem Loch begrenzt die Rundung (Radius endR), dahinter die Seiten
+    // des Grüns (halbe Breite endR). Ihr Radius kommt vom entferntesten ersetzten Flächenstück – auf schmalen Bahnen ist das eine
+    // Ecke an der Bande schräg hinter dem Loch, und die Scheibe stand seitlich über die Bande hinaus.
+    const rMax = a => {
+      const c = Math.cos(a), s = Math.sin(a), along = c * ex + s * ez, across = Math.abs(c * nx + s * nz);
+      return along >= 0 ? eR : eR / Math.max(1e-3, across);
+    };
+    const pt = (a, r) => cp(a, Math.min(r, rMax(a)), y);
     for (let j = 0; j < RS; j++) {
       const r0 = CUP_R + 0.04 + (Rd - CUP_R - 0.04) * j / RS, r1 = CUP_R + 0.04 + (Rd - CUP_R - 0.04) * (j + 1) / RS;
       for (let k = 0; k < DS2; k++) {
-        const a0 = k / DS2 * Math.PI * 2, a1 = (k + 1) / DS2 * Math.PI * 2, am = (a0 + a1) / 2, rm = (r0 + r1) / 2;
-        const along = Math.cos(am) * rm * ex + Math.sin(am) * rm * ez;       // vor/hinter dem Mittelpunkt der Rundung
-        const col = B.felt[0];
-        discG.quad(cp(a0, r0, y), cp(a1, r0, y), cp(a1, r1, y), cp(a0, r1, y), col);
+        const a0 = k / DS2 * Math.PI * 2, a1 = (k + 1) / DS2 * Math.PI * 2;
+        if (r0 >= rMax(a0) && r0 >= rMax(a1)) continue;                     // Ring liegt hier ganz außerhalb der Bahn
+        discG.quad(pt(a0, r0), pt(a1, r0), pt(a1, r1), pt(a0, r1), B.felt[0]);
       }
     }
     const dm = new THREE.Mesh(discG.build(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -789,6 +803,8 @@ export function buildCourseMesh(C, B, T, meshH) {
 
   /* ── Statische Hindernisse ── */
   const bumpers = [];
+  // Unterkante am tiefsten Eckpunkt, Oberkante folgt dem Boden je Ecke: auf Schrägen kein Spalt und kein versunkenes Ende
+  const lowOf = pts => pts.reduce((m, p) => Math.min(m, p[2]), Infinity);
   for (const o of C.obst) {
     if (o.t === 'post') {
       // Holzpoller mit dunklem Band und Steinkappe
@@ -805,12 +821,12 @@ export function buildCourseMesh(C, B, T, meshH) {
       m.position.set(o.x, o.h, o.z); m.castShadow = true; group.add(m);
       bumpers.push({ mesh: m, ref: o.ref, hitT: -9 });
     } else if (o.t === 'rock') {
-      const tops = o.pts.map((_, k) => o.h + o.height * (0.75 + hash(k * 17 + Math.round(o.h * 100)) * 0.45));
-      solid.prism(o.pts.map(p => [p[0], p[1]]), o.h - 0.05, k => tops[k], k => colorOf(B.rock, (hash(k * 3) - 0.5) * 0.12), k => colorOf(B.rock, 0.06 + (hash(k * 5) - 0.5) * 0.1), { peak: 0.12 });
+      const tops = o.pts.map((p, k) => p[2] + o.height * (0.75 + hash(k * 17 + Math.round(o.h * 100)) * 0.45));
+      solid.prism(o.pts.map(p => [p[0], p[1]]), lowOf(o.pts) - 0.05, k => tops[k], k => colorOf(B.rock, (hash(k * 3) - 0.5) * 0.12), k => colorOf(B.rock, 0.06 + (hash(k * 5) - 0.5) * 0.1), { peak: 0.12 });
     } else if (o.t === 'block') {
-      solid.prism(o.pts.map(p => [p[0], p[1]]), o.h - 0.05, o.h + o.height, colorOf(B.wood, -0.1), colorOf(B.wood, 0.06));
+      solid.prism(o.pts.map(p => [p[0], p[1]]), lowOf(o.pts) - 0.05, k => o.pts[k][2] + o.height, colorOf(B.wood, -0.1), colorOf(B.wood, 0.06));
     } else if (o.t === 'wedge') {
-      solid.prism(o.pts.map(p => [p[0], p[1]]), o.h - 0.05, o.h + o.height, colorOf(B.rock, -0.06), colorOf(B.rock, 0.08));
+      solid.prism(o.pts.map(p => [p[0], p[1]]), lowOf(o.pts) - 0.05, k => o.pts[k][2] + o.height, colorOf(B.rock, -0.06), colorOf(B.rock, 0.08));
     } else if (o.t === 'spring') {
       // Federbande: rot-weiß gestreifter Balken zwischen zwei Pfosten, davor Federn; wippt beim Treffer
       const dx = o.b[0] - o.a[0], dz = o.b[1] - o.a[1], L = Math.hypot(dx, dz), th = 0.07;
@@ -823,10 +839,12 @@ export function buildCourseMesh(C, B, T, meshH) {
       for (const x of [-L / 4, L / 4]) for (const sd of [-1, 1]) g.cyl(x, sd * (th + 0.03), 0.06, 0.18, 0.035, 6, 0xc9ced8, 0xe8ebf0);
       const m = new THREE.Mesh(g.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
       m.position.set((o.a[0] + o.b[0]) / 2, o.h, (o.a[1] + o.b[1]) / 2);
-      m.rotation.y = -Math.atan2(dz, dx); m.castShadow = true; group.add(m);
+      m.rotation.order = 'YZX';
+      m.rotation.y = -Math.atan2(dz, dx); m.rotation.z = Math.atan2(o.b[2] - o.a[2], L);   // auf Schrägen dem Boden folgen
+      m.castShadow = true; group.add(m);
       bumpers.push({ mesh: m, ref: o.ref, hitT: -9, bar: true });
     } else if (o.t === 'island') {
-      solid.prism(o.pts.map(p => [p[0], p[1]]), o.h - 0.05, o.h + o.height, colorOf(B.rock, -0.05), colorOf(B.ground.mid, 0.02));
+      solid.prism(o.pts.map(p => [p[0], p[1]]), lowOf(o.pts) - 0.05, k => o.pts[k][2] + o.height, colorOf(B.rock, -0.05), colorOf(B.ground.mid, 0.02));
       for (let k = 0; k < o.pts.length; k += 3) {
         const p = o.pts[k], q = o.pts[o.pts.length - 1 - k];
         extraDeco.push({ x: (p[0] * 0.6 + q[0] * 0.4), z: (p[1] * 0.6 + q[1] * 0.4), y: o.h + o.height, kind: k % 2 ? 'flower' : 'bush', s: 0.6 });
@@ -843,7 +861,7 @@ export function buildCourseMesh(C, B, T, meshH) {
 
   const mkMat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   if (bankG.count) { const bm = new THREE.Mesh(bankG.build(), mkMat()); bm.receiveShadow = true; bm.name = 'bank'; group.add(bm); }
-  const feltMesh = new THREE.Mesh(feltMain.build(), mkMat());
+  const feltMesh = new THREE.Mesh(feltMain.build(true), mkMat());      // weich schattiert: Steilkurven und Hügel wirken rund (die Physik rechnet dieselbe glatte Fläche)
   feltMesh.receiveShadow = true; feltMesh.name = 'felt';
   const solidMesh = new THREE.Mesh(solidMain.build(), mkMat());
   solidMesh.castShadow = true; solidMesh.receiveShadow = true; solidMesh.name = 'solid';
@@ -852,12 +870,13 @@ export function buildCourseMesh(C, B, T, meshH) {
   const overMats = [];
   for (const g of [feltO, solidO]) {
     if (!g.count) continue;
-    const m = new THREE.Mesh(g.build(), mkMat());
+    const m = new THREE.Mesh(g.build(g === feltO), mkMat());
     m.castShadow = true; m.receiveShadow = true; m.name = 'over';
     overMats.push(m.material); group.add(m);
   }
   const tunMats = [];
   if (solidT.count) { const m = new THREE.Mesh(solidT.build(), mkMat()); m.castShadow = true; m.name = 'tunnel'; tunMats.push(m.material); group.add(m); }
+  if (lampG.count) { const m = new THREE.Mesh(lampG.build(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'tunnelLamps'; group.add(m); }
   return {
     group, flag, extraDeco, occluders: [solidMesh], hasOver: overMats.length > 0, hasTunnel: tunMats.length > 0,
     update(t) { for (const f of anim) f(t); },

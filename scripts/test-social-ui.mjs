@@ -207,6 +207,13 @@ function supabaseStub() {
       if (!incomingEnvelope) incomingEnvelope = await encryptForOwnAccount('Live angekommen');
       return [{ id: 1, ...incomingEnvelope, created_at: now, read_at: null }, ...sentPlaintexts, ...sentEnvelopes];
     }
+    if (name === 'social_chat_poll') {
+      // Nachrichten wie social_messages_get + Tippstatus; gesendete Klartexte gelten als vom Freund gelesen, sobald der Test es will
+      (globalThis.__typingSent = globalThis.__typingSent || []).push(params.p_typing);
+      const list = await response('social_messages_get', params);
+      const readAt = globalThis.__peerRead ? new Date().toISOString() : null;
+      return { messages: (list || []).map(m => m.sender_id === ownId && readAt ? { ...m, read_at: readAt } : m), peer_typing: !!globalThis.__peerTyping };
+    }
     if (name === 'social_messages_mark_read' || name === 'social_notifications_mark_read') {
       notificationRead = true;
       return 1;
@@ -471,6 +478,22 @@ try {
     if (!secondPlainRpc || secondPlainRpc.p_text !== 'Weiter normal') {
       throw new Error(`${config.name}: Nachricht wurde nicht normal gesendet.`);
     }
+    // Lesebestätigung: erst ✓ (gesendet), nach dem Lesen durch den Freund ✓✓ und „Gelesen hh:mm“
+    await chat.locator('.soc-message.mine .soc-tick').last().waitFor({ state: 'visible' });
+    if (await chat.locator('.soc-message.mine .soc-tick.read').count()) throw new Error(`${config.name}: Nachricht gilt als gelesen, bevor der Freund sie gesehen hat.`);
+    await page.evaluate(() => { globalThis.__peerRead = true; });
+    await chat.locator('.soc-message.mine .soc-tick.read').last().waitFor({ state: 'visible', timeout: 5000 });
+    await chat.locator('.soc-seen').filter({ hasText: 'Gelesen' }).waitFor({ state: 'visible' });
+    // „tippt gerade …“: Anzeige erscheint und verschwindet wieder; eigenes Tippen wird an den Server gemeldet
+    await page.evaluate(() => { globalThis.__peerTyping = true; });
+    await chat.locator('.soc-typing').filter({ hasText: 'tippt gerade' }).waitFor({ state: 'visible', timeout: 5000 });
+    await page.evaluate(() => { globalThis.__peerTyping = false; });
+    await chat.locator('.soc-typing').waitFor({ state: 'detached', timeout: 5000 });
+    await page.evaluate(() => { globalThis.__typingSent = []; });
+    await chat.locator('input[name="message"]').pressSequentially('Hal', { delay: 60 });
+    await page.waitForFunction(() => (globalThis.__typingSent || []).includes(true), null, { timeout: 5000 });
+    await chat.locator('input[name="message"]').fill('');
+    await page.waitForFunction(() => (globalThis.__typingSent || []).includes(false), null, { timeout: 9000 });
     const encryptedRpc = await page.evaluate(() => globalThis.__lastEncryptedMessage);
     if (encryptedRpc) {
       throw new Error(`${config.name}: Es wurde weiterhin ein E2EE-Umschlag gesendet.`);

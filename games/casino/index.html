@@ -108,7 +108,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
   <link rel="manifest" href="/manifest.webmanifest?v=9">
   <link rel="stylesheet" href="/games/casino/shared/casino-cartoon.css?v=1">
-  <link rel="stylesheet" href="/social.css?v=12">
+  <link rel="stylesheet" href="/social.css?v=13">
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
   <meta name="description" content="Blackjack, Roulette, Plinko, Crash und mehr: 12 Casino-Spiele mit virtuellem Spielgeld – ohne Echtgeld, ohne Auszahlung, nur zum Spaß.">
   <meta name="spioniro-game" content="Casino">
@@ -266,7 +266,8 @@
           </div>
         </div>
       </a>
-      <a class="casino-tile" style="--t1:#ff5fa2;--t2:#8f1f5c;--i:12" href="/games/poker/" aria-label="Poker spielen">
+      <!-- Poker ist noch Beta: nur für verifizierte, Support- und Dev-Konten sichtbar (Sperre im Spiel: beta-guard.js) -->
+      <a class="casino-tile" data-beta-tile style="--t1:#ff5fa2;--t2:#8f1f5c;--i:12;display:none" href="/games/poker/" aria-label="Poker spielen">
         <div class="casino-tile-header"><svg class="game-icon" aria-hidden="true"><use href="/game-icons.svg#icon-poker"></use></svg></div>
         <div class="casino-tile-body">
           <div class="casino-tile-title">Poker</div>
@@ -428,10 +429,10 @@
   <script src="/env.js"></script>
   <script src="/theme-guard.js"></script>
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
-  <script src="/player-identity.js?v=3"></script>
-  <script src="/account.js?v=2"></script>
-  <script src="/account-ui.js?v=9"></script>
-  <script src="/social.js?v=19"></script>
+  <script src="/player-identity.js?v=6"></script>
+  <script src="/account.js?v=5"></script>
+  <script src="/account-ui.js?v=16"></script>
+  <script src="/social.js?v=23"></script>
   <script src="./shared/session-lock.js"></script>
   <script src="./shared/bank.js"></script>
   <script src="./shared/bankpot.js?v=2"></script>
@@ -440,6 +441,19 @@
   <script src="/hub-online.js?v=4"></script>
   <script src="/games/casino/shared/casino-fx.js?v=1"></script>
   <script src="/games/casino/shared/casino-chrome.js?v=3"></script>
+  <script>
+  // Beta-Kacheln (Poker) nur für verifizierte, Support- und Dev-Konten zeigen
+  (function () {
+    function update() {
+      var snap = window.SpioniroAccount && window.SpioniroAccount.getSnapshot && window.SpioniroAccount.getSnapshot();
+      var role = String((snap && snap.role) || '').toLowerCase();
+      var ok = role === 'verified' || role === 'support' || role === 'dev';
+      document.querySelectorAll('[data-beta-tile]').forEach(function (el) { el.style.display = ok ? '' : 'none'; });
+    }
+    update();
+    if (window.SpioniroAccount && window.SpioniroAccount.onChange) window.SpioniroAccount.onChange(update);
+  })();
+  </script>
   <script>
   // Globaler Error-Handler: zeigt Fehler im UI statt silent stop
   window.addEventListener('error', function(e){

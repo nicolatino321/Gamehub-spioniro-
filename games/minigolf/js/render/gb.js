@@ -83,11 +83,24 @@ export class GB {
     }
     if (g !== geom) g.dispose();
   }
-  build() {
+  /** smooth: Normalen gleicher Ecken mitteln (weich schattiert, z. B. die Spielfläche in Steilkurven und auf Hügeln). */
+  build(smooth = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.computeVertexNormals();
+    if (smooth) {
+      const P = this.p, nA = g.attributes.normal, acc = new Map(), key = i => Math.round(P[i * 3] * 500) + ',' + Math.round(P[i * 3 + 1] * 500) + ',' + Math.round(P[i * 3 + 2] * 500);
+      for (let i = 0; i < nA.count; i++) {
+        let nx = nA.getX(i), ny = nA.getY(i), nz = nA.getZ(i);
+        if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }      // Fläche ist doppelseitig: Normalen nach oben ausrichten
+        const k = key(i), q = acc.get(k);
+        if (q) { q[0] += nx; q[1] += ny; q[2] += nz; } else acc.set(k, [nx, ny, nz]);
+      }
+      // Zurückschreiben mit der ursprünglichen Richtung (doppelseitiges Material dreht Rückseiten-Normalen im Shader selbst um)
+      for (let i = 0; i < nA.count; i++) { const q = acc.get(key(i)), l = (Math.hypot(q[0], q[1], q[2]) || 1) * (nA.getY(i) < 0 ? -1 : 1); nA.setXYZ(i, q[0] / l, q[1] / l, q[2] / l); }
+      nA.needsUpdate = true;
+    }
     g.computeBoundingSphere();
     return g;
   }

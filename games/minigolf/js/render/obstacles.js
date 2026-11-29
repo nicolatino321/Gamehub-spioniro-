@@ -8,6 +8,11 @@ const THREE = globalThis.THREE;
 const mat = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const colorHex = (hex, t = 0) => { const c = new THREE.Color(hex); if (t) c.offsetHSL(0, 0, t); return c.getHex(); };
 
+/** Neigung der Bodenebene (gx, gz = Steigung in x bzw. z) als Drehung: lokale Y-Achse = Flächennormale. */
+function tiltQ(gx, gz) {
+  const nrm = new THREE.Vector3(-(gx || 0), 1, -(gz || 0)).normalize();
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
+}
 function basis(n, t) {
   // X = quer (n), Y = oben, Z = −t (rechtshändig)
   const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(n[0], 0, n[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-t[0], 0, -t[1]));
@@ -32,7 +37,7 @@ export function buildObstacles(C, B) {
         const o = side * d.open / 2, ob = side * bo;
         const poly = [local(-hl, o), local(hl, o), local(hl, ob), local(-hl, ob)];
         const pr = side > 0 ? poly : poly.slice().reverse();
-        stat.prism(pr, H - 0.05, H + 0.22, plinthC, plinthT);                    // Steinsockel
+        stat.prism(pr, d.hLow - 0.06, H + 0.22, plinthC, plinthT);              // (Sockel bis zum tiefsten Bodenpunkt unter dem Haus)                    // Steinsockel
         // Putzwand innen leicht hinter Sockel/Holzrahmen (o + 0.012) → keine deckungsgleichen Flächen (Z-Fighting in der Durchfahrt)
         const oi = o + side * 0.012;
         const poly2 = [local(-hl + 0.01, oi), local(hl - 0.01, oi), local(hl - 0.01, ob - 0.01 * side), local(-hl + 0.01, ob - 0.01 * side)];
@@ -105,7 +110,9 @@ export function buildObstacles(C, B) {
       g.box(d.half - 0.1, 0.09, 0, 0.07, 0.092, 0.054, 0, colorOf(B.accent, -0.05));
       g.box(-d.half + 0.1, 0.09, 0, 0.07, 0.092, 0.054, 0, colorOf(B.accent, -0.05));
       const m = new THREE.Mesh(g.build(), mat());
-      m.position.set(d.x, d.h, d.z); m.castShadow = true; group.add(m);
+      // Arm dreht sich in der Bodenebene (auf Schrägen gekippt, sonst stäke er auf einer Seite im Boden)
+      const tilt = new THREE.Group(); tilt.position.set(d.x, d.h, d.z); tilt.quaternion.copy(tiltQ(d.gx, d.gz));
+      tilt.add(m); m.castShadow = true; group.add(tilt);
       stat.cyl(d.x, d.z, d.h + 0.3, d.h + 0.36, 0.06, 8, colorOf(B.rock, -0.2), colorOf(B.rock, -0.2));
       items.push({ d, update: () => { m.rotation.y = -d.angle; } });
     } else if (d.t === 'pendulum') {
@@ -169,7 +176,9 @@ export function buildObstacles(C, B) {
       g.box(d.rad / 2, armY - d.h, 0, d.rad / 2 + 0.04, 0.035, 0.04, 0, colorOf(B.wood, -0.04), colorOf(B.wood, 0.07));
       if (d.n > 1) g.box(-d.rad / 2, armY - d.h, 0, d.rad / 2 + 0.04, 0.035, 0.04, 0, colorOf(B.wood, -0.04), colorOf(B.wood, 0.07));
       const arm = new THREE.Mesh(g.build(), mat());
-      arm.position.set(d.x, d.h, d.z); arm.castShadow = true; group.add(arm);
+      // Arm parallel zur Bodenebene; die Kugeln laufen auf dem Boden (Höhe je Position aus derselben Ebene)
+      const tilt = new THREE.Group(); tilt.position.set(d.x, d.h, d.z); tilt.quaternion.copy(tiltQ(d.gx, d.gz));
+      tilt.add(arm); arm.castShadow = true; group.add(tilt);
       stat.cyl(d.x, d.z, d.h - 0.02, post, 0.07, 8, colorOf(B.wood, -0.14), colorOf(B.wood, -0.04));
       stat.cyl(d.x, d.z, d.h - 0.02, d.h + 0.2, 0.13, 8, colorOf(B.rock, -0.1), colorOf(B.rock, 0.05));
       stat.cyl(d.x, d.z, post, post + 0.07, 0.1, 8, colorOf(B.rock, -0.2), colorOf(B.rock, -0.1));
@@ -183,9 +192,9 @@ export function buildObstacles(C, B) {
       items.push({ d, update: () => {
         arm.rotation.y = -d.angle;
         d.circ.forEach((c, k) => {
-          const by = d.h + d.r;
+          const hc = d.hAt ? d.hAt(c.x, c.z) : d.h, by = hc + d.r;
           balls[k].position.set(c.x, by, c.z); balls[k].rotation.y = d.angle;
-          const len = armY - by - d.r * 0.6;
+          const len = armY + (hc - d.h) - by - d.r * 0.6;
           ropes[k].position.set(c.x, by + d.r * 0.6 + len / 2, c.z); ropes[k].scale.set(1, len, 1);
         });
       } });

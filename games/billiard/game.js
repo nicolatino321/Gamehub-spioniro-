@@ -232,10 +232,26 @@
     renderer.draw({
       balls, aim: a, power: anim ? anim.shot.power : power, guide, place: scenePlace, cueVisible, strike,
       kitchen: !!(scenePlace && S.isBreak), paths: opts().guide, pulse: still ? 0.25 : (performance.now() / 1100) % 1,
+      cueSkin: mode === 'local' || myTurn() ? myCue() : '',
     });
     if (scenePlace && !still && !pulseRaf) pulseRaf = requestAnimationFrame(() => { pulseRaf = 0; draw(); });
   }
   let pulseRaf = 0;
+  // Ausgerüstete Queue aus dem Levelsystem (progress.js; freigeschaltet über Online-Partien)
+  function myCue() { const P = window.SpioniroProgress; const k = P && P.equipped ? P.equipped('cue') : ''; return /^cue\.(wood|neon|gold)$/.test(k) ? k.slice(4) : ''; }
+  document.addEventListener('spioniro:progress', () => draw());
+  // Nach einer Online-Partie: neuen Stand holen (meldet eine neue Queue) und den Weg zur nächsten zeigen
+  function showCueProgress() {
+    const P = window.SpioniroProgress, acc = window.SpioniroAccount;
+    if (mode !== 'online' || !P || !acc || !acc.isLoggedIn || !acc.isLoggedIn()) return;
+    P.me(true).then(() => {
+      const host = $('#endText'); if (!host || !host.parentNode) return;
+      let el = $('#endProgress');
+      if (!el) { el = document.createElement('p'); el.id = 'endProgress'; el.className = 'end-progress'; host.parentNode.insertBefore(el, host.nextSibling); }
+      el.textContent = P.nextHint('cue');
+      el.hidden = !el.textContent;
+    }).catch(() => {});
+  }
   function refresh() { ensurePlace(); renderHud(); draw(); }
 
   // ── Animation ───────────────────────────────────────────────────────────
@@ -463,7 +479,7 @@
     const hostName = (view.members.find(m => m.seat === 0) || {}).name || 'der Host';
     lobbyUi.render({
       code: view.code, isHost: host, cfg: { guide: o.guide, firstHit: o.firstHit },
-      players: view.members.map(m => ({ id: String(m.seat), name: m.name, avatar: m.avatar || '', dot: SEAT_COLORS[m.seat], host: m.seat === 0, me: m.seat === mySeat, off: m.away > AWAY_S })),
+      players: view.members.map(m => ({ id: String(m.seat), uid: m.account_id, name: m.name, avatar: m.avatar || '', dot: SEAT_COLORS[m.seat], host: m.seat === 0, me: m.seat === mySeat, off: m.away > AWAY_S })),
       startText: 'Partie starten', startDisabled: !full || !connOk,
       hint: !full ? 'Teile den Code oder den Einladungslink.' : host ? 'Ihr seid komplett – los geht’s!' : `Warte, bis ${hostName} die Partie startet …`,
     });
@@ -489,6 +505,7 @@
     const w = S.winner, l = 1 - w, VS = window.SpioniroVersusEnd;
     $('#endTitle').textContent = mode === 'online' ? (w === mySeat ? 'Du hast gewonnen!' : `${names[w]} gewinnt!`) : `${names[w]} gewinnt!`;
     $('#endText').textContent = lastText(S.last);
+    if (endShown !== key) showCueProgress();
     if (VS) {
       const side = (seat, won) => {
         const g = S.groups[seat];
@@ -608,8 +625,8 @@
     + '<path d="M58 76 6 104" stroke-width="10" stroke-linecap="round"/><path d="M58 76 6 104" stroke="#f2c6a0" stroke-width="4" stroke-linecap="round"/></g></svg>';
   startMenu = window.SpioniroStartMenu.mount({
     into: '#menuMount', title: 'Billard', sub: '8-Ball · zu zweit an einem Gerät oder online', art: MENU_ART,
-    localFirst: true, createLabel: 'Raum erstellen', createIcon: 'globe', localLabel: 'Lokal spielen', localSub: 'Abwechselnd an einem Gerät', localIcon: 'users',
-    codeNumeric: false, codeMax: 6, codePlaceholder: 'Code eingeben',
+    localFirst: true, createLabel: 'Lobby erstellen', createIcon: 'users', localLabel: 'Lokal spielen', localSub: 'Abwechselnd an einem Gerät', localIcon: 'users',
+    codeNumeric: false, codeMax: 6, codePlaceholder: 'Lobby-Code',
     onLocal: () => { renderSolo(); }, setup: ['#localSetup'],
     onCreate: () => createRoom(), onJoin: code => joinRoom(code), status: ['#menuStatus'],
     extras: [{ id: 'btnResume', label: 'Zurück in die Partie', icon: 'refresh', cls: 'sm-accent', order: -1, onClick: () => { const s = Net.session(); status('#menuStatus', ''); if (s) resume(s, false); } }],
@@ -674,6 +691,9 @@
     setResume(true);
     resume(sess, true);
   }
+
+  // Levelsystem: ausgerüstete Queue auffrischen (Wechsel passiert in den Profileinstellungen)
+  if (window.SpioniroProgress && window.SpioniroAccount && window.SpioniroAccount.isLoggedIn && window.SpioniroAccount.isLoggedIn()) window.SpioniroProgress.me(true).catch(() => {});
 
   // Für Tests: Zustand lesen, Bildschirmpunkte berechnen. Einen Stand laden geht nur lokal (online prüft der Server).
   window.__billiard = {

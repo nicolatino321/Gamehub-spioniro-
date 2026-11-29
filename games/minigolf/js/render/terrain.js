@@ -94,7 +94,9 @@ export function makeTerrain(C, B, seed) {
       const d = Math.sqrt(dx * dx + dz * dz);
       const e = d - p.hw;
       let c;
-      if (p.kind === 1) { const cb = waterY - 0.5 + 0.75 * Math.max(0, e - 1.6), cn = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45); c = cn + (cb - cn) * p.blend; }
+      // Brücke: Schlucht unter der Brücke – bis zum Wasser, aber höchstens 2,2 unter der Fahrbahn (hoch gelegene Brücke: trockene
+      // Schlucht statt eines tiefen Abgrunds, der benachbarte Bahnstücke wie Türme dastehen lässt)
+      if (p.kind === 1) { const cb = Math.max(waterY - 0.5, p.h - 2.2) + 0.75 * Math.max(0, e - 1.6), cn = p.h - 0.3 + 0.95 * Math.max(0, e - 0.45); c = cn + (cb - cn) * p.blend; }
       else if (p.kind === 2 && p.run) {
         // Schlucht unter einer Lücke: schmal, flach genug für nur eine kleine Pfütze. An den Rändern der Lücke fällt das Gelände
         // von knapp unter der Spielfläche mit Steigung ~1,3 ab; hinter dem Rand (Bahnseite) gilt die Bahn.
@@ -109,7 +111,9 @@ export function makeTerrain(C, B, seed) {
       else if (p.kind === 3) c = p.h - 0.32 + 2.6 * Math.max(0, e - 0.5);     // kein Berg über dem Tunnel: die Röhre bleibt durchsichtig/einsehbar
       else c = p.h - 0.3 + 0.24 * Math.min(1, Math.max(0, (e - 0.12) / 0.08)) + 0.95 * Math.max(0, e - 0.55);   // außerhalb der Bande darf das Gelände bis knapp unter die Spielfläche reichen (Bande wächst aus dem Boden)
       if (c < cap) { cap = c; capI = i; }
-      if ((p.kind === 0 || p.kind === 3) && !p.under && e < 4.2) { const s = p.kind === 0 ? p.h - 0.06 - 0.5 * Math.max(0, e - 0.5) : p.h - 0.34 - 0.5 * Math.max(0, e - 0.35); if (s > sup) { sup = s; supI = i; } }   // Damm: das Gelände steigt sanft bis zur Bande an (keine Bahn auf hohen Wänden)
+      // Damm: das Gelände steigt sanft bis zur Bande an (keine Bahn auf hohen Wänden). Hoch gelegene Bahnstücke stehen auf einem Hügel:
+      // nach 4,2 Einheiten fällt der Damm steiler weiter ab, bis er das natürliche Gelände erreicht (keine Klippe am Dammrand).
+      if ((p.kind === 0 || p.kind === 3) && !p.under && e < 13) { const s = (p.kind === 0 ? p.h - 0.06 - 0.5 * Math.min(3.7, Math.max(0, e - 0.5)) : p.h - 0.34 - 0.5 * Math.min(3.85, Math.max(0, e - 0.35))) - 0.85 * Math.max(0, e - 4.2); if (s > sup) { sup = s; supI = i; } }
     }
     for (const f of flats) { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r) { const c = f.h - 0.3 + 0.4 * Math.max(0, d - f.r * 0.7); if (c < cap) { cap = c; capI = -2; } } }
     if (info) { info.cap = cap; info.capI = capI; info.capK = capI >= 0 ? pts[capI].kind : capI; info.sup = sup; info.supI = supI; }

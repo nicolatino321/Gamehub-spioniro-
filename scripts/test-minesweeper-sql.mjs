@@ -1,5 +1,6 @@
 // Minesweeper: Server-Tests gegen PostgreSQL (supabase/schema/78_minesweeper.sql).
-//   1. Parität: private.mines_apply rechnet jeden Zug exakt wie games/minesweeper/logic.js (Flood-Fill, Flaggen, Chording, Treffer).
+//   1. Parität: private.mines_apply rechnet jeden Zug exakt wie games/minesweeper/logic.js (Flood-Fill, Flaggen, Chording, Treffer);
+//      private.mines_solvable urteilt wie MinesLogic.solvable; Server-Felder sind laut JS-Löser ohne Raten lösbar.
 //   2. Abläufe: gewertetes Einzelspiel (sicherer Start, Geheimhaltung der Minen, Zeitprüfung, Statistik, Bestenliste),
 //      Matchmaking, identische Felder, gleichzeitiger Start, faire Siegermittlung bei fast gleichzeitigem Lösen,
 //      Minen beider Spieler, Aufgeben, Verbindungsabbruch, Zeitlimit, Revanche, private Räume, Bestenlisten-Bann.
@@ -53,6 +54,19 @@ cases.forEach((c, i) => {
 // Generierung: Minenzahl + freies Startfeld (+ Nachbarn)
 sql += `select 'gen|' || (select count(*) from (select private.mines_generate(30, 16, 99, 245) g from generate_series(1, 50)) x
   where length(replace(g, '0', '')) <> 99 or substr(g, 246, 1) <> '0' or exists (select 1 from unnest(private.mines_nbrs(30, 16, 245)) q where substr(g, q + 1, 1) <> '0'));\n`;
+
+// Ohne Raten: Löser-Parität (gewöhnliche Felder, teils nur mit Raten lösbar) und Server-Felder aller Schwierigkeiten
+const solveCases = [];
+for (let s = 0; s < 60; s++) {
+  const [w, h, m] = sizes[s % sizes.length], r = L.rng(5000 + s), start = Math.floor(r() * w * h);
+  const mines = L.generate(w, h, m, start, r);
+  solveCases.push({ w, h, m, start, mines: Array.from(mines).join(''), js: L.solvable(w, h, m, mines, start) });
+}
+assert.ok(solveCases.some(c => c.js) && solveCases.some(c => !c.js), 'Löser-Fälle: lösbar und nicht lösbar');
+solveCases.forEach((c, i) => { sql += `select 's${i}|' || private.mines_solvable(${c.w}, ${c.h}, ${c.m}, '${c.mines}', ${c.start})::text;\n`; });
+const genCases = [];
+for (const d of Object.values(L.DIFFS)) for (let s = 0; s < 8; s++) genCases.push({ w: d.w, h: d.h, m: d.m, start: (s * 53 + 7) % (d.w * d.h) });
+genCases.forEach((c, i) => { sql += `select 'g${i}|' || private.mines_generate(${c.w}, ${c.h}, ${c.m}, ${c.start});\n`; });
 
 // ── 2. Abläufe (Assertions in PL/pgSQL; Fehler bricht ab) ─────────────────────
 sql += String.raw`
@@ -326,5 +340,12 @@ cases.forEach((c, i) => {
   checked++;
 });
 assert.equal(lines.get('gen'), '0', 'Generierung: 99 Minen, Startbereich frei');
+solveCases.forEach((c, i) => { assert.equal(lines.get('s' + i), String(c.js), `Löser-Fall ${i}: SQL = JS`); });
+genCases.forEach((c, i) => {
+  const g = lines.get('g' + i), mines = Uint8Array.from(g || '', ch => +ch);
+  assert.equal(mines.length, c.w * c.h, `Server-Feld ${i}: Größe`);
+  assert.equal(mines.reduce((a, b) => a + b, 0), c.m, `Server-Feld ${i}: Minenzahl`);
+  assert.ok(L.solvable(c.w, c.h, c.m, mines, c.start), `Server-Feld ${i}: ohne Raten lösbar`);
+});
 assert.equal(lines.get('flows'), 'ok', 'Abläufe');
-console.log(`Minesweeper-SQL: ${checked} Paritätsfälle (JS = SQL), Generierung und alle Server-Abläufe bestanden (Rollback, DB unverändert).`);
+console.log(`Minesweeper-SQL: ${checked} Paritätsfälle (JS = SQL), ${solveCases.length} Löser-Fälle, ${genCases.length} Felder ohne Raten, Generierung und alle Server-Abläufe bestanden (Rollback, DB unverändert).`);

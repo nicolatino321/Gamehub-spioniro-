@@ -23,6 +23,13 @@ window.BilliardRender = (function () {
   const colorOf = id => COLORS[id > 8 ? id - 8 : id];
 
   const CUE_LEN = 390;
+  // Queue-Designs (Belohnungen aus dem Levelsystem, Schlüssel 'cue.<id>'): Griff, Ring, Schaft, Spitze
+  const CUES = {
+    '': ['#5b3a8a', '#fff7ea', '#f2c6a0', '#3fa7ff'],
+    wood: ['#4a2412', '#d9b26a', '#c98a4b', '#2f7fe0'],
+    neon: ['#1a1446', '#2ee6c9', '#ff5fa2', '#ffd23f'],
+    gold: ['#8a5a0a', '#fff3b0', '#ffc933', '#fff7ea'],
+  };
   function create(canvas, overlay) {
     const ctx = canvas.getContext('2d'), octx = overlay ? overlay.getContext('2d') : null;
     let cssW = 0, cssH = 0, dpr = 1, portrait = false, scale = 1, ox = 0, oy = 0, inv = null, felt = null, ow = 0, oh = 0;
@@ -151,7 +158,8 @@ window.BilliardRender = (function () {
     }
 
     // ── Queue + Ziellinie ─────────────────────────────────────────────────
-    function drawCue(c, cx, cy, dx, dy, power, strike, len) {
+    function drawCue(c, cx, cy, dx, dy, power, strike, len, skin) {
+      const K = CUES[skin] || CUES[''];
       const pull = 8 + power * 70 * (1 - strike);
       len = len || CUE_LEN;
       const sx = cx - dx * (R + pull), sy = cy - dy * (R + pull);       // Spitze
@@ -167,10 +175,11 @@ window.BilliardRender = (function () {
       c.save();
       c.fillStyle = 'rgba(8,4,24,.22)';
       c.beginPath(); c.moveTo(sx + 5, sy + 7); c.lineTo(ex + 5 + nx * 7, ey + 7 + ny * 7); c.lineTo(ex + 5 - nx * 7, ey + 7 - ny * 7); c.closePath(); c.fill();
-      seg(0.62, 1, 5.6, 7.6, '#5b3a8a');      // Griff
-      seg(0.56, 0.62, 5.2, 5.6, '#fff7ea');   // Ring
-      seg(0.02, 0.56, 3.2, 5.2, '#f2c6a0');   // Schaft
-      seg(0, 0.02, 3.2, 3.2, '#3fa7ff');      // Kreide-Spitze
+      seg(0.62, 1, 5.6, 7.6, K[0]);           // Griff
+      seg(0.56, 0.62, 5.2, 5.6, K[1]);        // Ring
+      seg(0.02, 0.56, 3.2, 5.2, K[2]);        // Schaft
+      if (skin === 'neon' || skin === 'gold') seg(0.7, 0.74, 6.2, 6.5, K[1]);   // zweiter Ring
+      seg(0, 0.02, 3.2, 3.2, K[3]);           // Kreide-Spitze
       c.restore();
     }
     function drawGuide(c, cx, cy, dx, dy, g, paths) {
@@ -217,7 +226,7 @@ window.BilliardRender = (function () {
       } else if (balls[0]) drawBall(ctx, 0, balls[0][0], balls[0][1], 1, false);
       clearOverlay();
       if (cue && s.aim && s.cueVisible) {
-        if (!octx) { drawCue(ctx, cue[0], cue[1], s.aim.dx, s.aim.dy, s.power || 0, s.strike || 0); return; }
+        if (!octx) { drawCue(ctx, cue[0], cue[1], s.aim.dx, s.aim.dy, s.power || 0, s.strike || 0, 0, s.cueSkin); return; }
         // Queue auf der Seitenebene: gleiche Abbildung wie der Tisch, verschoben um die Lage des Tisch-Canvas
         const r = canvas.getBoundingClientRect();
         const m = new DOMMatrix().translateSelf(r.left, r.top).multiplySelf(view), mi = m.inverse();
@@ -232,7 +241,7 @@ window.BilliardRender = (function () {
         if (by > 1e-9) room = Math.min(room, (maxY - ty) / by); else if (by < -1e-9) room = Math.min(room, (minY - ty) / by);
         const len = Math.max(60, Math.min(CUE_LEN, room - 10 / scale));
         octx.setTransform(m.a * dpr, m.b * dpr, m.c * dpr, m.d * dpr, m.e * dpr, m.f * dpr);
-        drawCue(octx, cue[0], cue[1], s.aim.dx, s.aim.dy, s.power || 0, s.strike || 0, len);
+        drawCue(octx, cue[0], cue[1], s.aim.dx, s.aim.dy, s.power || 0, s.strike || 0, len, s.cueSkin);
       }
     }
 

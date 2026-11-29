@@ -6,7 +6,7 @@
  * dank deterministischer Generierung entsteht bitgleich dieselbe Bahn; die Signatur (sig)
  * dient als Gegenprobe.
  */
-import { generateSpec, fingerprint, similarity, pickArchetype } from './generator.js';
+import { generateSpec, fingerprint, similarity, pickArchetype, F } from './generator.js';
 import { buildCourse } from './build.js';
 import { validateGeometry, solveCourse } from './validate.js';
 import { DIFFS, GEN_VERSION } from '../core/const.js';
@@ -24,7 +24,8 @@ export function specSignature(spec) {
   return (fnv1a(str) >>> 0).toString(36);
 }
 
-const a_noShortcut = arch => arch === 'spiral' || arch === 'teleport';
+// Keine Abkürzungsrampe bei Spiralen, Teleportern und Bahnen mit Überführungen (die Flugbahn könnte unter einer Brücke hindurchführen)
+const a_noShortcut = spec => spec.arch === 'spiral' || spec.arch === 'teleport' || spec.arch === 'crossover' || spec.fl.some(f => f & F.OVER);
 
 /** Erzeugt eine geprüfte Bahn. prev = Fingerabdrücke der bisherigen Bahnen im Match. */
 export function generateHole({ seed, diff, biome, arch, prev = [] }) {
@@ -45,7 +46,7 @@ export function generateHole({ seed, diff, biome, arch, prev = [] }) {
     const par = Math.max(2, Math.min(7, sol.strokes + 1));
     // Abkürzungsrampe (ab „Mittel“): nur, wenn ein Sprung per Simulation nachweislich klappt und die Bahn spielbar bleibt
     let sc = null, specF = spec, CF = C;
-    if (D.id >= 1 && !a_noShortcut(spec.arch)) {
+    if (D.id >= 1 && !a_noShortcut(spec)) {
       const sh = findShortcut(spec, C, D);
       if (sh) { sc = sh.sc; specF = sh.spec; CF = sh.C; }
     }
@@ -73,41 +74,30 @@ export function buildHole(info) {
   return { spec, C, sigOk: !info.sig || specSignature(spec) === info.sig };
 }
 
-/** Plan für ein Match: Seeds, Biome und Archetypen ohne direkte Wiederholung. */
+/**
+ * Plan für ein Match: Seeds, Biome und Archetypen ohne direkte Wiederholung.
+ * Die Bahnform wird je Welt gewichtet (biomes.js → style.arche): Im Bergabenteuer gibt es viele Überführungen und
+ * Spiralen, im Canyon Terrassen und Schanzen, im Schnee Steilkurven, im Wald Wellen – so ähneln sich die Welten nicht.
+ * Die letzten drei Formen werden gemieden (die letzte nie wiederholt).
+ */
 export function planMatch(matchSeed, cfg) {
-  const D = DIFFS[cfg.diff] || DIFFS[1];
   const rng = namespaced(matchSeed, 'plan');
   const holes = [];
   // Feste Welt nur, wenn ausdrücklich gewählt; „Zufällig“ und „Gemischt“ wechseln die Welt von Bahn zu Bahn
   const fixedBiome = cfg.biome && BIOMES[cfg.biome] ? cfg.biome : null;
   const randomBiome = pick(rng, BIOME_IDS);
   let biomeDeck = [];
-  let archDeck = [];
   for (let i = 0; i < cfg.holes; i++) {
-    // „Gemischt“: jede Bahn bekommt eine eigene, zufällige Schwierigkeit (Mitte häufiger) und Bahnform
-    if (cfg.mix) {
-      const d = weighted(rng, [[0, 1], [1, 2], [2, 2], [3, 1]]);
-      const Dm = DIFFS[d];
-      let biomeM = fixedBiome || randomBiome;
-      if (!fixedBiome) { if (!biomeDeck.length) { biomeDeck = shuffle(rng, BIOME_IDS); if (holes.length && biomeDeck[0] === holes[holes.length - 1].biome) biomeDeck.push(biomeDeck.shift()); } biomeM = biomeDeck.shift(); }
-      const prev = holes.length ? holes[holes.length - 1].arch : null;
-      let archM = pickArchetype(rng, Dm, BIOMES[biomeM], prev ? [prev] : []);
-      if (archM === prev) archM = pickArchetype(rng, Dm, BIOMES[biomeM], [prev]);
-      holes.push({ seed: deriveSeed(matchSeed, i, 'hole'), diff: d, biome: biomeM, arch: archM });
-      continue;
-    }
+    // „Gemischt“: jede Bahn bekommt eine eigene, zufällige Schwierigkeit (Mitte häufiger)
+    const d = cfg.mix ? weighted(rng, [[0, 1], [1, 2], [2, 2], [3, 1]]) : (DIFFS[cfg.diff] || DIFFS[1]).id;
     let biome = fixedBiome || randomBiome;
     if (!fixedBiome) {
       if (!biomeDeck.length) { biomeDeck = shuffle(rng, BIOME_IDS); if (holes.length && biomeDeck[0] === holes[holes.length - 1].biome) biomeDeck.push(biomeDeck.shift()); }
       biome = biomeDeck.shift();
     }
-    if (!archDeck.length) {
-      archDeck = shuffle(rng, Object.keys(D.arche));
-      if (holes.length && archDeck[0] === holes[holes.length - 1].arch) archDeck.push(archDeck.shift());
-    }
-    let arch = archDeck.shift();
-    if (!arch) arch = pickArchetype(rng, D, BIOMES[biome]);
-    holes.push({ seed: deriveSeed(matchSeed, i, 'hole'), diff: D.id, biome, arch });
+    const recent = holes.slice(-3).reverse().map(h => h.arch);
+    const arch = pickArchetype(rng, DIFFS[d], BIOMES[biome], recent);
+    holes.push({ seed: deriveSeed(matchSeed, i, 'hole'), diff: d, biome, arch });
   }
   return holes;
 }

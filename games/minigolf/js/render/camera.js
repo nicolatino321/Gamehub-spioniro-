@@ -30,11 +30,16 @@ export function createCamera(aspect) {
   function stop() { spinY = spinP = 0; }
   function zoom(f) { st.distW = clamp(st.distW * f, 1.4, st.mode === 'overview' ? 80 : 26); st.manualT = performance.now(); }
   function setMode(mode, bounds) {
+    // Karte und Ballkamera haben getrennte Neigung/Entfernung: Wer die Karte ganz flach kippt oder weit herauszoomt,
+    // findet beim Zurückwechseln die Ballkamera so vor, wie er sie verlassen hat.
+    if (mode === 'overview' && st.mode !== 'overview') st.ballSave = { pitchW: st.pitchW, distW: st.distW };
+    const back = mode === 'ball' && st.mode === 'overview' && st.ballSave;
     st.mode = mode;
+    if (back) { st.pitchW = st.ballSave.pitchW; st.distW = st.ballSave.distW; st.ballSave = null; st.liftS = 0; st.pullS = 1; }
     if (mode === 'overview' && bounds) {
       const cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
       const ext = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
-      st.want.set(cx, (bounds.minH + bounds.maxH) / 2, cz);
+      st.want.set(cx, bounds.maxH, cz);           // Oberkante der Bahn: hohe Bahnteile am Zielpunkt zwingen die Kamera nicht steil nach oben
       st.distW = ext * 0.95 + 4; st.pitchW = 0.95;
     } else if (mode === 'ball') { st.distW = Math.min(st.distW, 8); if (st.pitchW > 1.1) st.pitchW = 0.62; }
   }
@@ -61,21 +66,46 @@ export function createCamera(aspect) {
     const extra = st.mode === 'ball' ? Math.min(1.6, speed * 0.14) : 0;
     // Hochformat: etwas weiter weg, damit links/rechts genug Bahn sichtbar bleibt
     const portrait = camera.aspect < 1 ? Math.min(1.6, 1 / camera.aspect * 0.8) : 1;
-    let wantD = (st.distW + extra) * (st.mode === 'ball' ? Math.max(1, portrait) : 1), wantP = st.pitch;
+    let wantD = (st.distW + extra) * (st.mode === 'ball' ? Math.max(1, portrait) : 1);
     st.dist += (wantD - st.dist) * (1 - Math.exp(-dt * 14));
-    const cp = Math.cos(wantP), sp = Math.sin(wantP);
-    pos.set(st.target.x + Math.sin(st.yaw) * cp * st.dist, st.target.y + sp * st.dist, st.target.z + Math.cos(st.yaw) * cp * st.dist);
-    if (ground) {
-      // entlang des Sichtstrahls nicht unter das Gelände
-      for (let i = 1; i <= 6; i++) {
-        const f = i / 6;
-        const x = st.target.x + (pos.x - st.target.x) * f, z = st.target.z + (pos.z - st.target.z) * f, y = st.target.y + (pos.y - st.target.y) * f;
-        const g = ground(x, z) + 0.35;
-        if (y < g) pos.y += (g - y) / f;
-      }
-    }
-    camera.position.copy(pos);
     look.copy(st.target); look.y += 0.15;
+    // Gelände im Weg (Hügel, Böschung, höher gelegene Bahnteile): erst näher an den Ball rücken, dann – nur wenn nötig – steiler
+    // blicken. Beides geometrisch aus dem Sichtstrahl berechnet und weich nachgeführt, damit die Kamera nie springt.
+    // (Früher wurde die Kamera um Fehlhöhe / Anteil des Strahls angehoben: Direkt neben dem Ball wurde aus 0,2 zu wenig Höhe
+    //  ein Sprung von mehreren Einheiten – die Kamera ließ sich kaum flach stellen und zuckte auf hügeligen Bahnen.)
+    let needP = st.pitch, needD = st.dist;
+    if (ground) {
+      const sx = Math.sin(st.yaw), sz = Math.cos(st.yaw);
+      // Bahn direkt am Ziel blendet aus (wir schauen ja darauf); Karte: nur der äußere Teil des Strahls zählt
+      const r0 = st.mode === 'ball' ? 0.7 : 0.35 * st.dist * Math.cos(st.pitch);
+      // nötiger Höhenwinkel, damit der Strahl bis zur waagrechten Entfernung H überall 0,3 über dem Boden bleibt
+      const angleFor = H => {
+        let a = -1, first = null;
+        for (let d = r0; d <= H + 0.3; d += 0.4) {
+          const g = ground(look.x + sx * d, look.z + sz * d) + 0.3;
+          const ai = Math.atan2(g - look.y, Math.max(0.2, d));
+          if (ai > a) a = ai;
+          if (first == null && ai > st.pitch + 0.01) first = d;
+        }
+        return { a, first };
+      };
+      let r = angleFor(st.dist * Math.cos(st.pitch));
+      if (r.a > st.pitch && st.mode === 'ball' && r.first != null) {
+        needD = Math.max(1.6, Math.min(st.dist, (r.first - 0.25) / Math.cos(st.pitch)));
+        r = angleFor(needD * Math.cos(st.pitch));
+      }
+      needP = Math.min(1.42, Math.max(st.pitch, r.a));
+    }
+    // weich: schnell ausweichen, langsam zurück (kein Pumpen über kleine Bodenwellen)
+    const lift = needP - st.pitch, pull = needD / Math.max(0.01, st.dist);
+    st.liftS = (st.liftS || 0) + (lift - (st.liftS || 0)) * (1 - Math.exp(-dt * (lift > (st.liftS || 0) ? 10 : 2.5)));
+    st.pullS = (st.pullS == null ? 1 : st.pullS) + (pull - (st.pullS == null ? 1 : st.pullS)) * (1 - Math.exp(-dt * (pull < (st.pullS == null ? 1 : st.pullS) ? 10 : 2.5)));
+    const P = Math.min(1.42, st.pitch + st.liftS), Dd = st.dist * st.pullS;
+    const cp = Math.cos(P), sp = Math.sin(P);
+    pos.set(look.x + Math.sin(st.yaw) * cp * Dd, look.y + sp * Dd, look.z + Math.cos(st.yaw) * cp * Dd);
+    // Sicherheitsnetz: die Kamera selbst nie im Boden (z. B. während die Glättung noch nachzieht)
+    if (ground) { const g = ground(pos.x, pos.z) + 0.25; if (pos.y < g) pos.y = g; }
+    camera.position.copy(pos);
     camera.lookAt(look);
   }
   return { camera, st, setTarget, behind, rotate, spin, stop, zoom, setMode, reset, pan, update };

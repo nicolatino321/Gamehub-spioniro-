@@ -691,6 +691,41 @@ window.SpioniroAccount = (function () {
     if (error) throw error;
     return data;
   }
+  // Aktivität (Schnellansicht): ohne Ziel gesamt + offene Lobbys, mit Ziel eine Person (supabase/schema/89_admin_konsole.sql)
+  async function adminActivity(targetUsername, adminCode) {
+    const c = getSupabase(); if (!c || !isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const { data, error } = await c.rpc('account_admin_activity', {
+      p_admin_username: getUsername(), p_admin_code: adminCode || getCode(),
+      p_target_username: targetUsername ? String(targetUsername).toLowerCase().trim() : null,
+    });
+    if (error) throw error;
+    return data;
+  }
+  // Bilder aus Secret-Code-Belohnungen (Ball-Aufdrucke, Profilbilder) – öffentlich, als data:-URL, zwischengespeichert
+  const rewardImageCache = new Map();
+  async function rewardImages(ids) {
+    const want = Array.from(new Set((ids || []).filter(id => /^[0-9a-f-]{36}$/i.test(String(id || '')))));
+    const missing = want.filter(id => !rewardImageCache.has(id));
+    if (missing.length) {
+      const c = getSupabase();
+      const req = c ? c.rpc('reward_images_get', { p_ids: missing.slice(0, 20) }).then(({ data, error }) => {
+        if (error) throw error;
+        const out = {}; (data || []).forEach(r => { out[r.id] = `data:${r.mime};base64,${r.data}`; }); return out;
+      }) : Promise.resolve({});
+      missing.forEach(id => rewardImageCache.set(id, req.then(m => m[id] || null).catch(() => { rewardImageCache.delete(id); return null; })));
+    }
+    const out = {};
+    await Promise.all(want.map(async id => { out[id] = await rewardImageCache.get(id); }));
+    return out;
+  }
+  // Freigeschaltetes Belohnungs-Profilbild als eigenes Profilbild verwenden
+  async function useRewardAvatar(entitlementKey) {
+    const c = getSupabase(); if (!c || !isLoggedIn()) throw new Error('Bitte zuerst anmelden');
+    const { data, error } = await c.rpc('account_reward_avatar_use', { p_username: getUsername(), p_code: getCode(), p_entitlement_key: entitlementKey });
+    if (error) throw error;
+    return data;
+  }
+
   async function adminInspect(targetUsername, adminCode) {
     const c = getSupabase(); if (!c || !isLoggedIn()) throw new Error('Bitte zuerst anmelden');
     const { data, error } = await c.rpc('account_admin_inspect', {
@@ -1005,7 +1040,7 @@ window.SpioniroAccount = (function () {
     rememberRecord, registerUploader, getPendingRecord, flushPending,
     onlineHighscore, hasUnsyncedRecord,
     changeName, changeCode, deleteAccount,
-    normalizeSecretCode, getSecretRewards, redeemSecretCode, getSecretAssetUrl, hasEntitlement,
+    normalizeSecretCode, getSecretRewards, redeemSecretCode, getSecretAssetUrl, hasEntitlement, rewardImages, useRewardAvatar, adminActivity,
     canDrawAvatar, saveCustomAvatar, deleteCustomAvatar, fetchCustomAvatars,
     adminSetCode, adminSetRole, adminList, adminOverview, adminInspect, adminSetRealtimeOverloaded,
     adminGet, adminSetHighscore, adminSetBalance, adminSetCasino, adminSetLock,

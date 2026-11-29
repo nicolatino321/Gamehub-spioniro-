@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v345';
+const CACHE = 'spy-platform-v364';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -70,6 +70,7 @@ const PRECACHE = [
   '/player-identity.js',
   '/account.js',
   '/ban-ui.js',
+  '/progress.js',
   '/account-ui.js',
   '/settings.css',
   '/changelog.js',
@@ -79,6 +80,8 @@ const PRECACHE = [
   '/admin/',
   '/admin/index.html',
   '/admin/app.js',
+  '/admin/activity.js',
+  '/admin/account-tools.js',
   '/social.js',
   '/social.css',
   '/games/spioniro/',
@@ -173,6 +176,7 @@ const PRECACHE = [
   '/games/shared/start-menu.css',
   '/games/shared/mp-lobby.js',
   '/games/shared/mp-lobby.css',
+  '/games/shared/mp-debug.js',
   '/games/shared/versus-end.js',
   '/games/shared/versus-end.css',
   '/games/connect-four/',
@@ -311,6 +315,7 @@ const PRECACHE = [
   '/games/minigolf/js/main.js',
   '/games/minigolf/js/match.js',
   '/games/minigolf/js/net.js',
+  '/games/minigolf/js/sync.js',
   '/games/minigolf/js/core/const.js',
   '/games/minigolf/js/core/dmath.js',
   '/games/minigolf/js/core/rng.js',
@@ -393,6 +398,13 @@ const PRECACHE = [
   '/games/geo/search/search.css',
   '/games/geo/search/terms.js',
   '/games/geo/search/search.js',
+  '/games/one-in-a-million/',
+  '/games/one-in-a-million/index.html',
+  '/games/one-in-a-million/style.css',
+  '/games/one-in-a-million/logic.js',
+  '/games/one-in-a-million/world.js',
+  '/games/one-in-a-million/net.js',
+  '/games/one-in-a-million/game.js',
   '/games/wordle/',
   '/games/wordle/index.html',
   '/games/wordle/game.js',

@@ -151,6 +151,7 @@ export function buildDeco(C, B, T, seed, quality, extra = []) {
       });
       im.castShadow = quality !== 'low' && role !== 'grass' && role !== 'blossom';
       im.receiveShadow = false;
+      im.frustumCulled = false;   // three r128 schneidet InstancedMesh nach der Hüllkugel der Grundform am Ursprung weg → Deko verschwand am Bildrand
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       group.add(im); n += list.length;

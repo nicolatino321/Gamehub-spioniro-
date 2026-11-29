@@ -84,6 +84,72 @@ export function buildCourse(spec) {
     const A1 = [edgeL[i + 1][0], edgeL[i + 1][1], b.h + b.bk, b.s, b.w / 2], B1 = [edgeR[i + 1][0], edgeR[i + 1][1], b.h - b.bk, b.s, -b.w / 2];
     addTri(A0, B0, B1, sf[i], i);
     addTri(A0, B1, A1, sf[i], i);
+    tris[tris.length - 1].trk = tris[tris.length - 2].trk = true;
+  }
+
+  /*
+   * Glatte Spielfläche für die Physik: Die Dreiecke dienen nur noch zum Finden des Abschnitts. Höhe und Neigung kommen aus einer
+   * glatten Fläche – längs als kubische Hermite-Kurve durch die Stützpunkte (Höhe und Querneigung, Steigung stetig), quer linear
+   * zwischen den Rändern (bilineares Viereck statt zweier Dreiecke mit Knickfalte auf der Diagonale). Vorher sprang die Neigung an
+   * jeder Abschnittsgrenze und quer über die Diagonale – in Steilkurven holperte der Ball über diese Kanten und flog heraus.
+   * Die Darstellung zeichnet dieselben Stützpunkte (Abweichung < 1 cm) mit weichen Normalen.
+   */
+  const brk = j => j <= 0 || j >= N - 1 || S[j].drop > 0 || !!(fl[j - 1] & F.GAP) || !!(fl[j] & F.GAP);
+  const tan = (j, side, val0, val1) => {        // Steigung je Einheit s am Knoten j (side −1: Ende von Intervall j−1, +1: Anfang von j)
+    if (!brk(j)) return (val1(j + 1) - val0(j - 1)) / (S[j + 1].s - S[j - 1].s);
+    return side > 0 ? (val1(j + 1) - val0(j)) / Math.max(1e-6, S[j + 1].s - S[j].s) : (val1(j) - val0(j - 1)) / Math.max(1e-6, S[j].s - S[j - 1].s);
+  };
+  const hStart = j => S[j].h2, hEnd = j => S[j].h, bkv = j => S[j].bk;
+  const ivl = [];
+  for (let i = 0; i < N - 1; i++) {
+    const a = S[i], b = S[i + 1], ds = Math.max(1e-6, b.s - a.s);
+    ivl.push({
+      h0: a.h2, h1: b.h, mh0: tan(i, 1, hStart, hEnd) * ds, mh1: tan(i + 1, -1, hStart, hEnd) * ds,
+      k0: a.bk, k1: b.bk, mk0: tan(i, 1, bkv, bkv) * ds, mk1: tan(i + 1, -1, bkv, bkv) * ds, ds,
+    });
+  }
+  const SURF = { h: 0, nx: 0, ny: 1, nz: 0, s: 0, u: 0, bk: 0 };
+  /** Glatte Fläche im Intervall i am Punkt (x,z); Startwerte t0, q0 (0 = rechter, 1 = linker Rand). Ergebnis in SURF. */
+  function smoothSurf(i, x, z, t, q) {
+    const R0 = edgeR[i], R1 = edgeR[i + 1], L0 = edgeL[i], L1 = edgeL[i + 1];
+    const Ex = R1[0] - R0[0], Ez = R1[1] - R0[1], Fx = L0[0] - R0[0], Fz = L0[1] - R0[1];
+    const Gx = L1[0] - L0[0] - Ex, Gz = L1[1] - L0[1] - Ez;
+    let a = 1, b = 0, c = 0, d = 1, det = 1;
+    for (let it = 0; it < 4; it++) {             // Newton: bilineare Abbildung (t, q) → (x, z) umkehren
+      a = Ex + q * Gx; b = Fx + t * Gx; c = Ez + q * Gz; d = Fz + t * Gz;      // Jacobi-Matrix [[a b] [c d]]
+      det = a * d - b * c;
+      if (Math.abs(det) < 1e-9) break;
+      const rx = R0[0] + t * Ex + q * Fx + t * q * Gx - x, rz = R0[1] + t * Ez + q * Fz + t * q * Gz - z;
+      t -= (d * rx - b * rz) / det; q -= (a * rz - c * rx) / det;
+    }
+    t = t < 0 ? 0 : t > 1 ? 1 : t; q = q < 0 ? 0 : q > 1 ? 1 : q;
+    // Für die Neigung: Längsrichtung weich zwischen den Nachbarabschnitten überblenden. Die Ränder sind Polygonzüge – ohne das
+    // dreht die Querneigung an jeder Stützstelle sprunghaft um den Knickwinkel (in Steilkurven ein spürbarer Ruck).
+    {
+      const ex = Ex + q * Gx, ez = Ez + q * Gz, el = Math.hypot(ex, ez) || 1;
+      const dirAt = k => { const r0 = edgeR[k], r1 = edgeR[k + 1], l0 = edgeL[k], l1 = edgeL[k + 1]; const dx = r1[0] - r0[0] + q * (l1[0] - l0[0] - r1[0] + r0[0]), dz = r1[1] - r0[1] + q * (l1[1] - l0[1] - r1[1] + r0[1]), l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+      const ux = ex / el, uz = ez / el;
+      const p = brk(i) ? [ux, uz] : dirAt(i - 1), n = brk(i + 1) ? [ux, uz] : dirAt(i + 1);
+      let dx, dz;
+      if (t < 0.5) { const w = 0.5 - t; dx = ux + w * (p[0] - ux); dz = uz + w * (p[1] - uz); }
+      else { const w = t - 0.5; dx = ux + w * (n[0] - ux); dz = uz + w * (n[1] - uz); }
+      const dl = Math.hypot(dx, dz) || 1;
+      a = dx / dl * el; c = dz / dl * el; b = Fx + t * Gx; d = Fz + t * Gz; det = a * d - b * c;
+    }
+    const I = ivl[i], t2 = t * t, t3 = t2 * t;
+    const H00 = 2 * t3 - 3 * t2 + 1, H10 = t3 - 2 * t2 + t, H01 = -2 * t3 + 3 * t2, H11 = t3 - t2;
+    const D00 = 6 * t2 - 6 * t, D10 = 3 * t2 - 4 * t + 1, D01 = -6 * t2 + 6 * t, D11 = 3 * t2 - 2 * t;
+    const hc = H00 * I.h0 + H10 * I.mh0 + H01 * I.h1 + H11 * I.mh1, hcT = D00 * I.h0 + D10 * I.mh0 + D01 * I.h1 + D11 * I.mh1;
+    const bk = H00 * I.k0 + H10 * I.mk0 + H01 * I.k1 + H11 * I.mk1, bkT = D00 * I.k0 + D10 * I.mk0 + D01 * I.k1 + D11 * I.mk1;
+    const qq = 2 * q - 1;
+    const Ht = hcT + bkT * qq, Hq = 2 * bk;
+    // Gradient in (x, z): [Hx Hz] = J^-T [Ht Hq]
+    let Hx = 0, Hz = 0;
+    if (Math.abs(det) > 1e-9) { Hx = (d * Ht - c * Hq) / det; Hz = (-b * Ht + a * Hq) / det; }
+    const il = 1 / Math.sqrt(1 + Hx * Hx + Hz * Hz);
+    SURF.h = hc + bk * qq; SURF.nx = -Hx * il; SURF.ny = il; SURF.nz = -Hz * il; SURF.bk = bk;
+    SURF.s = S[i].s + t * I.ds; SURF.u = qq * lerp(S[i].w, S[i + 1].w, t) / 2;
+    return SURF;
   }
   // Abschlussrundung (Fächer)
   const CAP_N = 14, cap = [];
@@ -166,6 +232,18 @@ export function buildCourse(spec) {
   const dyn = [];       // bewegliche Elemente
   const polyWalls = (pts, y0, y1, e, kind) => { for (let k = 0; k < pts.length; k++) { const p = pts[k], q = pts[(k + 1) % pts.length]; addSeg(p[0], p[1], q[0], q[1], y0, y1, e, kind); } };
   const toWorld = list => list.map(([s, u]) => pointAt(s, u));
+  // Höhenbereich eines Hindernis-Umrisses: auf einer Schräge liegen seine Ecken verschieden hoch (Kollision über die ganze Spanne)
+  const hRange = w => { let a = Infinity, b = -Infinity; for (const p of w) { if (p[2] < a) a = p[2]; if (p[2] > b) b = p[2]; } return [a, b]; };
+  /**
+   * Bodenebene an einem beweglichen Hindernis (Steigung längs + Querneigung): h(x, z) = h0 + gx·(x − x0) + gz·(z − z0).
+   * Drehkreuz und Karussell drehen sich in dieser Ebene – auf einer Schräge stecken sie so nicht auf einer Seite im Boden.
+   */
+  const plane = (s, x0, z0, h0) => {
+    const f = frame(s), e = 0.35;
+    const gT = (frame(s + e).h - frame(s - e).h) / (2 * e), gN = f.bk ? f.bk / (f.w / 2) : 0;
+    const gx = gT * f.tx + gN * f.nx, gz = gT * f.tz + gN * f.nz;
+    return { gx, gz, at: (x, z) => h0 + gx * (x - x0) + gz * (z - z0) };
+  };
   spec.obst.forEach((o, k) => {
     const fr = frame(o.s != null ? o.s : (o.s0 + o.s1) / 2);
     const h = fr.h;
@@ -182,21 +260,21 @@ export function buildCourse(spec) {
         const a = o.rot + TAU * j / n, rr = o.r * range(rng, 0.82, 1.12);
         pts.push([o.s + dcos(a) * rr, o.u + dsin(a) * rr]);
       }
-      const w = toWorld(pts);
-      polyWalls(w, h - 0.6, h + 0.42, 0.58, 'rock');
+      const w = toWorld(pts), [hl, hh] = hRange(w);
+      polyWalls(w, hl - 0.6, hh + 0.42, 0.58, 'rock');
       obst.push({ t: 'rock', pts: w, h, height: 0.3 + o.r * 0.7 });
     } else if (o.t === 'block') {
       const ct = dcos(o.rot || 0), st = dsin(o.rot || 0);
       const loc = [[-o.ls / 2, -o.lu / 2], [o.ls / 2, -o.lu / 2], [o.ls / 2, o.lu / 2], [-o.ls / 2, o.lu / 2]];
       const pts = loc.map(([a, b]) => [o.s + a * ct - b * st, o.u + a * st + b * ct]);
-      const w = toWorld(pts);
-      polyWalls(w, h - 0.6, h + 0.3, E_OBST, 'block');
+      const w = toWorld(pts), [hl, hh] = hRange(w);
+      polyWalls(w, hl - 0.6, hh + 0.3, E_OBST, 'block');
       obst.push({ t: 'block', pts: w, h, height: 0.3 });
     } else if (o.t === 'funnel') {
       const w0 = fr.w / 2 + 0.06, L = o.len / 2;
       const lp = [[o.s - L, w0], [o.s - 0.07, o.u + o.g / 2], [o.s + 0.07, o.u + o.g / 2], [o.s + L, w0]];
       const rp = [[o.s - L, -w0], [o.s + L, -w0], [o.s + 0.07, o.u - o.g / 2], [o.s - 0.07, o.u - o.g / 2]];
-      for (const p of [lp, rp]) { const w = toWorld(p); polyWalls(w, h - 0.6, h + 0.28, E_OBST, 'block'); obst.push({ t: 'wedge', pts: w, h, height: 0.28 }); }
+      for (const p of [lp, rp]) { const w = toWorld(p), [hl, hh] = hRange(w); polyWalls(w, hl - 0.6, hh + 0.28, E_OBST, 'block'); obst.push({ t: 'wedge', pts: w, h, height: 0.28 }); }
     } else if (o.t === 'spring') {
       // Federbande: schräger Balken mit Federn – wirft den Ball kräftig zurück
       const ct = dcos(o.rot || 0), st = dsin(o.rot || 0);
@@ -209,7 +287,8 @@ export function buildCourse(spec) {
       for (let j = m; j >= 0; j--) { const t = j / m, hw = o.w / 2 * smooth(Math.min(1, Math.min(t, 1 - t) * 5)); pts.push([lerp(o.s0, o.s1, t), o.u - hw]); }
       // doppelte Spitzen entfernen
       const w = toWorld(pts.filter((p, j) => j === 0 || Math.abs(p[0] - pts[j - 1][0]) + Math.abs(p[1] - pts[j - 1][1]) > 1e-6));
-      polyWalls(w, h - 0.6, h + 0.32, E_OBST, 'island');
+      const [hl, hh] = hRange(w);
+      polyWalls(w, hl - 0.6, hh + 0.32, E_OBST, 'island');
       obst.push({ t: 'island', pts: w, h, height: 0.26 });
     } else {
       dyn.push(makeDyn(o, k));
@@ -229,8 +308,10 @@ export function buildCourse(spec) {
         const pts = toWorld([[o.s - hl, side * o.open / 2], [o.s + hl, side * o.open / 2], [o.s + hl, side * (w / 2 + 0.12)], [o.s - hl, side * (w / 2 + 0.12)]]);
         polyWalls(pts, fr.h - 0.6, fr.h + 1.0, E_OBST, 'block');
       }
-      const hubY = fr.h + 1.28, Lb = 1.18, bw = 0.24, yB = fr.h + R;
-      Object.assign(d, { x: fr.x, z: fr.z, h: fr.h, tx: fr.tx, tz: fr.tz, nx: fr.nx, nz: fr.nz, w, hubX: fb.x, hubZ: fb.z, hubY, Lb, bw, open: o.open, hl });
+      // Flügel drehen sich vor dem Haus (bei s − 0,5): Nabe und Flügelspitze richten sich nach der Bodenhöhe DORT
+      // (auf einer Schräge stießen die Flügel sonst in den Boden oder schwebten darüber)
+      const hubY = fb.h + 1.28, Lb = 1.18, bw = 0.24, yB = fb.h + R;
+      Object.assign(d, { x: fr.x, z: fr.z, h: fr.h, hLow: Math.min(fr.h, frame(o.s - 0.34).h, frame(o.s + 0.34).h), tx: fr.tx, tz: fr.tz, nx: fr.nx, nz: fr.nz, w, hubX: fb.x, hubZ: fb.z, hubY, Lb, bw, open: o.open, hl });
       d.eval = t => {
         const th = om * t + TAU * o.ph;
         d.angle = th; d.caps.length = 0;
@@ -243,18 +324,19 @@ export function buildCourse(spec) {
           if (reach > Lb + 0.02) continue;
           const l = (hubY - yB) * s / c, half = bw / (2 * c);
           const vl = (hubY - yB) * om / (c * c);
-          d.caps.push({ ax: fb.x + fb.nx * (l - half), az: fb.z + fb.nz * (l - half), bx: fb.x + fb.nx * (l + half), bz: fb.z + fb.nz * (l + half), rr: 0.05, y0: fr.h - 0.2, y1: fr.h + 0.25, vx: fb.nx * vl, vz: fb.nz * vl, e: 0.55 });
+          d.caps.push({ ax: fb.x + fb.nx * (l - half), az: fb.z + fb.nz * (l - half), bx: fb.x + fb.nx * (l + half), bz: fb.z + fb.nz * (l + half), rr: 0.05, y0: fb.h - 0.2, y1: fb.h + 0.25, vx: fb.nx * vl, vz: fb.nz * vl, e: 0.55 });
         }
       };
     } else if (o.t === 'spinner') {
       const [x, z, h] = pointAt(o.s, o.u || 0);
-      const half = o.len / 2, w = o.dir * om;
-      Object.assign(d, { x, z, h, half });
+      const half = o.len / 2, w = o.dir * om, pl = plane(o.s, x, z, h);
+      Object.assign(d, { x, z, h, half, gx: pl.gx, gz: pl.gz });
       d.eval = t => {
         const th = w * t + TAU * o.ph;
         d.angle = th;
         const c = dcos(th), s = dsin(th);
-        d.caps[0] = { ax: x - c * half, az: z - s * half, bx: x + c * half, bz: z + s * half, rr: 0.06, y0: h - 0.3, y1: h + 0.2, om: w, cx: x, cz: z, e: 0.6 };
+        const ha = pl.at(x - c * half, z - s * half), hb = pl.at(x + c * half, z + s * half);
+        d.caps[0] = { ax: x - c * half, az: z - s * half, bx: x + c * half, bz: z + s * half, rr: 0.06, y0: Math.min(ha, hb) - 0.3, y1: Math.max(ha, hb) + 0.2, om: w, cx: x, cz: z, e: 0.6 };
       };
     } else if (o.t === 'pendulum') {
       const fr = frame(o.s);
@@ -293,8 +375,8 @@ export function buildCourse(spec) {
         d.caps[0] = { ax: fr.x + fr.nx * hw, az: fr.z + fr.nz * hw, bx: fr.x - fr.nx * hw, bz: fr.z - fr.nz * hw, rr: 0.07, y0, y1: y0 + 0.36, vx: 0, vz: 0, e: 0.6 };
       };
     } else if (o.t === 'orbiter') {
-      const [x, z, h] = pointAt(o.s, o.u || 0);
-      Object.assign(d, { x, z, h, rad: o.rad, r: o.r, n: o.n || 1 });
+      const [x, z, h] = pointAt(o.s, o.u || 0), pl = plane(o.s, x, z, h);
+      Object.assign(d, { x, z, h, rad: o.rad, r: o.r, n: o.n || 1, gx: pl.gx, gz: pl.gz, hAt: pl.at });
       // Mittelpfosten (statisch)
       circles.push({ x, z, r: 0.1, y0: h - 0.6, y1: h + 0.5, e: E_OBST, kind: 'post' });
       d.eval = t => {
@@ -302,7 +384,8 @@ export function buildCourse(spec) {
         d.angle = th;
         for (let j = 0; j < d.n; j++) {
           const a = th + j * PI, c = dcos(a), s = dsin(a);
-          d.circ[j] = { x: x + c * o.rad, z: z + s * o.rad, r: o.r, y0: h - 0.3, y1: h + 0.45, vx: -s * o.rad * om, vz: c * o.rad * om, e: 0.7 };
+          const cx = x + c * o.rad, cz = z + s * o.rad, hc = pl.at(cx, cz);
+          d.circ[j] = { x: cx, z: cz, r: o.r, y0: hc - 0.3, y1: hc + 0.45, vx: -s * o.rad * om, vz: c * o.rad * om, e: 0.7 };
         }
       };
     } else if (o.t === 'mover') {
@@ -337,20 +420,6 @@ export function buildCourse(spec) {
   const teeP = pointAt(spec.tee[0], spec.tee[1]);
   const tee = { x: teeP[0], z: teeP[1], h: teeP[2], dx: S[0].tx, dz: S[0].tz };
 
-  // Steilkurven: Normalen an den Ecken mitteln und über die Dreiecke interpolieren – sonst ändert sich die Neigung an jeder
-  // Dreieckskante sprunghaft und der Ball rollt ruckelig hinunter.
-  {
-    const acc = new Map(), key = v => v[0].toFixed(3) + ',' + v[1].toFixed(3) + ',' + v[2].toFixed(3);
-    const banked = t => { const i = t.ival; return i >= 0 && i < N - 1 && (Math.abs(S[i].bk) > 1e-4 || Math.abs(S[i + 1].bk) > 1e-4); };
-    for (const t of tris) {
-      if (!banked(t)) continue;
-      t.sm = true;
-      for (const v of [t.a, t.b, t.c]) { const k = key(v), q = acc.get(k) || [0, 0, 0]; q[0] += t.nx; q[1] += t.ny; q[2] += t.nz; acc.set(k, q); }
-    }
-    const nrm = v => { const q = acc.get(key(v)), l = Math.hypot(q[0], q[1], q[2]) || 1; return [q[0] / l, q[1] / l, q[2] / l]; };
-    for (const t of tris) if (t.sm) t.vn = [nrm(t.a), nrm(t.b), nrm(t.c)];
-  }
-
   /* ─────────── Raster ─────────── */
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, minH = Infinity, maxH = -Infinity;
   for (const t of tris) {
@@ -382,7 +451,7 @@ export function buildCourse(spec) {
   /** Höchster Boden unter (x,z), dessen Höhe ≤ yMax. Gibt ein wiederverwendetes Objekt oder null zurück. */
   function floorAt(x, z, yMax) {
     const k = cellKey(x, z);
-    let best = null, bh = -Infinity, bu = 0, bv = 0, bw = 0;
+    let best = null, bh = -Infinity, bu = 0, bv = 0, bw = 0, sm = false, snx = 0, sny = 1, snz = 0, ss = 0, su = 0, sbk = 0;
     if (k >= 0) {
       const list = gTri[k];
       if (list) for (let j = 0; j < list.length; j++) {
@@ -392,9 +461,17 @@ export function buildCourse(spec) {
         const d20 = v2x * t.v0x + v2z * t.v0z, d21 = v2x * t.v1x + v2z * t.v1z;
         const v = (t.d11 * d20 - t.d01 * d21) * t.inv, w = (t.d00 * d21 - t.d01 * d20) * t.inv, u = 1 - v - w;
         if (u < -1e-7 || v < -1e-7 || w < -1e-7) continue;
+        if (t.trk) {
+          const i = t.ival, sv = t.a[3] * u + t.b[3] * v + t.c[3] * w, uv = t.a[4] * u + t.b[4] * v + t.c[4] * w;
+          const t0 = (sv - S[i].s) / ivl[i].ds, hw = lerp(S[i].w, S[i + 1].w, clamp(t0, 0, 1)) / 2;
+          const P = smoothSurf(i, x, z, t0, (uv / hw + 1) / 2);
+          if (P.h > yMax || P.h <= bh) continue;
+          bh = P.h; best = t; sm = true; snx = P.nx; sny = P.ny; snz = P.nz; ss = P.s; su = P.u; sbk = P.bk;
+          continue;
+        }
         const h = t.a[2] * u + t.b[2] * v + t.c[2] * w;
         if (h > yMax || h <= bh) continue;
-        bh = h; best = t; bu = u; bv = v; bw = w;
+        bh = h; best = t; bu = u; bv = v; bw = w; sm = false;
       }
     }
     let mv = null;
@@ -409,16 +486,14 @@ export function buildCourse(spec) {
     if (mv) {
       const sl = (mv.hb - mv.ha) / (2 * mv.halfL);
       const nl = Math.sqrt(1 + sl * sl);
-      Object.assign(FH, { h: bh, nx: -mv.tx * sl / nl, ny: 1 / nl, nz: -mv.tz * sl / nl, s: -1, u: 0, surf: 3, ival: -1, mover: mv });
+      Object.assign(FH, { h: bh, nx: -mv.tx * sl / nl, ny: 1 / nl, nz: -mv.tz * sl / nl, s: -1, u: 0, surf: 3, ival: -1, mover: mv, bank: false });
       return FH;
     }
     if (!best) return null;
     const t = best;
-    FH.h = bh; FH.nx = t.nx; FH.ny = t.ny; FH.nz = t.nz; FH.surf = t.surf; FH.ival = t.ival; FH.mover = null;
-    if (t.vn) {
-      const [na, nb, nc] = t.vn, mx = na[0] * bu + nb[0] * bv + nc[0] * bw, my = na[1] * bu + nb[1] * bv + nc[1] * bw, mz = na[2] * bu + nb[2] * bv + nc[2] * bw, ml = Math.hypot(mx, my, mz) || 1;
-      FH.nx = mx / ml; FH.ny = my / ml; FH.nz = mz / ml;
-    }
+    FH.h = bh; FH.surf = t.surf; FH.ival = t.ival; FH.mover = null;
+    if (sm) { FH.nx = snx; FH.ny = sny; FH.nz = snz; FH.s = ss; FH.u = su; FH.bank = sbk !== 0 || ivl[t.ival].k0 !== 0 || ivl[t.ival].k1 !== 0; return FH; }
+    FH.nx = t.nx; FH.ny = t.ny; FH.nz = t.nz; FH.bank = false;
     FH.s = t.a[3] * bu + t.b[3] * bv + t.c[3] * bw;
     FH.u = t.a[4] * bu + t.b[4] * bv + t.c[4] * bw;
     return FH;

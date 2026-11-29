@@ -40,9 +40,10 @@ for (const biome of biomes) for (const arch of archs) {
         }
         for (const side of [1, -1]) {
           if (fl[i] & (side > 0 ? 2 : 4)) continue;
-          const E = side > 0 ? C.edgeL[i] : C.edgeR[i], p = S[i], hb = p.h2;
+          const E = side > 0 ? C.edgeL[i] : C.edgeR[i], p = S[i], hb = p.h2 + side * (p.bk || 0);   // Steilkurve: Randhöhe
           const nx = p.nx * side, nz = p.nz * side;
-          if (C.floorAt(E[0] + nx * 0.9, E[1] + nz * 0.9, hb + 0.45) || C.floorAt(E[0] + nx * 2.2, E[1] + nz * 2.2, hb + 0.45)) continue;   // andere Bahn daneben
+          // andere Bahn daneben (auch tiefer gelegen: kompakte Bahnen mit Höhen haben dort einen gewollten Hang zwischen den Ebenen)
+          if ([0.9, 2.2, 3.3, 4.4].some(d => C.floorAt(E[0] + nx * d, E[1] + nz * d, hb + 0.45))) continue;
           const drop = d => hb - T.height(E[0] + nx * (0.13 + d), E[1] + nz * (0.13 + d));
           const d6 = drop(0.6), d15 = drop(1.5), d3 = drop(3);
           out.nodes++;

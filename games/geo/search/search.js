@@ -501,7 +501,8 @@
           presentIds = {}; Object.keys(chan.presenceState() || {}).forEach(function (k) { presentIds[k] = 1; }); onPresence();
         });
         chan.subscribe(function (status) {
-          if (status === 'SUBSCRIBED') { if (!done) { done = true; chan.track({ n: myName(), at: Date.now() }).catch(function () {}); resolve(); } }
+          // Presence bei JEDER (Wieder-)Anmeldung melden: nach einem automatischen Rejoin ist die alte Meldung beim Server weg.
+          if (status === 'SUBSCRIBED') { chan.track({ n: myName(), at: Date.now() }).catch(function () {}); if (!done) { done = true; resolve(); } }
           else if ((status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') && !done) { done = true; reject(new Error('Verbindung zum Raum fehlgeschlagen.')); }
         });
         setTimeout(function () { if (!done) { done = true; reject(new Error('Verbindung zum Raum fehlgeschlagen (Zeitüberschreitung).')); } }, 10000);

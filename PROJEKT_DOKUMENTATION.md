@@ -71,7 +71,7 @@ Reduzierte Animationen aus System und Spioniro werden berücksichtigt.
 
 `SpioniroUI.prefs.pencilHints` nutzt den bestehenden Einstellungsspeicher
 `spCartoonPrefs`. Schalter: Hub-Einstellungen → Aussehen; in den gemeinsamen
-Spieleinstellungen unter Profil. Es gibt keine Änderung der nativen Tastatur
+Spieleinstellungen im Tab Spiel. Es gibt keine Änderung der nativen Tastatur
 oder der iPad-Systemeinstellungen. Die Lobby-Erkennung beobachtet nur die
 relevanten Screen-Elemente/Eltern und den bestehenden Social-Kontext, nicht
 laufende Zeichenaktionen oder einzelne Karten. Browserprüfung:
@@ -90,6 +90,10 @@ Bei Schiffe versenken beschreibt `games/battleships/net.js` das öffentliche
 Raumformat und den Umgang mit geheimen Schiffsdaten. Die Auswertung erfolgt
 serverseitig; der Client erhält die gegnerischen Schiffe erst bei der Auflösung.
 Schach und Schiffe versenken speichern jeweils einen Raum als Datenbankzeile.
+
+Mehrspieler-Stabilität (26.11.2026): Ursachenanalyse, Synchronisationsarchitektur (Fortschritt mit Sequenznummer
+und Bestätigung, Host-Epoche, Wiederverbindung), Prüfung aller Online-Spiele, Diagnose-Protokoll
+(`games/shared/mp-debug.js`) und Tests: [MULTIPLAYER_STABILITY_REPORT.md](MULTIPLAYER_STABILITY_REPORT.md).
 
 ## Datenbankschema
 
@@ -318,6 +322,84 @@ am Knopf; RPCs `feedback_list/_set_status/_delete` mit Benutzername + Code) und 
 Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Testeintrag wieder gelöscht). Tests: `npm run test:feedback-ui` (Browser, Server nachgebaut),
 `npm run test:feedback-sql` (PGlite: `npm i --no-save @electric-sql/pglite`). Datenschutzerklärung: Abschnitt „Feedback“.
 
+### Admin-Konsole v2 (Stand 2026-11-29)
+
+Server `supabase/schema/89_admin_konsole.sql` (Migration `20261129130000_admin_konsole.sql`), Oberfläche `admin/` und
+Schnellansicht in `account-ui.js`. Gemeinsames Darstellungsmodul `admin/activity.js` (`window.SpioniroAdminActivity`).
+
+- **Aktivität wie bei GitHub:** Tages-Raster der letzten 12 Monate (je Person und gesamt mit Spielerzahl) und Karte
+  Wochentag × Uhrzeit (gesamt als „Ø gleichzeitig online“). Grundlage: Online-Sekunden je Konto, Tag und Stunde aus dem
+  Heartbeat (Lücken bis 5 Minuten zählen als online). Die alte Phasenliste steht nur noch eingeklappt.
+- **Accounts:** „Ansehen“ öffnet ein Fenster statt eines Bereichs oben auf der Seite; darin Aktivität, Rolle, Sperren und
+  **Account löschen** (Benutzername eintippen, keine Dev-Konten, Eintrag im Protokoll).
+- **Lobbys (ein Tab für alle Spiele):** Trigger auf allen Raum-Tabellen schreiben den Stand (ohne Tokens/Geheimnisse) und
+  die Mitglieder ins Archiv (30 Tage). Liste mit offenen Lobbys je Spiel, Archiv-Umschalter, Fenster mit Seed, Spielern,
+  Einstellungen und komplettem JSON-Stand. Minigolf (kein Server-Raum) meldet Runden über `minigolf_round_start`
+  (nur angemeldete Spieler). Der Tab „Gefahrene Strecken“ ist entfallen; die Kachel zeigt die offenen Lobbys.
+- **Secret-Codes:** Vorschau, wie der Spieler die Belohnung sieht. Neue Vorlagen „Minigolf: eigener Ball“ (Farben, Muster,
+  optional Bild als Aufdruck, drehende 3D-Vorschau mit dem echten Ball-Code) und „Eigenes Profilbild“ (rund zugeschnitten).
+  Bilder liegen in `private.reward_images` und sind über `reward_images_get` für alle abrufbar (Mitspieler sehen Ball und Bild).
+  Minigolf: eigene Bälle haben den Schlüssel `x:<id>` statt einer Listennummer; die Definition reist in Präsenz und Match mit.
+  Profilbild: „Profilbild ändern“ → „Deine Belohnungen“ (`account_reward_avatar_use` kopiert das Bild ins eigene Profilbild).
+
+### Levelsystem: XP, Streaks, Belohnungen (Stand 2026-11-28)
+
+Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `20261128200000_levelsystem.sql`), Browser `progress.js`
+(`window.SpioniroProgress`, von `account-ui.js`/`social.js` nachgeladen, in Minigolf, Billard und One in a Million direkt eingebunden).
+
+- **XP nur serverseitig:** Trigger auf den Daily-Ergebnissen (Schätzfragen nach Frage 3, Wordle, Sudoku, GeoGuessr-Daily,
+  One-in-a-Million-Daily) geben 40 XP je Spiel und Tag, auch am Wochenende. Neue persönliche Bestleistung auf einer
+  öffentlichen, nachgerechneten Bestenliste (`private.prog_boards`: Block Boom, 2048; Solitär/Rush/Minesweeper vorbereitet,
+  aber aus) gibt 25 XP, höchstens einmal je Liste und Tag; Konten mit Bestenlisten-Bann bekommen keine. Doppelte Vergabe
+  verhindert der Primärschlüssel von `private.prog_events` (Konto, Art, Bezug). Level L → L+1 kostet 100 + 25·(L−1) XP.
+- **Streak:** zählt Werktage (Mo–Fr, Europe/Berlin, Feiertage = Werktage) mit mindestens einer Daily. Sie reißt, wenn seit
+  der letzten Werktags-Daily mehr als 48 Stunden Werktagszeit vergangen sind; Samstag/Sonntag zählen nicht mit.
+- **Belohnungen** (`private.prog_rewards`, freigeschaltet bleibt freigeschaltet): Minigolf-Bälle (die acht einfarbigen hat
+  jeder; weitere über Online-Runden 1–100 und Level 2–20, gesperrte werden nirgends angezeigt), Ballspuren (Level 5/15/30),
+  Billard-Queues (10/25/50 regulär beendete Online-Partien, ≥ 8 Stöße, nicht durch Verlassen), Profilrahmen (beste Streak
+  5/20/50, One-in-a-Million-Partien 10/25/50).
+- **Einstellungen → Profil:** Kachel „Level & Belohnungen“ (gleiche Kachelform wie die übrigen Schalter) mit Level und
+  fehlenden XP; „Ansehen“ öffnet das Battle-Pass-Fenster (`SpioniroProgress.openPass`): Missionen Level, Streak, Minigolf,
+  Billard, One in a Million, je Mission alle Belohnungen der Reihe nach mit Fortschritt, Ausrüsten/Abnehmen über
+  `progress_equip`. Den Katalog liefert `progress_me` (`catalog`, Migration `20261128210000_levelsystem_katalog.sql`);
+  gesperrte Bälle kommen ohne Namen und erscheinen als „Überraschungsball“. Profilrahmen wählt man am Profilbild im
+  Profilkopf (blauer Stift unten links, `data-sa-frame`, `SpioniroProgress.toggleFramePicker`): klappt darunter alle
+  freigeschalteten Rahmen und „Kein Rahmen“ auf (`progress_equip` mit Platz `frame`). Der Rahmen liegt um
+  `.profile-ava-wrap`, weil `.profile-ava` mit `overflow:hidden` alles außerhalb abschneidet (mit Rahmen wippt das Bild
+  nicht). Neu freigeschaltete Rahmen trägt man automatisch, solange man nie gewählt hat; „Kein Rahmen“ speichert
+  `equipped.frame = ''` und zählt als Wahl (Migration `20261129120000_levelsystem_rahmen_automatisch.sql` inkl. Nachtrag).
+- **Minigolf-Runden** meldet jedes Konto selbst (`minigolf_round_start` bei Bahn 1, `minigolf_round_finish` nach dem
+  Ergebnis, nur wenn alle Bahnen gespielt und keine verlassen). Gezählt wird nur mit ≥ 2 Konten in derselben Runde,
+  ≥ 15 s je Bahn und höchstens 30 Runden am Tag – der Server rechnet die Schläge nicht nach.
+- **Anzeige:** Level/Streak rechts neben Name und Online-Status im geöffneten Profil (eigenes und fremdes, gleiche
+  Sichtbarkeit wie das Profil; im eigenen Profil öffnet Antippen das Battle-Pass-Fenster `openPass`),
+  Rahmen um das Profilbild; Fortschritt zur nächsten Belohnung im Battle-Pass-Fenster, im Minigolf-Ballwähler,
+  nach Online-Billardpartien und im One-in-a-Million-Ergebnis. Neu Freigeschaltetes meldet ein kurzer Hinweis.
+- **Profilrahmen überall** (`player-identity.js`, „Profilrahmen überall“): Jedes Profilbild (`svg.c-av`) mit Konto bekommt
+  den getragenen Rahmen als Ring (box-shadow, damit `overflow:hidden` der Hülle ihn nicht abschneidet). Zuordnung über
+  `data-frame-id` → `data-profile-id` → eigene Zeile mit genau einem Konto und einem Bild. Daten: `progress_frames(uuid[])`
+  (bis 100 IDs, ohne Anmeldung, 5 min Cache; Migration `20261128220000_levelsystem_rahmen_listen.sql`). Ausnahmen:
+  `[data-no-frame]`, `<html data-sp-frames="off">`, GeoGuessr-Kartenmarker (`.geo-av-face`, Ring = Spielerfarbe).
+  `render()` und `decorateLobby()` setzen `data-frame-id` selbst, `social.js` an den Bildern der Freundesliste.
+- **Lobbys über `games/shared/mp-lobby.js`** (Minigolf, One in a Million, Billard, Minesweeper, Poker, Turbo Rush
+  Evolution, Geo-Suche): Spieler mit `uid` (Konto-ID) bekommen Profil-Link an Bild und Name, „Freund hinzufügen“ und Rahmen.
+  Test: `npm run test:player-profiles` (Lobbys aller Raumspiele + mp-lobby; `--games=uno,mp-lobby` für eine Auswahl).
+- Trigger fangen eigene Fehler ab (Warnung im Log), damit das Levelsystem nie ein Spielergebnis blockiert.
+  Test: `npm run test:progression-sql` (PGlite).
+
+### One in a Million (Stand 2026-11-28)
+
+Quiz der seltenen Antworten, das Wort sinkt durch Erdschichten ins Erdinnere: `games/one-in-a-million/` (Welt `world.js`,
+Logik `logic.js`, Netz `net.js`, Ablauf `game.js`; kein Sound), Backend `supabase/schema/86_one_in_a_million.sql`
+(Migration `supabase/migrations/20261127120000_one_in_a_million.sql`), Fragen-Seed `supabase/seed/oiam_questions.sql`
+in zwei Stufen: Import `scripts/build-oiam-data.mjs` (Wikidata, PokéAPI, Listen; `npm run db:oiam-import`) und Katalog
+`scripts/build-oiam-catalog.mjs` (264 Fragen, 60.044 Antworten, 10 Themen, 4 Fragetypen; `npm run db:oiam`). Bewertung
+nur auf dem Server, ungültige Versuche beenden die Frage nicht, Tippfehler → Vorschlag mit Bestätigung. Seltenheit =
+Bekanntheit gemischt mit Spielerstatistik, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste), Endlos,
+Räume 2–12 Spieler (gemeinsames Startmenü `start-menu.js` und Lobby `games/shared/mp-lobby.js`). Vollständige
+technische Dokumentation: [ONE_IN_A_MILLION.md](ONE_IN_A_MILLION.md).
+Tests: `npm run test:oiam-logic`, `test:oiam-data`, `test:oiam-sql`, `test:oiam-sql-full`, `test:oiam-ui`.
+
 ### Billard (Stand 2026-11-23)
 
 `games/billiard/` – 8-Ball in der Draufsicht, im Hub unter „Action & Arcade“ (`id:'billiard'`).
@@ -368,7 +450,7 @@ Absenden, Fehlerfälle und Admin-Schutz gegen die echte Datenbank geprüft, Test
 
 ### Poker (Stand 2026-11-23)
 
-**Freigabe:** Im Hub steht Poker im Bereich „Beta-Spiele“ (`gate: true`) und zusätzlich als Kachel im Casino. Spielbar ist das Bot-Match. Die Online-Tische (Match erstellen/beitreten, Einladungslinks) sind **gebaut und getestet, aber ausgeschaltet** (`ONLINE` in `game.js`): die Knöpfe sind ausgegraut mit „noch nicht fertig“. Zum Testen/Freigeben: `?online=1` bzw. `localStorage['sp-poker-online'] = '1'`; für die Freigabe `ONLINE = true`.
+**Freigabe:** Im Hub steht Poker im Bereich „Beta-Spiele“ (`gate: true`) und zusätzlich als Kachel im Casino; beides sehen nur verifizierte, Support- und Dev-Konten (Casino: `data-beta-tile`), das Spiel sperrt per `beta-guard.js` (`data-roles="dev,support,verified"`). Prüfung: `npm run test:beta-access`. Spielbar ist das Bot-Match. Die Online-Tische (Match erstellen/beitreten, Einladungslinks) sind **gebaut und getestet, aber ausgeschaltet** (`ONLINE` in `game.js`): die Knöpfe sind ausgegraut mit „noch nicht fertig“. Zum Testen/Freigeben: `?online=1` bzw. `localStorage['sp-poker-online'] = '1'`; für die Freigabe `ONLINE = true`.
 
 `games/poker/` – Texas Hold'em (No Limit), komplett neu: Bot-Match (1–5 Bots, Stärke Locker/Normal/Stark) und
 Online-Tisch per 5-stelligem Code (2–6 Plätze, freie Plätze mit Bots auffüllen). Spielgeld-Chips je Partie, **nicht** das
@@ -765,7 +847,7 @@ alle schlagen gleichzeitig, Bälle live, gemeinsamer Bahnwechsel, Reconnect), Ei
 Keine Datenbank. **Vorerst nur in der DevArena** (`beta-guard.js`). Übergang Bahn ↔ Steg: Bande und Geländer laufen über wenige Stützpunkte auf die Höhe der Gegenseite aus (`nodeDist`/`topNode` in `render/courseMesh.js`), nie niedriger als der Ballradius. Anschluss an die Landschaft (20.11.2026): Das Gelände steigt außerhalb der Bande bis 0,06 unter die Spielfläche (`terrain.js`, Damm-Profil und Kappe), sodass die Bande aus dem Boden wächst und keine Böschungsplatte nötig ist; am Spalt ist die Abbruchkante geneigt und in Geländefarben, Bande und Schanzenwange laufen aus (`courseMesh.js`: `nodeDist`/`topNode`, `wallEnd`, `kickAhead`/`cheekD`). Prüfstand `test:minigolf-edges` (Gelände darf nie durch die Spielfläche ragen). Architektur, Algorithmen, Netzprotokoll,
 
 Ränder (21.11.2026): Alles, was an das Gelände anschließt, richtet sich nach der *gezeichneten* Höhe (`buildTerrainMesh().heightAt`, gleiche Dreiecksteilung wie das Gitter; zwischen den Gitterpunkten oft tiefer als `height()`). Die Böschung neben der Bande ist ein Profil (`profileAt` in `courseMesh.js`): gerundete Schulter, aber jeder Punkt höchstens knapp unter dem gezeichneten Boden – sie kann nicht schweben und verschwindet, wo das Gelände höher liegt. Wo sie endet (Stufe, offene Kante, Brücke, Rampe), schließt `skirtCap` bis zum Boden; an Startecken und am Spalt dreht ein Fächer (`skirtFan`) im Bogen weiter, am Spalt stufenlos in die Schluchtwand (gleiche Form wie das Gelände dort: 0,3 unter der Kante, Steigung 1,3). Offene Kanten, Stirnflächen, Pfeiler und Rampenbretter reichen ebenfalls bis zur gezeichneten Höhe. Rampenmündung: Die Bande endet in Physik und Bild genau an den Rampenbrettern (`C.wallPart` aus `build.js`, Daten `side/ka/kb` in `spec.ramps`), ohne Auslaufen. Zonen (Eis, Sand, Wasser) werden als Raster in Bahnkoordinaten gezeichnet (`zoneTris`), nicht als Fächer – sonst zerfallen sie in Kehren. Prüfung: `npm run test:minigolf-edges`; Bildprüfung aller Formate: `node scripts/alpha-ui-formats.mjs`.
-Prüfungen (`test:minigolf`, `test:minigolf-ui`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
+Prüfungen (`test:minigolf`, `test:minigolf-ui`, `test:minigolf-sync`, `test:minigolf-mp`) und Freigabeschritte: [docs/MINIGOLF.md](docs/MINIGOLF.md).
 
 ### Spioniro Rush
 

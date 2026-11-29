@@ -151,7 +151,7 @@ body.in-game .mp-app{display:none}
 /* Einladen-Fenster: Kopfzeile mit × bleibt stehen, nur der Inhalt scrollt; Safe Areas und kleine Höhen berücksichtigt */
 .invite-sheet{display:flex;flex-direction:column;overflow:hidden;max-width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .invite-sheet>.invite-head,.invite-sheet>.invite-status{flex:none}
-.invite-sheet>#inviteFriendsView,.invite-sheet>#inviteShareView{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.invite-sheet>[data-i="friends"],.invite-sheet>[data-i="share"]{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .invite-qr{width:min(220px,100%,42dvh);height:auto;aspect-ratio:1}
 @media(max-height:480px){.invite-sheet{padding:12px 16px}.invite-group h3{margin:10px 0 6px}.invite-help{margin:10px 0}}
 @media (max-width:719px){.lobby-grid{grid-template-columns:minmax(0,1fr)}}

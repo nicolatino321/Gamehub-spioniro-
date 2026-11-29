@@ -229,7 +229,7 @@ console.log('Abprall an der Bande');
   for (let k = 0; k < 40 && bumpers < 2; k++) {
     const h = generateHole({ seed: 400 + k, diff: 2, biome: 'forest' });
     for (const c of h.C.circles) if (c.kind === 'bumper') {
-      const f = h.C.floorAt(c.x, c.z, 99); if (!f) continue;
+      const f = h.C.floorAt(c.x, c.z, 99), f0 = h.C.floorAt(c.x - 0.9, c.z, f ? f.h + 0.05 : 99); if (!f || !f0 || Math.abs(f0.h - f.h) > 0.05) continue;   // Anlauf muss auf der Bahn liegen
       bumpers++;
       const b = createBall(c.x - 0.9, f.h + R, c.z); placeBall(b, c.x - 0.9, f.h, c.z); shoot(b, 1, 0, 4); b.ghost = false;
       let out = 0;
@@ -238,6 +238,50 @@ console.log('Abprall an der Bande');
       break;
     }
   }
+}
+
+console.log('Abheben: Steilkurven halten, Hügel nur bei kräftigem Schlag');
+{
+  // Abheben = Ball geht in die Luft, obwohl direkt darunter Boden liegt (keine Kante/Schanze)
+  const fly = (C, p, dx, dz, v) => {
+    const b = createBall(p.x, p.y, p.z); b.rest = false; b.lastH = p.y - R; shoot(b, dx, dz, v); b.ghost = false;
+    let was = false, bank = 0, lift = 0, hi = 0;
+    for (let i = 0; i < 1400 && !b.rest && !b.out && !b.holed; i++) {
+      stepBall(b, C, i / 120, 1 / 120, null);
+      if (b.air && !was) { const f = C.floorAt(b.x, b.z, b.y - R + 0.02); if (f && b.y - R - f.h < 0.08) { lift++; if (Math.abs(C.frame(Math.max(0, b.s)).bk) > 1e-3) bank++; } }
+      if (b.air && lift) { const f = C.floorAt(b.x, b.z, b.y); if (f) hi = Math.max(hi, b.y - R - f.h); }
+      was = b.air;
+    }
+    return { lift, bank, hi };
+  };
+  let bankShots = 0, bankLift = 0, crests = 0, hardHigh = 0, softLift = 0;
+  for (let k = 0; k < 30; k++) {
+    const h = generateHole({ seed: 900 + k * 7, diff: 1 + k % 3, biome: 'meadow', arch: k % 2 ? 'banked' : 'ramps' });
+    const C = h.C, S = C.S;
+    // Steilkurven: volle Kraft aus jedem Punkt davor
+    for (let i = 4; i < S.length - 8; i += 6) {
+      if (!S.slice(i, i + 16).some(p => Math.abs(p.bk) > 0.05)) continue;
+      const p = S[i], q = S[Math.min(S.length - 1, i + 10)];
+      for (const v of [VMAX * 0.85, VMAX]) { bankShots++; if (fly(C, { x: p.x, y: p.h + R, z: p.z }, q.x - p.x, q.z - p.z, v).bank) bankLift++; }
+    }
+    // Wellenkuppen (Mittellinie, keine Steilkurve, nicht am Rand der Bahn)
+    for (let i = 12; i < S.length - 12; i++) {
+      const p = S[i];
+      if (p.drop || p.bk || !(p.h > S[i - 4].h + 0.12 && p.h > S[i + 4].h + 0.12 && p.h >= S[i - 1].h && p.h >= S[i + 1].h)) continue;
+      const a = S[i - 10];
+      if (S.slice(i - 10, i + 4).some(q => q.drop || Math.abs(q.bk) > 1e-3)) continue;
+      crests++;
+      if (fly(C, { x: a.x, y: a.h + R, z: a.z }, p.x - a.x, p.z - a.z, VMAX).hi > 0.06) hardHigh++;
+      if (fly(C, { x: a.x, y: a.h + R, z: a.z }, p.x - a.x, p.z - a.z, VMAX * 0.5).lift) softLift++;
+      i += 8;
+    }
+  }
+  ok(bankShots > 20, `Steilkurven gefunden (${bankShots} Schläge)`);
+  ok(bankLift === 0, `Ball hebt in Steilkurven nie ab (${bankLift}/${bankShots})`);
+  ok(crests >= 5, `Wellenkuppen gefunden (${crests})`);
+  ok(hardHigh >= crests * 0.4, `voller Schlag fliegt über die Kuppe (${hardHigh}/${crests})`);
+  console.log(`  Steilkurve ${bankLift}/${bankShots} · Kuppen ${crests}, voll hoch ${hardHigh}, halb abgehoben ${softLift}`);
+  ok(softLift === 0, `halber Schlag bleibt auf der Kuppe am Boden (${softLift}/${crests})`);
 }
 
 console.log('Bewegliche Hindernisse schieben liegende Bälle weg; frisch geschlagener Ball ist geschützt');
@@ -272,49 +316,52 @@ console.log('Bewegliche Hindernisse schieben liegende Bälle weg; frisch geschla
 
 console.log('Match-Regeln (Host)');
 {
-  const { createMatch, standings } = await import(B + 'match.js');
+  // Fortschritt kommt als Schnappschuss mit Sequenznummer (sync.js); hier von Hand erzeugt
+  const { createMatch, standings, OFFLINE_GRACE } = await import(B + 'match.js');
   let clock = 1000;
   const m = createMatch({ now: () => clock, isHost: () => true, myId: () => 'a', publish: () => {}, generate: async () => ({ seed: 1, attempt: 0, diff: 1, biome: 'forest', arch: 'scurve', par: 3, sig: 'x' }) });
   const cfg = { diff: 1, holes: 2, biome: 'forest', maxStrokes: 4, timeLimit: 60 };
   m.start(cfg, [{ id: 'a', name: 'A', color: 0 }, { id: 'b', name: 'B', color: 1 }, { id: 'c', name: 'C', color: 2 }], 5, [{}, {}]);
   await new Promise(r => setTimeout(r, 5));
   const S = () => m.S;
+  const qs = {}, snap = {};
+  const prog = (id, patch) => { snap[id] = { ...(snap[id] || { h: 0, n: 0, st: 1, ld: -1, sk: -1, sc: {} }), ...patch }; qs[id] = (qs[id] || 0) + 1; const msg = { k: 'prog', m: S().id, q: qs[id], ...snap[id] }; m.handle(id, msg); return msg; };
   ok(S().ph === 'loading' && S().info, 'Bahn verteilt');
-  m.handle('a', { k: 'loaded', h: 0 }); m.handle('b', { k: 'loaded', h: 0 }); m.tick();
+  prog('a', { ld: 0 }); prog('b', { ld: 0 }); m.tick();
   ok(S().ph === 'loading', 'wartet auf alle Spieler');
-  m.handle('c', { k: 'loaded', h: 0 }); m.tick();
+  prog('c', { ld: 0 }); m.tick();
   ok(S().ph === 'countdown' && S().startAt > clock, 'Countdown nach vollständigem Laden');
-  m.handle('a', { k: 'shot', h: 0, n: 1, pw: 0.5 });
+  prog('a', { n: 1, st: 0 });
   ok(S().P.a.cur === 0, 'Schlag vor dem Start wird ignoriert');
   clock = S().startAt; m.tick();
   ok(S().ph === 'play', 'Spiel startet zur gemeinsamen Startzeit');
-  m.handle('a', { k: 'shot', h: 0, n: 1, pw: 7 });
-  ok(S().P.a.cur === 0, 'ungültige Schlagkraft abgelehnt');
-  m.handle('a', { k: 'shot', h: 0, n: 1, pw: 0.6 }); m.handle('a', { k: 'shot', h: 0, n: 1, pw: 0.6 });
+  m.handle('a', { k: 'prog', m: 'fremd', q: 99, h: 0, n: 3, st: 2 });
+  ok(S().P.a.cur === 0 && !S().P.a.done, 'Schnappschuss eines anderen Matches abgelehnt');
+  const dup = prog('a', { n: 1, st: 0 }); m.handle('a', dup);
   ok(S().P.a.cur === 1, 'doppelte Meldung zählt einmal');
-  m.handle('a', { k: 'holed', h: 0, n: 2 });
+  prog('a', { n: 2, st: 2, sc: { 0: 2 } });
   ok(S().P.a.done && S().P.a.sc[0] === 2, 'Einlochen gewertet');
-  for (let n = 1; n <= 4; n++) m.handle('b', { k: n % 2 ? 'shot' : 'pen', h: 0, n, pw: 0.4 });
-  m.handle('b', { k: 'rest', h: 0, n: 4, p: [0, 0, 0] });
+  for (let n = 1; n <= 4; n++) prog('b', { n, st: 0 });
+  prog('b', { n: 4, p: [0, 0, 0], st: 1 });
   ok(S().P.b.done && S().P.b.why === 'limit' && S().P.b.sc[0] === 5, 'Schlaglimit → Limit + 1');
   m.roster([{ id: 'a' }, { id: 'b' }]);
-  clock += 26000; m.tick();
+  clock += OFFLINE_GRACE + 1000; m.tick();
   ok(S().P.c.done && S().P.c.why === 'left' && S().P.c.sc[0] === 5, 'Verbindungsabbruch blockiert nicht');
   ok(S().ph === 'holeEnd', 'alle fertig → Zwischenwertung');
   ok(S().nextAt - clock >= 12000, 'Zwischenwertung bleibt ca. 10 s sichtbar');
-  m.handle('a', { k: 'skip', h: 0 }); m.tick();
+  prog('a', { sk: 0 }); m.tick();
   ok(S().ph === 'holeEnd' && S().P.a.sk === 0, 'ein Spieler will weiter → wartet auf die anderen');
-  m.handle('b', { k: 'skip', h: 0 }); m.tick();
+  prog('b', { sk: 0 }); m.tick();
   await new Promise(r => setTimeout(r, 5));
   await new Promise(r => setTimeout(r, 5));
   ok(S().hole === 1 && S().ph === 'loading', 'alle (verbundenen) wollen weiter → sofort Bahn 2');
   m.roster([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
-  for (const id of ['a', 'b', 'c']) m.handle(id, { k: 'loaded', h: 1 });
+  for (const id of ['a', 'b', 'c']) prog(id, { h: 1, n: 0, st: 1, ld: 1, p: null });
   m.tick(); clock = S().startAt; m.tick();
-  m.handle('a', { k: 'shot', h: 0, n: 3, pw: 0.5 });
+  m.handle('a', { k: 'prog', m: S().id, q: ++qs.a, h: 0, n: 3, st: 1 });
   ok(S().P.a.cur === 0, 'Meldung für alte Bahn ignoriert');
-  m.handle('a', { k: 'shot', h: 1, n: 1, pw: 0.5 }); m.handle('a', { k: 'holed', h: 1, n: 1 });
-  clock = S().endAt; m.tick();
+  prog('a', { h: 1, n: 1, st: 0 }); prog('a', { h: 1, n: 1, st: 2, sc: { 0: 2, 1: 1 } });
+  clock = S().endAt + 1600; m.tick();                     // verbundene Spieler: 1,5 s Nachfrist für knappes Einlochen
   ok(S().P.b.why === 'time' && S().P.b.sc[1] === 5, 'Zeitlimit → Limit + 1');
   ok(S().ph === 'final', 'letzte Bahn: Zeitablauf führt direkt zum Ergebnis (ohne Zwischenstand/Countdown)');
   const rows = standings(S(), false);

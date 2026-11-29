@@ -8,6 +8,8 @@
  * nur als Fallback interpretiert, damit bestehende Screens waehrend der
  * Migration nicht badge-los werden.
  *
+ * Profilrahmen: jedes Profilbild (svg.c-av) mit Konto bekommt den getragenen Rahmen als Ring (siehe „Profilrahmen überall“).
+ *
  * Sichtbarkeit: Das Verifiziert-Häkchen zeigt nur das Profil ({ profile: true }).
  * Überall sonst (Bestenlisten, Lobbys, Freundesliste …) erscheint es nur bei
  * Support- und Dev-Konten. `support` ist eine reine Markierung ohne eigenes Abzeichen.
@@ -130,6 +132,7 @@ window.SpioniroPlayerIdentity = (function () {
   }
   function decorateLobby(row,user,nameEl,avatarEl) {
     decorate(nameEl,user); decorate(avatarEl,user);
+    const fid=profileId(user); if(avatarEl){ if(fid) avatarEl.dataset.frameId=fid; else delete avatarEl.dataset.frameId; }
     row.querySelectorAll('.spi-add-friend').forEach(el=>el.remove());
     row.insertAdjacentHTML('beforeend',friendButton(user));
   }
@@ -139,7 +142,8 @@ window.SpioniroPlayerIdentity = (function () {
     const name = user && (user.display_name || user.player_name || user.name || user.username) || 'Anon';
     const avatar = avatarFor(user && user.avatar, user && (user.user_id || user.id || user.username || name));
     const sub = opts.showUsername && user && user.username ? ` <span class="spi-user">@${escapeHtml(user.username)}</span>` : '';
-    const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar">${avatarHtml(avatar)}</span>`;
+    const fid = profileId(user);
+    const av = opts.avatar === false || !avatar ? '' : `<span class="spi-avatar"${fid ? ` data-frame-id="${escapeHtml(fid)}"` : ''}>${avatarHtml(avatar)}</span>`;
     // opts.link: Klick (auf die ganze Listenzeile) öffnet das Profil – siehe Klick-Handler unten
     const link = opts.link === false ? '' : profileAttrs(user);
     return `<span class="spi-identity"${link}>${av}<span class="spi-name">${escapeHtml(name)}</span>${badgesHtml(user, opts)}${sub}</span>`;
@@ -164,6 +168,7 @@ window.SpioniroPlayerIdentity = (function () {
       .spi-add-friend[hidden]{display:none!important}
       .spi-add-friend:focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:2px}
       html.soc-lazy .soc-launch{display:none!important}
+      .spi-ring{box-shadow:var(--spi-ring)!important}.spi-ring-round{border-radius:50%}
     `;
     document.head.appendChild(s);
   }
@@ -191,7 +196,7 @@ window.SpioniroPlayerIdentity = (function () {
     document.documentElement.classList.add('soc-lazy');
     socialLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/social.js?v=18';
+      sc.src = '/social.js?v=23';
       sc.onload = () => window.SpioniroSocial ? resolve(window.SpioniroSocial) : reject(new Error('social'));
       sc.onerror = () => reject(new Error('social'));
       document.head.appendChild(sc);
@@ -253,5 +258,125 @@ window.SpioniroPlayerIdentity = (function () {
     else mountCss();
   }
 
-  return { render, openProfile, profileId, profileAttrs, decorate, decorateLobby, friendButton, onlineId, badgesHtml, visibleBadges, normalizeBadges, escapeHtml, avatarFor, avatarHtml, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
+  // ── Profilrahmen überall (Levelsystem, Server: supabase/schema/88_progression.sql → progress_frames) ─────────────
+  // Jedes Profilbild (svg.c-av), das einem Konto zugeordnet ist, bekommt dessen getragenen Rahmen als Ring.
+  // Zuordnung: nächstes [data-frame-id] → nächstes [data-profile-id] → in der eigenen Zeile genau ein Konto + ein Bild.
+  // Ausnahmen: [data-no-frame] (z. B. wenn die Farbe um das Bild etwas bedeutet), <html data-sp-frames="off">.
+  // Der Ring ist ein box-shadow – so schneidet overflow:hidden der Bild-Hülle ihn nicht ab.
+  const FRAME_COLORS = {
+    bronze: ['#e0a060', '#8a5226'], silver: ['#eef1f7', '#8a93a6'], gold: ['#ffd23f', '#b07a0c'],
+    rare: ['#d4b8ff', '#7448d8'], rarity: ['#7cf0d0', '#ff7ac4'], million: ['#ffd23f', '#3fb7ff', '#ff5a5f'],
+  };
+  const FRAME_SKIP = '[data-no-frame], .geo-av-face, .geo-av-pin, .soc-profile-avatar, .profile-ava, .sp-pass, .sp-frame-pick';
+  const ROW_GUESS = 'li, tr, [data-profile-row], .lb-row, .bb-lb-row, .casino-lb-row, [class*="row"], [class*="player"], [class*="member"], [class*="seat"], [class*="card"]';
+  const frameCache = new Map();      // id → { k: 'frame.gold' | '', t: Zeitpunkt }
+  const FRAME_TTL = 5 * 60 * 1000;
+  let frameQueue = new Set(), frameTimer = 0, frameBusy = false, frameDb = null, scanTimer = 0, frameObserver = null;
+
+  function frameClient() {
+    if (frameDb) return frameDb;
+    const url = window.ENV?.SUPABASE_URL || window.SUPABASE_URL, key = window.ENV?.SUPABASE_PUBLISHABLE_KEY || window.SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key || !window.supabase?.createClient) return null;
+    frameDb = window.supabase.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    return frameDb;
+  }
+  function ownFrame() {
+    const P = window.SpioniroProgress, d = P && P.cached && P.cached();
+    return d ? ((d.equipped && d.equipped.frame) || '') : undefined;
+  }
+  function frameFor(id) {
+    const self = window.SpioniroAccount?.getUserId?.();
+    if (id === self) { const own = ownFrame(); if (own !== undefined) return own; }
+    const hit = frameCache.get(id);
+    if (!hit || Date.now() - hit.t > FRAME_TTL) { frameQueue.add(id); queueFrames(); }
+    return hit ? hit.k : '';
+  }
+  function queueFrames() { if (!frameTimer) frameTimer = setTimeout(fetchFrames, 120); }
+  async function fetchFrames() {
+    frameTimer = 0;
+    if (frameBusy || !frameQueue.size) return;
+    const db = frameClient(); if (!db) return;
+    const ids = Array.from(frameQueue).slice(0, 100);
+    ids.forEach(id => frameQueue.delete(id));
+    frameBusy = true;
+    try {
+      const { data, error } = await db.rpc('progress_frames', { p_ids: ids });
+      const now = Date.now(), map = (!error && data && typeof data === 'object') ? data : null;
+      // Fehler (z. B. Server ohne Levelsystem): nichts anzeigen und erst nach Ablauf erneut fragen
+      ids.forEach(id => frameCache.set(id, { k: map && typeof map[id] === 'string' ? map[id] : '', t: now }));
+    } catch (_) { const now = Date.now(); ids.forEach(id => frameCache.set(id, { k: '', t: now })); }
+    frameBusy = false;
+    if (frameQueue.size) queueFrames();
+    scheduleFrameScan();
+  }
+  function frameIdFor(svg) {
+    const explicit = svg.closest('[data-frame-id]');
+    if (explicit) return UUID.test(explicit.dataset.frameId || '') ? explicit.dataset.frameId : null;
+    const direct = svg.closest('[data-profile-id]');
+    if (direct) return direct.getAttribute('data-profile-id');
+    const row = svg.closest(ROW_GUESS);
+    if (!row || row === document.body || row.querySelectorAll('svg.c-av').length !== 1) return null;
+    const ids = new Set(Array.from(row.querySelectorAll('[data-profile-id]'), el => el.getAttribute('data-profile-id')));
+    return ids.size === 1 ? Array.from(ids)[0] : null;
+  }
+  function frameTarget(svg) {
+    const p = svg.parentElement;
+    if (!p || p === document.body) return svg;
+    const a = svg.getBoundingClientRect(), b = p.getBoundingClientRect();
+    return b.width > 0 && b.width - a.width < 16 && b.height - a.height < 16 ? p : svg;
+  }
+  function clearRing(el) {
+    el.classList.remove('spi-ring', 'spi-ring-round');
+    el.style.removeProperty('--spi-ring');
+    delete el.dataset.spiRing;
+  }
+  function setRing(el, key) {
+    const c = FRAME_COLORS[String(key || '').replace(/^frame\./, '')];
+    if (!c) { if (el.dataset.spiRing) clearRing(el); return; }
+    const w = el.offsetWidth || 32, t = Math.max(1.5, Math.min(4, w * 0.065));
+    const r = n => (t * n).toFixed(1) + 'px', ink = 'var(--c-ink,#150f2b)';
+    const rings = c.length === 3
+      ? `0 0 0 ${r(0.45)} ${ink},0 0 0 ${r(1.05)} ${c[0]},0 0 0 ${r(1.6)} ${c[1]},0 0 0 ${r(2.15)} ${c[2]},0 0 0 ${r(2.6)} ${ink}`
+      : `0 0 0 ${r(0.45)} ${ink},0 0 0 ${r(1.35)} ${c[0]},0 0 0 ${r(1.95)} ${c[1]},0 0 0 ${r(2.4)} ${ink}`;
+    const glow = key === 'frame.gold' ? `,0 0 ${r(3.5)} ${r(0.8)} rgba(255,210,63,.55)` : '';
+    if (el.dataset.spiRing === key + '|' + Math.round(w)) return;
+    el.dataset.spiRing = key + '|' + Math.round(w);
+    el.classList.add('spi-ring');
+    // eckige Hüllen rund machen (Profilbilder sind rund), vorhandene Rundungen bleiben
+    if (!el.classList.contains('spi-ring-round') && parseFloat(getComputedStyle(el).borderTopLeftRadius) === 0) el.classList.add('spi-ring-round');
+    el.style.setProperty('--spi-ring', rings + glow);
+  }
+  function scanFrames() {
+    scanTimer = 0;
+    if (document.documentElement.dataset.spFrames === 'off') return;
+    const seen = new Set();
+    document.querySelectorAll('svg.c-av').forEach(svg => {
+      if (svg.closest(FRAME_SKIP)) return;
+      const id = frameIdFor(svg);
+      if (!id) return;
+      const el = frameTarget(svg);
+      seen.add(el);
+      setRing(el, frameFor(id));
+    });
+    document.querySelectorAll('.spi-ring').forEach(el => { if (!seen.has(el)) clearRing(el); });
+  }
+  function scheduleFrameScan() { if (!scanTimer) scanTimer = setTimeout(scanFrames, 200); }
+  function startFrames() {
+    if (frameObserver || typeof MutationObserver === 'undefined' || !document.body) return;
+    frameObserver = new MutationObserver(muts => {
+      for (const m of muts) if (m.addedNodes.length) { scheduleFrameScan(); return; }
+    });
+    frameObserver.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('spioniro:progress', scheduleFrameScan);
+    document.addEventListener('spioniro:social-update', scheduleFrameScan);
+    scheduleFrameScan();
+  }
+  /** Rahmen eines Kontos (für Seiten, die selbst zeichnen): 'frame.gold' | '' (lädt bei Bedarf nach) */
+  function frameOf(userId) { return UUID.test(String(userId || '')) ? frameFor(String(userId)) : ''; }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startFrames, { once: true });
+    else startFrames();
+  }
+
+  return { render, openProfile, frameOf, profileId, profileAttrs, decorate, decorateLobby, friendButton, onlineId, badgesHtml, visibleBadges, normalizeBadges, escapeHtml, avatarFor, avatarHtml, DEFAULT_AVATAR, DEFAULT_AVATARS, mountCss };
 })();
