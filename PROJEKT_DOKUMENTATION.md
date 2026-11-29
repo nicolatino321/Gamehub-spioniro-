@@ -92,7 +92,7 @@ Startmenü: Lobby erstellen · Gegen Computer · Code. „Gegen Computer“ öff
 `games/shared/mp-lobby.js` solo) mit dem Schalter **Items**; online die Standard-Lobby (`#lobby`, mp-lobby: Raumcode, Spieler,
 Einladen, Einstellungen rechts) – nur der Host schaltet Items und startet (`battleships_start` → Phase `placing`, beide stellen
 gleichzeitig auf). Gegen den Computer gibt es keine Leiste mit Code/„Gegner: Computer“. **Items online** (Migration
-`20261129150000_battleships_items.sql`, rein ergänzend, **noch auf dem Pi einzuspielen – vor der Website v366**):
+`20261129150000_battleships_items.sql`, rein ergänzend, **auf dem Pi eingespielt am 29.11.2026** (Backup `~/backups/spioniro-vor-battleships-items-20261129.dump`)):
 `battleships_configure` (Host, Lobby), `battleships_sonar` (zählt serverseitig gegen die geheime Flotte, 2 Punkte, kein Zug;
 Punkte = versenkte Schiffe − `spent`). Regeln stehen per `[data-sp-rules]` in Einstellungen → Spiel. Tests: `test:battleships-ui`,
 `test:battleships-sql` (PGlite), `test:battleships-online` (echter Server, braucht die Migration).
