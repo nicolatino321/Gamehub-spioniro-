@@ -338,6 +338,3 @@ html.c-reduce-motion .ms-stage.is-anim,html.c-reduce-motion .ms-bar i{transition
 html.c-reduce-motion .ms-view.ms-shake,html.c-reduce-motion .ms-res{animation:none}
 
 /* Räume noch nicht freigegeben: ausgegraute Knöpfe im Startmenü */
-.sm-card .ms-soon{filter:grayscale(1) saturate(.2);opacity:.55;cursor:not-allowed}
-.sm-card .ms-soon:hover,.sm-card .ms-soon:active{transform:none}
-.ms-soon-tag{display:block;margin-left:6px;font:800 11px var(--c-font);letter-spacing:.04em;text-transform:uppercase}

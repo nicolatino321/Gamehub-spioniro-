@@ -1,0 +1,273 @@
+/* Schiffe versenken – Spiel-Styles. Grundlayout, Knöpfe, Panels und Hintergrund kommen aus
+   /games/shared/game-shell.css (Cartoon-Design, --c-*-Tokens aus /cartoon.css). */
+/* ══ Cartoon-Look: Meer, Schiffe, Treffer, Animationen ══════════════════ */
+.bs-shell,.bs-end{--k:var(--c-ink,#150f2b);--water:#4fb3ff;--water-2:#3a9cf0;--deep:#1d5fa8;--boom:#ff8f3d;--wreck:#c2283a}
+/* Kopfleiste wie Memory/UNO: volle Breite, eigenes Polster, Linie UNTER den Knöpfen */
+.bs-shell{width:min(100% - 20px,1100px)}
+
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(10,auto);gap:3px;width:100%;
+  padding:6px;background:var(--deep);border:3px solid var(--k);border-radius:18px;box-shadow:0 5px 0 var(--k);touch-action:manipulation;-webkit-user-select:none;user-select:none;position:relative}
+.board.big{grid-template-columns:22px repeat(10,minmax(0,1fr));grid-template-rows:20px repeat(10,auto);padding:6px 8px 8px 4px;
+  background:linear-gradient(180deg,#2a74c4,var(--deep))}
+.board.big .axis{font:700 11px var(--c-font-display,'Fredoka',sans-serif);color:#cfe8ff;display:flex;align-items:center;justify-content:center}
+.board.mini{gap:1.5px;padding:4px;border-width:2.5px;border-radius:12px;box-shadow:0 3px 0 var(--k)}
+.board .cell{aspect-ratio:1;min-width:0;background:var(--water);border-radius:5px;position:relative;cursor:default;transition:background .15s,transform .15s;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);background-image:radial-gradient(circle at 30% 30%,rgba(255,255,255,.18) 0 12%,transparent 13%)}
+.board.mini .cell{border-radius:2px;box-shadow:none;background-image:none}
+.board .cell.miss{background-color:var(--water-2)}
+/* Schiffe: ein SVG pro Schiff, per Grid über die Zellen gelegt */
+.ship-el{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;min-width:0;min-height:0;
+  filter:drop-shadow(0 3px 0 rgba(21,15,43,.45))}
+.ship-el svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.board.mini .ship-el{filter:none}
+.ship-el.wreck{filter:grayscale(.75) brightness(.62) drop-shadow(0 2px 0 rgba(21,15,43,.4))}
+.ship-el.wreck svg{transform:rotate(-2deg)}
+.ship-el.v.wreck svg{transform:rotate(2deg)}
+.ship-el.enemy-wreck{opacity:.92}
+.board.placing .ship-el.pickable{pointer-events:auto;cursor:grab;touch-action:none}
+.board.placing .ship-el.pickable:active{cursor:grabbing}
+.ship-el.lifting{opacity:.28;filter:none}
+.ship-el.just-placed{animation:bsPlace .42s cubic-bezier(.34,1.56,.64,1) both}
+.ship-el.flash{animation:bsFlash .7s ease both}
+@keyframes bsPlace{0%{transform:scale(.7)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes bsFlash{0%,100%{filter:drop-shadow(0 3px 0 rgba(21,15,43,.45))}40%{filter:drop-shadow(0 0 6px #ffd23f) drop-shadow(0 0 2px #fff)}}
+/* Platzier-Vorschau: gültig grün, ungültig rot gestreift */
+.ship-preview{z-index:3;pointer-events:none;border-radius:999px;border:3px solid var(--k)}
+.ship-preview.ok{background:rgba(61,220,132,.55);box-shadow:0 0 0 3px rgba(61,220,132,.45)}
+.ship-preview.bad{background:repeating-linear-gradient(135deg,rgba(255,77,94,.75) 0 8px,rgba(255,77,94,.4) 8px 16px);box-shadow:0 0 0 3px rgba(255,77,94,.4)}
+.bs-drag-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;width:calc(var(--cell) * var(--len));height:var(--cell);opacity:.92;
+  filter:drop-shadow(0 8px 0 rgba(21,15,43,.45));will-change:transform}
+.bs-drag-ghost.v{width:var(--cell);height:calc(var(--cell) * var(--len))}
+.bs-drag-ghost svg{width:100%;height:100%;display:block;overflow:visible}
+.bs-drag-ghost.bad{opacity:.6}
+body.bs-dragging,body.bs-dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* Treffermarken (über den Schiffen) */
+.mark{z-index:4;position:relative;pointer-events:none;display:grid;place-items:center}
+.mark i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;border-radius:50%}
+.mark.miss i{width:32%;height:32%;background:#fff;box-shadow:0 0 0 2px rgba(21,15,43,.35),0 0 0 5px rgba(255,255,255,.25)}
+.mark.hit i{width:66%;height:66%;border-radius:0;background:radial-gradient(circle at 50% 50%,#fff3a8 0 20%,#ffd23f 21% 40%,var(--boom) 41%);
+  clip-path:polygon(50% 0,61% 30%,95% 22%,72% 50%,98% 76%,62% 70%,50% 100%,38% 70%,4% 78%,28% 50%,6% 22%,39% 30%);filter:drop-shadow(0 0 1.5px var(--k)) drop-shadow(0 0 1px var(--k))}
+.mark.hit.sunk i{width:46%;height:46%;border-radius:50%;clip-path:none;background:var(--wreck);border:2.5px solid var(--k);filter:none;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
+.mark.hit.sunk::after{content:"";position:absolute;left:33%;top:33%;width:34%;height:34%;background:
+  linear-gradient(45deg,transparent 40%,#fff 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,#fff 40% 60%,transparent 60%)}
+.board.mini .mark.hit i{width:76%;height:76%;filter:none}
+.board.mini .mark.miss i{box-shadow:none;width:36%;height:36%}
+.board.mini .mark.hit.sunk i{border-width:1.5px}
+.board.mini .mark.hit.sunk::after{display:none}
+/* Zielen auf dem gegnerischen Feld */
+.board.is-target .cell.open{cursor:crosshair}
+@media (hover:hover){.board.is-target .cell.open:hover{background-color:var(--c-yellow,#ffd23f);transform:scale(1.08);box-shadow:inset 0 0 0 2px var(--k)}}
+.board.is-target .cell.open:active{background-color:var(--c-yellow,#ffd23f);transform:scale(.92)}
+.board.is-target{box-shadow:0 5px 0 var(--k),0 0 0 4px var(--c-yellow,#ffd23f)}
+.board.shake{animation:c-shake .4s ease}
+.board.quake{animation:bsQuake .55s ease}
+@keyframes bsQuake{0%,100%{transform:none}15%{transform:translate(-4px,2px) rotate(-.4deg)}35%{transform:translate(4px,-2px) rotate(.4deg)}55%{transform:translate(-3px,1px)}75%{transform:translate(2px,-1px)}}
+.board.placing .cell{cursor:pointer}
+
+/* ── Effekte (eigene Ebene, blockiert keine Eingaben) ── */
+.bs-fx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:visible}
+.fx{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);pointer-events:none;border-radius:50%;
+  animation-fill-mode:both;will-change:transform,opacity}
+.fx.ripple{border:3px solid #fff;animation:fxRipple .75s ease-out var(--delay,0s) both}
+.fx.ripple.big{border-width:2px;animation-duration:1s}
+.fx.drop{width:calc(var(--s) * .22);height:calc(var(--s) * .3);margin:calc(var(--s) * -.15) 0 0 calc(var(--s) * -.11);background:#e8f7ff;border:2px solid var(--k);
+  border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:fxDrop .6s cubic-bezier(.2,.7,.4,1) var(--delay,0s) both}
+.fx.plume{width:calc(var(--s) * .5);margin-left:calc(var(--s) * -.25);border-radius:40% 40% 12px 12px;background:linear-gradient(#fff,#bfe6ff);border:2.5px solid var(--k);
+  transform-origin:50% 100%;animation:fxPlume .7s cubic-bezier(.3,1.4,.5,1) both}
+.fx.flash{border-radius:0;background:radial-gradient(circle,#fff 0 30%,#ffd23f 31% 55%,transparent 56%);
+  clip-path:polygon(50% 0,61% 30%,95% 22%,72% 50%,98% 76%,62% 70%,50% 100%,38% 70%,4% 78%,28% 50%,6% 22%,39% 30%);animation:fxFlash .35s ease-out both}
+.fx.fireball{background:radial-gradient(circle,#fff6c2 0 18%,#ffd23f 19% 40%,var(--boom) 41% 66%,#e2412f 67%);border:3px solid var(--k);animation:fxBall .6s cubic-bezier(.3,1.5,.5,1) var(--delay,0s) both}
+.fx.fireball.small{animation-duration:.45s}
+.fx.fireball.big{animation:fxBallBig .75s cubic-bezier(.3,1.5,.5,1) var(--delay,0s) both}
+.fx.spark{width:calc(var(--s) * .16);height:calc(var(--s) * .16);margin:calc(var(--s) * -.08) 0 0 calc(var(--s) * -.08);border-radius:2px;background:#ffd23f;
+  box-shadow:0 0 0 2px var(--k);animation:fxFly .55s ease-out var(--delay,0s) both}
+.fx.smoke{width:calc(var(--s) * .55);height:calc(var(--s) * .55);margin:calc(var(--s) * -.27) 0 0 calc(var(--s) * -.27);background:#8e8aa6;border:2px solid rgba(21,15,43,.6);
+  animation:fxSmoke 1s ease-out var(--delay,0s) both}
+.fx.debris{width:calc(var(--s) * .2);height:calc(var(--s) * .12);margin:calc(var(--s) * -.06) 0 0 calc(var(--s) * -.1);border-radius:2px;background:#5a6480;
+  box-shadow:0 0 0 2px var(--k);animation:fxFly .9s cubic-bezier(.2,.7,.4,1) var(--delay,0s) both}
+.fx.shock{--d:calc(var(--s) * (var(--len,3) + 1.5));width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border:5px solid #ffd23f;box-shadow:0 0 0 3px var(--k),inset 0 0 0 3px var(--k);animation:fxShock .8s ease-out both}
+@keyframes fxRipple{from{transform:scale(.3);opacity:1}to{transform:scale(1.7);opacity:0}}
+@keyframes fxDrop{0%{transform:translate(0,0) scale(.6);opacity:1}60%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + var(--s) * .35)) scale(.4);opacity:0}}
+@keyframes fxPlume{0%{transform:scaleY(.1);opacity:1}45%{transform:scaleY(1.25) translateY(-30%)}100%{transform:scaleY(.2);opacity:0}}
+@keyframes fxFlash{from{transform:scale(.4) rotate(var(--rot,0deg));opacity:1}to{transform:scale(1.9) rotate(var(--rot,0deg));opacity:0}}
+@keyframes fxBall{0%{transform:scale(.2);opacity:1}45%{transform:scale(1.15)}100%{transform:scale(.6);opacity:0}}
+@keyframes fxBallBig{0%{transform:scale(.2);opacity:1}40%{transform:scale(1.6)}100%{transform:scale(.8);opacity:0}}
+@keyframes fxFly{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--rot,90deg)) scale(.5);opacity:0}}
+@keyframes fxSmoke{0%{transform:translate(0,0) scale(.4);opacity:.9}100%{transform:translate(var(--dx,0),calc(var(--s) * -1.3)) scale(1.4);opacity:0}}
+@keyframes fxShock{from{transform:scale(.15);opacity:1}to{transform:scale(1);opacity:0}}
+
+/* Platzier-Bildschirm */
+.bs-place{display:grid;grid-template-columns:minmax(250px,330px) minmax(0,1fr);gap:18px;align-items:start;margin-top:12px}
+.bs-place-side{display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--c-surface,#3d2f73);border:3px solid var(--k);border-radius:22px;box-shadow:0 5px 0 var(--k)}
+.bs-place-board{width:min(100%,var(--bs-board,calc(100dvh - 200px)),720px);justify-self:center}
+.ship-pool{display:flex;flex-direction:column;gap:8px;margin:0}
+.ship-chip{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:3px solid var(--k);border-radius:16px;background:var(--c-surface-2,#4c3c8a);
+  color:var(--c-text,#fff7ea);font:700 14px var(--c-font-display,'Fredoka',sans-serif);cursor:grab;touch-action:none;box-shadow:0 3px 0 var(--k);transition:transform .15s,background .15s;-webkit-user-select:none;user-select:none}
+.ship-chip:focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:2px}
+.ship-chip .hull{flex:0 0 auto;display:block;width:calc(var(--len) * 22px);height:22px}
+.ship-chip .hull svg{width:100%;height:100%;display:block;overflow:visible}
+.ship-chip .chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ship-chip .chip-len{margin-left:auto;min-width:24px;height:24px;display:grid;place-items:center;border:2px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#150f2b);font-size:12px}
+.ship-chip.active{background:var(--c-yellow,#ffd23f);color:#3a2600;transform:translateX(4px)}
+.ship-chip.placed{opacity:.55;cursor:grab}
+.ship-chip.placed .chip-len{background:var(--c-green,#3ddc84);color:#06331c;font-size:0}
+.ship-chip.placed .chip-len::after{content:"\2713";font-size:14px}
+.bs-hint{margin:0;font-size:13px;line-height:1.4;color:var(--c-muted,#c8bdec);font-weight:700}
+.bs-hint b{color:var(--c-text,#fff7ea)}
+.placement-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.placement-actions .btn{min-height:46px;font-size:14px;padding:8px 10px}
+    .bs-ready{min-height:52px;font-size:16px}
+#screenPlace.is-locked .placement-actions{display:none}
+/* Spiel-Bildschirm: großes aktives Feld, klein oben links das andere */
+.bs-arena{display:grid;grid-template-columns:minmax(140px,230px) minmax(0,1fr);grid-template-areas:"mini hud" "mini main";gap:12px 18px;align-items:start;margin-top:12px}
+.bs-mini{grid-area:mini;padding:10px;background:var(--c-surface,#3d2f73);border:3px solid var(--k);border-radius:22px;box-shadow:0 5px 0 var(--k)}
+.bs-mini-title{font:700 13px var(--c-font-display,'Fredoka',sans-serif);margin:0 2px 6px;color:var(--c-text,#fff7ea)}
+.bs-hud{grid-area:hud;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.bs-turn{padding:10px 16px;border:3px solid var(--k);border-radius:999px;background:var(--c-paper,#fff7ea);color:var(--c-paper-ink,#24183f);
+  font:700 16px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k)}
+.bs-turn.turn{background:var(--c-yellow,#ffd23f);color:#3a2600;animation:c-pop-in .4s var(--c-ease-bounce,ease)}
+.bs-turn.win{background:var(--c-green,#3ddc84);color:#06331c}.bs-turn.lose{background:var(--c-red,#ff4d5e);color:var(--k)}
+.bs-score{display:flex;gap:8px}
+.bs-fleet{padding:6px 12px;border:2.5px solid var(--k);border-radius:999px;background:var(--c-surface-2,#4c3c8a);font:700 13px var(--c-font-display,'Fredoka',sans-serif);color:var(--c-text,#fff7ea);box-shadow:0 2px 0 var(--k)}
+.bs-fleet b{margin-left:4px;font-size:16px}
+.bs-main{grid-area:main;position:relative;width:min(100%,var(--bs-board,calc(100dvh - 220px)),720px);justify-self:center}
+.bs-main-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px;font:700 17px var(--c-font-display,'Fredoka',sans-serif)}
+.bs-main-title .badge{padding:4px 10px;border:2.5px solid var(--k);border-radius:999px;font:700 12px var(--c-font-display,'Fredoka',sans-serif);background:var(--c-surface-2,#4c3c8a);color:var(--c-text,#fff7ea)}
+.bs-main-title .badge.turn{background:var(--c-green,#3ddc84);color:#06331c}
+.bs-main.swap{animation:bsSwap .55s cubic-bezier(.2,.8,.2,1) both}
+.bs-mini.swap{animation:bsSwapMini .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bsSwap{from{opacity:0;transform:perspective(900px) rotateY(-14deg) scale(.9)}to{opacity:1;transform:none}}
+@keyframes bsSwapMini{from{opacity:0;transform:translate(30px,20px) scale(.6)}to{opacity:1;transform:none}}
+/* Kurzer Schriftzug in der Titelzeile über dem Feld – verdeckt keine Zellen */
+.bs-burst{position:absolute;left:50%;top:0;z-index:7;pointer-events:none;transform:translate(-50%,-30%);font:700 clamp(20px,5vw,30px)/1 var(--c-font-display,'Fredoka',sans-serif);
+  color:#fff;white-space:nowrap;opacity:0;text-shadow:2px 0 0 var(--k),-2px 0 0 var(--k),0 2px 0 var(--k),0 -2px 0 var(--k),0 4px 0 var(--k)}
+.bs-burst.on{animation:bsBurst 1.2s cubic-bezier(.34,1.56,.64,1) both}
+.bs-burst.hit{color:#ffb15c}.bs-burst.miss{color:#bfe6ff}.bs-burst.sunk{color:var(--c-yellow,#ffd23f);font-size:clamp(24px,6vw,36px)}
+@keyframes bsBurst{0%{opacity:0;transform:translate(-50%,0) scale(.5) rotate(-6deg)}25%{opacity:1;transform:translate(-50%,-30%) scale(1.08) rotate(-3deg)}75%{opacity:1;transform:translate(-50%,-30%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+.last-action{margin-top:12px;text-align:center;font-weight:800;color:var(--c-muted,#c8bdec)}
+@media (max-width:760px), (min-width:761px) and (max-width:1100px) and (orientation:portrait){
+  .bs-arena{grid-template-columns:112px minmax(0,1fr);grid-template-areas:"mini hud" "main main";gap:10px}
+  .bs-mini{padding:6px;border-radius:14px}
+  .bs-mini-title{font-size:11px;margin-bottom:4px}
+  .bs-hud{flex-direction:column;align-items:stretch}
+  .bs-turn{font-size:14px;text-align:center}
+  .bs-score{justify-content:space-between}
+  .bs-main{width:min(100%,var(--bs-board,calc(100dvh - 300px)));min-width:200px}
+  .board.big{grid-template-columns:16px repeat(10,minmax(0,1fr));grid-template-rows:16px repeat(10,auto);gap:2px;padding:4px 5px 5px 2px}
+  .board.big .axis{font-size:9px}
+  .board.big .cell{border-radius:4px}
+}
+
+.lobby-label{margin:0 2px;font:700 12px var(--c-font-display);letter-spacing:.07em;text-transform:uppercase;color:var(--c-muted)}
+/* Statusleiste über Platzierung/Spiel: bricht um, ragt nie heraus */
+.room-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:44px;padding:8px 14px;border:3px solid var(--k);border-radius:16px;background:var(--c-surface);box-shadow:0 3px 0 var(--k);font-weight:800;font-size:13px;color:var(--c-text)}
+.room-info .label{color:var(--c-muted);font:700 11px var(--c-font-display);letter-spacing:.08em;text-transform:uppercase}
+.room-info .code{padding:2px 10px;border:2px solid var(--k);border-radius:999px;background:var(--c-yellow);color:#3a2600;font-family:var(--c-font-display);letter-spacing:.08em}
+.room-info .bs-room-status{margin-left:auto;min-width:0;overflow-wrap:anywhere;color:var(--c-muted)}
+.room-info.is-bot{display:none}   /* gegen den Computer: keine Leiste (kein Code, kein „Gegner: Computer“) */
+.placement-actions .btn{gap:6px}
+.placement-actions .btn .ic{width:18px;height:18px}
+/* Endstand (Sieg/Niederlage) im Plattform-Look */
+.bs-end{position:fixed;inset:0;z-index:9000;display:none;place-items:center;padding:16px;background:color-mix(in srgb,var(--c-bg) 72%,transparent);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .25s}
+.bs-end.show{display:grid}.bs-end.visible{opacity:1}
+.bs-end-card{width:min(100%,380px);padding:26px 22px 22px;border:4px solid var(--k);border-radius:26px;background:var(--c-surface);color:var(--c-text);
+  box-shadow:0 7px 0 var(--k),0 24px 48px -20px rgba(8,4,24,.6);text-align:center;transform:translateY(14px) scale(.96);transition:transform .35s var(--c-ease-bounce,ease)}
+.bs-end.visible .bs-end-card{transform:none}
+.bs-end-icon{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 6px;border:3px solid var(--k);border-radius:50%;background:var(--c-yellow);color:#3a2600;box-shadow:0 4px 0 var(--k)}
+.bs-end-icon .ic{width:40px;height:40px}
+.bs-end.lose .bs-end-icon{background:var(--c-surface-2);color:var(--c-text)}
+.bs-end-card h2{margin:10px 0 6px;font:700 30px/1.1 var(--c-font-display);text-shadow:0 3px 0 var(--k)}
+.bs-end-card p{margin:0 0 18px;color:var(--c-muted);font-weight:700;line-height:1.45}
+.bs-end-actions{display:grid;gap:10px}
+/* Handy: Flotte oben, Feld direkt darunter, Aktionen unter dem Feld – ohne langes Scrollen */
+@media (max-width:760px){
+  .bs-place{display:flex;flex-direction:column;gap:10px}
+  .bs-place-side{display:contents}
+  .bs-place-side > .lobby-label{display:none}
+  .ship-pool{order:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border:3px solid var(--k,#150f2b);border-radius:20px;background:var(--c-surface,#3d2f73);box-shadow:0 4px 0 var(--k,#150f2b)}
+  .ship-chip{min-height:44px;padding:4px 8px;font-size:12px;gap:6px;border-radius:13px;border-width:2.5px}
+  .ship-chip .hull{width:calc(var(--len) * 17px);height:17px}
+  .ship-chip .chip-len{min-width:20px;height:20px;font-size:11px}
+  .ship-chip.active{transform:none}
+  .bs-hint{order:2;font-size:12px;text-align:center}
+  .bs-place-board{order:3;width:min(100%,var(--bs-board,calc(100dvh - 300px)));min-width:200px;align-self:center}
+  .placement-actions{order:4;grid-template-columns:repeat(2,1fr);width:100%}
+  .bs-ready{order:5}
+}
+@media (max-width:400px){.ship-chip .chip-len{display:none}.ship-chip .hull{width:calc(var(--len) * 13px);height:13px}}
+/* ── Anpassung ans Display: Feldgröße aus verfügbarer Höhe (JS: --bs-board), Flotten-Spalte kompakter ── */
+@media (min-width:761px) and (max-width:1100px){.bs-place{grid-template-columns:minmax(200px,250px) minmax(0,1fr);gap:14px}}
+@media (min-width:761px) and (max-height:860px){
+  .bs-place-side{gap:8px;padding:12px}
+  .ship-pool{gap:6px}
+  .ship-chip{min-height:40px;padding:4px 10px}
+  .placement-actions .btn{min-height:40px}
+  .bs-ready{min-height:46px}
+  .room-info{min-height:38px;padding:5px 12px}
+}
+/* ── Items: Punkte + Sonar (Beispiel) ── */
+.bs-items{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bs-items[hidden]{display:none!important}
+.bs-items--hud{display:none}
+.bs-items--mini{flex-direction:column;align-items:stretch;margin-top:10px}
+.bs-items--mini .bs-fleet.pts{justify-content:center}
+.bs-items--mini .bs-sonar{width:100%}
+@media (max-width:760px), (min-width:761px) and (max-width:1100px) and (orientation:portrait), (max-height:420px) and (orientation:landscape){
+  .bs-items--hud{display:flex}
+  .bs-items--mini{display:none}
+}
+@media (max-height:420px) and (orientation:landscape){.bs-mini{display:none}}
+.bs-fleet.pts{display:inline-flex;align-items:center;gap:6px}
+.bs-fleet.pts .ic{width:16px;height:16px;color:var(--c-yellow,#ffd23f)}
+.bs-fleet.pts b{color:var(--c-yellow,#ffd23f)}
+.bs-sonar{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border:3px solid var(--k);border-radius:999px;background:var(--c-accent,#ff5fa2);color:var(--c-accent-ink,#2a0d1f);
+  font:700 14px var(--c-font-display,'Fredoka',sans-serif);box-shadow:0 3px 0 var(--k);cursor:pointer;touch-action:manipulation;transition:transform .2s var(--c-ease-bounce,ease)}
+.bs-sonar .ic{width:18px;height:18px}
+.bs-sonar small{font:700 11px var(--c-font,'Nunito',sans-serif);opacity:.8}
+.bs-sonar:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--k)}
+.bs-sonar:disabled{opacity:.45;cursor:not-allowed}
+.bs-sonar.is-armed{background:var(--c-yellow,#ffd23f);color:#3a2600;animation:c-pop-in .35s var(--c-ease-bounce,ease)}
+.sonar-ping{position:relative;z-index:1;display:grid;place-items:center;pointer-events:none;border:3px dashed #cfe8ff;border-radius:12px;background:rgba(207,232,255,.2)}
+.sonar-ping b{font:700 clamp(16px,4.2vw,28px)/1 var(--c-font-display,'Fredoka',sans-serif);color:#fff;text-shadow:0 2px 0 var(--k)}
+.sonar-ping.empty{border-color:#9fb3c8;background:rgba(0,0,0,.14)}
+.sonar-ping.empty b{color:#cfe8ff}
+.board.mini .sonar-ping{border-width:1.5px;border-radius:5px}.board.mini .sonar-ping b{display:none}
+.board.is-sonar{box-shadow:0 5px 0 var(--k),0 0 0 4px var(--c-accent,#ff5fa2)}
+.board.is-sonar .cell{cursor:crosshair}
+/* Handy hochkant, wenig Höhe: Hinweistext weglassen, damit das Feld größer wird */
+@media (max-width:760px) and (max-height:720px){.bs-hint{display:none}}
+/* Handy quer: kompakte Kopfzeile, Flotte zweispaltig, Spielfeld rechts neben HUD und kleinem Feld */
+@media (max-height:500px) and (orientation:landscape){
+  .bs-shell{padding-top:calc(var(--sa-top) + 6px)}
+  .room-info{min-height:30px;padding:2px 12px}
+  .bs-place{margin-top:8px;gap:12px}
+  .bs-place-side{padding:8px;gap:6px}
+  .bs-place-side>.lobby-label,.bs-hint{display:none}
+  .ship-pool{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .ship-chip{min-height:30px;padding:1px 8px;font-size:12px;border-radius:11px}
+  .ship-chip .hull{width:calc(var(--len) * 14px);height:14px}
+  .ship-chip .chip-name{display:none}
+  .placement-actions .btn,.bs-ready{min-height:32px;padding:4px 8px;font-size:13px}
+  .bs-place-side{gap:5px}
+  .bs-arena{grid-template-columns:minmax(150px,230px) minmax(0,1fr);grid-template-areas:"hud main" "mini main";gap:8px 14px;margin-top:8px}
+  .bs-hud{flex-direction:column;align-items:stretch}
+  .bs-turn{font-size:14px;padding:6px 12px;text-align:center}
+  .bs-score{justify-content:space-between}
+  .bs-main-title{display:none}
+  .bs-mini{padding:6px}
+}
+@media (prefers-reduced-motion:reduce){.bs-main.swap,.bs-mini.swap,.ship-el,.board.quake,.board.shake,.bs-burst.on,.fx{animation:none!important}.bs-fx{display:none}.bs-burst.on{opacity:1}}
+
+/* Nach „Spielfeld ansehen“: Endstand wieder öffnen */
+.bs-result-btn{width:auto;margin:14px auto 0;gap:8px}
+.bs-result-btn .ic{width:20px;height:20px}
+@media (prefers-reduced-motion:reduce){.bs-end,.bs-end-card{transition:none}}
+
+/* Lobby/Einrichtung (games/shared/mp-lobby.css): Seite bleibt scrollbar (mp-lobby.css sperrt sonst html) */
+html{height:auto;overflow:visible;overflow-x:clip}
+#lobby{margin-top:8px}
+#lobby .kick{display:none}   /* Entfernen gibt es bei Schiffe versenken nicht (2 Plätze, Verlassen = Aufgabe) */
+.bs-menu .sm-setup-panel{width:min(100%,560px);margin:clamp(8px,4vh,40px) auto 0}

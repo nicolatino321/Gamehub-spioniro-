@@ -11,6 +11,13 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 366, from: 365, date: '2026-11-29', title: 'Neues Solitär, Minesweeper-Räume – im Beta-Bereich', items: [
+      ['beta', 'Solitär ist komplett neu: Karten im Spioniro-Look, Antippen legt eine Karte automatisch an den besten Platz, Ziehen und Ablegen, Tipps, „Fertig legen“ und Rückgängig. 1 oder 3 Karten, Bestenliste und Statistik.'],
+      ['beta', 'Minesweeper: Räume mit Freunden sind da – Kartenrennen oder Minen auf Zeit, per Code oder Einladung.'],
+      ['beta', 'Schiffe versenken: Lobby wie bei den anderen Spielen, Items (Sonar) lassen sich an- und ausschalten – auch online. Gegen den Computer ohne Leiste oben.'],
+      ['update', 'One in a Million, Solitär, Minesweeper und Schiffe versenken liegen jetzt im Beta-Bereich (für verifizierte Konten).'],
+      ['beta', 'Startseite: Für verifizierte Konten steht One in a Million jetzt oben bei den Dailies – neben GeoGuessr, mit Stand der heutigen Daily.'],
+    ] },
     { v: 364, date: '2026-11-29', title: 'Minigolf: glatte Bahn und echte Sprünge', items: [
       ['update', 'Minigolf: Die Bahn ist jetzt glatt – der Ball rollt ruhig durch Steilkurven und über Hügel, statt über kleine Kanten zu holpern. Die Fläche sieht auch so aus.'],
       ['update', 'Minigolf: Mit einem kräftigen Schlag hebt der Ball über Hügel und Wellen ab, wie ein echter Ball. Streift er im Flug die Oberkante einer Bande, springt er hoch oder fliegt drüber – auch aus der Bahn. Normale Schläge bleiben am Boden.'],

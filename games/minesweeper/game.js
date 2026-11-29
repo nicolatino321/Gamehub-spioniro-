@@ -438,14 +438,8 @@
       status: ['#homeStatus'],
     });
     var jb = document.getElementById('smJoin'); if (jb) jb.textContent = 'Raum beitreten';
-    if (window.MinesRoom && window.MinesRoom.enabled) {
-      try { window.SpioniroOnlineGate && window.SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' }); } catch (_) {}
-    } else {
-      // Räume sind noch nicht fertig: Knöpfe ausgegraut, ein Tipp erklärt es
-      ['smCreate', 'smJoin', 'smCode'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.classList.add('ms-soon'); el.setAttribute('aria-disabled', 'true'); el.title = 'Noch nicht fertig'; } });
-      var cs = document.getElementById('smCreate'); if (cs) cs.insertAdjacentHTML('beforeend', '<small class="ms-soon-tag">noch nicht fertig</small>');
-      homeStatus('Räume mit Freunden sind noch nicht fertig – bald dabei.', false);
-    }
+    // Räume nur mit Konto (Solo auch als Gast)
+    try { window.SpioniroOnlineGate && window.SpioniroOnlineGate.protect('#smCreate, #smJoin', { inputs: '#smCode' }); } catch (_) {}
 
     // Einzelspieler-Auswahl
     $('soloDiffs').addEventListener('click', function (e) {

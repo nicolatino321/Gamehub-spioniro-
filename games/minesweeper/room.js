@@ -43,9 +43,8 @@
     return c;
   }
   var cfg = readCfg();
-  // Räume sind noch nicht freigegeben: Schalter für Entwicklung/Tests (?rooms=1 oder localStorage sp-mines-rooms = 1).
-  var ENABLED = false;
-  try { ENABLED = /[?&]rooms=1(&|$)/.test(location.search) || localStorage.getItem('sp-mines-rooms') === '1'; } catch (_) {}
+  // Räume mit Freunden: freigegeben am 29.11.2026 (vorher nur mit ?rooms=1).
+  var ENABLED = true;
 
   // ── Identität ──────────────────────────────────────────────────────────────
   var myId = (function () { var id = ''; try { id = sessionStorage.getItem('msRoomId') || ''; } catch (_) {} if (!id) { id = 'p' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('msRoomId', id); } catch (_) {} } return id; })();
@@ -649,8 +648,7 @@
     await leave(false);
     A().setView('menu'); A().homeStatus('');
   }
-  var SOON = 'Räume mit Freunden sind noch nicht fertig – bald dabei. Solo geht schon.';
-  function soon() { A().homeStatus(SOON, false); A().toast(SOON, 3200); }
+  function soon() {}
   function boot(code) {
     if (code && /^\d{5}$/.test(code)) {
       if (!ENABLED) { soon(); return; }

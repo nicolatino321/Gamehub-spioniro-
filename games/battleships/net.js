@@ -90,6 +90,30 @@ window.BattleNet = (function () {
     return data;
   }
 
+  // Lobby (Host): Items an/aus. Gibt neue version zurück.
+  async function configure(roomId, playerId, items) {
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
+    const { data, error } = await c.rpc('battleships_configure', { p_room_id: roomId, p_player_id: playerId, p_items: !!items });
+    if (error) throw error;
+    return data;
+  }
+
+  // Lobby (Host): beide Spieler wechseln zum Aufstellen (phase 'placing').
+  async function start(roomId, playerId) {
+    const c = init(); if (!c) throw new Error('Online nicht verfügbar');
+    const { data, error } = await c.rpc('battleships_start', { p_room_id: roomId, p_player_id: playerId });
+    if (error) throw error;
+    return data;
+  }
+
+  // Sonar (Items): Server zählt gegen die geheime Gegnerflotte. Gibt {n, version}.
+  async function sonar(roomId, playerId, r, c) {
+    const cl = init(); if (!cl) throw new Error('Online nicht verfügbar');
+    const { data, error } = await cl.rpc('battleships_sonar', { p_room_id: roomId, p_player_id: playerId, p_r: r, p_c: c });
+    if (error) throw error;
+    return data;
+  }
+
   // Heartbeat: Re-Join aktualisiert nur lastSeen (kein Spielzustand verändert).
   async function heartbeat(roomId, playerId, playerName) {
     const c = init(); if (!c) return;
@@ -156,7 +180,7 @@ window.BattleNet = (function () {
   }
 
   return {
-    init, available, createRoom, joinRoom, leaveRoom, rename, place, fire,
+    init, available, createRoom, joinRoom, leaveRoom, rename, place, fire, configure, start, sonar,
     heartbeat, fetchRoom, listPublic, subscribeRoom,
   };
 })();

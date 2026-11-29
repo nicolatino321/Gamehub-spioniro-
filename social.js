@@ -585,7 +585,6 @@ window.SpioniroSocial = (function () {
       spioniro: 'onlinePlayers',
       turborush: 'onlinePlayerList',
       chess: 'waitPlayers',
-      battleships: 'waitPlayers',
       connect4: 'lobbyPlayers',
       minigolf: 'lobbyPlayers',
     };

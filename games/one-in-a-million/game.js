@@ -806,6 +806,8 @@
     if (mode !== 'menu' || starting) return;          // inzwischen gestartet
     const join = new URLSearchParams(location.search).get('join');
     if (join) { const go = () => joinRoom(join); window.SpioniroOnlineGate ? window.SpioniroOnlineGate.run(go, { invite: true }) : go(); return; }
+    // Direktlink aus der Daily-Leiste im Hub (/games/one-in-a-million/?daily=1): sofort Daily bzw. Tagesrangliste
+    if (new URLSearchParams(location.search).get('daily') === '1') { try { history.replaceState(null, '', location.pathname); } catch (_) { } startDaily(); return; }
     const sr = N.savedRoom();
     if (sr && N.available()) {
       try { const v = await N.roomSync({ roomId: sr.roomId, token: sr.token }); v.token = sr.token; v.room_id = sr.roomId; if (mode === 'menu' && !starting) enterRoom(v); return; }

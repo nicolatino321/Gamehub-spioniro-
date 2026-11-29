@@ -432,11 +432,13 @@ Mobilgeräte (nur Emulation), Bildrate auf schwachen Geräten (nicht auf Hardwar
    a) und b) auf dem Pi eingespielt am 28.11.2026 (vorher Probelauf mit Rollback). Danach geändert: Aufdecken erst am Ende,
    One-in-a-Million-Antwort für alle Fragen: `supabase/migrations/20261128180000_oiam_aufdecken_am_ende.sql`, dann erneut
    `supabase/seed/oiam_questions.sql` – ebenfalls am 28.11.2026 eingespielt (Probelauf mit Rollback vorher): 464 aktive Fragen,
-   jede mit gültiger One-in-a-Million-Antwort. Danach Klarheits-Durchsicht (Abschnitt 3.4): nur der Seed ist neu
-   (401 aktive Fragen; keine Schema-Änderung) – noch nicht auf dem Pi. Offen: Website mit Service Worker v358 veröffentlichen.
-   **Neuer Katalog 29.11.2026** – noch nicht auf dem Pi: a) `supabase/migrations/20261129100000_oiam_neuer_katalog.sql`
-   (idempotent, rein additiv; vorher Probelauf mit Rollback), b) `supabase/seed/oiam_questions.sql` (466 aktive Fragen,
-   alle älteren werden inaktiv), c) Website mit Service Worker v363.
+   jede mit gültiger One-in-a-Million-Antwort. Die anschließende Klarheits-Durchsicht (Abschnitt 3.4) mit 401 aktiven
+   Fragen wurde vom neuen Katalog abgelöst.
+   **Neuer Katalog 29.11.2026** – `supabase/migrations/20261129100000_oiam_neuer_katalog.sql` und
+   `supabase/seed/oiam_questions.sql` nach Datenbank-Backup und Probelauf mit Rollback gemeinsam in einer Transaktion
+   auf dem Pi eingespielt. Geprüft wurden 466 aktive Fragen (129 Daily, 337 frei), 25.742 aktive Seed-Antworten und
+   die Daily-Rangliste für Gäste über die öffentliche API. Die Produktivseite liefert Service Worker v364 aus.
+   Beim Rollout fehlte auf der Website `/env.js` (HTTP 404), sodass das Spiel dort die API nicht erreichen konnte.
 4. Nicht mehr nötig: `select private.oiam_recalc();` (Stufen ändern sich nur noch mit einem neuen Seed).
 5. Fragen erweitern: Eintrag in `scripts/oiam/catalog.mjs` (neue Grundmengen ggf. in `scripts/oiam/questions.mjs` →
    `npm run db:oiam-import -- --only neuer-key`) → `npm run db:oiam` → Seed einspielen. Schlüssel nie umbenennen

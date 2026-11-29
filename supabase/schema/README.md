@@ -10,7 +10,7 @@ komplette `supabase/SETUP_COMPLETE.sql` („zum Umziehen") **automatisch generie
 | `00_core.sql` | Basis: Extensions, Helper, Accounts, Casino, Suika, Spioniro-Lobbys, UNO, TurboRush, Poker, system_flags + deren RLS/Triggers/RPCs + Cleanup + Erstkonfiguration. |
 | `05_social.sql` | Zentrale Profile, Avatare, Badges, Freunde, Presence, Einladungen, Ende-zu-Ende-verschlüsselter Chat, Notifications, Join/Rejoin und Social-RPCs. |
 | `10_chess.sql` | Schach-Online: `chess_rooms` + RPCs (self-contained, idempotent). |
-| `20_battleships.sql` | Schiffe versenken v2: `battleships_rooms` (mit verborgener `secret`-Spalte) + serverseitige Trefferlogik. |
+| `20_battleships.sql` | Schiffe versenken v2: `battleships_rooms` (mit verborgener `secret`-Spalte) + serverseitige Trefferlogik; Lobby-Start durch den Host (`battleships_start`), Items-Schalter (`battleships_configure`) und Sonar gegen die geheime Flotte (`battleships_sonar`, Migration `20261129150000_battleships_items.sql`). Test: `npm run test:battleships-sql`. |
 | `30_turborush_time_trials.sql` | Turbo Rush Time Trial: tägliche, 3-stündliche und 7-tägige Challenges, persönliche Bestzeiten und Bestenlisten-RPCs. |
 | `60_estimation_questions.sql` | Schätzfragen v2: Fragenkatalog (normal/daily), Daily-Vorausplanung nach Europe/Berlin, Daily-Fortschritt, Online-Runden mit verborgenen Schätzungen, wählbare Antworteinheiten (`estimation_unit_options`, Umrechnung in die Basiseinheit). Fragen-Seed: `supabase/seed/estimation_questions.sql` (`npm run db:estimation`). |
 | `61_sudoku_daily.sql` | Sudoku-Daily: Lösungszeit je Tag und Account (`sudoku_daily_submit`), Zeiten der Freunde (`sudoku_daily_friends`). |

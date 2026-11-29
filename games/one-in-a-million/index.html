@@ -22,28 +22,11 @@
   <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
   <link rel="stylesheet" href="./style.css?v=10">
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
-  <meta name="description" content="Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.">
-  <meta name="spioniro-game" content="One in a Million">
-  <meta name="robots" content="index,follow,max-image-preview:large">
-  <link rel="canonical" href="https://spioniro.de/games/one-in-a-million/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Spioniro">
-  <meta property="og:locale" content="de_DE">
-  <meta property="og:title" content="One in a Million – das Quiz der seltenen Antworten · Spioniro">
-  <meta property="og:description" content="Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.">
-  <meta property="og:url" content="https://spioniro.de/games/one-in-a-million/">
-  <meta property="og:image" content="https://spioniro.de/og-image.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Spioniro – kostenlose Partyspiele und Browserspiele">
-  <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"One in a Million","description":"Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.","url":"https://spioniro.de/games/one-in-a-million/","image":"https://spioniro.de/og-image.png","inLanguage":"de","genre":"Quiz","gamePlatform":"Webbrowser","applicationCategory":"Game","operatingSystem":"Webbrowser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"},"isPartOf":{"@id":"https://spioniro.de/#website"}}</script>
+  <meta name="description" content="One in a Million auf Spioniro (Beta): das Quiz der seltenen Antworten – Daily, Endlos und Lobbys mit Freunden.">
+  <meta name="robots" content="noindex,follow">
   <!-- /seo:head -->
 </head>
 <body class="oiam mp-body" data-mode="menu">
-  <!-- seo:body (generiert: scripts/seo-sync.mjs) -->
-  <noscript><div style="display:block;max-width:560px;margin:24px auto;padding:18px 20px;border:3px solid #150f2b;border-radius:16px;background:#fff7ea;color:#24183f;font:16px/1.5 system-ui,sans-serif"><p style="margin:0 0 8px"><strong>One in a Million</strong> – Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.</p><p style="margin:0">Dieses Spiel braucht JavaScript. Bitte aktiviere es in deinem Browser. <a href="/" style="color:#7e22ce">Zum Spielehub</a></p></div></noscript>
-  <!-- /seo:body -->
   <h1 class="sr-only">One in a Million</h1>
   <!-- Spielwelt: Canvas (Erdschichten, Tiefenskala) + DOM-Ebene (Fragekarte, Stufenlinien, das sinkende Wort) -->
   <canvas id="world" aria-hidden="true"></canvas>
@@ -178,11 +161,13 @@
   <script src="/account-ui.js?v=16"></script>
   <script src="/progress.js?v=6"></script>
   <script src="/social.js?v=23"></script>
+  <!-- Beta: nur verifizierte, Support- und Dev-Konten (auch per Direkt-Link) -->
+  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
   <script src="/games/shared/mp-lobby.js?v=4"></script>
   <script src="./logic.js?v=4"></script>
   <script src="./world.js?v=3"></script>
   <script src="./net.js?v=4"></script>
-  <script src="./game.js?v=9"></script>
+  <script src="./game.js?v=10"></script>
 </body>
 </html>

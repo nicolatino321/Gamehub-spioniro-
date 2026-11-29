@@ -13,7 +13,7 @@
     'stille-post': ['home', 'lobby'],
     estimation: ['home', 'onlineLobby'],
     'connect-four': ['menu', 'lobby'],
-    battleships: ['lobby', 'screenWait'],
+    battleships: ['menu', 'lobby'],
     turborush: ['screenHome', 'screenOnlineMenu', 'screenLobby'],
     quoridor: ['menu', 'lobby'],
   };

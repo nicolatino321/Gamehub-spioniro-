@@ -48,6 +48,7 @@ function rpcHandler() {
 async function open(vp, who, path = '/games/one-in-a-million/') {
   const touch = !!vp.touch;
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1, serviceWorkers: 'block' });
+  await ctx.route('**/beta-guard.js*', r => r.fulfill({ contentType: 'text/javascript', body: '' }));   // Beta-Sperre: Mechanik im Test ohne Rollenkonto
   if (process.env.OIAM_DEBUG) await ctx.addInitScript(() => { window.addEventListener('beforeunload', () => console.log('UNLOAD ' + (document.activeElement && (document.activeElement.id || document.activeElement.tagName)) + ' ' + new Error().stack)); window.addEventListener('submit', e => console.log('UNLOAD-SUBMIT ' + e.target.id + ' ' + e.defaultPrevented), true); });
   if (SEA) await ctx.addInitScript(() => { try { localStorage.setItem('oiam-prefs', JSON.stringify({ theme: 'sea' })); } catch (_) {} });
   await ctx.addInitScript(acc => {

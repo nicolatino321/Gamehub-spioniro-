@@ -627,7 +627,6 @@ try {
     const lobbyPlayerLists = {
       '/games/memory/': 'waitingPlayers',
       '/games/chess/': 'waitPlayers',
-      '/games/battleships/': 'waitPlayers',
       '/games/spioniro/': 'onlinePlayers',
       '/games/uno/': 'lobbyPlayers',
       '/games/turborush/': 'onlinePlayerList',

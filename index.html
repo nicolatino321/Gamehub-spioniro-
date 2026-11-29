@@ -101,6 +101,10 @@
     .dailies[hidden]{display:none}
     .dailies--solo{grid-template-columns:minmax(0,calc(50% - 8px));justify-content:center;margin-top:-10px}
     .daily--geo{background:linear-gradient(110deg,#1b6e8f 0%,#2bb3a3 48%,#3ddc84 100%)}
+    /* One in a Million: nur für verifizierte/Support/Dev-Konten (Beta), dann neben GeoGuessr statt GeoGuessr allein */
+    .daily--oiam{background:linear-gradient(110deg,#3a1673 0%,#7a3fd0 50%,#c07bff 100%)}
+    .daily[hidden]{display:none}
+    .dailies--duo{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:-10px}
     .daily-art{display:block;width:96px;height:84px;flex:none}
     .daily-art svg{display:block;width:100%;height:100%;overflow:visible}
     .daily-state{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:2.5px solid var(--c-ink);border-radius:999px;font:700 13px/1.1 var(--c-font-display);background:var(--c-yellow);color:#3a2600;box-shadow:0 2px 0 var(--c-ink);white-space:nowrap}
@@ -276,7 +280,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Spioniro – kostenlose Partyspiele und Browserspiele">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spioniro.de/#website","name":"Spioniro","url":"https://spioniro.de/","inLanguage":"de-DE","description":"Kostenlose Partyspiele im Browser: Imposter, Zeichnen & Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.","publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"}},{"@type":"ItemList","name":"Spiele auf Spioniro","itemListElement":[{"@type":"ListItem","position":1,"url":"https://spioniro.de/games/draw/","name":"Zeichnen & Raten"},{"@type":"ListItem","position":2,"url":"https://spioniro.de/games/spioniro/","name":"Imposter"},{"@type":"ListItem","position":3,"url":"https://spioniro.de/games/estimation/","name":"Schätzfragen"},{"@type":"ListItem","position":4,"url":"https://spioniro.de/games/stille-post/","name":"Bilderpost"},{"@type":"ListItem","position":5,"url":"https://spioniro.de/games/uno/","name":"UNO"},{"@type":"ListItem","position":6,"url":"https://spioniro.de/games/memory/","name":"Memory"},{"@type":"ListItem","position":7,"url":"https://spioniro.de/games/chess/","name":"Schach"},{"@type":"ListItem","position":8,"url":"https://spioniro.de/games/connect-four/","name":"4 Gewinnt"},{"@type":"ListItem","position":9,"url":"https://spioniro.de/games/turborush/","name":"Turbo Rush"},{"@type":"ListItem","position":10,"url":"https://spioniro.de/games/suika/","name":"Suika"},{"@type":"ListItem","position":11,"url":"https://spioniro.de/games/billiard/","name":"Billard"},{"@type":"ListItem","position":12,"url":"https://spioniro.de/games/minigolf/","name":"Minigolf"},{"@type":"ListItem","position":13,"url":"https://spioniro.de/games/wordle/","name":"Wordle"},{"@type":"ListItem","position":14,"url":"https://spioniro.de/games/sudoku/","name":"Sudoku"},{"@type":"ListItem","position":15,"url":"https://spioniro.de/games/blockboom/","name":"Block Boom"},{"@type":"ListItem","position":16,"url":"https://spioniro.de/games/2048/","name":"2048"},{"@type":"ListItem","position":17,"url":"https://spioniro.de/games/geo/","name":"GeoGuessr"},{"@type":"ListItem","position":18,"url":"https://spioniro.de/games/one-in-a-million/","name":"One in a Million"},{"@type":"ListItem","position":19,"url":"https://spioniro.de/games/casino/","name":"Casino"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://spioniro.de/#website","name":"Spioniro","url":"https://spioniro.de/","inLanguage":"de-DE","description":"Kostenlose Partyspiele im Browser: Imposter, Zeichnen & Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.","publisher":{"@type":"Organization","name":"Spioniro","url":"https://spioniro.de/","logo":"https://spioniro.de/logo-512.png"}},{"@type":"ItemList","name":"Spiele auf Spioniro","itemListElement":[{"@type":"ListItem","position":1,"url":"https://spioniro.de/games/draw/","name":"Zeichnen & Raten"},{"@type":"ListItem","position":2,"url":"https://spioniro.de/games/spioniro/","name":"Imposter"},{"@type":"ListItem","position":3,"url":"https://spioniro.de/games/estimation/","name":"Schätzfragen"},{"@type":"ListItem","position":4,"url":"https://spioniro.de/games/stille-post/","name":"Bilderpost"},{"@type":"ListItem","position":5,"url":"https://spioniro.de/games/uno/","name":"UNO"},{"@type":"ListItem","position":6,"url":"https://spioniro.de/games/memory/","name":"Memory"},{"@type":"ListItem","position":7,"url":"https://spioniro.de/games/chess/","name":"Schach"},{"@type":"ListItem","position":8,"url":"https://spioniro.de/games/connect-four/","name":"4 Gewinnt"},{"@type":"ListItem","position":9,"url":"https://spioniro.de/games/turborush/","name":"Turbo Rush"},{"@type":"ListItem","position":10,"url":"https://spioniro.de/games/suika/","name":"Suika"},{"@type":"ListItem","position":11,"url":"https://spioniro.de/games/billiard/","name":"Billard"},{"@type":"ListItem","position":12,"url":"https://spioniro.de/games/minigolf/","name":"Minigolf"},{"@type":"ListItem","position":13,"url":"https://spioniro.de/games/wordle/","name":"Wordle"},{"@type":"ListItem","position":14,"url":"https://spioniro.de/games/sudoku/","name":"Sudoku"},{"@type":"ListItem","position":15,"url":"https://spioniro.de/games/blockboom/","name":"Block Boom"},{"@type":"ListItem","position":16,"url":"https://spioniro.de/games/2048/","name":"2048"},{"@type":"ListItem","position":17,"url":"https://spioniro.de/games/geo/","name":"GeoGuessr"},{"@type":"ListItem","position":18,"url":"https://spioniro.de/games/casino/","name":"Casino"}]}]}</script>
   <!-- /seo:head -->
 </head>
 <body class="c-body">
@@ -336,6 +340,17 @@
           <span class="c-btn c-btn--yellow c-btn--sm" id="geoBtn">Spielen</span>
         </div>
       </a>
+      <a class="daily daily--oiam" id="oiamBanner" href="/games/one-in-a-million/?daily=1" data-launch data-beta data-name="One in a Million" data-color="#a95cf0" aria-label="One in a Million: Daily spielen" hidden>
+        <div class="daily-art" id="oiamArt" aria-hidden="true"></div>
+        <div class="daily-copy">
+          <strong class="daily-title">One in a Million</strong>
+        </div>
+        <div class="daily-side">
+          <span class="daily-state" id="oiamState" data-state="open">Daily offen</span>
+          <span class="daily-cd" aria-label="Fragen heute"><i data-ic="gem"></i><span id="oiamCount">5 Fragen</span></span>
+          <span class="c-btn c-btn--yellow c-btn--sm" id="oiamBtn">Spielen</span>
+        </div>
+      </a>
     </div>
 
     <nav class="cat-bar" id="catBar" aria-label="Kategorien"></nav>
@@ -376,7 +391,6 @@
         <li><a href="/games/blockboom/">Block Boom</a> – Block Boom: Platziere Blöcke, fülle Reihen und Spalten und knacke den Highscore. Mit geprüfter Bestenliste – kostenlos im Browser.</li>
         <li><a href="/games/2048/">2048</a> – 2048: Schiebe gleiche Zahlen zusammen, erreiche die 2048 und knacke den Highscore. Mit geprüfter Bestenliste – kostenlos im Browser.</li>
         <li><a href="/games/geo/">GeoGuessr</a> – Straßenansicht ansehen, Ort auf der Weltkarte tippen: täglich 5 neue Orte, freies Spiel oder eine Lobby mit Freunden. Kostenlos im Browser.</li>
-        <li><a href="/games/one-in-a-million/">One in a Million</a> – Nenne richtige Antworten, auf die kaum jemand kommt: Je seltener, desto tiefer sinkt dein Wort ins Erdinnere. Daily Challenge, Endlos-Modus und Lobbys mit Freunden.</li>
       </ul>
     </section>
     <section class="cat-section seo-static" aria-labelledby="seo-cat-casino">
@@ -527,8 +541,6 @@
       {id:'memory',    name:'Memory',           category:'cards', url:'/games/memory/',    icon:'brain', color:['#4fc3ff','#2756c9'], status:'live', size:'normal', scene:'memory',  players:'2–6 Spieler'},
       {id:'chess',     name:'Schach',           category:'cards', url:'/games/chess/',     icon:'pawn', color:['#c6a0ff','#5a3fa8'], size:'normal', scene:'chess',   players:'2 Spieler'},
       {id:'connect4',  name:'4 Gewinnt',        category:'cards', url:'/games/connect-four/',icon:'connect',color:['#4f8cff','#1f3f9f'], status:'new',  size:'normal', scene:'connect', players:'2 Spieler'},
-      {id:'battleships',name:'Schiffe versenken',category:'cards',url:'/games/battleships/',icon:'ship', color:['#2ee6c9','#137a8f'], status:'wip',  size:'normal', scene:'ships'},
-      {id:'solitaire',name:'Solitär',category:'cards',url:'/games/solitaire/',icon:'solitaire',color:['#ae86e8','#513481'],status:'wip',statusLabel:'IN BEARBEITUNG',size:'normal',scene:'solitaire',players:'1 Spieler',desc:'Klassisches Klondike – in Bearbeitung.'},
       {id:'turborush', name:'Turbo Rush',       category:'action',url:'/games/turborush/', icon:'car', color:['#3fa7ff','#1b3d8f'], status:'live', size:'wide',   scene:'race',    players:'1–4 Spieler'},
       {id:'suika',     name:'Suika',            category:'action',url:'/games/suika/',     icon:'cherry', color:['#ffb03f','#e0482a'], status:'live', size:'normal', scene:'fruits',  players:'1 Spieler'},
       {id:'billiard',  name:'Billard',          category:'action',url:'/games/billiard/', icon:'billiard', color:['#2fb67a','#1b6e4a'], status:'new', size:'normal', scene:'billiard', players:'2 Spieler', desc:'8-Ball zu zweit – an einem Gerät oder online im privaten Raum.'},
@@ -538,10 +550,12 @@
       {id:'blockboom', name:'Block Boom',       category:'brain', url:'/games/blockboom/', icon:'blocks', color:['#4fa8ff','#5a3fa8'], status:'new',  size:'normal', scene:'blocks',  players:'1 Spieler · Bestenliste', desc:'Platziere Blöcke, fülle Reihen und knacke den Highscore!'},
       {id:'g2048',     name:'2048',             category:'brain', url:'/games/2048/',      icon:'t2048', color:['#ffb03f','#c2410c'], status:'new',  size:'normal', scene:'g2048',   players:'1 Spieler · Bestenliste', desc:'Schiebe gleiche Zahlen zusammen und knacke die 2048!'},
       {id:'geo',       name:'GeoGuessr',        category:'brain', url:'/games/geo/',       icon:'globe', color:['#3ddc84','#1b6e8f'], status:'new', size:'normal', scene:'geo',     players:'Daily · 5 Orte', desc:'Wo bist du? Straßenansicht ansehen und den Ort auf der Weltkarte tippen.'},
-      {id:'oiam',      name:'One in a Million', category:'brain', url:'/games/one-in-a-million/', icon:'gem', color:['#a95cf0','#3a1673'], status:'new', size:'normal', scene:'oiam', players:'Daily · 1–12 Spieler', desc:'Nenne Antworten, auf die sonst kaum jemand kommt – je seltener, desto tiefer sinkt dein Wort ins Erdinnere.'},
       {id:'casino',    name:'Casino',           category:'casino',url:'/games/casino/',    icon:'coins', color:['#2fbf6a','#0e5a32'], status:'live', size:'wide',   scene:'casino',  players:'12 Spiele'},
       {id:'evolution', name:'Turbo Rush Evolution', category:'beta', gate:true, url:'/games/turborush-evolution/', icon:'car', color:['#ff8a3f','#a8281f'], status:'beta', size:'wide', scene:'race', players:'Beta · Rennen', desc:'Die nächste Ausbaustufe von Turbo Rush – noch in der Beta.'},
-      {id:'minesweeper', name:'Minesweeper', category:'beta', gate:true, url:'/games/minesweeper/', icon:'bomb', color:['#7462cf','#2a2150'], status:'beta', size:'normal', scene:'mines', players:'1 Spieler · Beta', desc:'Felder aufdecken, Minen meiden – Solo. Räume mit Freunden folgen.'},
+      {id:'oiam', name:'One in a Million', category:'beta', gate:true, url:'/games/one-in-a-million/', icon:'gem', color:['#a95cf0','#3a1673'], status:'beta', size:'normal', scene:'oiam', players:'Daily · 1–12 Spieler · Beta', desc:'Nenne Antworten, auf die sonst kaum jemand kommt – je seltener, desto tiefer sinkt dein Wort ins Erdinnere.'},
+      {id:'solitaire', name:'Solitär', category:'beta', gate:true, url:'/games/solitaire/', icon:'solitaire', color:['#ae86e8','#513481'], status:'beta', size:'normal', scene:'solitaire', players:'1 Spieler · Beta', desc:'Klassisches Klondike mit 1 oder 3 Karten – mit Tipps, Rückgängig und Bestenliste.'},
+      {id:'minesweeper', name:'Minesweeper', category:'beta', gate:true, url:'/games/minesweeper/', icon:'bomb', color:['#7462cf','#2a2150'], status:'beta', size:'normal', scene:'mines', players:'Solo · Räume · Beta', desc:'Felder aufdecken, Minen meiden – allein oder im Rennen gegen Freunde.'},
+      {id:'battleships', name:'Schiffe versenken', category:'beta', gate:true, url:'/games/battleships/', icon:'ship', color:['#2ee6c9','#137a8f'], status:'beta', size:'normal', scene:'ships', players:'2 Spieler · Beta', desc:'Flotte aufstellen und versenken – gegen den Computer oder online, mit Items.'},
       {id:'poker',     name:'Poker', category:'beta', gate:true, url:'/games/poker/', icon:'cards', color:['#ff5fa2','#8f1f5c'], status:'beta', size:'normal', scene:'poker', players:'Bot-Match · Beta', desc:'Texas Hold’em gegen Bots – Online-Tische folgen.'},
     ];
     const STATUS_BADGE={new:['NEU','new'],beta:['BETA','beta'],soon:['SOON','soon'],wip:['IN ÜBERARBEITUNG','wip']};
@@ -731,6 +745,8 @@
       const role=String(window.SpioniroAccount?.getSnapshot?.()?.role||'').toLowerCase();
       const ok=role==='verified'||role==='support'||role==='dev';
       if(ok!==gateOk){gateOk=ok;renderCats();renderGames()}
+      // Daily-Leiste: One in a Million neben GeoGuessr, nur mit Beta-Berechtigung
+      const ob=$('#oiamBanner');if(ob){ob.hidden=!gateOk;$('#geoDailies').classList.toggle('dailies--solo',!gateOk);$('#geoDailies').classList.toggle('dailies--duo',gateOk);if(gateOk)refreshOiam()}
     }
     function renderCats(){
       const counts={};visibleGames().forEach(g=>counts[g.category]=(counts[g.category]||0)+1);
@@ -920,7 +936,22 @@
         renderEst();
       }catch(_){}
     }
-    addEventListener('pageshow',()=>{renderEst();refreshEst();renderGeo()});
+    addEventListener('pageshow',()=>{renderEst();refreshEst();renderGeo();if(gateOk)refreshOiam()});
+    /* ---------- One in a Million – Daily (Beta: nur verifiziert/Support/Dev, Sichtbarkeit über gateSync) ---------- */
+    $('#oiamArt').innerHTML='<svg viewBox="0 0 110 96" focusable="false"><g stroke="#150f2b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><g class="an a-pulse"><path d="M8 40h94v46a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#8a5a3c"/><path d="M8 58h94M8 74h94" fill="none" stroke="#5e3a26" stroke-width="3"/><path d="M8 40h94v8H8z" fill="#3ddc84"/></g><g class="an a-dart"><path d="M55 10l14 12-14 22-14-22z" fill="#c07bff"/><path d="M41 22h28M55 10l-5 12 5 22 5-22z" fill="none" stroke-width="2.4"/><path d="M55 48v24" stroke="#ffd23f" stroke-width="4" stroke-dasharray="4 5"/></g></g></svg>';
+    function renderOiam(d){
+      if(d&&d.status==='done'){setState('#oiamState','done','Daily geschafft');$('#oiamCount').textContent=Math.round(Number(d.depth)||0).toLocaleString('de-DE')+' m';$('#oiamBtn').textContent='Rangliste'}
+      else if(d){setState('#oiamState','part','Frage '+Math.min((d.idx||0)+1,d.total||5)+' von '+(d.total||5));$('#oiamCount').textContent=(d.total||5)+' Fragen';$('#oiamBtn').textContent='Weiter'}
+      else{setState('#oiamState','open','Daily offen');$('#oiamCount').textContent='5 Fragen';$('#oiamBtn').textContent='Spielen'}
+    }
+    async function refreshOiam(){
+      try{
+        const E=window.ENV,A=window.SpioniroAccount;if(!E||!E.SUPABASE_URL||!A)return;
+        const user=A.getUsername&&A.getUsername(),code=A.getCode&&A.getCode();if(!user||!code)return;
+        const r=await fetch(E.SUPABASE_URL+'/rest/v1/rpc/oiam_meta',{method:'POST',headers:{apikey:E.SUPABASE_PUBLISHABLE_KEY,Authorization:'Bearer '+E.SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_username:user,p_code:code})});
+        if(!r.ok)return;const j=await r.json();if(gateOk)renderOiam(j&&j.daily);
+      }catch(_){}
+    }
     renderEst();renderGeo();
 
     renderCats();renderGames();gateSync();

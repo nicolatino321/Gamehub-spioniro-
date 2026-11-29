@@ -86,6 +86,17 @@ Account-, RPC- und Realtime-Funktionen. Die gemeinsame Raumlogik steht in
 Module im jeweiligen Spielordner. `online-gate.js` regelt die Anmeldung vor
 Online-Aktionen.
 
+Schiffe versenken (`games/battleships/`) liegt im **Beta-Bereich** (Hub-Kachel `gate: true`, `beta-guard.js` mit
+verifizierten/Support/Dev-Konten, DevArena-Karte, `noindex`). Design nativ (`data-c-native`, `game-shell.css`, `style.css`).
+Startmenü: Lobby erstellen · Gegen Computer · Code. „Gegen Computer“ öffnet die Einrichtung (`#localSetup`,
+`games/shared/mp-lobby.js` solo) mit dem Schalter **Items**; online die Standard-Lobby (`#lobby`, mp-lobby: Raumcode, Spieler,
+Einladen, Einstellungen rechts) – nur der Host schaltet Items und startet (`battleships_start` → Phase `placing`, beide stellen
+gleichzeitig auf). Gegen den Computer gibt es keine Leiste mit Code/„Gegner: Computer“. **Items online** (Migration
+`20261129150000_battleships_items.sql`, rein ergänzend, **auf dem Pi eingespielt am 29.11.2026** (Backup `~/backups/spioniro-vor-battleships-items-20261129.dump`)):
+`battleships_configure` (Host, Lobby), `battleships_sonar` (zählt serverseitig gegen die geheime Flotte, 2 Punkte, kein Zug;
+Punkte = versenkte Schiffe − `spent`). Regeln stehen per `[data-sp-rules]` in Einstellungen → Spiel. Tests: `test:battleships-ui`,
+`test:battleships-sql` (PGlite), `test:battleships-online` (echter Server, braucht die Migration).
+
 Bei Schiffe versenken beschreibt `games/battleships/net.js` das öffentliche
 Raumformat und den Umgang mit geheimen Schiffsdaten. Die Auswertung erfolgt
 serverseitig; der Client erhält die gegnerischen Schiffe erst bei der Auflösung.
@@ -387,17 +398,26 @@ Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `2026
 - Trigger fangen eigene Fehler ab (Warnung im Log), damit das Levelsystem nie ein Spielergebnis blockiert.
   Test: `npm run test:progression-sql` (PGlite).
 
-### One in a Million (Stand 2026-11-28)
+### One in a Million (Stand 2026-11-29)
+
+**Beta-Bereich seit 29.11.2026 (v366):** Hub-Kachel `gate: true`, `beta-guard.js` (verifiziert/Support/Dev), DevArena-Karte, `noindex`. Daily-Leiste im Hub: Karte `#oiamBanner` neben GeoGuessr, nur bei Rolle verifiziert/Support/Dev (in `gateSync`), Stand aus `oiam_meta` (offen · Frage n von 5 · geschafft mit Tiefe); Link `/games/one-in-a-million/?daily=1` startet direkt die Daily bzw. zeigt die Tagesrangliste.
 
 Quiz der seltenen Antworten, das Wort sinkt durch Erdschichten ins Erdinnere: `games/one-in-a-million/` (Welt `world.js`,
 Logik `logic.js`, Netz `net.js`, Ablauf `game.js`; kein Sound), Backend `supabase/schema/86_one_in_a_million.sql`
 (Migration `supabase/migrations/20261127120000_one_in_a_million.sql`), Fragen-Seed `supabase/seed/oiam_questions.sql`
 in zwei Stufen: Import `scripts/build-oiam-data.mjs` (Wikidata, PokéAPI, Listen; `npm run db:oiam-import`) und Katalog
-`scripts/build-oiam-catalog.mjs` (264 Fragen, 60.044 Antworten, 10 Themen, 4 Fragetypen; `npm run db:oiam`). Bewertung
+`scripts/build-oiam-catalog.mjs` (466 aktive Fragen, 25.742 aktive Antworten aus dem Seed; `npm run db:oiam`). Bewertung
 nur auf dem Server, ungültige Versuche beenden die Frage nicht, Tippfehler → Vorschlag mit Bestätigung. Seltenheit =
-Bekanntheit gemischt mit Spielerstatistik, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste), Endlos,
+Bekanntheitsdaten aus Wikipedia und Google Books Ngram, eingefroren je Partie (Epochen). Daily (ein Versuch, Rangliste) und
+Endlos umfassen je fünf Fragen. 129 Fragen sind für die Daily reserviert. Dazu kommen
 Räume 2–12 Spieler (gemeinsames Startmenü `start-menu.js` und Lobby `games/shared/mp-lobby.js`). Vollständige
 technische Dokumentation: [ONE_IN_A_MILLION.md](ONE_IN_A_MILLION.md).
+
+Am 29.11.2026 wurden `20261129100000_oiam_neuer_katalog.sql` und der neue Fragen-Seed gemeinsam auf dem Pi eingespielt.
+Die Prüfung danach bestätigte 129 aktive Daily-Fragen, 337 aktive freie Fragen und die neue Daily-Rangliste für Gäste.
+Die öffentliche Ranglisten-API antwortet. Die Produktivseite liefert Service Worker v364 aus, aber `/env.js`
+antwortete beim Rollout mit HTTP 404. Dadurch kann das Spiel im Browser keine Verbindung zur API herstellen.
+
 Tests: `npm run test:oiam-logic`, `test:oiam-data`, `test:oiam-sql`, `test:oiam-sql-full`, `test:oiam-ui`.
 
 ### Billard (Stand 2026-11-23)
@@ -518,55 +538,29 @@ Zeit pro Zug (online). Cartoon-Tisch wie bei Color Clash.
 
 ### Solitär
 
-`games/solitaire/` ist ein Klondike-Spiel in Entwicklung für Maus, Touch und Tastatur.
-**In Bearbeitung:** öffentliche, deaktivierte Kachel unter „Karten & Brett“.
-Spielbarer Testzugang im internen Alpha-/Beta-Bereich `games/devarena/`,
-mit `beta-guard.js` für Dev-/Support-Konten; keine öffentliche Sitemap-URL.
-Eigene Kartenillustrationen und ein vorbereitetes SVG-Motiv für die spätere Hub-Kachel.
-Es nutzt `cartoon.css`, `SpioniroUI` (Bestätigung, globale Ton-/Bewegungseinstellungen,
-Kartensounds, Konfetti), Kontoanmeldung und Social-Navigation der Plattform.
+`games/solitaire/` – Klondike (1 oder 3 Karten), **am 29.11.2026 komplett neu gebaut (v366)**, im **Beta-Bereich** (Hub-Kachel
+`gate: true`, `beta-guard.js` für verifizierte/Support/Dev-Konten, DevArena-Karte, `noindex`). Die frühere Fassung (engine.js/store.js) ist gelöscht.
 
-- `engine.js`: DOM-freie Regeln, Fisher-Yates mit reproduzierbarem MINSTD-Seed,
-  Draw 1/3, unbegrenzte Vorratsdurchläufe, komplette Folgen, Undo-Replay,
-  priorisierte legale Tipps und vorab vollständig simulierter Auto-Finish-Plan.
-- `game.js`: Pointer Capture für Maus/Touch ohne Scrollen beim Ziehen,
-  Antippen/Enter, Hervorhebung legaler Ziele, FLIP-/Aufdeckanimationen,
-  responsive Kartenabstände und native Dialoge mit Fokusführung.
-- Punkte: +5 je freigelegter verdeckter Karte, +10 je aktuell auf einem Zielstapel
-  liegender Karte, einmalig +500 beim Sieg. Zurücklegen zieht die 10 Punkte ab.
-  Undo stellt Zustand und Punkte zurück; Tipps sind kostenlos.
-- `store.js`: `solitaire:v1:<username|guest>`; vollständiges Ereignisprotokoll
-  einschließlich Undo, Seed, Modus, aktive Zeit und Pause. Nach jedem Zug sofort
-  lokal gespeichert, Wiederherstellung durch validiertes Replay. Beschädigte
-  Spielstände und bei Konflikten ersetzte Verläufe werden lokal gesichert.
-- `net.js`: bestehende PostgREST-/Kontoanbindung. Offizielle Partien erhalten ID
-  und Seed vom Server. `solitaire_sync` überträgt nur neue Ereignisse; Sperren je
-  Account verhindern paralleles Überschreiben, identische Wiederholungen sind
-  idempotent. Offline-Züge derselben Partie werden später nachgeschickt.
-  Unterschiedliche Verläufe öffnen einen Konfliktdialog; „Lokal behalten“ setzt
-  die lokale Partie ohne Ranglistenwertung fort und bewahrt den Serverstand.
-- `supabase/schema/68_solitaire.sql`: private SQL-Engine mit denselben Regeln,
-  `solitaire_state/new/sync/leaderboard/stats`. RLS aktiv, Tabellen und interne
-  Funktionen ohne Zugriff für `anon`/`authenticated`. Öffentliche RPCs prüfen
-  mit `_social_require_account` Eigentümer und Code. Nur gewonnene, vollständig
-  serverseitig nachgespielte Partien zählen; pro Modus getrennte Listen für
-  Punkte, Zeit und Züge. Je Account steht der beste passende Sieg in der Liste.
-- Zeit: pausiert in Dialogen, bei Hintergrundwechsel und expliziter Pause.
-  Für Ranglisten wird mindestens die beobachtete Serverzeit und eine Untergrenze
-  von 80 ms pro Ereignis berücksichtigt; die Gewinnzeit bleibt anschließend fest.
-  Ein unbeobachtetes Intervall wird serverseitig auf 15 s begrenzt. Das verhindert
-  frei erfundene Siege/Punktzahlen, ist aber kein Schutz gegen Bots oder vorberechnete
-  Lösungen. Zufallsverteilungen werden nicht als garantiert lösbar bezeichnet.
-- Persönliche Statistiken verbinden serverseitige und lokale Ergebnisse anhand
-  der Partie-ID. Neue Offline-/Gastpartien zählen ausschließlich persönlich.
-  Keine neuen Pakete und kein Build erforderlich. Assets sind im Service Worker
-  enthalten, Routen in `netlify.toml`.
-- Tests: `test:solitaire` (auch CI), `test:solitaire-sql` (JS/SQL mit Rollback),
-  `test:solitaire-backend` (temporäre Konten, komplette echte Siegpartie, Rechte,
-  Wiederholungen, Manipulation), `test:solitaire-ui` (sechs Layouts, echte Maus/Touch,
-  Reload, Pause, Modi, Auto-Finish) und `test:solitaire-account-ui` (Desktop/iPad,
-  Offline-Konflikt, Neustart). Alle Browserprüfungen laufen gegen Port 3000.
-  Playwright-Geräteprofile ersetzen keine Prüfung auf physischer iPad-/iPhone-Hardware.
+- **Dateien:** `logic.js` (Regeln ohne DOM, Browser + Node), `net.js` (Server-RPCs per `fetch`, lokaler Speicher, Statistik),
+  `game.js` (Darstellung, Eingabe, Menü, Bestenliste), `style.css` (Präfix `so-`, Cartoon-Tokens, Aufbau wie 2048/Block Boom).
+- **Oberfläche:** Startmenü (`games/shared/start-menu.js`, Solo): „Weiterspielen“ (nur bei begonnener, nicht gewonnener Partie),
+  „1 Karte ziehen“, „3 Karten ziehen“, „Bestenliste & Statistik“. Im Spiel: Punkte + Rekord, Zeit, Züge, Modus, Spieltisch,
+  „Zurück“, „Tipp“, „Fertig legen“ (sobald alles offen liegt). Menü oben rechts (`#btnMenu`, vom Seitenrahmen als Einstellungen
+  angedockt): Weiterspielen, Neue Partie, Gleiche Karten neu, Zum Startmenü, Spielregeln. Zurück-Knopf: im Spiel → Startmenü.
+- **Karten:** eigene SVG-Farben und Figuren (König Krone, Dame Diadem, Bube Mütze), Rückseite mit Spioniro-Stern; Wert + Farbe
+  oben links, damit sie im Fächer sichtbar bleiben. Größe aus Breite und Höhe des Fensters (`measure()` in `game.js`), lange
+  Spalten werden zusammengeschoben.
+- **Bedienung:** Antippen legt eine Karte an den besten Platz (`bestMove`: Zielstapel zuerst, dann besetzte Spalte vor leerer),
+  Ziehen mit Maus/Finger (Pointer Capture, gültige Ziele leuchten), ungültiges Ablegen gleitet zurück. Tasten: Leertaste
+  ziehen, Z zurück, H Tipp.
+- **Server-Prüfung unverändert** (`supabase/schema/68_solitaire.sql`): `logic.js` ist 1:1 kompatibel (MINSTD-Mischen,
+  Kartennummern, Zielstapel fest je Farbe, Ereignisformat `draw`/`move`/`undo`, Punkte). Mit Konto beginnt jede Partie beim
+  Server (`solitaire_new`), Züge gehen gesammelt an `solitaire_sync`; bei Abweichung (anderes Gerät, Offline-Verzweigung)
+  gewinnt der Serverstand. Ohne Konto/offline: lokale Partie, zählt nur in der Statistik auf dem Gerät.
+- **Speicher:** `solitaire:v1:<konto|guest>` (gleiches Format wie zuvor) und `…:results` für Statistik/Rekord.
+- **Tests:** `test:solitaire` (Regeln, im CI-Check), `test:solitaire-sql` (Parität JS ↔ SQL und Server-Abläufe in PGlite, ohne
+  Live-Server), `test:solitaire-ui` (sechs Geräte, Antippen/Maus/Touch, Neuladen → Weiterspielen, Menü, 3 Karten, Fertig legen,
+  Sieg), `test:solitaire-account-ui` und `test:solitaire-backend` (echter Server, temporäre Konten), `test:release-games`.
 
 ### GeoGuessr
 
@@ -779,14 +773,12 @@ Backend `supabase/schema/76_g2048.sql` (Migration `supabase/migrations/202611151
 `games/minesweeper/` – klassisches Minesweeper (Anfänger 9 × 9/10, Mittel 16 × 16/40, Experte 30 × 16/99, eigene Größe
 bis 2.000 Felder) allein oder im Duell. Backend `supabase/schema/78_minesweeper.sql` (Migration
 `supabase/migrations/20261117120000_minesweeper.sql`, auf dem Raspberry Pi eingespielt am 17.11.2026).
-**Vorerst nur in der DevArena** (`games/devarena/`, Karte „Beta“): nicht im Hub und nicht in der Sitemap, `beta-guard.js`
-sperrt alle außer Dev/Support, Zurück-Links führen in die DevArena. Für die Freigabe: Eintrag in `GAMES` (`index.html`,
-Szene `mines` ist schon vorhanden), Sitemap, Guard-Script entfernen und `#backLink`/`.ms-home` wieder auf `/` setzen.
+**Beta-Bereich (Stand 29.11.2026, v366):** Hub-Kachel `gate: true`, `beta-guard.js` (verifiziert/Support/Dev), DevArena-Karte, `noindex`; Zurück-Links auf `/`.
 
 - **Stand 23.11.2026 (Umbau):** Startseite von oben nach unten *Solo · Raum erstellen · Raum beitreten*. Matchmaking, öffentliche
   Gegnersuche, Statistik und Bestenliste sind aus der Oberfläche entfernt (`duel.js`, `leaderboard.js` gelöscht; die Server-
   Funktionen in `78_minesweeper.sql` bleiben unberührt, werden aber nicht mehr aufgerufen). Mehrspieler nur in privaten Räumen.
-- **Freigabe:** Minesweeper steht im Hub im Bereich „Beta-Spiele“ (`gate: true`, nur verifizierte/Support/Dev-Konten, `beta-guard.js` im Spiel). Die privaten Räume sind **gebaut und getestet, aber ausgeschaltet** (`ENABLED` in `room.js`): „Raum erstellen/beitreten“ sind ausgegraut mit „noch nicht fertig“, Einladungslinks tun nichts. Zum Testen/Freigeben: `?rooms=1` bzw. `localStorage['sp-mines-rooms'] = '1'`; für die Freigabe `ENABLED = true` setzen.
+- **Räume (29.11.2026):** eingeschaltet – **Räume für Freunde** (`ENABLED = true` in `room.js`, vorher nur mit `?rooms=1`). Räume brauchen ein Konto (`online-gate.js`), Solo geht auch als Gast. Einladungslinks `?join=<Code>` führen direkt in den Raum.
 - **Dateien:** `logic.js` (Regeln, Generierung, Flood-Fill, Chording, `LocalRun` – Browser + Node), `match.js` (Regeln der
   Räume: Kartenfolge aus Seed + Schwierigkeit + Nummer, Punktevergabe, Ergebnis – Browser + Node), `board.js` (Darstellung +
   Eingabe: Maus, Touch mit Langdruck, Pinch-Zoom/Verschieben, gedrehte Anzeige großer Felder im Hochformat), `net.js` (Solo-
