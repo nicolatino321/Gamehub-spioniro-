@@ -447,7 +447,7 @@ Grabstichel`,
     src: ['de:Liste der Sternbilder'], gf: 'Asterismen zählen (Großer Wagen = Großer Bär); Sternzeichen zählen als Sternbild; Planeten und Sterne nicht.',
     sb: '„Wagen“ → zu ungenau' },
 
-  { key: 'f-wissenschaftler', cat: 'wissen', fam: 'wissenschaft', kind: 'name', pool: 'frei',
+  { key: 'f-wissenschaftler', nn: true, cat: 'wissen', fam: 'wissenschaft', kind: 'name', pool: 'frei',
     q: 'Nenne einen berühmten Naturwissenschaftler oder eine Naturwissenschaftlerin',
     a: `Albert Einstein | Einstein
 Isaac Newton | Newton

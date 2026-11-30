@@ -386,12 +386,12 @@ Hering in Sahnesoße | Heringsstipp @Heringsstipp`,
   { key: 'f-kaesesorte', cat: 'essen', fam: 'kaese', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Käsesorte',
     a: `Gouda
-Emmentaler
+Emmentaler | Emmentaler Käse | Allgäuer Emmentaler | Emmental
 Camembert
 Brie
 Mozzarella
-Parmesan | Parmigiano Reggiano @Parmigiano Reggiano
-Feta | Schafskäse @Feta
+Parmesan | Parmigiano Reggiano | Parmigiano | Parmigiano-Reggiano @Parmigiano Reggiano
+Feta | Schafskäse | Hirtenkäse | Fetakäse | Salzlakenkäse @Feta
 Cheddar
 Edamer
 Gorgonzola
@@ -417,8 +417,8 @@ Halloumi
 Burrata
 Stilton
 Comté
-Munster | Münsterkäse @Munster (Käse)
-Époisses
+Munster | Münsterkäse | Munsterkäse @Munster (Käse)
+Époisses | Epoisses
 Taleggio
 Fontina
 Provolone
@@ -436,10 +436,27 @@ Livarot
 Reblochon
 Caciocavallo
 Gamalost
-Casu Marzu`,
+Casu Marzu
+Cambozola
+Bavaria blu
+Quark | Speisequark | Topfen
+Schmelzkäse | Scheiblettenkäse | Scheibletten
+Mondseer
+Schabziger | Glarner Schabziger
+Paneer
+Jarlsberg
+Danbo
+Havarti
+Esrom
+Port Salut | Port-Salut
+Saint-Nectaire
+Cantal
+Edelpilzkäse
+Altenburger Ziegenkäse
+Ziegenkäse`,
     oiam: 'Gamalost', why: 'Ein brauner, krümeliger norwegischer Sauermilchkäse – sein Name bedeutet schlicht „alter Käse“.',
-    src: ['de:Liste von Käsesorten'], gf: 'Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht.',
-    sb: '„Hartkäse“, „Ziegenkäse“ → zu ungenau' },
+    src: ['de:Liste von Käsesorten'], gf: 'Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht. Ergänzt 30.11.2026: Quark und Schmelzkäse zählen (gelten lebensmittelrechtlich als Käse); Obazda zählt nicht (Zubereitung aus Käse).',
+    sb: '„Hartkäse“, „Ziegenkäse“ → zu ungenau; „Blauschimmelkäse“, „Hartkäse“, „Weichkäse“, „Schnittkäse“ → zu ungenau' },
 
   { key: 'f-nudelsorte', cat: 'essen', fam: 'pasta', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Nudelsorte (Nudelform)',

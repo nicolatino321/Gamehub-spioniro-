@@ -204,13 +204,13 @@ Melatonin`,
     sb: '„Schmerzmittel“ → zu ungenau' },
 
   { key: 'f-gas', cat: 'wissen', fam: 'gas', kind: 'sache', pool: 'frei',
-    q: 'Nenne ein Gas',
-    a: `Sauerstoff
+    q: 'Nenne einen Stoff, der bei Zimmertemperatur ein Gas ist (auch Gasgemische)',
+    a: `Sauerstoff | O2
 Stickstoff
-Wasserstoff
-Kohlendioxid | CO2 | Kohlenstoffdioxid @Kohlenstoffdioxid
+Wasserstoff | H2
+Kohlendioxid | CO2 | Kohlenstoffdioxid | Kohlensäure @Kohlenstoffdioxid
 Helium
-Methan
+Methan | Grubengas | Sumpfgas
 Ozon
 Argon
 Neon
@@ -218,8 +218,8 @@ Chlor | Chlorgas
 Kohlenmonoxid | CO @Kohlenstoffmonoxid
 Propan
 Butan
-Erdgas
-Lachgas | Distickstoffmonoxid @Distickstoffmonoxid
+Erdgas | CNG
+Lachgas | Distickstoffmonoxid | N2O @Distickstoffmonoxid
 Ammoniak
 Schwefelwasserstoff
 Radon
@@ -231,7 +231,7 @@ Acetylen | Ethin @Ethin
 Ethylen | Ethen @Ethen
 Senfgas | Lost @Schwefellost
 Sarin
-Biogas
+Biogas | Faulgas
 Stadtgas
 Stickstoffdioxid | Stickoxide @Stickstoffdioxid
 Schwefeldioxid
@@ -239,10 +239,23 @@ Tränengas
 Blausäure | Cyanwasserstoff @Cyanwasserstoff
 Phosgen
 Formaldehyd
-Flüssiggas | LPG @Flüssiggas
+Flüssiggas | LPG | Autogas @Flüssiggas
 Knallgas
-Deuterium`,
+Deuterium
+Luft
+Ethan
+Propen | Propylen
+Isobutan
+Chlorwasserstoff | Salzsäuregas
+Schwefelhexafluorid
+FCKW | Fluorchlorkohlenwasserstoffe | Freon
+Halon
+Arsin | Arsenwasserstoff
+Phosphin | Monophosphan
+Silan | Monosilan
+Tritium
+Stickstoffmonoxid`,
     oiam: 'Knallgas', why: 'Eine Mischung aus Wasserstoff und Sauerstoff, die beim Zünden mit lautem Knall zu Wasser verbrennt – ein Klassiker im Chemieunterricht.',
-    src: ['de:Liste von Gasen'], gf: 'Gasgemische zählen (Erdgas, Knallgas); Gruppenbegriffe nicht (Edelgas, Treibhausgas); Stoffe, die bei Zimmertemperatur flüssig sind, nicht.',
+    src: ['de:Liste von Gasen'], gf: 'Gasgemische zählen (Erdgas, Knallgas); Gruppenbegriffe nicht (Edelgas, Treibhausgas); Stoffe, die bei Zimmertemperatur flüssig sind, nicht. Umformuliert 30.11.2026: Fragetext sagt jetzt, dass „bei Zimmertemperatur gasförmig“ gemeint ist; Luft zählt als Gasgemisch; chemische Formeln (CO2, O2) gelten als Schreibweise.',
     sb: '„Luft“ → Gemisch, zählt nicht' },
 ];

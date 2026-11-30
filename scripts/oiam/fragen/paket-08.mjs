@@ -234,7 +234,7 @@ Arnolfini-Hochzeit | Die Arnolfini-Hochzeit`,
     src: ['de:Liste von Gemälden'], gf: 'Fresken zählen (Abendmahl, Erschaffung Adams); Drucke zählen (Große Welle, Suppendosen); Skulpturen und Fotos nicht.',
     sb: '„Sonnenblumen“ = van Goghs Serie' },
 
-  { key: 'f-entdecker', cat: 'geschichte', fam: 'entdecker', kind: 'name', pool: 'daily',
+  { key: 'f-entdecker', nn: true, cat: 'geschichte', fam: 'entdecker', kind: 'name', pool: 'daily',
     q: 'Nenne einen Entdecker, Seefahrer oder Forschungsreisenden',
     a: `Christoph Kolumbus | Kolumbus | Columbus
 Marco Polo

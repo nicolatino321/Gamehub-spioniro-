@@ -208,7 +208,7 @@ Ipswich Town`,
     src: ['de:Premier League', 'de:La Liga', 'de:Serie A'], gf: 'Vereine aus Schottland, Portugal oder Frankreich zählen nicht; frühere Erstligisten zählen; Nationalmannschaften nicht.',
     sb: '„Madrid“, „Manchester“, „Mailand“ → zu ungenau' },
 
-  { key: 'f-fussballer-welt', cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
+  { key: 'f-fussballer-welt', nn: true, cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
     q: 'Nenne einen Fußballspieler, der nicht für Deutschland gespielt hat',
     a: `Lionel Messi | Messi
 Cristiano Ronaldo | Ronaldo | CR7
@@ -278,7 +278,7 @@ Jari Litmanen | Litmanen`,
     src: ['de:Liste der Weltfußballer'], gf: 'Deutsche Nationalspieler zählen nicht (eigene Frage); Trainer nur, wenn sie auch als Spieler bekannt sind; Spielerinnen zählen nicht (Frage meint Spieler).',
     sb: '„Ronaldo“ = Cristiano Ronaldo' },
 
-  { key: 'f-dfb-spieler', cat: 'sport', fam: 'fussball-de-spieler', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
+  { key: 'f-dfb-spieler', nn: true, cat: 'sport', fam: 'fussball-de-spieler', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
     q: 'Nenne einen deutschen Fußball-Nationalspieler (Männer)',
     a: `Thomas Müller
 Manuel Neuer | Neuer
@@ -344,7 +344,7 @@ Paulo Rink`,
     src: ['de:Liste der deutschen Fußballnationalspieler'], gf: 'DDR-Nationalspieler zählen nicht; Spieler, die nur für Jugendteams spielten, nicht; Trainer zählen nur, wenn sie selbst Nationalspieler waren.',
     sb: '„Müller“ → zu ungenau (Thomas oder Gerd)' },
 
-  { key: 'f-f1-fahrer', cat: 'sport', fam: 'f1', kind: 'name', pool: 'frei', wk: ['Rennfahrer'], wkFirst: true,
+  { key: 'f-f1-fahrer', nn: true, cat: 'sport', fam: 'f1', kind: 'name', pool: 'frei', wk: ['Rennfahrer'], wkFirst: true,
     q: 'Nenne einen Formel-1-Fahrer (auch frühere)',
     a: `Michael Schumacher | Schumi
 Sebastian Vettel | Vettel
@@ -411,7 +411,7 @@ Taki Inoue`,
     src: ['de:Liste der Formel-1-Fahrer'], gf: 'Teamchefs zählen nur, wenn sie selbst gefahren sind; Testfahrer ohne Rennstart nicht; Rallye- und IndyCar-Fahrer nicht.',
     sb: '„Schumacher“ = Michael Schumacher' },
 
-  { key: 'f-tennis', cat: 'sport', fam: 'tennis', kind: 'name', pool: 'frei', wk: ['Tennisspieler', 'Tennisspielerin'], wkFirst: true,
+  { key: 'f-tennis', nn: true, cat: 'sport', fam: 'tennis', kind: 'name', pool: 'frei', wk: ['Tennisspieler', 'Tennisspielerin'], wkFirst: true,
     q: 'Nenne einen Tennisspieler oder eine Tennisspielerin',
     a: `Roger Federer | Federer
 Rafael Nadal | Nadal

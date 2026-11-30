@@ -163,6 +163,7 @@
     "db:oiam-quellen": "node scripts/oiam/check-sources.mjs",
     "test:oiam-data": "node scripts/build-oiam-catalog.mjs --check",
     "test:oiam-logic": "node scripts/test-oiam-logic.mjs",
+    "test:oiam-antworten": "node scripts/test-oiam-antworten.mjs",
     "test:oiam-sql": "node scripts/test-oiam-sql.mjs",
     "test:oiam-sql-full": "node scripts/test-oiam-sql.mjs --full",
     "test:oiam-ui": "node scripts/test-oiam-ui.mjs",

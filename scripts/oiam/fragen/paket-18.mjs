@@ -80,7 +80,7 @@ Jeetzel`,
     sb: '„Elster“ → zu ungenau' },
 
   { key: 'f-fluss-welt', cat: 'geo', fam: 'fluss-welt', kind: 'name', pool: 'frei', wk: ['Fluss'], wkFirst: true,
-    q: 'Nenne einen großen Fluss außerhalb Deutschlands',
+    q: 'Nenne einen Fluss, der nicht durch Deutschland fließt',
     a: `Nil
 Amazonas
 Mississippi
@@ -141,9 +141,99 @@ Theiß | Tisza
 Pruth
 Okavango
 Volta
-Senegal @Senegal (Fluss)`,
-    oiam: 'Okavango', why: 'Ein Fluss, der nie ins Meer kommt: Er versickert in der Kalahari und bildet dort das größte Binnendelta der Welt.',
-    src: ['de:Liste der längsten Flüsse der Erde'], gf: 'Flüsse, die auch durch Deutschland fließen, zählen hier nicht (Rhein, Donau, Elbe, Oder); Tajo und Tejo sind derselbe Fluss, ebenso Duero und Douro; Kanäle nicht.',
+Senegal @Senegal (Fluss)
+Rio Negro | Río Negro @Rio Negro (Amazonas)
+Madeira | Rio Madeira @Rio Madeira
+Salween | Saluen
+Darling | Darling River @Darling River
+São Francisco | Rio São Francisco @Rio São Francisco
+Columbia | Columbia River @Columbia River
+Tennessee | Tennessee River @Tennessee River
+Arkansas | Arkansas River @Arkansas River
+Snake River
+Fraser | Fraser River @Fraser River
+Nelson River
+Kolyma
+Irtysch
+Syr-Darja | Syrdarja
+Amudarja | Amu-Darja
+Godavari
+Yamuna
+Kaveri
+Perlfluss
+Shinano
+Sepik
+Fly | Fly River @Fly River
+Waikato
+Arno
+Etsch | Adige
+Piave
+Isonzo | Soča
+Maas | Meuse
+Schelde
+Somme
+Marne
+Tay
+Severn
+Trent
+Tweed
+Liffey
+Glomma
+Dalälven
+Torne älv | Tornio
+Kemijoki
+Düna | Daugava | Westliche Dwina
+Memel | Neman | Nemunas
+Narva
+Newa
+Nördliche Dwina | Dwina
+Petschora
+Kama
+Oka
+Bug | Westlicher Bug
+Warthe | Warta
+Neretva
+Drina
+Morava
+Maritza | Evros | Meriç
+Struma
+Vardar | Axios
+Kızılırmak | Kizilirmak | Halys
+Orontes
+Litani
+Schatt al-Arab
+Helmand
+Sutlej
+Chenab
+Jhelum
+Benue
+Ubangi
+Kasai
+Lualaba
+Rufiji
+Juba | Jubba
+Schebelle
+Blauer Nil
+Weißer Nil
+Atbara
+Omo
+Gambia | Gambia (Fluss) @Gambia (Fluss)
+Cuanza | Kwanza
+Kunene
+Vaal
+Uruguay | Río Uruguay @Río Uruguay
+Paraguay | Río Paraguay @Río Paraguay
+Magdalena | Río Magdalena @Río Magdalena
+Xingu
+Tapajós | Tapajos
+Tocantins
+Araguaia
+Purus
+Ucayali
+Marañón | Maranon
+Biobío | Bío Bío`,
+    oiam: 'Schatt al-Arab', why: 'Euphrat und Tigris fließen zu diesem einen Strom zusammen, bevor er in den Persischen Golf mündet – Grenzfluss zwischen Irak und Iran.',
+    src: ['de:Liste der längsten Flüsse der Erde'], gf: 'Flüsse, die auch durch Deutschland fließen, zählen hier nicht (Rhein, Donau, Elbe, Oder); Tajo und Tejo sind derselbe Fluss, ebenso Duero und Douro; Kanäle nicht. Umformuliert 30.11.2026: „großen“ gestrichen; jeder Fluss, der nicht durch Deutschland fließt, zählt. Die Mosel fließt durch Deutschland und zählt nicht; die Maas (Meuse) zählt.',
     sb: '„Jangtse“ = Jangtsekiang' },
 
   { key: 'f-see-de', cat: 'geo', fam: 'see', kind: 'name', pool: 'frei', wk: ['See'], wkFirst: true,

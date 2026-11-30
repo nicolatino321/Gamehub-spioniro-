@@ -205,7 +205,7 @@ Mentuhotep II. | Mentuhotep`,
     src: ['de:Liste der Pharaonen'], gf: 'Königinnen zählen, wenn sie als Herrscherin galten (Hatschepsut, Kleopatra) oder Mitregentin (Nofretete); Götter nicht; „Pharao“ allein nicht.',
     sb: '„Ramses“ = Ramses II.' },
 
-  { key: 'f-us-praesident', cat: 'geschichte', fam: 'praesident-us', kind: 'name', pool: 'frei', wk: ['Präsident'],
+  { key: 'f-us-praesident', nn: true, cat: 'geschichte', fam: 'praesident-us', kind: 'name', pool: 'frei', wk: ['Präsident'],
     q: 'Nenne einen Präsidenten der USA',
     a: `George Washington | Washington @George Washington
 Abraham Lincoln | Lincoln
@@ -256,7 +256,7 @@ Herbert Hoover | Hoover`,
     src: ['de:Liste der Präsidenten der Vereinigten Staaten'], gf: 'Vizepräsidenten ohne Präsidentschaft zählen nicht (Kamala Harris); „Bush“ und „Roosevelt“ allein zu ungenau; „Adams“ allein zu ungenau.',
     sb: '„Bush“, „Roosevelt“, „Adams“, „Johnson“, „Harrison“ → zu ungenau' },
 
-  { key: 'f-kanzler-praesident-de', cat: 'geschichte', fam: 'politik-de', kind: 'name', pool: 'frei',
+  { key: 'f-kanzler-praesident-de', nn: true, cat: 'geschichte', fam: 'politik-de', kind: 'name', pool: 'frei',
     q: 'Nenne einen Bundeskanzler, eine Bundeskanzlerin oder einen Bundespräsidenten Deutschlands',
     a: `Angela Merkel | Merkel
 Helmut Kohl | Kohl
@@ -339,7 +339,7 @@ Konradin`,
     src: ['de:Liste der Herrscher des Heiligen Römischen Reiches'], gf: 'Nur europäische Monarchen; Päpste und Fürsten ohne Königstitel nicht; „König Ludwig“ ohne Zusatz zu ungenau.',
     sb: '„Ludwig“, „Karl“, „Friedrich“ → zu ungenau' },
 
-  { key: 'f-philosoph', cat: 'wissen', fam: 'philosophie', kind: 'name', pool: 'frei',
+  { key: 'f-philosoph', nn: true, cat: 'wissen', fam: 'philosophie', kind: 'name', pool: 'frei',
     q: 'Nenne einen Philosophen oder eine Philosophin',
     a: `Sokrates
 Platon | Plato

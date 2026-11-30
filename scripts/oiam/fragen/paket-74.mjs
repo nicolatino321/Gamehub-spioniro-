@@ -207,7 +207,7 @@ NASCAR Truck Series @-`,
     src: ['de:Motorsport', 'de:Liste von Motorsport-Rennserien'], gf: 'Rennserien, Meisterschaften und berühmte Einzelrennen für Autos, Motorräder oder Lastwagen; die Formel 1 und ihre Grands Prix zählen nicht (außer Macau, das kein F1-Rennen ist).',
     sb: '„Rallye“, „Tourenwagen“ → zu ungenau' },
 
-  { key: 'f-astronaut', cat: 'wissen', fam: 'astronaut', kind: 'name', pool: 'frei',
+  { key: 'f-astronaut', nn: true, cat: 'wissen', fam: 'astronaut', kind: 'name', pool: 'frei',
     q: 'Nenne einen Raumfahrer oder eine Raumfahrerin, der oder die im All war',
     a: `Juri Gagarin | Gagarin @Juri Alexejewitsch Gagarin
 Neil Armstrong | Armstrong @Neil Armstrong

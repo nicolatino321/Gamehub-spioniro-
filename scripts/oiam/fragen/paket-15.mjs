@@ -71,7 +71,7 @@ Abel Tasman | Abel-Tasman-Nationalpark`,
     src: ['de:Liste der Nationalparks'], gf: 'Wildreservate zählen (Masai Mara); deutsche Nationalparks nicht (eigene Frage); Naturwunder ohne Park nicht (Niagarafälle).',
     sb: '„Kanada“, „Afrika“ → zu ungenau' },
 
-  { key: 'f-boxer', cat: 'sport', fam: 'boxen', kind: 'name', pool: 'daily', wk: ['Boxer', 'Boxerin'], wkFirst: true,
+  { key: 'f-boxer', nn: true, cat: 'sport', fam: 'boxen', kind: 'name', pool: 'daily', wk: ['Boxer', 'Boxerin'], wkFirst: true,
     q: 'Nenne einen Boxer oder eine Boxerin',
     a: `Muhammad Ali | Cassius Clay | Ali
 Mike Tyson | Tyson

@@ -58,7 +58,7 @@ Café Müller`,
     src: ['de:Liste von Balletten'], gf: 'Bühnenwerke für Ballett und Tanztheater (Café Müller); Opern und Musicals zählen nicht; Ballettmusik aus Opern zählt nicht.',
     sb: '„Tschaikowsky“, „Tanz“ → zu ungenau' },
 
-  { key: 'f-architekt', cat: 'kultur', fam: 'architekt', kind: 'name', pool: 'frei',
+  { key: 'f-architekt', nn: true, cat: 'kultur', fam: 'architekt', kind: 'name', pool: 'frei',
     q: 'Nenne einen berühmten Architekten oder eine berühmte Architektin',
     a: `Antoni Gaudí | Gaudí | Gaudi @Antoni Gaudí
 Le Corbusier
@@ -138,7 +138,7 @@ Eileen Gray`,
     src: ['de:Liste bekannter Architekten'], gf: 'Architektinnen und Architekten (auch Büros wie Herzog & de Meuron und Baumeister der Antike); Bauingenieure zählen, wenn sie als Gestalter berühmt sind (Eiffel); Michelangelo zählt nicht (vor allem Bildhauer und Maler).',
     sb: '„Bauhaus“ → zählt nicht (Schule)' },
 
-  { key: 'f-modedesigner', cat: 'alltag', fam: 'mode', kind: 'name', pool: 'frei',
+  { key: 'f-modedesigner', nn: true, cat: 'alltag', fam: 'mode', kind: 'name', pool: 'frei',
     q: 'Nenne einen Modedesigner oder eine Modedesignerin (eine Person, keine Firma)',
     a: `Coco Chanel | Gabrielle Chanel @Coco Chanel
 Karl Lagerfeld | Lagerfeld @Karl Lagerfeld
@@ -213,7 +213,7 @@ Bernhard Willhelm`,
     src: ['de:Liste von Modedesignern'], gf: 'Personen, die als Modedesigner bekannt sind; Marken ohne gleichnamige Person zählen nicht (Gucci als Marke zählt nicht, Guccio Gucci war Händler); Schuhdesigner zählen.',
     sb: '„Versace“, „Dolce & Gabbana“ → zu ungenau' },
 
-  { key: 'f-jazzmusiker', cat: 'kultur', fam: 'jazz', kind: 'name', pool: 'frei',
+  { key: 'f-jazzmusiker', nn: true, cat: 'kultur', fam: 'jazz', kind: 'name', pool: 'frei',
     q: 'Nenne einen Jazzmusiker oder eine Jazzsängerin',
     a: `Louis Armstrong
 Miles Davis
@@ -288,7 +288,7 @@ Barbara Dennerlein`,
     src: ['de:Liste von Jazzmusikern'], gf: 'Musikerinnen und Musiker, die vor allem als Jazzkünstler bekannt sind; Frank Sinatra und Nat King Cole zählen (Swing-Sänger); Bands zählen nicht.',
     sb: '„Big Band“, „Saxofonist“ → zu ungenau' },
 
-  { key: 'f-autor-int', cat: 'kultur', fam: 'autor', kind: 'name', pool: 'frei',
+  { key: 'f-autor-int', nn: true, cat: 'kultur', fam: 'autor', kind: 'name', pool: 'frei',
     q: 'Nenne einen berühmten Schriftsteller oder eine Schriftstellerin, die nicht auf Deutsch geschrieben hat',
     a: `William Shakespeare | Shakespeare @William Shakespeare
 Leo Tolstoi | Tolstoi | Lew Tolstoi @Lew Nikolajewitsch Tolstoi

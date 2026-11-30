@@ -230,7 +230,7 @@ Mainau`,
     src: ['de:Liste der größten Inseln'], gf: 'Inselstaaten ohne einzelne Insel zählen nur, wenn sie im Wesentlichen eine Insel sind (Malta, Mauritius, Sri Lanka, Jamaika); „Malediven“, „Seychellen“, „Kanaren“ zählen nicht (Inselgruppen); Seeinseln zählen (Mainau).',
     sb: '„Kanaren“, „Balearen“ → Inselgruppe, zu ungenau' },
 
-  { key: 'f-comedian', cat: 'kultur', fam: 'comedy', kind: 'name', pool: 'daily', wk: ['Komiker', 'Kabarettist', 'Comedian'], wkFirst: true,
+  { key: 'f-comedian', nn: true, cat: 'kultur', fam: 'comedy', kind: 'name', pool: 'daily', wk: ['Komiker', 'Kabarettist', 'Comedian'], wkFirst: true,
     q: 'Nenne einen deutschsprachigen Comedian, Komiker oder Kabarettisten',
     a: `Otto Waalkes | Otto
 Loriot | Vicco von Bülow
@@ -300,7 +300,7 @@ Tedros Teclebrhan | Teddy Teclebrhan`,
     src: ['de:Liste deutschsprachiger Komiker'], gf: 'Gruppen zählen (Badesalz); Moderatoren nur, wenn sie als Komiker auftreten (Elton, Oliver Welke); österreichische und Schweizer Kabarettisten zählen (Josef Hader, Emil).',
     sb: '„Krebs“ → zu ungenau (Dieter, Markus)' },
 
-  { key: 'f-schlager', cat: 'kultur', fam: 'schlager', kind: 'name', pool: 'daily', wk: ['Sänger', 'Sängerin', 'Musiker'], wkFirst: true,
+  { key: 'f-schlager', nn: true, cat: 'kultur', fam: 'schlager', kind: 'name', pool: 'daily', wk: ['Sänger', 'Sängerin', 'Musiker'], wkFirst: true,
     q: 'Nenne einen Schlagersänger oder eine Schlagersängerin',
     a: `Helene Fischer
 Andrea Berg

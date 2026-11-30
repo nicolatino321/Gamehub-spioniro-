@@ -2,18 +2,18 @@
 export default [
   { key: 'f-land-europa', cat: 'geo', fam: 'land', kind: 'name', pool: 'frei',
     q: 'Nenne ein Land in Europa',
-    a: `Deutschland
+    a: `Deutschland | BRD | Bundesrepublik Deutschland | Bundesrepublik
 Frankreich
 Italien
 Spanien
-Vereinigtes Königreich | Großbritannien | England | UK @Vereinigtes Königreich
+Vereinigtes Königreich | Großbritannien | England | UK | Schottland | Wales | Nordirland | Britannien @Vereinigtes Königreich
 Österreich
 Schweiz
 Niederlande | Holland
 Belgien
 Luxemburg
 Polen
-Tschechien | Tschechische Republik
+Tschechien | Tschechische Republik | Tschechei
 Slowakei
 Ungarn
 Dänemark
@@ -48,9 +48,10 @@ Andorra
 Monaco
 Liechtenstein
 San Marino
-Vatikanstadt | Vatikan`,
+Vatikanstadt | Vatikan
+Kasachstan`,
     oiam: 'Andorra', why: 'Ein Kleinstaat in den Pyrenäen, der von zwei Staatsoberhäuptern regiert wird: dem französischen Präsidenten und einem spanischen Bischof.',
-    src: ['de:Liste der Staaten Europas'], gf: 'Türkei und Russland zählen (teilweise in Europa); Zypern zählt (EU-Mitglied); Kaukasusstaaten (Georgien, Armenien, Aserbaidschan) zählen nicht; Grönland und Färöer nicht (keine Staaten).',
+    src: ['de:Liste der Staaten Europas'], gf: 'Türkei und Russland zählen (teilweise in Europa); Zypern zählt (EU-Mitglied); Kaukasusstaaten (Georgien, Armenien, Aserbaidschan) zählen nicht; Grönland und Färöer nicht (keine Staaten). Ergänzt 30.11.2026: Kasachstan zählt wie Russland und die Türkei (Staatsgebiet teilweise in Europa, westlich des Uralflusses); England, Schottland, Wales und Nordirland gelten als Vereinigtes Königreich.',
     sb: '„Skandinavien“ → Region' },
 
   { key: 'f-land-afrika', cat: 'geo', fam: 'land', kind: 'name', pool: 'frei',

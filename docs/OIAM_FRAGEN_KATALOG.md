@@ -1,7 +1,7 @@
 # One in a Million – Steckbriefe aller Fragen
 
 GENERIERT von `scripts/build-oiam-catalog.mjs` – nicht von Hand ändern (Quelle: `scripts/oiam/fragen/`).  
-Stand der Messung: 2026-11-29 · 466 Fragen, davon 129 nur für die Daily · 25742 Antworten.  
+Stand der Messung: 2026-11-30 · 489 Fragen, davon 136 nur für die Daily · 27382 Antworten.  
 Regeln: [OIAM_FRAGEN_SYSTEM.md](OIAM_FRAGEN_SYSTEM.md) · Protokoll: [OIAM_FRAGEN_PROTOKOLL.md](OIAM_FRAGEN_PROTOKOLL.md)
 
 Kopf/Mittelfeld/Nische = die bekanntesten, mittleren und seltensten Antworten **laut Messung**. Seltenheit: Typ `name` nach
@@ -88,7 +88,7 @@ Endlos/Räume · Typ name · Familie buchstabe · 24 Antworten
 - Grenzfälle: Mundarten und Regionalsprachen des Deutschen, auch Auswandererdialekte (Hunsrik in Brasilien, Texasdeutsch); Jiddisch, Luxemburgisch und Plautdietsch zählen (aus deutschen Mundarten entstanden); Kiezdeutsch zählt als Sprechweise.
 - Sammelbegriffe: „Platt“ allein → zählt als Plattdeutsch; „Hochdeutsch“ → zählt nicht (kein Dialekt)
 
-## Geografie (92)
+## Geografie (97)
 
 ### f-sehenswuerdigkeit-paris – „Nenne eine Sehenswürdigkeit in Paris“
 **Daily-Pool** · Typ name · Familie sehens-paris · 47 Antworten
@@ -245,14 +245,14 @@ Endlos/Räume · Typ name · Familie buchstabe · 24 Antworten
 - Sammelbegriffe: „Münster“ → zu ungenau (mehrere)
 
 ### f-land-europa – „Nenne ein Land in Europa“
-Endlos/Räume · Typ name · Familie land · 47 Antworten
+Endlos/Räume · Typ name · Familie land · 48 Antworten
 - Kopf: Deutschland, Österreich, Schweiz
 - Mittelfeld: Dänemark, Schweden, Luxemburg
 - Nische: San Marino, Monaco, Andorra, Vatikanstadt, Zypern
 - Jackpot: Andorra – „Ein Kleinstaat in den Pyrenäen, der von zwei Staatsoberhäuptern regiert wird: dem französischen Präsidenten und einem spanischen Bischof.“ (Rangplatz 94 %)
-- Stufen: Naheliegend 8 · Solide 11 · Selten 14 · Tiefgang 13 · One in a Million 1
+- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 13 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Staaten Europas](https://de.wikipedia.org/wiki/Liste_der_Staaten_Europas)
-- Grenzfälle: Türkei und Russland zählen (teilweise in Europa); Zypern zählt (EU-Mitglied); Kaukasusstaaten (Georgien, Armenien, Aserbaidschan) zählen nicht; Grönland und Färöer nicht (keine Staaten).
+- Grenzfälle: Türkei und Russland zählen (teilweise in Europa); Zypern zählt (EU-Mitglied); Kaukasusstaaten (Georgien, Armenien, Aserbaidschan) zählen nicht; Grönland und Färöer nicht (keine Staaten). Ergänzt 30.11.2026: Kasachstan zählt wie Russland und die Türkei (Staatsgebiet teilweise in Europa, westlich des Uralflusses); England, Schottland, Wales und Nordirland gelten als Vereinigtes Königreich.
 - Sammelbegriffe: „Skandinavien“ → Region
 
 ### f-land-afrika – „Nenne ein Land in Afrika“
@@ -409,15 +409,15 @@ Endlos/Räume · Typ name · Familie fluss · 73 Antworten
 - Grenzfälle: Kanäle zählen nicht (Mittellandkanal, Nord-Ostsee-Kanal); Flüsse, die nur teilweise durch Deutschland fließen, zählen (Donau, Oder, Inn); Seen nicht.
 - Sammelbegriffe: „Elster“ → zu ungenau
 
-### f-fluss-welt – „Nenne einen großen Fluss außerhalb Deutschlands“
-Endlos/Räume · Typ name · Familie fluss-welt · 61 Antworten
+### f-fluss-welt – „Nenne einen Fluss, der nicht durch Deutschland fließt“
+Endlos/Räume · Typ name · Familie fluss-welt · 151 Antworten
 - Kopf: Nil, Amazonas, Colorado
-- Mittelfeld: Mackenzie, Save, Yukon
-- Nische: Oranje, Senegal, Irrawaddy, Limpopo, Volta
-- Jackpot: Okavango – „Ein Fluss, der nie ins Meer kommt: Er versickert in der Kalahari und bildet dort das größte Binnendelta der Welt.“ (Rangplatz 72 %)
-- Stufen: Naheliegend 10 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1
+- Mittelfeld: Marne, Waikato, Rio Negro
+- Nische: Juba, Cuanza, Syr-Darja, Maritza, Biobío
+- Jackpot: Schatt al-Arab – „Euphrat und Tigris fließen zu diesem einen Strom zusammen, bevor er in den Persischen Golf mündet – Grenzfluss zwischen Irak und Iran.“ (Rangplatz 62 %)
+- Stufen: Naheliegend 23 · Solide 38 · Selten 44 · Tiefgang 45 · One in a Million 1 · ohne Messwert: 1
 - Quellen: [Wikipedia (de): Liste der längsten Flüsse der Erde](https://de.wikipedia.org/wiki/Liste_der_l%C3%A4ngsten_Fl%C3%BCsse_der_Erde)
-- Grenzfälle: Flüsse, die auch durch Deutschland fließen, zählen hier nicht (Rhein, Donau, Elbe, Oder); Tajo und Tejo sind derselbe Fluss, ebenso Duero und Douro; Kanäle nicht.
+- Grenzfälle: Flüsse, die auch durch Deutschland fließen, zählen hier nicht (Rhein, Donau, Elbe, Oder); Tajo und Tejo sind derselbe Fluss, ebenso Duero und Douro; Kanäle nicht. Umformuliert 30.11.2026: „großen“ gestrichen; jeder Fluss, der nicht durch Deutschland fließt, zählt. Die Mosel fließt durch Deutschland und zählt nicht; die Maas (Meuse) zählt.
 - Sammelbegriffe: „Jangtse“ = Jangtsekiang
 
 ### f-see-de – „Nenne einen See in Deutschland“
@@ -618,15 +618,15 @@ Endlos/Räume · Typ name · Familie stadt-eu · 52 Antworten
 - Grenzfälle: Deutsche Exonyme zählen (Breslau, Lemberg); Staaten des Kaukasus nicht; Griechenland und Türkei nicht.
 - Sammelbegriffe: „Petersburg“ = Sankt Petersburg
 
-### f-stadt-asien – „Nenne eine Großstadt in Asien“
-Endlos/Räume · Typ name · Familie stadt-asien · 58 Antworten
+### f-stadt-asien – „Nenne eine bekannte Stadt in Asien (auch im asiatischen Teil Russlands und der Türkei)“
+Endlos/Räume · Typ name · Familie stadt-asien · 132 Antworten
 - Kopf: Singapur, Hongkong, Istanbul
-- Mittelfeld: Abu Dhabi, Kathmandu, Delhi
-- Nische: Hyderabad, Phnom Penh, Lahore, Harbin, Rangun
-- Jackpot: Harbin – „Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 9 · Solide 15 · Selten 17 · Tiefgang 16 · One in a Million 1
+- Mittelfeld: Busan, Chennai, Karatschi
+- Nische: Bandung, Mandalay, Kuwait-Stadt, Kandy, Yogyakarta
+- Jackpot: Harbin – „Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.“ (Rangplatz 77 %)
+- Stufen: Naheliegend 20 · Solide 33 · Selten 40 · Tiefgang 38 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der größten Städte Asiens](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Asiens)
-- Grenzfälle: Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur).
+- Grenzfälle: Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur). Umformuliert 30.11.2026: „Großstadt“ ersetzt durch „bekannte Stadt“, weil auch kleinere berühmte Städte (Kyoto, Lhasa) zählen; Kaukasus-Hauptstädte (Baku, Tiflis, Jerewan) zählen als Asien.
 - Sammelbegriffe: „Delhi“ = Neu-Delhi
 
 ### f-stadt-lateinamerika-afrika – „Nenne eine Stadt in Lateinamerika oder Afrika“
@@ -640,15 +640,15 @@ Endlos/Räume · Typ name · Familie stadt-welt · 52 Antworten
 - Grenzfälle: Karibikstädte zählen (Havanna); Städte in Nordamerika ohne Mexiko nicht; „Rio“ = Rio de Janeiro.
 - Sammelbegriffe: „Santiago“ = Santiago de Chile
 
-### f-insel-welt – „Nenne eine große Insel außerhalb Europas“
-Endlos/Räume · Typ name · Familie insel-welt · 52 Antworten
+### f-insel-welt – „Nenne eine Insel außerhalb Europas (eine einzelne Insel, keine Inselgruppe und kein Kontinent)“
+Endlos/Räume · Typ name · Familie insel-welt · 85 Antworten
 - Kopf: Mauritius, Sri Lanka, Sansibar
-- Mittelfeld: Sokotra, Hispaniola, Sachalin
-- Nische: Kuba, Puerto Rico, Neukaledonien, Neuseeland Südinsel, Neuseeland Nordinsel
-- Jackpot: Ellesmere Island – „Die nördlichste Insel Kanadas, größer als Großbritannien und fast menschenleer.“ (Rangplatz 83 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 2
+- Mittelfeld: Staten Island, Nantucket, Ko Samui
+- Nische: Key West, Puerto Rico, Neukaledonien, Neuseeland Südinsel, Neuseeland Nordinsel
+- Jackpot: Ellesmere Island – „Die nördlichste Insel Kanadas, größer als Großbritannien und fast menschenleer.“ (Rangplatz 80 %)
+- Stufen: Naheliegend 13 · Solide 21 · Selten 26 · Tiefgang 24 · One in a Million 1 · ohne Messwert: 2
 - Quellen: [Wikipedia (de): Liste der größten Inseln der Erde](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_Inseln_der_Erde)
-- Grenzfälle: Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island).
+- Grenzfälle: Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island). Umformuliert 30.11.2026: „große“ gestrichen, weil die Liste auch kleine bekannte Inseln (Bora Bora, Manhattan) enthält; jede einzelne Insel außerhalb Europas zählt.
 - Sammelbegriffe: „Indonesien“ → Staat
 
 ### f-kanton-region – „Nenne einen Schweizer Kanton oder ein österreichisches Bundesland“
@@ -1102,6 +1102,61 @@ Endlos/Räume · Typ name · Familie sehens-osteuropa · 61 Antworten
 - Grenzfälle: Bauwerke, Plätze, Brücken, Museen und Viertel in Prag oder Budapest; die Städte selbst zählen nicht.
 - Sammelbegriffe: „Burg“, „Brücke“, „Synagoge“ → zu ungenau
 
+### f-stadtteil-frankfurt – „Nenne einen Stadtteil von Frankfurt am Main“
+Endlos/Räume · Typ name · Familie stadtteil · 45 Antworten
+- Kopf: Sachsenhausen, Höchst, Bockenheim
+- Mittelfeld: Europaviertel, Sossenheim, Nieder-Eschbach
+- Nische: Sindlingen, Hausen, Berkersheim, Eckenheim, Riederwald
+- Jackpot: Riederwald – „Ein kleiner Stadtteil im Osten – am Riederwald hatte Eintracht Frankfurt jahrzehntelang Stadion, Geschäftsstelle und Trainingsplatz.“ (Rangplatz 98 %)
+- Stufen: Naheliegend 7 · Solide 11 · Selten 14 · Tiefgang 12 · One in a Million 1
+- Quellen: [Wikipedia (de): Liste der Stadtteile von Frankfurt am Main](https://de.wikipedia.org/wiki/Liste_der_Stadtteile_von_Frankfurt_am_Main)
+- Grenzfälle: Die 46 amtlichen Stadtteile und bekannte Viertel (Europaviertel, Nordweststadt); Offenbach, Bad Homburg und Eschborn sind eigene Städte und zählen nicht; „Bergen“ und „Enkheim“ zählen als Bergen-Enkheim.
+- Sammelbegriffe: „Nieder“ → zu ungenau
+
+### f-ort-bodensee – „Nenne einen Ort direkt am Ufer des Bodensees (Deutschland, Österreich oder Schweiz)“
+Endlos/Räume · Typ name · Familie ort-see · 48 Antworten
+- Kopf: Konstanz, Bregenz, Friedrichshafen
+- Mittelfeld: Uhldingen-Mühlhofen, Münsterlingen, Gaienhofen
+- Nische: Steinach, Altnau, Mammern, Salmsach, Goldach
+- Jackpot: Gottlieben – „Das kleinste Dorf am See mit Fachwerkhäusern am Seerhein – berühmt für seine Hüppen, dünne gerollte Waffeln.“ (Rangplatz 65 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 13 · Tiefgang 14 · One in a Million 1
+- Quellen: [Wikipedia (de): Bodensee](https://de.wikipedia.org/wiki/Bodensee) · [Wikipedia (de): Liste der Orte am Bodensee](https://de.wikipedia.org/wiki/Liste_der_Orte_am_Bodensee)
+- Grenzfälle: Gemeinden und Orte mit Seeufer am Ober- oder Untersee; Inseln Mainau und Reichenau zählen; Orte ohne Ufer (Ravensburg, Markdorf, Tettnang, Dornbirn, St. Gallen) zählen nicht; Stein am Rhein liegt am Rhein und zählt nicht.
+- Sammelbegriffe: „Bad“ → zu ungenau
+
+### f-stadt-rhein – „Nenne eine Stadt, die direkt am Rhein liegt (egal in welchem Land)“
+**Daily-Pool** · Typ name · Familie stadt-fluss · 68 Antworten
+- Kopf: Köln, Düsseldorf, Mannheim
+- Mittelfeld: Rheinberg, Ingelheim, Bad Säckingen
+- Nische: Oestrich-Winkel, Bendorf, Nierstein, Braubach, Lorch
+- Jackpot: Kaub – „Ein Winzerstädtchen mit der Burg Pfalzgrafenstein mitten im Fluss – hier setzte Blücher 1814 mit seiner Armee über den Rhein.“ (Rangplatz 90 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 20 · Tiefgang 19 · One in a Million 1
+- Quellen: [Wikipedia (de): Rhein](https://de.wikipedia.org/wiki/Rhein) · [Wikipedia (de): Liste der Städte am Rhein](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_am_Rhein)
+- Grenzfälle: Städte mit Rheinufer im Stadtgebiet (auch Hoch-, Ober-, Mittel-, Niederrhein); Konstanz zählt (Seerhein), Karlsruhe und Wiesbaden zählen (Stadtteile am Ufer); Frankfurt (Main) und Heidelberg (Neckar) zählen nicht; Rotterdam liegt an der Maas, nicht am Rhein.
+- Sammelbegriffe: „Bad“, „Rhein“ → zu ungenau
+
+### f-stadt-donau – „Nenne eine Stadt, die direkt an der Donau liegt (egal in welchem Land)“
+Endlos/Räume · Typ name · Familie stadt-fluss · 68 Antworten
+- Kopf: Wien, Regensburg, Ulm
+- Mittelfeld: Lauingen, Esztergom, Neustadt an der Donau
+- Nische: Dunaújváros, Reni, Svishtov, Lom, Kilija
+- Jackpot: Mohács – „Hier verlor Ungarn 1526 die Schlacht gegen die Osmanen – der Ortsname steht in Ungarn bis heute sprichwörtlich für eine schwere Niederlage.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 19 · Tiefgang 20 · One in a Million 1
+- Quellen: [Wikipedia (de): Donau](https://de.wikipedia.org/wiki/Donau) · [Wikipedia (de): Liste der Städte an der Donau](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_an_der_Donau)
+- Grenzfälle: Städte mit Donauufer im Stadtgebiet von der Quelle bis zum Delta; München (Isar), Augsburg (Lech) und Salzburg (Salzach) zählen nicht; Bukarest und Sofia liegen nicht an der Donau.
+- Sammelbegriffe: „Donau“ → zu ungenau
+
+### f-alpenpass – „Nenne einen Alpenpass (Straße oder Bahn über einen Sattel der Alpen)“
+**Daily-Pool** · Typ name · Familie alpenpass · 60 Antworten
+- Kopf: Stilfser Joch, Brennerpass, Timmelsjoch
+- Mittelfeld: Loiblpass, Col du Galibier, Gaviapass
+- Nische: Col de Montgenèvre, Col de la Madeleine, Kühtaisattel, Col de la Croix de Fer, Passo del Mortirolo
+- Jackpot: Pragelpass – „Ein schmaler Pass im Kanton Schwyz – 1799 zog die russische Armee unter Suworow hier im Schnee über die Alpen.“ (Rangplatz 83 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [Wikipedia (de): Liste der Alpenpässe](https://de.wikipedia.org/wiki/Liste_der_Alpenp%C3%A4sse)
+- Grenzfälle: Pässe, Sättel und Jöcher in den Alpen mit Straße, Bahn oder bekanntem Saumweg; Basistunnel ohne Passhöhe (Gotthard-Basistunnel) zählen als der Pass darüber; Pässe in den Pyrenäen oder im Jura zählen nicht.
+- Sammelbegriffe: „Joch“, „Col“, „Passo“ → zu ungenau
+
 ## Natur & Tiere (49)
 
 ### f-tier-australien – „Nenne ein Tier, das in Australien wild lebt“
@@ -1193,15 +1248,15 @@ Endlos/Räume · Typ name · Familie sehens-osteuropa · 61 Antworten
 - Sammelbegriffe: „Natter“, „Otter“ → zu ungenau
 
 ### f-tier-bauernhof – „Nenne ein Tier, das auf einem Bauernhof gehalten wird“
-**Daily-Pool** · Typ sache · Familie nutztier · 38 Antworten
+**Daily-Pool** · Typ sache · Familie nutztier · 39 Antworten
 - Kopf: Katze, Hund, Kuh
 - Mittelfeld: Taube, Lamm, Gans
 - Nische: Ferkel, Wachtel, Zicklein, Zwergziege, Pony
-- Jackpot: Laufente – „Eine aufrecht wie eine Flasche laufende Ente, die Gärtner gegen Schnecken einsetzen – sie frisst Nacktschnecken in Massen.“ (Rangplatz 79 %)
-- Stufen: Naheliegend 6 · Solide 10 · Selten 11 · Tiefgang 10 · One in a Million 1 · ohne Messwert: 1
+- Jackpot: Laufente – „Eine aufrecht wie eine Flasche laufende Ente, die Gärtner gegen Schnecken einsetzen – sie frisst Nacktschnecken in Massen.“ (Rangplatz 80 %)
+- Stufen: Naheliegend 6 · Solide 10 · Selten 12 · Tiefgang 10 · One in a Million 1 · ohne Messwert: 1
 - Quellen: [Wikipedia (de): Nutztier](https://de.wikipedia.org/wiki/Nutztier)
-- Grenzfälle: Jungtiere und Geschlechter zählen als eigene Antwort (Kalb, Ferkel, Hahn, Bulle); Fische zählen nicht (Teichwirtschaft ist kein Hof im engeren Sinn); Wildtiere nicht.
-- Sammelbegriffe: „Geflügel“, „Vieh“ → zu ungenau
+- Grenzfälle: Jungtiere und Geschlechter zählen als eigene Antwort (Kalb, Ferkel, Hahn, Bulle); Fische zählen nicht (Teichwirtschaft ist kein Hof im engeren Sinn); Wildtiere nicht. Ergänzt 30.11.2026: Geschlechts- und Rassebezeichnungen gelten als das Tier (Sau, Eber → Schwein; Henne → Huhn; Geiß → Ziege); „Hase“ gilt als Kaninchen (Stallhase).
+- Sammelbegriffe: „Geflügel“, „Vieh“ → zu ungenau; „Bock“ → zu ungenau
 
 ### f-blume-garten – „Nenne eine Blume, die man im Garten oder auf dem Balkon pflanzt“
 **Daily-Pool** · Typ sache · Familie blume · 55 Antworten
@@ -1248,14 +1303,14 @@ Endlos/Räume · Typ name · Familie sehens-osteuropa · 61 Antworten
 - Sammelbegriffe: „Lassie“ → Filmrolle, nicht das Tier: abgelehnt (Pal zählt)
 
 ### f-hunderasse – „Nenne eine Hunderasse“
-Endlos/Räume · Typ sache · Familie hund · 72 Antworten
+Endlos/Räume · Typ sache · Familie hund · 108 Antworten
 - Kopf: Dackel, Pudel, Rottweiler
-- Mittelfeld: Mastiff, Greyhound, Boxer
-- Nische: Afghanischer Windhund, Komondor, Magyar Vizsla, Pomeranian, Bergamasker Hirtenhund
-- Jackpot: Xoloitzcuintle – „Ein fast haarloser Hund aus Mexiko, den schon die Azteken hielten – er sollte die Seelen der Toten ins Jenseits führen.“ (Rangplatz 81 %)
-- Stufen: Naheliegend 11 · Solide 18 · Selten 22 · Tiefgang 20 · One in a Million 1
+- Mittelfeld: Cocker Spaniel, Landseer, Collie
+- Nische: Thai Ridgeback, Bergamasker Hirtenhund, Englischer Springer Spaniel, Field Spaniel, Japan-Chin
+- Jackpot: Xoloitzcuintle – „Ein fast haarloser Hund aus Mexiko, den schon die Azteken hielten – er sollte die Seelen der Toten ins Jenseits führen.“ (Rangplatz 57 %)
+- Stufen: Naheliegend 17 · Solide 27 · Selten 31 · Tiefgang 32 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Hunderassen](https://de.wikipedia.org/wiki/Liste_der_Hunderassen)
-- Grenzfälle: Mischlinge zählen nicht (Labradoodle, Maltipoo); Größenvarianten zählen als Rasse (Zwergschnauzer); „Windhund“ zu ungenau.
+- Grenzfälle: Mischlinge zählen nicht (Labradoodle, Maltipoo); Größenvarianten zählen als Rasse (Zwergschnauzer); „Windhund“ zu ungenau. Ergänzt 30.11.2026: FCI-anerkannte Rassen zählen, Spitz-Größen als Spitz, Sennenhund ohne Zusatz zu ungenau; Malinois gilt als Belgischer Schäferhund.
 - Sammelbegriffe: „Terrier“, „Spaniel“ → zu ungenau
 
 ### f-katzenrasse – „Nenne eine Katzenrasse“
@@ -1643,7 +1698,7 @@ Endlos/Räume · Typ sache · Familie insekt · 62 Antworten
 - Grenzfälle: Käferarten und -gruppen mit eigenem Namen; Wanzen, Schaben und Ohrwürmer zählen nicht (keine Käfer); Glühwürmchen und Spanische Fliege zählen (sind Käfer).
 - Sammelbegriffe: „Käfer“, „Wasserkäfer“ → zu ungenau
 
-## Essen & Trinken (72)
+## Essen & Trinken (73)
 
 ### f-suppe – „Nenne eine Suppe“
 **Daily-Pool** · Typ sache · Familie suppe · 47 Antworten
@@ -1822,36 +1877,36 @@ Endlos/Räume · Typ sache · Familie insekt · 62 Antworten
 - Sammelbegriffe: „Knödel“, „Strudel“ → zu ungenau
 
 ### f-obst – „Nenne eine Obstsorte“
-Endlos/Räume · Typ sache · Familie obst · 57 Antworten
-- Kopf: Feige, Avocado, Granatapfel
-- Mittelfeld: Mirabelle, Dattel, Preiselbeere
-- Nische: Sternfrucht, Rambutan, Physalis, Litschi, Ugli
-- Jackpot: Kiwano – „Die Horngurke aus Afrika: orange mit Stacheln, innen grünes Gelee, das nach Gurke und Banane schmeckt.“ (Rangplatz 86 %)
-- Stufen: Naheliegend 9 · Solide 14 · Selten 17 · Tiefgang 16 · One in a Million 1
+Endlos/Räume · Typ sache · Familie obst · 71 Antworten
+- Kopf: Avocado, Feige, Granatapfel
+- Mittelfeld: Preiselbeere, Himbeere, Aronia
+- Nische: Satsuma, Blutorange, Ugli, Kaktusfeige, Reneklode
+- Jackpot: Kiwano – „Die Horngurke aus Afrika: orange mit Stacheln, innen grünes Gelee, das nach Gurke und Banane schmeckt.“ (Rangplatz 85 %)
+- Stufen: Naheliegend 11 · Solide 18 · Selten 21 · Tiefgang 20 · One in a Million 1
 - Quellen: [Wikipedia (de): Obst](https://de.wikipedia.org/wiki/Obst) · [Wikipedia (de): Liste der Obstarten](https://de.wikipedia.org/wiki/Liste_der_Obstarten)
-- Grenzfälle: Nüsse zählen nicht; Avocado zählt, Tomate nicht (wird als Gemüse gegessen); Rhabarber nicht (Gemüse).
+- Grenzfälle: Nüsse zählen nicht; Avocado zählt, Tomate nicht (wird als Gemüse gegessen); Rhabarber nicht (Gemüse). Ergänzt 30.11.2026: Sorten mit eigenem Namen zählen einzeln (Clementine, Blutorange, Satsuma); österreichische und schweizerische Namen als Schreibweise (Ribisel, Marille, Zwetschke).
 - Sammelbegriffe: „Beere“ → zu ungenau
 
 ### f-gemuese – „Nenne ein Gemüse“
-Endlos/Räume · Typ sache · Familie gemuese · 55 Antworten
+Endlos/Räume · Typ sache · Familie gemuese · 68 Antworten
 - Kopf: Kartoffel, Kürbis, Mais
-- Mittelfeld: Pak Choi, Bohne, Edamame
-- Nische: Schwarzwurzel, Petersilienwurzel, Haferwurzel, Yamswurzel, Romanesco
-- Jackpot: Haferwurzel – „Ein vergessenes Wurzelgemüse, das nach Austern schmecken soll – im Mittelalter beliebt, heute fast nur noch in Feinkostläden.“ (Rangplatz 95 %)
-- Stufen: Naheliegend 9 · Solide 13 · Selten 17 · Tiefgang 15 · One in a Million 1
+- Mittelfeld: Steckrübe, Okra, Spargel
+- Nische: Teltower Rübchen, Bambussprossen, Sojasprossen, Yamswurzel, Romanesco
+- Jackpot: Haferwurzel – „Ein vergessenes Wurzelgemüse, das nach Austern schmecken soll – im Mittelalter beliebt, heute fast nur noch in Feinkostläden.“ (Rangplatz 90 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 20 · Tiefgang 19 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Gemüse](https://de.wikipedia.org/wiki/Liste_der_Gem%C3%BCse)
-- Grenzfälle: Pilze zählen nicht; Kräuter nicht; Hülsenfrüchte zählen; Tomate zählt (küchentechnisch Gemüse); Rhabarber zählt (botanisch Gemüse).
-- Sammelbegriffe: „Kohl“ → zu ungenau
+- Grenzfälle: Pilze zählen nicht; Kräuter nicht; Hülsenfrüchte zählen; Tomate zählt (küchentechnisch Gemüse); Rhabarber zählt (botanisch Gemüse). Ergänzt 30.11.2026: regionale Namen als Schreibweise (Karfiol, Paradeiser, Fisolen, Kren); Salatsorten mit eigenem Namen zählen einzeln; Kürbissorten zählen als Kürbis.
+- Sammelbegriffe: „Kohl“ → zu ungenau; „Kohl“, „Rübe“ → zu ungenau
 
 ### f-gewuerz – „Nenne ein Gewürz oder Küchenkraut“
-Endlos/Räume · Typ sache · Familie gewuerz · 54 Antworten
+Endlos/Räume · Typ sache · Familie gewuerz · 63 Antworten
 - Kopf: Zimt, Ingwer, Pfeffer
-- Mittelfeld: Estragon, Ras el-Hanout, Salz
-- Nische: Galgant, Mahlab, Sumach, Pimpinelle, Za’atar
-- Jackpot: Kubebenpfeffer – „Ein Pfeffer mit kleinem „Schwänzchen“ aus Indonesien – im Mittelalter in Europa beliebter als schwarzer Pfeffer, heute fast vergessen.“ (Rangplatz 87 %)
-- Stufen: Naheliegend 9 · Solide 13 · Selten 16 · Tiefgang 15 · One in a Million 1
+- Mittelfeld: Ras el-Hanout, Fenchelsamen, Minze
+- Nische: Pimpinelle, Rosa Pfeffer, Kaffirlimette, Ajwain, Za’atar
+- Jackpot: Kubebenpfeffer – „Ein Pfeffer mit kleinem „Schwänzchen“ aus Indonesien – im Mittelalter in Europa beliebter als schwarzer Pfeffer, heute fast vergessen.“ (Rangplatz 86 %)
+- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 17 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Gewürze](https://de.wikipedia.org/wiki/Liste_der_Gew%C3%BCrze)
-- Grenzfälle: Gewürzmischungen zählen (Curry, Garam Masala); Salz zählt; Soßen nicht (Ketchup); Zucker nicht.
+- Grenzfälle: Gewürzmischungen zählen (Curry, Garam Masala); Salz zählt; Soßen nicht (Ketchup); Zucker nicht. Ergänzt 30.11.2026: Senf gilt als Senfkörner; Fenchel als Fenchelsamen.
 - Sammelbegriffe: „Kräuter“ → zu ungenau
 
 ### f-gericht-italien – „Nenne ein italienisches Gericht“
@@ -1932,15 +1987,15 @@ Endlos/Räume · Typ sache · Familie kueche-de · 48 Antworten
 - Sammelbegriffe: „Wurst“, „Eintopf“ → zu ungenau
 
 ### f-kaesesorte – „Nenne eine Käsesorte“
-Endlos/Räume · Typ sache · Familie kaese · 52 Antworten
-- Kopf: Parmesan, Ricotta, Harzer
-- Mittelfeld: Edamer, Scamorza, Gouda
-- Nische: Weißlacker, Taleggio, Époisses, Vacherin, Gamalost
-- Jackpot: Gamalost – „Ein brauner, krümeliger norwegischer Sauermilchkäse – sein Name bedeutet schlicht „alter Käse“.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1
+Endlos/Räume · Typ sache · Familie kaese · 69 Antworten
+- Kopf: Parmesan, Quark, Ricotta
+- Mittelfeld: Brie, Gouda, Reblochon
+- Nische: Jarlsberg, Port Salut, Cambozola, Danbo, Saint-Nectaire
+- Jackpot: Gamalost – „Ein brauner, krümeliger norwegischer Sauermilchkäse – sein Name bedeutet schlicht „alter Käse“.“ (Rangplatz 91 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 21 · Tiefgang 19 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste von Käsesorten](https://de.wikipedia.org/wiki/Liste_von_K%C3%A4sesorten)
-- Grenzfälle: Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht.
-- Sammelbegriffe: „Hartkäse“, „Ziegenkäse“ → zu ungenau
+- Grenzfälle: Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht. Ergänzt 30.11.2026: Quark und Schmelzkäse zählen (gelten lebensmittelrechtlich als Käse); Obazda zählt nicht (Zubereitung aus Käse).
+- Sammelbegriffe: „Hartkäse“, „Ziegenkäse“ → zu ungenau; „Blauschimmelkäse“, „Hartkäse“, „Weichkäse“, „Schnittkäse“ → zu ungenau
 
 ### f-nudelsorte – „Nenne eine Nudelsorte (Nudelform)“
 Endlos/Räume · Typ sache · Familie pasta · 46 Antworten
@@ -2437,7 +2492,18 @@ Endlos/Räume · Typ sache · Familie kueche-dach · 51 Antworten
 - Grenzfälle: Gerichte, Gebäck und Spezialitäten der Schweiz (auch regionale); Ovomaltine und Toblerone zählen als Schweizer Spezialitäten; Getränke wie Rivella zählen nicht.
 - Sammelbegriffe: „Käse“, „Schokolade“ → zu ungenau
 
-## Alltag (39)
+### f-gericht-hackfleisch – „Nenne ein Gericht, das mit Hackfleisch zubereitet wird“
+**Daily-Pool** · Typ sache · Familie gericht-zutat · 46 Antworten
+- Kopf: Hamburger, Königsberger Klopse, Spaghetti Bolognese
+- Mittelfeld: Cannelloni, Köttbullar, Wan Tan
+- Nische: Hackfleischauflauf, Larb, Keftedes, Kohlpudding, Hackfleisch-Lauch-Suppe
+- Jackpot: Kohlpudding – „Ein norddeutscher Klassiker: Wirsingblätter und Hackfleisch in Schichten, im Wasserbad gegart – fast vergessen außerhalb von Schleswig-Holstein.“ (Rangplatz 96 %)
+- Stufen: Naheliegend 7 · Solide 12 · Selten 14 · Tiefgang 12 · One in a Million 1
+- Quellen: [Wikipedia (de): Hackfleisch](https://de.wikipedia.org/wiki/Hackfleisch) · [www.chefkoch.de](https://www.chefkoch.de/rs/s0/hackfleisch/Rezepte.html)
+- Grenzfälle: Gerichte, in denen gehacktes oder gewolftes Fleisch eine Hauptzutat ist; Fleischkäse und Bratwurst zählen nicht (Brät, kein Hackfleisch); Chili sin Carne zählt nicht (ohne Fleisch); Tatar zählt (rohes Hackfleisch vom Rind); regionale Namen der Frikadelle zählen als eine Antwort.
+- Sammelbegriffe: „Hackfleisch“, „Gefüllte“, „Klopse“, „Hackbällchen“ → zu ungenau
+
+## Alltag (40)
 
 ### f-kopfbedeckung – „Nenne eine Kopfbedeckung“
 **Daily-Pool** · Typ sache · Familie kopfbedeckung · 46 Antworten
@@ -2583,14 +2649,14 @@ Endlos/Räume · Typ sache · Familie kartenspiel · 46 Antworten
 - Sammelbegriffe: „Rommé“ und „Romme“ sind dasselbe
 
 ### f-beruf – „Nenne einen Beruf“
-Endlos/Räume · Typ sache · Familie beruf · 68 Antworten
-- Kopf: Arzt, Bürgermeister, Schauspieler
-- Mittelfeld: Verkäufer, Gärtner, Bäcker
-- Nische: Fliesenleger, Astronaut, Lokführer, Optiker, Florist
-- Jackpot: Seiler – „Ein alter Handwerksberuf: Seiler drehen Taue und Seile – daher kommen Redewendungen wie „Seilschaft“ und der Nachname Seiler.“ (Rangplatz 84 %)
-- Stufen: Naheliegend 11 · Solide 17 · Selten 20 · Tiefgang 19 · One in a Million 1
+Endlos/Räume · Typ sache · Familie beruf · 153 Antworten
+- Kopf: Professor, Arzt, Schauspieler
+- Mittelfeld: Schuhmacher, Chemiker, Winzer
+- Nische: Kranführer, Müllmann, Bäckereifachverkäufer, Fleischereifachverkäufer, Florist
+- Jackpot: Seiler – „Ein alter Handwerksberuf: Seiler drehen Taue und Seile – daher kommen Redewendungen wie „Seilschaft“ und der Nachname Seiler.“ (Rangplatz 83 %)
+- Stufen: Naheliegend 23 · Solide 39 · Selten 46 · Tiefgang 44 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Berufe](https://de.wikipedia.org/wiki/Liste_der_Berufe)
-- Grenzfälle: Männliche und weibliche Form sind eine Antwort; Tätigkeiten ohne Berufsbild nicht (Hausfrau, Schüler); Ämter zählen (Bürgermeister, Richter).
+- Grenzfälle: Männliche und weibliche Form sind eine Antwort; Tätigkeiten ohne Berufsbild nicht (Hausfrau, Schüler); Ämter zählen (Bürgermeister, Richter). Ergänzt 30.11.2026: weibliche Formen werden automatisch erkannt (Bäckerin, Kauffrau); Politiker, Influencer und YouTuber zählen als Beruf; Informatiker gilt als Programmierer.
 - Sammelbegriffe: „Handwerker“ → zu ungenau
 
 ### f-werkzeug – „Nenne ein Werkzeug“
@@ -2868,6 +2934,16 @@ Endlos/Räume · Typ sache · Familie gluecksspiel · 41 Antworten
 - Grenzfälle: Glücksspiele, die in Spielbanken, Kasinos oder Spielhallen angeboten werden (auch Lotto, Bingo, Wetten); reine Gesellschaftsspiele zählen nicht (Kniffel).
 - Sammelbegriffe: „Kartenspiel“, „Würfelspiel“ → zu ungenau
 
+### f-spielzeugmarke – „Nenne eine Spielzeugmarke oder einen Spielzeughersteller“
+**Daily-Pool** · Typ name · Familie spielzeug · 67 Antworten
+- Kopf: Lego, Playmobil, Tonies
+- Mittelfeld: Siku, Lundby, Nerf
+- Nische: Dickie, Magformers, Melissa & Doug, Jakks Pacific, Grimm’s
+- Jackpot: Tipp-Kick – „Tischfußball mit Wackelfiguren, die man über einen Knopf am Kopf schießen lässt – seit 1924 aus dem Schwarzwald.“ (Rangplatz 58 %)
+- Stufen: Naheliegend 11 · Solide 16 · Selten 19 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 10
+- Quellen: [Wikipedia (de): Liste von Spielwarenherstellern](https://de.wikipedia.org/wiki/Liste_von_Spielwarenherstellern)
+- Grenzfälle: Marken und Hersteller von Spielzeug (auch Modellbahn und Modellautos); Brettspielverlage ohne anderes Spielzeug (Kosmos zählt wegen Experimentierkästen); Überraschungsei zählt nicht (Süßware); Spielzeugläden (Toys „R“ Us, Smyths) zählen nicht.
+
 ## Wissen (24)
 
 ### f-mond-planet – „Nenne einen Mond, der um einen Planeten unseres Sonnensystems kreist (auch unser Mond)“
@@ -2903,15 +2979,15 @@ Endlos/Räume · Typ sache · Familie stein · 46 Antworten
 - Grenzfälle: Organische Schmucksteine zählen (Perle, Bernstein, Koralle); Metalle nicht (Gold); Kunststeine nicht (Zirkonia).
 - Sammelbegriffe: „Quarz“ → zu ungenau
 
-### f-wetter – „Nenne ein Wetterphänomen“
-Endlos/Räume · Typ sache · Familie wetter · 49 Antworten
-- Kopf: Schnee, Blitz, Regenbogen
-- Mittelfeld: Altweibersommer, Raureif, Wolkenbruch
-- Nische: Kaltfront, Mistral, Schafskälte, Warmfront, Wasserhose
-- Jackpot: Nebensonne – „Zwei helle Lichtflecken links und rechts der Sonne – Eiskristalle in hohen Wolken brechen das Licht.“ (Rangplatz 78 %)
-- Stufen: Naheliegend 8 · Solide 12 · Selten 15 · Tiefgang 13 · One in a Million 1
+### f-wetter – „Nenne eine Wettererscheinung (etwas, das man beim Wetter draußen oder am Himmel erleben kann)“
+Endlos/Räume · Typ sache · Familie wetter · 77 Antworten
+- Kopf: Schnee, Blitz, Halo
+- Mittelfeld: Hitzewelle, Sandsturm, Scirocco
+- Nische: Wasserhose, Eisnebel, Diamantstaub, Superzelle, Haboob
+- Jackpot: Nebensonne – „Zwei helle Lichtflecken links und rechts der Sonne – Eiskristalle in hohen Wolken brechen das Licht.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 12 · Solide 19 · Selten 22 · Tiefgang 23 · One in a Million 1
 - Quellen: [Wikipedia (de): Wetter](https://de.wikipedia.org/wiki/Wetter) · [Wikipedia (de): Liste von Wetterphänomenen](https://de.wikipedia.org/wiki/Liste_von_Wetterph%C3%A4nomenen)
-- Grenzfälle: Wetterlagen und Singularitäten zählen (Schafskälte, Eisheilige); Jahreszeiten nicht; Klimabegriffe nicht (Klimawandel).
+- Grenzfälle: Wetterlagen und Singularitäten zählen (Schafskälte, Eisheilige); Jahreszeiten nicht; Klimabegriffe nicht (Klimawandel). Umformuliert 30.11.2026: „Wetterphänomen“ durch eine Erklärung ersetzt; Wind, Wolken, Frost und Sonnenschein zählen jetzt. Sturmflut, Hochwasser und Lawine zählen nicht (Folgen des Wetters), Sonnenfinsternis nicht (Astronomie).
 - Sammelbegriffe: „Wind“ → zu ungenau
 
 ### f-philosoph – „Nenne einen Philosophen oder eine Philosophin“
@@ -3079,15 +3155,15 @@ Endlos/Räume · Typ sache · Familie medizin · 46 Antworten
 - Grenzfälle: Handelsnamen und Wirkstoffe zählen als eine Antwort (Aspirin = ASS); Wirkstoffgruppen nicht (Antibiotikum); Hausmittel und Heilpflanzen nicht.
 - Sammelbegriffe: „Schmerzmittel“ → zu ungenau
 
-### f-gas – „Nenne ein Gas“
-Endlos/Räume · Typ sache · Familie gas · 37 Antworten
+### f-gas – „Nenne einen Stoff, der bei Zimmertemperatur ein Gas ist (auch Gasgemische)“
+Endlos/Räume · Typ sache · Familie gas · 50 Antworten
 - Kopf: Wasserstoff, Sauerstoff, Ammoniak
-- Mittelfeld: Wasserdampf, Radon, Neon
-- Nische: Krypton, Stickstoffdioxid, Senfgas, Stadtgas, Knallgas
-- Jackpot: Knallgas – „Eine Mischung aus Wasserstoff und Sauerstoff, die beim Zünden mit lautem Knall zu Wasser verbrennt – ein Klassiker im Chemieunterricht.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 6 · Solide 9 · Selten 11 · Tiefgang 10 · One in a Million 1
+- Mittelfeld: Sarin, Xenon, Acetylen
+- Nische: Isobutan, Silan, Phosphin, Halon, Arsin
+- Jackpot: Knallgas – „Eine Mischung aus Wasserstoff und Sauerstoff, die beim Zünden mit lautem Knall zu Wasser verbrennt – ein Klassiker im Chemieunterricht.“ (Rangplatz 84 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 15 · Tiefgang 14 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste von Gasen](https://de.wikipedia.org/wiki/Liste_von_Gasen)
-- Grenzfälle: Gasgemische zählen (Erdgas, Knallgas); Gruppenbegriffe nicht (Edelgas, Treibhausgas); Stoffe, die bei Zimmertemperatur flüssig sind, nicht.
+- Grenzfälle: Gasgemische zählen (Erdgas, Knallgas); Gruppenbegriffe nicht (Edelgas, Treibhausgas); Stoffe, die bei Zimmertemperatur flüssig sind, nicht. Umformuliert 30.11.2026: Fragetext sagt jetzt, dass „bei Zimmertemperatur gasförmig“ gemeint ist; Luft zählt als Gasgemisch; chemische Formeln (CO2, O2) gelten als Schreibweise.
 - Sammelbegriffe: „Luft“ → Gemisch, zählt nicht
 
 ### f-studienfach – „Nenne ein Studienfach an der Universität“
@@ -3134,7 +3210,7 @@ Endlos/Räume · Typ name · Familie astronaut · 70 Antworten
 - Grenzfälle: Menschen, die tatsächlich im Weltraum waren (auch Weltraumtouristen); Tiere zählen nicht (Laika); ausgebildete Raumfahrer ohne Flug zählen nicht.
 - Sammelbegriffe: „Kelly“, „Collins“ → zu ungenau
 
-## Film, Musik & Spiele (91)
+## Film, Musik & Spiele (103)
 
 ### f-weihnachtslied – „Nenne ein Weihnachtslied“
 **Daily-Pool** · Typ name · Familie lied-weihnacht · 48 Antworten
@@ -3500,12 +3576,12 @@ Endlos/Räume · Typ name · Familie popstar · 70 Antworten
 - Sammelbegriffe: „Jackson“ → zu ungenau
 
 ### f-instrument – „Nenne ein Musikinstrument“
-Endlos/Räume · Typ sache · Familie instrument · 61 Antworten
+Endlos/Räume · Typ sache · Familie instrument · 96 Antworten
 - Kopf: Gitarre, Klavier, Schlagzeug
-- Mittelfeld: Blockflöte, Okarina, Pauke
-- Nische: Djembe, Melodica, Shamisen, Kalimba, Steeldrum
-- Jackpot: Nyckelharpa – „Die schwedische „Schlüsselfiedel“: Man streicht sie mit dem Bogen und greift die Töne über hölzerne Tasten.“ (Rangplatz 89 %)
-- Stufen: Naheliegend 10 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1
+- Mittelfeld: Maultrommel, Sitar, Panflöte
+- Nische: Röhrenglocken, Singende Säge, Glasharfe, Concertina, E-Piano
+- Jackpot: Nyckelharpa – „Die schwedische „Schlüsselfiedel“: Man streicht sie mit dem Bogen und greift die Töne über hölzerne Tasten.“ (Rangplatz 87 %)
+- Stufen: Naheliegend 15 · Solide 24 · Selten 29 · Tiefgang 27 · One in a Million 1
 - Quellen: [Wikipedia (de): Liste der Musikinstrumente](https://de.wikipedia.org/wiki/Liste_der_Musikinstrumente)
 - Grenzfälle: Stimme zählt nicht; Instrumentengruppen nicht (Blechbläser); Varianten zählen getrennt, wenn eigenes Instrument (E-Gitarre, Kontrabass).
 - Sammelbegriffe: „Trommel“ → zu ungenau
@@ -4137,6 +4213,135 @@ Endlos/Räume · Typ name · Familie film-jahrzehnt · 69 Antworten
 - Grenzfälle: Kinofilme mit Erstaufführung 1980 bis 1989; Fortsetzungen zählen mit eigenem Titel; Der weiße Hai (1975) und Kevin – Allein zu Haus (1990) zählen nicht.
 - Sammelbegriffe: „Star Wars“, „Rocky“ → zu ungenau
 
+### f-werk-mozart – „Nenne ein Werk von Wolfgang Amadeus Mozart (Oper, Sinfonie, Konzert, Messe, Lied …)“
+Endlos/Räume · Typ name · Familie werk-klassik · 55 Antworten
+- Kopf: Die Zauberflöte, Requiem, Die Hochzeit des Figaro
+- Mittelfeld: Zaide, La finta giardiniera, Haffner-Sinfonie
+- Nische: Sinfonia concertante, Posthorn-Serenade, Jagdquartett, Adagio und Fuge c-Moll, Kleine Freimaurer-Kantate
+- Jackpot: Ein musikalischer Spaß – „Mozart komponierte absichtlich schlechte Musik mit falschen Tönen und plumpen Übergängen – um unbegabte Komponisten seiner Zeit zu verspotten.“ (Rangplatz 64 %)
+- Stufen: Naheliegend 9 · Solide 13 · Selten 16 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 2
+- Quellen: [Wikipedia (de): Köchelverzeichnis](https://de.wikipedia.org/wiki/K%C3%B6chelverzeichnis) · [Wikipedia (de): Liste der Opern von Wolfgang Amadeus Mozart](https://de.wikipedia.org/wiki/Liste_der_Opern_von_Wolfgang_Amadeus_Mozart)
+- Grenzfälle: Alle Werke aus dem Köchelverzeichnis zählen, auch Kanons und Lieder; „Figaro“ gilt als Die Hochzeit des Figaro; einzelne Arien wie „Der Hölle Rache“ zählen nicht (Teil der Zauberflöte); Werke von Leopold Mozart zählen nicht.
+- Sammelbegriffe: „Sinfonie“, „Klavierkonzert“, „Messe“, „Oper“ → zu ungenau
+
+### f-werk-bach – „Nenne ein Werk von Johann Sebastian Bach“
+Endlos/Räume · Typ name · Familie werk-klassik · 44 Antworten
+- Kopf: Weihnachtsoratorium, Goldberg-Variationen, Das Wohltemperierte Klavier
+- Mittelfeld: Notenbüchlein für Anna Magdalena Bach, Inventionen und Sinfonien, Jagdkantate
+- Nische: Christ lag in Todes Banden, Air, Doppelkonzert d-Moll, Markus-Passion, Lukas-Passion
+- Jackpot: Bauernkantate – „Bach vertonte ein Gedicht in sächsischer Mundart: „Mer hahn en neue Oberkeet“ – ein Ständchen für einen neuen Gutsherrn mit Bauerntänzen.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 7 · Solide 11 · Selten 12 · Tiefgang 13 · One in a Million 1 · ohne Messwert: 2
+- Quellen: [Wikipedia (de): Bach-Werke-Verzeichnis](https://de.wikipedia.org/wiki/Bach-Werke-Verzeichnis) · [Wikipedia (de): Johann Sebastian Bach](https://de.wikipedia.org/wiki/Johann_Sebastian_Bach)
+- Grenzfälle: Werke aus dem Bach-Werke-Verzeichnis (BWV) zählen, auch einzelne Kantaten; „Air“ gilt als Orchestersuite Nr. 3; Werke seiner Söhne (C. P. E. Bach) zählen nicht; die Matthäus-Passion zählt nur einmal.
+- Sammelbegriffe: „Kantate“, „Passion“, „Fuge“, „Präludium“ → zu ungenau
+
+### f-werk-beethoven – „Nenne ein Werk von Ludwig van Beethoven“
+Endlos/Räume · Typ name · Familie werk-klassik · 40 Antworten
+- Kopf: Neunte Sinfonie, Für Elise, Schicksalssinfonie
+- Mittelfeld: Rasumowsky-Quartette, Appassionata, Coriolan-Ouvertüre
+- Nische: Frühlingssonate, Septett, Ruinen von Athen, Adelaide, Erzherzog-Trio
+- Jackpot: Die Wut über den verlorenen Groschen – „Ein wildes Klavierstück, das Beethoven nicht veröffentlichte – den witzigen Titel schrieb jemand anders darauf, es fand sich in seinem Nachlass.“ (Rangplatz 78 %)
+- Stufen: Naheliegend 6 · Solide 10 · Selten 12 · Tiefgang 11 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [Wikipedia (de): Liste der Werke Ludwig van Beethovens](https://de.wikipedia.org/wiki/Liste_der_Werke_Ludwig_van_Beethovens)
+- Grenzfälle: Alle Werke mit Opus-Zahl oder WoO-Nummer zählen; „Ode an die Freude“ gilt als 9. Sinfonie; der „Türkische Marsch“ von Beethoven ist Teil der Ruinen von Athen; Mozarts Türkischer Marsch zählt nicht.
+- Sammelbegriffe: „Sinfonie“, „Klaviersonate“, „Sonate“, „Klavierkonzert“ → zu ungenau
+
+### f-roman-stephen-king – „Nenne einen Roman von Stephen King (erschienen bis Ende 2025)“
+Endlos/Räume · Typ name · Familie werk-autor · 53 Antworten
+- Kopf: Carrie, Der dunkle Turm, Es
+- Mittelfeld: Dead Zone, Das Mädchen, Dolores
+- Nische: Sprengstoff, Holly, Fairy Tale, Mind Control, Erhebung
+- Jackpot: Die Augen des Drachen – „Ein Märchen mit König, Drache und Zauberer: King schrieb es für seine Tochter, die seine Horrorbücher nicht lesen wollte.“ (Rangplatz 74 %)
+- Stufen: Naheliegend 8 · Solide 14 · Selten 16 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [Wikipedia (de): Stephen King](https://de.wikipedia.org/wiki/Stephen_King) · [Wikipedia (de): Liste der Werke von Stephen King](https://de.wikipedia.org/wiki/Liste_der_Werke_von_Stephen_King)
+- Grenzfälle: Romane und Kurzromane zählen, auch unter dem Namen Richard Bachman; Kurzgeschichtensammlungen (Frühling, Sommer, Herbst und Tod) zählen nicht; Filmtitel zählen, wenn sie wie der Roman heißen.
+- Sammelbegriffe: „Der dunkle Turm“ zählt als Reihe einmal
+
+### f-film-hitchcock – „Nenne einen Film, bei dem Alfred Hitchcock Regie geführt hat“
+Endlos/Räume · Typ name · Familie film-regie · 42 Antworten
+- Kopf: Psycho, Rebecca, Die Vögel
+- Mittelfeld: Der Fall Paradin, Topas, Familiengrab
+- Nische: Der Mieter, Irrgarten der Leidenschaft, Der Ring, Mord – Sir John greift ein!, Champagner
+- Jackpot: Das Rettungsboot – „Der ganze Film spielt in einem einzigen Rettungsboot – Hitchcocks Kurzauftritt ist deshalb ein Foto in einer Zeitungsanzeige für eine Diät.“ (Rangplatz 69 %)
+- Stufen: Naheliegend 7 · Solide 10 · Selten 12 · Tiefgang 12 · One in a Million 1
+- Quellen: [Wikipedia (de): Alfred Hitchcock](https://de.wikipedia.org/wiki/Alfred_Hitchcock)
+- Grenzfälle: Kinofilme mit Hitchcock als Regisseur; Folgen der Fernsehreihe „Alfred Hitchcock präsentiert“ zählen nicht; Neuverfilmungen anderer Regisseure (Psycho 1998) zählen nicht; Stummfilme zählen.
+- Sammelbegriffe: „Der Mann, der zu viel wusste“ (1934 und 1956) zählt einmal
+
+### f-film-dicaprio – „Nenne einen Kinofilm mit Leonardo DiCaprio“
+Endlos/Räume · Typ name · Familie darsteller · 30 Antworten
+- Kopf: Once Upon a Time in Hollywood, Shutter Island, One Battle After Another
+- Mittelfeld: Der große Gatsby, Aviator, Der Mann in der eisernen Maske
+- Nische: J. Edgar, Marvins Töchter, Celebrity – Schön. Reich. Berühmt., Critters 3, Total Eclipse – Die Affäre von Rimbaud und Verlaine
+- Jackpot: Critters 3 – „DiCaprios allererste Kinorolle 1991: ein Billig-Horrorfilm über pelzige Außerirdische, die Menschen fressen.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 5 · Solide 7 · Selten 9 · Tiefgang 8 · One in a Million 1
+- Quellen: [Wikipedia (de): Leonardo DiCaprio](https://de.wikipedia.org/wiki/Leonardo_DiCaprio)
+- Grenzfälle: Kinofilme, in denen er eine Rolle spielt; reine Produktionen (Hauptrolle anderer) und Dokumentarfilme als Sprecher zählen nicht; Fernsehserien (Unser lautes Heim) zählen nicht.
+
+### f-film-schwarzenegger – „Nenne einen Kinofilm mit Arnold Schwarzenegger“
+Endlos/Räume · Typ name · Familie darsteller · 35 Antworten
+- Kopf: Terminator, Terminator 2, Terminator: Dark Fate
+- Mittelfeld: In 80 Tagen um die Welt, Twins, End of Days
+- Nische: Herkules in New York, Kaktus Jack, Pumping Iron, Maggie, Mr. Universum
+- Jackpot: Kaktus Jack – „Eine Western-Klamotte von 1979 im Stil von Road Runner: Schwarzenegger spielt einen naiven Cowboy namens „Handsome Stranger“.“ (Rangplatz 89 %)
+- Stufen: Naheliegend 6 · Solide 8 · Selten 11 · Tiefgang 9 · One in a Million 1
+- Quellen: [Wikipedia (de): Arnold Schwarzenegger](https://de.wikipedia.org/wiki/Arnold_Schwarzenegger)
+- Grenzfälle: Kinofilme, in denen er spielt, auch Gastauftritte mit Namen im Abspann; „Terminator“ ohne Zahl gilt als der erste Film (1984); Dokumentarfilme über Bodybuilding (Pumping Iron) zählen.
+- Sammelbegriffe: „Conan“ → Conan der Barbar
+
+### f-lied-michael-jackson – „Nenne ein Lied von Michael Jackson (solo, ohne die Jackson 5)“
+Endlos/Räume · Typ name · Familie lied-kuenstler · 48 Antworten
+- Kopf: Billie Jean, Beat It, Thriller
+- Mittelfeld: Don’t Stop ’Til You Get Enough, Who Is It, You Are Not Alone
+- Nische: Off the Wall, She’s Out of My Life, Another Part of Me, Cry, Butterflies
+- Jackpot: Rockin’ Robin – „Ein Kinderlied-Hit über ein pfeifendes Rotkehlchen: Der 13-jährige Michael sang es 1972 – es kam bis auf Platz 2 in den USA.“ (Rangplatz 88 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 13 · One in a Million 1
+- Quellen: [Wikipedia (de): Michael Jackson/Diskografie](https://de.wikipedia.org/wiki/Michael_Jackson/Diskografie)
+- Grenzfälle: Lieder, die er als Solokünstler veröffentlichte, auch Duette unter seinem Namen; Lieder der Jackson 5 (ABC, I Want You Back) zählen nicht; Albumtitel zählen nur, wenn es ein gleichnamiges Lied gibt (Thriller, Bad).
+
+### f-lied-udo-juergens – „Nenne ein Lied von Udo Jürgens“
+**Daily-Pool** · Typ name · Familie lied-kuenstler · 33 Antworten
+- Kopf: Griechischer Wein, Lieb Vaterland, Ich war noch niemals in New York
+- Mittelfeld: Was wichtig ist, Ich weiß, was ich will, Anuschka
+- Nische: Heute beginnt der Rest deines Lebens, Bleib doch bis zum Frühstück, Mein Bruder ist ein Maler, Sag ihr, ich lass sie grüßen, Das ist die Frage aller Fragen
+- Jackpot: Warum nur, warum? – „Sein erster Auftritt beim Grand Prix 1964 für Österreich – Platz 6. Zwei Jahre später gewann er mit „Merci, Chérie“.“ (Rangplatz 73 %)
+- Stufen: Naheliegend 5 · Solide 9 · Selten 10 · Tiefgang 8 · One in a Million 1 · ohne Messwert: 7
+- Quellen: [Wikipedia (de): Udo Jürgens/Diskografie](https://de.wikipedia.org/wiki/Udo_J%C3%BCrgens/Diskografie)
+- Grenzfälle: Lieder, die Udo Jürgens selbst sang oder schrieb und sang; Coverversionen anderer (Aber bitte mit Sahne von Fremden) zählen als dasselbe Lied; Musicaltitel „Ich war noch niemals in New York“ gilt als das Lied.
+
+### f-asterix-band – „Nenne ein Asterix-Heft (einen der gezeichneten Comicbände, Titel auf Deutsch)“
+**Daily-Pool** · Typ name · Familie asterix · 39 Antworten
+- Kopf: Asterix in Lusitanien, Die Odyssee, Asterix der Gallier
+- Mittelfeld: Obelix GmbH & Co. KG, Asterix in Italien, Asterix und der Kupferkessel
+- Nische: Asterix und Obelix feiern Geburtstag, Die Lorbeeren des Cäsar, Das Geschenk Cäsars, Der Sohn des Asterix, Asterix bei den Goten
+- Jackpot: Asterix und Latraviata – „Band 31 dreht sich um eine Schauspielerin, die sich als Falbala ausgibt – und um die Mütter von Asterix und Obelix, die sonst nie auftauchen.“ (Rangplatz 69 %)
+- Stufen: Naheliegend 6 · Solide 10 · Selten 11 · Tiefgang 11 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [Wikipedia (de): Liste der Asterix-Bände](https://de.wikipedia.org/wiki/Liste_der_Asterix-B%C3%A4nde)
+- Grenzfälle: Die regulären Bände 1–40 und Sonderbände zählen; Kinofilme mit eigenem Titel (Asterix erobert Rom, Asterix in Amerika) zählen nicht; deutsche Titel, alte Übersetzungen („Der Avernerschild“) als Schreibweise.
+- Sammelbegriffe: „Asterix“, „Obelix“ → zu ungenau
+
+### f-film-spencer-hill – „Nenne einen Film mit Bud Spencer oder Terence Hill (zusammen oder allein)“
+Endlos/Räume · Typ name · Familie darsteller · 34 Antworten
+- Kopf: Vier Fäuste für ein Halleluja, Die rechte und die linke Hand des Teufels, Zwei wie Pech und Schwefel
+- Mittelfeld: Vier Fäuste gegen Rio, Banana Joe, Plattfuß räumt auf
+- Nische: Der Bomber, Lucky Luke, Eine Faust geht nach Westen, Aladin (Bud Spencer), Charleston – Zwei Fäuste räumen auf
+- Jackpot: Zwei Missionare – „Terence Hill und Bud Spencer als Missionare in der Karibik, die sich mit Fäusten für die Einheimischen einsetzen – einer ihrer am wenigsten gezeigten Filme.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 6 · Solide 8 · Selten 10 · Tiefgang 9 · One in a Million 1
+- Quellen: [Wikipedia (de): Bud Spencer](https://de.wikipedia.org/wiki/Bud_Spencer) · [Wikipedia (de): Terence Hill](https://de.wikipedia.org/wiki/Terence_Hill)
+- Grenzfälle: Kinofilme mit Bud Spencer oder Terence Hill in einer Hauptrolle; deutsche Verleihtitel zählen, Originaltitel als Schreibweise; Fernsehserien (Don Matteo) zählen nicht.
+- Sammelbegriffe: „Plattfuß“, „Vier Fäuste“ → zu ungenau
+
+### f-karl-may – „Nenne eine Figur oder einen Buchtitel von Karl May“
+Endlos/Räume · Typ name · Familie karl-may · 50 Antworten
+- Kopf: Winnetou, Kara Ben Nemsi, Weihnacht!
+- Mittelfeld: Rattler, Intschu tschuna, Der Geist des Llano Estakado
+- Nische: Durch das Land der Skipetaren, Nscho-tschi, Hobble-Frank, Klekih-petra, Apanatschi
+- Jackpot: Marah Durimeh – „Eine uralte geheimnisvolle Königin im Orient-Zyklus, die Kara Ben Nemsi als „Ruh-i-Kulyan“, Geist der Höhle, kennenlernt.“ (Rangplatz 66 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 15 · One in a Million 1
+- Quellen: [Wikipedia (de): Karl May](https://de.wikipedia.org/wiki/Karl_May) · [Wikipedia (de): Liste der Werke Karl Mays](https://de.wikipedia.org/wiki/Liste_der_Werke_Karl_Mays) · [Wikipedia (de): Figuren aus Karl Mays Werken](https://de.wikipedia.org/wiki/Figuren_aus_Karl_Mays_Werken)
+- Grenzfälle: Figuren, Pferde, Waffen und Buchtitel aus Karl Mays Werken; Filmtitel zählen, wenn sie einem Buch entsprechen; Schauspieler (Pierre Brice) zählen nicht; Figuren, die nur in Filmen vorkommen (Apanatschi stammt aus einem Buch, zählt), werden einzeln entschieden.
+- Sammelbegriffe: „Old“ → zu ungenau
+
 ## Sport (36)
 
 ### f-sportart-schlaeger – „Nenne eine Sportart, bei der man mit einem Schläger spielt“
@@ -4172,15 +4377,15 @@ Endlos/Räume · Typ name · Familie film-jahrzehnt · 69 Antworten
 - Grenzfälle: Fechten zählt; Schwingen und Ringen zählen; Bogenschießen ohne Kampf nicht, Kyudo schon (japanische Kampfkunst); Selbstverteidigung allgemein zu ungenau.
 - Sammelbegriffe: „Kampfkunst“ → zu ungenau
 
-### f-sportart-olympia-sommer – „Nenne eine Sportart der Olympischen Sommerspiele (2024 in Paris)“
-**Daily-Pool** · Typ sache · Familie olympia-sport · 47 Antworten
+### f-sportart-olympia-sommer – „Nenne eine Sportart oder Disziplin, die bei den Olympischen Sommerspielen 2024 in Paris ausgetragen wurde“
+**Daily-Pool** · Typ sache · Familie olympia-sport · 93 Antworten
 - Kopf: Fußball, Tennis, Boxen
-- Mittelfeld: Breaking, Gewichtheben, Mountainbike
-- Nische: Skateboarding, 3x3-Basketball, Trampolinturnen, Freiwasserschwimmen, Kanuslalom
-- Jackpot: Freiwasserschwimmen – „Zehn Kilometer im offenen Wasser – 2024 schwamm man in der Seine, deren Wasserqualität wochenlang Schlagzeilen machte.“ (Rangplatz 96 %)
-- Stufen: Naheliegend 8 · Solide 11 · Selten 14 · Tiefgang 13 · One in a Million 1
+- Mittelfeld: Madison, Beachvolleyball, Golf
+- Nische: Skeet, Kanuslalom, Pferdsprung, Griechisch-römischer Stil, Ringe (Turnen)
+- Jackpot: Freiwasserschwimmen – „Zehn Kilometer im offenen Wasser – 2024 schwamm man in der Seine, deren Wasserqualität wochenlang Schlagzeilen machte.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 14 · Solide 24 · Selten 28 · Tiefgang 26 · One in a Million 1 · ohne Messwert: 1
 - Quellen: [Wikipedia (de): Olympische Sommerspiele 2024](https://de.wikipedia.org/wiki/Olympische_Sommerspiele_2024)
-- Grenzfälle: Disziplinen zählen (Marathon, Kugelstoßen, Turmspringen); Sportarten, die 2024 fehlten (Baseball, Karate), zählen nicht; Wintersport nicht.
+- Grenzfälle: Disziplinen zählen (Marathon, Kugelstoßen, Turmspringen); Sportarten, die 2024 fehlten (Baseball, Karate), zählen nicht; Wintersport nicht. Umformuliert 30.11.2026: Fragetext nennt jetzt Jahr und Ort ausdrücklich; Disziplinen innerhalb der Sportarten (Weitsprung, Reck, Dressur) zählen einzeln.
 - Sammelbegriffe: „Laufen“ → zu ungenau
 
 ### f-stadion-de – „Nenne ein Fußballstadion in Deutschland (auch frühere Namen zählen)“
@@ -4535,7 +4740,7 @@ Endlos/Räume · Typ name · Familie motorsport · 56 Antworten
 - Grenzfälle: Rennserien, Meisterschaften und berühmte Einzelrennen für Autos, Motorräder oder Lastwagen; die Formel 1 und ihre Grands Prix zählen nicht (außer Macau, das kein F1-Rennen ist).
 - Sammelbegriffe: „Rallye“, „Tourenwagen“ → zu ungenau
 
-## Geschichte & Mythen (29)
+## Geschichte & Mythen (30)
 
 ### f-fabelwesen – „Nenne ein Fabelwesen (ein Wesen aus Sagen und Märchen, das es nicht gibt)“
 **Daily-Pool** · Typ sache · Familie fabelwesen · 51 Antworten
@@ -4856,7 +5061,18 @@ Endlos/Räume · Typ name · Familie volk · 72 Antworten
 - Grenzfälle: Indigene Völker und Stämme Nordamerikas (USA, Kanada, Nordmexiko) einschließlich Inuit und Aleuten; Völker Mittel- und Südamerikas (Maya, Inka) zählen nicht.
 - Sammelbegriffe: „Indianer“, „Ureinwohner“ → zu ungenau
 
-## Technik & Marken (27)
+### f-bibel-buch – „Nenne ein Buch der Bibel (Altes oder Neues Testament, z. B. die Psalmen)“
+Endlos/Räume · Typ name · Familie bibel · 72 Antworten
+- Kopf: Offenbarung, Genesis, Hiob
+- Mittelfeld: 1. Thessalonicherbrief, Epheserbrief, Hebräerbrief
+- Nische: 2. Chronik, 2. Johannesbrief, 3. Johannesbrief, Esra, Nehemia
+- Jackpot: Obadja – „Das kürzeste Buch des Alten Testaments: ein einziges Kapitel mit 21 Versen gegen das Volk Edom.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 11 · Solide 18 · Selten 22 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 2
+- Quellen: [Wikipedia (de): Bücher der Bibel](https://de.wikipedia.org/wiki/B%C3%BCcher_der_Bibel)
+- Grenzfälle: Bücher der Lutherbibel und der katholischen Einheitsübersetzung (auch Tobit, Judit, Makkabäer); „Mose“, „Samuel“, „Könige“, „Chronik“ ohne Nummer sind zu ungenau; „Johannes“ gilt als Evangelium; Apokryphen außerhalb dieser Bibeln (Thomasevangelium) zählen nicht.
+- Sammelbegriffe: „Mose“, „Samuel“, „Könige“, „Chronik“, „Brief“, „Evangelium“ → zu ungenau
+
+## Technik & Marken (30)
 
 ### f-motorradmarke – „Nenne eine Motorradmarke“
 **Daily-Pool** · Typ name · Familie motorrad · 50 Antworten
@@ -5154,3 +5370,34 @@ Endlos/Räume · Typ name · Familie bauwerk-technik · 58 Antworten
 - Quellen: [Wikipedia (de): Liste der längsten Tunnel der Welt](https://de.wikipedia.org/wiki/Liste_der_l%C3%A4ngsten_Tunnel_der_Welt) · [Wikipedia (de): Liste von Tunneln in Deutschland](https://de.wikipedia.org/wiki/Liste_von_Tunneln_in_Deutschland)
 - Grenzfälle: Tunnel für Straße, Bahn, Fußgänger oder Kanal; Bergwerksstollen zählen nicht; Brücken zählen nicht; „Tunnel der Liebe“ zählt (ein zugewachsenes Bahngleis in der Ukraine).
 - Sammelbegriffe: „Gotthard“, „Brenner“ → zu ungenau
+
+### f-lkw-marke – „Nenne einen Hersteller von Lastwagen (Lkw), auch frühere“
+Endlos/Räume · Typ name · Familie fahrzeug-marke · 59 Antworten
+- Kopf: Unimog, MAN, Iveco
+- Mittelfeld: ZIL, Robur, Büssing
+- Nische: Ginaf, UD Trucks, Faun, Shacman, Hyundai Trucks
+- Jackpot: Büssing – „Der Löwe im Logo von MAN stammt von Büssing aus Braunschweig – MAN übernahm den Lkw- und Bushersteller 1971.“ (Rangplatz 51 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 17 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 3
+- Quellen: [Wikipedia (de): Liste von Nutzfahrzeugherstellern](https://de.wikipedia.org/wiki/Liste_von_Nutzfahrzeugherstellern)
+- Grenzfälle: Hersteller von Lkw und Zugmaschinen, auch ehemalige; reine Busbauer (Setra, Neoplan) und Anhängerbauer (Krone, Schmitz Cargobull) zählen nicht; Kleintransporter-Hersteller zählen, wenn sie auch Lkw bauten (Tempo, Robur); Unimog zählt als Baureihe von Mercedes.
+- Sammelbegriffe: „Daimler“ → Mercedes-Benz
+
+### f-kameramarke – „Nenne eine Marke oder einen Hersteller von Fotokameras (auch frühere)“
+Endlos/Räume · Typ name · Familie kamera · 53 Antworten
+- Kopf: Leica, Sony, Kodak
+- Mittelfeld: Samsung, Chinon, Pentax
+- Nische: Alpa, Meopta, Sinar, Kiev, Graflex
+- Jackpot: Plaubel – „Ein kleiner Frankfurter Kamerabauer: Seine Klappkamera Makina war in den 1920er-Jahren das Werkzeug vieler Pressefotografen.“ (Rangplatz 64 %)
+- Stufen: Naheliegend 8 · Solide 14 · Selten 15 · Tiefgang 15 · One in a Million 1
+- Quellen: [Wikipedia (de): Liste von Kameraherstellern](https://de.wikipedia.org/wiki/Liste_von_Kameraherstellern)
+- Grenzfälle: Marken und Hersteller von Foto- oder Filmkameras; Objektivhersteller ohne eigene Kamera (Tamron, Schneider) zählen nicht; Smartphone-Marken zählen nur mit eigenen Kameras (Samsung, Casio ja; Apple nein); Kameramodelle (EOS, Rolleiflex) gelten als ihre Marke.
+
+### f-handymarke – „Nenne eine Handy- oder Smartphone-Marke (auch frühere)“
+**Daily-Pool** · Typ name · Familie handy · 56 Antworten
+- Kopf: Apple, Nokia, Lenovo
+- Mittelfeld: NEC, Vertu, Philips
+- Nische: Infinix, Cat Phones, Ulefone, Doogee, Crosscall
+- Jackpot: Hagenuk – „Ein Kieler Hersteller, der 1993 das erste Handy mit eingebauter Antenne baute – Nokia und Co. kopierten die Idee.“ (Rangplatz 59 %)
+- Stufen: Naheliegend 9 · Solide 14 · Selten 16 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 8
+- Quellen: [Wikipedia (de): Liste von Mobiltelefonherstellern](https://de.wikipedia.org/wiki/Liste_von_Mobiltelefonherstellern)
+- Grenzfälle: Marken, unter denen Handys oder Smartphones verkauft wurden; Netzbetreiber (Telekom, Vodafone) zählen nicht; Modellnamen gelten als ihre Marke (iPhone → Apple, Galaxy → Samsung); Betriebssysteme (Android) zählen nicht.

@@ -279,7 +279,7 @@ Hasta Mañana`,
     src: ['de:Liste der Lieder von Queen', 'de:Liste der Lieder von ABBA'], gf: 'Alben zählen nur, wenn gleichnamiger Song (A Kind of Magic); Musicals nicht (Mamma Mia! als Song zählt); Coverversionen anderer Künstler nicht.',
     sb: '„Rhapsody“ = Bohemian Rhapsody' },
 
-  { key: 'f-popstar', cat: 'kultur', fam: 'popstar', kind: 'name', pool: 'frei', wk: ['Sängerin', 'Sänger', 'Musiker'], wkFirst: true,
+  { key: 'f-popstar', nn: true, cat: 'kultur', fam: 'popstar', kind: 'name', pool: 'frei', wk: ['Sängerin', 'Sänger', 'Musiker'], wkFirst: true,
     q: 'Nenne einen internationalen Popstar (Sänger oder Sängerin)',
     a: `Michael Jackson
 Madonna @Madonna (Künstlerin)
@@ -358,12 +358,12 @@ Gotye`,
   { key: 'f-instrument', cat: 'kultur', fam: 'instrument', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Musikinstrument',
     a: `Gitarre
-Klavier | Piano
+Klavier | Piano | Flügel | Konzertflügel
 Geige | Violine @Violine
-Schlagzeug
+Schlagzeug | Drums | Drumset | Schlagwerk
 Flöte | Querflöte @Querflöte
 Trompete
-Saxophon | Saxofon
+Saxophon | Saxofon | Sax
 Bass | E-Bass | Bassgitarre @E-Bass
 Cello | Violoncello @Violoncello
 Harfe
@@ -417,7 +417,42 @@ Euphonium
 Sousaphon
 Laute
 Shamisen
-Nyckelharpa`,
+Nyckelharpa
+Maultrommel
+Becken | Hi-Hat | Crash-Becken
+Gong
+Darbuka
+Tabla
+Koto
+Erhu
+Oud
+Bouzouki
+Lyra | Leier
+Flügelhorn
+Kornett
+Piccoloflöte | Piccolo
+Englischhorn
+Kontrafagott
+Tin Whistle
+Akustikgitarre | Konzertgitarre | Westerngitarre
+Spinett
+Clavichord
+Röhrenglocken
+Rassel | Maracas
+Guiro
+Kuhglocke
+Waschbrett
+Singende Säge
+Glasharfe
+Mellotron
+E-Piano | Digitalpiano
+Drumcomputer | Drum Machine
+Theorbe
+Gambe | Viola da gamba
+Charango
+Bandoneon
+Concertina
+Steirische Harmonika | Steirische`,
     oiam: 'Nyckelharpa', why: 'Die schwedische „Schlüsselfiedel“: Man streicht sie mit dem Bogen und greift die Töne über hölzerne Tasten.',
     src: ['de:Liste der Musikinstrumente'], gf: 'Stimme zählt nicht; Instrumentengruppen nicht (Blechbläser); Varianten zählen getrennt, wenn eigenes Instrument (E-Gitarre, Kontrabass).',
     sb: '„Trommel“ → zu ungenau' },
@@ -482,7 +517,7 @@ Witch House`,
     src: ['de:Liste von Musikgenres'], gf: 'Tänze zählen nur, wenn auch Musikstil (Tango, Salsa); Instrumente nicht; Epochen der Klassik zählen nicht (Barock).',
     sb: '„Elektro“ = Electronic Dance Music' },
 
-  { key: 'f-komponist', cat: 'kultur', fam: 'komponist', kind: 'name', pool: 'frei',
+  { key: 'f-komponist', nn: true, cat: 'kultur', fam: 'komponist', kind: 'name', pool: 'frei',
     q: 'Nenne einen Komponisten klassischer Musik',
     a: `Wolfgang Amadeus Mozart | Mozart
 Ludwig van Beethoven | Beethoven

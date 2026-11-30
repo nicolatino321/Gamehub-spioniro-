@@ -212,7 +212,7 @@ Sherri und Terri`,
     src: ['de:Liste der Figuren aus Die Simpsons'], gf: 'Haustiere zählen (Knecht Ruprecht, Schneeball); Gaststars als sie selbst nicht; Figuren aus „Itchy & Scratchy“ zählen.',
     sb: '„Simpson“ → zu ungenau' },
 
-  { key: 'f-hp-figur', cat: 'kultur', fam: 'harry-potter', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
+  { key: 'f-hp-figur', nn: true, cat: 'kultur', fam: 'harry-potter', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
     q: 'Nenne eine Figur aus „Harry Potter“',
     a: `Harry Potter | Harry
 Hermine Granger | Hermine | Hermione

@@ -19,6 +19,8 @@
 //   wk    Klammerzusätze für Wikipedia-Titel bei Begriffsklärungen, z. B. ['Film'] → „Thor (Film)“ (optional);
 //         wkFirst: true probiert die Klammerzusätze vor dem reinen Namen (Lieder, Filme, Marken);
 //         wkPat: ['Hamburg-{}'] weitere Titelmuster ({} = Name), gelten wie Klammerzusätze
+//   nn    true: Nachnamen als Schreibweise (Personenfragen) · fem true: weibliche Berufsform · auto false: keine
+//         automatischen Schreibweisen (System Regel 5b, autoForms unten)
 import { readFileSync, readdirSync } from 'node:fs';
 
 export const CATEGORIES = [
@@ -139,6 +141,49 @@ function vagueOf(def, forms, keys, L) {
   return [...out].sort();
 }
 
+// Automatische Schreibweisen (Antwortabdeckung, 30.11.2026). Spieler tippen oft nur den Nachnamen, die Mehrzahl oder den
+// Untertitel. Eine solche Form wird nur aufgenommen, wenn sie genau zu einer Antwort passt – nie, wenn sie schon eine
+// Schreibweise ist, zu zwei Antworten passt oder als Sammelbegriff („Zu ungenau“) gilt.
+//   nn: true  (Personenfragen) Nachname („Goethe“), mit Namenszusatz („van Gogh“, „da Vinci“)
+//   kind sache                Mehrzahl/Einzahl einwortiger Antworten („Banane“ ↔ „Bananen“, „Kiwi“ → „Kiwis“, „Bohnen“ → „Bohne“)
+//   alle                      Untertitel nach „: “ („Das Imperium schlägt zurück“)
+//   auto: false               schaltet alles ab (Frage, bei der Kurzformen falsche Antworten wären)
+const PARTIKEL = new Set(['von', 'van', 'de', 'da', 'di', 'del', 'della', 'der', 'den', 'du', 'la', 'le', 'ten', 'zu', 'vom', 'mc', 'al', 'el', 'bin', 'ibn', 'ter', 'te', 'do', 'dos', 'das', 'af']);
+export function pluralForms(word) {
+  const w = String(word);
+  if (!/^[A-Za-zÄÖÜäöüß]{3,}$/.test(w)) return [];
+  const l = w.toLowerCase(), out = [];
+  if (l.length === 3) return /[b-df-hj-np-tv-z]$/.test(l) && !/[sxz]$/.test(l) ? [w + 'e', w + 'en'] : [];   // „Kuh“ → „Kühe“, „Bär“ → „Bären“
+  if (/(chen|lein|le|li)$/.test(l)) return out;                                    // Verkleinerung: Einzahl = Mehrzahl
+  if (/(e|el|er)$/.test(l)) out.push(w + 'n');
+  else if (/[aiouy]$/.test(l)) out.push(w + 's');
+  else if (/(en|ln)$/.test(l) && l.length >= 6) out.push(w.slice(0, -1));        // „Bohnen“ → „Bohne“, „Kartoffeln“ → „Kartoffel“
+  else if (/[b-df-hj-np-tv-z]$/.test(l) && !/(ing|um|us|is|os|as|ss|s|x|z)$/.test(l)) out.push(w + 'e', w + 'en', w + 'er');
+  return out;
+}
+export function autoForms(def, x) {
+  if (def.auto === false) return [];
+  const name = noParen(x.name), out = [];
+  if (def.nn) {
+    const w = name.split(/\s+/).filter(Boolean);
+    if (w.length >= 2 && !/\d/.test(name)) {
+      const last = w[w.length - 1].replace(/[.,]$/, '');
+      if (last.length >= 3 && /^[A-ZÄÖÜÉ]/.test(last)) out.push(last);
+      if (w.length >= 3 && PARTIKEL.has(w[w.length - 2].toLowerCase())) out.push(`${w[w.length - 2]} ${last}`);
+    }
+  }
+  if (def.kind === 'sache' && !/\s/.test(name)) out.push(...pluralForms(name));
+  // fem: true (Berufe) – weibliche Form: „Bäcker“ → „Bäckerin“, „Psychologe“ → „Psychologin“, „Kaufmann“ → „Kauffrau“
+  if (def.fem && !/\s/.test(name)) {
+    if (/mann$/i.test(name)) out.push(name.replace(/mann$/i, 'frau'));
+    else if (/e$/.test(name)) out.push(name.slice(0, -1) + 'in');
+    else if (!/(in|frau|e|schwester)$/i.test(name)) out.push(name + 'in');
+  }
+  const sub = /^[^:]{3,}:\s+(.{5,})$/.exec(name);
+  if (sub) out.push(sub[1]);
+  return out;
+}
+
 // Antworten, Schreibweisen, Stufen, Jackpot. Fehler werden gesammelt (Build bricht ab).
 export function buildFrage(def, L, M) {
   const errors = [], list = parseList(def.a);
@@ -186,7 +231,21 @@ export function buildFrage(def, L, M) {
   }
   const out = answers.map(({ ref, name, pop, prior, views, ngram, ngramFb, title, pos }) => ({ ref, name, pop, prior, views: views == null ? null : views,
     ngram: ngram != null ? ngram : ngramFb != null ? ngramFb : null, wiki: title, pos }));
-  return { answers: out, keys: [...keys.entries()], vague: vagueOf(def, forms, keys, L), jackpot: jp ? { ref: jp.ref, reason: def.why } : null, sources: parseSources(def.src).map(({ label, url }) => ({ label, url })), errors };
+  const vague = vagueOf(def, forms, keys, L), vset = new Set(vague), auto = new Map();
+  list.forEach(x => {
+    const ref = 'f:' + L.norm(x.name);
+    for (const f of autoForms(def, x)) {
+      const k = L.norm(f);
+      if (k.length < 3 || k.length > 60 || keys.has(k) || vset.has(k)) continue;
+      if (!auto.has(k)) auto.set(k, new Set());
+      auto.get(k).add(ref);
+    }
+  });
+  // auch nicht, wenn die Form einer anderen Antwort zum Verwechseln ähnlich ist (Abstand ≤ 1 zu einer fremden Schreibweise)
+  const near = (k, ref) => { for (const [o, r] of keys) if (r !== ref && Math.abs(o.length - k.length) <= 1 && L.dist(k, o, 1) <= 1) return true; return false; };
+  let added = 0;
+  for (const [k, rs] of auto) if (rs.size === 1) { const [ref] = rs; if (!near(k, ref)) { keys.set(k, ref); added++; } }
+  return { answers: out, keys: [...keys.entries()], auto: added, vague, jackpot: jp ? { ref: jp.ref, reason: def.why } : null, sources: parseSources(def.src).map(({ label, url }) => ({ label, url })), errors };
 }
 
 // ── Prüfungen (Build bricht bei Fehlern ab) ─────────────────────────────────

@@ -307,7 +307,7 @@ Niedergermanischer Limes`,
     src: ['de:Liste des UNESCO-Welterbes in Deutschland'], gf: 'Teile einer Welterbestätte zählen (Sanssouci); Immaterielles Kulturerbe zählt nicht (Brotkultur); gestrichene Stätten nicht (Dresdner Elbtal).',
     sb: '„Altstadt“ → zu ungenau' },
 
-  { key: 'f-regisseur', cat: 'kultur', fam: 'regie-person', kind: 'name', pool: 'frei', wk: ['Regisseur', 'Regisseurin'], wkFirst: true,
+  { key: 'f-regisseur', nn: true, cat: 'kultur', fam: 'regie-person', kind: 'name', pool: 'frei', wk: ['Regisseur', 'Regisseurin'], wkFirst: true,
     q: 'Nenne einen Filmregisseur oder eine Filmregisseurin',
     a: `Steven Spielberg | Spielberg
 Alfred Hitchcock | Hitchcock

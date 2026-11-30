@@ -1,6 +1,6 @@
 // Paket 42 – freier Pool: Fernsehen, Film, Musik (29.11.2026)
 export default [
-  { key: 'f-moderator', cat: 'kultur', fam: 'tv-person', kind: 'name', pool: 'frei', wk: ['Moderator', 'Moderatorin', 'Journalist'], wkFirst: true,
+  { key: 'f-moderator', nn: true, cat: 'kultur', fam: 'tv-person', kind: 'name', pool: 'frei', wk: ['Moderator', 'Moderatorin', 'Journalist'], wkFirst: true,
     q: 'Nenne einen deutschen Fernsehmoderator oder eine Fernsehmoderatorin',
     a: `Thomas Gottschalk | Gottschalk
 Günther Jauch | Jauch
@@ -307,7 +307,7 @@ Moskau @Moskau (Lied)`,
     src: ['de:Liste von Nummer-eins-Hits in Deutschland'], gf: 'Englischsprachige Songs deutscher Künstler zählen nicht; österreichische Hits zählen (Rock Me Amadeus); Schlager und Rap zählen.',
     sb: '„Atemlos“ = Atemlos durch die Nacht' },
 
-  { key: 'f-hollywood', cat: 'kultur', fam: 'hollywood', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
+  { key: 'f-hollywood', nn: true, cat: 'kultur', fam: 'hollywood', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
     q: 'Nenne einen Hollywood-Schauspieler oder eine Hollywood-Schauspielerin',
     a: `Tom Hanks
 Leonardo DiCaprio | DiCaprio

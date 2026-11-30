@@ -139,6 +139,19 @@ eines Sammelbegriffs werden nicht als „ungenau“ erkannt). Die Liste entsteht
 
 Wer eine Frage schreibt, prüft die erzeugte Liste (`catalog.json`, Feld `vague`) auf solche Fälle.
 
+**5b – Automatische Schreibweisen (seit 30.11.2026):** Der Build ergänzt Formen, die Spieler typischerweise tippen, ohne
+dass sie in jeder Zeile stehen müssen (`autoForms` in `scripts/oiam/fragen/index.mjs`):
+- **Nachname** bei Personenfragen (`nn: true`): „Goethe“, „Schweiger“, mit Namenszusatz „van Gogh“, „ter Stegen“;
+- **Mehrzahl/Einzahl** bei Fragen vom Typ `sache` (einwortige Antworten): „Bananen“, „Kühe“, „Kiwis“, „Bohne“ zu „Bohnen“;
+- **weibliche Form** bei Berufen (`fem: true`): „Bäckerin“, „Kauffrau“;
+- **Untertitel** nach „: “ bei allen Fragen.
+
+Eine automatische Form wird nur aufgenommen, wenn sie **genau einer** Antwort zugeordnet werden kann: nicht, wenn sie
+schon eine Schreibweise oder ein Sammelbegriff ist, zu zwei Antworten passen würde („Bush“, „Weasley“ → „Zu ungenau“)
+oder einer fremden Schreibweise bis auf einen Buchstaben gleicht. `auto: false` schaltet das für eine Frage ab. Regionale
+Namen (Karfiol, Paradeiser, Ribisel), Abkürzungen und Synonyme stehen weiterhin von Hand in der Antwortzeile.
+Typische Eingaben werden mit `npm run test:oiam-antworten` geprüft (Treffer, „Zu ungenau“ und falsche Eingaben ohne Punkte).
+
 ## 6. Ablauf je Frage (so erstellt der Skill Fragen)
 
 1. **Idee** – aus einem Thema mit langem Schwanz (Essen nach Land, Tiere einer Gruppe, Werke einer bekannten Reihe,

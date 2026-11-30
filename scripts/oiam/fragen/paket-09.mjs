@@ -97,11 +97,11 @@ Hwa Rang Do`,
 
   { key: 'f-tier-bauernhof', cat: 'natur', fam: 'nutztier', kind: 'sache', pool: 'daily',
     q: 'Nenne ein Tier, das auf einem Bauernhof gehalten wird',
-    a: `Kuh | Rind | Hausrind @Hausrind
-Schwein | Hausschwein @Hausschwein
-Huhn | Haushuhn @Haushuhn
-Schaf | Hausschaf @Hausschaf
-Ziege | Hausziege @Hausziege
+    a: `Kuh | Rind | Hausrind | Kühe | Milchkuh | Rinder @Hausrind
+Schwein | Hausschwein | Sau | Säue | Eber @Hausschwein
+Huhn | Haushuhn | Henne | Hennen @Haushuhn
+Schaf | Hausschaf | Widder | Schafbock | Hammel | Mutterschaf @Hausschaf
+Ziege | Hausziege | Geiß | Geiss | Geißen | Zicke | Ziegenbock @Hausziege
 Pferd | Hauspferd @Hauspferd
 Esel | Hausesel @Hausesel
 Ente | Hausente @Hausente
@@ -109,7 +109,7 @@ Gans | Hausgans @Hausgans
 Truthahn | Pute | Hausputer @Truthuhn #-
 Hund | Hofhund @Haushund #-
 Katze | Hofkatze @Hauskatze #-
-Kaninchen | Hauskaninchen @Hauskaninchen
+Kaninchen | Hauskaninchen | Hase | Stallhase | Hasen | Karnickel @Hauskaninchen
 Lama
 Alpaka
 Biene | Honigbiene @Westliche Honigbiene
@@ -134,10 +134,11 @@ Laufente | Indische Laufente @Indische Laufente
 Zwergziege
 Hängebauchschwein
 Shetlandpony
-Kamel | Dromedar @Dromedar`,
+Kamel | Dromedar @Dromedar
+Küken | Kücken`,
     oiam: 'Laufente', why: 'Eine aufrecht wie eine Flasche laufende Ente, die Gärtner gegen Schnecken einsetzen – sie frisst Nacktschnecken in Massen.',
-    src: ['de:Nutztier'], gf: 'Jungtiere und Geschlechter zählen als eigene Antwort (Kalb, Ferkel, Hahn, Bulle); Fische zählen nicht (Teichwirtschaft ist kein Hof im engeren Sinn); Wildtiere nicht.',
-    sb: '„Geflügel“, „Vieh“ → zu ungenau' },
+    src: ['de:Nutztier'], gf: 'Jungtiere und Geschlechter zählen als eigene Antwort (Kalb, Ferkel, Hahn, Bulle); Fische zählen nicht (Teichwirtschaft ist kein Hof im engeren Sinn); Wildtiere nicht. Ergänzt 30.11.2026: Geschlechts- und Rassebezeichnungen gelten als das Tier (Sau, Eber → Schwein; Henne → Huhn; Geiß → Ziege); „Hase“ gilt als Kaninchen (Stallhase).',
+    sb: '„Geflügel“, „Vieh“ → zu ungenau; „Bock“ → zu ungenau' },
 
   { key: 'f-blume-garten', cat: 'natur', fam: 'blume', kind: 'sache', pool: 'daily', wk: ['Pflanze', 'Gattung'],
     q: 'Nenne eine Blume, die man im Garten oder auf dem Balkon pflanzt',
@@ -201,11 +202,11 @@ Oleander`,
     sb: '„Blume“ → zu ungenau' },
 
   { key: 'f-sportart-olympia-sommer', cat: 'sport', fam: 'olympia-sport', kind: 'sache', pool: 'daily',
-    q: 'Nenne eine Sportart der Olympischen Sommerspiele (2024 in Paris)',
+    q: 'Nenne eine Sportart oder Disziplin, die bei den Olympischen Sommerspielen 2024 in Paris ausgetragen wurde',
     a: `Leichtathletik
 Schwimmen | Schwimmsport @Schwimmsport
 Fußball
-Turnen | Gerätturnen @Gerätturnen
+Turnen | Gerätturnen | Kunstturnen | Geräteturnen @Gerätturnen
 Basketball
 Volleyball
 Beachvolleyball
@@ -219,11 +220,11 @@ Ringen
 Fechten
 Radsport | Radfahren @Radsport
 Rudern | Rudersport @Rudern
-Kanu | Kanusport @Kanusport
+Kanu | Kanusport | Kajak | Kanurennsport | Canadier @Kanusport
 Segeln
 Reiten | Pferdesport @Pferdesport
 Hockey | Feldhockey @Feldhockey
-Rugby | Siebener-Rugby | Rugby Sevens @Siebener-Rugby
+Rugby | Siebener-Rugby | Rugby Sevens | 7er-Rugby @Siebener-Rugby
 Golf
 Bogenschießen
 Schießen | Sportschießen @Sportschießen
@@ -233,7 +234,7 @@ Moderner Fünfkampf | Fünfkampf @Moderner Fünfkampf
 Taekwondo
 Wasserball
 Wasserspringen | Turmspringen @Wasserspringen
-Synchronschwimmen | Kunstschwimmen @Synchronschwimmen
+Synchronschwimmen | Kunstschwimmen | Artistic Swimming @Synchronschwimmen
 Rhythmische Sportgymnastik | Sportgymnastik @Rhythmische Sportgymnastik
 Trampolinturnen | Trampolin @Trampolinturnen
 Skateboarding | Skateboard
@@ -248,9 +249,55 @@ Kanuslalom @Kanuslalom
 Marathon
 Kugelstoßen
 Speerwurf
-Hammerwurf`,
+Hammerwurf
+Weitsprung
+Hochsprung
+Stabhochsprung
+Dreisprung
+Diskuswurf
+Hürdenlauf | 110 m Hürden | 100 m Hürden | 400 m Hürden
+Sprint | 100-Meter-Lauf | 100 m | 200 m | 400 m @100-Meter-Lauf
+Staffellauf | Staffel | 4 × 100 m
+Zehnkampf
+Siebenkampf
+Gehen | Gehen (Leichtathletik) @Gehen (Leichtathletik)
+Hindernislauf | 3000 m Hindernis
+Mittelstreckenlauf | 800 m | 1500 m
+Langstreckenlauf | 5000 m | 10.000 m
+Bahnradsport
+Straßenradsport | Straßenrennen
+Dressurreiten | Dressur
+Springreiten
+Vielseitigkeitsreiten | Vielseitigkeit
+Degen | Degenfechten
+Florett | Florettfechten
+Säbel | Säbelfechten
+Freistilringen
+Griechisch-römischer Stil | Griechisch-römisch
+Brustschwimmen
+Kraulschwimmen | Kraulen | Freistil | Freistilschwimmen
+Rückenschwimmen
+Schmetterlingsschwimmen | Delfinschwimmen | Schmetterling | Delphin
+Lagenschwimmen | Lagen
+Bodenturnen | Boden (Turnen) @Bodenturnen
+Pferdsprung | Sprung (Turnen) @Pferdsprung
+Barren
+Reck
+Ringe (Turnen) @Ringe (Turnen)
+Schwebebalken
+Stufenbarren
+Seitpferd | Pauschenpferd
+Keirin
+Madison | Zweier-Mannschaftsfahren
+Omnium
+Trap | Trapschießen
+Skeet | Skeetschießen
+Luftgewehr
+Luftpistole
+Kitesurfen | Kiteboarding
+Windsurfen`,
     oiam: 'Freiwasserschwimmen', why: 'Zehn Kilometer im offenen Wasser – 2024 schwamm man in der Seine, deren Wasserqualität wochenlang Schlagzeilen machte.',
-    src: ['de:Olympische Sommerspiele 2024'], gf: 'Disziplinen zählen (Marathon, Kugelstoßen, Turmspringen); Sportarten, die 2024 fehlten (Baseball, Karate), zählen nicht; Wintersport nicht.',
+    src: ['de:Olympische Sommerspiele 2024'], gf: 'Disziplinen zählen (Marathon, Kugelstoßen, Turmspringen); Sportarten, die 2024 fehlten (Baseball, Karate), zählen nicht; Wintersport nicht. Umformuliert 30.11.2026: Fragetext nennt jetzt Jahr und Ort ausdrücklich; Disziplinen innerhalb der Sportarten (Weitsprung, Reck, Dressur) zählen einzeln.',
     sb: '„Laufen“ → zu ungenau' },
 
   { key: 'f-gericht-bayern', cat: 'essen', fam: 'gericht-regional', kind: 'sache', pool: 'daily',

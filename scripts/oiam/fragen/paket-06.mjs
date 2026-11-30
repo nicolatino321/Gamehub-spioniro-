@@ -219,7 +219,7 @@ Schwungtuch`,
     src: ['de:Turngerät'], gf: 'Bälle zählen nur als Medizin- und Gymnastikball; Kraftgeräte aus dem Fitnessstudio zählen nicht; Spieltore und Körbe zählen nicht.',
     sb: '„Matte“ zählt als Turnmatte' },
 
-  { key: 'f-schriftsteller-de', cat: 'kultur', fam: 'autor-de', kind: 'name', pool: 'daily',
+  { key: 'f-schriftsteller-de', nn: true, cat: 'kultur', fam: 'autor-de', kind: 'name', pool: 'daily',
     q: 'Nenne einen deutschsprachigen Schriftsteller oder eine Schriftstellerin',
     a: `Johann Wolfgang von Goethe | Goethe
 Friedrich Schiller | Schiller @Friedrich Schiller

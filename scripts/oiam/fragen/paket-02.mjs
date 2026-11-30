@@ -1,6 +1,6 @@
 // Paket 02 – Daily-Pool (neu, 29.11.2026)
 export default [
-  { key: 'f-star-wars-figur', cat: 'kultur', fam: 'star-wars', kind: 'name', pool: 'daily',
+  { key: 'f-star-wars-figur', nn: true, cat: 'kultur', fam: 'star-wars', kind: 'name', pool: 'daily',
     q: 'Nenne eine Figur aus „Star Wars“',
     a: `Darth Vader | Vader
 Luke Skywalker | Luke
@@ -97,7 +97,7 @@ Fähnlein Fieselschweif @-`,
     src: ['de:Liste der Figuren aus Entenhausen'], gf: 'Nur Figuren aus den Comics und Trickfilmen rund um Micky und Donald; andere Disney-Figuren (Simba, Elsa) zählen nicht; Fähnlein Fieselschweif zählt (Pfadfindertrupp).',
     sb: '„Ducks“ → zu ungenau', mess: ['wiki', 'ngram'] },
 
-  { key: 'f-maler', cat: 'kultur', fam: 'maler', kind: 'name', pool: 'daily',
+  { key: 'f-maler', nn: true, cat: 'kultur', fam: 'maler', kind: 'name', pool: 'daily',
     q: 'Nenne einen berühmten Maler oder eine berühmte Malerin',
     a: `Leonardo da Vinci | Leonardo | da Vinci
 Pablo Picasso | Picasso
@@ -169,7 +169,7 @@ Bob Ross`,
     src: ['de:Liste bekannter Maler'], gf: 'Bildhauer ohne Gemälde zählen nicht; Michelangelo zählt (Deckenfresko der Sixtinischen Kapelle); Banksy zählt (Streetart-Maler); Bob Ross zählt.',
     sb: '„Bruegel“ = Pieter Bruegel der Ältere; „Cranach“ = Lucas Cranach der Ältere' },
 
-  { key: 'f-erfinder', cat: 'geschichte', fam: 'erfinder', kind: 'name', pool: 'daily',
+  { key: 'f-erfinder', nn: true, cat: 'geschichte', fam: 'erfinder', kind: 'name', pool: 'daily',
     q: 'Nenne einen Erfinder oder eine Erfinderin (Person, die etwas Bekanntes erfunden hat)',
     a: `Thomas Edison | Edison | Thomas Alva Edison
 Johannes Gutenberg | Gutenberg

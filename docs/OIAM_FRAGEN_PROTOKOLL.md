@@ -5,6 +5,65 @@ Jede neu erstellte, überarbeitete oder abgeschaltete Frage bekommt hier einen S
 
 ---
 
+## 30.11.2026 – Antwortabdeckung, klarere Fragetexte, Pilot für 500 neue Fragen
+
+Auftrag: zu wenige plausible Antworten werden erkannt; manche Fragen unklar; 500 neue Fragen (Pilot 25).
+Fortschritt und Paketplan: [OIAM_500_FORTSCHRITT.md](OIAM_500_FORTSCHRITT.md).
+
+**Befund zum System.** Fragen, Antworten und Schreibweisen stehen in `scripts/oiam/fragen/paket-NN.mjs`; der Build
+(`npm run db:oiam`) erzeugt `supabase/seed/oiam/catalog.json` und den Import `supabase/seed/oiam_questions.sql`
+(Tabellen `oiam_answers`, `oiam_aliases`, `oiam_vague`). Punktwerte = Stufe je Antwort aus dem Rang der Bekanntheit
+(System Abschnitt 4). „Babel“ kommt nur als Inhalt vor (Filmpark Babelsberg, Turmbau zu Babel), nicht als Werkzeug.
+Der **Abgleich** (`private.oiam_match` = `logic.js`) ist solide: Normalisierung, Umlaut-Umschreibung, Sammelbegriffe,
+Tippfehler-Vorschlag mit Bestätigung. Die Lücken lagen **im Datenbestand**: nur 1,32 Schreibweisen je Antwort; bei
+4.830 Personen fehlte der Nachname („Schweiger“, „Goethe“ → „Nichts gefunden“); Mehrzahl kurzer Wörter („Kühe“) wurde
+nicht erkannt, weil der Abgleich Schlüssel unter 4 Zeichen nicht unscharf vergleicht; regionale Namen (Karfiol,
+Paradeiser, Geiß, Ribisel) und häufige Antworten fehlten („Ankara“ bei Städten in Asien, „Wind“ bei Wetter, „Politiker“
+bei Berufen, Dutzende anerkannte Hunderassen).
+
+**Änderungen am Build** (Regel 5b im System): automatische Schreibweisen für Nachnamen (`nn: true`, 46 Personenfragen),
+Mehrzahl/Einzahl (alle Fragen vom Typ `sache`), weibliche Berufsformen (`fem: true`), Untertitel – jeweils nur, wenn
+eindeutig. Ergebnis: 50.766 statt 34.030 Schreibweisen (1,85 je Antwort). Neuer Test `npm run test:oiam-antworten`
+(239 typische Eingaben: Treffer, „Zu ungenau“, falsche Eingaben ohne Punkte).
+
+**Alte Fragen überarbeitet (15 mit geänderten Antworten oder Text; dazu 46 Personenfragen mit Nachnamen):**
+
+| Frage | Änderung | Grund |
+|---|---|---|
+| f-insel-welt | „große“ gestrichen, +33 Inseln | „groß“ war unklar; die Liste enthielt Bora Bora und Manhattan |
+| f-fluss-welt | „großen“ gestrichen, +93 Flüsse; Jackpot → Schatt al-Arab | „groß“ unklar; Okavango laut Messung nicht selten (28 %) |
+| f-stadt-asien | „Großstadt“ → „bekannte Stadt … (auch asiatischer Teil Russlands und der Türkei)“, +75 Städte | Kyoto, Lhasa zählten schon; Ankara, Mekka, Tiflis fehlten |
+| f-wetter | „Wetterphänomen“ erklärt, +33 Antworten | Wind, Wolken, Frost, Sonnenschein wurden abgelehnt |
+| f-gas | „Stoff, der bei Zimmertemperatur ein Gas ist“, +13 Antworten, Formeln als Schreibweise | Grenze stand nur im Steckbrief; CO2, Luft fehlten |
+| f-sportart-olympia-sommer | Jahr und Ort ausdrücklich, +45 Disziplinen | Disziplinen zählten laut Steckbrief, standen aber nicht in der Liste |
+| f-obst, f-gemuese | regionale Namen, +15 / +14 Antworten | Karfiol, Paradeiser, Ribisel, Clementine, Spitzkohl fehlten |
+| f-land-europa | Kasachstan zählt; Schottland/Wales/Nordirland → Vereinigtes Königreich; BRD | Kasachstan wie Russland/Türkei teilweise in Europa – vorher widersprüchlich |
+| f-hunderasse | +40 FCI-Rassen, Größenvarianten des Spitzes | Corgi, Malinois, Irischer Wolfshund fehlten |
+| f-tier-bauernhof | Geschlechtsnamen als Schreibweise, Küken | Sau, Henne, Geiß, Widder wurden abgelehnt |
+| f-kaesesorte, f-gewuerz | +16 / +12 Antworten, Schreibweisen | Quark/Topfen, Cambozola, Kresse, „Senf“ fehlten |
+| f-beruf | +86 Berufe, weibliche Formen automatisch | offene Alltagsmenge (K5) hatte nur 68 Antworten; „Schneider“ wurde als „Schreiner“ vorgeschlagen |
+| f-instrument | +38 Antworten | Flügel, Drums, Becken, Maultrommel fehlten |
+
+Grenzfälle dieser Durchsicht: „Hase“ → Kaninchen (Stallhase); „Bock“ → zu ungenau (Ziege oder Schaf); „Quark“ zählt
+als Käse (lebensmittelrechtlich Frischkäse), „Obazda“ nicht; „Senf“ → Senfkörner; „Sturmflut“, „Lawine“ zählen nicht als
+Wetter; „Mosel“ zählt nicht (fließt durch Deutschland); „Informatiker“ → Programmierer; Tippfehler-Vorschläge
+„Baseball“ → „Basketball?“ und „Bukarest“ → „Budapest?“ bleiben (nur nach Bestätigung, Abgleich unverändert).
+
+**Pilot: 25 neue Fragen** (`paket-76.mjs`, `paket-77.mjs`), Steckbriefe im Katalog. 23 spielbereit, davon 7 im
+Daily-Pool (Udo Jürgens, Asterix, Rhein, Alpenpässe, Hackfleisch, Handys, Spielzeug). Zwei als
+**Entwurf** (`off`, nicht im Import): `f-gemaelde-van-gogh` (31 % ohne Messwert), `f-vitamin-mineral` (Wikipedia/Ngram
+messen bei „Kupfer“, „Eisen“ das Metall, nicht den Nährstoff). Jackpots nach der Messung getauscht, wo die gedachte
+Antwort laut Daten bekannt war: Komm, lieber Mai → Ein musikalischer Spaß; Kaffeekantate → Bauernkantate; Todesmarsch →
+Die Augen des Drachen; Immer Ärger mit Harry → Das Rettungsboot; Lieb Vaterland → Warum nur, warum?; Bonames →
+Riederwald; Lauingen → Mohács; Kaelble → Büssing; Anker-Steinbaukasten → Tipp-Kick.
+Messfehler korrigiert: Wikipedia zählt Sinfonien als „40. Sinfonie (Mozart)“; „Matthäus-Passion“ und
+„Weihnachtsoratorium“ ohne Zusatz sind Sammelartikel (→ „(J. S. Bach)“ bzw. „(Bach)“); Stephen Kings „Misery“ heißt auf
+Deutsch „Sie“, „Blaze“ heißt „Qual“, „Stay Hungry“ heißt „Mr. Universum“. Verworfen beim Schreiben: unsichere Zeilen
+(Filmtitel, die nicht von Spencer/Hill sind; Asterix-Kinofilme; Udo-Jürgens-Titel ohne Beleg).
+
+**Nicht geprüft werden konnte:** echte nicht erkannte Spielereingaben (`private.oiam_unknown`, Prüfliste) – sie liegen
+auf dem Pi. Nicht eingespielt und nicht veröffentlicht.
+
 ## 29.11.2026 – Auffüllen: 109 weitere Fragen, Daily mit 5 Fragen
 
 - **109 neue Fragen** in `paket-51.mjs` … `paket-75.mjs` (Stand gesamt: 466). Davon **29 neu im Daily-Pool**

@@ -175,7 +175,7 @@ Krummau | Český Krumlov @Český Krumlov`,
     sb: '„Petersburg“ = Sankt Petersburg' },
 
   { key: 'f-stadt-asien', cat: 'geo', fam: 'stadt-asien', kind: 'name', pool: 'frei',
-    q: 'Nenne eine Großstadt in Asien',
+    q: 'Nenne eine bekannte Stadt in Asien (auch im asiatischen Teil Russlands und der Türkei)',
     a: `Tokio
 Peking | Beijing
 Shanghai
@@ -233,9 +233,83 @@ Wladiwostok
 Nowosibirsk
 Hangzhou
 Harbin
-Lhasa`,
+Lhasa
+Ankara
+Izmir | İzmir
+Antalya
+Bursa
+Kabul
+Islamabad
+Beirut
+Damaskus
+Amman
+Kuwait-Stadt | Kuwait City
+Maskat | Muscat
+Sanaa
+Aden
+Mekka
+Medina
+Dschidda | Jeddah
+Isfahan
+Schiras | Shiraz
+Maschhad | Mashhad
+Täbris | Tabriz
+Mossul | Mosul
+Basra
+Erbil
+Haifa
+Bethlehem
+Baku
+Tiflis | Tbilisi
+Jerewan | Eriwan
+Bischkek
+Duschanbe
+Aschgabat
+Astana
+Buchara
+Pjöngjang | Pyongyang
+Vientiane
+Bandar Seri Begawan
+Thimphu
+Malé | Male
+Jekaterinburg
+Irkutsk
+Omsk
+Krasnojarsk
+Nanjing | Nanking
+Tianjin
+Suzhou
+Kobe
+Nara
+Fukuoka
+Incheon
+Daegu
+Cebu | Cebu City
+Surabaya
+Bandung
+Yogyakarta
+Chiang Mai
+Pattaya
+George Town | Penang @George Town (Malaysia)
+Siem Reap
+Da Nang | Đà Nẵng
+Huế | Hue @Huế
+Agra
+Jaipur
+Varanasi | Benares
+Pune
+Ahmedabad
+Kochi | Cochin
+Amritsar
+Mandalay
+Pokhara
+Ulan-Ude
+Kandy
+Dili
+Schardscha | Sharjah
+Manama`,
     oiam: 'Harbin', why: 'Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.',
-    src: ['de:Liste der größten Städte Asiens'], gf: 'Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur).',
+    src: ['de:Liste der größten Städte Asiens'], gf: 'Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur). Umformuliert 30.11.2026: „Großstadt“ ersetzt durch „bekannte Stadt“, weil auch kleinere berühmte Städte (Kyoto, Lhasa) zählen; Kaukasus-Hauptstädte (Baku, Tiflis, Jerewan) zählen als Asien.',
     sb: '„Delhi“ = Neu-Delhi' },
 
   { key: 'f-stadt-lateinamerika-afrika', cat: 'geo', fam: 'stadt-welt', kind: 'name', pool: 'frei',
@@ -297,7 +371,7 @@ Asmara`,
     sb: '„Santiago“ = Santiago de Chile' },
 
   { key: 'f-insel-welt', cat: 'geo', fam: 'insel-welt', kind: 'name', pool: 'frei', wk: ['Insel'], wkFirst: true,
-    q: 'Nenne eine große Insel außerhalb Europas',
+    q: 'Nenne eine Insel außerhalb Europas (eine einzelne Insel, keine Inselgruppe und kein Kontinent)',
     a: `Grönland
 Neuguinea
 Borneo
@@ -349,9 +423,42 @@ Shikoku
 Phuket
 Long Island
 Manhattan
-Sokotra`,
+Sokotra
+Ko Samui | Koh Samui
+Langkawi
+Maui
+Oʻahu | Oahu
+Kauaʻi | Kauai
+Martinique
+Guadeloupe
+Barbados
+Aruba
+Curaçao | Curacao
+Isla Margarita | Margarita @Isla Margarita
+Chiloé | Chiloe
+Prince Edward Island | Prinz-Edward-Insel
+Kodiak | Kodiak Island @Kodiak Island
+Hong Kong Island | Hongkong Island @Hong Kong Island
+Penang | Pulau Pinang
+Komodo
+Lantau
+Jeju | Jejudo | Jeju-do @Jejudo
+Nosy Be
+Mahé | Mahe @Mahé
+Rodrigues
+St. Helena | Sankt Helena
+Ascension | Ascension Island @Ascension
+Tristan da Cunha
+Robben Island
+Gorée | Goree
+Alcatraz
+Ellis Island
+Staten Island
+Key West
+Nantucket
+Martha’s Vineyard | Marthas Vineyard`,
     oiam: 'Ellesmere Island', why: 'Die nördlichste Insel Kanadas, größer als Großbritannien und fast menschenleer.',
-    src: ['de:Liste der größten Inseln der Erde'], gf: 'Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island).',
+    src: ['de:Liste der größten Inseln der Erde'], gf: 'Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island). Umformuliert 30.11.2026: „große“ gestrichen, weil die Liste auch kleine bekannte Inseln (Bora Bora, Manhattan) enthält; jede einzelne Insel außerhalb Europas zählt.',
     sb: '„Indonesien“ → Staat' },
 
   { key: 'f-kanton-region', cat: 'geo', fam: 'region-dach', kind: 'name', pool: 'frei', wk: ['Kanton', 'Bundesland'],

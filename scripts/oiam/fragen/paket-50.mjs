@@ -1,6 +1,6 @@
 // Paket 50 – freier Pool: Geschichte, Alltag, Sport (29.11.2026)
 export default [
-  { key: 'f-frau-geschichte', cat: 'geschichte', fam: 'person-frau', kind: 'name', pool: 'frei',
+  { key: 'f-frau-geschichte', nn: true, cat: 'geschichte', fam: 'person-frau', kind: 'name', pool: 'frei',
     q: 'Nenne eine berühmte Frau der Geschichte (geboren vor 1950)',
     a: `Kleopatra
 Jeanne d’Arc | Jeanne dArc | Johanna von Orléans @Jeanne d’Arc

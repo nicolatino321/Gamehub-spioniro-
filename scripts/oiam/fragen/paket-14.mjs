@@ -244,7 +244,7 @@ Austin Powers`,
     src: ['de:Liste von Filmreihen'], gf: 'Einzelfilme zählen nicht (Titanic); Fernsehserien nicht; Trilogien zählen; Sammelbegriffe wie „Marvel“ oder „Disney“ nicht.',
     sb: '„Marvel“ → zu ungenau' },
 
-  { key: 'f-fernsehkoch', cat: 'kultur', fam: 'koch', kind: 'name', pool: 'daily', wk: ['Koch'], wkFirst: true,
+  { key: 'f-fernsehkoch', nn: true, cat: 'kultur', fam: 'koch', kind: 'name', pool: 'daily', wk: ['Koch'], wkFirst: true,
     q: 'Nenne einen Fernsehkoch oder eine Fernsehköchin',
     a: `Tim Mälzer
 Johann Lafer

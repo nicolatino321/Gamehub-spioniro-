@@ -71,7 +71,7 @@ Jiminy Grille | Jiminy Cricket @Jiminy Cricket`,
     src: ['de:Liste der Disney-Figuren'], gf: 'Figuren aus Entenhausen zählen hier nicht (eigene Frage); Pixar-Figuren nicht; Realfilm-Figuren nicht.',
     sb: '„Prinzessin“ → zu ungenau' },
 
-  { key: 'f-romanfigur', cat: 'kultur', fam: 'literatur-figur', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
+  { key: 'f-romanfigur', nn: true, cat: 'kultur', fam: 'literatur-figur', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
     q: 'Nenne eine berühmte Figur aus der Weltliteratur (Romane und Theaterstücke)',
     a: `Sherlock Holmes
 Dracula | Graf Dracula
@@ -226,7 +226,7 @@ Xenien`,
     src: ['de:Johann Wolfgang von Goethe', 'de:Friedrich Schiller'], gf: 'Werke beider Dichter zählen; Briefwechsel nicht; Vertonungen nicht (Beethovens Neunte zählt als „An die Freude“).',
     sb: '„Faust“ = Faust I' },
 
-  { key: 'f-detektiv', cat: 'kultur', fam: 'krimi', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
+  { key: 'f-detektiv', nn: true, cat: 'kultur', fam: 'krimi', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
     q: 'Nenne einen Kommissar oder Detektiv aus Büchern, Film oder Fernsehen',
     a: `Sherlock Holmes
 Hercule Poirot
@@ -288,7 +288,7 @@ Kommissar Haferkamp | Haferkamp`,
     src: ['de:Liste fiktiver Detektive', 'de:Liste der Tatort-Kommissare'], gf: 'Teams zählen (Batic und Leitmayr); echte Polizisten nicht; Schauspieler nicht (Götz George = Schimanski zählt nicht als Antwort).',
     sb: '„Dupin“ → zählt als Kommissar Dupin' },
 
-  { key: 'f-schauspieler-de', cat: 'kultur', fam: 'schauspiel-de', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
+  { key: 'f-schauspieler-de', nn: true, cat: 'kultur', fam: 'schauspiel-de', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
     q: 'Nenne einen deutschsprachigen Schauspieler oder eine Schauspielerin',
     a: `Til Schweiger
 Matthias Schweighöfer

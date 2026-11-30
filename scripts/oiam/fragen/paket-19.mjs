@@ -123,8 +123,8 @@ Golden Retriever
 Deutscher Schäferhund | Schäferhund
 Dackel | Dachshund | Teckel
 Mops
-Chihuahua
-Französische Bulldogge
+Chihuahua | Chiwawa | Chihuahuas | Chiuaua
+Französische Bulldogge | Frenchie | Frenchies | Französische Bulldog
 Englische Bulldogge | Bulldogge
 Pudel
 Beagle
@@ -134,7 +134,7 @@ Dobermann
 Husky | Siberian Husky
 Border Collie
 Jack Russell Terrier | Jack Russell
-Yorkshire Terrier | Yorkie
+Yorkshire Terrier | Yorkie | Yorkshire | Yorki
 Malteser
 Shih Tzu
 Dalmatiner
@@ -145,14 +145,14 @@ Australian Shepherd | Aussie
 Cocker Spaniel
 Cavalier King Charles Spaniel
 Pinscher
-Zwergpinscher
+Zwergpinscher | Rehpinscher
 Schnauzer | Zwergschnauzer | Riesenschnauzer
 West Highland White Terrier | Westie
 Weimaraner
-Magyar Vizsla | Vizsla
+Magyar Vizsla | Vizsla | Ungarischer Vorstehhund
 Rhodesian Ridgeback
 Akita | Akita Inu
-Shiba Inu
+Shiba Inu | Shiba
 Chow-Chow | Chow Chow
 Pekinese
 Basset | Basset Hound
@@ -160,23 +160,23 @@ Bloodhound | Bluthund
 Greyhound
 Whippet
 Afghanischer Windhund | Afghane
-Irish Setter
+Irish Setter | Irischer Setter
 Neufundländer
 Leonberger
 Hovawart
 Landseer @Landseer (Hunderasse)
 Collie
 Sheltie | Shetland Sheepdog
-Spitz | Deutscher Spitz
+Spitz | Deutscher Spitz | Großspitz | Wolfsspitz | Mittelspitz | Kleinspitz
 Pomeranian | Zwergspitz
 Samojede
 Alaskan Malamute | Malamute
 Bullterrier
-Staffordshire Bullterrier
+Staffordshire Bullterrier | Staffordshire | Staffy | Staffordshire Bull Terrier
 American Pit Bull Terrier | Pitbull
 Mastiff
 Cane Corso
-Shar-Pei
+Shar-Pei | Shar Pei
 Havaneser
 Bichon Frisé | Bichon
 Papillon
@@ -186,12 +186,48 @@ Eurasier
 Kooikerhondje
 Puli
 Komondor
-Xoloitzcuintle | Xolo
+Xoloitzcuintle | Xolo | Mexikanischer Nackthund
 Basenji
 Lagotto Romagnolo
-Bergamasker Hirtenhund`,
+Bergamasker Hirtenhund
+Welsh Corgi | Corgi | Welsh Corgi Pembroke | Welsh Corgi Cardigan @Welsh Corgi Pembroke
+Belgischer Schäferhund | Malinois | Groenendael | Tervueren
+Irischer Wolfshund | Irish Wolfhound
+Bordeauxdogge | Bordeaux-Dogge | Dogue de Bordeaux
+Podenco | Podenco Ibicenco
+Galgo | Galgo Español
+Saluki
+Lhasa Apso
+Scottish Terrier | Scottie
+Airedale Terrier | Airedale
+Foxterrier | Fox Terrier
+Parson Russell Terrier | Parson Russell
+Großer Schweizer Sennenhund
+Appenzeller Sennenhund
+Entlebucher Sennenhund | Entlebucher
+Deutsch Drahthaar | Drahthaar
+Deutsch Kurzhaar | Kurzhaar
+Kleiner Münsterländer | Münsterländer
+Australian Cattle Dog | Cattle Dog
+Bearded Collie | Beardie
+Briard
+Bobtail | Old English Sheepdog
+Pyrenäenberghund
+Tibet-Terrier | Tibet Terrier
+Coton de Tuléar | Coton de Tulear
+Japan-Chin
+Pumi
+Kuvasz
+Chinesischer Schopfhund
+Thai Ridgeback
+Englischer Springer Spaniel | Springer Spaniel
+Field Spaniel
+Gordon Setter
+Pointer
+Deutsche Bracke | Bracke
+Schweißhund | Bayerischer Gebirgsschweißhund | Hannoverscher Schweißhund @Hannoverscher Schweißhund`,
     oiam: 'Xoloitzcuintle', why: 'Ein fast haarloser Hund aus Mexiko, den schon die Azteken hielten – er sollte die Seelen der Toten ins Jenseits führen.',
-    src: ['de:Liste der Hunderassen'], gf: 'Mischlinge zählen nicht (Labradoodle, Maltipoo); Größenvarianten zählen als Rasse (Zwergschnauzer); „Windhund“ zu ungenau.',
+    src: ['de:Liste der Hunderassen'], gf: 'Mischlinge zählen nicht (Labradoodle, Maltipoo); Größenvarianten zählen als Rasse (Zwergschnauzer); „Windhund“ zu ungenau. Ergänzt 30.11.2026: FCI-anerkannte Rassen zählen, Spitz-Größen als Spitz, Sennenhund ohne Zusatz zu ungenau; Malinois gilt als Belgischer Schäferhund.',
     sb: '„Terrier“, „Spaniel“ → zu ungenau' },
 
   { key: 'f-katzenrasse', cat: 'natur', fam: 'katze', kind: 'sache', pool: 'frei', wk: ['Katzenrasse'], wkFirst: true,

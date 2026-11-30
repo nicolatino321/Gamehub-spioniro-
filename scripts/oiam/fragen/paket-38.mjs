@@ -49,7 +49,7 @@ Pyeongchang`,
     src: ['de:Liste der Olympischen Spiele'], gf: 'Nur Orte vergangener Spiele (bis 2024); Austragungsorte einzelner Wettbewerbe nicht (Kiel für Segeln); künftige Spiele nicht (Brisbane, Mailand 2026).',
     sb: '„Garmisch“ = Garmisch-Partenkirchen' },
 
-  { key: 'f-wintersportler', cat: 'sport', fam: 'wintersportler', kind: 'name', pool: 'frei', wk: ['Skirennläufer', 'Biathlet', 'Skispringer'], wkFirst: true,
+  { key: 'f-wintersportler', nn: true, cat: 'sport', fam: 'wintersportler', kind: 'name', pool: 'frei', wk: ['Skirennläufer', 'Biathlet', 'Skispringer'], wkFirst: true,
     q: 'Nenne einen Wintersportler oder eine Wintersportlerin (Ski, Biathlon, Skispringen, Eis …)',
     a: `Magdalena Neuner
 Felix Neureuther
@@ -118,7 +118,7 @@ Leon Draisaitl`,
     src: ['de:Wintersport'], gf: 'Eishockeyspieler zählen (Gretzky, Draisaitl); Bobfahrer und Rodler zählen; Sommersportler nicht.',
     sb: '„Neureuther“ → zu ungenau' },
 
-  { key: 'f-radsport', cat: 'sport', fam: 'radsport', kind: 'name', pool: 'frei', wk: ['Radrennfahrer'], wkFirst: true,
+  { key: 'f-radsport', nn: true, cat: 'sport', fam: 'radsport', kind: 'name', pool: 'frei', wk: ['Radrennfahrer'], wkFirst: true,
     q: 'Nenne einen Radrennfahrer oder eine Radrennfahrerin',
     a: `Jan Ullrich | Ullrich
 Lance Armstrong | Armstrong
@@ -174,7 +174,7 @@ Erik Breukink`,
     src: ['de:Liste von Radrennfahrern'], gf: 'Bahn- und Straßenfahrer zählen; Mountainbiker zählen; Triathleten nicht; Teams nicht.',
     sb: '„Ullrich“ = Jan Ullrich' },
 
-  { key: 'f-fussballtrainer', cat: 'sport', fam: 'trainer', kind: 'name', pool: 'frei', wk: ['Fußballtrainer'], wkFirst: true,
+  { key: 'f-fussballtrainer', nn: true, cat: 'sport', fam: 'trainer', kind: 'name', pool: 'frei', wk: ['Fußballtrainer'], wkFirst: true,
     q: 'Nenne einen Fußballtrainer oder eine Fußballtrainerin',
     a: `Jürgen Klopp | Klopp
 Pep Guardiola | Guardiola
@@ -282,7 +282,7 @@ Andrea Moda @Andrea Moda Formula`,
     src: ['de:Liste der Formel-1-Konstrukteure'], gf: 'Motorenlieferanten ohne eigenes Team zählen nicht (Cosworth); Umbenennungen gelten als ein Team (Toro Rosso = Racing Bulls); Fahrer nicht.',
     sb: '„Red Bull“ zählt für Red Bull Racing' },
 
-  { key: 'f-sportler-de', cat: 'sport', fam: 'sportler-de', kind: 'name', pool: 'frei', wk: ['Sportler', 'Leichtathlet', 'Schwimmer'], wkFirst: true,
+  { key: 'f-sportler-de', nn: true, cat: 'sport', fam: 'sportler-de', kind: 'name', pool: 'frei', wk: ['Sportler', 'Leichtathlet', 'Schwimmer'], wkFirst: true,
     q: 'Nenne eine deutsche Sportlerin oder einen deutschen Sportler (kein Fußball)',
     a: `Michael Schumacher
 Sebastian Vettel
@@ -351,7 +351,7 @@ Heidi Schüller`,
     src: ['de:Liste deutscher Sportler'], gf: 'Fußballer zählen nicht (eigene Frage); eingebürgerte Sportler zählen; Trainer nur, wenn selbst erfolgreich aktiv; Klitschkos zählen nicht (ukrainisch).',
     sb: '„Wagner“ → zu ungenau' },
 
-  { key: 'f-golfer-darts', cat: 'sport', fam: 'praezision', kind: 'name', pool: 'frei', wk: ['Golfspieler', 'Dartspieler'], wkFirst: true,
+  { key: 'f-golfer-darts', nn: true, cat: 'sport', fam: 'praezision', kind: 'name', pool: 'frei', wk: ['Golfspieler', 'Dartspieler'], wkFirst: true,
     q: 'Nenne einen Golf- oder Darts-Profi',
     a: `Tiger Woods
 Rory McIlroy
