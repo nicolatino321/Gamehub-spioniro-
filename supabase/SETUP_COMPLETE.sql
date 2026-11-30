@@ -16557,6 +16557,12 @@ alter table private.reward_images enable row level security;
 revoke all on private.reward_images from public;
 do $$ begin revoke all on private.reward_images from anon, authenticated; exception when undefined_object then null; end $$;
 
+-- Belohnungs-Profilbilder (bis 96 KB) werden nach public.account_custom_avatars kopiert: deren Grenze
+-- (58_custom_avatars.sql: 64 KB) passend anheben. Selbst gemalte Bilder begrenzt social_custom_avatar_set weiter auf 64 KB.
+alter table public.account_custom_avatars drop constraint if exists account_custom_avatars_image_check;
+alter table public.account_custom_avatars add constraint account_custom_avatars_image_check
+  check (pg_catalog.octet_length(image) between 64 and 98304);
+
 -- Öffentlich: Aufdrucke von Ball-Skins und Belohnungs-Profilbilder sieht jeder Mitspieler (max. 20 je Aufruf)
 create or replace function public.reward_images_get(p_ids uuid[]) returns table(id uuid, mime text, data text)
 language sql stable security definer set search_path = '' as $$

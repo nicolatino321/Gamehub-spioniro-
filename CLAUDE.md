@@ -83,7 +83,7 @@ Casino (12 Spiele, Cartoon-Design über shared/casino-cartoon.css + Effekte übe
 
 Levelsystem (XP aus Dailies und Rekorden, Werktags-Streak, Minigolf-Bälle/-Spuren, Billard-Queues, Profilrahmen; Schema `88_progression.sql`, Migration `20261128200000_levelsystem.sql` auf dem Pi eingespielt am 28.11.2026 und `20261128210000_levelsystem_katalog.sql` (Battle-Pass-Katalog) ebenfalls, `20261128220000_levelsystem_rahmen_listen.sql` (Rahmen in Listen) eingespielt am 29.11.2026, `20261129120000_levelsystem_rahmen_automatisch.sql` eingespielt am 29.11.2026; Website v361 noch zu veröffentlichen).
 
-Admin-Konsole v2 (Aktivität wie GitHub, Lobby-Archiv aller Spiele, Konten löschen, Secret-Codes für eigene Minigolf-Bälle/Profilbilder; Schema `89_admin_konsole.sql`, Migration `20261129130000_admin_konsole.sql` eingespielt am 29.11.2026; Website v362 noch zu veröffentlichen).
+Admin-Konsole v2 (Aktivität wie GitHub, Lobby-Archiv aller Spiele, Konten löschen, Secret-Codes für eigene Minigolf-Bälle/Profilbilder; Schema `89_admin_konsole.sql`, Migration `20261129130000_admin_konsole.sql` eingespielt am 29.11.2026; Fix Belohnungs-Profilbilder > 64 KB per `20261130120000_belohnungs_profilbild_groesse.sql` eingespielt am 30.11.2026; Website v362 noch zu veröffentlichen).
 
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 
