@@ -54,7 +54,7 @@ der Pool bleibt Wissen. **Nicht erlaubt** sind Bedingungen auf ein Wörterbuch (
 
 | Größe | Richtwert | Begründung |
 |---|---|---|
-| Antworten je Frage | **30–400** (geschlossene Mengen ab 20, wenn K2 erfüllt) | darunter flach, darüber kaum noch vollständig prüfbar |
+| Antworten je Frage | **30–400** (geschlossene Mengen ab 20, wenn K2 erfüllt) | Richtgröße für den Entwurf. Belegte passende Antworten bleiben auch bei größeren Mengen im Katalog. |
 | Kopf (Naheliegend) | 3–10 Antworten | K3 |
 | Nische (Tiefgang + One in a Million) | mindestens 10 Antworten | K2 |
 | Fragetext | eine Zeile, Alltagssprache, „Nenne ein/eine …“ | K8 |
@@ -76,7 +76,7 @@ Prüfwörter, die fast immer erklärt werden müssen: Fachbegriffe aus Medien (S
 
 **Grundsatz:** Wie selten eine Antwort ist, ergibt sich daraus, **wie bekannt sie in Deutschland ist** – gemessen an
 öffentlichen Daten: Wikipedia-Aufrufe, Häufigkeit in Büchern, Google-Suchen. **Antworten anderer Spieler fließen nicht
-ein**, weder vorab noch später. Bauchgefühl allein reicht nicht; jede Stufe ist durch Daten belegt.
+ein**, weder vorab noch später. Die Rangfolge ergibt sich aus den verfügbaren Bekanntheitsdaten. Für fehlende Werte gilt Schritt 5.
 
 | Quelle | misst | Hauptquelle für | Grenzen |
 |---|---|---|---|
@@ -96,8 +96,10 @@ Weltweite Maße (Wikipedia-Sitelinks, englische Wikipedia) werden **nicht** benu
    selbst sind nicht vergleichbar).
 4. Rangplatz → Stufe (E9): bekannteste 15 % Naheliegend, bis 40 % Solide, bis 70 % Selten, Rest
    Tiefgang. One in a Million bekommt nur die Jackpot-Antwort.
-5. Kein Wert vorhanden (kein Artikel, im Ngram zu selten) → zählt als selten. Ausnahme: Die Antwort ist offensichtlich
-   bekannt und nur schlecht messbar; dann Google-Trends-Gegenprobe und Begründung im Steckbrief.
+5. Eine fachlich belegte Antwort ist auch ohne Bekanntheitswert gültig. In umfangreich ergänzten Fragen erhalten
+   solche Antworten einheitlich die Stufe **Selten**. Der Rang der gemessenen Antworten wird innerhalb ihres Bestands
+   ermittelt. Bei offensichtlich bekannten Antworten mit schwacher Messbarkeit ist eine Google-Trends-Gegenprobe
+   mit Begründung im Steckbrief möglich.
 6. Von Hand verschieben nur, wenn die Daten nachweislich etwas anderes messen; Grund und Gegenprobe stehen im Steckbrief.
 7. Die Stufen gelten fest, bis die Daten neu geholt werden (neuer Import), nicht weil Spieler etwas oft nennen.
 
@@ -139,6 +141,19 @@ eines Sammelbegriffs werden nicht als „ungenau“ erkannt). Die Liste entsteht
 
 Wer eine Frage schreibt, prüft die erzeugte Liste (`catalog.json`, Feld `vague`) auf solche Fälle.
 
+**5b – Automatische Schreibweisen (seit 30.11.2026):** Der Build ergänzt Formen, die Spieler typischerweise tippen, ohne
+dass sie in jeder Zeile stehen müssen (`autoForms` in `scripts/oiam/fragen/index.mjs`):
+- **Nachname** bei Personenfragen (`nn: true`): „Goethe“, „Schweiger“, mit Namenszusatz „van Gogh“, „ter Stegen“;
+- **Mehrzahl/Einzahl** bei Fragen vom Typ `sache` (einwortige Antworten): „Bananen“, „Kühe“, „Kiwis“, „Bohne“ zu „Bohnen“;
+- **weibliche Form** bei Berufen (`fem: true`): „Bäckerin“, „Kauffrau“;
+- **Untertitel** nach „: “ bei allen Fragen.
+
+Eine automatische Form wird nur aufgenommen, wenn sie **genau einer** Antwort zugeordnet werden kann: nicht, wenn sie
+schon eine Schreibweise oder ein Sammelbegriff ist, zu zwei Antworten passen würde („Bush“, „Weasley“ → „Zu ungenau“)
+oder einer fremden Schreibweise bis auf einen Buchstaben gleicht. `auto: false` schaltet das für eine Frage ab. Regionale
+Namen (Karfiol, Paradeiser, Ribisel), Abkürzungen und Synonyme stehen weiterhin von Hand in der Antwortzeile.
+Typische Eingaben werden mit `npm run test:oiam-antworten` geprüft (Treffer, „Zu ungenau“ und falsche Eingaben ohne Punkte).
+
 ## 6. Ablauf je Frage (so erstellt der Skill Fragen)
 
 1. **Idee** – aus einem Thema mit langem Schwanz (Essen nach Land, Tiere einer Gruppe, Werke einer bekannten Reihe,
@@ -147,12 +162,27 @@ Wer eine Frage schreibt, prüft die erzeugte Liste (`catalog.json`, Feld `vague`
 3. **K.-o.-Prüfung** K1–K8, jeweils mit einem Satz Begründung; Fragetext nach Regel 3a prüfen.
 4. **Grenzfälle** – mindestens 5 Eingaben durchdenken, die ein Spieler versuchen könnte und die *nicht* eindeutig sind;
    jede bekommt eine Entscheidung (gilt / gilt nicht / Alias von X / Sammelbegriff).
-5. **Liste bauen** – vollständig, mit Schreibweisen nach Abschnitt 5, Quelle je Frage.
+5. **Liste bauen** – nach Abschnitt 6a vollständig abgleichen, mit Schreibweisen nach Abschnitt 5 und Quelle je Frage.
 5b. **Bekanntheitsdaten holen** und Stufen nach Abschnitt 4 festlegen; Quellen und Gegenproben im Steckbrief.
 6. **Jackpot** wählen (K7) + Begründung (20–200 Zeichen, Aha-Effekt, kein Lexikonsatz).
 7. **Steckbrief** ins Protokoll schreiben (Vorlage unten).
-8. **Technisch eintragen** – Paket in `scripts/oiam/kuratiert/`, dann `npm run db:oiam-quellen -- <key>` und
-   `npm run db:oiam`; Befunde klären. Einspielen auf dem Pi nur nach Freigabe.
+8. **Technisch eintragen** – Paket in `scripts/oiam/fragen/`, dann `npm run db:oiam-messen` und `npm run db:oiam`.
+   `npm run db:oiam-quellen -- <key>` kann Namen in Wikipedia-Quelltexten suchen. Die inhaltliche Zuordnung und den
+   Abgleich der Mengen nach Abschnitt 6a separat prüfen. Einspielen auf dem Pi nur nach Freigabe.
+
+### 6a – Antwortabdeckung prüfen
+
+- **Geschlossene Mengen.** Quelle und gegebenenfalls Stichtag festlegen. Jede zur Frage passende Antwort aus der Quelle
+  aufnehmen. Die Quellliste gegen die Spielantworten in beide Richtungen abgleichen, damit fehlende und fälschlich
+  akzeptierte Einträge auffallen. Ein Mindestwert ist eine technische Prüfung und belegt keine Vollständigkeit.
+- **Offene Mengen.** Die Grenze im Fragetext und in den Grenzfällen konkret beschreiben. Deutlich verschiedene Quellen
+  und typische Spielereingaben zum Abgleich heranziehen. Bei einer verbleibenden systematischen Lücke den Fragetext
+  erwägen und die Änderung der Antwortmenge mit dem Auftraggeber klären, wenn sich die Frage dadurch wesentlich ändert.
+- Gängige deutsche und lokale Namen, Originaltitel und Kurzformen pro Antwort erfassen. Mehrdeutige Kurzformen
+  als Sammelbegriffe ergänzen. Bekanntheitsdaten dienen der Rangfolge. Geeignete Quellen belegen die Zugehörigkeit.
+- Je Bestandsfrage den Status des Abgleichs festhalten: Quelle vollständig abgeglichen, konkrete Erweiterung oder
+  Prüfung offen. Geänderte Fragen erhalten einen Steckbrief mit Abgrenzung und Grenzfällen. Neu gefundene Lücken
+  mit einer Eingabe festhalten, damit sie nach der Änderung geprüft werden können.
 
 ## 7. Steckbrief-Vorlage (eine je Frage im Protokoll)
 

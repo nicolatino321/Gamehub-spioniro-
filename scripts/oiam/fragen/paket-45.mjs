@@ -6,7 +6,7 @@ export default [
 Roggen
 Gerste
 Hafer
-Mais
+Mais | Kukuruz
 Reis
 Hirse
 Dinkel
@@ -53,7 +53,7 @@ Basler Läckerli | Läckerli
 Elisenlebkuchen
 Nürnberger Lebkuchen
 Stollen | Christstollen | Dresdner Stollen @Christstollen
-Früchtebrot | Kletzenbrot @Früchtebrot
+Früchtebrot | Kletzenbrot | Hutzelbrot @Früchtebrot
 Florentiner
 Brunsli
 Mailänderli
@@ -110,13 +110,13 @@ Paddle Pop`,
 
   { key: 'f-eintopf', cat: 'essen', fam: 'eintopf', kind: 'sache', pool: 'frei',
     q: 'Nenne einen Eintopf oder ein Schmorgericht',
-    a: `Gulasch
+    a: `Gulasch | Gulyás
 Chili con Carne | Chili
 Linseneintopf
 Erbseneintopf
 Bohneneintopf | Grüne-Bohnen-Eintopf
 Kartoffeleintopf
-Pichelsteiner
+Pichelsteiner | Pichelsteiner Eintopf
 Gaisburger Marsch
 Irish Stew
 Ratatouille
@@ -134,7 +134,7 @@ Möhreneintopf
 Wirsingeintopf
 Hühnerfrikassee | Frikassee @Frikassee
 Dal
-Tajine
+Tajine | Tagine
 Stifado
 Bigos
 Graupensuppe | Graupeneintopf @Graupensuppe
@@ -190,7 +190,7 @@ Zwiebelringe`,
   { key: 'f-kartoffelgericht', cat: 'essen', fam: 'kartoffel', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Gericht aus Kartoffeln',
     a: `Pommes frites | Pommes @Pommes frites
-Kartoffelsalat
+Kartoffelsalat | Bayerischer Kartoffelsalat
 Bratkartoffeln
 Kartoffelpüree | Kartoffelbrei | Stampf @Kartoffelpüree
 Kartoffelpuffer | Reibekuchen | Reiberdatschi @Kartoffelpuffer
@@ -206,11 +206,11 @@ Ofenkartoffel | Folienkartoffel @Ofenkartoffel
 Kumpir
 Wedges | Kartoffelecken
 Chips | Kartoffelchips @Kartoffelchips
-Tortilla | Tortilla de patatas @Tortilla de patatas
+Tortilla | Tortilla de patatas | Spanische Tortilla | Spanisches Omelett @Tortilla de patatas
 Hash Browns
 Bauernfrühstück
-Himmel und Erde
-Schupfnudeln
+Himmel und Erde | Himmel un Ääd
+Schupfnudeln | Fingernudeln | Bubespitzle
 Dibbelabbes
 Döppekuchen
 Kartoffelauflauf

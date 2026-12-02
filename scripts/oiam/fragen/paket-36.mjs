@@ -223,7 +223,7 @@ Stracciatella
 Zitrone | Zitroneneis
 Pistazie | Pistazieneis
 Haselnuss | Haselnusseis | Nuss
-Joghurt | Joghurteis
+Joghurt | Joghurteis | Jogurt
 Mango | Mangoeis
 Himbeere | Himbeereis
 Malaga
@@ -336,7 +336,7 @@ Pistazie
 Macadamia | Macadamianuss
 Paranuss
 Pekannuss
-Kokosnuss
+Kokosnuss | Kokos
 Esskastanie | Marone | Kastanie @Edelkastanie
 Pinienkern | Pinienkerne @Pinienkern
 Sonnenblumenkern | Sonnenblumenkerne
@@ -353,7 +353,7 @@ Leinsamen
 Chiasamen | Chia @Chia
 Hanfsamen
 Mohn @Schlafmohn
-Muskatnuss
+Muskatnuss | Muskat
 Aprikosenkern
 Baumnuss
 Butternuss
@@ -372,7 +372,7 @@ Rollmops
 Räucherlachs
 Forelle Müllerin | Forelle Müllerinart @Müllerinart
 Scholle Finkenwerder Art | Finkenwerder Scholle @Finkenwerder Scholle
-Pannfisch
+Pannfisch | Hamburger Pannfisch
 Bouillabaisse
 Sushi
 Sashimi

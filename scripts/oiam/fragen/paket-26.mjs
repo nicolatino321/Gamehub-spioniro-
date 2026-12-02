@@ -115,7 +115,7 @@ Hubert und Staller | Hubert ohne Staller
 Die Rosenheim-Cops | Rosenheim-Cops
 Pumuckl | Meister Eder und sein Pumuckl @Meister Eder und sein Pumuckl
 Löwenzahn @Löwenzahn (Fernsehsendung)
-Die Sendung mit der Maus | Sendung mit der Maus
+Die Sendung mit der Maus | Sendung mit der Maus | Die Maus
 Familie Heinz Becker
 Ein Herz und eine Seele
 Diese Drombuschs
@@ -184,7 +184,7 @@ Civilization
 Anno
 Die Siedler | Siedler
 Gothic @Gothic (Spieleserie)
-Crash Bandicoot
+Crash Bandicoot | Crash
 Spyro
 Kingdom Hearts
 Metal Gear | Metal Gear Solid
@@ -345,7 +345,7 @@ Klammern`,
     q: 'Nenne ein bekanntes Kinderbuch',
     a: `Die kleine Raupe Nimmersatt | Raupe Nimmersatt
 Der Grüffelo | Grüffelo
-Pippi Langstrumpf
+Pippi Langstrumpf | Pippi
 Die unendliche Geschichte | Unendliche Geschichte
 Momo @Momo (Roman)
 Jim Knopf und Lukas der Lokomotivführer | Jim Knopf
@@ -361,7 +361,7 @@ Pünktchen und Anton
 Der kleine Prinz
 Alice im Wunderland
 Peter Pan
-Pinocchio
+Pinocchio | Die Abenteuer des Pinocchio
 Heidi @Heidi (Roman)
 Die Schatzinsel | Schatzinsel
 Robinson Crusoe
@@ -372,16 +372,16 @@ Die drei ??? | Die drei Fragezeichen
 TKKG
 Fünf Freunde
 Hanni und Nanni
-Der kleine Drache Kokosnuss
+Der kleine Drache Kokosnuss | Drache Kokosnuss
 Das magische Baumhaus
 Gregs Tagebuch
-Conni
+Conni | Meine Freundin Conni
 Petterson und Findus | Pettersson und Findus
 Der Regenbogenfisch | Regenbogenfisch
 Wo die wilden Kerle wohnen
 Frederick | Frederick die Maus @Frederick (Kinderbuch)
 Die Olchis | Olchis
-Die wilden Hühner
+Die wilden Hühner | Wilde Hühner
 Tintenherz
 Rico, Oskar und die Tieferschatten | Rico und Oskar
 Der kleine Wassermann
@@ -392,8 +392,8 @@ Weißt du eigentlich, wie lieb ich dich hab? | Weißt du eigentlich wie lieb ich
 Oh, wie schön ist Panama | Oh wie schön ist Panama
 Die Häschenschule
 Ottos Mops
-Ronja Räubertochter
-Michel aus Lönneberga
+Ronja Räubertochter | Ronja
+Michel aus Lönneberga | Michel
 Matilda @Matilda (Roman)
 Charlie und die Schokoladenfabrik
 Die Biene Maja und ihre Abenteuer

@@ -592,7 +592,7 @@ window.SpioniroAccount = (function () {
   // wird serverseitig auf "custom:<account_id>:<version>" gesetzt.
   async function saveCustomAvatar(imageDataUrl) {
     if (!isLoggedIn()) throw new Error('Bitte zuerst anmelden');
-    if (!canDrawAvatar()) throw new Error('Eigene Profilbilder benötigen mindestens die Rolle Verifiziert');
+    if (!canDrawAvatar()) throw new Error('Eigene Profilbilder benötigen mindestens die Rolle Beta-Tester');
     const c = getSupabase(); if (!c) throw new Error('Supabase nicht verfügbar');
     const { data, error } = await c.rpc('social_custom_avatar_set', {
       p_username: getUsername(), p_code: getCode(), p_image_base64: String(imageDataUrl || ''),
@@ -997,8 +997,9 @@ window.SpioniroAccount = (function () {
     });
   }
 
-  // ── Badges (Verifiziert-Stil) ─────────────────────────────────────────
-  // Eine Account-Zeile bekommt server-seitig optional `role` = 'dev' | 'support'.
+  // ── Badges (Verifiziert-Stil, blauer Haken wie bei Instagram) ─────────
+  // Eine Account-Zeile bekommt server-seitig optional `role` = 'dev' | 'support' (= „Verifiziert“); Beta-Tester
+  // (Rolle 'verified') haben kein sichtbares Abzeichen.
   // badgeHtml(role) liefert ein kleines Verifiziert-Häkchen, das überall dort
   // neben den Namen gerendert werden kann, wo Account-Daten angezeigt werden
   // (Leaderboard, Account-Modal, Casino-Topbar, …). Inline-Styles, damit das
@@ -1018,9 +1019,10 @@ window.SpioniroAccount = (function () {
     if (window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.badgesHtml) {
       return window.SpioniroPlayerIdentity.badgesHtml(payload, { profile: true });
     }
-    return normalizeBadges(payload).filter(b => b !== 'support').map(b => {
+    const all = normalizeBadges(payload), staff = all.includes('developer') || all.includes('support');
+    return all.filter(b => b !== 'support' && (b !== 'verified' || staff)).map(b => {
       const text = b === 'developer' ? 'DEV' : '✓';
-      const color = b === 'developer' ? '#7c5cfc' : '#2f9d68';
+      const color = b === 'developer' ? '#7c5cfc' : '#0095f6';
       return '<span class="sa-badge sa-badge-' + b + '" style="display:inline-flex;align-items:center;justify-content:center;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;background:' + color + ';color:#fff;">' + text + '</span>';
     }).join('');
   }

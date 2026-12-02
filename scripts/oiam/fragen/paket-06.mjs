@@ -67,7 +67,7 @@ Clafoutis`,
 Paella
 Sushi
 Milchreis
-Gebratener Reis | Fried Rice | Bratreis @Gebratener Reis
+Gebratener Reis | Fried Rice | Bratreis | Chao Fan @Gebratener Reis
 Nasi Goreng
 Biryani | Biriyani
 Pilaw | Pilaf | Plov @Pilaw
@@ -80,7 +80,7 @@ Risi e bisi | Risi bisi
 Kedgeree
 Congee | Reisbrei | Jook @Congee
 Dolma | Gefüllte Weinblätter | Dolmades @Dolma
-Jollof-Reis | Jollof Rice @Jollof-Reis
+Jollof-Reis | Jollof Rice | Jollof @Jollof-Reis
 Arroz con pollo
 Arroz negro
 Arroz a la cubana
@@ -219,7 +219,7 @@ Schwungtuch`,
     src: ['de:Turngerät'], gf: 'Bälle zählen nur als Medizin- und Gymnastikball; Kraftgeräte aus dem Fitnessstudio zählen nicht; Spieltore und Körbe zählen nicht.',
     sb: '„Matte“ zählt als Turnmatte' },
 
-  { key: 'f-schriftsteller-de', cat: 'kultur', fam: 'autor-de', kind: 'name', pool: 'daily',
+  { key: 'f-schriftsteller-de', nn: true, cat: 'kultur', fam: 'autor-de', kind: 'name', pool: 'daily',
     q: 'Nenne einen deutschsprachigen Schriftsteller oder eine Schriftstellerin',
     a: `Johann Wolfgang von Goethe | Goethe
 Friedrich Schiller | Schiller @Friedrich Schiller

@@ -155,7 +155,7 @@ Daunenjacke
 Regenjacke
 Windjacke | Windbreaker @Windjacke
 Blazer
-Sakko
+Sakko | Jackett
 Trenchcoat
 Bomberjacke | Fliegerjacke @Bomberjacke
 Fleecejacke

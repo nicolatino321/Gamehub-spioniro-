@@ -84,18 +84,18 @@ Sigiriya @-`,
 
   { key: 'f-kirche-welt', cat: 'geo', fam: 'kirche-welt', kind: 'name', pool: 'frei',
     q: 'Nenne eine berühmte Kirche oder Kathedrale außerhalb Deutschlands',
-    a: `Petersdom
+    a: `Petersdom | Petersbasilika
 Notre-Dame | Notre-Dame de Paris @Notre-Dame de Paris
 Sagrada Família | Sagrada Familia @Sagrada Família
 Westminster Abbey
 St Paul’s Cathedral | St. Paul’s | St Pauls @St Paul’s Cathedral
-Markusdom
-Mailänder Dom
-Florentiner Dom | Santa Maria del Fiore @Kathedrale von Florenz
+Markusdom | Markusbasilika
+Mailänder Dom | Duomo di Milano
+Florentiner Dom | Santa Maria del Fiore | Dom von Florenz @Kathedrale von Florenz
 Hagia Sophia
 Basilius-Kathedrale | Basiliuskathedrale @Basilius-Kathedrale
 Christ-Erlöser-Kathedrale
-Stephansdom
+Stephansdom | Steffl
 Veitsdom
 Sacré-Cœur | Sacre Coeur | Sacré-Coeur @Sacré-Cœur de Montmartre
 Sainte-Chapelle
@@ -114,7 +114,7 @@ St. Patrick’s Cathedral | St. Patricks Cathedral @St. Patrick’s Cathedral (N
 Washington National Cathedral
 Kathedrale von Brasília
 Sixtinische Kapelle
-Lateranbasilika
+Lateranbasilika | San Giovanni in Laterano
 Santa Maria Maggiore
 Sankt Paul vor den Mauern
 Isaakskathedrale
@@ -165,7 +165,7 @@ Kathedrale von Mexiko-Stadt @-`,
     a: `Karlsbrücke
 Prager Burg | Hradschin @Prager Burg
 Veitsdom
-Altstädter Ring
+Altstädter Ring | Altstädter Ring (Prag)
 Prager Rathausuhr | Astronomische Uhr | Orloj @Prager Rathausuhr
 Wenzelsplatz
 Tanzendes Haus
@@ -200,7 +200,7 @@ Gellért-Bad | Gellért @Gellért-Bad
 Gellértberg
 Margareteninsel
 Große Markthalle
-Andrássy út | Andrassy-Straße @Andrássy út
+Andrássy út | Andrassy-Straße | Andrassy @Andrássy út
 Große Synagoge | Dohány-Synagoge @Große Synagoge (Budapest)
 Schuhe am Donauufer
 Haus des Terrors

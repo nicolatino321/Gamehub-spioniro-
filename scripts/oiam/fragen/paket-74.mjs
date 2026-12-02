@@ -99,7 +99,7 @@ Stanley Cup | Stanley-Cup-Finale @Stanley Cup
 Indianapolis 500 | Indy 500 @Indianapolis 500
 24 Stunden von Le Mans | Le Mans @24 Stunden von Le Mans
 Großer Preis von Monaco | Monaco Grand Prix @Großer Preis von Monaco
-Rallye Dakar | Dakar @Rallye Dakar
+Rallye Dakar | Dakar | Paris–Dakar @Rallye Dakar
 Boston-Marathon | Boston Marathon @Boston-Marathon
 Berlin-Marathon | Berlin Marathon @Berlin-Marathon
 New-York-City-Marathon | New York Marathon @New-York-City-Marathon
@@ -207,7 +207,7 @@ NASCAR Truck Series @-`,
     src: ['de:Motorsport', 'de:Liste von Motorsport-Rennserien'], gf: 'Rennserien, Meisterschaften und berühmte Einzelrennen für Autos, Motorräder oder Lastwagen; die Formel 1 und ihre Grands Prix zählen nicht (außer Macau, das kein F1-Rennen ist).',
     sb: '„Rallye“, „Tourenwagen“ → zu ungenau' },
 
-  { key: 'f-astronaut', cat: 'wissen', fam: 'astronaut', kind: 'name', pool: 'frei',
+  { key: 'f-astronaut', nn: true, cat: 'wissen', fam: 'astronaut', kind: 'name', pool: 'frei',
     q: 'Nenne einen Raumfahrer oder eine Raumfahrerin, der oder die im All war',
     a: `Juri Gagarin | Gagarin @Juri Alexejewitsch Gagarin
 Neil Armstrong | Armstrong @Neil Armstrong

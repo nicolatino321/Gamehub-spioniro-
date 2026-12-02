@@ -18,7 +18,7 @@ Downing Street
 Baker Street
 La Rambla | Ramblas | Las Ramblas @La Rambla
 Via del Corso
-Via Appia
+Via Appia | Via Appia Antica
 Newski-Prospekt | Newski Prospekt @Newski-Prospekt
 Sunset Boulevard
 Lombard Street
@@ -51,7 +51,7 @@ Avenida Paulista
 Avenida 9 de Julio
 Malecón | Malecon @Malecón (Havanna)
 İstiklal Caddesi | Istiklal @İstiklal Caddesi
-Andrássy út | Andrassy @Andrássy út
+Andrássy út | Andrassy | Andrassy-Straße @Andrássy út
 Váci utca
 Damrak
 Kalverstraat
@@ -159,7 +159,7 @@ Curaçao | Curacao @Curaçao
 Bonaire
 Martinique
 Guadeloupe
-St. Lucia | Saint Lucia @St. Lucia
+St. Lucia | Saint Lucia | Sankt Lucia @St. Lucia
 Grenada
 Antigua
 Barbuda

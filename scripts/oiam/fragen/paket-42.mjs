@@ -1,6 +1,6 @@
 // Paket 42 – freier Pool: Fernsehen, Film, Musik (29.11.2026)
 export default [
-  { key: 'f-moderator', cat: 'kultur', fam: 'tv-person', kind: 'name', pool: 'frei', wk: ['Moderator', 'Moderatorin', 'Journalist'], wkFirst: true,
+  { key: 'f-moderator', nn: true, cat: 'kultur', fam: 'tv-person', kind: 'name', pool: 'frei', wk: ['Moderator', 'Moderatorin', 'Journalist'], wkFirst: true,
     q: 'Nenne einen deutschen Fernsehmoderator oder eine Fernsehmoderatorin',
     a: `Thomas Gottschalk | Gottschalk
 Günther Jauch | Jauch
@@ -76,7 +76,7 @@ Keinohrhasen
 Fack ju Göhte
 Die Welle
 Der Untergang
-Das Parfum
+Das Parfum | Das Parfum – Die Geschichte eines Mörders
 Die unendliche Geschichte
 Metropolis
 Nosferatu
@@ -150,7 +150,7 @@ Der kleine Vampir
 Hui Buh | Hui Buh das Schlossgespenst
 Die Teufelskicker
 Sternenschweif
-Conni
+Conni | Meine Freundin Conni
 Lauras Stern
 Das Sams
 Die Playmos
@@ -161,11 +161,11 @@ Dorian Hunter
 Mark Brandis
 Dreamland Grusel
 Kommissar Kugelblitz
-Die Wilden Hühner
-Der kleine Drache Kokosnuss
+Die Wilden Hühner | Wilde Hühner
+Der kleine Drache Kokosnuss | Drache Kokosnuss
 Ritter Rost
 Feuerwehrmann Sam
-Peppa Wutz
+Peppa Wutz | Peppa Pig
 Paw Patrol
 Sherlock Holmes @Sherlock Holmes (Hörspielserie)
 Die Knickerbocker-Bande | Knickerbocker
@@ -255,7 +255,7 @@ Schrei nach Liebe
 Westerland @Westerland (Lied)
 Da Da Da
 Skandal im Sperrbezirk
-Ich war noch niemals in New York
+Ich war noch niemals in New York | Noch niemals in New York
 Griechischer Wein
 Über den Wolken
 Ein bißchen Frieden | Ein bisschen Frieden
@@ -307,7 +307,7 @@ Moskau @Moskau (Lied)`,
     src: ['de:Liste von Nummer-eins-Hits in Deutschland'], gf: 'Englischsprachige Songs deutscher Künstler zählen nicht; österreichische Hits zählen (Rock Me Amadeus); Schlager und Rap zählen.',
     sb: '„Atemlos“ = Atemlos durch die Nacht' },
 
-  { key: 'f-hollywood', cat: 'kultur', fam: 'hollywood', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
+  { key: 'f-hollywood', nn: true, cat: 'kultur', fam: 'hollywood', kind: 'name', pool: 'frei', wk: ['Schauspieler', 'Schauspielerin'], wkFirst: true,
     q: 'Nenne einen Hollywood-Schauspieler oder eine Hollywood-Schauspielerin',
     a: `Tom Hanks
 Leonardo DiCaprio | DiCaprio

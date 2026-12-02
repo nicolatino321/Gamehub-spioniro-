@@ -1,6 +1,6 @@
 // Paket 47 – freier Pool: Kultur 5 (29.11.2026)
 export default [
-  { key: 'f-rapper-int', cat: 'kultur', fam: 'rap-int', kind: 'name', pool: 'frei', wk: ['Rapper', 'Rapperin', 'Musiker'], wkFirst: true,
+  { key: 'f-rapper-int', nn: true, cat: 'kultur', fam: 'rap-int', kind: 'name', pool: 'frei', wk: ['Rapper', 'Rapperin', 'Musiker'], wkFirst: true,
     q: 'Nenne einen internationalen Rapper oder eine Rapperin (nicht aus Deutschland, Österreich oder der Schweiz)',
     a: `Eminem
 Jay-Z
@@ -57,7 +57,7 @@ Kurtis Blow`,
     src: ['de:Liste von Hip-Hop-Musikern'], gf: 'Gruppen zählen nicht (Wu-Tang Clan, Run-DMC); Sänger ohne Rap nicht; deutschsprachige Rapper nicht (eigene Frage).',
     sb: '„Biggie“ = The Notorious B.I.G.' },
 
-  { key: 'f-dj', cat: 'kultur', fam: 'dj', kind: 'name', pool: 'frei', wk: ['DJ', 'Musiker', 'Musikproduzent'], wkFirst: true,
+  { key: 'f-dj', nn: true, cat: 'kultur', fam: 'dj', kind: 'name', pool: 'frei', wk: ['DJ', 'Musiker', 'Musikproduzent'], wkFirst: true,
     q: 'Nenne einen DJ oder Elektro-Musiker',
     a: `David Guetta
 Avicii
@@ -116,7 +116,7 @@ Moderat`,
     src: ['de:Liste von DJs'], gf: 'Duos und Gruppen der elektronischen Musik zählen (Daft Punk); Schlager-DJs nur, wenn sie auflegen oder produzieren (DJ Ötzi zählt nicht); Bands mit Instrumenten nicht.',
     sb: '„Guetta“ = David Guetta' },
 
-  { key: 'f-filmboesewicht', cat: 'kultur', fam: 'boesewicht', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
+  { key: 'f-filmboesewicht', nn: true, cat: 'kultur', fam: 'boesewicht', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
     q: 'Nenne einen Bösewicht aus einem Film',
     a: `Darth Vader
 Joker

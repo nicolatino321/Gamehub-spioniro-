@@ -147,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            self.send_json(200, {"ok": True, "engine": "Stockfish 19", "review": "Spioniro Review 1", "devOnly": True})
+            self.send_json(200, {"ok": True, "engine": "Stockfish 19", "review": "Spioniro Review 2", "devOnly": True})
         else:
             self.send_json(404, {"error": "Nicht gefunden."})
 

@@ -188,6 +188,12 @@ html.c-reduce-motion .lp,html.c-reduce-motion .pod,html.c-reduce-motion .dialog,
 .lobby-col .set-row--stack{display:grid;gap:6px;align-items:stretch}
 .set-row--wrap .chips{justify-content:flex-end}
 @media (max-width:520px){.set-row--wrap .chips{justify-content:flex-start}}
+.set-row--multi{margin:-6px 0 0;padding:8px 10px;border:2px dashed color-mix(in srgb,var(--c-ink) 35%,transparent);border-radius:14px;background:color-mix(in srgb,var(--c-surface-2) 60%,transparent)}
+.set-row--multi .set-label{font-size:13px}
+.chips--multi .chip{min-height:34px;font-size:13px}
+.chips--multi .chip.is-on{background:var(--c-green);color:#06280f}
+.chips--multi .chip.is-on::before{content:"✓ ";font-weight:900}
+.chips--multi .chip:not(.is-on){text-decoration:line-through;text-decoration-thickness:2px;opacity:.75}
 .set-desc{margin:-4px 0 2px;color:var(--c-muted);font:600 12.5px/1.35 var(--c-font)}
 .set-slot{display:grid;gap:8px}
 .lobby-actions .btn.secondary{box-shadow:0 4px 0 var(--c-ink)}

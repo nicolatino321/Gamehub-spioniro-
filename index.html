@@ -263,7 +263,7 @@
   </style>
   <link rel="stylesheet" href="/settings.css?v=6">
   <link rel="stylesheet" href="/hub-online.css">
-  <link rel="stylesheet" href="/social.css?v=13">
+  <link rel="stylesheet" href="/social.css?v=15">
   <script src="/theme-guard.js"></script>
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
   <meta name="description" content="Kostenlose Partyspiele im Browser: Imposter, Zeichnen &amp; Raten, Wordle, GeoGuessr, Turbo Rush und mehr – allein, lokal oder online mit Freunden.">
@@ -1041,9 +1041,9 @@
       inject('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
       // Online-Zähler oben links entfernt (24.11.2026); hub-online.js lädt weiter für den Netz-Hinweis am Freunde-Knopf.
       inject('/hub-online.js?v=4');
-      inject('/player-identity.js?v=6');
-      inject('/account.js?v=5');
-      inject('/account-ui.js?v=16',function(){
+      inject('/player-identity.js?v=8');
+      inject('/account.js?v=6');
+      inject('/account-ui.js?v=17',function(){
         refreshEst();refreshWordle();if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(()=>{refreshEst();renderDaily();refreshWordle();gateSync()});
         // Offenes Einstellungsfenster jetzt mit Profil/Konto/Extras füllen.
         if(ov.classList.contains('is-open'))showPane(curPane,true);
@@ -1055,7 +1055,7 @@
         }
         if(window.SpioniroAccount&&window.SpioniroAccount.onChange)window.SpioniroAccount.onChange(syncDev);
       });
-      inject('/social.js?v=23',function(){
+      inject('/social.js?v=25',function(){
         if(window.HubOnline)window.HubOnline.mountNetworkHint('.soc-launch.soc-hub-docked');
       });
     })();

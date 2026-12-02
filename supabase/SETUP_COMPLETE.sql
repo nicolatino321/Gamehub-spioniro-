@@ -14824,7 +14824,7 @@ create or replace function private.oiam_today() returns date language sql stable
 --   'wrong'   unbekannt (landet in der Prüfliste) · 'empty' leer
 create or replace function private.oiam_eval(p_question int, p_input text, p_epoch int, p_confirm boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare raw text := left(btrim(coalesce(p_input, '')), 60); m jsonb; a private.oiam_answers; t int;
+declare raw text := left(btrim(coalesce(p_input, '')), 120); m jsonb; a private.oiam_answers; t int;
 begin
   m := private.oiam_match(p_question, raw);
   if m->>'how' = 'vague' then
@@ -15133,7 +15133,7 @@ end $$;
 -- Doppelklick) liefert das gespeicherte Ergebnis. Höchstens 30 Versuche je Frage (Schutz vor automatischem Durchprobieren).
 create or replace function public.oiam_run_answer(p_run uuid, p_secret uuid, p_idx int, p_answer text, p_confirm boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare r private.oiam_runs; res jsonb; q int; raw text := left(btrim(coalesce(p_answer, '')), 60);
+declare r private.oiam_runs; res jsonb; q int; raw text := left(btrim(coalesce(p_answer, '')), 120);
 begin
   r := private.oiam_run_get(p_run, p_secret);
   if p_idx < r.idx then
@@ -15522,7 +15522,7 @@ end $$;
 create or replace function public.oiam_room_answer(p_room_id uuid, p_token uuid, p_round int, p_answer text, p_confirm boolean default false) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare m public.oiam_members; r public.oiam_rooms; s jsonb; now_ms bigint := private.oiam_ms(); res jsonb; n int; old jsonb; tries int;
-  raw text := left(btrim(coalesce(p_answer, '')), 60);
+  raw text := left(btrim(coalesce(p_answer, '')), 120);
 begin
   m := private.oiam_member(p_room_id, p_token);
   select * into r from public.oiam_rooms where id = p_room_id for update;
@@ -16556,6 +16556,12 @@ create table if not exists private.reward_images (
 alter table private.reward_images enable row level security;
 revoke all on private.reward_images from public;
 do $$ begin revoke all on private.reward_images from anon, authenticated; exception when undefined_object then null; end $$;
+
+-- Belohnungs-Profilbilder (bis 96 KB) werden nach public.account_custom_avatars kopiert: deren Grenze
+-- (58_custom_avatars.sql: 64 KB) passend anheben. Selbst gemalte Bilder begrenzt social_custom_avatar_set weiter auf 64 KB.
+alter table public.account_custom_avatars drop constraint if exists account_custom_avatars_image_check;
+alter table public.account_custom_avatars add constraint account_custom_avatars_image_check
+  check (pg_catalog.octet_length(image) between 64 and 98304);
 
 -- Öffentlich: Aufdrucke von Ball-Skins und Belohnungs-Profilbilder sieht jeder Mitspieler (max. 20 je Aufruf)
 create or replace function public.reward_images_get(p_ids uuid[]) returns table(id uuid, mime text, data text)

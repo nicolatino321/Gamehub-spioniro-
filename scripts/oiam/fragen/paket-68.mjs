@@ -62,14 +62,14 @@ Schlammpeitzger
 Karausche
 Schleie
 Rotfeder
-Rotauge
+Rotauge | Plötze
 Wasserassel
 Flohkrebs
 Ruderwanze
 Taumelkäfer
 Kolbenwasserkäfer
 Kaulquappe
-Nutria | Sumpfbiber @Nutria
+Nutria | Sumpfbiber | Biberratte @Nutria
 Graugans
 Nilgans
 Mandarinente
@@ -247,7 +247,7 @@ Waldmeister
 Gundermann
 Currykraut
 Eberraute
-Zitronenverbene | Verbene @Zitronenverbene
+Zitronenverbene | Verbene | Verveine @Zitronenverbene
 Fenchelgrün @-
 Lavendel
 Kapuzinerkresse

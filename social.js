@@ -1439,7 +1439,11 @@ window.SpioniroSocial = (function () {
       const ownId = account().getUserId();
       const box = ui.root.querySelector('.soc-messages');
       const signature = messages.map(m => `${m.id}:${m.read_at || ''}:${m.ciphertext || ''}`).join('|');
-      if (box.dataset.signature !== signature) {
+      // Markiert jemand gerade Text im Verlauf (zum Kopieren), nicht neu zeichnen – sonst verschwindet die Markierung.
+      // Die nächste Abfrage holt das nach, sobald die Markierung weg ist.
+      const sel = window.getSelection ? window.getSelection() : null;
+      const selecting = !!(sel && !sel.isCollapsed && sel.rangeCount && box.contains(sel.anchorNode));
+      if (box.dataset.signature !== signature && !selecting) {
         const stayAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
         // Lesebestätigung: ✓ gesendet, ✓✓ gelesen; unter der letzten gelesenen eigenen Nachricht „Gelesen hh:mm“
         let lastOwn = -1;
@@ -1778,13 +1782,13 @@ window.SpioniroSocial = (function () {
       ? window.SpioniroPlayerIdentity.avatarHtml(value)
       : window.SpioniroAvatars?.svg ? window.SpioniroAvatars.svg(value) : `<span data-avatar>${esc(value)}</span>`;
   }
-  // Verifiziert-Häkchen nur im Profil (opts.profile) – sonst nur bei Support/Dev, siehe player-identity.js
+  // Blauer Verifiziert-Haken nur bei „Verifiziert“ (support) und Dev – nie bei Beta-Testern, siehe player-identity.js
   function badgesHtml(badges, opts) {
     const renderer = window.SpioniroPlayerIdentity;
     if (renderer && renderer.badgesHtml) return renderer.badgesHtml(Array.isArray(badges) ? badges : [], opts);
     const list = Array.isArray(badges) ? badges : [];
     const staff = list.includes('developer') || list.includes('support');
-    return list.filter(b => b === 'developer' || (b === 'verified' && (staff || (opts && opts.profile))))
+    return list.filter(b => b === 'developer' || (b === 'verified' && staff))
       .map(b => `<span class="soc-badge">${b === 'developer' ? 'DEV' : '✓'}</span>`).join('');
   }
   function statusOf(friend) { return friend && friend.presence && friend.presence.status || 'OFFLINE'; }

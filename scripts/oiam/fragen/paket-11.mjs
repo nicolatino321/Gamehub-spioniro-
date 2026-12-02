@@ -60,20 +60,20 @@ Paprika
 Zwiebeln | Zwiebel @Zwiebel
 Peperoni | Pfefferoni @Peperoni (Paprika)
 Spinat
-Mais
-Rucola
+Mais | Kukuruz | Zuckermais
+Rucola | Rauke
 Tomaten | Tomate @Tomate
 Basilikum
 Sardellen | Anchovis @Europäische Sardelle
 Kapern
 Artischocken | Artischocke @Artischocke
 Gorgonzola
-Parmesan | Parmigiano @Parmigiano Reggiano
+Parmesan | Parmigiano | Parmigiano Reggiano @Parmigiano Reggiano
 Parmaschinken | Prosciutto @Parmaschinken
 Hackfleisch
 Hähnchen | Hähnchenbrust @Haushuhn #-
 Ei | Spiegelei @Hühnerei
-Brokkoli
+Brokkoli | Broccoli
 Knoblauch
 Jalapeños | Jalapeño @Jalapeño
 Speck | Bacon @Speck
@@ -81,9 +81,9 @@ Chorizo
 Garnelen | Shrimps | Krabben @Garnelen
 Muscheln | Miesmuscheln @Miesmuschel
 Meeresfrüchte
-Feta | Schafskäse @Feta
-Zucchini
-Aubergine
+Feta | Schafskäse | Fetakäse @Feta
+Zucchini | Zucchetti | Zucchino
+Aubergine | Melanzani | Melanzane | Eierfrucht
 Getrocknete Tomaten
 Pinienkerne
 Trüffel
@@ -94,11 +94,11 @@ Döner | Dönerfleisch @Döner Kebab
 Spargel
 Lachs
 Kartoffeln | Kartoffel @Kartoffel
-Oregano
+Oregano | Dost
 Pesto
 Burrata
 Nduja | ’Nduja
-Sucuk
+Sucuk | Sucuk-Wurst
 Salsiccia
 Gyros
 Bresaola
@@ -127,7 +127,7 @@ Thymiantee
 Holunderblütentee | Holunderblüten
 Malventee | Malve
 Anis-Fenchel-Kümmel-Tee | Fenchel-Anis-Kümmel
-Zitronenverbene | Verveine | Eisenkraut @Zitronenverbene
+Zitronenverbene | Verveine | Eisenkraut | Verbene @Zitronenverbene
 Honeybush
 Moringa
 Lapacho
@@ -186,7 +186,7 @@ Capri
 Ischia
 Elba
 Korfu
-Santorin | Santorini
+Santorin | Santorini | Thera
 Mykonos
 Naxos
 Krk
@@ -223,14 +223,14 @@ Isla Margarita | Margarita @Isla Margarita
 Sal @Sal (Kap Verde)
 Boa Vista @Boa Vista (Kap Verde)
 Ko Phangan | Koh Phangan
-Reichenau @Reichenau (Insel)
+Reichenau | Klosterinsel Reichenau | Insel Reichenau @Reichenau (Insel)
 Frauenchiemsee | Fraueninsel @Frauenchiemsee
-Mainau`,
+Mainau | Insel Mainau`,
     oiam: 'Sal', why: 'Eine flache Wüsteninsel der Kapverden mit endlosen Stränden – sie heißt „Salz“, weil dort früher Salz abgebaut wurde.',
     src: ['de:Liste der größten Inseln'], gf: 'Inselstaaten ohne einzelne Insel zählen nur, wenn sie im Wesentlichen eine Insel sind (Malta, Mauritius, Sri Lanka, Jamaika); „Malediven“, „Seychellen“, „Kanaren“ zählen nicht (Inselgruppen); Seeinseln zählen (Mainau).',
     sb: '„Kanaren“, „Balearen“ → Inselgruppe, zu ungenau' },
 
-  { key: 'f-comedian', cat: 'kultur', fam: 'comedy', kind: 'name', pool: 'daily', wk: ['Komiker', 'Kabarettist', 'Comedian'], wkFirst: true,
+  { key: 'f-comedian', nn: true, cat: 'kultur', fam: 'comedy', kind: 'name', pool: 'daily', wk: ['Komiker', 'Kabarettist', 'Comedian'], wkFirst: true,
     q: 'Nenne einen deutschsprachigen Comedian, Komiker oder Kabarettisten',
     a: `Otto Waalkes | Otto
 Loriot | Vicco von Bülow
@@ -300,7 +300,7 @@ Tedros Teclebrhan | Teddy Teclebrhan`,
     src: ['de:Liste deutschsprachiger Komiker'], gf: 'Gruppen zählen (Badesalz); Moderatoren nur, wenn sie als Komiker auftreten (Elton, Oliver Welke); österreichische und Schweizer Kabarettisten zählen (Josef Hader, Emil).',
     sb: '„Krebs“ → zu ungenau (Dieter, Markus)' },
 
-  { key: 'f-schlager', cat: 'kultur', fam: 'schlager', kind: 'name', pool: 'daily', wk: ['Sänger', 'Sängerin', 'Musiker'], wkFirst: true,
+  { key: 'f-schlager', nn: true, cat: 'kultur', fam: 'schlager', kind: 'name', pool: 'daily', wk: ['Sänger', 'Sängerin', 'Musiker'], wkFirst: true,
     q: 'Nenne einen Schlagersänger oder eine Schlagersängerin',
     a: `Helene Fischer
 Andrea Berg

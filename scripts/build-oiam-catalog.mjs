@@ -130,8 +130,8 @@ function toDoc(cat) {
   const nA = cat.questions.reduce((a, q) => a + q.answers.length, 0);
   out.push('# One in a Million – Steckbriefe aller Fragen');
   out.push('');
-  out.push(`GENERIERT von \`scripts/build-oiam-catalog.mjs\` – nicht von Hand ändern (Quelle: \`scripts/oiam/fragen/\`).  `);
-  out.push(`Stand der Messung: ${cat.built} · ${cat.questions.length} Fragen, davon ${cat.questions.filter(q => q.pool === 'daily').length} nur für die Daily · ${nA} Antworten.  `);
+  out.push(`GENERIERT von \`scripts/build-oiam-catalog.mjs\` – nicht von Hand ändern (Quelle: \`scripts/oiam/fragen/\`).`, '');
+  out.push(`Stand der Messung: ${cat.built} · ${cat.questions.length} Fragen, davon ${cat.questions.filter(q => q.pool === 'daily').length} nur für die Daily · ${nA} Antworten.`, '');
   out.push(`Regeln: [OIAM_FRAGEN_SYSTEM.md](OIAM_FRAGEN_SYSTEM.md) · Protokoll: [OIAM_FRAGEN_PROTOKOLL.md](OIAM_FRAGEN_PROTOKOLL.md)`);
   out.push('');
   out.push('Kopf/Mittelfeld/Nische = die bekanntesten, mittleren und seltensten Antworten **laut Messung**. Seltenheit: Typ `name` nach');

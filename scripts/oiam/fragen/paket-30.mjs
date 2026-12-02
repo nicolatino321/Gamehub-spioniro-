@@ -277,7 +277,7 @@ StudiVZ
 SchülerVZ
 MySpace
 ICQ
-MSN Messenger | MSN
+MSN Messenger | MSN | Windows Live Messenger
 Wer-kennt-wen | wer-kennt-wen.de
 Lokalisten
 Jodel

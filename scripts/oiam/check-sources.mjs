@@ -1,10 +1,11 @@
 // One in a Million – kuratierte Fragen gegen ihre Quellen prüfen (Netz, nur für die Redaktion).
 //
-//   node scripts/oiam/check-sources.mjs            alle kuratierten Fragen
-//   node scripts/oiam/check-sources.mjs k-planet   einzelne Fragen (Schlüssel)
+//   node scripts/oiam/check-sources.mjs f-element  Frage aus dem aktuellen Katalog
+//   node scripts/oiam/check-sources.mjs k-planet   Frage aus dem früheren Katalog
+//   node scripts/oiam/check-sources.mjs            alle Fragen aus dem früheren Katalog
 //   … --strict                                     Exit-Code 1, wenn etwas fehlt (sonst nur Bericht)
 //
-// Für jede Wikipedia-Quelle ('de:…'/'en:…' in scripts/oiam/kuratiert/) wird der Quelltext des Artikels geladen
+// Für jede Wikipedia-Quelle ('de:…'/'en:…') wird der Quelltext des Artikels geladen
 // (MediaWiki-API, Weiterleitungen werden aufgelöst, 50 Titel je Anfrage, Cache in .cache/oiam/sources/). Dann muss jede
 // Antwort – mit Anzeigename oder einer ihrer Schreibweisen – im Text mindestens einer Quelle vorkommen (Vergleich nach
 // derselben Normalisierung wie im Spiel). Fehlende Artikel und nicht gefundene Antworten werden gemeldet; sie sind
@@ -14,14 +15,15 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { CURATED, parseList, parseSources } from './kuratiert/index.mjs';
+import { CURATED, parseList as parseOldList, parseSources } from './kuratiert/index.mjs';
+import { FRAGEN, parseList } from './fragen/index.mjs';
 
 const require = createRequire(import.meta.url);
 const L = require('../../games/one-in-a-million/logic.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CACHE = join(ROOT, '.cache', 'oiam', 'sources');
 const args = process.argv.slice(2), STRICT = args.includes('--strict');
-const only = new Set(args.filter(a => a.startsWith('k-')));
+const only = new Set(args.filter(a => /^(?:f|k)-/.test(a)));
 const UA = 'oiam-quellenpruefung/1.0 (redaktionelle Pruefung eines Quizkatalogs)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -68,7 +70,13 @@ function normText(t) {
   return out.join('');
 }
 
-const defs = CURATED.filter(d => !only.size || only.has(d.key));
+const defs = only.size ? [...FRAGEN, ...CURATED].filter(d => only.has(d.key)) : CURATED;
+const unknown = [...only].filter(key => !defs.some(d => d.key === key));
+if (unknown.length) {
+  console.error('Unbekannte oder inaktive Fragen: ' + unknown.join(', '));
+  process.exit(1);
+}
+const answersOf = d => (d.key.startsWith('f-') ? parseList : parseOldList)(d.a);
 const want = { de: [], en: [] };
 for (const d of defs) for (const s of parseSources(d.src)) if (s.wiki) want[s.wiki].push(s.title);
 const texts = {};
@@ -80,7 +88,7 @@ for (const lang of Object.keys(want)) if (want[lang].length) texts[lang] = await
 const candidates = new Map();       // Antwort-Schlüssel → Titel-Kandidaten
 async function articleFallback(missingByDef) {
   const titles = [];
-  for (const [d, names] of missingByDef) for (const a of parseList(d.a).filter(x => names.includes(x.name))) {
+  for (const [d, names] of missingByDef) for (const a of answersOf(d).filter(x => names.includes(x.name))) {
     const c = [...new Set([a.name, a.name.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), ...a.aliases])].filter(t => t.length >= 3).slice(0, 4);
     candidates.set(d.key + '|' + a.name, c); titles.push(...c);
   }
@@ -102,7 +110,7 @@ for (const d of defs) {
     pages.push(normCache.get(k));
   }
   const missing = [];
-  if (pages.length) for (const a of parseList(d.a)) {
+  if (pages.length) for (const a of answersOf(d)) {
     checked++;
     const forms = [a.name, a.name.replace(/\s*\([^)]*\)\s*/g, ' '), ...a.aliases].map(f => L.norm(f)).filter(k => k.length >= 2);
     if (!forms.some(f => pages.some(p => p.includes(f)))) missing.push(a.name);
@@ -123,7 +131,7 @@ for (const [d, r] of missingByDef) {
   if (still.length || r.notes.some(n => n.startsWith('Artikel fehlt'))) problems++;
   if (still.length || weak.length || r.notes.length) {
     const head = !r.pages ? 'keine Wikipedia-Quelle geladen – nicht automatisch geprüft'
-      : still.length ? 'nicht belegt: ' + still.join(', ') : 'alle Antworten belegt';
+      : still.length ? 'kein Treffer im geprüften Quelltext: ' + still.join(', ') : 'alle Antwortnamen in den geprüften Texten oder als Artikeltitel gefunden';
     console.log(`${d.key}: ${head}`);
     if (weak.length) console.log(`    nur eigener Artikel vorhanden (kein Stichwort „kw“ angegeben): ${weak.join(', ')}`);
     for (const n of r.notes) console.log('    ' + n);

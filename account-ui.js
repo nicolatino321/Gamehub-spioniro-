@@ -837,7 +837,7 @@ window.SpioniroAccountUI = (function () {
     const choices = (window.SpioniroAvatars ? window.SpioniroAvatars.list : []).filter(a => !known.size || known.has(a.id));
     box.innerHTML = `
       <div class="sa-h">${icon('pencil')}<span>Avatar ändern</span></div>
-      ${A()?.canDrawAvatar?.() ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>` : '<p class="sa-info">Eigene Profilbilder zeichnen: ab der Rolle Verifiziert. Die Rolle vergibt ein Admin.</p>'}
+      ${A()?.canDrawAvatar?.() ? `<div class="sa-row" style="margin:0 0 12px"><button class="sa-btn sa-btn-gold" type="button" id="peDraw">${icon('pencil')}Profilbild selbst malen</button></div>` : '<p class="sa-info">Eigene Profilbilder zeichnen: ab der Rolle Beta-Tester. Die Rolle vergibt ein Admin.</p>'}
       <div class="sa-reward-avatars" hidden></div>
       <div class="sa-avatar-grid" role="listbox" aria-label="Avatar auswählen">
         ${choices.map(a => `<button class="sa-avatar-choice" type="button" role="option" data-avatar-id="${escapeHtml(a.id)}" data-avatar-key="${a.key}" title="${escapeHtml(a.name)}" aria-label="${escapeHtml(a.name)}" aria-selected="false">${avatarSvg(a.key)}</button>`).join('')}
@@ -913,7 +913,7 @@ window.SpioniroAccountUI = (function () {
     body.innerHTML = `
       <div class="sa-meta-row"><span class="k">Benutzername</span><span class="v">@${escapeHtml(user)}</span></div>
       <div class="sa-meta-row"><span class="k">Guthaben</span><span class="v">${icon('coins')}${snap ? fmtMoney(snap.balance_cents) : '—'}</span></div>
-      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(devRoleName(snap.role))}</span></div>` : ''}
+      ${snap && snap.role ? `<div class="sa-meta-row"><span class="k">Rolle</span><span class="v">${badge} ${escapeHtml(devRoleName(snap.role))}${snap.role === 'verified' ? ' <small style="opacity:.7;font-weight:700">· nur für dich sichtbar</small>' : ''}</span></div>` : ''}
       ${editCode ? `
       <div class="sa-section">
         <h4>${icon('key')}Code ändern</h4>
@@ -974,7 +974,7 @@ window.SpioniroAccountUI = (function () {
     if (window.SpioniroAvatarDraw) return Promise.resolve();
     if (!drawToolLoading) drawToolLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/avatar-draw.js?v=2';
+      sc.src = '/avatar-draw.js?v=3';
       sc.onload = () => window.SpioniroAvatarDraw ? resolve() : reject(new Error('Zeichenwerkzeug nicht verfügbar.'));
       sc.onerror = () => { drawToolLoading = null; reject(new Error('Zeichenwerkzeug konnte nicht geladen werden.')); };
       document.head.appendChild(sc);
@@ -1089,7 +1089,7 @@ window.SpioniroAccountUI = (function () {
   });
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
   let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
-  const devRoleName = role => ({ dev: 'Admin / Dev', support: 'Supporter', verified: 'Verifiziert' }[role] || 'Spieler');
+  const devRoleName = role => ({ dev: 'Admin / Dev', support: 'Verifiziert', verified: 'Beta-Tester' }[role] || 'Spieler');
   const devDate = value => value && Number.isFinite(Date.parse(value))
     ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : 'Noch nicht erfasst';
   const devPresence = p => p.locked ? 'Gesperrt' : p.is_online
@@ -1198,7 +1198,7 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-field" style="margin-top:14px;">
         <div class="sa-label">Accounts</div>
         <input class="sa-input" id="devAccSearch" placeholder="Suchen (Name oder @user)…" style="margin-bottom:6px;font-size:14px;">
-        <div class="sa-row" style="margin:8px 0"><select class="sa-input" id="devAccFilter" aria-label="Accounts filtern"><option value="all">Alle Accounts</option><option value="online">Online</option><option value="offline">Offline</option><option value="locked">Gesperrt</option><option value="verified">Verifiziert</option><option value="support">Supporter</option><option value="dev">Admins</option></select><button class="sa-btn sa-btn-ghost" id="devAccRefresh" type="button">Aktualisieren</button></div>
+        <div class="sa-row" style="margin:8px 0"><select class="sa-input" id="devAccFilter" aria-label="Accounts filtern"><option value="all">Alle Accounts</option><option value="online">Online</option><option value="offline">Offline</option><option value="locked">Gesperrt</option><option value="verified">Beta-Tester</option><option value="support">Verifiziert</option><option value="dev">Admins</option></select><button class="sa-btn sa-btn-ghost" id="devAccRefresh" type="button">Aktualisieren</button></div>
         <div style="max-height:360px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:4px;" id="devAccList">
           <div class="sa-info" style="padding:8px;">Lade Accounts…</div>
         </div>
@@ -1341,11 +1341,11 @@ window.SpioniroAccountUI = (function () {
         <div class="sa-label">Rolle / Badge</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${roleBtn('dev', 'Dev', 'rgba(196,126,255,.18)', '#c47eff', 'rgba(196,126,255,.4)')}
-          ${roleBtn('support', 'Support', 'rgba(61,192,136,.18)', '#3dc088', 'rgba(61,192,136,.4)')}
-          ${roleBtn('verified', 'Verifiziert', 'rgba(63,167,255,.18)', '#3fa7ff', 'rgba(63,167,255,.4)')}
+          ${roleBtn('support', 'Verifiziert', 'rgba(0,149,246,.18)', '#0095f6', 'rgba(0,149,246,.45)')}
+          ${roleBtn('verified', 'Beta-Tester', 'rgba(61,192,136,.18)', '#3dc088', 'rgba(61,192,136,.4)')}
           ${roleBtn('', 'Keine', 'var(--surface2)', 'var(--ink)', 'var(--border)')}
         </div>
-        <div class="sa-info">Verifiziert: Profilbilder zeichnen. Supporter: zusätzlich Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins vergeben Rollen.</div>
+        <div class="sa-info">Beta-Tester: Beta-Spiele, Schach-Analyse und eigene Profilbilder – ohne sichtbares Abzeichen (nur man selbst sieht es). Verifiziert: zusätzlich blauer Haken neben dem Namen und Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins vergeben Rollen.</div>
       </div>
 
       <div class="sa-field" style="margin-top:14px;">
@@ -1472,12 +1472,12 @@ window.SpioniroAccountUI = (function () {
     if (!document.querySelector('link[href^="/social.css"]')) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = '/social.css?v=12';
+      link.href = '/social.css?v=15';
       document.head.appendChild(link);
     }
     if (!window.SpioniroSocial && !document.querySelector('script[src^="/social.js"]')) {
       const script = document.createElement('script');
-      script.src = '/social.js?v=23';
+      script.src = '/social.js?v=25';
       document.body.appendChild(script);
     }
   }

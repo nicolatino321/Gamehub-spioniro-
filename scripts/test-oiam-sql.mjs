@@ -284,14 +284,37 @@ if (FULL) {
     ['f-hunderasse', 'Terrier', 'vague', null], ['f-tier-australien', 'Hai', 'vague', null], ['f-greifvogel', 'Adler', 'vague', null],
     ['f-bundesliga-verein', 'Real Madrid', 'none', null], ['f-stadt-ost', 'Oder', 'none', null], ['f-insel-welt', 'Island', 'none', null],
     ['f-hunderasse', 'Katze', 'none', null], ['f-stadt-bad', 'Berlin', 'none', null],
+    ['f-stadt-usa', 'Springfield, OH', 'exact', 'Springfield'], ['f-stadt-usa', 'Brooklyn', 'vague', null],
+    ['f-stadt-usa', 'Brooklyn, Ohio', 'exact', 'Brooklyn, Ohio'], ['f-stadt-usa', 'Washington', 'vague', null],
+    ['f-stadt-italien', 'Castegnero, Vicenza', 'exact', 'Castegnero'], ['f-sprache-welt', 'Ghotuo', 'exact', 'Ghotuo'],
+    ['f-gestein', 'Abenakiite-(Ce)', 'exact', 'Abenakiite-Ce'], ['f-eule', 'Aegolius acadicus', 'exact', 'Sägekauz'],
+    ['f-apollo-mondreisende', 'Jim Lovell', 'exact', 'James Lovell'],
+    ['f-oscar-international', 'All Quiet on the Western Front', 'exact', 'Im Westen nichts Neues'],
+    ['f-apple-iphone-modelle', 'iPhone SE', 'vague', null],
+    ['f-vierschanzentournee-gesamtsieg', 'Prevc', 'vague', null],
+    ['f-welterbe-gb', 'Stonehenge', 'exact', 'Stonehenge und Avebury'],
+    ['f-taube-arten', 'Raphus cucullatus', 'exact', 'Dodo'],
   ];
   for (const [key, s, how, want] of cases) {
     const r = await m(key, s);
     ok(r.how === how && (!want || await name(r.id) === want), `Katalog ${key}: „${s}“ → ${r.how} ${await name(r.id) || ''}`);
   }
+  const longAnswer = 'Die Abenteuer von Tim und Struppi – Das Geheimnis der Einhorn';
+  const [long] = await q(`select private.oiam_eval(id, $1, private.oiam_epoch()) r
+    from public.oiam_questions where key = 'f-film-spielberg'`, [longAnswer]);
+  ok(longAnswer.length > 60 && long.r.st === 'ok' && long.r.raw === longAnswer && long.r.name === longAnswer,
+    'Langer Filmtitel wird vollständig übergeben und exakt erkannt');
   const t1 = Date.now();
   for (let i = 0; i < 20; i++) await m('f-hunderasse', 'Labradr Retrievr' + 'abcdefghij'[i % 10]);
   ok((Date.now() - t1) / 20 < 400, `Vorschlagssuche in großer Antwortmenge: ${Math.round((Date.now() - t1) / 20)} ms je Eingabe (PGlite)`);
+  const usId = await id('f-stadt-usa');
+  const cityStart = Date.now();
+  for (const input of ['Springfeild', 'Sprinfield', 'Abbevile', 'Hollywod FL', 'Gxqmphnn', 'Broklyn', 'Admzterdm', 'Trontoe', 'Yxpptmly', 'Zzqxyzts']) {
+    const [{ result }] = await q('select private.oiam_match($1, $2) result', [usId, input]);
+    ok(['none', 'suggest'].includes(result.how), `Städteliste wertet „${input}“ nicht automatisch (${result.how})`);
+  }
+  const cityMs = Math.round((Date.now() - cityStart) / 10);
+  ok(cityMs < 400, `Vorschlagssuche im US-Städtekatalog: ${cityMs} ms je Eingabe (PGlite)`);
   const meta = await q(`select id, cat, fam, kind from public.oiam_questions where active`);
   const by = new Map(meta.map(x => [x.id, x]));
   let famDup = 0, catAdj = 0, wortAdj = 0, catOver = 0, repeat = 0, prev = [];

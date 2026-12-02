@@ -16,9 +16,9 @@ Skifahren | Ski Alpin @Ski Alpin
 Boxen
 Turnen
 Reiten | Pferdesport @Pferdesport
-Tischtennis
-Badminton
-Rudern
+Tischtennis | Ping Pong
+Badminton | Federball
+Rudern | Rudersport
 Segeln
 Klettern | Sportklettern @Sportklettern
 Surfen | Wellenreiten @Wellenreiten
@@ -46,9 +46,9 @@ Eiskunstlauf
 Eisschnelllauf
 Langlauf | Skilanglauf @Skilanglauf
 Wasserball
-Kanu | Kanusport @Kanusport
-Kajak
-Tauchen
+Kanu | Kanusport | Kanufahren @Kanusport
+Kajak | Kajakfahren
+Tauchen | Gerätetauchen
 Bogenschießen
 Sportschießen | Schießen @Sportschießen
 Gewichtheben
@@ -82,7 +82,7 @@ Teqball`,
     sb: '„Ballsport“, „Wassersport“ → zu ungenau' },
 
   { key: 'f-bundesliga-verein', cat: 'sport', fam: 'fussball-de', kind: 'name', pool: 'frei', wk: ['Verein', 'Fußballverein'], wkFirst: true,
-    q: 'Nenne einen Verein, der schon in der Fußball-Bundesliga der Männer gespielt hat',
+    q: 'Nenne einen Verein aus der Fußball-Bundesliga der Männer (seit 1963 bis zur Saison 2026/27)',
     a: `FC Bayern München | Bayern | Bayern München @FC Bayern München
 Borussia Dortmund | BVB | Dortmund
 FC Schalke 04 | Schalke
@@ -138,9 +138,12 @@ Fortuna Köln | SC Fortuna Köln
 Borussia Neunkirchen
 Preußen Münster
 Tasmania Berlin | SC Tasmania 1900 Berlin
-SV Waldhof Mannheim | Waldhof Mannheim | Waldhof`,
+SV Waldhof Mannheim | Waldhof Mannheim | Waldhof
+1. FC Saarbrücken | FC Saarbrücken | Saarbrücken
+SpVgg Unterhaching | Unterhaching
+SV Elversberg | SV 07 Elversberg | Elversberg | SVE`,
     oiam: 'Tasmania Berlin', why: 'Der schlechteste Bundesligist aller Zeiten: 1965/66 nur zwei Siege, 108 Gegentore – ein Rekord für die Ewigkeit.',
-    src: ['de:Liste der Vereine der Fußball-Bundesliga'], gf: 'Vereine, die nur in der 2. Liga oder der Frauen-Bundesliga spielten, zählen nicht; Vorgängervereine zählen unter heutigem Namen (Meidericher SV = MSV Duisburg).',
+    src: ['https://www.bundesliga.com/en/faq/10-things-on-the-bundesliga/all-clubs-that-have-played-in-germany-s-top-flight-bayern-munich-dortmund-24106', 'de:Liste der Vereine der Fußball-Bundesliga'], gf: 'Alle 59 Vereine von der ersten Spielzeit bis einschließlich Saison 2026/27 laut DFL. Vereine nur aus der 2. Bundesliga oder der Frauen-Bundesliga zählen nicht. Meidericher SV zählt als historischer Vereinsname des MSV Duisburg.',
     sb: '„Borussia“ → zu ungenau' },
 
   { key: 'f-fussballverein-europa', cat: 'sport', fam: 'fussball-eu', kind: 'name', pool: 'frei', wk: ['Fußballverein', 'Verein'], wkFirst: true,
@@ -208,7 +211,7 @@ Ipswich Town`,
     src: ['de:Premier League', 'de:La Liga', 'de:Serie A'], gf: 'Vereine aus Schottland, Portugal oder Frankreich zählen nicht; frühere Erstligisten zählen; Nationalmannschaften nicht.',
     sb: '„Madrid“, „Manchester“, „Mailand“ → zu ungenau' },
 
-  { key: 'f-fussballer-welt', cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
+  { key: 'f-fussballer-welt', nn: true, cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
     q: 'Nenne einen Fußballspieler, der nicht für Deutschland gespielt hat',
     a: `Lionel Messi | Messi
 Cristiano Ronaldo | Ronaldo | CR7
@@ -278,7 +281,7 @@ Jari Litmanen | Litmanen`,
     src: ['de:Liste der Weltfußballer'], gf: 'Deutsche Nationalspieler zählen nicht (eigene Frage); Trainer nur, wenn sie auch als Spieler bekannt sind; Spielerinnen zählen nicht (Frage meint Spieler).',
     sb: '„Ronaldo“ = Cristiano Ronaldo' },
 
-  { key: 'f-dfb-spieler', cat: 'sport', fam: 'fussball-de-spieler', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
+  { key: 'f-dfb-spieler', nn: true, cat: 'sport', fam: 'fussball-de-spieler', kind: 'name', pool: 'frei', wk: ['Fußballspieler'], wkFirst: true,
     q: 'Nenne einen deutschen Fußball-Nationalspieler (Männer)',
     a: `Thomas Müller
 Manuel Neuer | Neuer
@@ -340,11 +343,11 @@ Hans-Peter Briegel | Briegel
 Olaf Thon | Thon
 Carsten Jancker | Jancker
 Paulo Rink`,
-    oiam: 'Paulo Rink', why: 'Ein in Brasilien geborener Stürmer mit deutschen Vorfahren, der um 2000 für Leverkusen traf und 13 Länderspiele für Deutschland machte.',
-    src: ['de:Liste der deutschen Fußballnationalspieler'], gf: 'DDR-Nationalspieler zählen nicht; Spieler, die nur für Jugendteams spielten, nicht; Trainer zählen nur, wenn sie selbst Nationalspieler waren.',
+    oiam: 'Fritz Pott', why: 'Der Abwehrspieler bestritt für die Bundesrepublik zwischen 1962 und 1964 drei A-Länderspiele.',
+    src: ['de:Liste der deutschen Fußballnationalspieler', 'https://datencenter.dfb.de/personen/fritz-pott/spieler/spiele-in-wettbewerb/laenderspiel/deutschland'], gf: 'DDR-Nationalspieler zählen nicht; Spieler, die nur für Jugendteams spielten, nicht; Trainer zählen nur, wenn sie selbst Nationalspieler waren.',
     sb: '„Müller“ → zu ungenau (Thomas oder Gerd)' },
 
-  { key: 'f-f1-fahrer', cat: 'sport', fam: 'f1', kind: 'name', pool: 'frei', wk: ['Rennfahrer'], wkFirst: true,
+  { key: 'f-f1-fahrer', nn: true, cat: 'sport', fam: 'f1', kind: 'name', pool: 'frei', wk: ['Rennfahrer'], wkFirst: true,
     q: 'Nenne einen Formel-1-Fahrer (auch frühere)',
     a: `Michael Schumacher | Schumi
 Sebastian Vettel | Vettel
@@ -355,13 +358,13 @@ Alain Prost | Prost
 Niki Lauda | Lauda
 Fernando Alonso | Alonso
 Kimi Räikkönen | Räikkönen | Raikkonen
-Nico Rosberg | Rosberg
+Nico Rosberg
 Ralf Schumacher
 Mick Schumacher
 Nico Hülkenberg | Hülkenberg
 Charles Leclerc | Leclerc
 Lando Norris | Norris
-Carlos Sainz
+Carlos Sainz | Carlos Sainz Jr.
 Sergio Pérez | Perez
 Daniel Ricciardo | Ricciardo
 Valtteri Bottas | Bottas
@@ -406,12 +409,70 @@ Jarno Trulli | Trulli
 Jean Alesi | Alesi
 Eddie Irvine | Irvine
 Andrea de Cesaris
-Taki Inoue`,
+Taki Inoue
+Stirling Moss
+Jack Brabham
+Alberto Ascari
+Mario Andretti
+Carlos Reutemann
+Alan Jones
+James Hunt
+Ronnie Peterson
+Jody Scheckter
+Kimi Antonelli | Andrea Kimi Antonelli
+Jacky Ickx
+Denny Hulme
+René Arnoux
+Juan Pablo Montoya
+Tony Brooks
+John Surtees
+Jacques Laffite
+Riccardo Patrese
+Giuseppe Farina | Nino Farina
+Clay Regazzoni
+John Watson
+Michele Alboreto
+Keke Rosberg
+Dan Gurney
+Bruce McLaren
+Mike Hawthorn
+Peter Collins
+Phil Hill
+Didier Pironi
+Thierry Boutsen
+Johnny Herbert
+José Froilán González
+Maurice Trintignant
+Pedro Rodríguez
+Jo Siffert
+Peter Revson
+Patrick Depailler
+Jean-Pierre Jabouille
+Patrick Tambay
+Elio de Angelis
+Luigi Fagioli
+Piero Taruffi
+Luigi Musso
+Jo Bonnier
+Giancarlo Baghetti
+Innes Ireland
+Lorenzo Bandini
+Richie Ginther
+Ludovico Scarfiotti
+Peter Gethin
+François Cevert
+Jean-Pierre Beltoise
+José Carlos Pace | Carlos Pace
+Vittorio Brambilla
+Gunnar Nilsson
+Alessandro Nannini
+Olivier Panis
+Heikki Kovalainen`,
     oiam: 'Taki Inoue', why: 'Ein japanischer Fahrer, der 1995 in Monaco und Ungarn zweimal von Streckenfahrzeugen gerammt wurde – er nennt sich selbst „schlechtester F1-Pilot“.',
-    src: ['de:Liste der Formel-1-Fahrer'], gf: 'Teamchefs zählen nur, wenn sie selbst gefahren sind; Testfahrer ohne Rennstart nicht; Rallye- und IndyCar-Fahrer nicht.',
-    sb: '„Schumacher“ = Michael Schumacher' },
+    src: ['https://www.formula1.com/en/results', 'de:Liste der Formel-1-Fahrer'], gf: 'Teamchefs zählen nur, wenn sie selbst gefahren sind; Testfahrer ohne Rennstart nicht; Rallye- und IndyCar-Fahrer nicht.',
+    sb: '„Schumacher“ = Michael Schumacher, „Rosberg“ → zu ungenau' },
 
-  { key: 'f-tennis', cat: 'sport', fam: 'tennis', kind: 'name', pool: 'frei', wk: ['Tennisspieler', 'Tennisspielerin'], wkFirst: true,
+  { key: 'f-tennis', nn: true, cat: 'sport', fam: 'tennis', kind: 'name', pool: 'frei', wk: ['Tennisspieler', 'Tennisspielerin'], wkFirst: true,
     q: 'Nenne einen Tennisspieler oder eine Tennisspielerin',
     a: `Roger Federer | Federer
 Rafael Nadal | Nadal

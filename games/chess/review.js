@@ -1,6 +1,6 @@
 /* Schach: Spielende-Popup, „Brett ansehen“ und Partieanalyse.
  *
- * Nur für angemeldete Konten mit der Rolle Verifiziert, Supporter oder Dev.
+ * Nur für angemeldete Konten mit der Rolle Beta-Tester, Verifiziert (support) oder Dev.
  * Alle anderen sehen weder Knopf noch Popup; dort bleibt der bisherige
  * Ergebnisdialog (onGameEnd liefert dann false).
  *
@@ -458,7 +458,7 @@
     document.querySelectorAll('.cr-mark').forEach(n => n.remove());
   }
   function openReview(cfg) {
-    if (!owner) throw Error('Die Partieanalyse ist nur für verifizierte Konten freigeschaltet.');
+    if (!owner) throw Error('Die Partieanalyse ist nur für Beta-Tester freigeschaltet.');
     if (mode !== 'review') { host.pause(); hideEndUi(); mountReview(); }
     rv = { ply: 0, listSig: '', chartSig: '', ...cfg };
     mode = 'review';
@@ -747,7 +747,7 @@
   }
 
   // ════════════════════════════════════════════════════════════════════════
-  //  FREIGABE (nur verifizierte Konten: Verifiziert, Supporter, Dev)
+  //  FREIGABE (nur Beta-Tester: Rollen verified, support, dev)
   // ════════════════════════════════════════════════════════════════════════
   const ALLOWED = ['verified', 'support', 'dev'];
   function gate() {

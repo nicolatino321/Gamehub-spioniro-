@@ -66,11 +66,15 @@ def parse_game(pgn):
     return game, moves
 
 
-def expectation(info, color, ply):
-    # Engine WDL already includes its version-specific calibration.
-    if "wdl" in info:
-        return info["wdl"].pov(color).expectation()
-    return info["score"].pov(color).wdl(model="sf16", ply=ply).expectation()
+def expectation(info, color, ply=None):
+    # Modell „Spioniro Review 2“ (wie games/chess/local-analysis.js): Gewinnchance aus Centipawns mit der
+    # Lichess-Kurve. Stockfishs WDL ist für Engine-gegen-Engine kalibriert (+1 Bauer ≈ 50 % Sieg) und
+    # stufte normale Schwankungen in menschlichen Partien als Patzer ein.
+    score = info["score"].pov(color)
+    if score.is_mate():
+        return 1.0 if score > chess.engine.Cp(0) else 0.0
+    cp = max(-1000, min(1000, score.score()))
+    return 1 / (1 + math.exp(-0.00368208 * cp))
 
 
 def eval_json(score, after=None, mover=None):
@@ -236,6 +240,6 @@ def review(pgn, profile="quick", progress=lambda *_: None, cancelled=lambda: Fal
             summary[color] = {"name": game.headers.get("White" if color == "w" else "Black", "Weiß" if color == "w" else "Schwarz"),
                 "accuracy": round(sum(100 * math.exp(-4 * r["loss"]) for r in graded) / len(graded), 1) if graded else None,
                 "counts": dict(Counter(r["kind"] for r in own))}
-        return {"schema": 1, "engine": engine_name, "model": "Spioniro Review 1 (WDL)",
+        return {"schema": 1, "engine": engine_name, "model": "Spioniro Review 2 (Gewinnchance)",
             "profile": profile, "initialFen": initial_fen, "result": game.headers.get("Result", "*"),
             "rows": rows, "summary": summary, "seconds": round(time.monotonic() - started, 1)}

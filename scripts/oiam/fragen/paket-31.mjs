@@ -1,30 +1,30 @@
 // Paket 31 – freier Pool: Alltag (29.11.2026)
 export default [
-  { key: 'f-beruf', cat: 'alltag', fam: 'beruf', kind: 'sache', pool: 'frei',
+  { key: 'f-beruf', fem: true, cat: 'alltag', fam: 'beruf', kind: 'sache', pool: 'frei',
     q: 'Nenne einen Beruf',
     a: `Arzt | Ärztin
 Lehrer | Lehrerin
 Polizist | Polizistin
-Feuerwehrmann | Feuerwehrfrau
-Krankenpfleger | Pflegefachkraft | Krankenschwester @Gesundheits- und Krankenpfleger
+Feuerwehrmann | Feuerwehrfrau | Feuerwehrleute
+Krankenpfleger | Pflegefachkraft | Krankenschwester | Pflegekraft | Pflegefachfrau | Pflegefachmann | Altenpfleger @Gesundheits- und Krankenpfleger
 Bäcker
 Koch
-Friseur
+Friseur | Frisör | Frisörin | Friseurin | Coiffeur
 Elektriker
 Schreiner | Tischler @Tischler
 Maurer
-Mechaniker | Kfz-Mechatroniker @Kfz-Mechatroniker
+Mechaniker | Kfz-Mechatroniker | Mechatroniker @Kfz-Mechatroniker
 Pilot
 Anwalt | Rechtsanwalt @Rechtsanwalt
 Richter
 Ingenieur
 Architekt
-Programmierer | Softwareentwickler @Softwareentwickler
+Programmierer | Softwareentwickler | Informatiker | Entwickler | Softwareingenieur @Softwareentwickler
 Verkäufer
 Kellner
-Bauer | Landwirt @Landwirt
+Bauer | Landwirt | Landwirtin | Bäuerin @Landwirt
 Gärtner
-Metzger | Fleischer @Fleischer
+Metzger | Fleischer | Fleischerin | Schlachter | Fleischhauer @Fleischer
 Zahnarzt
 Tierarzt
 Apotheker
@@ -36,16 +36,16 @@ Sänger
 Maler @Maler (Handwerk)
 Dachdecker
 Klempner | Installateur | Sanitärinstallateur @Anlagenmechaniker für Sanitär-, Heizungs- und Klimatechnik
-Schornsteinfeger
+Schornsteinfeger | Kaminkehrer
 Briefträger | Postbote @Zusteller
-Busfahrer
+Busfahrer | Berufskraftfahrer
 Lokführer
 Taxifahrer
 Erzieher | Erzieherin
 Hebamme
 Physiotherapeut
 Psychologe
-Pfarrer
+Pfarrer | Pastor | Pastorin | Pfarrerin | Vikar
 Bürgermeister
 Soldat
 Förster
@@ -69,9 +69,94 @@ Seiler
 Imker
 Orgelbauer
 Kammerjäger
-Sommelier`,
+Sommelier
+Politiker
+Kassierer | Kassiererin
+Hausmeister | Hauswart
+Müllmann | Müllwerker | Müllfrau | Fachkraft für Kreislauf- und Abfallwirtschaft
+Schneider
+Schuhmacher | Schuster
+Winzer
+Priester
+Steuerberater
+Bankkaufmann | Bankkauffrau | Bankangestellter | Banker
+Bürokaufmann | Bürokauffrau | Kaufmann für Büromanagement | Kauffrau für Büromanagement
+Industriekaufmann | Industriekauffrau
+Einzelhandelskaufmann | Einzelhandelskauffrau
+Sekretär | Sekretärin | Assistenz
+Reinigungskraft | Putzfrau | Putzmann | Gebäudereiniger
+Lkw-Fahrer | LKW-Fahrer | Fernfahrer | Trucker
+Barista
+Influencer
+YouTuber
+Hotelfachmann | Hotelfachfrau
+Rezeptionist | Rezeptionistin
+Flugbegleiter | Stewardess | Steward
+Fluglotse
+Kapitän
+Matrose
+Detektiv
+Notar
+Staatsanwalt
+Wirtschaftsprüfer
+Unternehmensberater | Berater
+Buchhalter
+Personaler | Personalreferent
+Makler | Immobilienmakler
+Versicherungsvertreter | Versicherungskaufmann
+Notfallsanitäter | Sanitäter | Rettungssanitäter
+Arzthelfer | Medizinische Fachangestellte | MFA | Arzthelferin
+Logopäde
+Ergotherapeut
+Heilpraktiker
+Augenarzt
+Chirurg
+Kinderarzt
+Pharmazeut
+Chemiker
+Physiker
+Biologe
+Mathematiker
+Wissenschaftler | Forscher
+Professor
+Dolmetscher | Übersetzer
+Redakteur
+Moderator
+Schriftsteller | Autor
+Grafiker | Grafikdesigner
+Designer
+Tänzer
+Model
+Zauberer
+Clown
+Sportler | Profisportler
+Fußballspieler | Fußballer | Fußballprofi
+Trainer
+Schiedsrichter
+Bademeister | Rettungsschwimmer
+Fahrlehrer
+Sozialarbeiter
+Bestatter
+Zahntechniker
+Schlosser
+Lackierer
+Tapezierer | Raumausstatter
+Straßenbauer
+Kranführer
+Gerüstbauer
+Landschaftsgärtner
+Fischer
+Jäger
+Schäfer
+Hirte
+Bäckereifachverkäufer | Bäckereifachverkäuferin
+Fleischereifachverkäufer
+Verwaltungsfachangestellter | Beamter
+Zöllner | Zollbeamter
+Diplomat
+Botschafter`,
     oiam: 'Seiler', why: 'Ein alter Handwerksberuf: Seiler drehen Taue und Seile – daher kommen Redewendungen wie „Seilschaft“ und der Nachname Seiler.',
-    src: ['de:Liste der Berufe'], gf: 'Männliche und weibliche Form sind eine Antwort; Tätigkeiten ohne Berufsbild nicht (Hausfrau, Schüler); Ämter zählen (Bürgermeister, Richter).',
+    src: ['de:Liste der Berufe'], gf: 'Männliche und weibliche Form sind eine Antwort; Tätigkeiten ohne Berufsbild nicht (Hausfrau, Schüler); Ämter zählen (Bürgermeister, Richter). Ergänzt 30.11.2026: weibliche Formen werden automatisch erkannt (Bäckerin, Kauffrau); Politiker, Influencer und YouTuber zählen als Beruf; Informatiker gilt als Programmierer.',
     sb: '„Handwerker“ → zu ungenau' },
 
   { key: 'f-werkzeug', cat: 'alltag', fam: 'werkzeug', kind: 'sache', pool: 'frei',
@@ -288,7 +373,7 @@ Raclette | Raclettegrill @Raclettegrill
 Saugroboter | Staubsaugerroboter @Saugroboter
 Dunstabzugshaube
 Elektrische Zahnbürste
-Rasierer | Elektrorasierer @Elektrorasierer
+Rasierer | Elektrorasierer | Rasierapparat @Elektrorasierer
 Glätteisen
 Ventilator
 Heizlüfter

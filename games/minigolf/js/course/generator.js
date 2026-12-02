@@ -175,8 +175,17 @@ function makeCtx(seed, attempt, opts) {
   const lo = -relief * (1 - st.bias), hi = relief * (1 + st.bias);
   // Kompaktheit: ab diesem Abstand zur Bahnmitte lenken Füllstrecken zurück (wächst mit Bahnlänge und -breite)
   const Rc = st.compact * Math.sqrt((D.len[0] + D.len[1]) / 2 / 30) * Math.sqrt(W / 2.5);
+  // Zufälliger Elementmix je Bahn: Jede Hindernis-/Zonenart bekommt einen eigenen Faktor, damit nicht jede Bahn aus denselben
+  // Pfosten, Blöcken und Felsen besteht (eigener Zufallsstrom: ändert den Bahnverlauf nicht).
+  const prng = namespaced((seed + Math.imul(attempt, 104729)) >>> 0, 'palette-v' + GEN_VERSION);
+  const pal = {};
+  const PAL_KEYS = ['post', 'block', 'rock', 'bumper', 'funnel', 'chicane', 'spring', 'sand', 'ice', 'water', 'boost', 'conveyor', 'wind',
+    'windmill', 'spinner', 'pendulum', 'slider', 'gate', 'orbiter'];
+  for (const k of PAL_KEYS) { const u = prng(); pal[k] = 0.05 + 2.6 * u * u; }   // quadratisch: wenige Arten stark, die meisten schwach
+  // Arten, die auf den letzten Bahnen des Matches vorkamen (opts.av, vom Host mitgeschickt), werden hier seltener
+  for (const k of (Array.isArray(opts.av) ? opts.av.slice(0, 16) : [])) if (pal[k] != null) pal[k] *= 0.3;
   const C = {
-    D, B, st, rng, W, T, slots, cx: 0, cz: 0, sign: chance(rng, 0.5) ? 1 : -1, feats: new Set(), centers: [], lo, hi, Rc,
+    D, B, st, rng, W, T, slots, pal, cx: 0, cz: 0, sign: chance(rng, 0.5) ? 1 : -1, feats: new Set(), centers: [], lo, hi, Rc,
     rMin(w) { return (w || W) / 2 + 0.42; },
     mark(kind, r) { if (r) slots.push({ kind, i0: r[0], i1: r[1] }); return r; },
     straight(L, o = {}, kind) { return C.mark(kind, T.straight(L, o)); },
@@ -266,7 +275,7 @@ function makeCtx(seed, attempt, opts) {
           ['step', rest > 4 && lowRoom > 0.5 ? st.steps * fp : 0],
           ['straight', pos.out ? 0.3 : 0.85],
           ['turn', pos.out ? 2.6 : 1],
-          ['bank', st.bank * (pos.out ? 3 : 1.4)],
+          ['bank', C.feats.has('banked') ? 0 : st.bank * 0.6 * (pos.out ? 3 : 1.4)],
         ]);
         let ok;
         if (kind === 'wave') {
@@ -473,7 +482,7 @@ const ARCH = {
   banked(C) {
     const { rng, D, W, st } = C;
     if (!C.straight(range(rng, 1.8, 2.6))) return false;
-    const n = D.id >= 2 ? 2 : irange(rng, 1, 2);
+    const n = chance(rng, D.id >= 2 ? 0.35 : 0.2) ? 2 : 1;
     for (let k = 0; k < n; k++) {
       const r = C.rMin() + range(rng, 0.7, 2.4), ang = range(rng, 110, 175) * DEG;
       const bank = Math.min(0.44, W * range(rng, 0.12, 0.15));    // Querneigung bis ~17°: deutlich sichtbar, der Ball läuft außen hoch
@@ -610,7 +619,7 @@ function placeAll(C, spec) {
   // Bewegliche Hindernisse
   const nMov = irange(rng, D.moving[0], D.moving[1]) + (C.feats.has('gauntlet') ? 1 : 0);
   for (let k = 0; k < nMov; k++) {
-    const type = weighted(rng, [['windmill', 1.2 * (B.likes.windmill || 0.5)], ['spinner', 1], ['pendulum', 0.9], ['slider', 1], ['gate', 0.8], ['orbiter', 0.8]]);
+    const type = weighted(rng, [['windmill', 1.2 * (B.likes.windmill || 0.5) * C.pal.windmill], ['spinner', C.pal.spinner], ['pendulum', 0.9 * C.pal.pendulum], ['slider', C.pal.slider], ['gate', 0.8 * C.pal.gate], ['orbiter', 0.8 * C.pal.orbiter]]);
     const len = type === 'windmill' ? 1.6 : type === 'spinner' || type === 'orbiter' ? 2 : 1.2;
     const s0 = findSpot(['moving', 'chicane', 'any', 'curve'], len, BAD | F.TUNNEL | F.BRIDGE | F.SPLIT, type === 'spinner' || type === 'orbiter' ? 0.9 : 0.35);
     if (s0 == null) continue;
@@ -650,7 +659,7 @@ function placeAll(C, spec) {
   const nObs = irange(rng, D.obst[0], D.obst[1]);
   let placed = 0;
   for (let k = 0; k < nObs * 3 && placed < nObs; k++) {
-    const type = weighted(rng, [['post', 1], ['block', 1.2], ['rock', 0.8 + (B.rock ? 0.3 : 0)], ['bumper', 0.7 * (B.likes.bumper || 0.5)], ['funnel', D.neck * 2], ['chicane', D.id >= 1 ? 0.8 : 0.3], ['spring', D.id >= 1 ? 0.8 : 0.45]]);
+    const P = C.pal, type = weighted(rng, [['post', P.post], ['block', 1.2 * P.block], ['rock', (0.8 + (B.rock ? 0.3 : 0)) * P.rock], ['bumper', 0.7 * (B.likes.bumper || 0.5) * P.bumper], ['funnel', D.neck * 2 * P.funnel], ['chicane', (D.id >= 1 ? 0.8 : 0.3) * P.chicane], ['spring', (D.id >= 1 ? 0.8 : 0.45) * P.spring]]);
     const len = type === 'funnel' ? 1.4 : type === 'chicane' ? 2.6 : type === 'spring' ? 1.1 : 0.8;
     const s0 = findSpot(C.feats.has('straight') || chance(rng, 0.6) ? ['chicane', 'any', 'curve', 'hairpin', 'loop', 'spiral', 'teleB'] : allSlots, len, BAD | F.SPLIT, type === 'funnel' || type === 'chicane' ? 0.5 : 2);
     if (s0 == null) continue;
@@ -688,7 +697,7 @@ function placeAll(C, spec) {
   // Oberflächenzonen
   const nZ = irange(rng, D.zones[0], D.zones[1]);
   for (let k = 0, made = 0; k < nZ * 3 && made < nZ; k++) {
-    const type = weighted(rng, [['sand', B.likes.sand + 0.2], ['ice', B.likes.ice], ['water', WATER_ON && D.id >= 1 ? B.likes.water * 0.8 : 0], ['boost', 0.8], ['conveyor', D.id >= 1 ? B.likes.conveyor : 0], ['wind', D.id >= 1 ? 1.1 : 0.5]]);
+    const P = C.pal, type = weighted(rng, [['sand', (B.likes.sand + 0.2) * P.sand], ['ice', B.likes.ice * P.ice], ['water', WATER_ON && D.id >= 1 ? B.likes.water * 0.8 * P.water : 0], ['boost', 0.8 * P.boost], ['conveyor', D.id >= 1 ? B.likes.conveyor * P.conveyor : 0], ['wind', (D.id >= 1 ? 1.1 : 0.5) * P.wind]]);
     const wHere = T.last.w;
     const len = type === 'boost' ? 0.8 : type === 'ice' ? range(rng, 2.8, 4.8) : type === 'turn' ? Math.min(2.0, wHere * 0.8) : range(rng, 1.4, 2.6);
     // Drehscheibe und Wind nur auf (fast) geraden Stücken, nicht im Tunnel/auf Brücken
@@ -758,7 +767,7 @@ export function generateSpec(seed, attempt, opts) {
   if (['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'straight', 'loop', 'split', 'banked', 'crossover'].includes(arch) && T.last.s < D.len[1] - (D.id === 0 ? 14 : 11) && chance(rng, [0.2, 0.5, 0.55, 0.6][D.id])) {
     // zweite Form passend zur Welt (Gewichte aus style.arche), nie dieselbe wie die erste
     const sty = C.st.arche || {};
-    const pool = ['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'banked', 'crossover'].filter(k => k !== arch && D.arche[k] != null).map(k => [k, sty[k] != null ? sty[k] : 1]);
+    const pool = ['scurve', 'serpentine', 'terraces', 'ramps', 'tunnel', 'bridge', 'gauntlet', 'banked', 'crossover'].filter(k => k !== arch && D.arche[k] != null).map(k => [k, (sty[k] != null ? sty[k] : 1) * (k === 'banked' ? 0.5 : 1)]);
     const cand = pool.length ? weighted(rng, pool) : null;
     if (cand) {
       const snap0 = T.S.length, slots0 = C.slots.length, feats0 = new Set(C.feats), cent0 = C.centers.length, sign0 = C.sign;
@@ -823,16 +832,27 @@ export function generateSpec(seed, attempt, opts) {
 }
 
 /** Bahnform gewichtet nach Schwierigkeit und Welt (style.arche). avoid: zuletzt gespielte Formen (die erste wird nie wiederholt). */
-export function pickArchetype(rng, D, B, avoid = []) {
+export function pickArchetype(rng, D, B, avoid = [], used = {}) {
   const sty = (B && B.style && B.style.arche) || {};
   const e = Object.entries(D.arche).map(([k, w]) => {
-    let f = w * (sty[k] != null ? sty[k] : 1);
+    // Weltvorlieben nur abgeschwächt (^0,6): Im Schnee kommen Steilkurven öfter, aber nicht ständig
+    let f = w * (sty[k] != null ? Math.pow(sty[k], 0.6) : 1);
+    f *= Math.pow(0.4, used[k] || 0);          // schon in diesem Match gespielte Formen seltener (nicht nur die letzten drei)
     if (k === 'teleport') f *= 0.5 + ((B && B.likes.teleport) || 0) * 0.5;
     const ai = avoid.indexOf(k);
     if (ai === 0) f = 0; else if (ai > 0) f *= 0.12 * ai;
     return [k, f];
   });
   return weighted(rng, e);
+}
+
+/** Hindernis-/Zonenarten der zuletzt erzeugten Bahnen (Fingerabdrücke) – Eingabe `av` für die nächste Bahn. */
+export function avoidFromFingerprints(prev) {
+  const KEYS = new Set(['post', 'block', 'rock', 'bumper', 'funnel', 'chicane', 'spring', 'sand', 'ice', 'water', 'boost', 'conveyor', 'wind',
+    'windmill', 'spinner', 'pendulum', 'slider', 'gate', 'orbiter']);
+  const out = [];
+  for (const p of prev.slice(-2)) for (const f of (p && p.feats) || []) if (KEYS.has(f)) out.push(f);
+  return out;
 }
 
 /** Kenngrößen zum Vergleich zweier Bahnen (Abwechslung im Match). */

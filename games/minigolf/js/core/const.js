@@ -2,7 +2,7 @@
  * const.js – gemeinsame Spielkonstanten (Physik, Generator, Darstellung).
  * Einheiten: 1 Einheit ≈ 0,5 m einer echten Minigolfbahn.
  */
-export const GEN_VERSION = 10;     // erhöhen, sobald derselbe Seed eine andere Bahn ergibt (6: Höhenführung, Überführungen, Weltenstil · 7: Eis/offene Kanten nur eben, sanfterer Hang · 8: Hindernisse folgen der Schräge · 9: nur lohnende Abkürzungen · 10: glatte Bahnfläche + Abheben per Vorausschau, der Löser rechnet damit)
+export const GEN_VERSION = 11;     // erhöhen, sobald derselbe Seed eine andere Bahn ergibt (11: abwechslungsreicher – Elementmix je Bahn, Gedächtnis über die Match-Bahnen, weniger Steilkurven · 6: Höhenführung, Überführungen, Weltenstil · 7: Eis/offene Kanten nur eben, sanfterer Hang · 8: Hindernisse folgen der Schräge · 9: nur lohnende Abkürzungen · 10: glatte Bahnfläche + Abheben per Vorausschau, der Löser rechnet damit)
 export const NET_PROTO = 2;        // Mehrspieler-Protokoll (2: Fortschritt mit Sequenznummer + Bestätigung, Host-Epoche)
 export const DS = 0.25;            // Abstand der Mittellinien-Stützpunkte
 export const R = 0.11;             // Ballradius
@@ -23,22 +23,22 @@ export const DIFFS = [
   {
     id: 0, key: 'easy', name: 'Einfach', len: [17, 26], w: [2.8, 3.3], slope: 0.115, hair: false,
     obst: [2, 3], moving: [0, 0], zones: [0, 1], neck: 0, open: 0, gap: 0, maxStrokes: 7, solveLimit: 5, aim: 3.4, minGap: 0.9,
-    arche: { straight: 2, scurve: 3, loop: 2, ramps: 2.4, split: 1.4, bridge: 2, tunnel: 1.5, banked: 1.6, crossover: 1.4 },
+    arche: { straight: 2, scurve: 3, loop: 2, ramps: 2.4, split: 1.4, bridge: 2, tunnel: 1.5, banked: 1.0, crossover: 1.4 },
   },
   {
     id: 1, key: 'medium', name: 'Mittel', len: [24, 34], w: [2.3, 2.8], slope: 0.165, hair: true,
     obst: [3, 5], moving: [0, 1], zones: [1, 2], neck: 0.25, open: 0, gap: 1, maxStrokes: 9, solveLimit: 7, aim: 2.4, minGap: 0.7,
-    arche: { straight: 1, scurve: 2, serpentine: 2, loop: 1.5, spiral: 1.3, terraces: 1.6, ramps: 1.8, split: 2, tunnel: 1.2, bridge: 1.2, gauntlet: 1.4, jump: 0.9, uturn: 1.6, banked: 1.8, crossover: 2 },
+    arche: { straight: 1, scurve: 2, serpentine: 2, loop: 1.5, spiral: 1.3, terraces: 1.6, ramps: 1.8, split: 2, tunnel: 1.2, bridge: 1.2, gauntlet: 1.4, jump: 0.9, uturn: 1.6, banked: 1.1, crossover: 2 },
   },
   {
     id: 2, key: 'hard', name: 'Schwer', len: [30, 43], w: [1.9, 2.4], slope: 0.21, hair: true,
     obst: [4, 6], moving: [1, 2], zones: [1, 3], neck: 0.5, open: 0.4, gap: 2, maxStrokes: 11, solveLimit: 9, aim: 1.6, minGap: 0.55,
-    arche: { straight: 0.8, scurve: 1.4, serpentine: 2, loop: 1.2, spiral: 1.6, terraces: 1.8, ramps: 1.6, split: 1.8, tunnel: 1, bridge: 1, gauntlet: 2, jump: 2, uturn: 1.8, banked: 1.8, crossover: 2 },
+    arche: { straight: 0.8, scurve: 1.4, serpentine: 2, loop: 1.2, spiral: 1.6, terraces: 1.8, ramps: 1.6, split: 1.8, tunnel: 1, bridge: 1, gauntlet: 2, jump: 2, uturn: 1.8, banked: 1.1, crossover: 2 },
   },
   {
     id: 3, key: 'extreme', name: 'Extrem', len: [35, 48], w: [1.6, 2.05], slope: 0.24, hair: true,
     obst: [5, 8], moving: [2, 3], zones: [2, 3], neck: 0.7, open: 0.6, gap: 2, maxStrokes: 13, solveLimit: 11, aim: 1.0, minGap: 0.42,
-    arche: { scurve: 1, serpentine: 2, loop: 1, spiral: 1.7, terraces: 1.8, ramps: 1.4, split: 1.6, tunnel: 0.8, bridge: 0.8, gauntlet: 2.2, jump: 2.4, uturn: 1.8, banked: 1.6, crossover: 2 },
+    arche: { scurve: 1, serpentine: 2, loop: 1, spiral: 1.7, terraces: 1.8, ramps: 1.4, split: 1.6, tunnel: 0.8, bridge: 0.8, gauntlet: 2.2, jump: 2.4, uturn: 1.8, banked: 1.0, crossover: 2 },
   },
 ];
 

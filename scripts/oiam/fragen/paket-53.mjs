@@ -9,7 +9,7 @@ Kung Fu Panda
 Drachenzähmen leicht gemacht | How to Train Your Dragon
 Ich – Einfach unverbesserlich | Ich einfach unverbesserlich | Despicable Me @Ich – Einfach unverbesserlich
 Minions
-Chihiros Reise ins Zauberland | Chihiros Reise | Spirited Away @Chihiros Reise ins Zauberland
+Chihiros Reise ins Zauberland | Chihiros Reise | Spirited Away | Chihiro @Chihiros Reise ins Zauberland
 Mein Nachbar Totoro | Totoro @Mein Nachbar Totoro
 Das wandelnde Schloss | Howl’s Moving Castle @Das wandelnde Schloss
 Prinzessin Mononoke | Mononoke @Prinzessin Mononoke
@@ -122,7 +122,7 @@ Checker Tobi | Checker Can @Die Checker
 Willi wills wissen
 Teletubbies
 Bob der Baumeister
-Pippi Langstrumpf
+Pippi Langstrumpf | Pippi
 Pan Tau
 Die Märchenbraut
 Luzie, der Schrecken der Straße | Luzie @Luzie, der Schrecken der Straße
@@ -137,7 +137,7 @@ Die Biene Maja | Biene Maja @Die Biene Maja (1975)
 Wickie und die starken Männer | Wickie @Wickie und die starken Männer
 Heidi | Heidi (Zeichentrickserie) @Heidi (Zeichentrickserie)
 Nils Holgersson | Wunderbare Reise des kleinen Nils Holgersson mit den Wildgänsen @Nils Holgersson (Zeichentrickserie)
-Alfred J. Kwak
+Alfred J. Kwak | Alfred Jodocus Kwak
 Es war einmal … das Leben | Es war einmal das Leben @Es war einmal … das Leben
 Das feuerrote Spielmobil
 Plumpaquatsch
@@ -150,13 +150,13 @@ Kikaninchen
 Fix & Foxi
 Die Schlümpfe | Schlümpfe @Die Schlümpfe (Zeichentrickserie)
 Barbapapa
-Pinocchio | Pinocchio (Zeichentrickserie) @Pinocchio (1976)
+Pinocchio | Pinocchio (Zeichentrickserie) | Die Abenteuer des Pinocchio @Pinocchio (1976)
 Captain Future
 Lassie
 Flipper
 Black Beauty | Black Beauty (1972) @Black Beauty (Fernsehserie, 1972)
 Ritter Rost
-Peppa Wutz
+Peppa Wutz | Peppa Pig
 Paw Patrol
 Feuerwehrmann Sam
 Shaun das Schaf
@@ -219,7 +219,7 @@ Der kleine Drache Kokosnuss | Drache Kokosnuss @Der kleine Drache Kokosnuss
 Leo Lausemaus
 Pixi-Bücher | Pixi @Pixi-Bücher
 Die drei Ausrufezeichen @Die drei !!!
-Die Knickerbocker-Bande | Knickerbocker-Bande @Die Knickerbocker-Bande
+Die Knickerbocker-Bande | Knickerbocker-Bande | Knickerbocker @Die Knickerbocker-Bande
 Burg Schreckenstein
 Kommissar Kugelblitz
 Detektivbüro LasseMaja | LasseMaja @Detektivbüro LasseMaja
@@ -234,9 +234,9 @@ Paddington | Paddington Bär @Paddington Bär
 Pu der Bär | Winnie Puuh @Pu der Bär
 Mumins | Mumin @Mumins
 Bullerbü | Wir Kinder aus Bullerbü @Wir Kinder aus Bullerbü
-Pippi Langstrumpf
+Pippi Langstrumpf | Pippi
 Michel aus Lönneberga | Michel @Michel aus Lönneberga
-Karlsson vom Dach
+Karlsson vom Dach | Karlsson
 Ronja Räubertochter @-
 Sternenschweif
 Rico, Oskar und die Tieferschatten | Rico und Oskar @Rico, Oskar und die Tieferschatten

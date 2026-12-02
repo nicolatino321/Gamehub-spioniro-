@@ -1,14 +1,14 @@
 // Paket 50 – freier Pool: Geschichte, Alltag, Sport (29.11.2026)
 export default [
-  { key: 'f-frau-geschichte', cat: 'geschichte', fam: 'person-frau', kind: 'name', pool: 'frei',
+  { key: 'f-frau-geschichte', nn: true, cat: 'geschichte', fam: 'person-frau', kind: 'name', pool: 'frei',
     q: 'Nenne eine berühmte Frau der Geschichte (geboren vor 1950)',
-    a: `Kleopatra
+    a: `Kleopatra | Kleopatra VII.
 Jeanne d’Arc | Jeanne dArc | Johanna von Orléans @Jeanne d’Arc
 Marie Curie
 Maria Theresia
-Katharina die Große
+Katharina die Große | Katharina II.
 Queen Victoria | Victoria @Victoria (Vereinigtes Königreich)
-Elisabeth I.
+Elisabeth I. | Elizabeth I
 Sisi | Kaiserin Elisabeth @Elisabeth von Österreich-Ungarn
 Marie Antoinette
 Florence Nightingale
@@ -69,7 +69,7 @@ Wu Zetian`,
     a: `Alexander der Große
 Julius Caesar | Caesar @Gaius Iulius Caesar
 Hannibal
-Napoleon | Napoleon Bonaparte @Napoleon Bonaparte
+Napoleon | Napoleon Bonaparte | Napoleon I. @Napoleon Bonaparte
 Dschingis Khan
 Attila
 Karl der Große
@@ -91,7 +91,7 @@ Wallenstein | Albrecht von Wallenstein
 Tilly | Johann T’Serclaes von Tilly @Johann T’Serclaes von Tilly
 Gustav II. Adolf | Gustav Adolf
 Prinz Eugen | Eugen von Savoyen @Eugen von Savoyen
-Friedrich der Große
+Friedrich der Große | Friedrich II. von Preußen | Alter Fritz
 Michail Kutusow | Kutusow
 Horatio Nelson | Admiral Nelson | Nelson @Horatio Nelson, 1. Viscount Nelson
 Hernán Cortés | Cortés | Cortez
@@ -116,7 +116,7 @@ Paul von Hindenburg | Hindenburg
 Erich Ludendorff | Ludendorff
 Georgi Schukow | Schukow
 George Washington
-Ulysses S. Grant
+Ulysses S. Grant | Grant
 Robert E. Lee
 George Armstrong Custer | Custer
 Crazy Horse
@@ -252,7 +252,7 @@ Rugby
 American Football | Football @American Football
 Hockey | Feldhockey @Feldhockey
 Wasserball
-Tischtennis
+Tischtennis | Ping Pong
 Billard
 Bowling
 Kegeln
@@ -298,19 +298,19 @@ Jugger @-`,
     a: `Schwimmen
 Surfen | Wellenreiten @Wellenreiten
 Segeln
-Kitesurfen
+Kitesurfen | Kiteboarding
 Windsurfen
 Wakeboarden | Wakeboard @Wakeboarding
 Wasserski
-Rudern
-Kanu | Kanufahren @Kanusport
+Rudern | Rudersport
+Kanu | Kanufahren | Kanusport @Kanusport
 Kajak | Kajakfahren
 Stand-Up-Paddling | SUP | Stehpaddeln @Stand-Up-Paddling
 Tauchen | Gerätetauchen @Tauchen
 Schnorcheln
 Wasserball
 Wasserspringen | Turmspringen @Wasserspringen
-Synchronschwimmen | Kunstschwimmen @Synchronschwimmen
+Synchronschwimmen | Kunstschwimmen | Artistic Swimming @Synchronschwimmen
 Rafting
 Canyoning
 Jetski fahren | Jetski @Wassermotorrad

@@ -1,7 +1,7 @@
 // Paket 24 – freier Pool: Film und Figuren (29.11.2026)
 export default [
   { key: 'f-disney-film', cat: 'kultur', fam: 'disney', kind: 'name', pool: 'frei', wk: ['Film', '1937', '1940', '1950', '1959', '1989', '1991', '1992', '1994', '1995', '1998', '2009', '2010', '2013', '2016'], wkFirst: true,
-    q: 'Nenne einen Disney-Zeichentrick- oder Animationsfilm (ohne Pixar)',
+    q: 'Nenne einen Kinofilm der Walt Disney Animation Studios (bis Ende November 2026)',
     a: `Der König der Löwen
 Die Eiskönigin | Frozen
 Arielle, die Meerjungfrau | Arielle
@@ -36,7 +36,7 @@ Rapunzel – Neu verföhnt | Rapunzel
 Ralph reichts
 Baymax – Riesiges Robowabohu | Baymax
 Zoomania
-Vaiana
+Vaiana | Moana
 Encanto
 Raya und der letzte Drache | Raya
 Wish @Wish (2023)
@@ -53,32 +53,45 @@ Dinosaurier @Dinosaurier (Film)
 Die Kühe sind los
 Strange World
 Saludos Amigos
-Drei Caballeros`,
+Drei Caballeros | The Three Caballeros
+Make Mine Music
+Fröhlich, frei, Spaß dabei | Fun and Fancy Free
+Musik, Tanz und Rhythmus | Melody Time
+Die Abenteuer von Ichabod und Taddäus Kröte | The Adventures of Ichabod and Mr. Toad
+Die vielen Abenteuer von Winnie Puuh | The Many Adventures of Winnie the Pooh
+Bernard und Bianca im Känguruland | The Rescuers Down Under
+Fantasia 2000
+Winnie Puuh | Winnie the Pooh @Winnie Puuh (2011)
+Chaos im Netz | Ralph Breaks the Internet
+Die Eiskönigin 2 | Frozen 2 | Frozen II
+Vaiana 2 | Moana 2
+Zoomania 2 | Zootopia 2
+Wie verhext | Hexed`,
     oiam: 'Saludos Amigos', why: 'Ein Disney-Film von 1942 über eine Reise nach Südamerika – nur 42 Minuten lang, mit echten Reiseaufnahmen und Donald Duck.',
-    src: ['de:Liste der Disney-Zeichentrickfilme'], gf: 'Pixar-Filme zählen nicht (eigene Frage); Realverfilmungen nicht; Fortsetzungen zählen (Die Eiskönigin 2 als Die Eiskönigin).',
+    src: ['https://disneyanimation.com/films/', 'de:Liste der Disney-Zeichentrickfilme'], gf: 'Die offizielle Liste von Disney Animation gibt den Umfang vor. Kinofortsetzungen zählen als eigene Filme. Pixar, Realfilm-Neuverfilmungen und fürs Fernsehen oder direkt für Video produzierte Fortsetzungen zählen nicht.',
     sb: '„Disney“ → zu ungenau' },
 
   { key: 'f-pixar-film', cat: 'kultur', fam: 'pixar', kind: 'name', pool: 'frei', wk: ['Film'], wkFirst: true,
-    q: 'Nenne einen Pixar-Film',
+    q: 'Nenne einen langen Pixar-Kinofilm (bis Ende November 2026)',
     a: `Toy Story
-Findet Nemo | Nemo
-Die Monster AG | Monster AG
+Findet Nemo | Nemo | Finding Nemo
+Die Monster AG | Monster AG | Monsters, Inc.
 Cars
 Oben | Up
 WALL·E | Wall-E
 Ratatouille
 Die Unglaublichen | The Incredibles
 Alles steht Kopf | Inside Out
-Coco @Coco – Lebendiger als das Leben!
-Findet Dorie | Dorie
-Das große Krabbeln
-Merida – Legende der Highlands | Merida
-Arlo & Spot | Arlo und Spot
-Die Monster Uni | Monster Uni
+Coco | Coco – Lebendiger als das Leben! @Coco – Lebendiger als das Leben!
+Findet Dorie | Dorie | Finding Dory
+Das große Krabbeln | A Bug’s Life
+Merida – Legende der Highlands | Merida | Brave
+Arlo & Spot | Arlo und Spot | The Good Dinosaur
+Die Monster Uni | Monster Uni | Monsters University
 Onward – Keine halben Sachen | Onward
 Soul @Soul (2020)
 Luca @Luca (2021)
-Rot @Rot (2022)
+Rot | Turning Red @Rot (2022)
 Lightyear
 Elemental @Elemental (2023)
 Toy Story 2
@@ -87,9 +100,12 @@ Toy Story 4
 Cars 2
 Cars 3
 Die Unglaublichen 2 | Incredibles 2
-Alles steht Kopf 2 | Inside Out 2`,
+Alles steht Kopf 2 | Inside Out 2
+Elio @Elio (2025)
+Hoppers @Hoppers (Film)
+Toy Story 5`,
     oiam: 'Arlo & Spot', why: 'Der Pixar-Film, in dem der Dino-Meteorit die Erde verfehlt – ein Dinosaurier freundet sich mit einem wilden Menschenjungen an.',
-    src: ['de:Pixar Animation Studios'], gf: 'Kurzfilme zählen nicht; Disney-Filme ohne Pixar nicht; Fortsetzungen zählen als eigene Antwort.',
+    src: ['https://www.pixar.com/feature-films', 'de:Pixar Animation Studios'], gf: 'Kurzfilme zählen nicht; Disney-Filme ohne Pixar nicht; Fortsetzungen zählen als eigene Antwort.',
     sb: '„Toy Story“ zählt für Teil 1' },
 
   { key: 'f-superheld', cat: 'kultur', fam: 'superheld', kind: 'name', pool: 'frei', wk: ['Comicfigur', 'Marvel', 'DC'], wkFirst: true,
@@ -212,7 +228,7 @@ Sherri und Terri`,
     src: ['de:Liste der Figuren aus Die Simpsons'], gf: 'Haustiere zählen (Knecht Ruprecht, Schneeball); Gaststars als sie selbst nicht; Figuren aus „Itchy & Scratchy“ zählen.',
     sb: '„Simpson“ → zu ungenau' },
 
-  { key: 'f-hp-figur', cat: 'kultur', fam: 'harry-potter', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
+  { key: 'f-hp-figur', nn: true, cat: 'kultur', fam: 'harry-potter', kind: 'name', pool: 'frei', mess: ['wiki', 'ngram'],
     q: 'Nenne eine Figur aus „Harry Potter“',
     a: `Harry Potter | Harry
 Hermine Granger | Hermine | Hermione
@@ -383,7 +399,7 @@ Casino Royale 1967 @Casino Royale (1967)`,
     a: `Hänsel und Gretel
 Rotkäppchen
 Schneewittchen
-Aschenputtel
+Aschenputtel | Cinderella
 Dornröschen
 Rapunzel
 Rumpelstilzchen
@@ -400,7 +416,7 @@ Hans im Glück
 Die zwölf Brüder
 Die sechs Schwäne
 Brüderchen und Schwesterchen
-Der gestiefelte Kater
+Der gestiefelte Kater | Gestiefelter Kater
 König Drosselbart
 Der Teufel mit den drei goldenen Haaren
 Das Wasser des Lebens

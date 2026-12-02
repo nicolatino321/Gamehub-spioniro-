@@ -79,7 +79,7 @@ html.ms-playing .ms-app{position:fixed;inset:0;min-height:0;-webkit-user-select:
 .lp.is-empty .av{border-style:dashed;background:transparent}
 
 /* ── Spiel ────────────────────────────────────────────────────────── */
-.ms-screen-play{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:min(100%,1180px);margin:0 auto}
+.ms-screen-play{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;width:min(100%,1180px);margin:0 auto}
 .ms-hud{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,18px)}
 .ms-counter{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:112px;min-height:46px;padding:0 14px;border:3px solid var(--c-ink);border-radius:999px;
   background:var(--c-surface);box-shadow:0 3px 0 var(--c-ink);font:700 22px/1 var(--c-font-display);font-variant-numeric:tabular-nums;color:#fff}
@@ -113,6 +113,8 @@ html.ms-playing .ms-app{position:fixed;inset:0;min-height:0;-webkit-user-select:
 .ms-stage.is-anim{transition:transform .25s cubic-bezier(.3,.7,.4,1)}
 .ms-grid{--cs:34px;display:grid;grid-auto-rows:var(--cs);gap:2px;width:max-content;padding:8px;border:3px solid var(--c-ink);border-radius:16px;background:#2a2150;box-shadow:0 6px 0 var(--c-ink)}
 .ms-help{margin:0;min-height:16px;color:var(--c-muted);font-size:12px;font-weight:800;text-align:center}
+.ms-tools .ms-help{flex:1;min-width:0;min-height:0;line-height:1.3}
+.ms-tools .ms-help:empty{display:none}
 
 /* Felder */
 .ms-grid .c{display:grid;place-items:center;width:var(--cs);height:var(--cs);border-radius:8px;font:700 21px/1 var(--c-font-display);font-style:normal;
@@ -266,11 +268,11 @@ html.c-reduce-motion .ms-stage.is-anim,html.c-reduce-motion .ms-bar i{transition
 @media (max-width:520px){.ms-tools .ms-tag{display:none}}
 /* Querformat auf kleinen Geräten: Werkzeuge neben das Feld (Kopfzeile bleibt: dort sitzen die festen Eckknöpfe) */
 @media (max-height:500px) and (orientation:landscape){
-  .ms-screen-play{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:10px;row-gap:6px;width:100%}
+  .ms-screen-play{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:10px;row-gap:6px;width:100%}
   .ms-roombar,.ms-roominfo{grid-column:1/-1}
   .ms-roombar{grid-row:1}.ms-roominfo{grid-row:2}
-  .ms-hud{grid-column:1;grid-row:3;flex-direction:column;align-items:stretch;gap:5px}
-  .ms-tools{grid-column:1;grid-row:4;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px}
+  .ms-tools{grid-column:1;grid-row:3;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px}
+  .ms-tools .ms-help{display:none}
   .ms-tools .ms-tag{display:none}
   .ms-counter{min-width:0;min-height:34px;font-size:16px}
   .ms-face{width:38px;height:38px}.ms-face svg{width:28px;height:28px}
@@ -278,8 +280,7 @@ html.c-reduce-motion .ms-stage.is-anim,html.c-reduce-motion .ms-bar i{transition
   .ms-mode-btn{min-height:30px}
   .ms-zoom{margin:0;justify-content:center}
   .ms-zoom button{width:32px;height:32px}
-  .ms-view{grid-column:2;grid-row:3/5}
-  .ms-face{align-self:center}
+  .ms-view{grid-column:2;grid-row:3}
 }
 
 /* ── Solo-Menü: Fortsetzen · Neues Spiel (mehr Platz, klare Reihenfolge) ─────────────── */
@@ -338,3 +339,48 @@ html.c-reduce-motion .ms-stage.is-anim,html.c-reduce-motion .ms-bar i{transition
 html.c-reduce-motion .ms-view.ms-shake,html.c-reduce-motion .ms-res{animation:none}
 
 /* Räume noch nicht freigegeben: ausgegraute Knöpfe im Startmenü */
+
+/* ── Kompakte Spielansicht (01.12.2026): Minen, Smiley und Uhr sitzen in der Kopfzeile statt des Titels,
+      die Bedienhilfe steht in der Werkzeugleiste – so bleibt mehr Höhe fürs Feld.
+      Zurück, Titel, Freunde und Einstellungen liegen in den festen Eckleisten von page-chrome.js (#spChromeL/R);
+      in der Kopfzeile bleiben nur deren Platzhalter. Darum: Titel im Spiel ausblenden, Zähler zwischen den Ecken mitteln. ── */
+.ms-topbar .ms-hud{display:none}
+html.ms-playing .ms-brand,html.ms-playing #spChromeL .ms-brand{display:none!important}
+html.ms-playing .ms-topbar{display:flex;align-items:center;justify-content:center;gap:0;min-height:46px;margin-bottom:4px;padding:0 120px}
+html.ms-playing .ms-topbar .ms-hud{display:flex;gap:clamp(6px,2vw,14px)}
+html.ms-playing .ms-top-actions{display:contents}
+.ms-topbar .ms-counter{min-width:96px;min-height:42px;font-size:20px}
+.ms-topbar .ms-face{width:48px;height:48px}.ms-topbar .ms-face svg{width:36px;height:36px}
+.ms-topbar .ms-hud.is-room .ms-counter{min-width:96px}
+/* Schmale Bildschirme: Hilfezeile nur für Raum-Hinweise (Regeln stehen im Menü), Zähler kompakt zwischen den Eckknöpfen */
+@media (max-width:760px){
+  .ms-tools{flex-wrap:wrap}
+  .ms-tools .ms-help{display:none}
+  .ms-tools .ms-help.is-key{display:block;order:5;flex-basis:100%}
+  html.ms-playing .ms-topbar{padding:0 104px 0 50px}
+}
+@media (max-width:520px){
+  .ms-topbar .ms-counter,.ms-topbar .ms-hud.is-room .ms-counter{min-width:0;min-height:38px;padding:0 8px;gap:4px;font-size:16px;border-width:2.5px}
+  .ms-topbar .ms-counter svg{width:15px;height:15px}
+  .ms-topbar .ms-counter b{min-width:2.4ch}
+  .ms-topbar .ms-time b{min-width:3.8ch}
+  .ms-topbar .ms-face{width:40px;height:40px}.ms-topbar .ms-face svg{width:30px;height:30px}
+}
+@media (max-width:420px){
+  .ms-topbar .ms-counter svg{display:none}
+  .ms-topbar .ms-counter,.ms-topbar .ms-hud.is-room .ms-counter{padding:0 9px}
+  html.ms-playing .ms-topbar{padding:0 98px 0 44px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  html.ms-playing .ms-topbar{min-height:40px}
+  .ms-topbar .ms-counter{min-width:0;min-height:34px;font-size:16px}
+  .ms-topbar .ms-face{width:36px;height:36px}.ms-topbar .ms-face svg{width:27px;height:27px}
+}
+/* Raum auf dem Handy: „Mine markieren“ ist länger – Symbole weg und Knöpfe enger, damit Modus und Zoom in eine Zeile passen */
+@media (max-width:420px){
+  html.ms-playing:has(#hud.is-room) .ms-mode-btn svg{display:none}
+  html.ms-playing:has(#hud.is-room) .ms-mode-btn{padding:0 10px;font-size:12.5px}
+  html.ms-playing .ms-zoom{gap:3px}
+  html.ms-playing .ms-zoom button{width:34px;height:34px}
+  .ms-tools .ms-help.is-key{font-size:11.5px;line-height:1.25}
+}

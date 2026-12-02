@@ -1,6 +1,6 @@
 // Paket 64 – freier Pool: Sport (29.11.2026, Auffüllen auf 500)
 export default [
-  { key: 'f-schwimmer', cat: 'sport', fam: 'sportler-welt', kind: 'name', pool: 'frei',
+  { key: 'f-schwimmer', nn: true, cat: 'sport', fam: 'sportler-welt', kind: 'name', pool: 'frei',
     q: 'Nenne einen bekannten Schwimmer oder eine bekannte Schwimmerin',
     a: `Michael Phelps
 Mark Spitz
@@ -62,7 +62,7 @@ Rebecca Adlington`,
     src: ['de:Liste der Olympiasieger im Schwimmen'], gf: 'Sportlerinnen und Sportler, die vor allem als Schwimmer bekannt sind (auch Langstrecke und Freiwasser); Wasserspringer und Triathleten zählen nicht.',
     sb: '„Deibler“, „Köhler“ → zu ungenau' },
 
-  { key: 'f-handballer', cat: 'sport', fam: 'sportler-de', kind: 'name', pool: 'frei',
+  { key: 'f-handballer', nn: true, cat: 'sport', fam: 'sportler-de', kind: 'name', pool: 'frei',
     q: 'Nenne einen Handballspieler oder eine Handballspielerin',
     a: `Stefan Kretzschmar | Kretzsche | Kretzschmar @Stefan Kretzschmar
 Uwe Gensheimer
@@ -124,7 +124,7 @@ Renārs Uščins | Renars Uscins @Renārs Uščins`,
     src: ['de:Liste von Handballspielern'], gf: 'Spielerinnen und Spieler, die vor allem als Hallenhandballer bekannt sind; Trainer zählen nur, wenn sie auch als Spieler berühmt waren (Heiner Brand).',
     sb: '„Kretzschmar“ zählt als Stefan Kretzschmar; „Torwart“ → zu ungenau' },
 
-  { key: 'f-torwart', cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei',
+  { key: 'f-torwart', nn: true, cat: 'sport', fam: 'fussballer', kind: 'name', pool: 'frei',
     q: 'Nenne einen Fußballtorwart (egal aus welchem Land oder welcher Zeit)',
     a: `Manuel Neuer | Neuer @Manuel Neuer
 Oliver Kahn | Kahn @Oliver Kahn
@@ -192,7 +192,7 @@ Heurelho Gomes @-`,
     src: ['de:Liste von Fußballtorhütern'], gf: 'Spieler, die vor allem als Torwart bekannt sind; Feldspieler, die einmal im Tor standen, zählen nicht; Nachname allein zählt, wenn er eindeutig ist (Neuer, Kahn, Buffon).',
     sb: '„Schumacher“ → zählt als Toni Schumacher; „Torhüter“ → zu ungenau' },
 
-  { key: 'f-schachspieler', cat: 'sport', fam: 'schach', kind: 'name', pool: 'frei',
+  { key: 'f-schachspieler', nn: true, cat: 'sport', fam: 'schach', kind: 'name', pool: 'frei',
     q: 'Nenne einen berühmten Schachspieler oder eine berühmte Schachspielerin',
     a: `Magnus Carlsen | Carlsen @Magnus Carlsen
 Garri Kasparow | Kasparow | Garry Kasparov @Garri Kimowitsch Kasparow

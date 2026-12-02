@@ -60,7 +60,7 @@ Flatterulme`,
   { key: 'f-wildblume', cat: 'natur', fam: 'wildblume', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Wildblume, die in Deutschland auf Wiesen oder am Wegrand wächst',
     a: `Gänseblümchen
-Löwenzahn | Pusteblume @Gewöhnlicher Löwenzahn
+Löwenzahn | Pusteblume | Gewöhnlicher Löwenzahn @Gewöhnlicher Löwenzahn
 Klatschmohn | Mohn @Klatschmohn
 Kornblume
 Margerite | Wiesen-Margerite @Wiesen-Margerite
@@ -97,7 +97,7 @@ Königskerze | Kleinblütige Königskerze @Kleinblütige Königskerze
 Wiesen-Pippau
 Rainfarn
 Beifuß
-Brennnessel @Große Brennnessel
+Brennnessel | Große Brennnessel @Große Brennnessel
 Spitzwegerich
 Gundermann
 Taubnessel | Weiße Taubnessel @Weiße Taubnessel
@@ -215,7 +215,7 @@ Benitoit`,
     sb: '„Quarz“ → zu ungenau' },
 
   { key: 'f-wetter', cat: 'wissen', fam: 'wetter', kind: 'sache', pool: 'frei',
-    q: 'Nenne ein Wetterphänomen',
+    q: 'Nenne eine Wettererscheinung (etwas, das man beim Wetter draußen oder am Himmel erleben kann)',
     a: `Regen
 Schnee
 Gewitter
@@ -264,9 +264,37 @@ Elmsfeuer
 Polarwirbel
 El Niño | El Nino
 Mistral
-Scirocco | Schirokko`,
+Scirocco | Schirokko
+Wind | Winde
+Wolke | Wolken | Bewölkung
+Frost | Bodenfrost | Nachtfrost
+Sonnenschein | Sonne | Sonnig
+Starkregen
+Schauer | Regenschauer
+Unwetter
+Dunst
+Smog
+Superzelle
+Flaute | Windstille
+Bora | Bora (Wind) @Bora (Wind)
+Passat | Passatwind
+Tauwetter
+Luftspiegelung | Fata Morgana
+Schneeregen
+Hitze
+Kältewelle | Kälteeinbruch | Kälte
+Glätte | Blitzeis
+Wettersturz | Wetterumschwung
+Sturmtief
+Schneeschauer
+Hagelschauer
+Eisnebel
+Diamantstaub
+Haboob
+Derecho
+Chinook | Chinook (Wind) @Chinook (Wind)`,
     oiam: 'Nebensonne', why: 'Zwei helle Lichtflecken links und rechts der Sonne – Eiskristalle in hohen Wolken brechen das Licht.',
-    src: ['de:Wetter', 'de:Liste von Wetterphänomenen'], gf: 'Wetterlagen und Singularitäten zählen (Schafskälte, Eisheilige); Jahreszeiten nicht; Klimabegriffe nicht (Klimawandel).',
+    src: ['de:Wetter', 'de:Liste von Wetterphänomenen'], gf: 'Wetterlagen und Singularitäten zählen (Schafskälte, Eisheilige); Jahreszeiten nicht; Klimabegriffe nicht (Klimawandel). Umformuliert 30.11.2026: „Wetterphänomen“ durch eine Erklärung ersetzt; Wind, Wolken, Frost und Sonnenschein zählen jetzt. Sturmflut, Hochwasser und Lawine zählen nicht (Folgen des Wetters), Sonnenfinsternis nicht (Astronomie).',
     sb: '„Wind“ → zu ungenau' },
 
   { key: 'f-obst', cat: 'essen', fam: 'obst', kind: 'sache', pool: 'frei',
@@ -279,20 +307,20 @@ Kirsche | Süßkirsche @Süßkirsche
 Orange | Apfelsine @Orange (Frucht)
 Mandarine
 Zitrone
-Weintraube | Traube | Weintrauben @Weintraube
+Weintraube | Traube | Weintrauben | Trauben | Weinbeere @Weintraube
 Pfirsich
 Nektarine
 Aprikose | Marille
-Pflaume | Zwetschge @Pflaume
+Pflaume | Zwetschge | Zwetschke | Zwetsche | Zwetschen @Pflaume
 Mango
 Ananas
 Kiwi @Kiwifrucht
-Melone | Wassermelone @Wassermelone
-Honigmelone
+Melone | Wassermelone | Zuckermelone @Wassermelone
+Honigmelone | Cantaloupe | Cantaloupe-Melone | Galiamelone | Netzmelone
 Himbeere
 Brombeere
 Heidelbeere | Blaubeere
-Johannisbeere
+Johannisbeere | Ribisel | Ribiseln | Träuble
 Stachelbeere
 Grapefruit
 Limette
@@ -301,21 +329,21 @@ Papaya
 Maracuja | Passionsfrucht
 Feige
 Dattel
-Kokosnuss
+Kokosnuss | Kokos
 Litschi
-Kaki
+Kaki | Sharonfrucht | Sharon | Persimone
 Sternfrucht | Karambole
-Drachenfrucht | Pitaya
+Drachenfrucht | Pitaya | Pitahaya
 Guave
 Physalis | Kapstachelbeere
 Quitte
 Mirabelle
-Holunderbeere
+Holunderbeere | Holunder | Holler
 Preiselbeere
 Cranberry | Moosbeere
 Sauerkirsche | Weichsel
 Kumquat
-Pomelo
+Pomelo | Pampelmuse
 Avocado
 Rambutan
 Mangostane
@@ -327,53 +355,67 @@ Tamarillo | Baumtomate
 Sanddorn
 Mispel
 Nashi | Nashi-Birne
-Ugli`,
+Ugli
+Clementine | Klementine
+Blutorange
+Satsuma
+Reneklode | Reineclaude | Ringlotte | Ringlo
+Aronia | Apfelbeere | Aroniabeere @Apfelbeeren
+Hagebutte
+Schlehe
+Maulbeere
+Jostabeere
+Bergamotte
+Yuzu
+Kaktusfeige | Feigenkaktus
+Moltebeere
+Kornelkirsche`,
     oiam: 'Kiwano', why: 'Die Horngurke aus Afrika: orange mit Stacheln, innen grünes Gelee, das nach Gurke und Banane schmeckt.',
-    src: ['de:Obst', 'de:Liste der Obstarten'], gf: 'Nüsse zählen nicht; Avocado zählt, Tomate nicht (wird als Gemüse gegessen); Rhabarber nicht (Gemüse).',
+    src: ['de:Obst', 'de:Liste der Obstarten'], gf: 'Nüsse zählen nicht; Avocado zählt, Tomate nicht (wird als Gemüse gegessen); Rhabarber nicht (Gemüse). Ergänzt 30.11.2026: Sorten mit eigenem Namen zählen einzeln (Clementine, Blutorange, Satsuma); österreichische und schweizerische Namen als Schreibweise (Ribisel, Marille, Zwetschke).',
     sb: '„Beere“ → zu ungenau' },
 
   { key: 'f-gemuese', cat: 'essen', fam: 'gemuese', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Gemüse',
-    a: `Karotte | Möhre | Mohrrübe @Möhre
-Kartoffel
-Tomate
+    a: `Karotte | Möhre | Mohrrübe | Gelbe Rübe | Gelbe Rüben | Rüebli | Rübli @Möhre
+Kartoffel | Erdapfel | Erdäpfel | Grumbeere | Grundbirne
+Tomate | Paradeiser | Paradeisapfel
 Gurke | Salatgurke @Gurke
 Paprika
 Zwiebel
 Knoblauch
-Brokkoli
-Blumenkohl
+Brokkoli | Broccoli
+Blumenkohl | Karfiol
 Spinat
-Salat | Kopfsalat @Kopfsalat
+Salat | Kopfsalat | Häuptelsalat @Kopfsalat
 Erbse | Erbsen @Erbse
-Bohne | Grüne Bohnen @Gartenbohne
-Mais
-Zucchini
-Aubergine
-Kürbis
-Lauch | Porree @Porree
-Sellerie | Knollensellerie @Knollensellerie
+Bohne | Grüne Bohnen | Fisolen | Brechbohnen | Stangenbohnen | Buschbohnen @Gartenbohne
+Mais | Kukuruz | Maiskolben | Zuckermais
+Zucchini | Zucchetti | Zucchino
+Aubergine | Melanzani | Melanzane | Eierfrucht
+Kürbis | Hokkaido | Hokkaidokürbis | Butternut | Butternusskürbis | Muskatkürbis
+Lauch | Porree | Breitlauch @Porree
+Sellerie | Knollensellerie | Staudensellerie | Stangensellerie | Zeller @Knollensellerie
 Rotkohl | Blaukraut | Rotkraut @Rotkohl
 Weißkohl
-Rosenkohl
+Rosenkohl | Kohlsprossen | Rosenkohlröschen
 Grünkohl
 Wirsing
 Kohlrabi
 Radieschen
 Rettich
-Rote Bete | Rote Rübe @Rote Bete
+Rote Bete | Rote Rübe | Rote Beete | Rande | Randen | Randig @Rote Bete
 Spargel
 Fenchel
 Artischocke
 Pastinake
-Steckrübe
+Steckrübe | Kohlrübe | Wruke | Erdkohlrabi
 Petersilienwurzel
 Schwarzwurzel
 Topinambur
 Süßkartoffel
 Okra
 Mangold
-Rucola
+Rucola | Rauke
 Chicorée | Chicoree
 Radicchio
 Pak Choi
@@ -383,15 +425,28 @@ Kichererbse
 Linse | Linsen @Linse (Botanik)
 Edamame
 Rhabarber
-Meerrettich
+Meerrettich | Kren
 Frühlingszwiebel
 Schalotte
 Yamswurzel
 Maniok
-Haferwurzel`,
+Haferwurzel
+Spitzkohl
+Peperoni | Pfefferoni
+Chili | Chilischote
+Feldsalat | Rapunzel | Nüsslisalat | Vogerlsalat
+Eisbergsalat
+Endivie | Endiviensalat
+Zuckerschote | Zuckererbse | Kaiserschote | Zuckerschoten
+Sojabohne | Soja
+Teltower Rübchen | Teltower Rübchen
+Mairübe | Navette
+Bambussprossen
+Sojasprossen | Mungobohnensprossen
+Saubohne | Dicke Bohne | Puffbohne | Ackerbohne | Favabohne @Ackerbohne`,
     oiam: 'Haferwurzel', why: 'Ein vergessenes Wurzelgemüse, das nach Austern schmecken soll – im Mittelalter beliebt, heute fast nur noch in Feinkostläden.',
-    src: ['de:Liste der Gemüse'], gf: 'Pilze zählen nicht; Kräuter nicht; Hülsenfrüchte zählen; Tomate zählt (küchentechnisch Gemüse); Rhabarber zählt (botanisch Gemüse).',
-    sb: '„Kohl“ → zu ungenau' },
+    src: ['de:Liste der Gemüse'], gf: 'Pilze zählen nicht; Kräuter nicht; Hülsenfrüchte zählen; Tomate zählt (küchentechnisch Gemüse); Rhabarber zählt (botanisch Gemüse). Ergänzt 30.11.2026: regionale Namen als Schreibweise (Karfiol, Paradeiser, Fisolen, Kren); Salatsorten mit eigenem Namen zählen einzeln; Kürbissorten zählen als Kürbis.',
+    sb: '„Kohl“ → zu ungenau; „Kohl“, „Rübe“ → zu ungenau' },
 
   { key: 'f-gewuerz', cat: 'essen', fam: 'gewuerz', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Gewürz oder Küchenkraut',
@@ -399,7 +454,7 @@ Haferwurzel`,
 Pfeffer | Schwarzer Pfeffer @Pfeffer
 Paprika | Paprikapulver @Paprika (Gewürz)
 Zimt
-Oregano
+Oregano | Dost
 Basilikum
 Petersilie
 Schnittlauch
@@ -425,14 +480,14 @@ Kardamom
 Safran
 Anis
 Sternanis
-Fenchelsamen
+Fenchelsamen | Fenchel
 Bärlauch
 Kerbel
 Liebstöckel | Maggikraut @Liebstöckel
 Bohnenkraut
 Wacholderbeeren | Wacholder @Gemeiner Wacholder
 Piment
-Senfkörner | Senfsaat @Senfsaat
+Senfkörner | Senfsaat | Senf @Senfsaat
 Bockshornklee
 Zitronengras
 Minze @Minzen
@@ -441,15 +496,24 @@ Sumach
 Za’atar | Zaatar
 Garam Masala
 Ras el-Hanout | Ras el Hanout
-Asafoetida | Asant
+Asafoetida | Asant | Teufelsdreck
 Galgant
 Szechuanpfeffer
 Mahlab
-Borretsch
+Borretsch | Gurkenkraut
 Pimpinelle
 Ysop
-Kubebenpfeffer`,
+Kubebenpfeffer
+Kresse | Gartenkresse
+Ajwain
+Kaffirlimette | Kaffirlimettenblätter
+Pul Biber | Aleppo-Pfeffer
+Rosa Pfeffer | Rosa Beeren
+Tonkabohne
+Schwarzkümmel
+Süßholz
+Lavendel`,
     oiam: 'Kubebenpfeffer', why: 'Ein Pfeffer mit kleinem „Schwänzchen“ aus Indonesien – im Mittelalter in Europa beliebter als schwarzer Pfeffer, heute fast vergessen.',
-    src: ['de:Liste der Gewürze'], gf: 'Gewürzmischungen zählen (Curry, Garam Masala); Salz zählt; Soßen nicht (Ketchup); Zucker nicht.',
+    src: ['de:Liste der Gewürze'], gf: 'Gewürzmischungen zählen (Curry, Garam Masala); Salz zählt; Soßen nicht (Ketchup); Zucker nicht. Ergänzt 30.11.2026: Senf gilt als Senfkörner; Fenchel als Fenchelsamen.',
     sb: '„Kräuter“ → zu ungenau' },
 ];

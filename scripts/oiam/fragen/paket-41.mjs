@@ -214,7 +214,7 @@ Maori
 Hawaiisch
 Inuktitut
 Esperanto
-Klingonisch
+Klingonisch | Klingon
 Samisch
 Tok Pisin`,
     oiam: 'Tok Pisin', why: 'Eine Kreolsprache aus Papua-Neuguinea, die auf Englisch beruht – „Hubschrauber“ heißt dort „mixmaster bilong Jesus Christ“.',

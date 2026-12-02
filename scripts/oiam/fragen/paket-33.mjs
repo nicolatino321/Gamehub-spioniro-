@@ -65,8 +65,8 @@ Kelheim
 Abensberg
 Ochsenfurt
 Iphofen`,
-    oiam: 'Iphofen', why: 'Ein winziges Weinstädtchen in Unterfranken mit kompletter Stadtmauer – hier sitzt der Gipskonzern Knauf.',
-    src: ['de:Liste der Städte in Bayern'], gf: 'Nur Orte mit Stadtrecht; Märkte und Gemeinden zählen nicht (Garmisch-Partenkirchen, Berchtesgaden, Oberammergau).',
+    oiam: 'Abenberg', why: 'Die Stadtburg beherbergt ein Museum für die Kunst des Spitzenklöppelns, das unter anderem historische Goldspitzen ausstellt.',
+    src: ['de:Liste der Städte in Bayern', 'https://museen-in-bayern.de/museen/detailseite-museum/kloeppelmuseum-abenberg'], gf: 'Nur Orte mit Stadtrecht; Märkte und Gemeinden zählen nicht (Garmisch-Partenkirchen, Berchtesgaden, Oberammergau).',
     sb: '„Rothenburg“ = Rothenburg ob der Tauber' },
 
   { key: 'f-stadt-nrw', cat: 'geo', fam: 'stadt-bundesland', kind: 'name', pool: 'frei', wk: ['Westfalen', 'Nordrhein-Westfalen', 'Stadt'],
@@ -138,8 +138,8 @@ Schmallenberg
 Hattingen
 Bad Berleburg
 Olpe`,
-    oiam: 'Monschau', why: 'Ein Fachwerkstädtchen in der Eifel mit Senfmühle und berühmtem Weihnachtsmarkt – direkt an der belgischen Grenze.',
-    src: ['de:Liste der Städte in Nordrhein-Westfalen'], gf: 'Nur Städte; Regionen zählen nicht (Sauerland, Ruhrgebiet); Stadtteile nicht (Bad Godesberg).',
+    oiam: 'Straelen', why: 'Die Stadt am Niederrhein ist ein Vermarktungszentrum für Gemüse, Schnittblumen und Topfpflanzen aus den umliegenden Gartenbaubetrieben.',
+    src: ['de:Liste der Städte in Nordrhein-Westfalen', 'https://www.straelen.de/bauen-wirtschaft/wirtschaft/wirtschaftsstandort-straelen/gartenbau-agrobusiness/'], gf: 'Nur Städte; Regionen zählen nicht (Sauerland, Ruhrgebiet); Stadtteile nicht (Bad Godesberg).',
     sb: '„Mülheim“ = Mülheim an der Ruhr' },
 
   { key: 'f-stadt-ost', cat: 'geo', fam: 'stadt-bundesland', kind: 'name', pool: 'frei', wk: ['Sachsen', 'Thüringen', 'Sachsen-Anhalt', 'Brandenburg', 'Stadt'],
@@ -207,15 +207,15 @@ Schwedt | Schwedt/Oder
 Wolgast
 Ludwigslust
 Bad Doberan`,
-    oiam: 'Oberwiesenthal', why: 'Die höchstgelegene Stadt Deutschlands am Fichtelberg (914 m) – Wintersportort und Endpunkt einer Dampfbahn.',
-    src: ['de:Liste der Städte in Deutschland'], gf: 'Nur Städte in den genannten Ländern; Berlin zählt nicht (eigenes Land); Dörfer nicht (Seiffen).',
+    oiam: 'Ziesar', why: 'Die Burg der brandenburgischen Stadt diente mehr als zwei Jahrhunderte lang als ständige Residenz der Bischöfe von Brandenburg.',
+    src: ['de:Liste der Städte in Deutschland', 'https://www.ziesar.de/seite/28738/geschichte.html'], gf: 'Nur Städte in den genannten Ländern; Berlin zählt nicht (eigenes Land); Dörfer nicht (Seiffen).',
     sb: '„Halle“ = Halle (Saale); „Frankfurt“ → zu ungenau' },
 
   { key: 'f-stadt-nord', cat: 'geo', fam: 'stadt-bundesland', kind: 'name', pool: 'frei', wk: ['Niedersachsen', 'Schleswig-Holstein', 'Stadt'],
     q: 'Nenne eine Stadt in Niedersachsen oder Schleswig-Holstein',
     a: `Hannover
 Braunschweig
-Oldenburg | Oldenburg (Oldb) @Oldenburg (Oldb)
+Oldenburg | Oldenburg (Oldb) | Oldenburg (Oldenburg) @Oldenburg (Oldb)
 Osnabrück
 Wolfsburg
 Göttingen
@@ -273,12 +273,12 @@ Glückstadt
 Friedrichstadt
 Tönning
 Wedel
-Wyk auf Föhr
+Wyk auf Föhr | Wyk
 Bad Bentheim
 Clausthal-Zellerfeld
 Duderstadt`,
-    oiam: 'Friedrichstadt', why: 'Ein Städtchen in Nordfriesland mit Grachten und Giebelhäusern – 1621 von holländischen Glaubensflüchtlingen gegründet.',
-    src: ['de:Liste der Städte in Niedersachsen', 'de:Liste der Städte in Schleswig-Holstein'], gf: 'Nur Städte; Inseln nicht (Fehmarn); Bremen und Hamburg nicht (eigene Länder); Bremerhaven nicht (Bremen).',
+    oiam: 'Bodenwerder', why: 'Hier steht das Geburtshaus des Freiherrn von Münchhausen. Die Stadt an der Weser widmet ihm ein eigenes Museum.',
+    src: ['de:Liste der Städte in Niedersachsen', 'de:Liste der Städte in Schleswig-Holstein', 'https://www.muenchhausen-museum-bodenwerder.de/'], gf: 'Die Stadt Fehmarn zählt als Stadt in Schleswig-Holstein. Bremen, Hamburg und Bremerhaven liegen außerhalb der beiden Bundesländer.',
     sb: '„Oldenburg“ = Oldenburg (Oldb)' },
 
   { key: 'f-stadt-suedwest', cat: 'geo', fam: 'stadt-bundesland', kind: 'name', pool: 'frei', wk: ['Baden-Württemberg', 'Hessen', 'Rheinland-Pfalz', 'Saarland', 'Stadt'],
@@ -346,12 +346,12 @@ Schramberg
 Titisee-Neustadt
 Bad Wimpfen
 Eltville | Eltville am Rhein`,
-    oiam: 'Bad Wimpfen', why: 'Eine Kaiserpfalz-Stadt am Neckar mit der größten Stauferpfalz nördlich der Alpen – ihr „Blauer Turm“ hat bis heute einen Türmer.',
-    src: ['de:Liste der Städte in Deutschland'], gf: 'Nur Städte in den genannten Ländern; Orte ohne Stadtrecht nicht; „Frankfurt“ = Frankfurt am Main.',
+    oiam: 'Neudenau', why: 'Die Stadt liegt auf einem Geländesporn über der Jagst. Am Marktplatz stehen reich verzierte Fachwerkhäuser.',
+    src: ['de:Liste der Städte in Deutschland', 'https://www.leo-bw.de/en/web/guest/detail-gis/-/Detail/details/ORT/labw_ortslexikon/2124/Neudenau', 'https://www1.bwegt.de/land-und-leute/das-land-erleben/ausflugsziele/detail/stadt-neudenau/stadt/9a58a1a5-1743-4bba-b481-f7a5e41c1727'], gf: 'Nur Städte in den genannten Ländern; Orte ohne Stadtrecht nicht; „Frankfurt“ = Frankfurt am Main.',
     sb: '„Neustadt“ → zu ungenau' },
 
   { key: 'f-stadtteil-berlin', cat: 'geo', fam: 'stadtteil-berlin', kind: 'name', pool: 'frei', wkPat: ['Berlin-{}'], wkFirst: true,
-    q: 'Nenne einen Bezirk oder Ortsteil von Berlin',
+    q: 'Nenne einen Bezirk oder Ortsteil von Berlin (Stand Ende 2025)',
     a: `Kreuzberg
 Neukölln
 Prenzlauer Berg
@@ -415,9 +415,50 @@ Westend
 Halensee
 Hansaviertel
 Gesundbrunnen
-Wartenberg`,
+Wartenberg
+Heinersdorf
+Stadtrandsiedlung Malchow
+Blankenfelde
+Rosenthal
+Wilhelmsruh
+Schmargendorf
+Charlottenburg-Nord
+Haselhorst
+Siemensstadt
+Staaken
+Hakenfelde
+Falkenhagener Feld
+Wilhelmstadt
+Nikolassee
+Schlachtensee
+Marienfelde
+Lichtenrade
+Buckow
+Altglienicke
+Biesdorf
+Kaulsdorf
+Mahlsdorf
+Friedrichsfelde
+Karlshorst
+Falkenberg
+Malchow
+Neu-Hohenschönhausen
+Alt-Hohenschönhausen
+Fennpfuhl
+Konradshöhe
+Waidmannslust
+Lübars
+Wittenau
+Märkisches Viertel
+Borsigwalde
+Friedrichshain-Kreuzberg
+Charlottenburg-Wilmersdorf
+Steglitz-Zehlendorf
+Tempelhof-Schöneberg
+Treptow-Köpenick
+Marzahn-Hellersdorf`,
     oiam: 'Schmöckwitz', why: 'Der südöstlichste Ortsteil Berlins zwischen Seen und Wald – mehr Wasser als Straße, eher Dorf als Hauptstadt.',
-    src: ['de:Liste der Bezirke und Ortsteile Berlins'], gf: 'Bezirke und Ortsteile zählen; Kieze ohne Ortsteil-Status nicht (Bergmannkiez); Plätze nicht (Alexanderplatz).',
+    src: ['https://www.statistik-berlin-brandenburg.de/meine-region/', 'de:Liste der Bezirke und Ortsteile Berlins'], gf: 'Bezirke und Ortsteile zählen; Kieze ohne Ortsteil-Status nicht (Bergmannkiez); Plätze nicht (Alexanderplatz).',
     sb: '„Treptow-Köpenick“ = Bezirk, zählt als Köpenick' },
 
   { key: 'f-flughafen', cat: 'geo', fam: 'flughafen', kind: 'name', pool: 'frei', wk: ['Flughafen'], wkPat: ['Flughafen {}'], wkFirst: true,
@@ -465,12 +506,12 @@ Egelsbach @Flugplatz Egelsbach`,
 
   { key: 'f-sehenswuerdigkeit-muenchen-wien', cat: 'geo', fam: 'sehens-dach', kind: 'name', pool: 'frei', wk: ['München', 'Wien'],
     q: 'Nenne eine Sehenswürdigkeit in München oder Wien',
-    a: `Marienplatz
+    a: `Marienplatz | Marienplatz (München)
 Frauenkirche @Frauenkirche (München)
 Englischer Garten
 Hofbräuhaus
 Viktualienmarkt
-Schloss Nymphenburg
+Schloss Nymphenburg | Nymphenburg
 Olympiapark | Olympiaturm @Olympiapark (München)
 Allianz Arena
 BMW Welt | BMW-Museum @BMW Welt
@@ -491,7 +532,7 @@ Chinesischer Turm
 Monopteros
 Stephansdom | Steffl
 Schloss Schönbrunn | Schönbrunn
-Hofburg @Hofburg (Wien)
+Hofburg | Wiener Hofburg @Hofburg (Wien)
 Prater | Riesenrad | Wiener Riesenrad @Wiener Prater
 Belvedere @Schloss Belvedere
 Hundertwasserhaus
@@ -515,7 +556,7 @@ Ringstraße | Ring @Wiener Ringstraße
 Café Sacher | Hotel Sacher @Hotel Sacher
 Secession @Wiener Secession
 Kapuzinergruft
-Graben @Graben (Wien)
+Graben | Graben (Wien) @Graben (Wien)
 Haus des Meeres
 Bavaria-Filmstadt | Bavaria Filmstadt
 Alter Peter @Peterskirche (München)

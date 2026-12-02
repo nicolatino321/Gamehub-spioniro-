@@ -4,7 +4,7 @@ export default [
     q: 'Nenne ein Milchprodukt (außer Käsesorten)',
     a: `Milch
 Joghurt | Jogurt @Joghurt
-Quark | Topfen @Quark (Lebensmittel)
+Quark | Topfen | Speisequark @Quark (Lebensmittel)
 Butter
 Sahne | Rahm | Schlagsahne @Sahne
 Schmand
@@ -13,7 +13,7 @@ Buttermilch
 Kefir
 Ayran
 Skyr
-Hüttenkäse | Körniger Frischkäse @Hüttenkäse
+Hüttenkäse | Körniger Frischkäse | Cottage Cheese @Hüttenkäse
 Frischkäse
 Mascarpone
 Ricotta
@@ -110,8 +110,8 @@ Chateaubriand
 Tournedos
 Medaillon | Medaillons @-
 Kasseler
-Speck
-Schäufele
+Speck | Bacon
+Schäufele | Schäuferla
 Schweinebacke @-
 Wade | Hesse @Hesse (Fleisch)
 Beinscheibe
@@ -129,7 +129,7 @@ Stielkotelett @-`,
     a: `Fish and Chips
 Shepherd’s Pie | Shepherds Pie @Shepherd’s Pie
 Haggis
-Full English Breakfast | English Breakfast @Englisches Frühstück
+Full English Breakfast | English Breakfast | Englisches Frühstück @Englisches Frühstück
 Yorkshire Pudding
 Roastbeef | Roast Beef @Roastbeef
 Sunday Roast @-
@@ -138,7 +138,7 @@ Cornish Pasty
 Scones
 Black Pudding
 Irish Stew
-Köttbullar | Schwedische Fleischbällchen @Köttbullar
+Köttbullar | Schwedische Fleischbällchen | Schwedische Hackbällchen @Köttbullar
 Smørrebrød | Smorrebrod @Smørrebrød
 Gravlax | Graved Lachs @Graved Lachs
 Surströmming
@@ -165,7 +165,7 @@ Trifle
 Sticky Toffee Pudding
 Welsh Rarebit
 Ploughman’s Lunch | Ploughmans Lunch @Ploughman’s Lunch
-Scotch Egg | Schottisches Ei @Scotch egg
+Scotch Egg | Schottisches Ei | Scotch Eggs @Scotch egg
 Cullen Skink
 Beans on Toast
 Pork Pie
@@ -208,7 +208,7 @@ Bobotie
 Biltong
 Bunny Chow
 Shakshuka | Schakschuka @Shakshuka
-Ful Medames | Ful @Ful (Gericht)
+Ful Medames | Ful | Foul @Ful (Gericht)
 Koshari | Kuschari @Koschari
 Harira
 Pastilla | Bastilla @Pastilla
@@ -294,7 +294,7 @@ Vermicelles
 Tirggel
 Biber | Appenzeller Biber @Biber (Gebäck)
 Magenbrot
-Cervelat | Cervelas @Cervelat
+Cervelat | Cervelas | Servela @Cervelat
 St. Galler Bratwurst | Olma-Bratwurst @St. Galler Bratwurst
 Bündner Gerstensuppe | Gerstensuppe @Bündner Gerstensuppe
 Fotzelschnitte | Fotzelschnitten @Arme Ritter
@@ -309,7 +309,7 @@ Chräbeli
 Basler Mehlsuppe
 Hörnli mit Ghackets | Ghackets mit Hörnli @Ghackets mit Hörnli
 Landjäger
-Schabziger
+Schabziger | Glarner Schabziger
 Totebeinli
 Gâteau du Vully
 Taillaule

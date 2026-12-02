@@ -15,7 +15,7 @@ Eiersalat
 Strammer Max
 Bauernfrühstück
 Frittata
-Tortilla | Spanische Tortilla | Tortilla de patatas @Tortilla de patatas
+Tortilla | Spanische Tortilla | Tortilla de patatas | Spanisches Omelett @Tortilla de patatas
 Shakshuka | Schakschuka
 Quiche | Quiche Lorraine
 Eierstich
@@ -359,7 +359,7 @@ Hallig Gröde | Gröde @Gröde`,
     q: 'Nenne ein typisch norddeutsches Gericht',
     a: `Labskaus
 Grünkohl | Grünkohl mit Pinkel | Kohl und Pinkel @Grünkohl
-Matjes | Matjesbrötchen @Matjes
+Matjes | Matjesbrötchen | Matjesfilet @Matjes
 Fischbrötchen
 Rote Grütze
 Franzbrötchen

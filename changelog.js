@@ -11,6 +11,21 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 368, date: '2026-12-01', title: 'Minigolf-Mix nach Wahl, genauere Schachanalyse, neue Rollen', items: [
+      ['update', 'Rollen neu benannt: „Beta-Tester“ (bisher „Verifiziert“) hat kein sichtbares Abzeichen – nur du selbst siehst es in deinen Einstellungen. „Verifiziert“ (bisher „Supporter“) bekommt den blauen Haken neben dem Namen, wie bei Instagram.'],
+      ['update', 'Chat: Nachrichten lassen sich markieren und kopieren – am PC mit der Maus, auf dem Handy durch langes Drücken.'],
+      ['fix', 'Profilrahmen blitzen nicht mehr kurz auf oder verschwinden, wenn sich eine Liste oder Lobby neu zeichnet. Ein kurzer Verbindungsfehler lässt bekannte Rahmen nicht mehr verschwinden.'],
+      ['update', 'Minigolf: Die Bahnen sind abwechslungsreicher – jede Bahn bekommt einen anderen Mix aus Hindernissen, Elemente der letzten zwei Bahnen kommen seltener vor, Bahnformen wiederholen sich in einer Runde weniger, und Steilkurven sind seltener (nie mehr zwei Gruppen in einer Bahn).'],
+      ['update', 'Minigolf: „Max. Schläge“ gibt es nicht mehr zur Auswahl – das Schlaglimit stellt sich immer automatisch nach der Schwierigkeit ein.'],
+      ['update', 'Minigolf: Bei „Gemischt“ wählst du jetzt selbst, welche Schwierigkeiten und welche Themenwelten im Mix vorkommen.'],
+      ['fix', 'Schach-Analyse: Keine falschen „Patzer“ mehr bei normalen Zügen. Schnell- und ausführliche Analyse bewerten jetzt gleich – die ausführliche rechnet nur tiefer.'],
+      ['beta', 'One in a Million: Das Tagesergebnis nach der Daily ist aufgeräumt – große Tiefe oben, deine Antworten als Liste, darunter die Rangliste.'],
+      ['beta', 'Minesweeper: Minen, Smiley und Uhr sitzen im Spiel oben in der Kopfzeile – das Feld wird dadurch größer.'],
+    ] },
+    { v: 367, date: '2026-12-01', title: 'One in a Million: mehr gültige Antworten', items: [
+      ['fix', 'Lange Antworten und Filmtitel werden vollständig übernommen.'],
+      ['update', 'Erweiterte Antwortlisten erkennen mehr Schreibweisen und Originaltitel.'],
+    ] },
     { v: 366, from: 365, date: '2026-11-29', title: 'Neues Solitär, Minesweeper-Räume – im Beta-Bereich', items: [
       ['beta', 'Solitär ist komplett neu: Karten im Spioniro-Look, Antippen legt eine Karte automatisch an den besten Platz, Ziehen und Ablegen, Tipps, „Fertig legen“ und Rückgängig. 1 oder 3 Karten, Bestenliste und Statistik.'],
       ['beta', 'Minesweeper: Räume mit Freunden sind da – Kartenrennen oder Minen auf Zeit, per Code oder Einladung.'],

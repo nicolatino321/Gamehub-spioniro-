@@ -5,7 +5,7 @@ export default [
     a: `Pizza
 Lasagne | Lasagna
 Spaghetti Carbonara | Carbonara
-Spaghetti Bolognese | Bolognese @Ragù alla bolognese
+Spaghetti Bolognese | Bolognese | Spaghetti Bolo @Ragù alla bolognese
 Risotto
 Tiramisu
 Minestrone
@@ -54,7 +54,7 @@ Pici
 Scaloppine
 Frittata
 Piadina
-Tramezzino`,
+Tramezzino | Tramezzini`,
     oiam: 'Vincisgrassi', why: 'Eine üppige Lasagne aus den Marken mit Hühnerleber und Kalbsbries – angeblich nach einem österreichischen General benannt.',
     src: ['de:Italienische Küche'], gf: 'Nudelsorten allein zählen nur mit Gericht (Ravioli, Tortellini ja; „Penne“ allein nein); Desserts zählen; Getränke nicht (Espresso).',
     sb: '„Pasta“ → zu ungenau' },
@@ -72,20 +72,20 @@ Baguette
 Flammkuchen | Tarte flambée @Flammkuchen
 Croque Monsieur | Croque @Croque monsieur
 Boeuf Bourguignon | Bœuf bourguignon @Bœuf bourguignon
-Zwiebelsuppe | Soupe à l’oignon @Zwiebelsuppe
+Zwiebelsuppe | Soupe à l’oignon | Französische Zwiebelsuppe @Zwiebelsuppe
 Escargots | Weinbergschnecken @Escargots à la bourguignonne
 Froschschenkel
 Foie gras | Stopfleber @Foie gras
 Macarons | Macaron @Macaron
 Éclair | Eclair
-Mousse au Chocolat
+Mousse au Chocolat | Schokomousse
 Soufflé | Souffle
 Cassoulet
 Confit de canard | Entenconfit @Confit
 Tarte Tatin
 Choucroute | Choucroute garnie @Choucroute garnie
 Pot-au-feu
-Salade niçoise | Salade nicoise
+Salade niçoise | Salade nicoise | Nizza-Salat | Salat Nizza
 Gratin dauphinois | Kartoffelgratin @Gratin dauphinois
 Steak frites
 Tartiflette
@@ -120,9 +120,9 @@ Frühlingsrolle | Frühlingsrollen @Frühlingsrolle
 Pekingente
 Dim Sum
 Gebratene Nudeln | Chow Mein @Chow mein
-Gebratener Reis | Fried Rice @Gebratener Reis
+Gebratener Reis | Fried Rice | Bratreis | Chao Fan @Gebratener Reis
 Ente süß-sauer | Süß-sauer @Süß-sauer
-Pad Thai
+Pad Thai | Phat Thai
 Grünes Curry | Thai-Curry @Grünes Curry
 Pho | Phở
 Bibimbap
@@ -136,11 +136,11 @@ Soba
 Gyoza | Jiaozi | Teigtaschen @Jiaozi
 Wan-Tan | Wontons @Wantan
 Kung Pao | Gong Bao | Kung-Pao-Hähnchen @Gong Bao
-Mapo Tofu
+Mapo Tofu | Mapo Doufu
 Hot Pot | Feuertopf @Feuertopf
 Bulgogi
-Tom Yum | Tom Yam
-Tom Kha Gai
+Tom Yum | Tom Yam | Tom Yum Gung
+Tom Kha Gai | Tom Kha
 Massaman-Curry | Massaman
 Som Tam | Papayasalat @Som Tam
 Larb
@@ -155,10 +155,10 @@ Katsu Curry | Japanisches Curry @Japanisches Curry
 Tteokbokki
 Japchae
 Char Siu
-Baozi | Bao @Baozi
+Baozi | Bao | Bao Bun @Baozi
 Xiaolongbao
 Chop Suey
-Congee
+Congee | Reisbrei | Jook
 Khao Soi
 Bún chả
 Shabu-Shabu
@@ -176,16 +176,16 @@ Gyros
 Souvlaki
 Falafel
 Hummus | Humus
-Moussaka
+Moussaka | Musaka
 Tzatziki | Zaziki
 Baklava
 Lahmacun | Türkische Pizza @Lahmacun
-Börek
-Köfte | Frikadellen @Köfte
+Börek | Burek | Sigara Börek
+Köfte | Frikadellen | Köfte-Spieß @Köfte
 Pide
 Shawarma | Schawarma
-Tabouleh | Taboulé
-Baba Ghanoush
+Tabouleh | Taboulé | Tabbouleh
+Baba Ghanoush | Baba Ganoush
 Dolma | Dolmades | Gefüllte Weinblätter @Dolma
 Bifteki
 Pastitsio
@@ -198,7 +198,7 @@ Choriatiki | Griechischer Salat | Bauernsalat @Griechischer Salat
 Manti
 Mercimek Çorbası | Linsensuppe @Mercimek çorbası
 İskender Kebap | Iskender | Iskender Kebab @İskender kebap
-Adana Kebap | Adana @Adana kebap
+Adana Kebap | Adana | Adana Kebab @Adana kebap
 Çiğ Köfte | Cig Köfte
 Menemen
 Simit
@@ -207,7 +207,7 @@ Kumpir
 Imam bayıldı | Imam Bayildi
 Manakisch | Manakish
 Fattoush
-Kibbeh | Kibbe
+Kibbeh | Kibbe | Kubba
 Shakshuka | Schakschuka
 Mansaf
 Maqluba
@@ -223,14 +223,14 @@ Hünkar Beğendi`,
 
   { key: 'f-gericht-amerika', cat: 'essen', fam: 'kueche-amerika', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Gericht aus Nord-, Mittel- oder Südamerika',
-    a: `Hamburger | Burger
+    a: `Hamburger | Burger | Cheeseburger
 Hot Dog | Hotdog
 Tacos | Taco @Taco
 Burrito
 Nachos
 Quesadilla
 Enchiladas | Enchilada @Enchilada
-Chili con Carne
+Chili con Carne | Chili
 Guacamole
 Fajitas | Fajita @Fajita
 Tortilla | Tortillas @Tortilla
@@ -313,7 +313,7 @@ Malai Kofta
 Kadai Paneer | Kadhai Paneer
 Chole Bhature
 Rajma
-Khichdi
+Khichdi | Kitchari
 Bhindi Masala
 Baingan Bharta
 Sambar
@@ -333,14 +333,14 @@ Momos @Momo (Teigtasche)`,
     q: 'Nenne ein typisch deutsches Gericht',
     a: `Schnitzel | Wiener Schnitzel @Schnitzel
 Currywurst
-Bratwurst
+Bratwurst | Rostbratwurst
 Sauerkraut
 Sauerbraten
 Rouladen | Rinderrouladen @Rinderroulade
 Königsberger Klopse
-Kartoffelsalat
-Spätzle | Käsespätzle @Spätzle
-Maultaschen
+Kartoffelsalat | Bayerischer Kartoffelsalat
+Spätzle | Käsespätzle | Spätzla @Spätzle
+Maultaschen | Herrgottsbscheißerle | Maultasche
 Eisbein | Schweinshaxe @Eisbein
 Kassler | Kasseler
 Frikadellen | Buletten | Fleischpflanzerl @Frikadelle
@@ -349,32 +349,32 @@ Weißwurst
 Grünkohl | Kohl und Pinkel | Grünkohl mit Pinkel
 Labskaus
 Himmel und Erde | Himmel un Ääd
-Reibekuchen | Kartoffelpuffer | Rievkooche @Kartoffelpuffer
+Reibekuchen | Kartoffelpuffer | Rievkooche | Reiberdatschi @Kartoffelpuffer
 Bratkartoffeln
-Kohlrouladen
+Kohlrouladen | Krautwickel | Krautwickerl
 Linseneintopf
 Erbsensuppe
 Pichelsteiner | Pichelsteiner Eintopf @Pichelsteiner
 Saumagen
-Schäufele
-Flammkuchen
+Schäufele | Schäuferla
+Flammkuchen | Tarte flambée
 Zwiebelkuchen
 Leipziger Allerlei
 Thüringer Klöße | Klöße @Thüringer Klöße
 Senfeier
 Strammer Max
 Hackepeter | Mett | Mettbrötchen @Mett
-Halve Hahn
+Halve Hahn | Halver Hahn
 Dibbelabbes
 Pfefferpotthast
 Panhas
-Arme Ritter
+Arme Ritter | Armer Ritter
 Grüne Soße | Frankfurter Grüne Soße @Frankfurter Grüne Soße
 Handkäs mit Musik | Handkäse mit Musik @Handkäse mit Musik
 Schwarzwälder Kirschtorte
 Bienenstich
 Rote Grütze
-Hamburger Aalsuppe
+Hamburger Aalsuppe | Aalsuppe
 Döppekuchen
 Mettigel
 Toast Hawaii
@@ -386,12 +386,12 @@ Hering in Sahnesoße | Heringsstipp @Heringsstipp`,
   { key: 'f-kaesesorte', cat: 'essen', fam: 'kaese', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Käsesorte',
     a: `Gouda
-Emmentaler
+Emmentaler | Emmentaler Käse | Allgäuer Emmentaler | Emmental
 Camembert
 Brie
 Mozzarella
-Parmesan | Parmigiano Reggiano @Parmigiano Reggiano
-Feta | Schafskäse @Feta
+Parmesan | Parmigiano Reggiano | Parmigiano | Parmigiano-Reggiano @Parmigiano Reggiano
+Feta | Schafskäse | Hirtenkäse | Fetakäse | Salzlakenkäse @Feta
 Cheddar
 Edamer
 Gorgonzola
@@ -403,7 +403,7 @@ Raclette | Raclettekäse @Raclette
 Mascarpone
 Ricotta
 Frischkäse
-Hüttenkäse | Cottage Cheese @Hüttenkäse
+Hüttenkäse | Cottage Cheese | Körniger Frischkäse @Hüttenkäse
 Harzer | Harzer Käse | Harzer Roller @Harzer Käse
 Limburger
 Bergkäse
@@ -417,8 +417,8 @@ Halloumi
 Burrata
 Stilton
 Comté
-Munster | Münsterkäse @Munster (Käse)
-Époisses
+Munster | Münsterkäse | Munsterkäse @Munster (Käse)
+Époisses | Epoisses
 Taleggio
 Fontina
 Provolone
@@ -436,10 +436,27 @@ Livarot
 Reblochon
 Caciocavallo
 Gamalost
-Casu Marzu`,
+Casu Marzu
+Cambozola
+Bavaria blu
+Quark | Speisequark | Topfen
+Schmelzkäse | Scheiblettenkäse | Scheibletten
+Mondseer
+Schabziger | Glarner Schabziger
+Paneer
+Jarlsberg
+Danbo
+Havarti
+Esrom
+Port Salut | Port-Salut
+Saint-Nectaire
+Cantal
+Edelpilzkäse
+Altenburger Ziegenkäse
+Ziegenkäse`,
     oiam: 'Gamalost', why: 'Ein brauner, krümeliger norwegischer Sauermilchkäse – sein Name bedeutet schlicht „alter Käse“.',
-    src: ['de:Liste von Käsesorten'], gf: 'Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht.',
-    sb: '„Hartkäse“, „Ziegenkäse“ → zu ungenau' },
+    src: ['de:Liste von Käsesorten'], gf: 'Käsezubereitungen zählen nicht (Obatzda, Fondue); Marken nur, wenn Sortenname (Leerdammer); Quark nicht. Ergänzt 30.11.2026: Quark und Schmelzkäse zählen (gelten lebensmittelrechtlich als Käse); Obazda zählt nicht (Zubereitung aus Käse).',
+    sb: '„Hartkäse“, „Ziegenkäse“ → zu ungenau; „Blauschimmelkäse“, „Hartkäse“, „Weichkäse“, „Schnittkäse“ → zu ungenau' },
 
   { key: 'f-nudelsorte', cat: 'essen', fam: 'pasta', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Nudelsorte (Nudelform)',
@@ -479,8 +496,8 @@ Agnolotti
 Cappelletti
 Mafaldine
 Pici
-Spätzle
-Schupfnudeln
+Spätzle | Spätzla
+Schupfnudeln | Fingernudeln | Bubespitzle
 Bandnudeln
 Glasnudeln
 Reisnudeln

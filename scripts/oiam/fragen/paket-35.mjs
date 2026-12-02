@@ -138,8 +138,8 @@ Dubrovnik
 Zadar
 Pula
 Rijeka
-Ljubljana
-Bratislava
+Ljubljana | Laibach
+Bratislava | Pressburg
 Kaschau | Košice
 Belgrad
 Sarajevo
@@ -154,7 +154,7 @@ Kiew | Kyjiw
 Lemberg | Lwiw
 Odessa
 Minsk
-Vilnius
+Vilnius | Wilna
 Kaunas
 Riga
 Tallinn
@@ -175,8 +175,8 @@ Krummau | Český Krumlov @Český Krumlov`,
     sb: '„Petersburg“ = Sankt Petersburg' },
 
   { key: 'f-stadt-asien', cat: 'geo', fam: 'stadt-asien', kind: 'name', pool: 'frei',
-    q: 'Nenne eine Großstadt in Asien',
-    a: `Tokio
+    q: 'Nenne eine bekannte Stadt in Asien (auch im asiatischen Teil Russlands und der Türkei)',
+    a: `Tokio | Tokyo
 Peking | Beijing
 Shanghai
 Hongkong
@@ -223,7 +223,7 @@ Yokohama
 Nagoya
 Sapporo
 Hiroshima
-Macau
+Macau | Macao
 Phnom Penh
 Rangun | Yangon
 Kathmandu
@@ -233,9 +233,83 @@ Wladiwostok
 Nowosibirsk
 Hangzhou
 Harbin
-Lhasa`,
+Lhasa
+Ankara
+Izmir | İzmir
+Antalya
+Bursa
+Kabul
+Islamabad
+Beirut
+Damaskus
+Amman
+Kuwait-Stadt | Kuwait City
+Maskat | Muscat
+Sanaa
+Aden
+Mekka
+Medina
+Dschidda | Jeddah
+Isfahan
+Schiras | Shiraz
+Maschhad | Mashhad
+Täbris | Tabriz
+Mossul | Mosul
+Basra
+Erbil
+Haifa
+Bethlehem
+Baku
+Tiflis | Tbilisi
+Jerewan | Eriwan
+Bischkek
+Duschanbe
+Aschgabat
+Astana
+Buchara
+Pjöngjang | Pyongyang
+Vientiane
+Bandar Seri Begawan
+Thimphu
+Malé | Male
+Jekaterinburg
+Irkutsk
+Omsk
+Krasnojarsk
+Nanjing | Nanking
+Tianjin
+Suzhou
+Kobe
+Nara
+Fukuoka
+Incheon
+Daegu
+Cebu | Cebu City
+Surabaya
+Bandung
+Yogyakarta
+Chiang Mai
+Pattaya
+George Town | Penang @George Town (Malaysia)
+Siem Reap
+Da Nang | Đà Nẵng
+Huế | Hue @Huế
+Agra
+Jaipur
+Varanasi | Benares
+Pune
+Ahmedabad
+Kochi | Cochin
+Amritsar
+Mandalay
+Pokhara
+Ulan-Ude
+Kandy
+Dili
+Schardscha | Sharjah
+Manama`,
     oiam: 'Harbin', why: 'Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.',
-    src: ['de:Liste der größten Städte Asiens'], gf: 'Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur).',
+    src: ['de:Liste der größten Städte Asiens'], gf: 'Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur). Umformuliert 30.11.2026: „Großstadt“ ersetzt durch „bekannte Stadt“, weil auch kleinere berühmte Städte (Kyoto, Lhasa) zählen; Kaukasus-Hauptstädte (Baku, Tiflis, Jerewan) zählen als Asien.',
     sb: '„Delhi“ = Neu-Delhi' },
 
   { key: 'f-stadt-lateinamerika-afrika', cat: 'geo', fam: 'stadt-welt', kind: 'name', pool: 'frei',
@@ -243,7 +317,7 @@ Lhasa`,
     a: `Rio de Janeiro | Rio
 São Paulo | Sao Paulo
 Buenos Aires
-Mexiko-Stadt
+Mexiko-Stadt | Mexico City | Ciudad de México
 Lima
 Bogotá | Bogota
 Santiago de Chile | Santiago
@@ -260,8 +334,8 @@ Cartagena @Cartagena (Kolumbien)
 Salvador | Salvador da Bahia @Salvador (Bahia)
 Guadalajara
 Acapulco
-Panama-Stadt
-San José @San José (Costa Rica)
+Panama-Stadt | Panama City
+San José | San José (Costa Rica) @San José (Costa Rica)
 Valparaíso | Valparaiso
 Ushuaia
 Kairo
@@ -292,12 +366,12 @@ Abidjan
 Swakopmund
 Lüderitz
 Asmara`,
-    oiam: 'Lüderitz', why: 'Eine Küstenstadt in Namibia mit deutschen Jugendstilhäusern – nebenan liegt die Geisterstadt Kolmanskop im Wüstensand.',
-    src: ['de:Liste der größten Städte Lateinamerikas', 'de:Liste der größten Städte Afrikas'], gf: 'Karibikstädte zählen (Havanna); Städte in Nordamerika ohne Mexiko nicht; „Rio“ = Rio de Janeiro.',
+    oiam: 'Atbara', why: 'Die sudanesische Eisenbahnstadt liegt dort, wo der nach ihr benannte Fluss in den Nil mündet.',
+    src: ['de:Liste der größten Städte Lateinamerikas', 'de:Liste der größten Städte Afrikas', 'https://www.citiesalliance.org/sites/default/files/2026-10/citiesalliance_suidac_feasibility_study_atbara_2026.pdf'], gf: 'Karibikstädte zählen (Havanna); Städte in Nordamerika ohne Mexiko nicht; „Rio“ = Rio de Janeiro.',
     sb: '„Santiago“ = Santiago de Chile' },
 
   { key: 'f-insel-welt', cat: 'geo', fam: 'insel-welt', kind: 'name', pool: 'frei', wk: ['Insel'], wkFirst: true,
-    q: 'Nenne eine große Insel außerhalb Europas',
+    q: 'Nenne eine Insel außerhalb Europas (eine einzelne Insel, keine Inselgruppe und kein Kontinent)',
     a: `Grönland
 Neuguinea
 Borneo
@@ -349,9 +423,42 @@ Shikoku
 Phuket
 Long Island
 Manhattan
-Sokotra`,
+Sokotra
+Ko Samui | Koh Samui
+Langkawi
+Maui
+Oʻahu | Oahu
+Kauaʻi | Kauai
+Martinique
+Guadeloupe
+Barbados
+Aruba
+Curaçao | Curacao
+Isla Margarita | Margarita @Isla Margarita
+Chiloé | Chiloe
+Prince Edward Island | Prinz-Edward-Insel
+Kodiak | Kodiak Island @Kodiak Island
+Hong Kong Island | Hongkong Island @Hong Kong Island
+Penang | Pulau Pinang
+Komodo
+Lantau
+Jeju | Jejudo | Jeju-do @Jejudo
+Nosy Be
+Mahé | Mahe @Mahé
+Rodrigues
+St. Helena | Sankt Helena
+Ascension | Ascension Island @Ascension
+Tristan da Cunha
+Robben Island
+Gorée | Goree
+Alcatraz
+Ellis Island
+Staten Island
+Key West
+Nantucket
+Martha’s Vineyard | Marthas Vineyard`,
     oiam: 'Ellesmere Island', why: 'Die nördlichste Insel Kanadas, größer als Großbritannien und fast menschenleer.',
-    src: ['de:Liste der größten Inseln der Erde'], gf: 'Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island).',
+    src: ['de:Liste der größten Inseln der Erde'], gf: 'Kontinente zählen nicht (Australien); europäische Inseln nicht (Island, Großbritannien); Inselgruppen nur als einzelne Insel (Hawaii = Big Island). Umformuliert 30.11.2026: „große“ gestrichen, weil die Liste auch kleine bekannte Inseln (Bora Bora, Manhattan) enthält; jede einzelne Insel außerhalb Europas zählt.',
     sb: '„Indonesien“ → Staat' },
 
   { key: 'f-kanton-region', cat: 'geo', fam: 'region-dach', kind: 'name', pool: 'frei', wk: ['Kanton', 'Bundesland'],
@@ -397,9 +504,9 @@ Wien @Wien`,
 
   { key: 'f-wasserfall-see', cat: 'geo', fam: 'gewaesser-welt', kind: 'name', pool: 'frei', wk: ['See', 'Wasserfall'], wkFirst: true,
     q: 'Nenne einen berühmten See oder Wasserfall außerhalb Deutschlands',
-    a: `Niagarafälle | Niagara
+    a: `Niagarafälle | Niagara | Niagara Falls
 Victoriafälle | Victoria Falls
-Iguazú-Wasserfälle | Iguazu @Iguaçu-Wasserfälle
+Iguazú-Wasserfälle | Iguazu | Iguaçu @Iguaçu-Wasserfälle
 Angel Falls | Salto Ángel @Salto Ángel
 Rheinfall | Rheinfall von Schaffhausen
 Krimmler Wasserfälle | Krimmler

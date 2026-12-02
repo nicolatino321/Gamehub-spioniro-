@@ -2,6 +2,7 @@
 //
 //   npm run db:oiam-messen                 alle Fragen aus scripts/oiam/fragen/ messen (fehlende Werte nachladen)
 //   npm run db:oiam-messen -- --report     zusätzlich je Frage melden, welche Antworten ohne Wert bleiben
+//   npm run db:oiam-messen -- --frage=f-stadt-italien   auf die genannten Fragen einschränken (Option wiederholbar)
 //
 // Quellen (nur öffentliche Bekanntheitsdaten, keine Spielerantworten):
 //   • Wikipedia-Aufrufe, deutsche Wikipedia: Median der Tagesaufrufe der letzten 60 Tage (MediaWiki-API prop=pageviews,
@@ -13,7 +14,7 @@
 // Ergebnis: supabase/seed/oiam/messung.json (versioniert; der Build ist damit ohne Netz wiederholbar).
 // Netzantworten liegen zusätzlich in .cache/oiam/messung/ (nicht versioniert). Strikt seriell mit Pausen, bei
 // Drosselung (429/„too many requests“) wird gewartet statt abgebrochen.
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -24,6 +25,9 @@ const OUT = join(ROOT, 'supabase', 'seed', 'oiam', 'messung.json');
 const CACHE = join(ROOT, '.cache', 'oiam', 'messung');
 const UA = 'SpioniroQuizBuilder/1.0 (https://spioniro.de; Seltenheit fuer ein Quiz, seriell mit Pausen)';
 const REPORT = process.argv.includes('--report');
+const selectedKeys = new Set(process.argv.slice(2).filter(arg => arg.startsWith('--frage=')).map(arg => arg.slice('--frage='.length)));
+const selected = selectedKeys.size ? FRAGEN.filter(def => selectedKeys.has(def.key)) : FRAGEN;
+if (selectedKeys.size && selected.length !== selectedKeys.size) throw new Error('Unbekannte Frage in --frage');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 mkdirSync(CACHE, { recursive: true });
 
@@ -31,10 +35,12 @@ const M = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : { wiki: {}, 
 M.wiki = M.wiki || {}; M.ngram = M.ngram || {};
 const save = () => {
   const sorted = o => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  writeFileSync(OUT, JSON.stringify({ stand: new Date().toISOString().slice(0, 10), quellen: {
+  const tmp = `${OUT}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify({ stand: new Date().toISOString().slice(0, 10), quellen: {
     wiki: 'de.wikipedia.org, Median der Tagesaufrufe der letzten 60 Tage (prop=pageviews)',
     ngram: 'Google Books Ngram, Korpus de-2019, ohne Groß-/Kleinschreibung, Mittel 2010–2019, Wörter je Milliarde' },
   wiki: sorted(M.wiki), ngram: sorted(M.ngram) }, null, 0).replace(/,"/g, ',\n"') + '\n');
+  renameSync(tmp, OUT);
 };
 
 async function getJson(url, tag) {
@@ -106,7 +112,7 @@ async function main() {
   // 1. Wikipedia: zuerst die Hauptkandidaten (Name), dann – nur wo nötig – Klammerzusätze und Schreibweisen
   for (let round = 0; round < 6; round++) {
     const need = new Set();
-    for (const def of FRAGEN) for (const x of parseList(def.a)) {
+    for (const def of selected) for (const x of parseList(def.a)) {
       const cands = wikiCandidates(x, def);
       for (const c of cands) {                       // Kandidaten der Reihe nach, bis einer trägt
         const w = M.wiki[c];
@@ -119,14 +125,17 @@ async function main() {
     console.log(`Wikipedia, Runde ${round + 1}: ${list.length} Titel`);
     for (let i = 0; i < list.length; i += 50) {
       await wikiBatch(list.slice(i, i + 50));
-      if ((i / 50) % 10 === 9) { save(); console.log(`  ${Math.min(i + 50, list.length)}/${list.length} (${Math.round((Date.now() - t0) / 1000)} s)`); }
-      await sleep(300);
+      if (i % 500 === 450) {
+        save();
+        console.log(`  ${Math.min(i + 50, list.length)}/${list.length} (${Math.round((Date.now() - t0) / 1000)} s)`);
+      }
+      await sleep(350);
     }
     save();
   }
   // 2. Ngram für Sachbegriffe
   const terms = new Set();
-  for (const def of FRAGEN) for (const x of parseList(def.a).filter(y => y.ng)) {
+  for (const def of selected) for (const x of parseList(def.a).filter(y => y.ng)) {
     // Sachfragen: immer; Eigennamen: nur als Rückfall, wenn kein passender Wikipedia-Artikel gemessen wurde
     if (!sources(def).includes('ngram') && measureOf(def, x, M).views != null) continue;
     const t = ngramTerm(x); if (t && M.ngram[t] == null) terms.add(t);
@@ -141,7 +150,7 @@ async function main() {
   save();
   // 3. Bericht
   let none = 0, total = 0;
-  for (const def of FRAGEN) {
+  for (const def of selected) {
     const miss = [];
     for (const x of parseList(def.a)) {
       total++;

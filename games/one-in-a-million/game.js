@@ -434,9 +434,24 @@
   function renderDaily(b) {
     const rows = b.rows || [], prompts = b.prompts || [], max = Math.max(1, ...rows.map(x => Number(x.depth) || 0));
     const me = rows.find(x => x.me);
-    const mine = me ? { depth: me.depth, rank: me.rank } : dailyRun ? { depth: dailyRun.depth, rank: null } : null;
-    $('dailyMe').hidden = !mine;
-    if (mine) $('dailyMe').innerHTML = `<b>${L.fmtDepth(mine.depth)}</b><small>${mine.rank ? `Platz ${mine.rank} von ${b.total}` : 'deine Tiefe'}</small>`;
+    const mine = me ? { depth: Number(me.depth) || 0, rank: me.rank } : dailyRun && dailyRun.depth != null ? { depth: Number(dailyRun.depth) || 0, rank: null } : null;
+    // Eigene Antworten: aus der Rangliste (Konto) oder aus dem eigenen Lauf (Gast)
+    const myAns = me && Array.isArray(me.answers) ? me.answers.map((a, k) => ({ n: a.n, t: Number(a.t), m: Number(a.m) || 0, q: prompts[k] || '' }))
+      : dailyRun && Array.isArray(dailyRun.results) ? dailyRun.results.map((r, k) => { const ok = r.st === 'ok' && Number(r.m) > 0; return { n: ok ? r.name : r.raw, t: ok ? Number(r.tier) : -1, m: Number(r.m) || 0, q: r.prompt || prompts[k] || '' }; })
+      : [];
+    $('dailyHero').hidden = !mine;
+    $('dailyTitle').textContent = mine ? 'Tagesergebnis' : 'Tagesrangliste';
+    if (mine) {
+      $('dailyDepth').textContent = L.fmtDepth(mine.depth);
+      const found = myAns.length ? `${myAns.filter(a => a.t >= 0 && a.m > 0).length}/${myAns.length} gefunden` : '';
+      const om = myAns.filter(a => a.t === 5).length;
+      $('dailySub').textContent = [mine.rank ? `Platz ${mine.rank} von ${b.total}` : '', found, om ? `${om}× One in a Million` : ''].filter(Boolean).join(' · ');
+    }
+    const tc = t => (t >= 0 ? L.tier(t).color : L.MISS.color);
+    $('dailyMineList').innerHTML = myAns.map((a, k) => { const ok = a.t >= 0 && a.m > 0;
+      return `<li class="dm-row${ok ? '' : ' miss'}${a.t === 5 ? ' gold' : ''}" style="--tc:${tc(a.t)}"><span class="dm-n">${k + 1}</span>
+        <span class="dm-a"><b>${ok ? esc(a.n) : a.n ? `<s>${esc(a.n)}</s>` : '—'}</b><small>${esc(a.q)}</small></span>
+        <span class="dm-m"><b>+${L.fmtNum(a.m)} m</b><small>${esc(ok ? L.tier(a.t).name : L.MISS.name)}</small></span></li>`; }).join('');
     $('dailyList').innerHTML = rows.length ? rows.map((x, i) => dailyRow(x, i, max, prompts, b.reveal)).join('')
       : `<li class="muted">${dailyScope === 'friends' ? 'Noch kein Freund hat heute gespielt.' : 'Heute hat noch niemand gespielt.'}</li>`;
     $('dailyNote').textContent = !N.loggedIn() ? 'Mit Konto erscheinst du selbst in der Rangliste.'
@@ -450,14 +465,14 @@
     const who = window.SpioniroPlayerIdentity && window.SpioniroPlayerIdentity.render
       ? window.SpioniroPlayerIdentity.render({ username: x.username, display_name: x.name, avatar: x.avatar }, { link: true })
       : `<span class="av">${avatar(x.avatar)}</span><span class="nm">${esc(x.name)}</span>`;
-    const chips = ans ? `<span class="d-chips">${ans.map(a => `<i style="--tc:${tc(Number(a.t))}"${Number(a.t) < 0 ? ' class="miss"' : ''}>${esc(a.n || '—')}</i>`).join('')}</span>` : '';
-    const detail = ans ? `<ol class="d-ans">${ans.map((a, k) => { const t = Number(a.t), ok = t >= 0 && Number(a.m) > 0;
+    // Antworten der anderen erst nach Antippen (die eigenen stehen schon oben)
+    const canOpen = ans && !x.me;
+    const detail = canOpen ? `<ol class="d-ans">${ans.map((a, k) => { const t = Number(a.t), ok = t >= 0 && Number(a.m) > 0;
       return `<li style="--tc:${tc(t)}"><span class="d-q">${k + 1}. ${esc(prompts[k] || '')}</span><b>${ok ? esc(a.n) : a.n ? `<s>${esc(a.n)}</s>` : '—'}</b><span class="d-t">${esc(ok ? L.tier(t).name : L.MISS.name)}</span><span class="d-m">+${L.fmtNum(Number(a.m) || 0)} m</span></li>`; }).join('')}</ol>` : '';
-    const open = x.me && ans;
-    return `<li class="d-row${medal ? ' top top' + rank : ''}${x.me ? ' me' : ''}${open ? ' open' : ''}"${ans ? ' data-drow' : ''}>
+    return `<li class="d-row${medal ? ' top top' + rank : ''}${x.me ? ' me' : ''}"${canOpen ? ' data-drow aria-expanded="false"' : ''}>
       <div class="d-main"><span class="d-rank${medal ? ' medal' : ''}">${rank}</span><span class="d-who">${who}${x.me ? '<em class="d-you">Du</em>' : ''}</span>
-        <span class="d-score"><b>${L.fmtDepth(x.depth)}</b><small>${Number(x.oiam) ? `${x.oiam}× One in a Million` : `${Number(x.ok) || 0}/${pattern.length || 5} gefunden`}</small></span></div>
-      ${bar}${chips}${ans ? `<button type="button" class="d-toggle" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Weniger' : 'Alle Antworten'}</button>` : ''}${detail}</li>`;
+        <span class="d-score"><b>${L.fmtDepth(x.depth)}</b><small>${Number(x.oiam) ? `${x.oiam}× One in a Million` : `${Number(x.ok) || 0}/${pattern.length || 5} gefunden`}</small></span>${canOpen ? '<span class="d-chev" aria-hidden="true"></span>' : ''}</div>
+      ${bar}${detail}</li>`;
   }
   function countdownLoop() {
     if (meta && meta.next) {
@@ -769,12 +784,11 @@
     $('dailyMine').onclick = () => { if (dailyRun) showMyDaily(dailyRun); };
     $('dailyEndless').onclick = () => startSolo('unlimited');
     $('dailyMenu').onclick = () => show('home');
-    // Zeile antippen bzw. „Alle Antworten“ → Antworten mit Fragen auf- und zuklappen
+    // Zeile eines anderen Spielers antippen → seine Antworten mit Fragen auf- und zuklappen
     $('dailyList').addEventListener('click', e => {
-      if (e.target.closest('[data-profile-id]') && !e.target.closest('.d-toggle')) return;
+      if (e.target.closest('[data-profile-id]')) return;
       const row = e.target.closest('[data-drow]'); if (!row) return;
-      const open = row.classList.toggle('open'), btn = row.querySelector('.d-toggle');
-      if (btn) { btn.setAttribute('aria-expanded', String(open)); btn.textContent = open ? 'Weniger' : 'Alle Antworten'; }
+      row.setAttribute('aria-expanded', String(row.classList.toggle('open')));
     });
     document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.jp-btn'); if (b) jpReveal(b); });
     $('btnSettings').onclick = () => { $('settingsDialog').classList.remove('hidden'); $('settingsClose').focus(); };

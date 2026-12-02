@@ -118,7 +118,7 @@ Admetos`,
   { key: 'f-bibel-figur', cat: 'geschichte', fam: 'bibel', kind: 'name', pool: 'daily', wk: ['Bibel', 'biblische Person', 'Prophet'], wkFirst: true,
     q: 'Nenne eine Person aus der Bibel',
     a: `Jesus | Jesus Christus | Jesus von Nazareth @Jesus von Nazaret
-Maria | Maria Mutter Jesu @Maria (Mutter Jesu)
+Maria | Maria Mutter Jesu | Jungfrau Maria @Maria (Mutter Jesu)
 Adam
 Eva
 Noah
@@ -134,7 +134,7 @@ Kain
 Abel
 Josef von Nazaret | Joseph von Nazareth
 Johannes der Täufer
-Petrus
+Petrus | Simon Petrus
 Paulus | Paulus von Tarsus
 Judas Iskariot | Judas
 Maria Magdalena
@@ -297,7 +297,7 @@ Hogmanay`,
     a: `Zitronenfalter
 Tagpfauenauge
 Kleiner Fuchs
-Admiral @Admiral (Schmetterling)
+Admiral | Admiral (Schmetterling) @Admiral (Schmetterling)
 Schwalbenschwanz @Schwalbenschwanz (Schmetterling)
 Kohlweißling | Großer Kohlweißling @Großer Kohlweißling
 Distelfalter

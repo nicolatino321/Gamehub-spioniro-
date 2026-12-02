@@ -1,6 +1,6 @@
 // Paket 49 – freier Pool: Sportler, Hits, Schule (29.11.2026)
 export default [
-  { key: 'f-leichtathlet', cat: 'sport', fam: 'leichtathlet', kind: 'name', pool: 'frei', wk: ['Leichtathlet', 'Leichtathletin', 'Schwimmer'], wkFirst: true,
+  { key: 'f-leichtathlet', nn: true, cat: 'sport', fam: 'leichtathlet', kind: 'name', pool: 'frei', wk: ['Leichtathlet', 'Leichtathletin', 'Schwimmer'], wkFirst: true,
     q: 'Nenne einen Leichtathleten, eine Leichtathletin, einen Schwimmer oder eine Schwimmerin',
     a: `Usain Bolt | Bolt
 Carl Lewis
@@ -60,7 +60,7 @@ Dawn Fraser`,
     src: ['de:Liste von Leichtathleten', 'de:Liste von Schwimmern'], gf: 'Triathleten und Zehnkämpfer zählen (Daley Thompson); Wasserspringer und Synchronschwimmer zählen nicht; Trainer nicht.',
     sb: '„Lewis“ → zu ungenau' },
 
-  { key: 'f-basketballer', cat: 'sport', fam: 'basketball', kind: 'name', pool: 'frei', wk: ['Basketballspieler'], wkFirst: true,
+  { key: 'f-basketballer', nn: true, cat: 'sport', fam: 'basketball', kind: 'name', pool: 'frei', wk: ['Basketballspieler'], wkFirst: true,
     q: 'Nenne einen Basketballspieler oder eine Basketballspielerin',
     a: `Michael Jordan
 LeBron James

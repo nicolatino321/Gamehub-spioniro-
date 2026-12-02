@@ -4,7 +4,7 @@ export default [
     q: 'Nenne ein Tier, das Menschen bei uns als Haustier halten',
     a: `Hund | Haushund @Haushund
 Katze | Hauskatze @Hauskatze
-Kaninchen | Hase | Hauskaninchen @Hauskaninchen
+Kaninchen | Hase | Hauskaninchen | Stallhase | Karnickel @Hauskaninchen
 Meerschweinchen | Hausmeerschweinchen @Hausmeerschweinchen
 Hamster | Goldhamster @Goldhamster
 Zwerghamster
@@ -38,7 +38,7 @@ Pferd | Hauspferd @Hauspferd
 Pony
 Esel | Hausesel @Hausesel
 Alpaka
-Huhn | Haushuhn @Haushuhn
+Huhn | Haushuhn | Henne | Hennen @Haushuhn
 Minischwein | Mini-Schwein | Hängebauchschwein @Hängebauchschwein
 Zwergziege
 Kurzkopfgleitbeutler | Sugar Glider @Kurzkopfgleitbeutler
