@@ -5,9 +5,13 @@
  * entsprechen server/chess-analysis/analysis.py („Spioniro Review 1“, Schema 1),
  * damit Symbole, Genauigkeit und Texte gleich bleiben.
  *
- * Unterschied zum Server: Jede Stellung wird genau einmal berechnet. Die Bewertung
- * des gespielten Zugs stammt aus der Suche der folgenden Stellung, statt dieselbe
- * Stellung ein zweites Mal zu durchsuchen.
+ * Bewertungsmodell „Spioniro Review 2“ (01.12.2026): Gewinnchance aus Centipawns
+ * (Kurve wie Lichess), nicht aus Stockfishs WDL. Das WDL ist für Engine-gegen-Engine
+ * kalibriert (+1 Bauer ≈ 50 % Sieg) und machte aus normalen Schwankungen in menschlichen
+ * Partien „Patzer“ (z. B. Kasparovs 24.Txd4 gegen Topalov). Bester und gespielter Zug
+ * kommen immer aus derselben Stellung mit demselben Budget: Steht der gespielte Zug nicht
+ * in den Hauptvarianten, wird er per `searchmoves` gezielt nachgerechnet (wie root_moves
+ * auf dem Server) – sonst verglich man zwei verschieden tiefe Suchen.
  *
  * API: window.ChessLabLocal = { supported(), review(src, profile, { progress, cancelled }), stop() }
  *   src = { initialFen, names:{w,b}, moves:[{ from:[r,c], to:[r,c], promotion }], result }
@@ -19,8 +23,8 @@
   const ENGINE_URL = new URL('stockfish/stockfish-19-lite-single.js', document.currentScript.src).href;
   const ENGINE_NAME = 'Stockfish 19 Lite';
   // Knotenbudget statt fester Zeit: schnelle Geräte sind früher fertig, langsame begrenzt movetime.
-  // (Server: 60 000 / 180 000 Knoten; im Browser etwas weniger, kostet etwa eine Suchtiefe.)
-  const PROFILES = { quick: { movetime: 100, nodes: 30000, depth: 16 }, standard: { movetime: 300, nodes: 120000, depth: 20 } };
+  // (Server: 60 000 / 180 000 Knoten.)
+  const PROFILES = { quick: { movetime: 100, nodes: 40000, depth: 16 }, standard: { movetime: 350, nodes: 150000, depth: 22 } };
   const LABELS = {
     brilliant: 'Brillant', great: 'Großartig', best: 'Bester Zug', excellent: 'Ausgezeichnet', good: 'Gut',
     book: 'Buchzug', inaccuracy: 'Ungenauigkeit', mistake: 'Fehler', blunder: 'Patzer', miss: 'Verpasste Chance',
@@ -131,7 +135,7 @@
     });
   }
   // Eine Suche: liefert die Hauptvarianten (MultiPV) mit Bewertung und WDL aus Sicht der Seite am Zug.
-  async function search(position, multipv, limits) {
+  async function search(position, multipv, limits, only) {
     send('setoption name MultiPV value ' + multipv);
     send(position);
     const lines = [];
@@ -151,7 +155,7 @@
           pv: t.slice(t.indexOf('pv') + 1),
         };
       };
-      send('go depth ' + limits.depth + ' nodes ' + limits.nodes + ' movetime ' + limits.movetime);
+      send('go depth ' + limits.depth + ' nodes ' + limits.nodes + ' movetime ' + limits.movetime + (only ? ' searchmoves ' + only : ''));
     });
     clearTimeout(watchdog);
     return lines.filter(Boolean);
@@ -160,20 +164,15 @@
   // ════════════════════════════════════════════════════════════════════════
   //  BEWERTUNG (wie analysis.py)
   // ════════════════════════════════════════════════════════════════════════
-  // Gewinnerwartung 0…1 aus Sicht von `pov`. Stockfish liefert WDL bereits kalibriert;
-  // sonst Stockfish-16-Modell wie python-chess.
-  function expectation(info, sideToMove, pov, ply) {
-    let e;
-    if (info.wdl) e = (info.wdl[0] + info.wdl[1] / 2) / 1000;
-    else if (info.score.mate != null) e = info.score.mate > 0 ? 1 : 0;
-    else {
-      const m = Math.min(120, Math.max(8, ply / 2 + 1)) / 32;
-      const a = (((-1.06249702 * m) + 7.42016937) * m + 0.89425629) * m + 348.60356174;
-      const b = (((-5.33122190 * m) + 39.57831533) * m - 90.84473771) * m + 123.40620748;
-      const x = Math.min(4000, Math.max(-4000, info.score.cp));
-      const w = Math.round(1000 / (1 + Math.exp((a - x) / b))), l = Math.round(1000 / (1 + Math.exp((a + x) / b)));
-      e = (w + (1000 - w - l) / 2) / 1000;
-    }
+  // Gewinnchance 0…1 aus Sicht von `pov` – Kurve wie Lichess (aus Partien von Menschen ermittelt):
+  // +1 Bauer ≈ 59 %, +2 ≈ 68 %, +3 ≈ 75 %, +5 ≈ 86 %. Matt = 1 bzw. 0. Bewusst nicht Stockfishs WDL (s. o.).
+  function winChance(score) {
+    if (score.mate != null) return score.mate > 0 ? 1 : 0;
+    const cp = Math.min(1000, Math.max(-1000, Number(score.cp) || 0));
+    return 1 / (1 + Math.exp(-0.00368208 * cp));
+  }
+  function expectation(info, sideToMove, pov) {
+    const e = winChance(info.score);
     return sideToMove === pov ? e : 1 - e;
   }
   // Bewertung aus Sicht von Weiß für den Bericht.
@@ -266,16 +265,24 @@
     send('ucinewgame');
     await command('isready', line => line === 'readyok');
 
-    // Jede Stellung einmal durchsuchen (die letzte nur, wenn die Partie dort nicht vorbei ist)
-    const results = [];
-    for (let i = 0; i <= total; i++) {
+    // Jede Stellung vor einem Zug durchsuchen (zwei Hauptvarianten). Steht der gespielte Zug nicht darin,
+    // wird er in derselben Stellung mit demselben Budget nachgerechnet (searchmoves).
+    const results = [], playedInfo = [];
+    for (let i = 0; i < total; i++) {
       if (cancelled()) throw abort();
       const g = games[i];
-      if (over(g)) { results.push(null); continue; }
       const count = E.allLegalMoves(g, g.turn).length;
       const position = 'position fen ' + src.initialFen + (i ? ' moves ' + moves.slice(0, i).join(' ') : '');
-      results.push(await search(position, i < total ? Math.min(2, count) : 1, limits));
-      if (i < total) progress(i + 1, total);
+      const top = await search(position, Math.min(2, count), limits);
+      results.push(top);
+      let own = top.find(info => info.pv[0] === moves[i]) || null;
+      if (!own && count > 1 && !over(games[i + 1])) {
+        if (cancelled()) throw abort();
+        own = (await search(position, 1, limits, moves[i]))[0] || null;
+        if (own && own.pv[0] !== moves[i]) own = null;
+      }
+      playedInfo.push(own);
+      progress(i + 1, total);
     }
     if (cancelled()) throw abort();
 
@@ -287,22 +294,15 @@
       if (!top.length) throw Error('Stockfish hat keine Bewertung geliefert.');
       const best = top[0], bestMove = best.pv[0];
       const count = E.allLegalMoves(board, color).length, forced = count === 1;
-      const halfmoves = (board.fullmove - 1) * 2 + (color === 'b' ? 1 : 0);
-      const bestPoints = expectation(best, color, color, halfmoves);
-      // Gespielter Zug: aus der MultiPV-Liste, sonst aus der Suche der Folgestellung
-      let played = top.find(info => info.pv[0] === move);
-      let playedScore, playedSide, playedPoints;
+      const bestPoints = expectation(best, color, color);
+      // Gespielter Zug: aus den Hauptvarianten oder der gezielten Nachrechnung in derselben Stellung
+      let played = playedInfo[i], playedScore, playedSide = color, playedPoints;
       if (played) {
-        playedScore = played.score; playedSide = color;
-        playedPoints = expectation(played, color, color, halfmoves);
-      } else if (results[i + 1]?.length) {
-        const next = results[i + 1][0];
-        played = { score: next.score, wdl: next.wdl, pv: [move, ...next.pv], depth: next.depth };
-        playedScore = next.score; playedSide = after.turn;
-        playedPoints = expectation(next, after.turn, color, halfmoves + 1);
+        playedScore = played.score;
+        playedPoints = expectation(played, color, color);
       } else {
-        played = { score: { cp: 0 }, wdl: null, pv: [move], depth: 0 };
-        playedScore = played.score; playedSide = color; playedPoints = 0.5;
+        played = { score: best.score, wdl: null, pv: [move], depth: 0 };   // Partieende (unten überschrieben) oder Einzelzug
+        playedScore = played.score; playedPoints = bestPoints;
       }
       if (over(after)) playedPoints = outcomeWinner(after) ? Number(outcomeWinner(after) === color) : 0.5;
       const loss = Math.max(0, bestPoints - playedPoints);
@@ -317,7 +317,7 @@
       const kind = classify({
         loss, isBest: move === bestMove || after.status === 'checkmate', forced, book: !!opening,
         sacrifice: isSacrifice(board, move, played.pv), bestPoints, playedPoints,
-        secondPoints: top.length > 1 ? expectation(top[1], color, color, halfmoves) : null,
+        secondPoints: top.length > 1 ? expectation(top[1], color, color) : null,
         opponentLoss: rows.length ? rows[rows.length - 1].loss : 0,
       });
       // Mattzähler aus Sicht des Ziehenden (wie python-chess: Matt in N inkl. des gespielten Zugs → N−1)
@@ -346,7 +346,7 @@
       };
     }
     return {
-      schema: 1, engine: ENGINE_NAME, model: 'Spioniro Review 1 (WDL)', local: true,
+      schema: 1, engine: ENGINE_NAME, model: 'Spioniro Review 2 (Gewinnchance)', local: true,
       profile, initialFen: src.initialFen, result: src.result || '*', rows, summary,
       seconds: Math.round((performance.now() - started) / 100) / 10,
     };

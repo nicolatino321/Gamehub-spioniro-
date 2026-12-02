@@ -8,7 +8,7 @@ Buckingham Palace | Buckingham-Palast
 London Eye
 Tower of London | Tower
 Westminster Abbey
-St Paul’s Cathedral | St. Paul’s Cathedral | St Pauls Cathedral
+St Paul’s Cathedral | St. Paul’s Cathedral | St Pauls Cathedral | St. Paul’s
 Palace of Westminster | Houses of Parliament | Parlament @Palace of Westminster
 Trafalgar Square
 Piccadilly Circus
@@ -135,7 +135,7 @@ Fifth Avenue
 Metropolitan Museum of Art | Met
 Museum of Modern Art | MoMA
 Guggenheim-Museum | Guggenheim @Solomon R. Guggenheim Museum
-Grand Central Terminal | Grand Central Station
+Grand Central Terminal | Grand Central Station | Grand Central
 High Line
 Ellis Island
 Madison Square Garden

@@ -291,7 +291,7 @@ window.SpioniroAvatarDraw = (function () {
   }
   async function save() {
     if (!A() || !A().isLoggedIn || !A().isLoggedIn()) { msg('Bitte zuerst anmelden.'); return; }
-    if (!A().canDrawAvatar?.()) { msg('Eigene Profilbilder benötigen mindestens die Rolle Verifiziert.'); return; }
+    if (!A().canDrawAvatar?.()) { msg('Eigene Profilbilder benötigen mindestens die Rolle Beta-Tester.'); return; }
     if (!dirty() && !baseImage) { msg('Male zuerst etwas.'); return; }
     const url = exportImage();
     if (!url) { msg('Das Bild ist zu detailreich. Bitte etwas einfacher malen.'); return; }

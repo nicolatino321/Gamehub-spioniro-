@@ -22,6 +22,7 @@
 //   nn    true: Nachnamen als Schreibweise (Personenfragen) · fem true: weibliche Berufsform · auto false: keine
 //         automatischen Schreibweisen (System Regel 5b, autoForms unten)
 import { readFileSync, readdirSync } from 'node:fs';
+import ANTWORTLISTEN from './antwortlisten.mjs';
 
 export const CATEGORIES = [
   ['sprache', 'Wörter'], ['geo', 'Geografie'], ['natur', 'Natur & Tiere'], ['essen', 'Essen & Trinken'],
@@ -32,7 +33,28 @@ export const CATEGORIES = [
 const DIR = new URL('./', import.meta.url);
 export const PAKETE = await Promise.all(readdirSync(DIR).filter(f => /^paket-\d+\.mjs$/.test(f)).sort()
   .map(f => import(new URL(f, DIR).href).then(m => m.default)));
-export const FRAGEN_ALL = PAKETE.flat();
+const paketFragen = PAKETE.flat();
+const paketSchluessel = new Set(paketFragen.map(({ key }) => key));
+for (const key of Object.keys(ANTWORTLISTEN)) {
+  if (!paketSchluessel.has(key)) throw new Error(`Antwortliste ohne Frage: ${key}`);
+}
+export const FRAGEN_ALL = paketFragen.map(def => {
+  const extra = ANTWORTLISTEN[def.key];
+  if (!extra) return def;
+  const base = extra.aliases ? parseList(def.a).map(({ name, aliases, wiki, ng }) => {
+    const names = [name, ...aliases, ...(Object.hasOwn(extra.aliases, name) ? extra.aliases[name] : [])];
+    return names.join(' | ') + (wiki == null ? '' : ` @${wiki || '-'}`) + (ng ? '' : ' #-');
+  }).join('\n') : def.a;
+  return {
+    ...def,
+    a: base + '\n' + extra.a,
+    src: [...new Set([...def.src, ...extra.src])],
+    gf: def.gf + ' ' + extra.gf,
+    rankMeasuredOnly: true,
+    ignoreVague: extra.ignoreVague,
+    autoAnswerCount: extra.auto === false ? parseList(def.a).length : undefined,
+  };
+});
 export const FRAGEN = FRAGEN_ALL.filter(d => !d.off);
 export const MIN_ANSWERS = 20, MIN_QUESTIONS = 460, DAILY_POOL = 100;   // Stand 29.11.2026: 466 Fragen, 129 im Daily-Pool (Daily: 5 Fragen je Tag)
 const KINDS = new Set(['name', 'sache']), POOLS = new Set(['daily', 'frei']);
@@ -131,6 +153,7 @@ export const KEIN_SAMMELBEGRIFF = {
 function vagueOf(def, forms, keys, L) {
   const out = new Set(L.vagueKeys(forms, new Set(keys.keys())));
   for (const k of KEIN_SAMMELBEGRIFF[def.key] || []) out.delete(k);
+  for (const k of def.ignoreVague || []) out.delete(L.norm(k));
   const named = [...(def.vage || [])];
   for (const seg of `${def.sb || ''}; ${def.gf || ''}`.split(/;|\.\s/)) {
     if (!/zu ungenau/.test(seg)) continue;
@@ -216,9 +239,14 @@ export function buildFrage(def, L, M) {
     // Ohne eigenen Wikipedia-Artikel höchstens „Selten“ (Rang ≥ 40 %), innerhalb davon nach Ngram geordnet
     : a.views == null && a.ngramFb != null ? DATA_CUTS[1] + (1 - DATA_CUTS[1]) * pf[i] : pw[i]));
   const order = answers.map((a, i) => i).sort((a, b) => score[a] - score[b] || a - b);
-  const n = answers.length;
-  order.forEach((i, r) => {
-    const p = n > 1 ? r / n : 0;
+  const measured = answer => answer.views > 0 || answer.ngram > 0 || answer.ngramFb > 0;
+  const n = def.rankMeasuredOnly ? answers.filter(measured).length : answers.length;
+  let rank = 0;
+  order.forEach(i => {
+    const missing = def.rankMeasuredOnly && !measured(answers[i]);
+    // Ein fehlender Messwert bestimmt keinen Rang innerhalb einer umfangreichen Quellliste.
+    // Solche Antworten erhalten geschlossen die Stufe „Selten“.
+    const p = missing ? (DATA_CUTS[1] + DATA_CUTS[2]) / 2 : rank++ / Math.max(1, n);
     answers[i].pos = Math.round(p * 1000) / 1000;
     answers[i].prior = tierAt(p);
     answers[i].pop = Math.round(3000 * (1 - p)) / 1000;       // Anzeige-Reihenfolge der Beispiele (bekannter = größer)
@@ -232,7 +260,8 @@ export function buildFrage(def, L, M) {
   const out = answers.map(({ ref, name, pop, prior, views, ngram, ngramFb, title, pos }) => ({ ref, name, pop, prior, views: views == null ? null : views,
     ngram: ngram != null ? ngram : ngramFb != null ? ngramFb : null, wiki: title, pos }));
   const vague = vagueOf(def, forms, keys, L), vset = new Set(vague), auto = new Map();
-  list.forEach(x => {
+  const withAuto = def.autoAnswerCount == null ? list : list.slice(0, def.autoAnswerCount);
+  withAuto.forEach(x => {
     const ref = 'f:' + L.norm(x.name);
     for (const f of autoForms(def, x)) {
       const k = L.norm(f);

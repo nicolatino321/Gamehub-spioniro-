@@ -47,7 +47,7 @@ Tendon @-
 Kakigōri | Kakigori @Kakigōri
 Anmitsu
 Warabimochi
-Senbei
+Senbei | Japanischer Reiscracker
 Ochazuke
 Sekihan
 Kushikatsu
@@ -75,18 +75,18 @@ Frühlingsrolle | Frühlingsrollen
 Wan Tan | Wonton | Wantan @Wantan
 Chop Suey
 Gong Bao | Kung Pao | Kung-Pao-Huhn | Gong-Bao-Huhn @Gong-Bao-Huhn
-Mapo Tofu | Mapo-Tofu @Mapo Doufu
+Mapo Tofu | Mapo-Tofu | Mapo Doufu @Mapo Doufu
 Chow Mein | Gebratene Nudeln @Chow Mein
-Gebratener Reis | Bratreis | Chao Fan @Gebratener Reis
+Gebratener Reis | Bratreis | Chao Fan | Fried Rice @Gebratener Reis
 Ente süß-sauer | Süß-sauer | Huhn süß-sauer @Süß-sauer
 Jiaozi | Chinesische Teigtaschen @Jiaozi
-Baozi | Bao @Baozi
+Baozi | Bao | Bao Bun @Baozi
 Xiaolongbao @Xiaolongbao
 Char Siu | Chashao @Char siu
 Feuertopf | Hot Pot | Chinesisches Fondue @Feuertopf
 Dan-Dan-Nudeln | Dan Dan Mian @Dan-Dan-Nudeln
 Tausendjährige Eier | Jahrhundertei @Tausendjähriges Ei
-Congee | Reisbrei @Congee
+Congee | Reisbrei | Jook @Congee
 Wan-Tan-Suppe | Wantan-Suppe @-
 Peking-Suppe | Sauer-Scharf-Suppe | Suppe sauer-scharf @Sauer-scharfe Suppe
 Mondkuchen
@@ -101,7 +101,7 @@ Dongpo-Schweinefleisch | Dongpo Rou @Dongpo-Schweinefleisch
 Bettlerhuhn @Bettlerhuhn
 Haifischflossensuppe
 Schwalbennestsuppe | Vogelnestsuppe @Schwalbennest (Lebensmittel)
-Stinkender Tofu | Stinktofu @Stinkender Tofu
+Stinkender Tofu | Stinktofu | Stinky Tofu @Stinkender Tofu
 Lo Mein @-
 Youtiao
 Mantou
@@ -287,8 +287,8 @@ Jeon @Jeon (Speise)`,
   { key: 'f-gericht-tuerkei', cat: 'essen', fam: 'kueche-orient', kind: 'sache', pool: 'frei',
     q: 'Nenne ein türkisches Gericht oder eine türkische Süßspeise',
     a: `Döner | Döner Kebab | Dönerkebab @Döner Kebab
-Lahmacun
-Börek
+Lahmacun | Türkische Pizza
+Börek | Burek | Sigara Börek
 Köfte
 İskender | Iskender | İskender Kebap @İskender Kebap
 Pide
@@ -304,7 +304,7 @@ Dolma
 Sarma | Yaprak sarma @Sarma (Speise)
 Kumpir
 Gözleme
-Adana Kebap | Adana Kebab @Adana Kebap
+Adana Kebap | Adana Kebab | Adana @Adana Kebap
 Urfa Kebap @-
 Şiş Kebap | Schisch Kebab | Şiş Kebab @Schaschlik
 Çiğ Köfte | Cig Köfte @Çiğ köfte
@@ -337,7 +337,7 @@ Ayva tatlısı @-
 Güveç @Güveç
 Mumbar @-
 Kelle paça @-
-Sucuk
+Sucuk | Sucuk-Wurst
 Pastırma`,
     oiam: 'Tavuk göğsü', why: 'Ein süßer Milchpudding aus dem Osmanischen Reich, in dem fein zerfaserte Hühnerbrust steckt – man schmeckt sie kaum, spürt aber die Fasern.',
     src: ['de:Türkische Küche'], gf: 'Gerichte, Süßspeisen und Spezialitäten der türkischen Küche; Ayran, Raki und Tee zählen nicht (Getränke); Sucuk und Pastırma zählen.',
@@ -370,7 +370,7 @@ Galaktoboureko
 Bougatsa
 Kokoretsi
 Keftedes | Keftedakia @Keftedes
-Feta | Schafskäse @Feta
+Feta | Schafskäse | Fetakäse @Feta
 Halloumi
 Briam
 Gigantes | Riesenbohnen @-
@@ -411,7 +411,7 @@ Pelmeni
 Soljanka
 Schaschlik
 Ćevapčići | Cevapcici | Ćevapi @Ćevapčići
-Sarma | Sarmale | Krautwickel @Sarma (Speise)
+Sarma | Sarmale | Krautwickel | Yaprak sarma @Sarma (Speise)
 Kohlrouladen | Gołąbki @Kohlroulade
 Langos | Lángos @Lángos
 Chłodnik | Kalte Rote-Bete-Suppe @Chłodnik
@@ -430,7 +430,7 @@ Mici | Mititei @Mici
 Mămăligă | Mamaliga @Mămăligă
 Ajvar
 Burek | Börek @Burek
-Pljeskavica
+Pljeskavica | Pleskavica
 Đuveč | Djuvec @Đuveč
 Banitsa | Baniza @Baniza
 Schopska-Salat | Schopska @Schopska-Salat
@@ -442,7 +442,7 @@ Plow | Plov @Pilaw
 Kascha | Buchweizenbrei @Kascha
 Syrniki @Syrniki
 Wareniki @Wareniki
-Olivier-Salat | Russischer Salat @Olivier-Salat
+Olivier-Salat | Russischer Salat | Salat Olivier @Olivier-Salat
 Hering im Pelzmantel | Schuba @Hering im Pelzmantel
 Paska @Paska
 Oscypek

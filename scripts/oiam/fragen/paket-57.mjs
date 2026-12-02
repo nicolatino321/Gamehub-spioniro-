@@ -8,12 +8,12 @@ Angkor Wat | Angkor @Angkor Wat
 Verbotene Stadt
 Burj Khalifa
 Petronas Towers | Petronas Twin Towers @Petronas Towers
-Fuji | Mount Fuji | Fujisan @Fuji (Vulkan)
+Fuji | Mount Fuji | Fujisan | Fudschijama @Fuji (Vulkan)
 Fushimi Inari-Taisha | Fushimi Inari @Fushimi Inari-Taisha
 Kinkaku-ji | Goldener Pavillon @Kinkaku-ji
 Petra
 Borobudur
-Halong-Bucht | Ha-Long-Bucht @Hạ-Long-Bucht
+Halong-Bucht | Ha-Long-Bucht | Halong Bay @Hạ-Long-Bucht
 Terrakotta-Armee | Terrakottaarmee @Terrakottaarmee
 Potala-Palast | Potala @Potala-Palast
 Shwedagon-Pagode | Shwedagon @Shwedagon-Pagode
@@ -58,7 +58,7 @@ Khajuraho
 Sonnentempel von Konark | Konark @Sonnentempel von Konark
 Mehrangarh
 Persepolis
-Imam-Platz | Meidan-e Emam @Meidān-e Emām
+Imam-Platz | Meidan-e Emam | Naqsch-e Dschahan @Meidān-e Emām
 Registan
 Scheich-Zayid-Moschee | Sheikh Zayed Moschee @Scheich-Zayid-Moschee
 Felsendom
@@ -68,7 +68,7 @@ Masada
 Baalbek
 Wadi Rum
 Totes Meer
-Mount Everest | Everest @Mount Everest
+Mount Everest | Everest | Chomolungma | Sagarmatha @Mount Everest
 Annapurna
 Kathmandu | Durbar Square @Durbar Square (Kathmandu)
 Swayambhunath | Affentempel @Swayambhunath

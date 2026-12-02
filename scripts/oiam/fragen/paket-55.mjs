@@ -94,11 +94,11 @@ Mailänder Dom | Duomo di Milano @Mailänder Dom
 Uffizien
 Ponte Vecchio
 Florentiner Dom | Dom von Florenz | Santa Maria del Fiore @Kathedrale von Florenz
-Pompeji
+Pompeji | Pompei
 Amalfiküste
 Cinque Terre
 Vesuv
-Ätna
+Ätna | Etna
 Dolomiten
 Gardasee
 Comer See
@@ -162,7 +162,7 @@ Monte Rosa
 Atrani
 Positano
 Sorrent | Sorrento @Sorrent
-Neapel | Altstadt von Neapel @Altstadt von Neapel
+Neapel | Altstadt von Neapel | Napoli @Altstadt von Neapel
 Ischia
 Elba
 Costa Smeralda
@@ -231,7 +231,7 @@ Kathedrale von Palma | La Seu | Kathedrale La Seu @Kathedrale von Palma
 Castell de Bellver
 Cap de Formentor | Formentor @Cap de Formentor
 Cuevas del Drach | Drachenhöhlen @Coves del Drac
-Timanfaya | Feuerberge @Nationalpark Timanfaya
+Timanfaya | Feuerberge | Timanfaya-Nationalpark @Nationalpark Timanfaya
 Roque Nublo
 Dünen von Maspalomas | Maspalomas @Dünen von Maspalomas
 Garajonay
@@ -262,8 +262,8 @@ Setenil de las Bodegas
 Frigiliana
 El Torcal | Torcal de Antequera @El Torcal
 Dolmen von Antequera @-
-Doñana | Nationalpark Doñana @Nationalpark Doñana
-Ordesa | Ordesa y Monte Perdido @Nationalpark Ordesa y Monte Perdido
+Doñana | Nationalpark Doñana | Coto de Doñana @Nationalpark Doñana
+Ordesa | Ordesa y Monte Perdido | Nationalpark Ordesa y Monte Perdido @Nationalpark Ordesa y Monte Perdido
 Bardenas Reales
 Kloster Poblet
 San Juan de Gaztelugatxe | Gaztelugatxe @San Juan de Gaztelugatxe

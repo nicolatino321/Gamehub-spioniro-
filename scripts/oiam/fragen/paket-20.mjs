@@ -113,7 +113,7 @@ Blindschleiche
 Bartagame
 Kragenechse
 Basilisk @Basilisken (Gattung)
-Gila-Krustenechse
+Gila-Krustenechse | Gila-Monster
 Pfeilgiftfrosch
 Ochsenfrosch
 Aga-Kröte
@@ -207,12 +207,12 @@ Robbe | Seehund @Seehund
 Walross
 Polarfuchs | Eisfuchs @Polarfuchs
 Schneehase
-Rentier | Karibu @Ren (Hirsch)
+Rentier | Karibu | Ren @Ren (Hirsch)
 Moschusochse
 Narwal
 Beluga | Weißwal @Weißwal
 Grönlandwal
-Orca | Schwertwal @Schwertwal
+Orca | Schwertwal | Killerwal @Schwertwal
 Seeleopard
 Weddellrobbe
 See-Elefant | Südlicher See-Elefant @Südlicher See-Elefant
@@ -263,8 +263,8 @@ Streifenhörnchen
 Präriehund | Schwarzschwanz-Präriehund @Schwarzschwanz-Präriehund
 Feldhamster
 Lemming | Berglemming @Berglemming
-Nutria | Biberratte @Nutria
-Bisamratte
+Nutria | Biberratte | Sumpfbiber @Nutria
+Bisamratte | Bisam
 Ziesel
 Gleithörnchen
 Nacktmulch
@@ -332,7 +332,7 @@ Moderlieschen
 Ukelei
 Seeforelle
 Regenbogenforelle
-Arapaima
+Arapaima | Pirarucu
 Zitteraal
 Schlammpeitzger`,
     oiam: 'Moderlieschen', why: 'Ein kleiner Weißfisch mit dem schönsten Namen der heimischen Fischwelt – er legt seine Eier an Wasserpflanzen und bewacht sie.',

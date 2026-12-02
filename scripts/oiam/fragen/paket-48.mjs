@@ -42,9 +42,9 @@ Hornhecht
 Meeräsche
 Seepferdchen
 Seenadel
-Lachs @Atlantischer Lachs
+Lachs | Atlantischer Lachs @Atlantischer Lachs
 Stör
-Aal @Europäischer Aal
+Aal | Europäischer Aal @Europäischer Aal
 Lengfisch | Leng @Leng (Fisch)
 Lumb
 Riemenfisch
@@ -62,7 +62,7 @@ Schnapper`,
   { key: 'f-tier-asien', cat: 'natur', fam: 'tier-asien', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Tier, das in Asien wild lebt',
     a: `Tiger | Bengal-Tiger @Tiger
-Großer Panda | Panda @Großer Panda
+Großer Panda | Panda | Pandabär @Großer Panda
 Asiatischer Elefant | Elefant @Asiatischer Elefant
 Orang-Utan
 Komodowaran
@@ -89,7 +89,7 @@ Kragenbär
 Takin
 Kantschil
 Sikahirsch
-Rotgesichtsmakak | Japanmakak @Japanmakak
+Rotgesichtsmakak | Japanmakak | Schneeaffe @Japanmakak
 Siamang
 Mandarinente
 Goldfasan
@@ -117,7 +117,7 @@ Pangolin | Schuppentier @Schuppentiere`,
     a: `Weißkopfseeadler
 Grizzlybär | Grizzly @Grizzlybär
 Amerikanischer Schwarzbär | Schwarzbär @Amerikanischer Schwarzbär
-Bison | Büffel @Amerikanischer Bison
+Bison | Büffel | Amerikanischer Bison @Amerikanischer Bison
 Waschbär
 Stinktier | Skunk @Streifenskunk
 Kojote
@@ -143,10 +143,10 @@ Moschusochse
 Eisbär
 Manati | Seekuh @Karibik-Manati
 Gürteltier | Neunbinden-Gürteltier @Neunbinden-Gürteltier
-Rennkuckuck | Roadrunner @Wegekuckuck
+Rennkuckuck | Roadrunner | Wegekuckuck @Wegekuckuck
 Kalifornischer Kondor
 Schwarzfußiltis
-Gila-Krustenechse
+Gila-Krustenechse | Gila-Monster
 Monarchfalter
 Blauhäher
 Rotkardinal | Kardinal @Rotkardinal
@@ -171,7 +171,7 @@ Schwarze Witwe | Europäische Schwarze Witwe @Europäische Schwarze Witwe
 Kreuzspinne | Gartenkreuzspinne @Gartenkreuzspinne
 Hauswinkelspinne | Winkelspinne @Große Winkelspinne
 Weberknecht
-Zecke | Holzbock @Gemeiner Holzbock
+Zecke | Holzbock | Gemeiner Holzbock @Gemeiner Holzbock
 Milbe | Hausstaubmilbe @Hausstaubmilbe
 Skorpion | Skorpione @Skorpione
 Wolfsspinne
@@ -186,7 +186,7 @@ Goliath-Vogelspinne
 Ammen-Dornfinger | Dornfinger @Ammen-Dornfinger
 Nosferatu-Spinne
 Tarantel
-Walzenspinne
+Walzenspinne | Kamelspinne
 Geißelspinne
 Pseudoskorpion
 Grasmilbe | Herbstmilbe @Herbstmilbe
@@ -209,7 +209,7 @@ Kilimandscharo
 Aconcagua
 Denali | Mount McKinley
 Elbrus
-Fuji | Fujisan | Fudschijama @Fuji (Vulkan)
+Fuji | Fujisan | Fudschijama | Mount Fuji @Fuji (Vulkan)
 Mount Kenya
 Aoraki | Mount Cook @Aoraki / Mount Cook
 Ararat
@@ -227,7 +227,7 @@ Dhaulagiri
 Manaslu
 Mount Kailash | Kailash @Kailash
 Mount Rushmore
-Teide
+Teide | Pico del Teide
 Pico de Orizaba | Citlaltépetl
 Chimborazo
 Huascarán
@@ -244,7 +244,7 @@ Mount Sinai | Sinai | Dschabal Musa @Dschabal Musa
 Mount Kosciuszko | Kosciuszko
 Vinson-Massiv | Mount Vinson
 Puncak Jaya | Carstensz-Pyramide @Puncak Jaya
-Roraima | Monte Roraima @Roraima (Tepui)
+Roraima | Monte Roraima | Mount Roraima @Roraima (Tepui)
 Fitz Roy | Cerro Fitz Roy
 Ama Dablam`,
     oiam: 'Puncak Jaya', why: 'Der höchste Berg Ozeaniens (4.884 m) auf Neuguinea – trotz Tropenlage mit Gletschern, die rasant verschwinden.',
@@ -252,7 +252,7 @@ Ama Dablam`,
     sb: '„Everest“ = Mount Everest' },
 
   { key: 'f-welterbe-de', cat: 'geo', fam: 'welterbe', kind: 'name', pool: 'frei',
-    q: 'Nenne ein UNESCO-Welterbe in Deutschland',
+    q: 'Nenne eine UNESCO-Welterbestätte in Deutschland (Stand Ende November 2026)',
     a: `Kölner Dom
 Aachener Dom
 Wartburg
@@ -268,12 +268,12 @@ Goslar | Rammelsberg @Bergwerk Rammelsberg, Altstadt von Goslar und Oberharzer W
 Völklinger Hütte
 Grube Messel
 Limes | Obergermanisch-Raetischer Limes
-Speyerer Dom
-Würzburger Residenz
+Speyerer Dom | Kaiserdom Speyer
+Würzburger Residenz | Residenz Würzburg
 Wieskirche
 Kloster Lorsch
 Kloster Maulbronn
-Reichenau | Klosterinsel Reichenau @Klosterinsel Reichenau
+Reichenau | Klosterinsel Reichenau | Insel Reichenau @Klosterinsel Reichenau
 Hildesheimer Dom | St. Michael Hildesheim @Dom und Michaeliskirche in Hildesheim
 Trier | Römerbauten in Trier @Römische Baudenkmäler, Dom und Liebfrauenkirche in Trier
 Bauhaus @Bauhaus und seine Stätten in Weimar, Dessau und Bernau
@@ -296,15 +296,20 @@ Schweriner Residenzensemble | Schweriner Schloss @Residenzensemble Schwerin
 Buchenwälder | Alte Buchenwälder @Alte Buchenwälder und Buchenurwälder der Karpaten und anderer Regionen Europas
 Pfahlbauten @Prähistorische Pfahlbauten um die Alpen
 Siedlungen der Berliner Moderne | Hufeisensiedlung @Siedlungen der Berliner Moderne
-Weissenhofsiedlung | Le-Corbusier-Häuser @Weissenhofsiedlung
+Weissenhofsiedlung | Le-Corbusier-Häuser | Architektonisches Werk von Le Corbusier @Weissenhofsiedlung
 Höhlen der Schwäbischen Alb | Eiszeitkunst @Höhlen und Eiszeitkunst der Schwäbischen Alb
 SchUM-Stätten | Speyer, Worms, Mainz @SchUM-Stätten Speyer, Worms und Mainz
 Jüdisch-mittelalterliches Erbe in Erfurt | Alte Synagoge Erfurt @Jüdisch-Mittelalterliches Erbe in Erfurt
-Bad Ems | Bedeutende Kurstädte Europas | Baden-Baden @Bedeutende Kurstädte Europas
-Schloss Neuschwanstein | Neuschwanstein
-Niedergermanischer Limes`,
+Bad Ems | Bedeutende Kurstädte Europas | Baden-Baden | Bad Kissingen @Bedeutende Kurstädte Europas
+Schloss Neuschwanstein | Neuschwanstein | Schloss Linderhof | Linderhof | Schloss Herrenchiemsee | Herrenchiemsee | Königshaus am Schachen
+Niedergermanischer Limes
+Bergpark Wilhelmshöhe | Wilhelmshöhe
+Schlösser Augustusburg und Falkenlust | Schloss Augustusburg in Brühl | Schloss Falkenlust | Schlösser Brühl
+Donaulimes | Donaulimes Westlicher Abschnitt
+Luthergedenkstätten in Eisleben und Wittenberg | Luthergedenkstätten | Lutherhaus Wittenberg | Luthers Geburtshaus
+Siedlungen der Herrnhuter Brüdergemeine | Herrnhut | Herrnhuter Brüdergemeine`,
     oiam: 'Augsburger Wassermanagement', why: 'Kanäle, Wassertürme und Brunnen, mit denen Augsburg seit Jahrhunderten sein Wasser verteilt – Welterbe seit 2019.',
-    src: ['de:Liste des UNESCO-Welterbes in Deutschland'], gf: 'Teile einer Welterbestätte zählen (Sanssouci); Immaterielles Kulturerbe zählt nicht (Brotkultur); gestrichene Stätten nicht (Dresdner Elbtal).',
+    src: ['https://whc.unesco.org/en/statesparties/de', 'de:Liste des UNESCO-Welterbes in Deutschland'], gf: 'Alle 55 bei der UNESCO für Deutschland eingetragenen Stätten zählen. Benannte deutsche Teile einer Sammelstätte wie Sanssouci, Bad Kissingen oder Linderhof zählen als deren Alias. Vorschläge, immaterielles Erbe und gestrichene Stätten wie das Dresdner Elbtal zählen nicht.',
     sb: '„Altstadt“ → zu ungenau' },
 
   { key: 'f-regisseur', nn: true, cat: 'kultur', fam: 'regie-person', kind: 'name', pool: 'frei', wk: ['Regisseur', 'Regisseurin'], wkFirst: true,
@@ -361,7 +366,7 @@ Pedro Almodóvar | Almodovar
 Lars von Trier
 Luc Besson
 Doris Dörrie
-Michael Bully Herbig | Bully Herbig
+Michael Bully Herbig | Bully Herbig | Bully
 Detlev Buck
 Sönke Wortmann
 Florian Henckel von Donnersmarck

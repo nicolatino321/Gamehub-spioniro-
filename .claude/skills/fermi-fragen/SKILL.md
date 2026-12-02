@@ -5,6 +5,8 @@ description: Erstelle oder überarbeite Fermi-Schätzfragen für Quizspiele und 
 
 # Fermi-Schätzfragen erstellen
 
+Für „One in a Million“ gilt im Spioniro-Repository der separate Skill [oiam-fragen](../oiam-fragen/SKILL.md). Er behandelt Fragen mit vielen gültigen Antworten und deren Schreibweisen.
+
 ## Ziel
 
 Erstelle unterhaltsame, verständliche Schätzfragen nach dem Fermi-Prinzip: Eine zunächst schwer greifbare Größe lässt sich durch wenige plausible Teilgrößen überschlagen. Liefere zu jeder Frage eine begründete geschätzte Antwort und einen kurzen, nachrechenbaren Lösungsweg. Die Fragen sollen sich für eine Webseite oder eine fortlaufend ergänzte Fragenbank eignen.

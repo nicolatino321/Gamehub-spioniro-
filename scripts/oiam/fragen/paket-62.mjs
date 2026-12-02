@@ -36,7 +36,7 @@ Der alte Mann und das Meer
 Wer die Nachtigall stört
 Der Fänger im Roggen
 Schöne neue Welt
-Farm der Tiere
+Farm der Tiere | Animal Farm
 Fahrenheit 451
 Der Name der Rose
 Das Parfum | Das Parfum – Die Geschichte eines Mörders @Das Parfum
@@ -104,7 +104,7 @@ Mutter Courage und ihre Kinder | Mutter Courage @Mutter Courage und ihre Kinder
 Der Besuch der alten Dame
 Die Physiker
 Andorra | Andorra (Drama) @Andorra (Drama)
-Nathan der Weise
+Nathan der Weise | Nathan
 Emilia Galotti
 Minna von Barnhelm
 Woyzeck
@@ -180,7 +180,7 @@ Die Mausefalle`,
     q: 'Nenne ein Märchen, das NICHT von den Brüdern Grimm stammt (z. B. von Andersen oder aus 1001 Nacht)',
     a: `Die kleine Meerjungfrau | Kleine Meerjungfrau | Die kleine Seejungfrau @Die kleine Meerjungfrau
 Des Kaisers neue Kleider
-Das hässliche Entlein | Das häßliche Entlein @Das hässliche junge Entlein
+Das hässliche Entlein | Das häßliche Entlein | Hässliches Entlein @Das hässliche junge Entlein
 Die Schneekönigin
 Das kleine Mädchen mit den Schwefelhölzern | Das Mädchen mit den Schwefelhölzern @Das kleine Mädchen mit den Schwefelhölzern
 Die Prinzessin auf der Erbse
@@ -218,10 +218,10 @@ Klein Zaches genannt Zinnober | Klein Zaches @Klein Zaches genannt Zinnober
 Momotarō | Momotaro | Pfirsichjunge @Momotarō
 Urashima Tarō | Urashima Taro @Urashima Tarō
 Kaguya-hime | Prinzessin Kaguya | Taketori Monogatari @Taketori Monogatari
-Der gestiefelte Kater
+Der gestiefelte Kater | Gestiefelter Kater
 Blaubart
-Der Rattenfänger von Hameln
-Drei Haselnüsse für Aschenbrödel
+Der Rattenfänger von Hameln | Rattenfänger
+Drei Haselnüsse für Aschenbrödel | Aschenbrödel
 Die drei Bären | Goldlöckchen und die drei Bären @Goldlöckchen und die drei Bären
 Jack und die Bohnenranke
 Die drei kleinen Schweinchen

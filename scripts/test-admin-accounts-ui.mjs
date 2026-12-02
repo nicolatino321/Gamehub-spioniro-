@@ -65,7 +65,7 @@ try {
     } else {
       await page.addScriptTag({url:base+'/avatar-draw.js'});
       assert.equal(await page.evaluate(()=>window.SpioniroAvatarDraw.open()),false,'Spieler öffnet Werkzeug direkt');
-      assert.match(await page.evaluate(async()=>{try{await window.SpioniroAccount.saveCustomAvatar('data:image/png;base64,AAAA');return ''}catch(e){return e.message}}),/Verifiziert/);
+      assert.match(await page.evaluate(async()=>{try{await window.SpioniroAccount.saveCustomAvatar('data:image/png;base64,AAAA');return ''}catch(e){return e.message}}),/Beta-Tester/);
       assert.equal(await page.evaluate(()=>window.__rpcCalls.filter(c=>c.name==='social_custom_avatar_set').length),0);
     }
     await page.goto(base+'/games/devarena/');
@@ -80,7 +80,7 @@ try {
     assert.equal(await page.locator('#betaGuardOverlay').isVisible(),role!=='dev'&&role!=='support',`${role}: Alpha-Direktlink falsch geschützt`);
     await ctx.close();
   }
-  console.log('✓ Rollen: Spieler gesperrt, Verifiziert/Support/Admin dürfen zeichnen; Alpha nur für Support/Admin');
+  console.log('✓ Rollen: Spieler gesperrt, Beta-Tester/Verifiziert/Admin dürfen zeichnen; Alpha nur für Verifiziert/Admin');
 
   for(const width of [390,1280]) {
     const {ctx,page}=await context('dev',width);

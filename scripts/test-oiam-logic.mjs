@@ -2,6 +2,7 @@
 //   node scripts/test-oiam-logic.mjs
 import { readFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { FRAGEN } from './oiam/fragen/index.mjs';
 const require = createRequire(import.meta.url);
 const L = require('../games/one-in-a-million/logic.js');
 let n = 0, bad = 0;
@@ -70,8 +71,13 @@ if (existsSync(CAT)) {
   ok(qs.every(q => { const j = q.answers.filter(a => a.prior === 5); return j.length === 1 && j[0].ref === q.jackpot.ref && j[0].pos >= 0.5; }),
     'genau die Jackpot-Antwort hat Stufe One in a Million – und liegt laut Messung in der seltenen Hälfte');
   ok(qs.every(q => q.answers.every(a => a.prior !== 5 || a.ref === q.jackpot.ref) && q.answers.some(a => a.prior === 0)), 'Stufen aus Rangplätzen: jede Frage hat naheliegende Antworten');
-  const measured = qs.reduce((n, q) => n + q.answers.filter(a => a.views != null || a.ngram != null).length, 0), total = qs.reduce((n, q) => n + q.answers.length, 0);
-  ok(measured / total > 0.9, `Bekanntheit gemessen für ${measured} von ${total} Antworten (Wikipedia/Ngram)`);
+  const measuredRanks = new Set(FRAGEN.filter(q => q.rankMeasuredOnly).map(q => q.key));
+  const legacy = qs.filter(q => !measuredRanks.has(q.key)).flatMap(q => q.answers);
+  const measured = legacy.filter(a => a.views != null || a.ngram != null).length;
+  ok(measured / legacy.length > 0.9, `Bekanntheitsdaten im übrigen Katalog für ${measured} von ${legacy.length} Antworten`);
+  const unmeasured = qs.filter(q => measuredRanks.has(q.key)).flatMap(q => q.answers)
+    .filter(a => !(a.views > 0 || a.ngram > 0) && a.prior !== 5);
+  ok(unmeasured.length > 0 && unmeasured.every(a => a.prior === 3), `${unmeasured.length} belegte Antworten ohne Bekanntheitswert auf Stufe Selten`);
   ok(qs.every(q => q.jackpot && q.jackpot.reason.length >= 20), 'jede Frage hat eine One-in-a-Million-Antwort mit Begründung');
   ok(new Set(qs.map(q => q.key)).size === qs.length && new Set(qs.map(q => q.q)).size === qs.length, 'keine doppelten Schlüssel oder Fragetexte');
   ok(qs.every(q => q.fam && q.kind && q.cat), 'jede Frage mit Familie, Typ und Bereich');

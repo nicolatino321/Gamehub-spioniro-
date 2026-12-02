@@ -193,11 +193,11 @@ Bahamas
 Barbados
 Trinidad und Tobago
 Grenada
-St. Lucia | Saint Lucia
-St. Vincent und die Grenadinen
+St. Lucia | Saint Lucia | Sankt Lucia
+St. Vincent und die Grenadinen | Sankt Vincent | Saint Vincent
 Antigua und Barbuda
 Dominica
-St. Kitts und Nevis
+St. Kitts und Nevis | Sankt Kitts und Nevis | Saint Kitts und Nevis
 Guatemala
 Belize
 Honduras
@@ -214,7 +214,7 @@ Panama`,
     a: `Berlin
 Paris
 London
-Rom
+Rom | Roma
 Madrid
 Wien
 Bern
@@ -231,7 +231,7 @@ Oslo
 Helsinki
 Reykjavík | Reykjavik
 Dublin
-Lissabon
+Lissabon | Lisboa
 Athen
 Zagreb
 Ljubljana | Laibach
@@ -263,10 +263,10 @@ Vatikanstadt | Vatikan`,
     sb: '„Luxemburg“ = Stadt Luxemburg' },
 
   { key: 'f-hauptstadt-afrika-asien', cat: 'geo', fam: 'hauptstadt', kind: 'name', pool: 'frei', wk: ['Stadt'],
-    q: 'Nenne die Hauptstadt eines Landes in Afrika oder Asien',
+    q: 'Nenne die Hauptstadt eines Landes in Afrika oder Asien (Stand Ende November 2026)',
     a: `Kairo
 Peking | Beijing
-Tokio
+Tokio | Tokyo
 Neu-Delhi | Delhi @Neu-Delhi
 Seoul
 Bangkok
@@ -284,7 +284,7 @@ Tripolis
 Abuja
 Accra
 Dakar
-Pretoria | Kapstadt
+Pretoria | Kapstadt | Cape Town | Bloemfontein
 Windhoek
 Luanda
 Kinshasa
@@ -302,7 +302,7 @@ Jerusalem
 Riad
 Abu Dhabi
 Doha
-Maskat
+Maskat | Muscat
 Kuwait @Kuwait (Stadt)
 Sanaa
 Kabul
@@ -322,7 +322,7 @@ Baku
 Naypyidaw | Naypyitaw
 Phnom Penh
 Vientiane
-Pjöngjang
+Pjöngjang | Pyongyang
 Taipeh
 Antananarivo
 Bamako
@@ -337,65 +337,93 @@ Gaborone
 Port Louis
 Victoria @Victoria (Seychellen)
 Malé
-Thimphu`,
+Thimphu
+Ankara
+Bandar Seri Begawan
+Dili
+Nikosia | Lefkosia
+Yamoussoukro
+Porto-Novo
+Lomé
+Conakry
+Freetown
+Monrovia
+Banjul
+Bissau
+Praia
+Nouakchott
+Djibouti | Dschibuti @Dschibuti (Stadt)
+Asmara
+Juba | Dschuba @Juba
+Brazzaville
+Bangui
+Libreville
+Ciudad de la Paz | Djibloho
+São Tomé @São Tomé
+Moroni @Moroni (Komoren)
+Maseru
+Mbabane | Lobamba
+Gitega
+Ramallah
+Cotonou`,
     oiam: 'Ouagadougou', why: 'Die Hauptstadt von Burkina Faso – berühmt für ihren Zungenbrecher-Namen und das größte Filmfestival Afrikas.',
-    src: ['de:Liste der Hauptstädte der Erde'], gf: 'Bei mehreren Hauptstädten zählen alle (Pretoria, Kapstadt); Jerusalem zählt (Regierungssitz Israels); frühere Hauptstädte zählen nicht (Rangun, Bonn).',
+    src: ['de:Liste der Hauptstädte der Erde', 'https://www.guineaecuatorialpress.com/index.php/noticias/decreto_ley_por_el_que_se_declara_la_ciudad_de_la_paz_djibloho_capital_de_la_republica_de_guinea_ecuatorial'], gf: 'Verfassungs- und Regierungshauptstädte zählen nach dem Stichtag, darunter Ciudad de la Paz seit Januar 2026. Rangun, Malabo und die deutsche Hauptstadt Berlin zählen nicht. Ramallah zählt als palästinensischer Verwaltungssitz.',
     sb: '„Delhi“ = Neu-Delhi' },
 
   { key: 'f-us-bundesstaat', cat: 'geo', fam: 'us-staat', kind: 'name', pool: 'frei', wk: ['Bundesstaat'],
     q: 'Nenne einen Bundesstaat der USA',
-    a: `Kalifornien | California
-Texas
-Florida
-New York @New York
-Alaska
-Hawaii
-Nevada
-Arizona
-Washington @Washington (Bundesstaat)
-Oregon
-Colorado
-Utah
-Illinois
-Ohio
-Michigan
-Georgia @Georgia
-Louisiana
-Massachusetts
-Pennsylvania
-New Jersey
-Virginia
-North Carolina | Nord-Carolina
-South Carolina | Süd-Carolina
-Tennessee
-Kentucky
-Alabama
-Mississippi @Mississippi (Bundesstaat)
-Arkansas
-Missouri
-Kansas
-Nebraska
-Iowa
-Minnesota
-Wisconsin
-Indiana
-Oklahoma
-New Mexico
-Montana
-Wyoming
-Idaho
-North Dakota | Nord-Dakota
-South Dakota | Süd-Dakota
-Maine
-New Hampshire
-Vermont
-Rhode Island
-Connecticut
-Delaware
-Maryland
-West Virginia`,
+    a: `Kalifornien | California | CA
+Texas | TX
+Florida | FL
+New York | NY @New York
+Alaska | AK
+Hawaii | HI
+Nevada | NV
+Arizona | AZ
+Washington | WA @Washington (Bundesstaat)
+Oregon | OR
+Colorado | CO
+Utah | UT
+Illinois | IL
+Ohio | OH
+Michigan | MI
+Georgia | GA @Georgia
+Louisiana | LA
+Massachusetts | MA
+Pennsylvania | PA
+New Jersey | NJ
+Virginia | VA
+North Carolina | Nord-Carolina | NC
+South Carolina | Süd-Carolina | SC
+Tennessee | TN
+Kentucky | KY
+Alabama | AL
+Mississippi | MS @Mississippi (Bundesstaat)
+Arkansas | AR
+Missouri | MO
+Kansas | KS
+Nebraska | NE
+Iowa | IA
+Minnesota | MN
+Wisconsin | WI
+Indiana | IN
+Oklahoma | OK
+New Mexico | NM
+Montana | MT
+Wyoming | WY
+Idaho | ID
+North Dakota | Nord-Dakota | ND
+South Dakota | Süd-Dakota | SD
+Maine | ME
+New Hampshire | NH
+Vermont | VT
+Rhode Island | RI
+Connecticut | CT
+Delaware | DE
+Maryland | MD
+West Virginia | WV`,
     oiam: 'Delaware', why: 'Der „First State“: Er ratifizierte 1787 als erster die US-Verfassung – und ist heute Sitz von über einer Million Firmen.',
-    src: ['de:Liste der Bundesstaaten der Vereinigten Staaten'], gf: 'Washington, D.C. zählt nicht (kein Bundesstaat); Puerto Rico nicht; „Washington“ zählt als Bundesstaat.',
+    src: ['de:Liste der Bundesstaaten der Vereinigten Staaten', 'https://pe.usps.com/text/pub28/pub28apb.htm'], gf: 'Die 50 Bundesstaaten zählen mit deutschem/englischem Namen und USPS-Kürzel. Washington, D.C. zählt nicht (kein Bundesstaat); Puerto Rico nicht; „Washington“ zählt als Bundesstaat.',
     sb: '„Carolina“, „Dakota“ → zu ungenau' },
 
   { key: 'f-landschaft-de', cat: 'geo', fam: 'region-de', kind: 'name', pool: 'frei', wk: ['Region', 'Landschaft'],

@@ -48,7 +48,7 @@ Der Soldat James Ryan
 The Green Mile | Green Mile
 Philadelphia @Philadelphia (Film)
 Toy Story
-Big @Big (Film)
+Big | Big (Film) @Big (Film)
 Apollo 13 @Apollo 13 (Film)
 Catch Me If You Can
 Terminal @Terminal (Film)
@@ -87,71 +87,107 @@ That Thing You Do!`,
     sb: '„Langdon“ → Figur' },
 
   { key: 'f-oscar-film', cat: 'kultur', fam: 'oscar', kind: 'name', pool: 'frei', wk: ['Film'], wkFirst: true,
-    q: 'Nenne einen Film, der den Oscar als „Bester Film“ gewonnen hat',
-    a: `Titanic
-Der Pate
-Forrest Gump
-Schindlers Liste
-Der Herr der Ringe: Die Rückkehr des Königs | Die Rückkehr des Königs
-Gladiator
-Oppenheimer
-Parasite
-Casablanca
-Vom Winde verweht
-Ben Hur
-Das Schweigen der Lämmer
+    q: 'Nenne einen Oscar-Gewinner als „Bester Film“ (bis zur Verleihung 2026)',
+    a: `Wings | Flügel aus Stahl @Wings (1927)
+The Broadway Melody
+Im Westen nichts Neues @Im Westen nichts Neues (1930)
+Pioniere des wilden Westens | Cimarron
+Menschen im Hotel | Grand Hotel @Menschen im Hotel (1932)
+Kavalkade | Cavalcade @Kavalkade (Film)
+Es geschah in einer Nacht | It Happened One Night
+Meuterei auf der Bounty | Mutiny on the Bounty @Meuterei auf der Bounty (1935)
+Der große Ziegfeld | The Great Ziegfeld
+Das Leben des Emile Zola | The Life of Emile Zola
+Lebenskünstler | You Can't Take It with You @Lebenskünstler (Film)
+Vom Winde verweht @Vom Winde verweht (Film)
+Rebecca @Rebecca (1940)
+Schlagende Wetter | How Green Was My Valley @Schlagende Wetter (1941)
+Mrs. Miniver
+Casablanca @Casablanca (Film)
+Der Weg zum Glück | Going My Way
+Das verlorene Wochenende | The Lost Weekend
+Die besten Jahre unseres Lebens | The Best Years of Our Lives
+Tabu der Gerechten | Gentleman's Agreement
+Hamlet @Hamlet (1948)
+Der Mann, der herrschen wollte | All the King's Men
+Alles über Eva | All About Eve
+Ein Amerikaner in Paris @Ein Amerikaner in Paris (Film)
+Die größte Schau der Welt | The Greatest Show on Earth
+Verdammt in alle Ewigkeit | From Here to Eternity
+Die Faust im Nacken | On the Waterfront
+Marty @Marty (Film)
+In 80 Tagen um die Welt | Around the World in 80 Days @In 80 Tagen um die Welt (1956)
+Die Brücke am Kwai | The Bridge on the River Kwai
+Gigi @Gigi (1958)
+Ben Hur @Ben Hur (1959)
+Das Appartement
+West Side Story @West Side Story (1961)
+Lawrence von Arabien @Lawrence von Arabien (Film)
+Tom Jones | Tom Jones – Zwischen Bett und Galgen @Tom Jones (Film)
+My Fair Lady @My Fair Lady (Film)
+Meine Lieder – meine Träume | The Sound of Music
+Ein Mann zu jeder Jahreszeit | A Man for All Seasons
+In der Hitze der Nacht | In the Heat of the Night @In der Hitze der Nacht (Film)
+Oliver @Oliver (Film)
+Asphalt-Cowboy | Midnight Cowboy
+Patton – Rebell in Uniform | Patton
+Brennpunkt Brooklyn | The French Connection
+Der Pate @Der Pate (Film)
+Der Clou
+Der Pate – Teil II | Der Pate 2
+Einer flog über das Kuckucksnest @Einer flog über das Kuckucksnest (Film)
+Rocky
+Der Stadtneurotiker | Annie Hall
+Die durch die Hölle gehen | The Deer Hunter
+Kramer gegen Kramer
+Eine ganz normale Familie | Ordinary People
+Die Stunde des Siegers | Chariots of Fire
+Gandhi @Gandhi (Film)
+Zeit der Zärtlichkeit | Terms of Endearment
+Amadeus @Amadeus (Film)
+Jenseits von Afrika
+Platoon @Platoon (Film)
+Der letzte Kaiser
 Rain Man
+Miss Daisy und ihr Chauffeur
+Der mit dem Wolf tanzt
+Das Schweigen der Lämmer @Das Schweigen der Lämmer (Film)
+Erbarmungslos | Unforgiven
+Schindlers Liste
+Forrest Gump
 Braveheart
-American Beauty
-A Beautiful Mind
+Der englische Patient @Der englische Patient (Film)
+Titanic @Titanic (1997)
+Shakespeare in Love
+American Beauty @American Beauty (1999)
+Gladiator @Gladiator (Film)
+A Beautiful Mind | A Beautiful Mind – Genie und Wahnsinn @A Beautiful Mind – Genie und Wahnsinn
 Chicago @Chicago (2002)
+Der Herr der Ringe: Die Rückkehr des Königs | Die Rückkehr des Königs @Der Herr der Ringe: Die Rückkehr des Königs (Film)
 Million Dollar Baby
+L.A. Crash | Crash
 Departed – Unter Feinden | The Departed
 No Country for Old Men
 Slumdog Millionär
+Tödliches Kommando – The Hurt Locker | The Hurt Locker
 The King’s Speech | The Kings Speech
-The Artist
+The Artist @The Artist (Film)
 Argo @Argo (Film)
 12 Years a Slave
-Birdman
+Birdman | Birdman oder (Die unverhoffte Macht der Ahnungslosigkeit) @Birdman oder (Die unverhoffte Macht der Ahnungslosigkeit)
 Spotlight @Spotlight (Film)
 Moonlight @Moonlight (2016)
-Shape of Water | The Shape of Water
-Green Book
+Shape of Water | The Shape of Water | Shape of Water – Das Flüstern des Wassers @Shape of Water – Das Flüstern des Wassers
+Green Book | Green Book – Eine besondere Freundschaft @Green Book – Eine besondere Freundschaft
+Parasite @Parasite (Film)
 Nomadland
 Coda | CODA @Coda (2021)
 Everything Everywhere All at Once
-Anora
-Der Pate – Teil II | Der Pate 2
-Einer flog über das Kuckucksnest
-Rocky
-Der Stadtneurotiker | Annie Hall
-Die durch die Hölle gehen
-Kramer gegen Kramer
-Gandhi @Gandhi (Film)
-Jenseits von Afrika
-Platoon
-Der letzte Kaiser
-Miss Daisy und ihr Chauffeur
-Der mit dem Wolf tanzt
-Erbarmungslos
-Shakespeare in Love
-Der englische Patient
-L.A. Crash | Crash
-West Side Story @West Side Story (1961)
-My Fair Lady @My Fair Lady (Film)
-Meine Lieder – meine Träume | The Sound of Music
-Lawrence von Arabien
-Der Clou
-Amadeus @Amadeus (Film)
-Das Appartement
-Ein Amerikaner in Paris
-Wings @Wings (1927)
-Im Westen nichts Neues @Im Westen nichts Neues (1930)
-Tom Jones @Tom Jones (Film)
-Marty`,
+Oppenheimer @Oppenheimer (2023)
+Anora @Anora (2024)
+One Battle After Another`,
     oiam: 'Marty', why: 'Ein Liebesfilm von 1955 über einen schüchternen Metzger – er gewann als einziger Film neben „Parasite“ auch die Goldene Palme in Cannes.',
-    src: ['de:Oscar/Bester Film'], gf: 'Nur Gewinner, keine Nominierten; Filme, die andere Oscars gewannen, zählen nicht; „Im Westen nichts Neues“ zählt (1930).',
+    src: ['https://awardsdatabase.oscars.org/', 'de:Oscar/Bester Film'], gf: 'Gewinner der Hauptkategorie bis zur 98. Verleihung. Nominierungen, Auszeichnungen in anderen Kategorien und der separate Preis für künstlerische Produktion (1929) zählen nicht. Im Westen nichts Neues zählt für den Film von 1930.',
     sb: '„Der Pate“ zählt für Teil 1' },
 
   { key: 'f-oper', cat: 'kultur', fam: 'oper', kind: 'name', pool: 'frei', wk: ['Oper'], wkFirst: true,
@@ -164,7 +200,7 @@ Tosca
 La Bohème | La Boheme
 Madama Butterfly
 Rigoletto
-Fidelio
+Fidelio | Leonore
 Don Giovanni
 Figaros Hochzeit | Le nozze di Figaro
 Der Freischütz | Freischütz
@@ -231,9 +267,9 @@ Garfield
 Snoopy
 Charlie Brown
 Calvin und Hobbes | Calvin | Hobbes
-Donald Duck
-Micky Maus
-Dagobert Duck
+Donald Duck | Donald
+Micky Maus | Mickey Mouse | Micky
+Dagobert Duck | Onkel Dagobert | Dagobert
 Werner @Werner (Comic)
 Didi | Didi und Stulle @Didi & Stulle
 Nick Knatterton
@@ -320,7 +356,7 @@ Fundevogel
 Prinzessin auf der Erbse
 Kalif Storch
 Zwerg Nase
-Väterchen Frost`,
+Väterchen Frost | Morozko`,
     oiam: 'Kalif Storch', why: 'Ein Kalif aus einem Märchen von Wilhelm Hauff, der sich in einen Storch verwandelt und das Zauberwort „Mutabor“ vergisst.',
     src: ['de:Liste von Märchenfiguren'], gf: 'Gattungen ohne Namen zählen nicht (Hexe, Prinzessin, Wolf); Figuren aus Kunstmärchen zählen (Andersen, Hauff); Märchentitel zählen, wenn sie eine Figur nennen.',
     sb: '„Prinz“, „Hexe“ → zu ungenau' },
@@ -400,11 +436,11 @@ Death Note
 Demon Slayer | Kimetsu no Yaiba
 My Hero Academia
 Jujutsu Kaisen
-Chihiros Reise ins Zauberland | Chihiro
+Chihiros Reise ins Zauberland | Chihiro | Chihiros Reise | Spirited Away
 Mein Nachbar Totoro | Totoro
-Prinzessin Mononoke
+Prinzessin Mononoke | Mononoke
 Das wandelnde Schloss
-Your Name | Your Name.
+Your Name | Your Name. | Your Name. – Gestern, heute und für immer
 Akira @Akira (Film)
 Ghost in the Shell
 Neon Genesis Evangelion | Evangelion
@@ -437,7 +473,7 @@ Jojo’s Bizarre Adventure | JoJo
 Mob Psycho 100
 Steins;Gate | Steins Gate
 Violet Evergarden
-Die letzten Glühwürmchen
+Die letzten Glühwürmchen | Grave of the Fireflies
 Perfect Blue
 Paprika @Paprika (Film)`,
     oiam: 'Perfect Blue', why: 'Satoshi Kons Psychothriller von 1997 über ein Popidol, das von seinem eigenen Doppelgänger verfolgt wird.',

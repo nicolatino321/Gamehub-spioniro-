@@ -73,7 +73,7 @@ window.OiamNet = (function () {
     saveRun(r); return r;
   }
   const runState = (run, open) => retry(() => rpc('oiam_run_state', { p_run: run.id, p_secret: run.secret, p_open: !!open }));
-  const runAnswer = (run, idx, text, confirm) => retry(() => rpc('oiam_run_answer', { p_run: run.id, p_secret: run.secret, p_idx: idx, p_answer: String(text || '').slice(0, 60), p_confirm: !!confirm }), 5);
+  const runAnswer = (run, idx, text, confirm) => retry(() => rpc('oiam_run_answer', { p_run: run.id, p_secret: run.secret, p_idx: idx, p_answer: String(text || '').slice(0, 120), p_confirm: !!confirm }), 5);
   const appeal = (run, idx) => rpc('oiam_appeal', { p_run: run.id, p_secret: run.secret, p_idx: idx });
   const runJackpot = (run, idx) => retry(() => rpc('oiam_run_jackpot', { p_run: run.id, p_secret: run.secret, p_idx: idx }));
   // Tagesrangliste; run (Lauf mit Geheimnis) weist auch Gäste als „fertig“ aus → mit Antworten aller Spieler
@@ -93,7 +93,7 @@ window.OiamNet = (function () {
   const roomSync = room => rpc('oiam_room_sync', R(room));
   const roomConfigure = (room, s) => rpc('oiam_room_configure', Object.assign(R(room), { p_settings: s }));
   const roomStart = room => rpc('oiam_room_start', R(room));
-  const roomAnswer = (room, round, text, confirm) => retry(() => rpc('oiam_room_answer', Object.assign(R(room), { p_round: round, p_answer: String(text || '').slice(0, 60), p_confirm: !!confirm })), 6);
+  const roomAnswer = (room, round, text, confirm) => retry(() => rpc('oiam_room_answer', Object.assign(R(room), { p_round: round, p_answer: String(text || '').slice(0, 120), p_confirm: !!confirm })), 6);
   const roomKick = (room, id) => rpc('oiam_room_kick', Object.assign(R(room), { p_target: id }));
   const roomToLobby = room => rpc('oiam_room_to_lobby', R(room));
   const roomExamples = room => rpc('oiam_room_examples', R(room));

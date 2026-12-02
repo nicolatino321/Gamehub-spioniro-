@@ -4,6 +4,12 @@ Stand: 28.11.2026 · Spiel: `games/one-in-a-million/` · Backend: `supabase/sche
 (Migrationen `supabase/migrations/20261127120000_one_in_a_million.sql`, `…/20261128150000_oiam_aufdecken.sql`, `…/20261128180000_oiam_aufdecken_am_ende.sql`) · Fragen-Seed:
 `supabase/seed/oiam_questions.sql` · kuratierte Fragen: `scripts/oiam/kuratiert/` (Abschnitt 3.4)
 
+Die beiden Ausbauten vom 01.12.2026 sind je Frage in der [Antwortabdeckung](docs/OIAM_ANTWORTABDECKUNG.md)
+dokumentiert. Umfangreiche Quelllisten ergänzen den aktiven Katalog über `scripts/oiam/fragen/antwortlisten.mjs`.
+Die Eingabegrenze von 120 Zeichen gilt im Browser und mit der Migration
+`20261201120000_oiam_lange_antworten.sql` auch auf dem Server. Die Migration vor der Website
+veröffentlichen, damit lange Antworten auf jedem Serverweg vollständig ankommen.
+
 > **Neuer Fragenkatalog (29.11.2026):** Alle bisherigen Fragen sind abgeschaltet (inaktiv, Statistik bleibt). Es gelten
 > nur noch die Fragen aus `scripts/oiam/fragen/` (466 Fragen, davon 129 im Daily-Pool; Daily und Endlos haben seit 29.11.2026 je 5 Fragen), gebaut nach
 > [docs/OIAM_FRAGEN_SYSTEM.md](docs/OIAM_FRAGEN_SYSTEM.md); Steckbriefe: [docs/OIAM_FRAGEN_KATALOG.md](docs/OIAM_FRAGEN_KATALOG.md).

@@ -94,7 +94,7 @@ Sofia
 Skopje
 Tirana
 Podgorica
-Ljubljana
+Ljubljana | Laibach
 Mostar
 Kotor
 Ohrid
@@ -120,7 +120,7 @@ Zadar
 Šibenik | Sibenik @Šibenik
 Rovinj
 Pula
-Novi Sad
+Novi Sad | Neusatz
 Niš | Nis @Niš
 Plovdiv
 Varna
@@ -259,10 +259,10 @@ Barbados
 Bahamas
 Trinidad und Tobago
 Grenada
-St. Lucia | Saint Lucia @St. Lucia
-St. Vincent und die Grenadinen | Saint Vincent @St. Vincent und die Grenadinen
+St. Lucia | Saint Lucia | Sankt Lucia @St. Lucia
+St. Vincent und die Grenadinen | Saint Vincent | Sankt Vincent @St. Vincent und die Grenadinen
 Antigua und Barbuda
-St. Kitts und Nevis | Saint Kitts und Nevis @St. Kitts und Nevis
+St. Kitts und Nevis | Saint Kitts und Nevis | Sankt Kitts und Nevis @St. Kitts und Nevis
 Dominica
 Dominikanische Republik
 Haiti
@@ -343,8 +343,8 @@ Wakayama
 Tottori
 Matsue
 Iwakuni`,
-    oiam: 'Yūbari', why: 'Eine ehemalige Kohlestadt auf Hokkaidō, die 2007 als erste japanische Stadt pleiteging – berühmt für ihre teuren Melonen.',
-    src: ['de:Liste der Städte in Japan'], gf: 'Städte und Gemeinden in Japan; Präfekturen zählen nur, wenn eine gleichnamige Stadt existiert (Fukushima, Nagano); Inseln und Berge zählen nicht.',
+    oiam: 'Itoigawa', why: 'Am Japanischen Meer liegt diese Stadt mit einem UNESCO-Geopark, der für seine natürlichen Jadevorkommen bekannt ist.',
+    src: ['de:Liste der Städte in Japan', 'https://jgc.geopark.jp/en/ugg.html'], gf: 'Städte und Gemeinden in Japan; Präfekturen zählen nur, wenn eine gleichnamige Stadt existiert (Fukushima, Nagano); Inseln und Berge zählen nicht. Okinawa-shi ist eine eigenständige Stadt.',
     sb: '„Okinawa“, „Hokkaido“ → zu ungenau' },
 
   { key: 'f-stadt-china', cat: 'geo', fam: 'stadt-asien', kind: 'name', pool: 'frei',

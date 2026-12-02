@@ -429,7 +429,7 @@ Wetterstein | Wettersteingebirge`,
     a: `Vesuv
 Ätna | Etna
 Stromboli
-Fuji | Fujisan
+Fuji | Fujisan | Fudschijama | Mount Fuji
 Kilimandscharo
 Mount St. Helens
 Krakatau
@@ -444,9 +444,9 @@ Chimborazo
 Pinatubo
 Tambora
 Merapi
-Teide
+Teide | Pico del Teide
 Vulcano @Vulcano (Insel)
-Santorin | Thera
+Santorin | Thera | Santorini
 Laacher See @Laacher-See-Vulkan
 Kaiserstuhl
 Vogelsberg

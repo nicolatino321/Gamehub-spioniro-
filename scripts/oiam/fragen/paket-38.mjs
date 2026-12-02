@@ -1,7 +1,7 @@
 // Paket 38 – freier Pool: Sport 2 (29.11.2026)
 export default [
   { key: 'f-olympia-ort', cat: 'sport', fam: 'olympia', kind: 'name', pool: 'frei',
-    q: 'Nenne einen Ort, an dem schon Olympische Spiele stattfanden (Sommer oder Winter)',
+    q: 'Nenne einen Gastgeberort der Olympischen Spiele (Sommer oder Winter, bis 2026)',
     a: `Athen
 Paris
 London
@@ -44,9 +44,10 @@ Salt Lake City
 Turin
 Vancouver
 Sotschi
-Pyeongchang`,
+Pyeongchang
+Mailand | Milano`,
     oiam: 'Squaw Valley', why: 'Ein kalifornisches Skigebiet, das 1960 die Winterspiele bekam, obwohl es dort vorher nur einen Lift und eine Lodge gab.',
-    src: ['de:Liste der Olympischen Spiele'], gf: 'Nur Orte vergangener Spiele (bis 2024); Austragungsorte einzelner Wettbewerbe nicht (Kiel für Segeln); künftige Spiele nicht (Brisbane, Mailand 2026).',
+    src: ['https://www.olympics.com/ioc/faq/electing-olympic-hosts/how-many-cities-and-countries-have-hosted-the-olympic-games', 'de:Liste der Olympischen Spiele'], gf: 'Offizielle Gastgeber bis zu Milano Cortina 2026 zählen. Kiel als Ort des Segelwettbewerbs, Los Angeles als Gastgeber nach dem Stichtag und die Olympischen Jugendspiele zählen nicht. Los Angeles zählt wegen 1932 und 1984.',
     sb: '„Garmisch“ = Garmisch-Partenkirchen' },
 
   { key: 'f-wintersportler', nn: true, cat: 'sport', fam: 'wintersportler', kind: 'name', pool: 'frei', wk: ['Skirennläufer', 'Biathlet', 'Skispringer'], wkFirst: true,
@@ -284,7 +285,7 @@ Andrea Moda @Andrea Moda Formula`,
 
   { key: 'f-sportler-de', nn: true, cat: 'sport', fam: 'sportler-de', kind: 'name', pool: 'frei', wk: ['Sportler', 'Leichtathlet', 'Schwimmer'], wkFirst: true,
     q: 'Nenne eine deutsche Sportlerin oder einen deutschen Sportler (kein Fußball)',
-    a: `Michael Schumacher
+    a: `Michael Schumacher | Schumi
 Sebastian Vettel
 Boris Becker
 Steffi Graf
@@ -311,7 +312,7 @@ Franz Wagner
 Moritz Wagner
 Timo Boll
 Dimitrij Ovtcharov
-Alexander Zverev
+Alexander Zverev | Sascha Zverev
 Angelique Kerber
 Jan Frodeno
 Patrick Lange
@@ -334,7 +335,7 @@ Uwe Gensheimer
 Andreas Wolff
 Sven Hannawald
 Felix Loch
-Georg Hackl
+Georg Hackl | Hackl Schorsch
 Claudia Pechstein
 Regina Halmich
 Max Schmeling

@@ -14,8 +14,8 @@ description: Erstelle, prüfe, überarbeite oder schalte Fragen für das Spiel �
 3. Abschnitt 8 „Offene Entscheidungen“ im System: Ist eine Entscheidung noch offen, die die Aufgabe betrifft, nach dem
    **Vorschlag** handeln und das in der Antwort an den Nutzer sagen.
 
-Technik (Paketformat, Import, Abgleich, Tests) steht in `ONE_IN_A_MILLION.md` und im Kopf von
-`scripts/oiam/kuratiert/index.mjs`.
+Das aktuelle Paketformat steht in `scripts/oiam/fragen/index.mjs`. Quellenabgleiche für bestehende Fragen stehen
+in `scripts/oiam/fragen/antwortlisten.mjs` und in der [Antwortabdeckung](../../../docs/OIAM_ANTWORTABDECKUNG.md).
 
 ## Aufträge
 
@@ -38,8 +38,10 @@ statt zu raten. Screenshots können vom älteren Stand auf dem Pi stammen – Fr
 (Netz, mit Pausen und Cache unter `.cache/oiam/`), nie aus Spielerantworten und nie aus weltweiten Sitelinks. Google
 Trends nur als Stichprobe. Erfundene oder geschätzte Zahlen sind verboten; fehlt ein Wert, das so im Steckbrief sagen.
 
-**Katalog durchsehen** – Fragen gruppenweise gegen K1–K8 prüfen; Ergebnis als Tabelle (behalten / überarbeiten /
-abschalten + Kriterium) und Steckbriefe nur für Fragen, die sich ändern.
+**Antwortabdeckung und Katalog durchsehen** – sämtliche beauftragten Fragen gruppenweise nach Abschnitt 6a des Systems
+prüfen. Bei einem Ausbau zuerst die bestehenden Fragen abgleichen, dann neue Fragen erstellen. Je Frage Quelle, Umfang,
+Ergebnis und offene Lücken festhalten. Zahlen für Antworten und Schreibweisen getrennt erfassen. Bei umfangreichen
+Quellen den passenden Bestand vollständig abgleichen. Für gültige Antworten ohne Messwert gilt System Abschnitt 4.
 
 ## Dokumentieren (Pflicht)
 
@@ -54,7 +56,8 @@ abschalten + Kriterium) und Steckbriefe nur für Fragen, die sich ändern.
 - Fragen stehen in `scripts/oiam/fragen/paket-NN.mjs` (Format im Kopf von `index.mjs`; neue Pakete werden automatisch
   geladen). Schlüssel `f-…` nie umbenennen; abschalten mit `off: 'Grund (Datum)'`, nie löschen (IDs und Statistik bleiben).
   Daily-Fragen: `pool: 'daily'`, neuer Fragetext (Prüfung gegen `alt-fragen.json`).
-- Danach `npm run db:oiam-messen` (Netz, Cache in `.cache/oiam/messung/`), dann `npm run db:oiam`. Der Build bricht ab bei
+- Danach `npm run db:oiam-messen` (Netz, Cache in `.cache/oiam/messung/`), bei gezieltem Ausbau mit `-- --frage=f-…`
+  je überarbeiteter Frage, dann `npm run db:oiam`. Der Build bricht ab bei
   Kollisionen, zu wenigen Antworten, Fachwörtern ohne Erklärung, Dubletten oder einem Jackpot, der laut Daten nicht selten
   ist. Zum Prüfen der Reihenfolge `node scripts/build-oiam-catalog.mjs --report`; falsch gemessene Antworten (Name zeigt
   auf etwas anderes) mit `@Titel`, `@-` oder `#-` korrigieren, nicht von Hand umsortieren.

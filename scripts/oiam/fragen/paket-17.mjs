@@ -1,7 +1,7 @@
 // Paket 17 – freier Pool: Städte (29.11.2026)
 export default [
   { key: 'f-grossstadt-de', cat: 'geo', fam: 'stadt-de', kind: 'name', pool: 'frei',
-    q: 'Nenne eine deutsche Großstadt (über 100.000 Einwohner)',
+    q: 'Nenne eine deutsche Großstadt (über 100.000 Einwohner am 31.12.2024)',
     a: `Berlin
 Hamburg
 München
@@ -47,7 +47,7 @@ Potsdam
 Saarbrücken
 Hamm
 Ludwigshafen am Rhein | Ludwigshafen
-Oldenburg | Oldenburg (Oldb) @Oldenburg (Oldb)
+Oldenburg | Oldenburg (Oldb) | Oldenburg (Oldenburg) @Oldenburg (Oldb)
 Mülheim an der Ruhr | Mülheim
 Osnabrück
 Leverkusen
@@ -81,29 +81,9 @@ Moers
 Salzgitter
 Siegen
 Gütersloh
-Hildesheim
-Hanau
-Kaiserslautern
-Cottbus
-Schwerin
-Witten
-Esslingen am Neckar | Esslingen
-Ludwigsburg
-Gera
-Iserlohn
-Düren
-Tübingen
-Flensburg
-Zwickau
-Gießen
-Ratingen
-Lünen
-Villingen-Schwenningen
-Konstanz
-Marl
-Worms`,
-    oiam: 'Marl', why: 'Eine Großstadt im Ruhrgebiet, die vor allem durch den Grimme-Preis bekannt ist – den wichtigsten deutschen Fernsehpreis.',
-    src: ['de:Liste der Großstädte in Deutschland'], gf: 'Stadtteile zählen nicht (Altona); „Frankfurt“ = Frankfurt am Main; Städte knapp unter 100.000 zählen nicht (Stand 2023).',
+Kaiserslautern`,
+    oiam: 'Moers', why: 'Die niederrheinische Stadt hat die 100.000-Einwohner-Marke laut Destatis 2024 knapp überschritten. Im Moerser Schloss sitzt heute ein Museum.',
+    src: ['https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html'], gf: 'Amtlicher Stand 31.12.2024, mehr als 100.000 innerhalb der Stadtgrenze. Frankfurt ohne Zusatz = Frankfurt am Main; auch Halle ohne Zusatz und Freiburg ohne Breisgau zählen. Altona ist ein Stadtteil. Hanau, Marl und Worms bleiben am Stichtag unter der Schwelle.',
     sb: '„Halle“, „Oldenburg“ → zählen als die Großstadt' },
 
   { key: 'f-stadt-italien', cat: 'geo', fam: 'stadt-eu', kind: 'name', pool: 'frei',
@@ -183,8 +163,8 @@ L’Aquila | LAquila
 Urbino
 Reggio Calabria
 Tropea`,
-    oiam: 'Aquileia', why: 'Einst eine römische Großstadt an der Adria, heute ein Dorf mit rund 3.000 Einwohnern – ihr riesiges Basilika-Mosaik ist Welterbe.',
-    src: ['de:Liste der Städte in Italien'], gf: 'Gemeinden jeder Größe zählen, wenn sie Stadt- oder Ortsnamen sind; Regionen und Inseln nicht (Toskana, Sizilien); Vatikanstadt und San Marino nicht (eigene Staaten).',
+    oiam: "Terzo d'Aquileia", why: 'Der Ortsname erinnert an den dritten römischen Meilenstein an einer Straße von Aquileia aus.',
+    src: ['de:Liste der Städte in Italien', 'https://www.turismofvg.it/terzo-di-aquileia?LangSetCMS=it'], gf: 'Gemeinden jeder Größe zählen, wenn sie Stadt- oder Ortsnamen sind; Regionen und Inseln nicht (Toskana, Sizilien); Vatikanstadt und San Marino nicht (eigene Staaten).',
     sb: '„Gardasee“ → See' },
 
   { key: 'f-stadt-frankreich', cat: 'geo', fam: 'stadt-eu', kind: 'name', pool: 'frei',
@@ -255,8 +235,8 @@ Vichy
 Honfleur
 Étretat | Etretat
 Saint-Nazaire`,
-    oiam: 'Sedan', why: 'Eine Stadt an der Maas, deren Name 1870 zum deutschen Gedenktag wurde – der „Sedantag“ feierte den Sieg über Napoleon III.',
-    src: ['de:Liste der Städte in Frankreich'], gf: 'Monaco zählt nicht (eigener Staat); Regionen nicht (Provence, Elsass); Inselorte auf Korsika zählen.',
+    oiam: 'Lisle-sur-Tarn', why: 'Die mittelalterliche Stadt am Tarn hat ein schachbrettartiges Straßennetz. In seiner Mitte liegt ein Marktplatz mit Arkaden.',
+    src: ['de:Liste der Städte in Frankreich', 'https://www.ville-lisle-sur-tarn.fr/tourisme-culture/histoire-et-patrimoine'], gf: 'Monaco zählt nicht (eigener Staat); Regionen nicht (Provence, Elsass); Inselorte auf Korsika zählen.',
     sb: '„Côte d’Azur“ → Region' },
 
   { key: 'f-stadt-spanien', cat: 'geo', fam: 'stadt-eu', kind: 'name', pool: 'frei',
@@ -382,9 +362,9 @@ Boise
 Fargo @Fargo (North Dakota)
 Roswell @Roswell (New Mexico)
 Frankenmuth`,
-    oiam: 'Frankenmuth', why: 'Ein Städtchen in Michigan, das 1845 von fränkischen Auswanderern gegründet wurde – mit Fachwerk, Glockenspiel und „Bavarian Inn“.',
-    src: ['de:Liste der Städte in den Vereinigten Staaten'], gf: 'Stadtteile zählen nicht (Brooklyn, Hollywood); Bundesstaaten nicht; Washington, D.C. zählt.',
-    sb: '„Washington“ → Bundesstaat oder Hauptstadt, zu ungenau' },
+    oiam: 'Saco', why: 'Am Saco River in Maine standen einst Sägewerke und Textilfabriken, die die Wasserkraft des Flusses nutzten.',
+    src: ['de:Liste der Städte in den Vereinigten Staaten', 'https://www.achp.gov/preserve-america/community/saco-maine'], gf: 'Eigenständige Städte zählen, darunter Washington, D.C. Gleichnamige Stadtteile in New York und Los Angeles fallen außerhalb dieser Regel.',
+    sb: '„Washington“, „Brooklyn“ und „Hollywood“ ohne Ortszusatz sind zu ungenau' },
 
   { key: 'f-stadt-schweiz-oesterreich', cat: 'geo', fam: 'stadt-dach', kind: 'name', pool: 'frei', wk: ['Stadt', 'Gemeinde'],
     q: 'Nenne eine Stadt in Österreich oder der Schweiz',
@@ -439,7 +419,7 @@ Rapperswil | Rapperswil-Jona
 Gmunden
 Stein am Rhein
 Rust @Rust (Burgenland)`,
-    oiam: 'Rust', why: 'Die kleinste Statutarstadt Österreichs am Neusiedler See – auf fast jedem Schornstein brütet ein Storchenpaar.',
-    src: ['de:Liste der Städte in Österreich', 'de:Liste der Städte in der Schweiz'], gf: 'Orte zählen auch ohne Stadtrecht, wenn sie als Ortschaft bekannt sind (Zermatt, Hallstatt); Kantone und Bundesländer zählen nicht, außer gleichnamige Städte (Salzburg, Zürich).',
+    oiam: 'Pulkau', why: 'Die Stadt liegt am Übergang vom Waldviertel zum Weinviertel. Zwei Weinkrüge im Wappen erinnern an die lange Winzertradition.',
+    src: ['de:Liste der Städte in Österreich', 'de:Liste der Städte in der Schweiz', 'https://www.pulkau.gv.at/Wein_und_Obstgaerten'], gf: 'Orte zählen auch ohne Stadtrecht, wenn sie als Ortschaft bekannt sind (Zermatt, Hallstatt); Kantone und Bundesländer zählen nicht, außer gleichnamige Städte (Salzburg, Zürich).',
     sb: '„Baden“ = Baden bei Wien' },
 ];

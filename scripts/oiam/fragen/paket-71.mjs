@@ -205,9 +205,9 @@ Petersplatz
 Markusplatz | Piazza San Marco @Markusplatz
 Trafalgar Square
 Piccadilly Circus
-Place de la Concorde
+Place de la Concorde | Concorde
 Platz des Himmlischen Friedens | Tian’anmen-Platz | Tiananmen @Platz des Himmlischen Friedens
-Alexanderplatz
+Alexanderplatz | Alex
 Potsdamer Platz
 Marienplatz | Marienplatz (München) @Marienplatz (München)
 Pariser Platz

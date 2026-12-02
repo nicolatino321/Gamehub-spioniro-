@@ -6,7 +6,7 @@ export default [
 Höckerschwan | Schwan @Höckerschwan
 Graugans | Gans @Graugans
 Möwe | Silbermöwe @Silbermöwe
-Graureiher | Reiher @Graureiher
+Graureiher | Reiher | Fischreiher @Graureiher
 Storch | Weißstorch @Weißstorch
 Kormoran
 Blässhuhn | Blesshuhn @Blässhuhn
@@ -85,7 +85,7 @@ Pfeilschwanzkrebs
 Nautilus | Perlboot @Perlboote
 Meeresschildkröte | Suppenschildkröte @Suppenschildkröte
 Seeschlange
-Meerechse
+Meerechse | Galápagos-Meerechse
 Wattwurm | Pierwurm @Wattwurm
 Schlangenstern
 Seelilie
@@ -110,9 +110,9 @@ Rippenqualle`,
 
   { key: 'f-huftier', cat: 'natur', fam: 'huftier', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Huftier (Tiere mit Hufen wie Pferd, Rind oder Hirsch)',
-    a: `Pferd @Hauspferd
+    a: `Pferd | Hauspferd @Hauspferd
 Zebra | Steppenzebra @Steppenzebra
-Esel @Hausesel
+Esel | Hausesel @Hausesel
 Nashorn | Breitmaulnashorn @Breitmaulnashorn
 Tapir | Flachlandtapir @Flachlandtapir
 Rind | Kuh @Hausrind
@@ -120,8 +120,8 @@ Bison | Amerikanischer Bison @Amerikanischer Bison
 Wisent
 Yak
 Wasserbüffel | Büffel @Wasserbüffel
-Ziege @Hausziege
-Schaf @Hausschaf
+Ziege | Hausziege | Geiß | Geißen | Ziegenbock @Hausziege
+Schaf | Hausschaf | Widder | Schafbock | Hammel | Mutterschaf @Hausschaf
 Steinbock | Alpensteinbock @Alpensteinbock
 Gämse
 Mufflon
@@ -138,7 +138,7 @@ Vikunja
 Rothirsch | Hirsch @Rothirsch
 Reh
 Elch
-Rentier | Ren @Ren (Hirsch)
+Rentier | Ren | Karibu @Ren (Hirsch)
 Damhirsch
 Wildschwein
 Warzenschwein
@@ -165,7 +165,7 @@ Sitatunga`,
   { key: 'f-beuteltier', cat: 'natur', fam: 'beuteltier', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Beuteltier (Tiere, deren Junge im Beutel aufwachsen)',
     a: `Känguru | Rotes Riesenkänguru @Rotes Riesenkänguru
-Koala
+Koala | Koalabär
 Wombat | Nacktnasenwombat @Nacktnasenwombat
 Opossum | Nordopossum @Nordopossum
 Tasmanischer Teufel | Beutelteufel @Beutelteufel
@@ -199,7 +199,7 @@ Ringbeutler`,
 
   { key: 'f-gestein', cat: 'wissen', fam: 'gestein', kind: 'sache', pool: 'frei',
     q: 'Nenne ein Gestein oder Mineral',
-    a: `Granit
+    a: `Granit | Granite
 Marmor
 Sandstein
 Kalkstein
@@ -217,7 +217,7 @@ Dolomit
 Porphyr
 Diorit
 Gabbro
-Andesit
+Andesit | Andesite
 Konglomerat
 Brekzie
 Ton
@@ -228,14 +228,14 @@ Serpentinit | Serpentin @Serpentinit
 Talk
 Gips
 Steinsalz | Halit @Halit
-Pyrit | Katzengold @Pyrit
+Pyrit | Katzengold | Pyrite @Pyrit
 Calcit | Kalkspat @Calcit
 Fluorit | Flussspat @Fluorit
-Magnetit
+Magnetit | Magnetite
 Hämatit
 Malachit
-Azurit
-Graphit
+Azurit | Azurite
+Graphit | Graphite
 Quarzit
 Amphibolit
 Eklogit
@@ -244,8 +244,8 @@ Peridotit
 Phonolith
 Kohle | Steinkohle @Steinkohle
 Braunkohle
-Bauxit
-Galenit | Bleiglanz @Galenit
+Bauxit | Bauxite
+Galenit | Bleiglanz | Galenite @Galenit
 Glaukonit
 Lapislazuli
 Bernstein`,
@@ -274,7 +274,7 @@ Christrose | Schneerose @Christrose
 Riesenbärenklau | Herkulesstaude @Riesen-Bärenklau
 Jakobskreuzkraut | Jakobs-Kreuzkraut @Jakobs-Greiskraut
 Wolfsmilch | Zypressen-Wolfsmilch @Zypressen-Wolfsmilch
-Efeu @Gemeiner Efeu
+Efeu | Gemeiner Efeu @Gemeiner Efeu
 Pfaffenhütchen | Gewöhnlicher Spindelstrauch @Gewöhnlicher Spindelstrauch
 Liguster
 Kirschlorbeer
@@ -307,7 +307,7 @@ Ferkel
 Fohlen | Füllen
 Lamm
 Zicklein | Zickel | Kitz | Rehkitz
-Küken
+Küken | Kücken
 Welpe
 Kätzchen
 Frischling

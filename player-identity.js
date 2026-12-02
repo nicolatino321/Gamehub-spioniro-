@@ -17,8 +17,16 @@
 window.SpioniroPlayerIdentity = (function () {
   'use strict';
 
+  // Rollen und ihre Anzeige (Stand 01.12.2026) – die Rollen-Schlüssel in der Datenbank sind unverändert:
+  //   Rolle 'verified' = „Beta-Tester“: Beta-Spiele, Schach-Analyse, eigene Profilbilder. Für andere NIE sichtbar,
+  //                      nur das eigene Konto zeigt es (Einstellungen → Konto → Rolle).
+  //   Rolle 'support'  = „Verifiziert“: blauer Haken wie bei Instagram, überall neben dem Namen; zusätzlich Alpha-Spiele.
+  //   Rolle 'dev'      = Admin/Dev: DEV-Abzeichen + blauer Haken.
+  // Die Datenbank liefert das Abzeichen 'verified' für alle drei Rollen; sichtbar ist der Haken nur zusammen mit der
+  // Markierung 'support' bzw. 'developer' (siehe visibleBadges).
+  const VERIFIED_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.3 12.0 L22.9 13.1 L22.0 14.0 L21.0 14.7 L20.4 15.5 L20.3 16.4 L20.5 17.7 L20.5 19.0 L20.0 20.0 L19.0 20.5 L17.7 20.5 L16.4 20.3 L15.5 20.4 L14.7 21.0 L14.0 22.0 L13.1 22.9 L12.0 23.3 L10.9 22.9 L10.0 22.0 L9.3 21.0 L8.5 20.4 L7.6 20.3 L6.3 20.5 L5.0 20.5 L4.0 20.0 L3.5 19.0 L3.5 17.7 L3.7 16.4 L3.6 15.5 L3.0 14.7 L2.0 14.0 L1.1 13.1 L0.7 12.0 L1.1 10.9 L2.0 10.0 L3.0 9.3 L3.6 8.5 L3.7 7.6 L3.5 6.3 L3.5 5.0 L4.0 4.0 L5.0 3.5 L6.3 3.5 L7.6 3.7 L8.5 3.6 L9.3 3.0 L10.0 2.0 L10.9 1.1 L12.0 0.7 L13.1 1.1 L14.0 2.0 L14.7 3.0 L15.5 3.6 L16.4 3.7 L17.7 3.5 L19.0 3.5 L20.0 4.0 L20.5 5.0 L20.5 6.3 L20.3 7.6 L20.4 8.5 L21.0 9.3 L22.0 10.0 L22.9 10.9Z" fill="#0095f6"/><path d="M7.6 12.5l3 3 5.9-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const BADGE_META = {
-    verified:  { label: 'Verifiziert', text: '✓', className: 'spi-badge-verified' },
+    verified:  { label: 'Verifiziert', html: VERIFIED_SVG, className: 'spi-badge-verified' },
     developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
     support:   { hidden: true },
   };
@@ -74,17 +82,17 @@ window.SpioniroPlayerIdentity = (function () {
     });
   }
 
-  // opts.profile: vollständige Anzeige (Profilansicht, eigenes Konto)
-  function visibleBadges(input, opts) {
+  // Der blaue Haken erscheint nur bei „Verifiziert“ (Rolle support) und Dev – nie bei Beta-Testern, auch nicht im Profil.
+  function visibleBadges(input) {
     const list = normalizeBadges(input);
     const staff = list.includes('developer') || list.includes('support');
-    return list.filter(key => !BADGE_META[key].hidden && (key !== 'verified' || staff || (opts && opts.profile)));
+    return list.filter(key => !BADGE_META[key].hidden && (key !== 'verified' || staff));
   }
 
   function badgesHtml(input, opts) {
     return visibleBadges(input, opts).map(key => {
       const meta = BADGE_META[key];
-      return `<span class="spi-badge ${meta.className}" title="${meta.label}" aria-label="${meta.label}">${meta.text}</span>`;
+      return `<span class="spi-badge ${meta.className}" title="${meta.label}" role="img" aria-label="${meta.label}">${meta.html || escapeHtml(meta.text)}</span>`;
     }).join('');
   }
 
@@ -159,7 +167,8 @@ window.SpioniroPlayerIdentity = (function () {
       .spi-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .spi-user{color:var(--muted,#7878a0);font-weight:500;font-size:.88em}
       .spi-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;font-weight:900;letter-spacing:0;color:#fff}
-      .spi-badge-verified{background:#2f9d68}
+      .spi-badge-verified{background:none;padding:0;width:1.5em;min-width:1.5em;height:1.5em;border-radius:0;margin-left:.1em}
+      .spi-badge-verified svg{display:block;width:100%;height:100%}
       .spi-badge-developer{background:#7c5cfc}
       [data-profile-id],.lb-row:has([data-profile-id]),.bb-lb-row:has([data-profile-id]),.casino-lb-row:has([data-profile-id]){cursor:pointer}
       [data-profile-id]:focus-visible{outline:3px solid var(--c-yellow,#ffd23f);outline-offset:3px;border-radius:5px}
@@ -196,7 +205,7 @@ window.SpioniroPlayerIdentity = (function () {
     document.documentElement.classList.add('soc-lazy');
     socialLoading = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
-      sc.src = '/social.js?v=23';
+      sc.src = '/social.js?v=25';
       sc.onload = () => window.SpioniroSocial ? resolve(window.SpioniroSocial) : reject(new Error('social'));
       sc.onerror = () => reject(new Error('social'));
       document.head.appendChild(sc);
@@ -302,9 +311,16 @@ window.SpioniroPlayerIdentity = (function () {
     try {
       const { data, error } = await db.rpc('progress_frames', { p_ids: ids });
       const now = Date.now(), map = (!error && data && typeof data === 'object') ? data : null;
-      // Fehler (z. B. Server ohne Levelsystem): nichts anzeigen und erst nach Ablauf erneut fragen
-      ids.forEach(id => frameCache.set(id, { k: map && typeof map[id] === 'string' ? map[id] : '', t: now }));
-    } catch (_) { const now = Date.now(); ids.forEach(id => frameCache.set(id, { k: '', t: now })); }
+      // Fehler (z. B. Server ohne Levelsystem oder kurzer Netzausfall): einen schon bekannten Rahmen behalten
+      // (sonst verschwindet er für Minuten) und in 30 s erneut fragen; unbekannte Konten zeigen keinen Rahmen.
+      ids.forEach(id => {
+        if (map) frameCache.set(id, { k: typeof map[id] === 'string' ? map[id] : '', t: now });
+        else { const prev = frameCache.get(id); frameCache.set(id, { k: prev ? prev.k : '', t: now - FRAME_TTL + 30000 }); }
+      });
+    } catch (_) {
+      const now = Date.now();
+      ids.forEach(id => { const prev = frameCache.get(id); frameCache.set(id, { k: prev ? prev.k : '', t: now - FRAME_TTL + 30000 }); });
+    }
     frameBusy = false;
     if (frameQueue.size) queueFrames();
     scheduleFrameScan();
@@ -346,27 +362,43 @@ window.SpioniroPlayerIdentity = (function () {
     if (!el.classList.contains('spi-ring-round') && parseFloat(getComputedStyle(el).borderTopLeftRadius) === 0) el.classList.add('spi-ring-round');
     el.style.setProperty('--spi-ring', rings + glow);
   }
+  function ringOne(svg, seen) {
+    if (svg.closest(FRAME_SKIP)) return;
+    const id = frameIdFor(svg);
+    if (!id) return;
+    const el = frameTarget(svg);
+    if (seen) seen.add(el);
+    setRing(el, frameFor(id));
+  }
   function scanFrames() {
     scanTimer = 0;
     if (document.documentElement.dataset.spFrames === 'off') return;
     const seen = new Set();
-    document.querySelectorAll('svg.c-av').forEach(svg => {
-      if (svg.closest(FRAME_SKIP)) return;
-      const id = frameIdFor(svg);
-      if (!id) return;
-      const el = frameTarget(svg);
-      seen.add(el);
-      setRing(el, frameFor(id));
-    });
+    document.querySelectorAll('svg.c-av').forEach(svg => ringOne(svg, seen));
     document.querySelectorAll('.spi-ring').forEach(el => { if (!seen.has(el)) clearRing(el); });
+  }
+  // Neu eingefügte Bilder sofort beringen: Der Beobachter läuft vor dem nächsten Zeichnen. Würde der Ring erst im
+  // verzögerten Gesamtdurchlauf gesetzt, blitzte jedes neu gezeichnete Bild (Listen, Lobbys) ohne Rahmen auf.
+  function ringAdded(nodes) {
+    if (document.documentElement.dataset.spFrames === 'off') return;
+    for (const n of nodes) {
+      if (n.nodeType !== 1) continue;
+      if (n.matches && n.matches('svg.c-av')) ringOne(n);
+      if (n.querySelectorAll) n.querySelectorAll('svg.c-av').forEach(svg => ringOne(svg));
+    }
   }
   function scheduleFrameScan() { if (!scanTimer) scanTimer = setTimeout(scanFrames, 200); }
   function startFrames() {
     if (frameObserver || typeof MutationObserver === 'undefined' || !document.body) return;
     frameObserver = new MutationObserver(muts => {
-      for (const m of muts) if (m.addedNodes.length) { scheduleFrameScan(); return; }
+      let added = false;
+      for (const m of muts) {
+        if (m.type === 'attributes') { ringAdded([m.target]); continue; }   // data-frame-id/-profile-id nachträglich gesetzt
+        if (m.addedNodes.length) { added = true; ringAdded(m.addedNodes); }
+      }
+      if (added) scheduleFrameScan();     // Nachzügler und verwaiste Ringe aufräumen
     });
-    frameObserver.observe(document.body, { childList: true, subtree: true });
+    frameObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-frame-id', 'data-profile-id'] });
     document.addEventListener('spioniro:progress', scheduleFrameScan);
     document.addEventListener('spioniro:social-update', scheduleFrameScan);
     scheduleFrameScan();

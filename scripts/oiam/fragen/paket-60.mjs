@@ -69,7 +69,7 @@ Wrong Turn
 The Hills Have Eyes | Hügel der blutigen Augen @The Hills Have Eyes – Hügel der blutigen Augen
 Dracula | Dracula (1931) @Dracula (1931)
 Frankenstein | Frankenstein (1931) @Frankenstein (1931)
-Die Vögel
+Die Vögel | The Birds
 Der Fluch der 2 Schwestern | A Tale of Two Sisters @Der Fluch der zwei Schwestern
 Kwaidan
 Onibaba
@@ -89,7 +89,7 @@ Matrix | Die Matrix | The Matrix @Matrix (Film)
 2001: Odyssee im Weltraum | 2001 Odyssee im Weltraum | 2001 @2001: Odyssee im Weltraum
 Alien | Alien – Das unheimliche Wesen aus einer fremden Welt @Alien – Das unheimliche Wesen aus einer fremden Welt
 Terminator | Der Terminator @Terminator (Film)
-Terminator 2 | Terminator 2 – Tag der Abrechnung @Terminator 2 – Tag der Abrechnung
+Terminator 2 | Terminator 2 – Tag der Abrechnung | Judgment Day @Terminator 2 – Tag der Abrechnung
 Zurück in die Zukunft
 Interstellar
 Inception
@@ -209,7 +209,7 @@ Der Pianist
 Der Hauptmann | Der Hauptmann (2017) @Der Hauptmann (2017)
 Sophie Scholl – Die letzten Tage | Sophie Scholl @Sophie Scholl – Die letzten Tage
 Napola | Napola – Elite für den Führer @Napola – Elite für den Führer
-Die letzten Glühwürmchen
+Die letzten Glühwürmchen | Grave of the Fireflies
 Jojo Rabbit
 Wir waren Helden
 Windtalkers
@@ -275,7 +275,7 @@ The Power of the Dog
 Silverado
 Young Guns
 Der Schuh des Manitu
-Mein Name ist Nobody
+Mein Name ist Nobody | Nobody
 Die rechte und die linke Hand des Teufels
 Vier Fäuste für ein Halleluja
 Johnny Guitar | Johnny Guitar – Wenn Frauen hassen @Johnny Guitar – Wenn Frauen hassen

@@ -117,7 +117,7 @@ Hanse-Kogge | Bremer Kogge @Bremer Kogge`,
 Tower Bridge
 Brooklyn Bridge
 Ponte Vecchio
-Rialtobrücke
+Rialtobrücke | Rialto
 Karlsbrücke
 Hohenzollernbrücke
 Köhlbrandbrücke
@@ -143,7 +143,7 @@ Krämerbrücke
 Rakotzbrücke
 Kettenbrücke | Széchenyi-Kettenbrücke @Széchenyi-Kettenbrücke
 Stari Most | Brücke von Mostar @Stari most
-Engelsbrücke
+Engelsbrücke | Ponte Sant’Angelo
 Brücke von Remagen | Ludendorff-Brücke @Ludendorff-Brücke
 Vasco-da-Gama-Brücke
 Ponte 25 de Abril
@@ -165,8 +165,8 @@ Golden Bridge | Cầu Vàng @Cầu Vàng`,
 
   { key: 'f-turm', cat: 'geo', fam: 'bauwerk-turm', kind: 'name', pool: 'frei', wk: ['Turm', 'Fernsehturm'], wkFirst: true,
     q: 'Nenne einen berühmten Turm (Fernsehturm, Glockenturm, Aussichtsturm …)',
-    a: `Eiffelturm
-Schiefer Turm von Pisa | Turm von Pisa
+    a: `Eiffelturm | Tour Eiffel
+Schiefer Turm von Pisa | Turm von Pisa | Schiefer Turm
 Big Ben | Elizabeth Tower
 CN Tower
 Berliner Fernsehturm | Fernsehturm Berlin
@@ -180,7 +180,7 @@ Heinrich-Hertz-Turm
 Florianturm
 Stuttgarter Fernsehturm | Fernsehturm Stuttgart
 Ostankino-Turm | Ostankino
-Oriental Pearl Tower
+Oriental Pearl Tower | Fernsehturm Shanghai
 Canton Tower
 Sky Tower @Sky Tower (Auckland)
 Torre de Belém | Turm von Belém
@@ -194,8 +194,8 @@ Campanile di San Marco | Markusturm
 Asinelli-Turm | Torre degli Asinelli @Torre degli Asinelli
 Leuchtturm Roter Sand | Roter Sand @Leuchtturm Roter Sand
 Pharos von Alexandria | Leuchtturm von Alexandria @Pharos von Alexandria
-Herkulesturm
-Tour Montparnasse
+Herkulesturm | Torre de Hércules
+Tour Montparnasse | Montparnasse-Turm
 Fernmeldeturm Nürnberg | Nürnberger Ei @Fernmeldeturm Nürnberg
 Europaturm | Ginnheimer Spargel @Europaturm (Frankfurt am Main)
 Jahrtausendturm @Jahrtausendturm (Magdeburg)

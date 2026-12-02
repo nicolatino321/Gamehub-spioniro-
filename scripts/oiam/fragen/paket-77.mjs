@@ -81,7 +81,7 @@ Offenbarung | Offenbarung des Johannes | Apokalypse | Johannesoffenbarung @Offen
     sb: '„Mose“, „Samuel“, „Könige“, „Chronik“, „Brief“, „Evangelium“ → zu ungenau' },
 
   { key: 'f-stadtteil-frankfurt', cat: 'geo', fam: 'stadtteil', kind: 'name', pool: 'frei', wkPat: ['Frankfurt-{}'],
-    q: 'Nenne einen Stadtteil von Frankfurt am Main',
+    q: 'Nenne einen Stadtteil oder ein bekanntes Viertel von Frankfurt am Main',
     a: `Sachsenhausen | Frankfurt-Sachsenhausen @Frankfurt-Sachsenhausen
 Bornheim | Frankfurt-Bornheim @Frankfurt-Bornheim
 Bockenheim | Frankfurt-Bockenheim @Frankfurt-Bockenheim
@@ -126,9 +126,16 @@ Niederursel | Frankfurt-Niederursel @Frankfurt-Niederursel
 Eckenheim | Frankfurt-Eckenheim @Frankfurt-Eckenheim
 Frankfurter Berg | Frankfurt-Frankfurter Berg @Frankfurt-Frankfurter Berg
 Nordweststadt @Nordweststadt (Frankfurt am Main)
-Goldstein | Frankfurt-Goldstein @Frankfurt-Goldstein`,
+Goldstein | Frankfurt-Goldstein @Frankfurt-Goldstein
+Westend-Süd
+Westend-Nord
+Nordend-West
+Nordend-Ost
+Sachsenhausen-Nord
+Sachsenhausen-Süd
+Flughafen | Frankfurter Flughafen | Rhein-Main-Flughafen`,
     oiam: 'Riederwald', why: 'Ein kleiner Stadtteil im Osten – am Riederwald hatte Eintracht Frankfurt jahrzehntelang Stadion, Geschäftsstelle und Trainingsplatz.',
-    src: ['de:Liste der Stadtteile von Frankfurt am Main'],
+    src: ['https://statistikportal.frankfurt.de/download/Strassenverzeichnis/Strassenverzeichnis_2026.pdf', 'de:Liste der Stadtteile von Frankfurt am Main'],
     gf: 'Die 46 amtlichen Stadtteile und bekannte Viertel (Europaviertel, Nordweststadt); Offenbach, Bad Homburg und Eschborn sind eigene Städte und zählen nicht; „Bergen“ und „Enkheim“ zählen als Bergen-Enkheim.',
     sb: '„Nieder“ → zu ungenau' },
 
@@ -155,7 +162,7 @@ Uhldingen-Mühlhofen | Unteruhldingen | Uhldingen @Uhldingen-Mühlhofen
 Sipplingen
 Bodman-Ludwigshafen | Bodman | Ludwigshafen am Bodensee @Bodman-Ludwigshafen
 Allensbach
-Reichenau | Insel Reichenau @Reichenau (Insel)
+Reichenau | Insel Reichenau | Klosterinsel Reichenau @Reichenau (Insel)
 Mainau | Insel Mainau @Mainau
 Gaienhofen
 Öhningen
@@ -341,7 +348,7 @@ Petrovaradin | Peterwardein`,
     q: 'Nenne einen Alpenpass (Straße oder Bahn über einen Sattel der Alpen)',
     a: `Brennerpass | Brenner @Brennerpass
 Gotthardpass | Gotthard | St. Gotthard | Sankt Gotthard @Gotthardpass
-Großglockner-Hochalpenstraße | Großglockner | Grossglockner | Hochtor @Großglockner-Hochalpenstraße
+Großglockner-Hochalpenstraße | Großglockner | Grossglockner | Hochtor | Großglocknerstraße @Großglockner-Hochalpenstraße
 Stilfser Joch | Stelvio | Passo dello Stelvio
 San-Bernardino-Pass | San Bernardino @San-Bernardino-Pass
 Simplonpass | Simplon @Simplonpass
@@ -408,7 +415,7 @@ Col de la Croix de Fer | Croix de Fer @Col de la Croix de Fer`,
     q: 'Nenne ein Gericht, das mit Hackfleisch zubereitet wird',
     a: `Frikadelle | Frikadellen | Bulette | Buletten | Fleischpflanzerl | Fleischküchle | Fleischlaberl | Faschiertes Laibchen | Fleischklößchen @Frikadelle
 Spaghetti Bolognese | Bolognese | Hackfleischsoße | Hackfleischsauce | Ragù alla bolognese | Ragu alla bolognese | Spaghetti Bolo @Ragù alla bolognese
-Lasagne
+Lasagne | Lasagna
 Chili con Carne | Chili
 Hackbraten | Falscher Hase | Meatloaf
 Königsberger Klopse | Königsberger Klopse
@@ -416,7 +423,7 @@ Moussaka | Musaka
 Ćevapčići | Cevapcici | Cevapi | Ćevapi @Ćevapčići
 Köfte | Kofte | Köfte-Spieß @Köfte
 Hamburger | Burger | Cheeseburger
-Kohlrouladen | Kohlroulade | Krautwickel | Krautwickerl @Kohlroulade
+Kohlrouladen | Kohlroulade | Krautwickel | Krautwickerl | Gołąbki @Kohlroulade
 Gefüllte Paprika | Gefüllte Paprikaschoten | Paprika gefüllt @Gefüllte Paprika
 Shepherd’s Pie | Shepherds Pie | Cottage Pie @Shepherd’s Pie
 Mett | Mettbrötchen | Hackepeter | Zwiebelmett | Mettigel @Mett
@@ -424,7 +431,7 @@ Bifteki
 Lahmacun | Türkische Pizza
 Börek | Burek | Sigara Börek
 Pelmeni
-Maultaschen | Maultasche
+Maultaschen | Maultasche | Herrgottsbscheißerle
 Cannelloni
 Tacos | Taco
 Empanadas | Empanada
@@ -435,7 +442,7 @@ Kibbeh | Kibbe | Kubba @Kibbeh
 Kofta | Kafta | Kofta-Curry @Kofta
 Albóndigas | Albondigas
 Polpette | Fleischbällchen | Meatballs @Polpette
-Köttbullar | Schwedische Hackbällchen
+Köttbullar | Schwedische Hackbällchen | Schwedische Fleischbällchen
 Arancini al ragù | Arancini | Arancini al ragu @Arancini
 Tatar | Steak Tatar | Beefsteak Tatar @Tatar (Speise)
 Gefüllte Zucchini

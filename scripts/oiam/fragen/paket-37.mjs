@@ -178,7 +178,7 @@ Die zwei edlen Vettern`,
   { key: 'f-goethe-schiller', cat: 'kultur', fam: 'klassik', kind: 'name', pool: 'frei', wk: ['Goethe', 'Schiller', 'Drama', 'Gedicht'], wkFirst: true,
     q: 'Nenne ein Werk von Goethe oder Schiller',
     a: `Faust | Faust I @Faust. Eine Tragödie.
-Die Leiden des jungen Werthers | Werther
+Die Leiden des jungen Werthers | Werther | Die Leiden des jungen Werther
 Der Erlkönig | Erlkönig @Erlkönig (Ballade)
 Der Zauberlehrling | Zauberlehrling
 Götz von Berlichingen

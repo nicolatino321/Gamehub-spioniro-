@@ -156,9 +156,9 @@ Eine Weihnachtsgeschichte | A Christmas Carol
 Das Wunder von Manhattan
 Santa Clause – Eine schöne Bescherung | Santa Clause
 Nightmare Before Christmas
-Gremlins
+Gremlins | Gremlins – Kleine Monster
 Liebe braucht keine Ferien | The Holiday
-Klaus @Klaus (Film)
+Klaus | Klaus (Film) @Klaus (Film)
 Arthur Weihnachtsmann
 Versprochen ist versprochen | Jingle All the Way
 Die Geister, die ich rief
@@ -206,7 +206,7 @@ Eichelhäher
 Rote Waldameise | Waldameise | Ameise @Rote Waldameise
 Hirschkäfer
 Borkenkäfer | Buchdrucker @Buchdrucker
-Zecke | Holzbock @Gemeiner Holzbock
+Zecke | Holzbock | Gemeiner Holzbock @Gemeiner Holzbock
 Blindschleiche
 Feuersalamander
 Kreuzotter

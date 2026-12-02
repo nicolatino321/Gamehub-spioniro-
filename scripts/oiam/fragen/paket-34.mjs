@@ -27,7 +27,7 @@ Mungo
 Wildkatze | Europäische Wildkatze @Europäische Wildkatze
 Ozelot
 Serval
-Karakal
+Karakal | Wüstenluchs
 Nebelparder
 Schneeleopard
 Großer Panda | Pandabär | Panda @Großer Panda
@@ -39,10 +39,10 @@ Iltis
 Nerz
 Stinktier | Skunk @Streifenskunk
 Honigdachs
-Afrikanischer Wildhund
-Rothund
+Afrikanischer Wildhund | Hyänenhund
+Rothund | Dhole
 Marderhund
-Polarfuchs
+Polarfuchs | Eisfuchs
 Fennek | Wüstenfuchs @Fennek
 Lippenbär
 Malaienbär
@@ -66,7 +66,7 @@ Ficus | Birkenfeige @Birkenfeige
 Gummibaum
 Orchidee | Orchideen | Phalaenopsis @Phalaenopsis
 Kaktus | Kakteen @Kakteengewächse
-Aloe vera @Echte Aloe
+Aloe vera | Aloe @Echte Aloe
 Grünlilie
 Efeutute
 Bogenhanf | Sansevieria @Bogenhanf
@@ -132,19 +132,19 @@ Weißkopfseeadler
 Andenkondor | Kondor @Andenkondor
 Albatros | Wanderalbatros @Wanderalbatros
 Quetzal
-Kookaburra | Jägerliest @Jägerliest
+Kookaburra | Jägerliest | Lachender Hans @Jägerliest
 Leierschwanz
 Laubenvogel
 Kea
-Kakapo
+Kakapo | Eulenpapagei
 Dodo
 Truthahn | Wildtruthuhn @Truthuhn
-Rennkuckuck | Roadrunner @Wegekuckuck
+Rennkuckuck | Roadrunner | Wegekuckuck @Wegekuckuck
 Spottdrossel
 Kardinal | Rotkardinal @Rotkardinal
 Blauhäher
 Hoatzin
-Sekretär @Sekretär (Vogel)
+Sekretär | Sekretärvogel @Sekretär (Vogel)
 Marabu
 Nashornvogel | Nashornvögel @Nashornvögel
 Schuhschnabel
@@ -197,7 +197,7 @@ Wachsmalstift | Wachsmalkreide @Wachsmalstift
 Kreide
 Tintenkiller
 Tintenpatrone | Patrone @Tintenpatrone
-Federmäppchen | Mäppchen @Federmäppchen
+Federmäppchen | Mäppchen | Federmappe @Federmäppchen
 Post-it | Haftnotiz @Haftnotiz
 Briefumschlag | Kuvert @Briefumschlag
 Briefmarke
@@ -250,7 +250,7 @@ Bodylotion | Körperlotion @Lotion
 Rasierschaum
 Aftershave | Rasierwasser @Rasierwasser
 Seife
-Make-up | Foundation @Make-up
+Make-up | Foundation | Schminke @Make-up
 Puder
 Rouge
 Lidschatten

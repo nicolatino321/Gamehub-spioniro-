@@ -85,6 +85,12 @@ Levelsystem (XP aus Dailies und Rekorden, Werktags-Streak, Minigolf-Bälle/-Spur
 
 Admin-Konsole v2 (Aktivität wie GitHub, Lobby-Archiv aller Spiele, Konten löschen, Secret-Codes für eigene Minigolf-Bälle/Profilbilder; Schema `89_admin_konsole.sql`, Migration `20261129130000_admin_konsole.sql` eingespielt am 29.11.2026; Fix Belohnungs-Profilbilder > 64 KB per `20261130120000_belohnungs_profilbild_groesse.sql` eingespielt am 30.11.2026; Website v362 noch zu veröffentlichen).
 
+**Rollen (Anzeige seit 01.12.2026; die Schlüssel in `accounts.role` bleiben unverändert):**
+`verified` = **Beta-Tester** (Beta-Spiele, Schach-Analyse, eigene Profilbilder; für andere nie sichtbar, nur in den eigenen Einstellungen),
+`support` = **Verifiziert** (blauer Instagram-Haken neben dem Namen + Alpha-Spiele/DevArena), `dev` = Admin/Dev (DEV-Abzeichen + Haken).
+Der Haken wird nur bei der Datenbank-Markierung `support`/`developer` gezeichnet (`player-identity.js`, `visibleBadges`).
+Wenn in Doku/Kommentaren „verifizierte Konten“ für die Beta steht, sind Beta-Tester gemeint.
+
 ## Frühere Befunde (historischer Stand vom 24. Juni 2026)
 
 Die folgende Liste ist historisch. Aktuelle Prüfungen siehe `package.json`.

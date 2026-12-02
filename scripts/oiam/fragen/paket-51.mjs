@@ -35,7 +35,7 @@ Matjessalat
 Couscoussalat | Couscous-Salat #-
 Reissalat
 Obstsalat
-Feldsalat
+Feldsalat | Rapunzel | Nüsslisalat | Vogerlsalat
 Chefsalat | Chef-Salat
 Gado-Gado | Gado Gado @Gado-Gado
 Larb | Laab | Laap @Larb
@@ -73,7 +73,7 @@ Fischbrötchen
 Leberkässemmel | Leberkäsbrötchen | Fleischkäsebrötchen @Leberkäse
 Strammer Max
 Toast Hawaii
-Sloppy Joe @Sloppy Joe
+Sloppy Joe | Sloppy Joes @Sloppy Joe
 Po’ boy | Po boy | Poboy @Po’ boy
 Philly Cheesesteak | Cheesesteak @Cheesesteak
 Muffuletta @Muffuletta
@@ -103,7 +103,7 @@ Brezel mit Butter | Butterbrezel | Butterbreze @Butterbrezel
 Bagel
 Sub | Submarine Sandwich @-
 Wrap
-Shawarma @Schawarma
+Shawarma | Schawarma @Schawarma
 Falafel-Sandwich | Falafel im Brot @-
 Kumpir @-
 Tosti @-
@@ -136,7 +136,7 @@ Full English Breakfast | English Breakfast | Englisches Frühstück @Englisches 
 Shakshuka | Schakschuka @Shakshuka
 Croissant
 Bircher Müsli | Birchermüsli | Bircher-Müesli @Birchermüesli
-Eggs Benedict
+Eggs Benedict | Eier Benedikt
 French Toast | Arme Ritter @Arme Ritter
 Waffeln | Waffel @Waffel
 Bagel
@@ -194,7 +194,7 @@ Bánh cuốn | Banh Cuon @Bánh cuốn
 Pho | Phở @Phở
 Youtiao | Youtiao mit Sojamilch @Youtiao
 Jianbing @Jianbing
-Pfannkuchen
+Pfannkuchen | Eierkuchen
 Kaiserschmarrn`,
     oiam: 'Gallo pinto', why: 'Reis mit schwarzen Bohnen, das Nationalfrühstück in Costa Rica und Nicaragua – der Name heißt „gefleckter Hahn“, wegen der Sprenkel.',
     src: ['de:Frühstück', 'en:List of breakfast foods'], gf: 'Gerichte, die irgendwo typischerweise zum Frühstück gegessen werden; Kaffee und Tee zählen nicht (Getränke); Brot allein zählt nicht.',
@@ -208,7 +208,7 @@ Hot Dog | Hotdog
 Falafel
 Crêpe | Crêpes | Crepe @Crêpe
 Pommes | Pommes frites | Fritten @Pommes frites
-Bratwurst
+Bratwurst | Rostbratwurst
 Tacos | Taco @Taco
 Burrito
 Bánh mì | Banh Mi @Bánh mì
@@ -224,8 +224,8 @@ Dim Sum
 Baozi | Bao | Bao Bun @Baozi
 Jianbing @Jianbing
 Gözleme @Gözleme
-Lahmacun
-Börek
+Lahmacun | Türkische Pizza
+Börek | Burek | Sigara Börek
 Simit @Simit
 Brezel | Breze | Brez’n @Brezel
 Fish and Chips
@@ -246,12 +246,12 @@ Martabak @Martabak
 Shawarma | Schawarma @Schawarma
 Kumpir @-
 Fischbrötchen
-Reibekuchen | Kartoffelpuffer | Reiberdatschi @Kartoffelpuffer
+Reibekuchen | Kartoffelpuffer | Reiberdatschi | Rievkooche @Kartoffelpuffer
 Gebrannte Mandeln
 Waffel | Waffeln @Waffel
 Poffertjes @Poffertjes
 Stroopwafel | Stroopwafels @Stroopwafel
-Arancini @Arancini
+Arancini | Arancino @Arancini
 Supplì @Supplì
 Panelle @Panelle
 Lampredotto @Lampredotto
@@ -292,7 +292,7 @@ Corn Dog @Corn Dog`,
     q: 'Nenne ein Gericht oder eine Süßspeise aus Spanien oder Portugal',
     a: `Paella
 Tapas
-Tortilla | Tortilla de patatas | Spanisches Omelett @Tortilla de patatas
+Tortilla | Tortilla de patatas | Spanisches Omelett | Spanische Tortilla @Tortilla de patatas
 Gazpacho
 Churros
 Patatas bravas | Papas bravas @Patatas bravas
@@ -432,7 +432,7 @@ Lebkuchen
 Kinderpunsch
 Feuerzangenbowle
 Eierpunsch
-Reibekuchen | Kartoffelpuffer | Reiberdatschi @Kartoffelpuffer
+Reibekuchen | Kartoffelpuffer | Reiberdatschi | Rievkooche @Kartoffelpuffer
 Crêpe | Crêpes | Crepe @Crêpe
 Maronen | Heiße Maronen | Esskastanien @Edelkastanie
 Schokofrüchte | Schokobanane | Schokoerdbeeren @-
@@ -443,11 +443,11 @@ Baumkuchen
 Magenbrot
 Quarkbällchen
 Langos | Lángos @Lángos
-Flammkuchen
+Flammkuchen | Tarte flambée
 Champignons | Champignonpfanne | Pilzpfanne @-
 Raclette
 Spießbraten
-Schupfnudeln
+Schupfnudeln | Fingernudeln | Bubespitzle
 Waffel | Waffeln @Waffel
 Liebesapfel | Paradiesapfel | Kandierter Apfel @Liebesapfel
 Lumumba @Lumumba (Getränk)
@@ -457,14 +457,14 @@ Heißer Kakao | Kakao @Kakao (Getränk)
 Schmalzkuchen
 Dampfnudeln | Dampfnudel @Dampfnudel
 Grünkohl
-Brezel | Breze @Brezel
+Brezel | Breze | Brezn @Brezel
 Mutzen | Mutzenmandeln @Mutzenmandel
 Pulled Pork @-
 Spiralkartoffel | Kartoffelspirale | Tornado-Kartoffel @-
 Ofenkartoffel | Baked Potato @-
 Fischbrötchen
 Currywurst
-Pommes | Pommes frites @Pommes frites
+Pommes | Pommes frites | Fritten @Pommes frites
 Bratapfel
 Glühbier @-
 Apfelpunsch | Heißer Apfelsaft @-
@@ -482,7 +482,7 @@ Krapfen | Berliner | Pfannkuchen (Gebäck) @Berliner (Gebäck)
 Poffertjes @Poffertjes
 Flammlachs @Flammlachs
 Handbrot @Handbrot
-Käsespätzle
+Käsespätzle | Kässpätzle
 Leberkäse
 Schneeballen | Schneeball (Gebäck) @Schneeball (Gebäck)
 Früchtebrot | Hutzelbrot | Kletzenbrot @Früchtebrot

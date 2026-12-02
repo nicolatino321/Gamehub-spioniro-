@@ -1,4 +1,5 @@
-// Abzeichen-Sichtbarkeit: Verifiziert-Häkchen nur im Profil, Support/Dev behalten es überall.
+// Abzeichen-Sichtbarkeit (Stand 01.12.2026): Rolle verified = „Beta-Tester" → nirgends ein Abzeichen (nur das eigene Konto
+// zeigt die Rolle in den Einstellungen); Rolle support = „Verifiziert" → blauer Instagram-Haken überall; Dev: DEV + Haken.
 // Prüft player-identity.js (render/badgesHtml) und SpioniroAccount.badgeHtml (eigenes Konto).
 // Aufruf: SPIONIRO_TEST_URL=http://127.0.0.1:3100 node scripts/test-badge-visibility.mjs
 import { chromium } from 'playwright';
@@ -37,17 +38,20 @@ try {
     out.roleDev = has(P.render({ name: 'x', role: 'dev' }), 'spi-badge-developer');
     out.accountOwn = has(window.SpioniroAccount.badgeHtml(['verified']), 'spi-badge-verified');
     out.accountRole = has(window.SpioniroAccount.badgeHtml('verified'), 'spi-badge-verified');
+    out.accountSupport = has(window.SpioniroAccount.badgeHtml('support'), 'spi-badge-verified');
+    out.blueSvg = /fill="#0095f6"/.test(P.render(row(['support', 'verified']), { link: true })) && /<svg/.test(P.render(row(['support', 'verified']), { link: true }));
     return out;
   });
-  ok(!r.verified.listCheck, 'Verifiziert: kein Häkchen in Listen');
-  ok(r.verified.profCheck, 'Verifiziert: Häkchen im Profil');
-  ok(r.support.listCheck && r.support.profCheck, 'Support: Häkchen überall');
+  ok(!r.verified.listCheck && !r.verified.profCheck && r.verified.badgeCount === 0, 'Beta-Tester: kein Abzeichen, weder in Listen noch im Profil');
+  ok(r.support.listCheck && r.support.profCheck, 'Verifiziert (support): Haken überall');
   ok(r.support.badgeCount === 1, 'Support-Markierung wird nicht gezeichnet');
+  ok(r.blueSvg, 'Haken ist das blaue Instagram-Zeichen (SVG, #0095f6)');
   ok(r.dev.listCheck && r.dev.listDev && r.dev.profCheck && r.dev.profDev, 'Dev: DEV + Häkchen überall');
   ok(!r.none.listCheck && !r.none.profCheck, 'Ohne Rolle: nichts');
   ok(Object.values(r).every(v => typeof v !== 'object' || !v.undef), 'kein „undefined“ im HTML');
   ok(r.roleSupport && !r.roleVerified && r.roleDev, 'Rollen-Fallback (z. B. Casino) richtig');
-  ok(r.accountOwn && r.accountRole, 'Eigenes Konto zeigt Verifiziert');
+  ok(!r.accountOwn && !r.accountRole, 'Eigenes Konto als Beta-Tester: kein Abzeichen (die Rolle steht in den Einstellungen)');
+  ok(r.accountSupport, 'Eigenes Konto als Verifiziert: blauer Haken');
   ok(errors.length === 0, 'keine Seitenfehler: ' + errors.join(' | '));
   console.log(`✓ Abzeichen-Sichtbarkeit: ${checks} Prüfungen bestanden`);
 } finally {

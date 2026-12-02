@@ -45,10 +45,10 @@ Lake District | Lake-District-Nationalpark
 Peak District | Peak-District-Nationalpark
 Snowdonia | Eryri @Snowdonia-Nationalpark
 Cairngorms | Cairngorms-Nationalpark
-Doñana | Donana | Coto de Doñana @Nationalpark Doñana
+Doñana | Donana | Coto de Doñana | Nationalpark Doñana @Nationalpark Doñana
 Teide | Teide-Nationalpark
 Timanfaya | Timanfaya-Nationalpark
-Ordesa | Nationalpark Ordesa y Monte Perdido
+Ordesa | Nationalpark Ordesa y Monte Perdido | Ordesa y Monte Perdido
 Durmitor | Durmitor-Nationalpark
 Iguazú | Iguazu | Iguaçu @Nationalpark Iguazú
 Los Glaciares | Nationalpark Los Glaciares
@@ -246,7 +246,7 @@ Halla @Halla (Pferd)`,
     q: 'Nenne einen Wolkenkratzer (sehr hohes Hochhaus)',
     a: `Burj Khalifa
 Empire State Building
-One World Trade Center | Freedom Tower
+One World Trade Center | Freedom Tower | One WTC
 Shanghai Tower
 Taipei 101
 Petronas Towers | Petronas Twin Towers
@@ -284,7 +284,7 @@ Woolworth Building
 Bank of China Tower
 Jeddah Tower
 Torre Picasso
-Tour Montparnasse
+Tour Montparnasse | Montparnasse-Turm
 Tour First
 Uptown München
 Highlight Towers

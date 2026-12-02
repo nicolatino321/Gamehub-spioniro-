@@ -76,7 +76,7 @@ Keinohrhasen
 Fack ju Göhte
 Die Welle
 Der Untergang
-Das Parfum
+Das Parfum | Das Parfum – Die Geschichte eines Mörders
 Die unendliche Geschichte
 Metropolis
 Nosferatu
@@ -150,7 +150,7 @@ Der kleine Vampir
 Hui Buh | Hui Buh das Schlossgespenst
 Die Teufelskicker
 Sternenschweif
-Conni
+Conni | Meine Freundin Conni
 Lauras Stern
 Das Sams
 Die Playmos
@@ -161,11 +161,11 @@ Dorian Hunter
 Mark Brandis
 Dreamland Grusel
 Kommissar Kugelblitz
-Die Wilden Hühner
-Der kleine Drache Kokosnuss
+Die Wilden Hühner | Wilde Hühner
+Der kleine Drache Kokosnuss | Drache Kokosnuss
 Ritter Rost
 Feuerwehrmann Sam
-Peppa Wutz
+Peppa Wutz | Peppa Pig
 Paw Patrol
 Sherlock Holmes @Sherlock Holmes (Hörspielserie)
 Die Knickerbocker-Bande | Knickerbocker
@@ -255,7 +255,7 @@ Schrei nach Liebe
 Westerland @Westerland (Lied)
 Da Da Da
 Skandal im Sperrbezirk
-Ich war noch niemals in New York
+Ich war noch niemals in New York | Noch niemals in New York
 Griechischer Wein
 Über den Wolken
 Ein bißchen Frieden | Ein bisschen Frieden

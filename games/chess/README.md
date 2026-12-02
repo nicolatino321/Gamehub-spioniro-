@@ -15,12 +15,12 @@ und online (Lobby mit Code).
 - `bots.js` – die acht Bots (Namen, Gesichter, Rating, Stärke-Einstellungen).
 - `bot-engine.js` – Such-Engine der Bots (Alpha-Beta, Quiescence, TT, einstellbare Schwächung); `bot-worker.js` rechnet sie im Web Worker.
 - `index.html` – Markup + CSS (Spy-Game-Design, alle Hub-Themes).
-- `review.js` + `review.css` – Spielende-Popup und Partieanalyse (nur verifizierte Konten, s. u.).
+- `review.js` + `review.css` – Spielende-Popup und Partieanalyse (nur Beta-Tester, s. u.).
 - `local-analysis.js` + `stockfish/` – Stockfish 19 Lite als WebAssembly im Web Worker (GPL-3.0, `stockfish/NOTICE.md`).
 
-## Partieanalyse (nur verifizierte Konten)
+## Partieanalyse (nur Beta-Tester)
 
-Freigeschaltet für angemeldete Konten mit der Rolle **Verifiziert**, **Supporter** oder **Dev**
+Freigeschaltet für angemeldete Konten mit der Rolle **Beta-Tester**, **Verifiziert** oder **Dev**
 (`review.js`, `gate()`). Alle anderen sehen keinen Analyseknopf und am Spielende den bisherigen
 Ergebnisdialog; Stockfish wird dann gar nicht geladen.
 
@@ -32,6 +32,10 @@ Ergebnisdialog; Stockfish wird dann gar nicht geladen.
   grüner Pfeil zum besseren Zug, „Nächster“ springt durch die wichtigsten Momente. Während
   einer laufenden Partie gibt es keine Analyse.
 - **Rechnen:** im Browser (`local-analysis.js`, Bewertungsmodell wie `server/chess-analysis/analysis.py`).
+  Modell „Spioniro Review 2“ (seit 01.12.2026): Gewinnchance aus Centipawns mit der Lichess-Kurve statt
+  Stockfishs WDL (das ist für Engine-gegen-Engine kalibriert und erzeugte falsche „Patzer“). Bester und
+  gespielter Zug werden immer in derselben Stellung mit demselben Budget bewertet (`searchmoves`), darum
+  stimmen Schnell- und ausführliche Analyse bei Fehler/Patzer überein; die ausführliche rechnet nur tiefer.
   Nur Dev-/Support-Konten fallen auf den Pi-Analyseserver zurück, falls der Browser kein
   WebAssembly kann. Berichte bleiben pro Konto im Speicher (max. 12, beim Abmelden gelöscht).
 - **Offline:** `review.js`, `review.css` und `local-analysis.js` sind im Service-Worker-Precache;

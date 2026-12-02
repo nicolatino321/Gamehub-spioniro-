@@ -14,6 +14,7 @@
  *       { key:'diff', label:'Schwierigkeit', kind:'chips', options:[[0,'Einfach'],…], desc: cfg => 'Text' },
  *       { key:'holes', label:'Bahnen', kind:'stepper', min:1, max:18, step:1, fmt: v => v },
  *       { key:'coll', label:'Kollision', kind:'switch', sub:'Bälle prallen ab' },
+ *       { key:'mixDiffs', label:'Im Mix', kind:'multi', options:[[0,'Einfach'],…], min:1 },   // Wert = Array; jeder Chip an/aus
  *       { kind:'slot', id:'trackPreview', el: Element },   // frei einsetzbares Element
  *       visible: cfg => true (optional je Eintrag)
  *     ],
@@ -46,6 +47,7 @@ window.SpioniroMpLobby = (function () {
       const lab = `<span class="set-label" id="${id}l${i}">${esc(s.label)}${s.sub ? ` <small>${esc(s.sub)}</small>` : ''}</span>`;
       const desc = s.desc ? `<p class="set-desc" data-desc="${i}"></p>` : '';
       if (s.kind === 'stepper') return `<div class="set-row" data-row="${i}">${lab}<div class="stepper" role="group" aria-labelledby="${id}l${i}"><button type="button" data-step="${i}" data-dir="-1" aria-label="Weniger">−</button><output data-out="${i}" aria-live="polite"></output><button type="button" data-step="${i}" data-dir="1" aria-label="Mehr">+</button></div></div>${desc}`;
+      if (s.kind === 'multi') return `<div class="set-row set-row--wrap set-row--multi" data-row="${i}">${lab}<div class="chips chips--multi" data-multi="${i}" data-key="${esc(s.key)}" role="group" aria-labelledby="${id}l${i}">${(s.options || []).map(([v, l]) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(l)}</button>`).join('')}</div></div>${desc}`;
       if (s.kind === 'switch') return `<div class="set-row" data-row="${i}">${lab}<button type="button" class="switch" data-sw="${i}" role="switch" aria-checked="false" aria-labelledby="${id}l${i}"><span></span></button></div>${desc}`;
       return `<div class="set-row set-row--wrap" data-row="${i}">${lab}<div class="chips" data-chips="${i}" data-key="${esc(s.key)}" role="group" aria-labelledby="${id}l${i}">${(s.options || []).map(([v, l]) => `<button type="button" class="chip" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>${desc}`;
     }).join('');
@@ -147,6 +149,15 @@ window.SpioniroMpLobby = (function () {
       if (!cur.isHost) return;
       const chip = e.target.closest('[data-chips] .chip');
       if (chip && !chip.disabled) { const i = Number(chip.parentNode.dataset.chips); o.onChange && o.onChange(settings[i].key, num(chip.dataset.v)); return; }
+      const mc = e.target.closest('[data-multi] .chip');
+      if (mc && !mc.disabled) {
+        const s = settings[Number(mc.parentNode.dataset.multi)], v = num(mc.dataset.v);
+        const all = (s.options || []).map(([x]) => x), on = Array.isArray(val(s)) ? val(s).filter(x => all.some(a => String(a) === String(x))) : all.slice();
+        const has = on.some(x => String(x) === String(v));
+        if (has && on.length <= (s.min || 1)) return;      // mindestens eine Auswahl bleibt an
+        const next = all.filter(a => (String(a) === String(v) ? !has : on.some(x => String(x) === String(a))));
+        o.onChange && o.onChange(s.key, next); return;
+      }
       const st = e.target.closest('[data-step]');
       if (st && !st.disabled) { const s = settings[Number(st.dataset.step)]; const step = s.step || 1; const n = Math.max(s.min, Math.min(s.max, (Number(val(s)) || s.min) + Number(st.dataset.dir) * step)); if (n !== val(s)) o.onChange && o.onChange(s.key, n); return; }
       const sw = e.target.closest('[data-sw]');
@@ -216,6 +227,9 @@ window.SpioniroMpLobby = (function () {
         if (s.kind === 'stepper') {
           const out = root.querySelector(`[data-out="${i}"]`); out.textContent = s.fmt ? s.fmt(val(s)) : val(s);
           root.querySelectorAll(`[data-step="${i}"]`).forEach(b => { const dir = Number(b.dataset.dir); b.disabled = !host || (dir < 0 ? val(s) <= s.min : val(s) >= s.max); });
+        } else if (s.kind === 'multi') {
+          const on = Array.isArray(val(s)) ? val(s).map(String) : (s.options || []).map(([x]) => String(x));
+          root.querySelectorAll(`[data-multi="${i}"] .chip`).forEach(b => { const a = on.indexOf(String(b.dataset.v)) >= 0; b.classList.toggle('is-on', a); b.setAttribute('aria-pressed', String(a)); b.disabled = !host; });
         } else if (s.kind === 'switch') {
           const b = root.querySelector(`[data-sw="${i}"]`); b.setAttribute('aria-checked', String(!!val(s))); b.disabled = !host;
         } else {

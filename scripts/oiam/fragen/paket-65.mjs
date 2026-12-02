@@ -192,7 +192,7 @@ Sikkim | Königreich Sikkim @Sikkim (Königreich)
 Hyderabad | Hyderabad (Staat) @Hyderabad (Staat)
 Deutsches Kaiserreich | Kaiserreich @Deutsches Kaiserreich
 Weimarer Republik
-Römisches Reich
+Römisches Reich | Imperium Romanum
 Königreich Bayern
 Königreich Sachsen
 Königreich Württemberg
@@ -237,7 +237,7 @@ Achämenidenreich | Perserreich @Achämenidenreich
 Alexanderreich | Reich Alexanders des Großen @Alexanderreich
 Inkareich | Inka @Inkareich
 Aztekenreich | Azteken @Azteken
-Heiliges Römisches Reich
+Heiliges Römisches Reich | Heiliges Römisches Reich Deutscher Nation
 Frankenreich
 Habsburgermonarchie | Habsburgerreich @Habsburgermonarchie
 Russisches Kaiserreich | Zarenreich @Russisches Kaiserreich
@@ -265,7 +265,7 @@ Srivijaya
 Majapahit
 Großmährisches Reich
 Kiewer Rus
-Polen-Litauen
+Polen-Litauen | Polnisch-Litauische Union
 Seldschuken | Seldschukenreich @Großseldschuken
 Timuridenreich | Timuriden @Timuriden
 Sassanidenreich | Sassaniden @Sassanidenreich
@@ -279,7 +279,7 @@ Zulu-Reich | Zulureich @Zulureich
 Deutsches Kaiserreich
 Erstes Französisches Kaiserreich | Napoleonisches Kaiserreich @Erstes Kaiserreich
 Schwedisches Großreich | Schwedische Großmacht @Schwedisches Großreich
-Republik Venedig
+Republik Venedig | Venedig (Republik)
 Hunnenreich | Hunnen @Hunnen
 Ostgotenreich @Ostgotenreich
 Fatimiden

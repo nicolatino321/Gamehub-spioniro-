@@ -36,7 +36,7 @@ Sänger
 Maler @Maler (Handwerk)
 Dachdecker
 Klempner | Installateur | Sanitärinstallateur @Anlagenmechaniker für Sanitär-, Heizungs- und Klimatechnik
-Schornsteinfeger
+Schornsteinfeger | Kaminkehrer
 Briefträger | Postbote @Zusteller
 Busfahrer | Berufskraftfahrer
 Lokführer
@@ -373,7 +373,7 @@ Raclette | Raclettegrill @Raclettegrill
 Saugroboter | Staubsaugerroboter @Saugroboter
 Dunstabzugshaube
 Elektrische Zahnbürste
-Rasierer | Elektrorasierer @Elektrorasierer
+Rasierer | Elektrorasierer | Rasierapparat @Elektrorasierer
 Glätteisen
 Ventilator
 Heizlüfter

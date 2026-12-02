@@ -16,9 +16,9 @@ Slowakei
 Slowenien
 Somalia
 Sri Lanka
-St. Kitts und Nevis | Sankt Kitts und Nevis
-St. Lucia | Sankt Lucia
-St. Vincent und die Grenadinen | Sankt Vincent
+St. Kitts und Nevis | Sankt Kitts und Nevis | Saint Kitts und Nevis
+St. Lucia | Sankt Lucia | Saint Lucia
+St. Vincent und die Grenadinen | Sankt Vincent | Saint Vincent
 Sudan
 Südafrika
 Südkorea
@@ -61,7 +61,7 @@ Libyen
 Mauretanien
 Syrien
 Tunesien
-Nordmazedonien
+Nordmazedonien | Mazedonien
 Mikronesien
 Großbritannien`,
     oiam: 'Mikronesien', why: 'Ein Inselstaat aus über 600 Inseln im Pazifik – auf der Insel Yap zahlt man traditionell mit riesigen Steinrädern.',
@@ -76,7 +76,7 @@ Brüssel
 Budapest
 Bukarest
 Belgrad
-Bratislava
+Bratislava | Pressburg
 Bogotá | Bogota
 Buenos Aires
 Bangkok

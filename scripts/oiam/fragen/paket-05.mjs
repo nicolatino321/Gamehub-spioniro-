@@ -1,81 +1,114 @@
 // Paket 05 – Daily-Pool (neu, 29.11.2026)
 export default [
   { key: 'f-stadtteil-hamburg', cat: 'geo', fam: 'stadtteil-hh', kind: 'name', pool: 'daily', wkPat: ['Hamburg-{}'], wkFirst: true,
-    q: 'Nenne einen Stadtteil von Hamburg',
-    a: `St. Pauli | Sankt Pauli
-Altona | Altona-Altstadt
-Blankenese
-Eimsbüttel
-Harburg
-Wandsbek
-Bergedorf
-Barmbek | Barmbek-Nord | Barmbek-Süd
-Eppendorf
-Winterhude
-Ottensen
-St. Georg | Sankt Georg
+    q: 'Nenne einen offiziellen Stadtteil von Hamburg (Stand Ende 2025)',
+    a: `Hamburg-Altstadt | Altstadt
 HafenCity | Hafencity @HafenCity
-Wilhelmsburg
-Billstedt
-Rahlstedt
-Volksdorf
-Bahrenfeld
-Othmarschen
-Nienstedten
-Rotherbaum
-Harvestehude
-Uhlenhorst
+Neustadt
+St. Pauli | Sankt Pauli
+St. Georg | Sankt Georg
+Hammerbrook
+Borgfelde
 Hamm
 Horn
-Jenfeld
-Steilshoop
-Bramfeld
-Langenhorn
-Fuhlsbüttel
-Ohlsdorf
-Alsterdorf
-Niendorf
-Lokstedt
-Stellingen
+Billstedt
+Billbrook
+Rothenburgsort
+Veddel
+Wilhelmsburg
+Kleiner Grasbrook
+Steinwerder
+Waltershof
+Finkenwerder
+Altona-Altstadt
+Sternschanze | Schanzenviertel | Schanze
+Altona-Nord
+Ottensen
+Bahrenfeld
+Groß Flottbek
+Othmarschen
 Lurup
 Osdorf
-Finkenwerder
-Neuwerk
-Veddel
-Moorburg
-Altengamme
+Nienstedten
+Blankenese
+Iserbrook
+Sülldorf
+Rissen
+Eimsbüttel
+Rotherbaum
+Harvestehude
+Hoheluft-West
+Lokstedt
+Niendorf
+Schnelsen
+Eidelstedt
+Stellingen
+Hoheluft-Ost
+Eppendorf
+Groß Borstel
+Alsterdorf
+Winterhude
+Uhlenhorst
+Hohenfelde
+Barmbek-Süd
+Dulsberg
+Barmbek-Nord
+Ohlsdorf
+Fuhlsbüttel
+Langenhorn
+Eilbek
+Wandsbek
+Marienthal
+Jenfeld
+Tonndorf
+Farmsen-Berne
+Bramfeld
+Steilshoop
+Wellingsbüttel
 Sasel
 Poppenbüttel
-Wellingsbüttel
 Hummelsbüttel
+Lemsahl-Mellingstedt
 Duvenstedt
+Wohldorf-Ohlstedt
 Bergstedt
-Eidelstedt
-Schnelsen
-Rissen
-Sülldorf
-Iserbrook
-Neugraben-Fischbek
+Volksdorf
+Rahlstedt
 Lohbrügge
-Allermöhe
-Sternschanze | Schanzenviertel | Schanze
-Dulsberg
-Eilbek
-Marienthal
-Hohenfelde
-Hammerbrook
-Rothenburgsort
-Groß Borstel
-Hoheluft-Ost | Hoheluft
+Bergedorf
+Curslack
+Altengamme
+Neuengamme
 Kirchwerder
 Ochsenwerder
-Cranz
+Reitbrook
+Allermöhe
+Billwerder
+Moorfleet
+Tatenberg
+Spadenland
+Neuallermöhe
+Harburg
+Neuland
+Gut Moor
+Wilstorf
+Rönneburg
+Langenbek
+Sinstorf
+Marmstorf
+Eißendorf
+Heimfeld
+Moorburg
+Altenwerder
+Hausbruch
+Neugraben-Fischbek | Neugraben | Fischbek
 Francop
 Neuenfelde
-Spadenland`,
+Cranz
+Neuwerk`,
     oiam: 'Spadenland', why: 'Ein Marschdorf in den Vier- und Marschlanden mit rund 500 Einwohnern – Gemüsefelder statt Großstadt.',
-    src: ['de:Liste der Bezirke und Stadtteile Hamburgs'], gf: 'Bezirke zählen (Altona, Wandsbek, Harburg); Viertel ohne eigenen Stadtteil-Status zählen, wenn allgemein gebräuchlich (Schanzenviertel); Reeperbahn zählt nicht (Straße).',
-    sb: '„Barmbek“ zählt für Nord und Süd' },
+    src: ['https://www.statistik-nord.de/zahlen-fakten/regionalstatistik-datenbanken-und-karten-3/hamburger-stadtteil-profile-staedtestatistik-fuer-hamburg/jahr-2026', 'de:Liste der Bezirke und Stadtteile Hamburgs'], gf: 'Alle 104 amtlichen Stadtteile zählen, darunter Neuwerk und die in der Statistik zusammengefassten Stadtteile einzeln. Schanze zählt als Kurzform von Sternschanze. Bezirke ohne gleichnamigen Stadtteil und Straßen wie die Reeperbahn zählen nicht.',
+    sb: '„Barmbek“, „Altona“, „Hoheluft“ → zu ungenau' },
 
   { key: 'f-apfelsorte', cat: 'essen', fam: 'apfel', kind: 'sache', pool: 'daily', wk: ['Apfel'], wkFirst: true,
     q: 'Nenne eine Apfelsorte',
@@ -254,7 +287,7 @@ Mila Superstar
 Die Gumball-Show | Gumball @Die fantastische Welt von Gumball
 Teen Titans | Teen Titans Go!
 Ritter Rost
-Mumins | Die Mumins
+Mumins | Die Mumins | Mumin
 Barbapapa
 Tao Tao`,
     oiam: 'Tao Tao', why: 'Ein kleiner Panda erzählt Tierfabeln aus aller Welt – eine deutsch-japanische Serie der 1980er.',
@@ -266,7 +299,7 @@ Tao Tao`,
     a: `Wer wird Millionär? | Wer wird Millionär
 Wetten, dass..? | Wetten dass
 Der Preis ist heiß
-Glücksrad
+Glücksrad | Glücksrad (Spielshow)
 Familien-Duell | Familienduell
 Gefragt – Gejagt | Gefragt Gejagt
 Wer weiß denn sowas? | Wer weiß denn sowas

@@ -484,6 +484,14 @@ try {
     await page.evaluate(() => { globalThis.__peerRead = true; });
     await chat.locator('.soc-message.mine .soc-tick.read').last().waitFor({ state: 'visible', timeout: 5000 });
     await chat.locator('.soc-seen').filter({ hasText: 'Gelesen' }).waitFor({ state: 'visible' });
+    // Nachrichten lassen sich markieren und kopieren (cartoon.css sperrt das Markieren sonst seitenweit)
+    const msgText = chat.locator('.soc-message.mine > span').filter({ hasText: 'Weiter normal' }).last();
+    const selectable = await msgText.evaluate(el => [getComputedStyle(el).userSelect || getComputedStyle(el).webkitUserSelect, getComputedStyle(el).webkitTouchCallout]);
+    if (selectable[0] !== 'text') throw new Error(`${config.name}: Chatnachricht ist nicht markierbar (${selectable.join(', ')}).`);
+    await msgText.dblclick();
+    const picked = await page.evaluate(() => String(window.getSelection()).trim());
+    if (picked !== 'Weiter' && picked !== 'normal') throw new Error(`${config.name}: Doppelklick markiert kein Wort der Nachricht („${picked}“).`);
+    await page.evaluate(() => window.getSelection().removeAllRanges());
     // „tippt gerade …“: Anzeige erscheint und verschwindet wieder; eigenes Tippen wird an den Server gemeldet
     await page.evaluate(() => { globalThis.__peerTyping = true; });
     await chat.locator('.soc-typing').filter({ hasText: 'tippt gerade' }).waitFor({ state: 'visible', timeout: 5000 });

@@ -43,7 +43,7 @@ Rosenkäfer | Goldglänzender Rosenkäfer @Goldglänzender Rosenkäfer
 Hirschkäfer
 Feuerwanze
 Grüne Stinkwanze | Stinkwanze @Grüne Stinkwanze
-Blattlaus
+Blattlaus | Blattläuse
 Taubenschwänzchen
 Grünes Heupferd | Heupferd | Heuschrecke @Grünes Heupferd
 Feldgrille | Grille @Feldgrille
@@ -60,7 +60,7 @@ Teichmolch
 Libelle | Blaugrüne Mosaikjungfer @Blaugrüne Mosaikjungfer
 Stubenfliege | Fliege @Stubenfliege
 Stechmücke | Mücke | Schnake @Stechmücken
-Zecke | Gemeiner Holzbock @Gemeiner Holzbock
+Zecke | Gemeiner Holzbock | Holzbock @Gemeiner Holzbock
 Silberfischchen
 Ameisenlöwe
 Dickmaulrüssler | Gefurchter Dickmaulrüssler @Gefurchter Dickmaulrüssler
@@ -81,7 +81,7 @@ Hausspinne | Winkelspinne @Große Winkelspinne
 Steinhummel
 Wildschwein
 Reh
-Dachs
+Dachs | Europäischer Dachs
 Iltis
 Mauswiesel | Wiesel @Mauswiesel
 Hermelin

@@ -107,18 +107,18 @@ Esel | Hausesel @Hausesel
 Ente | Hausente @Hausente
 Gans | Hausgans @Hausgans
 Truthahn | Pute | Hausputer @Truthuhn #-
-Hund | Hofhund @Haushund #-
-Katze | Hofkatze @Hauskatze #-
+Hund | Hofhund | Haushund @Haushund #-
+Katze | Hofkatze | Hauskatze @Hauskatze #-
 Kaninchen | Hauskaninchen | Hase | Stallhase | Hasen | Karnickel @Hauskaninchen
 Lama
 Alpaka
 Biene | Honigbiene @Westliche Honigbiene
 Wachtel
 Perlhuhn
-Strauß @Afrikanischer Strauß
+Strauß | Afrikanischer Strauß @Afrikanischer Strauß
 Maultier
 Pony @Pony #-
-Taube | Haustaube @Haustaube
+Taube | Haustaube | Brieftaube @Haustaube
 Wasserbüffel
 Yak
 Damwild | Damhirsch @Damhirsch
@@ -127,13 +127,13 @@ Kalb
 Ferkel
 Lamm
 Zicklein
-Fohlen
+Fohlen | Füllen
 Bulle | Stier @Stier
 Ochse
 Laufente | Indische Laufente @Indische Laufente
 Zwergziege
 Hängebauchschwein
-Shetlandpony
+Shetlandpony | Shetty
 Kamel | Dromedar @Dromedar
 Küken | Kücken`,
     oiam: 'Laufente', why: 'Eine aufrecht wie eine Flasche laufende Ente, die Gärtner gegen Schnecken einsetzen – sie frisst Nacktschnecken in Massen.',
@@ -146,7 +146,7 @@ Küken | Kücken`,
 Tulpe | Tulpen @Tulpen
 Sonnenblume
 Geranie | Pelargonie | Geranien @Pelargonien
-Lavendel @Echter Lavendel
+Lavendel | Echter Lavendel @Echter Lavendel
 Hortensie | Hortensien @Hortensien
 Dahlie | Dahlien @Dahlien
 Narzisse | Osterglocke | Narzissen @Narzissen
@@ -157,11 +157,11 @@ Krokus | Krokusse @Krokusse
 Hyazinthe | Hyazinthen @Hyazinthen
 Pfingstrose | Pfingstrosen @Pfingstrosen
 Vergissmeinnicht
-Ringelblume @Garten-Ringelblume
+Ringelblume | Calendula @Garten-Ringelblume
 Margerite @Wiesen-Margerite
 Stiefmütterchen | Hornveilchen @Garten-Stiefmütterchen
 Fuchsie | Fuchsien @Fuchsien
-Kapuzinerkresse @Große Kapuzinerkresse
+Kapuzinerkresse | Große Kapuzinerkresse @Große Kapuzinerkresse
 Studentenblume | Tagetes @Studentenblumen
 Zinnie | Zinnien @Zinnien
 Kosmee | Schmuckkörbchen | Cosmea @Schmuckkörbchen
@@ -212,15 +212,15 @@ Volleyball
 Beachvolleyball
 Handball
 Tennis
-Tischtennis
-Badminton
+Tischtennis | Ping Pong
+Badminton | Federball
 Boxen
 Judo
 Ringen
 Fechten
 Radsport | Radfahren @Radsport
 Rudern | Rudersport @Rudern
-Kanu | Kanusport | Kajak | Kanurennsport | Canadier @Kanusport
+Kanu | Kanusport | Kajak | Kanurennsport | Canadier | Kanufahren @Kanusport
 Segeln
 Reiten | Pferdesport @Pferdesport
 Hockey | Feldhockey @Feldhockey
@@ -307,7 +307,7 @@ Schweinshaxe | Haxe @Schweinshaxe
 Schweinebraten | Krustenbraten @Schweinebraten
 Brezel | Breze | Brezn @Brezel
 Obatzda | Obazda
-Leberkäse | Leberkas @Leberkäse
+Leberkäse | Leberkas | Fleischkäse @Leberkäse
 Knödel | Semmelknödel @Semmelknödel
 Kaiserschmarrn
 Dampfnudeln | Dampfnudel @Dampfnudel
@@ -317,7 +317,7 @@ Fleischpflanzerl | Fleischküchle @Frikadelle #-
 Steckerlfisch
 Radi @Rettich #-
 Wurstsalat
-Schupfnudeln | Fingernudeln @Schupfnudel
+Schupfnudeln | Fingernudeln | Bubespitzle @Schupfnudel
 Auszogne | Ausgezogene @Auszogne
 Rohrnudeln | Buchteln @Buchteln
 Apfelstrudel
@@ -334,7 +334,7 @@ Kartoffelsalat | Bayerischer Kartoffelsalat @Kartoffelsalat
 Krautsalat | Bayerischer Krautsalat @Krautsalat
 Lüngerl | Saures Lüngerl @Beuschel
 Kesselfleisch
-Gelbwurst
+Gelbwurst | Hirnwurst
 Milzwurst
 Regensburger Wurst
 Reiberdatschi | Kartoffelpuffer @Kartoffelpuffer

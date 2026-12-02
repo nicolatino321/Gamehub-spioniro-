@@ -215,7 +215,7 @@ try {
   await waitVis(m, '#landed', 12000);
   ok((await m.page.locator('#landed').innerText()).includes(SOL[pm].fix), 'Smartphone: Vorschlag per Tippen bestätigt und gewertet');
   await shot(m, 'landed-phone');
-  // Daily zu Ende spielen → zuerst die Tagesrangliste (eigene Zeile aufgeklappt), dann „Meine Antworten“
+  // Daily zu Ende spielen → zuerst das Tagesergebnis (große Tiefe, eigene Antworten, Rangliste), dann „Auflösung ansehen“
   for (let i = 0; i < 5 && !(await vis(m, '#scrDaily')); i++) {
     if (await vis(m, '#landedNext')) await m.page.tap('#landedNext');
     if (await m.page.evaluate(() => window.__oiam.run && window.__oiam.run.status === 'done')) break;
@@ -225,14 +225,15 @@ try {
   }
   await waitVis(m, '#scrDaily', 15000);
   await m.page.waitForSelector('#dailyList .d-row', { timeout: 10000 });
-  ok(await m.page.locator('#dailyList .d-row.me.open').count() === 1 && await m.page.locator('#dailyList .d-row.me .d-ans li').count() === 3,
-    'nach der Daily: Tagesrangliste, eigene Zeile mit allen Antworten aufgeklappt');
+  ok(await vis(m, '#dailyHero') && /\d/.test(await m.page.locator('#dailyDepth').innerText()) && /Platz 1 von 1/.test(await m.page.locator('#dailySub').innerText())
+    && await m.page.locator('#dailyMineList .dm-row').count() === 3 && await m.page.locator('#dailyList .d-row.me .d-ans').count() === 0,
+    'nach der Daily: Tagesergebnis mit großer Tiefe, Platz, eigenen Antworten oben und schlanker Rangliste');
   ok(await m.page.locator('#dailyList .d-row.me .d-bar i').count() === 3 && await m.page.locator('#dailyList .d-row.me .d-you').count() === 1,
     'Tiefenbalken in Stufenfarben und „Du“-Marke wie bei Wordle');
   await shot(m, 'daily-board-phone');
   await m.page.tap('#dailyMine');
   await waitVis(m, '#scrFinal', 10000);
-  ok(await m.page.locator('#finalReview li').count() === 3 && await vis(m, '#finalBoard'), '„Meine Antworten“: ausführliche Ansicht, zurück zur Rangliste möglich');
+  ok(await m.page.locator('#finalReview li').count() === 3 && await vis(m, '#finalBoard'), '„Auflösung ansehen“: ausführliche Ansicht, zurück zur Rangliste möglich');
   await m.page.tap('#finalBoard');
   await waitVis(m, '#scrDaily', 8000);
   await m.page.reload({ waitUntil: 'domcontentloaded' });

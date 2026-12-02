@@ -122,6 +122,7 @@
   }
   function helpLine() {
     var touch = false; try { touch = matchMedia('(pointer: coarse)').matches; } catch (_) {}
+    $('helpLine').classList.toggle('is-key', !!helpOverride);      // Raum-Hinweise bleiben auch auf dem Handy sichtbar
     if (helpOverride) { $('helpLine').textContent = helpOverride; return; }
     $('helpLine').textContent = touch
       ? (mode === 'flag' ? 'Tippen: Flagge · lange drücken: aufdecken · Zahl antippen: Chording' : 'Tippen: aufdecken · lange drücken: Flagge · Zahl antippen: Chording')

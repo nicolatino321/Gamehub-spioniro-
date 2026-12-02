@@ -382,7 +382,7 @@ Kümmel | Echter Kümmel @Echter Kümmel
 Rosmarin
 Knoblauch
 Schafgarbe | Gemeine Schafgarbe @Gemeine Schafgarbe
-Löwenzahn | Gewöhnlicher Löwenzahn @Gewöhnlicher Löwenzahn
+Löwenzahn | Gewöhnlicher Löwenzahn | Pusteblume @Gewöhnlicher Löwenzahn
 Beinwell | Echter Beinwell @Echter Beinwell
 Huflattich
 Eibisch | Echter Eibisch @Echter Eibisch

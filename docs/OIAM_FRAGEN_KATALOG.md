@@ -1,7 +1,9 @@
 # One in a Million – Steckbriefe aller Fragen
 
-GENERIERT von `scripts/build-oiam-catalog.mjs` – nicht von Hand ändern (Quelle: `scripts/oiam/fragen/`).  
-Stand der Messung: 2026-11-30 · 489 Fragen, davon 136 nur für die Daily · 27382 Antworten.  
+GENERIERT von `scripts/build-oiam-catalog.mjs` – nicht von Hand ändern (Quelle: `scripts/oiam/fragen/`).
+
+Stand der Messung: 2026-12-01 · 526 Fragen, davon 160 nur für die Daily · 82630 Antworten.
+
 Regeln: [OIAM_FRAGEN_SYSTEM.md](OIAM_FRAGEN_SYSTEM.md) · Protokoll: [OIAM_FRAGEN_PROTOKOLL.md](OIAM_FRAGEN_PROTOKOLL.md)
 
 Kopf/Mittelfeld/Nische = die bekanntesten, mittleren und seltensten Antworten **laut Messung**. Seltenheit: Typ `name` nach
@@ -34,14 +36,14 @@ K1–K8 sind für jede Frage geprüft (redaktionell; maschinell: Größe, Begrif
 - Sammelbegriffe: „Englisch“ → zu ungenau
 
 ### f-sprache-welt – „Nenne eine Sprache“
-Endlos/Räume · Typ name · Familie sprache · 80 Antworten
+Endlos/Räume · Typ name · Familie sprache · 7762 Antworten
 - Kopf: Deutsch, Englisch, Latein
-- Mittelfeld: Schottisch-Gälisch, Japanisch, Schwedisch
-- Nische: Samisch, Maori, Hausa, Yoruba, Tok Pisin
-- Jackpot: Tok Pisin – „Eine Kreolsprache aus Papua-Neuguinea, die auf Englisch beruht – „Hubschrauber“ heißt dort „mixmaster bilong Jesus Christ“.“ (Rangplatz 99 %)
-- Stufen: Naheliegend 12 · Solide 20 · Selten 24 · Tiefgang 23 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Sprachen](https://de.wikipedia.org/wiki/Liste_der_Sprachen)
-- Grenzfälle: Dialekte zählen nur, wenn eigene Sprache (Plattdeutsch, Luxemburgisch); Programmiersprachen nicht; erfundene Sprachen zählen nicht – Esperanto und Klingonisch ausgenommen.
+- Mittelfeld: Mba, Mendankwe-Nkwen, Morisyen
+- Nische: Mongolisch, Luxemburgisch, Sorbisch, Bengalisch, Punjabi
+- Jackpot: Tok Pisin – „Eine Kreolsprache aus Papua-Neuguinea, die auf Englisch beruht – „Hubschrauber“ heißt dort „mixmaster bilong Jesus Christ“.“ (Rangplatz 74 %)
+- Stufen: Naheliegend 19 · Solide 30 · Selten 7677 · Tiefgang 35 · One in a Million 1 · ohne Messwert: 7640
+- Quellen: [Wikipedia (de): Liste der Sprachen](https://de.wikipedia.org/wiki/Liste_der_Sprachen) · [iso639-3.sil.org](https://iso639-3.sil.org/code_tables/download_tables) · [cldr.unicode.org](https://cldr.unicode.org/)
+- Grenzfälle: Dialekte zählen nur, wenn eigene Sprache (Plattdeutsch, Luxemburgisch); Programmiersprachen nicht; erfundene Sprachen zählen nicht – Esperanto und Klingonisch ausgenommen. Die ISO-639-3-Liste liefert Einzel- und Makrosprachen mit lebendem, ausgestorbenem, historischem oder antikem Status. Deutsche Namen aus Unicode CLDR und offizielle englische Namen werden als Varianten erfasst.
 - Sammelbegriffe: „Chinesisch“ = Mandarin
 
 ### f-schrift – „Nenne eine Schrift oder ein Alphabet (z. B. Kyrillisch)“
@@ -88,7 +90,7 @@ Endlos/Räume · Typ name · Familie buchstabe · 24 Antworten
 - Grenzfälle: Mundarten und Regionalsprachen des Deutschen, auch Auswandererdialekte (Hunsrik in Brasilien, Texasdeutsch); Jiddisch, Luxemburgisch und Plautdietsch zählen (aus deutschen Mundarten entstanden); Kiezdeutsch zählt als Sprechweise.
 - Sammelbegriffe: „Platt“ allein → zählt als Plattdeutsch; „Hochdeutsch“ → zählt nicht (kein Dialekt)
 
-## Geografie (97)
+## Geografie (103)
 
 ### f-sehenswuerdigkeit-paris – „Nenne eine Sehenswürdigkeit in Paris“
 **Daily-Pool** · Typ name · Familie sehens-paris · 47 Antworten
@@ -123,16 +125,16 @@ Endlos/Räume · Typ name · Familie buchstabe · 24 Antworten
 - Grenzfälle: Burgruinen zählen; Festungen zählen; Paläste in Städten (Zwinger, Residenz) zählen; Schlösser im Ausland nicht (Schönbrunn = Österreich).
 - Sammelbegriffe: „Schloss“, „Burg“ allein → zu ungenau
 
-### f-stadtteil-hamburg – „Nenne einen Stadtteil von Hamburg“
-**Daily-Pool** · Typ name · Familie stadtteil-hh · 71 Antworten
-- Kopf: Altona, St. Pauli, Blankenese
-- Mittelfeld: Duvenstedt, Rissen, Nienstedten
-- Nische: Hoheluft-Ost, Cranz, Altengamme, Francop, Spadenland
-- Jackpot: Spadenland – „Ein Marschdorf in den Vier- und Marschlanden mit rund 500 Einwohnern – Gemüsefelder statt Großstadt.“ (Rangplatz 99 %)
-- Stufen: Naheliegend 11 · Solide 18 · Selten 21 · Tiefgang 20 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Bezirke und Stadtteile Hamburgs](https://de.wikipedia.org/wiki/Liste_der_Bezirke_und_Stadtteile_Hamburgs)
-- Grenzfälle: Bezirke zählen (Altona, Wandsbek, Harburg); Viertel ohne eigenen Stadtteil-Status zählen, wenn allgemein gebräuchlich (Schanzenviertel); Reeperbahn zählt nicht (Straße).
-- Sammelbegriffe: „Barmbek“ zählt für Nord und Süd
+### f-stadtteil-hamburg – „Nenne einen offiziellen Stadtteil von Hamburg (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie stadtteil-hh · 104 Antworten
+- Kopf: St. Pauli, Blankenese, Harburg
+- Mittelfeld: Hohenfelde, Steilshoop, Fuhlsbüttel
+- Nische: Rönneburg, Sinstorf, Langenbek, Tatenberg, Gut Moor
+- Jackpot: Spadenland – „Ein Marschdorf in den Vier- und Marschlanden mit rund 500 Einwohnern – Gemüsefelder statt Großstadt.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 16 · Solide 26 · Selten 31 · Tiefgang 30 · One in a Million 1
+- Quellen: [www.statistik-nord.de](https://www.statistik-nord.de/zahlen-fakten/regionalstatistik-datenbanken-und-karten-3/hamburger-stadtteil-profile-staedtestatistik-fuer-hamburg/jahr-2026) · [Wikipedia (de): Liste der Bezirke und Stadtteile Hamburgs](https://de.wikipedia.org/wiki/Liste_der_Bezirke_und_Stadtteile_Hamburgs)
+- Grenzfälle: Alle 104 amtlichen Stadtteile zählen, darunter Neuwerk und die in der Statistik zusammengefassten Stadtteile einzeln. Schanze zählt als Kurzform von Sternschanze. Bezirke ohne gleichnamigen Stadtteil und Straßen wie die Reeperbahn zählen nicht.
+- Sammelbegriffe: „Barmbek“, „Altona“, „Hoheluft“ → zu ungenau
 
 ### f-ostseeort-de – „Nenne einen Ort an der deutschen Ostseeküste“
 **Daily-Pool** · Typ name · Familie kueste-de · 56 Antworten
@@ -299,15 +301,15 @@ Endlos/Räume · Typ name · Familie hauptstadt · 47 Antworten
 - Grenzfälle: Nur Staatshauptstädte; Amsterdam zählt (Hauptstadt laut Verfassung), Den Haag nicht; Istanbul nicht (Ankara); Edinburgh und Cardiff nicht (Landesteile).
 - Sammelbegriffe: „Luxemburg“ = Stadt Luxemburg
 
-### f-hauptstadt-afrika-asien – „Nenne die Hauptstadt eines Landes in Afrika oder Asien“
-Endlos/Räume · Typ name · Familie hauptstadt · 74 Antworten
+### f-hauptstadt-afrika-asien – „Nenne die Hauptstadt eines Landes in Afrika oder Asien (Stand Ende November 2026)“
+Endlos/Räume · Typ name · Familie hauptstadt · 102 Antworten
 - Kopf: Singapur, Tokio, Bangkok
-- Mittelfeld: Bischkek, Mogadischu, Colombo
-- Nische: Niamey, Lusaka, Victoria, Lilongwe, Kuwait
-- Jackpot: Ouagadougou – „Die Hauptstadt von Burkina Faso – berühmt für ihren Zungenbrecher-Namen und das größte Filmfestival Afrikas.“ (Rangplatz 72 %)
-- Stufen: Naheliegend 12 · Solide 18 · Selten 22 · Tiefgang 21 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Hauptstädte der Erde](https://de.wikipedia.org/wiki/Liste_der_Hauptst%C3%A4dte_der_Erde)
-- Grenzfälle: Bei mehreren Hauptstädten zählen alle (Pretoria, Kapstadt); Jerusalem zählt (Regierungssitz Israels); frühere Hauptstädte zählen nicht (Rangun, Bonn).
+- Mittelfeld: Maskat, Ramallah, Tunis
+- Nische: São Tomé, Kuwait, Maseru, Bissau, Moroni
+- Jackpot: Ouagadougou – „Die Hauptstadt von Burkina Faso – berühmt für ihren Zungenbrecher-Namen und das größte Filmfestival Afrikas.“ (Rangplatz 55 %)
+- Stufen: Naheliegend 16 · Solide 25 · Selten 30 · Tiefgang 30 · One in a Million 1
+- Quellen: [Wikipedia (de): Liste der Hauptstädte der Erde](https://de.wikipedia.org/wiki/Liste_der_Hauptst%C3%A4dte_der_Erde) · [www.guineaecuatorialpress.com](https://www.guineaecuatorialpress.com/index.php/noticias/decreto_ley_por_el_que_se_declara_la_ciudad_de_la_paz_djibloho_capital_de_la_republica_de_guinea_ecuatorial)
+- Grenzfälle: Verfassungs- und Regierungshauptstädte zählen nach dem Stichtag, darunter Ciudad de la Paz seit Januar 2026. Rangun, Malabo und die deutsche Hauptstadt Berlin zählen nicht. Ramallah zählt als palästinensischer Verwaltungssitz.
 - Sammelbegriffe: „Delhi“ = Neu-Delhi
 
 ### f-us-bundesstaat – „Nenne einen Bundesstaat der USA“
@@ -317,8 +319,8 @@ Endlos/Räume · Typ name · Familie us-staat · 50 Antworten
 - Nische: Rhode Island, New Hampshire, West Virginia, South Dakota, Delaware
 - Jackpot: Delaware – „Der „First State“: Er ratifizierte 1787 als erster die US-Verfassung – und ist heute Sitz von über einer Million Firmen.“ (Rangplatz 98 %)
 - Stufen: Naheliegend 8 · Solide 12 · Selten 15 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Bundesstaaten der Vereinigten Staaten](https://de.wikipedia.org/wiki/Liste_der_Bundesstaaten_der_Vereinigten_Staaten)
-- Grenzfälle: Washington, D.C. zählt nicht (kein Bundesstaat); Puerto Rico nicht; „Washington“ zählt als Bundesstaat.
+- Quellen: [Wikipedia (de): Liste der Bundesstaaten der Vereinigten Staaten](https://de.wikipedia.org/wiki/Liste_der_Bundesstaaten_der_Vereinigten_Staaten) · [pe.usps.com](https://pe.usps.com/text/pub28/pub28apb.htm)
+- Grenzfälle: Die 50 Bundesstaaten zählen mit deutschem/englischem Namen und USPS-Kürzel. Washington, D.C. zählt nicht (kein Bundesstaat); Puerto Rico nicht; „Washington“ zählt als Bundesstaat.
 - Sammelbegriffe: „Carolina“, „Dakota“ → zu ungenau
 
 ### f-landschaft-de – „Nenne eine Landschaft oder Region in Deutschland (wie Allgäu oder Eifel)“
@@ -332,70 +334,70 @@ Endlos/Räume · Typ name · Familie region-de · 59 Antworten
 - Grenzfälle: Bundesländer zählen nicht (Saarland, Bayern); Gebirge zählen als Landschaft (Harz, Eifel); Städte nicht; Flüsse nicht.
 - Sammelbegriffe: „Franken“, „Schwaben“ → zählen nicht (historische Großregionen, zu ungenau)
 
-### f-grossstadt-de – „Nenne eine deutsche Großstadt (über 100.000 Einwohner)“
-Endlos/Räume · Typ name · Familie stadt-de · 100 Antworten
+### f-grossstadt-de – „Nenne eine deutsche Großstadt (über 100.000 Einwohner am 31.12.2024)“
+Endlos/Räume · Typ name · Familie stadt-de · 80 Antworten
 - Kopf: Berlin, Hamburg, München
-- Mittelfeld: Paderborn, Darmstadt, Cottbus
-- Nische: Moers, Iserlohn, Ratingen, Bottrop, Marl
-- Jackpot: Marl – „Eine Großstadt im Ruhrgebiet, die vor allem durch den Grimme-Preis bekannt ist – den wichtigsten deutschen Fernsehpreis.“ (Rangplatz 99 %)
-- Stufen: Naheliegend 15 · Solide 25 · Selten 30 · Tiefgang 29 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Großstädte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_Gro%C3%9Fst%C3%A4dte_in_Deutschland)
-- Grenzfälle: Stadtteile zählen nicht (Altona); „Frankfurt“ = Frankfurt am Main; Städte knapp unter 100.000 zählen nicht (Stand 2023).
+- Mittelfeld: Rostock, Bielefeld, Potsdam
+- Nische: Offenbach am Main, Herne, Remscheid, Moers, Bottrop
+- Jackpot: Moers – „Die niederrheinische Stadt hat die 100.000-Einwohner-Marke laut Destatis 2024 knapp überschritten. Im Moerser Schloss sitzt heute ein Museum.“ (Rangplatz 98 %)
+- Stufen: Naheliegend 12 · Solide 20 · Selten 24 · Tiefgang 23 · One in a Million 1
+- Quellen: [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Amtlicher Stand 31.12.2024, mehr als 100.000 innerhalb der Stadtgrenze. Frankfurt ohne Zusatz = Frankfurt am Main; auch Halle ohne Zusatz und Freiburg ohne Breisgau zählen. Altona ist ein Stadtteil. Hanau, Marl und Worms bleiben am Stichtag unter der Schwelle.
 - Sammelbegriffe: „Halle“, „Oldenburg“ → zählen als die Großstadt
 
 ### f-stadt-italien – „Nenne eine Stadt in Italien“
-Endlos/Räume · Typ name · Familie stadt-eu · 75 Antworten
-- Kopf: Rom, Venedig, Pompeji
-- Mittelfeld: Perugia, Ferrara, Tarent
-- Nische: Pescara, Alghero, Malcesine, Lazise, Cortona
-- Jackpot: Aquileia – „Einst eine römische Großstadt an der Adria, heute ein Dorf mit rund 3.000 Einwohnern – ihr riesiges Basilika-Mosaik ist Welterbe.“ (Rangplatz 61 %)
-- Stufen: Naheliegend 12 · Solide 18 · Selten 22 · Tiefgang 22 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Italien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Italien)
-- Grenzfälle: Gemeinden jeder Größe zählen, wenn sie Stadt- oder Ortsnamen sind; Regionen und Inseln nicht (Toskana, Sizilien); Vatikanstadt und San Marino nicht (eigene Staaten).
+Endlos/Räume · Typ name · Familie stadt-eu · 7888 Antworten
+- Kopf: Rom, Venedig, Mailand
+- Mittelfeld: Sarego, Solagna, Sossano
+- Nische: Maracalagonis, Olbia, Magomadas, Isili, Bardolino
+- Jackpot: Terzo d'Aquileia – „Der Ortsname erinnert an den dritten römischen Meilenstein an einer Straße von Aquileia aus.“ (Rangplatz 72 %)
+- Stufen: Naheliegend 463 · Solide 772 · Selten 5728 · Tiefgang 924 · One in a Million 1 · ohne Messwert: 506
+- Quellen: [Wikipedia (de): Liste der Städte in Italien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Italien) · [www.turismofvg.it](https://www.turismofvg.it/terzo-di-aquileia?LangSetCMS=it) · [www.istat.it](https://www.istat.it/classificazione/codici-dei-comuni-delle-province-e-delle-regioni/)
+- Grenzfälle: Gemeinden jeder Größe zählen, wenn sie Stadt- oder Ortsnamen sind; Regionen und Inseln nicht (Toskana, Sizilien); Vatikanstadt und San Marino nicht (eigene Staaten). Ergänzt um die amtlichen italienischen Gemeinden aus dem ISTAT-Verzeichnis mit mehrsprachigen Gemeindenamen, soweit ausgewiesen.
 - Sammelbegriffe: „Gardasee“ → See
 
 ### f-stadt-frankreich – „Nenne eine Stadt in Frankreich“
-Endlos/Räume · Typ name · Familie stadt-eu · 66 Antworten
-- Kopf: Paris, Straßburg, Marseille
-- Mittelfeld: Tours, Étretat, Ajaccio
-- Nische: Pau, Saint-Étienne, Saumur, Bastia, Épernay
-- Jackpot: Sedan – „Eine Stadt an der Maas, deren Name 1870 zum deutschen Gedenktag wurde – der „Sedantag“ feierte den Sieg über Napoleon III.“ (Rangplatz 85 %)
-- Stufen: Naheliegend 10 · Solide 17 · Selten 20 · Tiefgang 18 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Frankreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Frankreich)
-- Grenzfälle: Monaco zählt nicht (eigener Staat); Regionen nicht (Provence, Elsass); Inselorte auf Korsika zählen.
+Endlos/Räume · Typ name · Familie stadt-eu · 7423 Antworten
+- Kopf: Eu, Paris, Straßburg
+- Mittelfeld: Ham-sous-Varsberg, Hambach, Hargarten-aux-Mines
+- Nische: Pourrières, Beauvoir-sur-Mer, Longeville-sur-Mer, Anse-Bertrand, Cognac
+- Jackpot: Lisle-sur-Tarn – „Die mittelalterliche Stadt am Tarn hat ein schachbrettartiges Straßennetz. In seiner Mitte liegt ein Marktplatz mit Arkaden.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 193 · Solide 321 · Selten 6525 · Tiefgang 383 · One in a Million 1 · ohne Messwert: 4906
+- Quellen: [Wikipedia (de): Liste der Städte in Frankreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Frankreich) · [www.ville-lisle-sur-tarn.fr](https://www.ville-lisle-sur-tarn.fr/tourisme-culture/histoire-et-patrimoine) · [www.insee.fr](https://www.insee.fr/fr/information/4802589)
+- Grenzfälle: Monaco zählt nicht (eigener Staat); Regionen nicht (Provence, Elsass); Inselorte auf Korsika zählen. Ergänzt um französische Gemeinden in städtischen Einheiten laut INSEE (Statistikstand 01.01.2026), einschließlich verwaltungsmäßig eigenständiger Vorstädte.
 - Sammelbegriffe: „Côte d’Azur“ → Region
 
 ### f-stadt-spanien – „Nenne eine Stadt in Spanien“
-Endlos/Räume · Typ name · Familie stadt-eu · 56 Antworten
+Endlos/Räume · Typ name · Familie stadt-eu · 385 Antworten
 - Kopf: Málaga, Barcelona, Valencia
-- Mittelfeld: Cartagena, Pamplona, Salamanca
-- Nische: Badajoz, Logroño, Lugo, Ibiza, Salou
-- Jackpot: Teruel – „„Teruel existiert!“ hieß eine Bürgerbewegung, weil sich die kleine Provinzhauptstadt in Aragonien vergessen fühlte – heute eine Partei.“ (Rangplatz 75 %)
-- Stufen: Naheliegend 9 · Solide 14 · Selten 17 · Tiefgang 15 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Spanien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Spanien)
-- Grenzfälle: Inseln allein zählen nicht (Mallorca), Inselstädte schon (Palma, Ibiza-Stadt); Ceuta und Melilla zählen (spanische Städte in Afrika); Regionen nicht.
+- Mittelfeld: Alhaurín el Grande, Alhaurín de la Torre, Alhama de Murcia
+- Nische: Martos, Ibi, Pinto, Murcia, Cáceres
+- Jackpot: Teruel – „„Teruel existiert!“ hieß eine Bürgerbewegung, weil sich die kleine Provinzhauptstadt in Aragonien vergessen fühlte – heute eine Partei.“ (Rangplatz 58 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 336 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 316
+- Quellen: [Wikipedia (de): Liste der Städte in Spanien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Spanien) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Inseln allein zählen nicht (Mallorca), Inselstädte schon (Palma, Ibiza-Stadt); Ceuta und Melilla zählen (spanische Städte in Afrika); Regionen nicht. Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Kanaren“ → Inselgruppe
 
 ### f-stadt-usa – „Nenne eine Stadt in den USA“
-Endlos/Räume · Typ name · Familie stadt-usa · 59 Antworten
+Endlos/Räume · Typ name · Familie stadt-usa · 7338 Antworten
 - Kopf: New York, Los Angeles, Washington, D.C.
-- Mittelfeld: Phoenix, El Paso, Palm Springs
-- Nische: Aspen, Tampa, Fargo, Frankenmuth, Roswell
-- Jackpot: Frankenmuth – „Ein Städtchen in Michigan, das 1845 von fränkischen Auswanderern gegründet wurde – mit Fachwerk, Glockenspiel und „Bavarian Inn“.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 16 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in den Vereinigten Staaten](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_den_Vereinigten_Staaten)
-- Grenzfälle: Stadtteile zählen nicht (Brooklyn, Hollywood); Bundesstaaten nicht; Washington, D.C. zählt.
-- Sammelbegriffe: „Washington“ → Bundesstaat oder Hauptstadt, zu ungenau
+- Mittelfeld: Watterson Park, West Buechel, Wheatcroft
+- Nische: Orlando, Memphis, Malibu, El Paso, Palm Springs
+- Jackpot: Saco – „Am Saco River in Maine standen einst Sägewerke und Textilfabriken, die die Wasserkraft des Flusses nutzten.“ (Rangplatz 83 %)
+- Stufen: Naheliegend 179 · Solide 298 · Selten 6504 · Tiefgang 356 · One in a Million 1 · ohne Messwert: 4623
+- Quellen: [Wikipedia (de): Liste der Städte in den Vereinigten Staaten](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_den_Vereinigten_Staaten) · [www.achp.gov](https://www.achp.gov/preserve-america/community/saco-maine) · [www2.census.gov](https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/)
+- Grenzfälle: Eigenständige Städte zählen, darunter Washington, D.C. Gleichnamige Stadtteile in New York und Los Angeles fallen außerhalb dieser Regel. Das US Census Bureau liefert die amtlich als „city“ eingetragenen aktiven Orte (Gazetteer 2025). Gleiche amtliche Ortsnamen werden zusammen gewertet. Eigenständige Städte namens Brooklyn und Hollywood zählen mit Bundesstaat.
+- Sammelbegriffe: „Washington“, „Brooklyn“ und „Hollywood“ ohne Ortszusatz sind zu ungenau
 
 ### f-stadt-schweiz-oesterreich – „Nenne eine Stadt in Österreich oder der Schweiz“
-Endlos/Räume · Typ name · Familie stadt-dach · 51 Antworten
-- Kopf: Wien, Zürich, Salzburg
-- Mittelfeld: Dornbirn, Zug, Davos
-- Nische: Rapperswil, Sitten, Stein am Rhein, Melk, Rust
-- Jackpot: Rust – „Die kleinste Statutarstadt Österreichs am Neusiedler See – auf fast jedem Schornstein brütet ein Storchenpaar.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Österreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_%C3%96sterreich) · [Wikipedia (de): Liste der Städte in der Schweiz](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_Schweiz)
-- Grenzfälle: Orte zählen auch ohne Stadtrecht, wenn sie als Ortschaft bekannt sind (Zermatt, Hallstatt); Kantone und Bundesländer zählen nicht, außer gleichnamige Städte (Salzburg, Zürich).
+Endlos/Räume · Typ name · Familie stadt-dach · 387 Antworten
+- Kopf: Wien, Zürich, Straßburg
+- Mittelfeld: Haag, Hainfeld, Hardegg
+- Nische: Thônex, Collombey-Muraz, Blonay – Saint-Légier, Val de Bagnes, Chavannes-près-Renens
+- Jackpot: Pulkau – „Die Stadt liegt am Übergang vom Waldviertel zum Weinviertel. Zwei Weinkrüge im Wappen erinnern an die lange Winzertradition.“ (Rangplatz 89 %)
+- Stufen: Naheliegend 51 · Solide 85 · Selten 149 · Tiefgang 101 · One in a Million 1 · ohne Messwert: 47
+- Quellen: [Wikipedia (de): Liste der Städte in Österreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_%C3%96sterreich) · [Wikipedia (de): Liste der Städte in der Schweiz](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_Schweiz) · [www.pulkau.gv.at](https://www.pulkau.gv.at/Wein_und_Obstgaerten) · [www.statistik.at](https://www.statistik.at/verzeichnis/reglisten/gemliste_nam.pdf)
+- Grenzfälle: Orte zählen auch ohne Stadtrecht, wenn sie als Ortschaft bekannt sind (Zermatt, Hallstatt); Kantone und Bundesländer zählen nicht, außer gleichnamige Städte (Salzburg, Zürich). Ergänzt um österreichische Stadtgemeinden und die statistisch ausgewiesenen Städte der Schweiz.
 - Sammelbegriffe: „Baden“ = Baden bei Wien
 
 ### f-fluss-de – „Nenne einen Fluss, der durch Deutschland fließt“
@@ -498,68 +500,68 @@ Endlos/Räume · Typ name · Familie meer · 50 Antworten
 - Sammelbegriffe: „Ozean“ → zu ungenau
 
 ### f-stadt-bayern – „Nenne eine Stadt in Bayern“
-Endlos/Räume · Typ name · Familie stadt-bundesland · 63 Antworten
+Endlos/Räume · Typ name · Familie stadt-bundesland · 323 Antworten
 - Kopf: München, Nürnberg, Regensburg
-- Mittelfeld: Freising, Cham, Neumarkt in der Oberpfalz
-- Nische: Ochsenfurt, Germering, Waldkraiburg, Iphofen, Grafenau
-- Jackpot: Iphofen – „Ein winziges Weinstädtchen in Unterfranken mit kompletter Stadtmauer – hier sitzt der Gipskonzern Knauf.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 17 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Bayern](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Bayern)
-- Grenzfälle: Nur Orte mit Stadtrecht; Märkte und Gemeinden zählen nicht (Garmisch-Partenkirchen, Berchtesgaden, Oberammergau).
+- Mittelfeld: Erlenbach a.Main, Bad Königshofen i.Grabfeld, Traunreut
+- Nische: Stadtprozelten, Teuschnitz, Kupferberg, Schauenstein, Neustadt am Kulm
+- Jackpot: Abenberg – „Die Stadtburg beherbergt ein Museum für die Kunst des Spitzenklöppelns, das unter anderem historische Goldspitzen ausstellt.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 46 · Solide 76 · Selten 110 · Tiefgang 90 · One in a Million 1 · ohne Messwert: 18
+- Quellen: [Wikipedia (de): Liste der Städte in Bayern](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Bayern) · [museen-in-bayern.de](https://museen-in-bayern.de/museen/detailseite-museum/kloeppelmuseum-abenberg) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Nur Orte mit Stadtrecht; Märkte und Gemeinden zählen nicht (Garmisch-Partenkirchen, Berchtesgaden, Oberammergau). Ergänzt um sämtliche Städte im amtlichen Gemeindeverzeichnis für die genannten Länder am 31.12.2024.
 - Sammelbegriffe: „Rothenburg“ = Rothenburg ob der Tauber
 
 ### f-stadt-nrw – „Nenne eine Stadt in Nordrhein-Westfalen“
-Endlos/Räume · Typ name · Familie stadt-bundesland · 67 Antworten
+Endlos/Räume · Typ name · Familie stadt-bundesland · 272 Antworten
 - Kopf: Köln, Düsseldorf, Münster
-- Mittelfeld: Arnsberg, Herne, Lippstadt
-- Nische: Bad Berleburg, Coesfeld, Winterberg, Ahaus, Schmallenberg
-- Jackpot: Monschau – „Ein Fachwerkstädtchen in der Eifel mit Senfmühle und berühmtem Weihnachtsmarkt – direkt an der belgischen Grenze.“ (Rangplatz 79 %)
-- Stufen: Naheliegend 11 · Solide 16 · Selten 20 · Tiefgang 19 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Nordrhein-Westfalen](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Nordrhein-Westfalen)
-- Grenzfälle: Nur Städte; Regionen zählen nicht (Sauerland, Ruhrgebiet); Stadtteile nicht (Bad Godesberg).
+- Mittelfeld: Wipperfürth, Löhne, Rhede
+- Nische: Horstmar, Drolshagen, Borgentreich, Nieheim, Marienmünster
+- Jackpot: Straelen – „Die Stadt am Niederrhein ist ein Vermarktungszentrum für Gemüse, Schnittblumen und Topfpflanzen aus den umliegenden Gartenbaubetrieben.“ (Rangplatz 71 %)
+- Stufen: Naheliegend 40 · Solide 66 · Selten 87 · Tiefgang 78 · One in a Million 1 · ohne Messwert: 7
+- Quellen: [Wikipedia (de): Liste der Städte in Nordrhein-Westfalen](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Nordrhein-Westfalen) · [www.straelen.de](https://www.straelen.de/bauen-wirtschaft/wirtschaft/wirtschaftsstandort-straelen/gartenbau-agrobusiness/) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Nur Städte; Regionen zählen nicht (Sauerland, Ruhrgebiet); Stadtteile nicht (Bad Godesberg). Ergänzt um sämtliche Städte im amtlichen Gemeindeverzeichnis für die genannten Länder am 31.12.2024.
 - Sammelbegriffe: „Mülheim“ = Mülheim an der Ruhr
 
 ### f-stadt-ost – „Nenne eine Stadt in Sachsen, Thüringen, Sachsen-Anhalt, Brandenburg oder Mecklenburg-Vorpommern“
-Endlos/Räume · Typ name · Familie stadt-bundesland · 63 Antworten
+Endlos/Räume · Typ name · Familie stadt-bundesland · 595 Antworten
 - Kopf: Leipzig, Dresden, Halle (Saale)
-- Mittelfeld: Eisenhüttenstadt, Freiberg, Naumburg
-- Nische: Senftenberg, Bad Doberan, Lübbenau, Oberwiesenthal, Aue
-- Jackpot: Oberwiesenthal – „Die höchstgelegene Stadt Deutschlands am Fichtelberg (914 m) – Wintersportort und Endpunkt einer Dampfbahn.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 17 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Deutschland)
-- Grenzfälle: Nur Städte in den genannten Ländern; Berlin zählt nicht (eigenes Land); Dörfer nicht (Seiffen).
+- Mittelfeld: Leisnig, Ronneburg, Bismark (Altmark)
+- Nische: Münchenbernsdorf, Kroppenstedt, Schraplau, Schönberg, Clingen
+- Jackpot: Ziesar – „Die Burg der brandenburgischen Stadt diente mehr als zwei Jahrhunderte lang als ständige Residenz der Bischöfe von Brandenburg.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 83 · Solide 139 · Selten 207 · Tiefgang 165 · One in a Million 1 · ohne Messwert: 41
+- Quellen: [Wikipedia (de): Liste der Städte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Deutschland) · [www.ziesar.de](https://www.ziesar.de/seite/28738/geschichte.html) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Nur Städte in den genannten Ländern; Berlin zählt nicht (eigenes Land); Dörfer nicht (Seiffen). Ergänzt um sämtliche Städte im amtlichen Gemeindeverzeichnis für die genannten Länder am 31.12.2024.
 - Sammelbegriffe: „Halle“ = Halle (Saale); „Frankfurt“ → zu ungenau
 
 ### f-stadt-nord – „Nenne eine Stadt in Niedersachsen oder Schleswig-Holstein“
-Endlos/Räume · Typ name · Familie stadt-bundesland · 64 Antworten
+Endlos/Räume · Typ name · Familie stadt-bundesland · 222 Antworten
 - Kopf: Hannover, Lübeck, Göttingen
-- Mittelfeld: Elmshorn, Bad Pyrmont, Norderstedt
-- Nische: Glückstadt, Neustadt in Holstein, Plön, Tönning, Wyk auf Föhr
-- Jackpot: Friedrichstadt – „Ein Städtchen in Nordfriesland mit Grachten und Giebelhäusern – 1621 von holländischen Glaubensflüchtlingen gegründet.“ (Rangplatz 77 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 18 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Niedersachsen](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Niedersachsen) · [Wikipedia (de): Liste der Städte in Schleswig-Holstein](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Schleswig-Holstein)
-- Grenzfälle: Nur Städte; Inseln nicht (Fehmarn); Bremen und Hamburg nicht (eigene Länder); Bremerhaven nicht (Bremen).
+- Mittelfeld: Nordenham, Esens, Haselünne
+- Nische: Eschershausen, Dransfeld, Wustrow (Wendland), Sachsenhagen, Rethem (Aller)
+- Jackpot: Bodenwerder – „Hier steht das Geburtshaus des Freiherrn von Münchhausen. Die Stadt an der Weser widmet ihm ein eigenes Museum.“ (Rangplatz 77 %)
+- Stufen: Naheliegend 33 · Solide 53 · Selten 72 · Tiefgang 63 · One in a Million 1 · ohne Messwert: 8
+- Quellen: [Wikipedia (de): Liste der Städte in Niedersachsen](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Niedersachsen) · [Wikipedia (de): Liste der Städte in Schleswig-Holstein](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Schleswig-Holstein) · [www.muenchhausen-museum-bodenwerder.de](https://www.muenchhausen-museum-bodenwerder.de/) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Die Stadt Fehmarn zählt als Stadt in Schleswig-Holstein. Bremen, Hamburg und Bremerhaven liegen außerhalb der beiden Bundesländer. Ergänzt um sämtliche Städte im amtlichen Gemeindeverzeichnis für die genannten Länder am 31.12.2024.
 - Sammelbegriffe: „Oldenburg“ = Oldenburg (Oldb)
 
 ### f-stadt-suedwest – „Nenne eine Stadt in Baden-Württemberg, Hessen, Rheinland-Pfalz oder dem Saarland“
-Endlos/Räume · Typ name · Familie stadt-bundesland · 63 Antworten
+Endlos/Räume · Typ name · Familie stadt-bundesland · 652 Antworten
 - Kopf: Frankfurt am Main, Freiburg im Breisgau, Stuttgart
-- Mittelfeld: Hanau, Offenburg, Ludwigsburg
-- Nische: St. Ingbert, Merzig, Schramberg, Völklingen, Titisee-Neustadt
-- Jackpot: Bad Wimpfen – „Eine Kaiserpfalz-Stadt am Neckar mit der größten Stauferpfalz nördlich der Alpen – ihr „Blauer Turm“ hat bis heute einen Türmer.“ (Rangplatz 73 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 17 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Deutschland)
-- Grenzfälle: Nur Städte in den genannten Ländern; Orte ohne Stadtrecht nicht; „Frankfurt“ = Frankfurt am Main.
+- Mittelfeld: Sankt Goar, Pfullingen, Zell am Harmersbach
+- Nische: Widdern, Oberriexingen, Kirtorf, Grebenau, Lauterstein
+- Jackpot: Neudenau – „Die Stadt liegt auf einem Geländesporn über der Jagst. Am Marktplatz stehen reich verzierte Fachwerkhäuser.“ (Rangplatz 98 %)
+- Stufen: Naheliegend 93 · Solide 155 · Selten 219 · Tiefgang 184 · One in a Million 1 · ohne Messwert: 34
+- Quellen: [Wikipedia (de): Liste der Städte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Deutschland) · [www.leo-bw.de](https://www.leo-bw.de/en/web/guest/detail-gis/-/Detail/details/ORT/labw_ortslexikon/2124/Neudenau) · [www1.bwegt.de](https://www1.bwegt.de/land-und-leute/das-land-erleben/ausflugsziele/detail/stadt-neudenau/stadt/9a58a1a5-1743-4bba-b481-f7a5e41c1727) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Nur Städte in den genannten Ländern; Orte ohne Stadtrecht nicht; „Frankfurt“ = Frankfurt am Main. Ergänzt um sämtliche Städte im amtlichen Gemeindeverzeichnis für die genannten Länder am 31.12.2024.
 - Sammelbegriffe: „Neustadt“ → zu ungenau
 
-### f-stadtteil-berlin – „Nenne einen Bezirk oder Ortsteil von Berlin“
-Endlos/Räume · Typ name · Familie stadtteil-berlin · 64 Antworten
+### f-stadtteil-berlin – „Nenne einen Bezirk oder Ortsteil von Berlin (Stand Ende 2025)“
+Endlos/Räume · Typ name · Familie stadtteil-berlin · 105 Antworten
 - Kopf: Neukölln, Prenzlauer Berg, Gropiusstadt
-- Mittelfeld: Tiergarten, Adlershof, Frohnau
-- Nische: Halensee, Baumschulenweg, Blankenburg, Niederschöneweide, Wartenberg
-- Jackpot: Schmöckwitz – „Der südöstlichste Ortsteil Berlins zwischen Seen und Wald – mehr Wasser als Straße, eher Dorf als Hauptstadt.“ (Rangplatz 88 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 18 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Bezirke und Ortsteile Berlins](https://de.wikipedia.org/wiki/Liste_der_Bezirke_und_Ortsteile_Berlins)
+- Mittelfeld: Johannisthal, Britz, Buch
+- Nische: Falkenberg, Malchow, Wartenberg, Stadtrandsiedlung Malchow, Konradshöhe
+- Jackpot: Schmöckwitz – „Der südöstlichste Ortsteil Berlins zwischen Seen und Wald – mehr Wasser als Straße, eher Dorf als Hauptstadt.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 16 · Solide 26 · Selten 32 · Tiefgang 30 · One in a Million 1
+- Quellen: [www.statistik-berlin-brandenburg.de](https://www.statistik-berlin-brandenburg.de/meine-region/) · [Wikipedia (de): Liste der Bezirke und Ortsteile Berlins](https://de.wikipedia.org/wiki/Liste_der_Bezirke_und_Ortsteile_Berlins)
 - Grenzfälle: Bezirke und Ortsteile zählen; Kieze ohne Ortsteil-Status nicht (Bergmannkiez); Plätze nicht (Alexanderplatz).
 - Sammelbegriffe: „Treptow-Köpenick“ = Bezirk, zählt als Köpenick
 
@@ -586,58 +588,58 @@ Endlos/Räume · Typ name · Familie sehens-dach · 57 Antworten
 - Sammelbegriffe: „Rathaus“ → zu ungenau
 
 ### f-stadt-uk – „Nenne eine Stadt in Großbritannien oder Irland“
-Endlos/Räume · Typ name · Familie stadt-eu · 52 Antworten
+Endlos/Räume · Typ name · Familie stadt-eu · 463 Antworten
 - Kopf: London, Edinburgh, Dublin
-- Mittelfeld: Sheffield, Aberdeen, Derry
-- Nische: Kilkenny, Dover, Stirling, St Andrews, Windsor
-- Jackpot: Milton Keynes – „Eine Planstadt der 1960er nördlich von London, bekannt für unzählige Kreisverkehre und Kühe aus Beton.“ (Rangplatz 56 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 15 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte im Vereinigten Königreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_im_Vereinigten_K%C3%B6nigreich)
-- Grenzfälle: Stadtteile Londons zählen nicht (Camden); Grafschaften nicht; Orte in Nordirland und der Republik Irland zählen.
+- Mittelfeld: Hoddesdon, Hitchin, Hinckley
+- Nische: Dundalk, Wexford, Carlow, Antrim, Naas
+- Jackpot: Milton Keynes – „Eine Planstadt der 1960er nördlich von London, bekannt für unzählige Kreisverkehre und Kühe aus Beton.“ (Rangplatz 50 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 421 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 405
+- Quellen: [Wikipedia (de): Liste der Städte im Vereinigten Königreich](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_im_Vereinigten_K%C3%B6nigreich) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Stadtteile Londons zählen nicht (Camden); Grafschaften nicht; Orte in Nordirland und der Republik Irland zählen. Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Newcastle“ = Newcastle upon Tyne
 
 ### f-stadt-benelux-nord – „Nenne eine Stadt in den Niederlanden, Belgien, Dänemark, Schweden, Norwegen oder Finnland“
-Endlos/Räume · Typ name · Familie stadt-eu · 52 Antworten
+Endlos/Räume · Typ name · Familie stadt-eu · 417 Antworten
 - Kopf: Kopenhagen, Amsterdam, Antwerpen
-- Mittelfeld: Rovaniemi, Löwen, Uppsala
-- Nische: Zandvoort, Lillehammer, Billund, Lappeenranta, Hundested
-- Jackpot: Hundested – „Ein dänischer Hafenort auf Seeland, von dem aus Knud Rasmussen zu Grönland-Expeditionen aufbrach – heute bekannt für Sandskulpturen.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in den Niederlanden](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_den_Niederlanden) · [Wikipedia (de): Liste der Städte in Skandinavien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Skandinavien)
-- Grenzfälle: Badeorte und Stadtteile zählen, wenn eigene Ortschaft (Scheveningen, Zandvoort); Inseln nicht; Luxemburg-Stadt zählt nicht.
+- Mittelfeld: Zeist, Zaanstad, Zaandam
+- Nische: Epe, Hundested, Châtelet, Levanger, Leiden
+- Jackpot: Hundested – „Ein dänischer Hafenort auf Seeland, von dem aus Knud Rasmussen zu Grönland-Expeditionen aufbrach – heute bekannt für Sandskulpturen.“ (Rangplatz 94 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 369 · Tiefgang 19 · One in a Million 1 · ohne Messwert: 348
+- Quellen: [Wikipedia (de): Liste der Städte in den Niederlanden](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_den_Niederlanden) · [Wikipedia (de): Liste der Städte in Skandinavien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Skandinavien) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Badeorte und Stadtteile zählen, wenn eigene Ortschaft (Scheveningen, Zandvoort); Inseln nicht; Luxemburg-Stadt zählt nicht. Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Den Haag“ = Den Haag
 
 ### f-stadt-osteuropa – „Nenne eine Stadt in Polen, Tschechien, Ungarn, Kroatien oder einem anderen Land Osteuropas“
-Endlos/Räume · Typ name · Familie stadt-eu · 52 Antworten
+Endlos/Räume · Typ name · Familie stadt-eu · 890 Antworten
 - Kopf: Breslau, Kaliningrad, Prag
-- Mittelfeld: Skopje, Odessa, Hermannstadt
-- Nische: Kaschau, Tartu, Szeged, Debrecen, Ohrid
-- Jackpot: Ohrid – „Eine Stadt am gleichnamigen See in Nordmazedonien, die angeblich einst 365 Kirchen hatte – eine für jeden Tag im Jahr.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Osteuropa](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Osteuropa)
-- Grenzfälle: Deutsche Exonyme zählen (Breslau, Lemberg); Staaten des Kaukasus nicht; Griechenland und Türkei nicht.
+- Mittelfeld: Koszalin, Kościan, Konin
+- Nische: Roman, Tokmak, Ogre, Alexandria, Samar
+- Jackpot: Ohrid – „Eine Stadt am gleichnamigen See in Nordmazedonien, die angeblich einst 365 Kirchen hatte – eine für jeden Tag im Jahr.“ (Rangplatz 75 %)
+- Stufen: Naheliegend 11 · Solide 18 · Selten 840 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 819
+- Quellen: [Wikipedia (de): Liste der Städte in Osteuropa](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Osteuropa) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Deutsche Exonyme zählen (Breslau, Lemberg); Staaten des Kaukasus nicht; Griechenland und Türkei nicht. Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Petersburg“ = Sankt Petersburg
 
 ### f-stadt-asien – „Nenne eine bekannte Stadt in Asien (auch im asiatischen Teil Russlands und der Türkei)“
-Endlos/Räume · Typ name · Familie stadt-asien · 132 Antworten
+Endlos/Räume · Typ name · Familie stadt-asien · 393 Antworten
 - Kopf: Singapur, Hongkong, Istanbul
-- Mittelfeld: Busan, Chennai, Karatschi
-- Nische: Bandung, Mandalay, Kuwait-Stadt, Kandy, Yogyakarta
-- Jackpot: Harbin – „Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.“ (Rangplatz 77 %)
-- Stufen: Naheliegend 20 · Solide 33 · Selten 40 · Tiefgang 38 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der größten Städte Asiens](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Asiens)
-- Grenzfälle: Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur). Umformuliert 30.11.2026: „Großstadt“ ersetzt durch „bekannte Stadt“, weil auch kleinere berühmte Städte (Kyoto, Lhasa) zählen; Kaukasus-Hauptstädte (Baku, Tiflis, Jerewan) zählen als Asien.
+- Mittelfeld: Fushun, Datong, Daqing
+- Nische: Buchara, Siem Reap, Suzhou, Kochi, Aschgabat
+- Jackpot: Harbin – „Eine chinesische Millionenstadt nahe Sibirien mit dem größten Eisfestival der Welt – ganze Paläste werden aus Eisblöcken gebaut.“ (Rangplatz 70 %)
+- Stufen: Naheliegend 21 · Solide 34 · Selten 297 · Tiefgang 40 · One in a Million 1 · ohne Messwert: 256
+- Quellen: [Wikipedia (de): Liste der größten Städte Asiens](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Asiens) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Istanbul zählt (teilweise in Asien); Städte unter einer Million zählen, wenn sehr bekannt (Kyoto, Lhasa); Inselstaaten zählen als Stadt (Singapur). Umformuliert 30.11.2026: „Großstadt“ ersetzt durch „bekannte Stadt“, weil auch kleinere berühmte Städte (Kyoto, Lhasa) zählen; Kaukasus-Hauptstädte (Baku, Tiflis, Jerewan) zählen als Asien. Ergänzt um belegte Ortszentren aus GeoNames. Ergänzt sind asiatische Hauptstädte und Stadtzentren ab einer Million Einwohnern, einschließlich östlich des Urals und im asiatischen Teil der Türkei.
 - Sammelbegriffe: „Delhi“ = Neu-Delhi
 
 ### f-stadt-lateinamerika-afrika – „Nenne eine Stadt in Lateinamerika oder Afrika“
-Endlos/Räume · Typ name · Familie stadt-welt · 52 Antworten
+Endlos/Räume · Typ name · Familie stadt-welt · 2433 Antworten
 - Kopf: Kairo, Buenos Aires, Mexiko-Stadt
-- Mittelfeld: Nairobi, Ushuaia, Luxor
-- Nische: Cancún, Valparaíso, Panama-Stadt, Caracas, Acapulco
-- Jackpot: Lüderitz – „Eine Küstenstadt in Namibia mit deutschen Jugendstilhäusern – nebenan liegt die Geisterstadt Kolmanskop im Wüstensand.“ (Rangplatz 71 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der größten Städte Lateinamerikas](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Lateinamerikas) · [Wikipedia (de): Liste der größten Städte Afrikas](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Afrikas)
-- Grenzfälle: Karibikstädte zählen (Havanna); Städte in Nordamerika ohne Mexiko nicht; „Rio“ = Rio de Janeiro.
+- Mittelfeld: Libreville, Lambaréné, Franceville
+- Nische: Orkney, Ladysmith, Dundee, Bondoukou, Guadalajara
+- Jackpot: Atbara – „Die sudanesische Eisenbahnstadt liegt dort, wo der nach ihr benannte Fluss in den Nil mündet.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 29 · Solide 47 · Selten 2300 · Tiefgang 56 · One in a Million 1 · ohne Messwert: 2193
+- Quellen: [Wikipedia (de): Liste der größten Städte Lateinamerikas](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Lateinamerikas) · [Wikipedia (de): Liste der größten Städte Afrikas](https://de.wikipedia.org/wiki/Liste_der_gr%C3%B6%C3%9Ften_St%C3%A4dte_Afrikas) · [www.citiesalliance.org](https://www.citiesalliance.org/sites/default/files/2026-10/citiesalliance_suidac_feasibility_study_atbara_2026.pdf) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Karibikstädte zählen (Havanna); Städte in Nordamerika ohne Mexiko nicht; „Rio“ = Rio de Janeiro. Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Santiago“ = Santiago de Chile
 
 ### f-insel-welt – „Nenne eine Insel außerhalb Europas (eine einzelne Insel, keine Inselgruppe und kein Kontinent)“
@@ -729,14 +731,14 @@ Endlos/Räume · Typ name · Familie kombi-hauptstadt · 27 Antworten
 - Sammelbegriffe: „Bern“ zählt
 
 ### f-stadt-bad – „Nenne einen deutschen Ort, dessen Name mit „Bad“ beginnt“
-Endlos/Räume · Typ name · Familie kombi-stadt-de · 70 Antworten
-- Kopf: Bad Kreuznach, Bad Kissingen, Bad Homburg
-- Mittelfeld: Bad Saarow, Bad Windsheim, Bad Godesberg
-- Nische: Bad Liebenwerda, Bad Rodach, Bad Düben, Bad Sulza, Bad Lausick
-- Jackpot: Bad Muskau – „Ein Städtchen an der Neiße mit einem riesigen Landschaftspark von Fürst Pückler – die Hälfte davon liegt in Polen.“ (Rangplatz 74 %)
-- Stufen: Naheliegend 11 · Solide 17 · Selten 21 · Tiefgang 20 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Kur- und Erholungsorte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_Kur-_und_Erholungsorte_in_Deutschland)
-- Grenzfälle: Stadtteile zählen (Bad Godesberg, Bad Cannstatt); Orte in Österreich nicht (Bad Ischl); Baden-Baden nicht (beginnt nicht mit „Bad “).
+Endlos/Räume · Typ name · Familie kombi-stadt-de · 116 Antworten
+- Kopf: Bad Kreuznach, Bad Kissingen, Bad Salzuflen
+- Mittelfeld: Bad Griesbach i.Rottal, Bad Belzig, Bad Rappenau
+- Nische: Bad Sülze, Bad Tennstedt, Bad Hönningen, Bad Liebenstein, Bad Bibra
+- Jackpot: Bad Muskau – „Ein Städtchen an der Neiße mit einem riesigen Landschaftspark von Fürst Pückler – die Hälfte davon liegt in Polen.“ (Rangplatz 51 %)
+- Stufen: Naheliegend 17 · Solide 28 · Selten 37 · Tiefgang 33 · One in a Million 1 · ohne Messwert: 5
+- Quellen: [Wikipedia (de): Liste der Kur- und Erholungsorte in Deutschland](https://de.wikipedia.org/wiki/Liste_der_Kur-_und_Erholungsorte_in_Deutschland) · [www.destatis.de](https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/Administrativ/05-staedte.html)
+- Grenzfälle: Stadtteile zählen (Bad Godesberg, Bad Cannstatt); Orte in Österreich nicht (Bad Ischl); Baden-Baden nicht (beginnt nicht mit „Bad “). Das Gemeindeverzeichnis ergänzt die Städte mit der einleitenden Bezeichnung „Bad“.
 - Sammelbegriffe: „Bad“ allein → zu ungenau
 
 ### f-insel-nord-ostsee – „Nenne eine Insel in der Nordsee oder Ostsee“
@@ -783,15 +785,15 @@ Endlos/Räume · Typ name · Familie berg-welt · 44 Antworten
 - Grenzfälle: Alpengipfel zählen nicht (eigene Frage); Vulkane zählen, wenn sie als Berg bekannt sind (Kilimandscharo, Fuji); deutsche Mittelgebirgsgipfel zählen.
 - Sammelbegriffe: „Everest“ = Mount Everest
 
-### f-welterbe-de – „Nenne ein UNESCO-Welterbe in Deutschland“
-Endlos/Räume · Typ name · Familie welterbe · 50 Antworten
+### f-welterbe-de – „Nenne eine UNESCO-Welterbestätte in Deutschland (Stand Ende November 2026)“
+Endlos/Räume · Typ name · Familie welterbe · 55 Antworten
 - Kopf: Quedlinburg, Kölner Dom, Schloss Neuschwanstein
 - Mittelfeld: Gartenreich Dessau-Wörlitz, Bad Ems, Mathildenhöhe
-- Nische: Stralsund und Wismar, Haithabu, Speicherstadt, Jüdisch-mittelalterliches Erbe in Erfurt, SchUM-Stätten
-- Jackpot: Augsburger Wassermanagement – „Kanäle, Wassertürme und Brunnen, mit denen Augsburg seit Jahrhunderten sein Wasser verteilt – Welterbe seit 2019.“ (Rangplatz 64 %)
-- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 15 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Liste des UNESCO-Welterbes in Deutschland](https://de.wikipedia.org/wiki/Liste_des_UNESCO-Welterbes_in_Deutschland)
-- Grenzfälle: Teile einer Welterbestätte zählen (Sanssouci); Immaterielles Kulturerbe zählt nicht (Brotkultur); gestrichene Stätten nicht (Dresdner Elbtal).
+- Nische: Haithabu, Luthergedenkstätten in Eisleben und Wittenberg, Speicherstadt, Jüdisch-mittelalterliches Erbe in Erfurt, SchUM-Stätten
+- Jackpot: Augsburger Wassermanagement – „Kanäle, Wassertürme und Brunnen, mit denen Augsburg seit Jahrhunderten sein Wasser verteilt – Welterbe seit 2019.“ (Rangplatz 62 %)
+- Stufen: Naheliegend 9 · Solide 13 · Selten 16 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/de) · [Wikipedia (de): Liste des UNESCO-Welterbes in Deutschland](https://de.wikipedia.org/wiki/Liste_des_UNESCO-Welterbes_in_Deutschland)
+- Grenzfälle: Alle 55 bei der UNESCO für Deutschland eingetragenen Stätten zählen. Benannte deutsche Teile einer Sammelstätte wie Sanssouci, Bad Kissingen oder Linderhof zählen als deren Alias. Vorschläge, immaterielles Erbe und gestrichene Stätten wie das Dresdner Elbtal zählen nicht.
 - Sammelbegriffe: „Altstadt“ → zu ungenau
 
 ### f-naturwunder – „Nenne ein berühmtes Naturwunder (eine Landschaft oder ein Ort der Natur, kein Bauwerk)“
@@ -850,25 +852,25 @@ Endlos/Räume · Typ name · Familie welterbe · 50 Antworten
 - Sammelbegriffe: „Hafen“ allein → zählt als Hamburger Hafen; „Kirche“, „Museum“ → zu ungenau
 
 ### f-stadt-kanada-australien – „Nenne eine Stadt in Kanada, Australien oder Neuseeland“
-Endlos/Räume · Typ name · Familie stadt-ozeanien · 70 Antworten
+Endlos/Räume · Typ name · Familie stadt-ozeanien · 275 Antworten
 - Kopf: Toronto, Vancouver, Sydney
-- Mittelfeld: Saskatoon, Port Douglas, Yellowknife
-- Nische: Ballarat, Palmerston North, Gisborne, Bendigo, Mount Gambier
-- Jackpot: Mount Gambier – „Eine Stadt in Südaustralien an einem erloschenen Vulkan, dessen Kratersee jeden November von grau zu leuchtend blau wechselt.“ (Rangplatz 99 %)
-- Stufen: Naheliegend 11 · Solide 17 · Selten 21 · Tiefgang 20 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Kanada](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Kanada) · [Wikipedia (de): Liste der Städte in Australien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Australien) · [Wikipedia (de): Liste der Städte in Neuseeland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Neuseeland)
-- Grenzfälle: Städte und Orte mit Stadtcharakter in Kanada, Australien und Neuseeland; Provinzen und Bundesstaaten zählen nicht (Victoria nur als Stadt in British Columbia).
+- Mittelfeld: Maple Ridge, Markham, Mascouche
+- Nische: Kaikoura, Wanaka, Port Douglas, Yellowknife, Thunder Bay
+- Jackpot: Mount Gambier – „Eine Stadt in Südaustralien an einem erloschenen Vulkan, dessen Kratersee jeden November von grau zu leuchtend blau wechselt.“ (Rangplatz 86 %)
+- Stufen: Naheliegend 12 · Solide 20 · Selten 220 · Tiefgang 22 · One in a Million 1 · ohne Messwert: 196
+- Quellen: [Wikipedia (de): Liste der Städte in Kanada](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Kanada) · [Wikipedia (de): Liste der Städte in Australien](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Australien) · [Wikipedia (de): Liste der Städte in Neuseeland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Neuseeland) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Städte und Orte mit Stadtcharakter in Kanada, Australien und Neuseeland; Provinzen und Bundesstaaten zählen nicht (Victoria nur als Stadt in British Columbia). Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Ontario“, „Queensland“ → zu ungenau
 
 ### f-stadt-suedosteuropa – „Nenne eine Stadt in Griechenland, der Türkei oder auf dem Balkan“
-Endlos/Räume · Typ name · Familie stadt-osteuropa · 82 Antworten
+Endlos/Räume · Typ name · Familie stadt-osteuropa · 761 Antworten
 - Kopf: Istanbul, Athen, Ljubljana
-- Mittelfeld: Nafplio, Bursa, Şanlıurfa
-- Nische: Makarska, Kemer, Kalambaka, Korčula, Veliko Tarnowo
-- Jackpot: Monemvasia – „Eine mittelalterliche Festungsstadt auf einem Felsen vor der Peloponnes, nur über einen Damm erreichbar – Autos dürfen nicht hinein.“ (Rangplatz 78 %)
-- Stufen: Naheliegend 13 · Solide 20 · Selten 25 · Tiefgang 23 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Liste der Städte in Griechenland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Griechenland) · [Wikipedia (de): Liste der Städte in der Türkei](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_T%C3%BCrkei)
-- Grenzfälle: Städte und Orte in Griechenland, der Türkei, Zypern und den Balkanländern einschließlich Rumänien und Slowenien; Inseln zählen nur über ihre Hauptstadt (Rhodos, Korfu).
+- Mittelfeld: Loznica, Bačka Palanka, Knjazevac
+- Nische: Kula, Dinar, Belen, Varna, Plovdiv
+- Jackpot: Monemvasia – „Eine mittelalterliche Festungsstadt auf einem Felsen vor der Peloponnes, nur über einen Damm erreichbar – Autos dürfen nicht hinein.“ (Rangplatz 59 %)
+- Stufen: Naheliegend 17 · Solide 27 · Selten 684 · Tiefgang 32 · One in a Million 1 · ohne Messwert: 653
+- Quellen: [Wikipedia (de): Liste der Städte in Griechenland](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Griechenland) · [Wikipedia (de): Liste der Städte in der Türkei](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_T%C3%BCrkei) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Städte und Orte in Griechenland, der Türkei, Zypern und den Balkanländern einschließlich Rumänien und Slowenien; Inseln zählen nur über ihre Hauptstadt (Rhodos, Korfu). Ergänzt um belegte Ortszentren aus GeoNames. Griechenland, Zypern, Türkei und die im Fragetext genannten Länder des Balkans.
 - Sammelbegriffe: „Kreta“, „Balkan“ → zu ungenau
 
 ### f-hauptstadt-amerika-ozeanien – „Nenne die Hauptstadt eines Landes in Amerika oder Ozeanien“
@@ -894,36 +896,36 @@ Endlos/Räume · Typ name · Familie land · 48 Antworten
 - Sammelbegriffe: „Karibik“, „Südsee“ → zu ungenau
 
 ### f-stadt-japan – „Nenne eine Stadt in Japan“
-Endlos/Räume · Typ name · Familie stadt-asien · 67 Antworten
+Endlos/Räume · Typ name · Familie stadt-asien · 781 Antworten
 - Kopf: Tokio, Kyoto, Osaka
-- Mittelfeld: Akita, Yamagata, Aomori
-- Nische: Nagaoka, Iwakuni, Minamata, Yūbari, Hiraizumi
-- Jackpot: Yūbari – „Eine ehemalige Kohlestadt auf Hokkaidō, die 2007 als erste japanische Stadt pleiteging – berühmt für ihre teuren Melonen.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 11 · Solide 16 · Selten 20 · Tiefgang 19 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in Japan](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Japan)
-- Grenzfälle: Städte und Gemeinden in Japan; Präfekturen zählen nur, wenn eine gleichnamige Stadt existiert (Fukushima, Nagano); Inseln und Berge zählen nicht.
+- Mittelfeld: Sakaide, Higashikagawa, Mitoyo
+- Nische: Ōkawa, Saiki, Taketa, Takeo, Kiyose
+- Jackpot: Itoigawa – „Am Japanischen Meer liegt diese Stadt mit einem UNESCO-Geopark, der für seine natürlichen Jadevorkommen bekannt ist.“ (Rangplatz 82 %)
+- Stufen: Naheliegend 63 · Solide 104 · Selten 489 · Tiefgang 124 · One in a Million 1 · ohne Messwert: 9
+- Quellen: [Wikipedia (de): Liste der Städte in Japan](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Japan) · [jgc.geopark.jp](https://jgc.geopark.jp/en/ugg.html) · [Wikipedia (en): List of cities in Japan](https://en.wikipedia.org/wiki/List_of_cities_in_Japan)
+- Grenzfälle: Städte und Gemeinden in Japan; Präfekturen zählen nur, wenn eine gleichnamige Stadt existiert (Fukushima, Nagano); Inseln und Berge zählen nicht. Okinawa-shi ist eine eigenständige Stadt. Ergänzt um die japanischen Städte mit Status „shi“. Frühere Gemeinden, die inzwischen in andere Städte eingemeindet wurden, sind bei diesem Abgleich nicht enthalten.
 - Sammelbegriffe: „Okinawa“, „Hokkaido“ → zu ungenau
 
 ### f-stadt-china – „Nenne eine Stadt in China (einschließlich Hongkong und Macau)“
-Endlos/Räume · Typ name · Familie stadt-asien · 64 Antworten
+Endlos/Räume · Typ name · Familie stadt-asien · 424 Antworten
 - Kopf: Hongkong, Chongqing, Shanghai
-- Mittelfeld: Yiwu, Luoyang, Hefei
-- Nische: Yinchuan, Shaoxing, Yangzhou, Chengde, Leshan
-- Jackpot: Qufu – „Die Heimatstadt des Konfuzius – sein Tempel, sein Familiensitz und der Friedhof mit über 100.000 Gräbern seiner Nachfahren sind Welterbe.“ (Rangplatz 86 %)
-- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 18 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Städte in der Volksrepublik China](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_Volksrepublik_China)
-- Grenzfälle: Städte in der Volksrepublik China einschließlich Hongkong und Macau; Taipeh und andere Städte Taiwans zählen nicht; Provinzen zählen nicht.
+- Mittelfeld: Jiaxing, Jiaozuo, Ningde
+- Nische: Yushu, Suzhou, Sanya, Kaschgar, Yiwu
+- Jackpot: Qufu – „Die Heimatstadt des Konfuzius – sein Tempel, sein Familiensitz und der Friedhof mit über 100.000 Gräbern seiner Nachfahren sind Welterbe.“ (Rangplatz 74 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 375 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 350
+- Quellen: [Wikipedia (de): Liste der Städte in der Volksrepublik China](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_der_Volksrepublik_China) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Städte in der Volksrepublik China einschließlich Hongkong und Macau; Taipeh und andere Städte Taiwans zählen nicht; Provinzen zählen nicht. Ergänzt um belegte Ortszentren aus GeoNames. Volksrepublik China einschließlich Hongkong und Macau.
 - Sammelbegriffe: „Tibet“, „Sichuan“ → zu ungenau
 
 ### f-stadt-portugal – „Nenne eine Stadt oder einen Ort in Portugal (auch auf Madeira und den Azoren)“
-Endlos/Räume · Typ name · Familie stadt-spanien · 62 Antworten
+Endlos/Räume · Typ name · Familie stadt-spanien · 198 Antworten
 - Kopf: Lissabon, Porto, Funchal
-- Mittelfeld: Aveiro, Nazaré, Tomar
-- Nische: Marvão, Costa da Caparica, Castelo de Vide, Piódão, Horta
-- Jackpot: Monsanto – „Ein Bergdorf, dessen Häuser zwischen und unter riesige Granitfelsen gebaut sind – manche Dächer bestehen aus einem einzigen Felsblock.“ (Rangplatz 89 %)
-- Stufen: Naheliegend 10 · Solide 15 · Selten 19 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Liste der Städte in Portugal](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Portugal)
-- Grenzfälle: Städte, Orte und Stadtteile mit eigenem Namen in Portugal; Regionen (Algarve, Alentejo) zählen nicht; Inseln nur, wenn sie Ortsnamen sind (Porto Santo).
+- Mittelfeld: Barreiro, Azambuja, Arrentela
+- Nische: Viseu, Carvoeiro, Alcobaça, Vilamoura, Óbidos
+- Jackpot: Monsanto – „Ein Bergdorf, dessen Häuser zwischen und unter riesige Granitfelsen gebaut sind – manche Dächer bestehen aus einem einzigen Felsblock.“ (Rangplatz 64 %)
+- Stufen: Naheliegend 11 · Solide 18 · Selten 147 · Tiefgang 21 · One in a Million 1 · ohne Messwert: 125
+- Quellen: [Wikipedia (de): Liste der Städte in Portugal](https://de.wikipedia.org/wiki/Liste_der_St%C3%A4dte_in_Portugal) · [www.geonames.org](https://www.geonames.org/export/)
+- Grenzfälle: Städte, Orte und Stadtteile mit eigenem Namen in Portugal; Regionen (Algarve, Alentejo) zählen nicht; Inseln nur, wenn sie Ortsnamen sind (Porto Santo). Ergänzt um belegte Ortszentren aus GeoNames. Stadtteile und ehemalige Siedlungen gehören nicht zu dieser Quellenliste.
 - Sammelbegriffe: „Algarve“, „Madeira“, „Azoren“ → zu ungenau
 
 ### f-stadtteil-muenchen – „Nenne einen Stadtteil oder Stadtbezirk von München“
@@ -938,13 +940,13 @@ Endlos/Räume · Typ name · Familie stadtteil-muenchen · 62 Antworten
 - Sammelbegriffe: „Innenstadt“ → zu ungenau
 
 ### f-stadtteil-koeln – „Nenne einen Stadtteil oder ein Viertel von Köln“
-Endlos/Räume · Typ name · Familie stadtteil-koeln · 76 Antworten
+Endlos/Räume · Typ name · Familie stadtteil-koeln · 94 Antworten
 - Kopf: Hahnwald, Ehrenfeld, Mülheim
-- Mittelfeld: Wahn, Porz, Neustadt-Nord
-- Nische: Wahnheide, Elsdorf, Eigelstein, Severinsviertel, Kwartier Latäng
-- Jackpot: Libur – „Der südlichste und kleinste Stadtteil Kölns – ein Dorf mit rund 1.000 Einwohnern zwischen Feldern, weit weg vom Dom.“ (Rangplatz 83 %)
-- Stufen: Naheliegend 12 · Solide 19 · Selten 23 · Tiefgang 21 · One in a Million 1 · ohne Messwert: 2
-- Quellen: [Wikipedia (de): Liste der Stadtteile von Köln](https://de.wikipedia.org/wiki/Liste_der_Stadtteile_von_K%C3%B6ln)
+- Mittelfeld: Ostheim, Humboldt/Gremberg, Sürth
+- Nische: Elsdorf, Eigelstein, Bocklemünd, Severinsviertel, Kwartier Latäng
+- Jackpot: Libur – „Der südlichste und kleinste Stadtteil Kölns – ein Dorf mit rund 1.000 Einwohnern zwischen Feldern, weit weg vom Dom.“ (Rangplatz 78 %)
+- Stufen: Naheliegend 15 · Solide 23 · Selten 28 · Tiefgang 27 · One in a Million 1 · ohne Messwert: 3
+- Quellen: [www.stadt-koeln.de](https://www.stadt-koeln.de/politik-und-verwaltung/statistik/kleinraeumige-statistiken) · [Wikipedia (de): Liste der Stadtteile von Köln](https://de.wikipedia.org/wiki/Liste_der_Stadtteile_von_K%C3%B6ln)
 - Grenzfälle: Stadtteile, Stadtbezirke und bekannte Veedel Kölns; Sehenswürdigkeiten (Dom) zählen nicht; Nachbarstädte (Leverkusen, Hürth) zählen nicht.
 - Sammelbegriffe: „Altstadt“, „Neustadt“, „Innenstadt“ → zu ungenau
 
@@ -1102,14 +1104,14 @@ Endlos/Räume · Typ name · Familie sehens-osteuropa · 61 Antworten
 - Grenzfälle: Bauwerke, Plätze, Brücken, Museen und Viertel in Prag oder Budapest; die Städte selbst zählen nicht.
 - Sammelbegriffe: „Burg“, „Brücke“, „Synagoge“ → zu ungenau
 
-### f-stadtteil-frankfurt – „Nenne einen Stadtteil von Frankfurt am Main“
-Endlos/Räume · Typ name · Familie stadtteil · 45 Antworten
-- Kopf: Sachsenhausen, Höchst, Bockenheim
-- Mittelfeld: Europaviertel, Sossenheim, Nieder-Eschbach
-- Nische: Sindlingen, Hausen, Berkersheim, Eckenheim, Riederwald
-- Jackpot: Riederwald – „Ein kleiner Stadtteil im Osten – am Riederwald hatte Eintracht Frankfurt jahrzehntelang Stadion, Geschäftsstelle und Trainingsplatz.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 7 · Solide 11 · Selten 14 · Tiefgang 12 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Stadtteile von Frankfurt am Main](https://de.wikipedia.org/wiki/Liste_der_Stadtteile_von_Frankfurt_am_Main)
+### f-stadtteil-frankfurt – „Nenne einen Stadtteil oder ein bekanntes Viertel von Frankfurt am Main“
+Endlos/Räume · Typ name · Familie stadtteil · 52 Antworten
+- Kopf: Flughafen, Höchst, Bockenheim
+- Mittelfeld: Unterliederbach, Heddernheim, Nied
+- Nische: Westend-Nord, Nordend-West, Nordend-Ost, Sachsenhausen-Nord, Sachsenhausen-Süd
+- Jackpot: Riederwald – „Ein kleiner Stadtteil im Osten – am Riederwald hatte Eintracht Frankfurt jahrzehntelang Stadion, Geschäftsstelle und Trainingsplatz.“ (Rangplatz 81 %)
+- Stufen: Naheliegend 8 · Solide 13 · Selten 16 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 9
+- Quellen: [statistikportal.frankfurt.de](https://statistikportal.frankfurt.de/download/Strassenverzeichnis/Strassenverzeichnis_2026.pdf) · [Wikipedia (de): Liste der Stadtteile von Frankfurt am Main](https://de.wikipedia.org/wiki/Liste_der_Stadtteile_von_Frankfurt_am_Main)
 - Grenzfälle: Die 46 amtlichen Stadtteile und bekannte Viertel (Europaviertel, Nordweststadt); Offenbach, Bad Homburg und Eschborn sind eigene Städte und zählen nicht; „Bergen“ und „Enkheim“ zählen als Bergen-Enkheim.
 - Sammelbegriffe: „Nieder“ → zu ungenau
 
@@ -1157,7 +1159,68 @@ Endlos/Räume · Typ name · Familie stadt-fluss · 68 Antworten
 - Grenzfälle: Pässe, Sättel und Jöcher in den Alpen mit Straße, Bahn oder bekanntem Saumweg; Basistunnel ohne Passhöhe (Gotthard-Basistunnel) zählen als der Pass darüber; Pässe in den Pyrenäen oder im Jura zählen nicht.
 - Sammelbegriffe: „Joch“, „Col“, „Passo“ → zu ungenau
 
-## Natur & Tiere (49)
+### f-nationalpark-usa – „Nenne einen Nationalpark der USA (inklusive Außengebiete, Stand Ende 2025)“
+Endlos/Räume · Typ name · Familie nationalpark · 63 Antworten
+- Kopf: Yellowstone, Grand Canyon, American Samoa
+- Mittelfeld: Glacier Bay, Saguaro, Capitol Reef
+- Nische: Lake Clark, Hawaiʻi Volcanoes, Kings Canyon, Sequoia, Wrangell–St. Elias
+- Jackpot: Kobuk Valley – „Mitten in Alaska ragen gewaltige Sanddünen zwischen der Tundra auf. Durch den Park ziehen auch Karibus auf ihrer Wanderung.“ (Rangplatz 89 %)
+- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [www.nps.gov](https://www.nps.gov/aboutus/national-park-system.htm?pubDate=20250813) · [Wikipedia (en): List of national parks of the United States](https://en.wikipedia.org/wiki/List_of_national_parks_of_the_United_States)
+- Grenzfälle: Nur Orte mit Bundesstatus National Park nach Ende 2025 zählen. Amerikanisch-Samoa und die Amerikanischen Jungferninseln zählen als Außengebiete. Reine National Monuments, State Parks und Parks außerhalb der USA zählen nicht.
+- Sammelbegriffe: „Glacier“ ist der Nationalpark Glacier in Montana; Glacier Bay in Alaska ist eine separate Antwort.
+
+### f-welterbe-it – „Nenne eine UNESCO-Welterbestätte in Italien (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie welterbe · 61 Antworten
+- Kopf: Historisches Zentrum von Neapel, Ätna, Altstadt von Florenz
+- Mittelfeld: Portovenere und Cinque Terre, Archäologische Stätten von Pompeji und Umgebung, Archäologische Stätte und patriarchale Basilika von Aquileia
+- Nische: Syrakus und die Felsnekropolis von Pantalica, Residenzen des Königshauses Savoyen, Nationalpark Cilento und Vallo di Diano, Venezianisches Verteidigungssystem, Historisches Zentrum Roms
+- Jackpot: Crespi d’Adda – „Das Industriedorf am Fluss Adda wurde um eine Textilfabrik gebaut. Den Arbeitern standen Häuser und eigene Einrichtungen zur Verfügung.“ (Rangplatz 83 %)
+- Stufen: Naheliegend 8 · Solide 11 · Selten 28 · Tiefgang 13 · One in a Million 1 · ohne Messwert: 14
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/it/) · [data.unesco.org](https://data.unesco.org/explore/dataset/whc001/) · [whc.unesco.org](https://whc.unesco.org/en/list/730/)
+- Grenzfälle: „Venedig“, „Florenz“ und „Pompeji“ bezeichnen eingetragene Anlagen. Kolosseum zählt zum historischen Zentrum Roms. Der Staat Vatikanstadt und der eigenständige Eintrag San Marino liegen außerhalb Italiens. Die italienischen Teile grenzüberschreitender Stätten zählen.
+
+### f-welterbe-fr – „Nenne eine UNESCO-Welterbestätte in Frankreich (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie welterbe · 54 Antworten
+- Kopf: Schloss und Park von Versailles, Historische Stätte von Lyon, Bordeaux, Port de la Lune
+- Mittelfeld: Alte Buchenwälder und Buchenurwälder Europas, Lagunen von Neukaledonien, Bischofsviertel Albi
+- Nische: Kathedrale und Denkmalensemble von Reims, Gipfel, Talkessel und Hänge auf La Réunion, Causses und Cevennen, mediterrane agro-pastorale Kulturlandschaften, Taputapuātea, Vulkane und Wälder im Norden von Martinique
+- Jackpot: Salinen von Salins-les-Bains und Arc-et-Senans – „Die Anlage von Arc-et-Senans wurde unter Ludwig XV. geplant. Ihre halbkreisförmig angeordneten Bauten dienten der Salzherstellung.“ (Rangplatz 80 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 20 · Tiefgang 13 · One in a Million 1 · ohne Messwert: 5
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/fr/) · [data.unesco.org](https://data.unesco.org/explore/dataset/whc001/) · [whc.unesco.org](https://whc.unesco.org/en/list/203/)
+- Grenzfälle: Mont-Saint-Michel und Lascaux zählen. Stätten in französischen Überseegebieten sind eingeschlossen. Der Eiffelturm kann als Teil des eingetragenen Pariser Seineufers angegeben werden. Louvre allein bezeichnet das Museum. Die Kathedrale von Saint-Denis steht nur auf der Vorschlagsliste.
+
+### f-welterbe-es – „Nenne eine UNESCO-Welterbestätte in Spanien (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie welterbe · 50 Antworten
+- Kopf: Ibiza: Biologische Vielfalt und Kultur, San Cristóbal de La Laguna, Kloster und Ort des Escorial, Madrid
+- Mittelfeld: Altstadt von Avila und Kirchen außerhalb der Stadtmauer, Historische Stadt Toledo, Altstadt von Cáceres
+- Nische: Felskunst des Mittelmeerbeckens auf der Iberischen Halbinsel, Quecksilberminen von Almadén und Idrija, Talayotisches Menorca, Kirchen der katalanischen Romanik im Vall de Boí, Paseo del Prado und Buen Retiro
+- Jackpot: Quecksilberminen von Almadén und Idrija – „Der spanische Bergbauort Almadén teilt sich den Eintrag mit Idrija in Slowenien. Beide waren wichtige Standorte für die Gewinnung von Quecksilber.“ (Rangplatz 88 %)
+- Stufen: Naheliegend 6 · Solide 8 · Selten 26 · Tiefgang 9 · One in a Million 1 · ohne Messwert: 16
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/es/) · [data.unesco.org](https://data.unesco.org/explore/dataset/whc001/) · [whc.unesco.org](https://whc.unesco.org/en/list/1313/)
+- Grenzfälle: Alhambra, die Altstadt von Toledo und der Teide-Nationalpark zählen. Eingetragene Teile der Werke Gaudís zählen zur gemeinsamen Stätte. Das Prado-Museum zählt als Teil der Kulturlandschaft. Vorschläge wie der Palast von La Granja zählen nicht.
+
+### f-welterbe-gb – „Nenne eine UNESCO-Welterbestätte im Vereinigten Königreich oder in einem britischen Überseegebiet (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie welterbe · 35 Antworten
+- Kopf: Alt- und Neustadt von Edinburgh, Tower of London, Westminster und St Margaret’s Church
+- Mittelfeld: Burg und Kathedrale von Durham, Ironbridge-Schlucht, Kathedrale, Abtei und St. Martins-Kirche in Canterbury
+- Nische: Historische Stadt St. George mit Festungsanlagen (Bermudas), Industrielandschaft Blaenavon, Königlicher Park von Studley mit den Ruinen von Fountains Abbey, Burgen und Stadtbefestigungen König Edwards I. in Gwynedd, Die Spinnereien in Derwent Valley
+- Jackpot: Jodrell-Bank-Observatorium – „Dort steht das 1957 fertiggestellte Lovell-Teleskop. Seine riesige Schüssel lässt sich drehen und neigen, um verschiedene Himmelsbereiche zu beobachten.“ (Rangplatz 75 %)
+- Stufen: Naheliegend 5 · Solide 7 · Selten 15 · Tiefgang 7 · One in a Million 1 · ohne Messwert: 6
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/gb/) · [data.unesco.org](https://data.unesco.org/explore/dataset/whc001/) · [whc.unesco.org](https://whc.unesco.org/en/list/1594/)
+- Grenzfälle: Stonehenge, die Altstadt von Edinburgh und die Bermudastätte St. George zählen. Liverpool Maritime Mercantile City wurde 2021 von der Liste gestrichen. Die Republik Irland liegt außerhalb des Umfangs. Gibraltar zählt mit der Gorham-Höhle.
+
+### f-welterbe-at-ch – „Nenne eine UNESCO-Welterbestätte in Österreich oder der Schweiz (Stand Ende 2025)“
+**Daily-Pool** · Typ name · Familie welterbe · 23 Antworten
+- Kopf: Schloss und Park Schönbrunn, Kulturlandschaft Wachau, Rhätische Bahn
+- Mittelfeld: Tektonikarena Sardona, Weinberg-Terrassen von Lavaux, Grenzen des Römischen Reichs – Donaulimes (westliches Segment)
+- Nische: Kulturlandschaft Fertő/Neusiedler See, Stiftsbezirk St. Gallen, Historisches Zentrum von Salzburg, Schweizer Alpen Jungfrau-Aletsch, Stadt Graz – Historisches Zentrum und Schloss Eggenberg
+- Jackpot: Monte San Giorgio – „Der Berg an der Grenze zu Italien enthält Fossilien von Meerestieren aus der Trias. Damals lag dort eine flache Lagune.“ (Rangplatz 74 %)
+- Stufen: Naheliegend 4 · Solide 6 · Selten 7 · Tiefgang 5 · One in a Million 1
+- Quellen: [whc.unesco.org](https://whc.unesco.org/en/statesparties/at/) · [whc.unesco.org](https://whc.unesco.org/en/statesparties/ch/) · [data.unesco.org](https://data.unesco.org/explore/dataset/whc001/) · [whc.unesco.org](https://whc.unesco.org/en/list/1090/)
+- Grenzfälle: Hallstatt, Schönbrunn und die Altstadt von Bern zählen. Einträge, zu denen beide Länder Teile beitragen, zählen nur einmal. Das Matterhorn und der Bodensee sind keine eigenen Welterbestätten. Der Begriff „Alpen“ allein ist zu ungenau.
+
+## Natur & Tiere (53)
 
 ### f-tier-australien – „Nenne ein Tier, das in Australien wild lebt“
 **Daily-Pool** · Typ sache · Familie tier-australien · 40 Antworten
@@ -1182,14 +1245,14 @@ Endlos/Räume · Typ name · Familie stadt-fluss · 68 Antworten
 - Sammelbegriffe: „Antilope“ → zählt als Impala; „Vogel“, „Schlange“ → zu ungenau
 
 ### f-greifvogel – „Nenne einen Greifvogel (Adler, Falken, Bussarde und Verwandte)“
-**Daily-Pool** · Typ sache · Familie greifvogel · 49 Antworten
+**Daily-Pool** · Typ sache · Familie greifvogel · 329 Antworten
 - Kopf: Harpyie, Habicht, Steinadler
-- Mittelfeld: Sperber, Baumfalke, Seeadler
-- Nische: Affenadler, Kronenadler, Lannerfalke, Rotfußfalke, Weißbauch-Seeadler
-- Jackpot: Gleitaar – „Ein kleiner, hellgrauer Greifvogel mit roten Augen, der wie ein Turmfalke rüttelt – in Europa nur in Spanien und Portugal zu Hause.“ (Rangplatz 55 %)
-- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Greifvögel](https://de.wikipedia.org/wiki/Greifv%C3%B6gel) · [Wikipedia (de): Liste der Vögel Deutschlands](https://de.wikipedia.org/wiki/Liste_der_V%C3%B6gel_Deutschlands)
-- Grenzfälle: Eulen zählen nicht (eigene Ordnung, keine Greifvögel im engeren Sinn); „Adler“, „Falke“, „Geier“ allein zählen nicht (zu ungenau).
+- Mittelfeld: Kubahabicht, American Goshawk, Papuahabicht
+- Nische: Ohrengeier, Weißrückengeier, Sperber, Seeadler, Kaiseradler
+- Jackpot: Gleitaar – „Ein kleiner, hellgrauer Greifvogel mit roten Augen, der wie ein Turmfalke rüttelt – in Europa nur in Spanien und Portugal zu Hause.“ (Rangplatz 50 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 293 · Tiefgang 15 · One in a Million 1 · ohne Messwert: 278
+- Quellen: [Wikipedia (de): Greifvögel](https://de.wikipedia.org/wiki/Greifv%C3%B6gel) · [Wikipedia (de): Liste der Vögel Deutschlands](https://de.wikipedia.org/wiki/Liste_der_V%C3%B6gel_Deutschlands) · [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/)
+- Grenzfälle: Eulen zählen nicht (eigene Ordnung, keine Greifvögel im engeren Sinn); „Adler“, „Falke“, „Geier“ allein zählen nicht (zu ungenau). Ergänzt um die Arten der einschlägigen Vogelordnungen in der IOC World Bird List 15.2, einschließlich wissenschaftlicher und englischer Bezeichnungen.
 - Sammelbegriffe: „Adler“, „Falke“, „Geier“, „Bussard“ → Bussard = Mäusebussard, übrige zu ungenau
 
 ### f-heilpflanze – „Nenne eine Heilpflanze (Pflanze, die man gegen Beschwerden einsetzt)“
@@ -1215,14 +1278,14 @@ Endlos/Räume · Typ name · Familie stadt-fluss · 68 Antworten
 - Sammelbegriffe: „Vogel“, „Käfer“ → zu ungenau; „Hirsch“ = Rothirsch
 
 ### f-papagei – „Nenne eine Papageienart (auch Sittiche, Aras und Kakadus)“
-**Daily-Pool** · Typ sache · Familie papagei · 43 Antworten
+**Daily-Pool** · Typ sache · Familie papagei · 415 Antworten
 - Kopf: Wellensittich, Ara, Halsbandsittich
-- Mittelfeld: Pennantsittich, Allfarblori, Molukkenkakadu
+- Mittelfeld: Haitisittich, Monasittich, Borstenkopfpapagei
 - Nische: Mohrenkopfpapagei, Kaktussittich, Langflügelpapagei, Grassittich, Arasittich
-- Jackpot: Fächerpapagei – „Er kann seine Nackenfedern wie einen roten Kragen aufstellen – ein Papagei aus dem Amazonasgebiet, der aussieht, als trüge er eine Halskrause.“ (Rangplatz 70 %)
-- Stufen: Naheliegend 7 · Solide 11 · Selten 12 · Tiefgang 12 · One in a Million 1
-- Quellen: [Wikipedia (de): Papageien](https://de.wikipedia.org/wiki/Papageien) · [Wikipedia (de): Liste der Papageien](https://de.wikipedia.org/wiki/Liste_der_Papageien)
-- Grenzfälle: Kanarienvogel und Zebrafink zählen nicht (keine Papageien); „Papagei“ und „Sittich“ allein zu ungenau; „Ara“ zählt als Hellroter Ara.
+- Jackpot: Fächerpapagei – „Er kann seine Nackenfedern wie einen roten Kragen aufstellen – ein Papagei aus dem Amazonasgebiet, der aussieht, als trüge er eine Halskrause.“ (Rangplatz 65 %)
+- Stufen: Naheliegend 7 · Solide 11 · Selten 384 · Tiefgang 12 · One in a Million 1 · ohne Messwert: 372
+- Quellen: [Wikipedia (de): Papageien](https://de.wikipedia.org/wiki/Papageien) · [Wikipedia (de): Liste der Papageien](https://de.wikipedia.org/wiki/Liste_der_Papageien) · [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/)
+- Grenzfälle: Kanarienvogel und Zebrafink zählen nicht (keine Papageien); „Papagei“ und „Sittich“ allein zu ungenau; „Ara“ zählt als Hellroter Ara. Ergänzt um die Arten der einschlägigen Vogelordnungen in der IOC World Bird List 15.2, einschließlich wissenschaftlicher und englischer Bezeichnungen.
 - Sammelbegriffe: „Papagei“, „Sittich“ → zu ungenau
 
 ### f-affe – „Nenne eine Affenart“
@@ -1303,14 +1366,14 @@ Endlos/Räume · Typ name · Familie stadt-fluss · 68 Antworten
 - Sammelbegriffe: „Lassie“ → Filmrolle, nicht das Tier: abgelehnt (Pal zählt)
 
 ### f-hunderasse – „Nenne eine Hunderasse“
-Endlos/Räume · Typ sache · Familie hund · 108 Antworten
+Endlos/Räume · Typ sache · Familie hund · 342 Antworten
 - Kopf: Dackel, Pudel, Rottweiler
-- Mittelfeld: Cocker Spaniel, Landseer, Collie
-- Nische: Thai Ridgeback, Bergamasker Hirtenhund, Englischer Springer Spaniel, Field Spaniel, Japan-Chin
-- Jackpot: Xoloitzcuintle – „Ein fast haarloser Hund aus Mexiko, den schon die Azteken hielten – er sollte die Seelen der Toten ins Jenseits führen.“ (Rangplatz 57 %)
-- Stufen: Naheliegend 17 · Solide 27 · Selten 31 · Tiefgang 32 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Hunderassen](https://de.wikipedia.org/wiki/Liste_der_Hunderassen)
-- Grenzfälle: Mischlinge zählen nicht (Labradoodle, Maltipoo); Größenvarianten zählen als Rasse (Zwergschnauzer); „Windhund“ zu ungenau. Ergänzt 30.11.2026: FCI-anerkannte Rassen zählen, Spitz-Größen als Spitz, Sennenhund ohne Zusatz zu ungenau; Malinois gilt als Belgischer Schäferhund.
+- Mittelfeld: Australian Kelpie, Zentralasiatischer Owtscharka, Tibet-Terrier
+- Nische: Französischer Weiß-Schwarzer Laufhund, Großer Anglo-Französischer Dreifarbiger Laufhund, Großer Anglo-Französischer Weiß-Schwarzer Laufhund, Großer Anglo-Französischer Weiß-Oranger Laufhund, Südrussischer Ovtcharka
+- Jackpot: Norwegischer Lundehund – „Der norwegische Jagdhund hat an jeder Pfote mindestens sechs Zehen. Sie halfen ihm beim Klettern in den Felsen der Küste.“ (Rangplatz 59 %)
+- Stufen: Naheliegend 52 · Solide 85 · Selten 102 · Tiefgang 102 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [www.fci.be](https://www.fci.be/de/nomenclature/) · [Wikipedia (de): Liste der Hunderassen](https://de.wikipedia.org/wiki/Liste_der_Hunderassen)
+- Grenzfälle: Die zehn Gruppen der FCI und etablierte Rassen anderer Verbände wie der American Pit Bull Terrier zählen. Bestehende Varianten wie Malinois und Groenendael zählen für Belgischer Schäferhund. Mischlinge wie Labradoodle oder Maltipoo zählen nicht. Windhund ist zu ungenau.
 - Sammelbegriffe: „Terrier“, „Spaniel“ → zu ungenau
 
 ### f-katzenrasse – „Nenne eine Katzenrasse“
@@ -1336,14 +1399,14 @@ Endlos/Räume · Typ sache · Familie pferd · 43 Antworten
 - Sammelbegriffe: „Kaltblut“, „Warmblut“ → Rassegruppe, zu ungenau
 
 ### f-dinosaurier – „Nenne einen Dinosaurier“
-Endlos/Räume · Typ name · Familie dino · 50 Antworten
+Endlos/Räume · Typ name · Familie dino · 1602 Antworten
 - Kopf: Tyrannosaurus, Spinosaurus, Triceratops
-- Mittelfeld: Patagotitan, Pachycephalosaurus, Plateosaurus
+- Mittelfeld: Latenivenatrix, Latirhinus, Lavocatisaurus
 - Nische: Juravenator, Ouranosaurus, Nodosaurus, Sauropelta, Shunosaurus
 - Jackpot: Europasaurus – „Ein Zwerg unter den Langhalsdinos aus Niedersachsen: Auf einer kleinen Urzeitinsel wurde er nur etwa sechs Meter lang.“ (Rangplatz 68 %)
-- Stufen: Naheliegend 8 · Solide 12 · Selten 14 · Tiefgang 15 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Dinosaurier](https://de.wikipedia.org/wiki/Liste_der_Dinosaurier)
-- Grenzfälle: Flugsaurier und Meeressaurier zählen nicht (Pteranodon, Mosasaurus – keine Dinosaurier); Archaeopteryx zählt (gefiederter Dinosaurier); Mammut nicht.
+- Stufen: Naheliegend 8 · Solide 12 · Selten 1566 · Tiefgang 15 · One in a Million 1 · ohne Messwert: 1552
+- Quellen: [Wikipedia (de): Liste der Dinosaurier](https://de.wikipedia.org/wiki/Liste_der_Dinosaurier) · [paleobiodb.org](https://paleobiodb.org/data1.2/taxa/list.csv?base_name=Dinosauria%5EAves&rank=genus)
+- Grenzfälle: Flugsaurier und Meeressaurier zählen nicht (Pteranodon, Mosasaurus – keine Dinosaurier); Archaeopteryx zählt (gefiederter Dinosaurier); Mammut nicht. Ergänzt um in der Paleobiology Database gültig geführte Gattungen der Dinosaurier außerhalb der Vögel. Spuren- und Eitaxa sowie umstrittene Gattungen stehen außerhalb dieser Ergänzung.
 - Sammelbegriffe: „Raptor“ → zu ungenau
 
 ### f-hai-wal – „Nenne eine Wal-, Delfin- oder Haiart“
@@ -1358,14 +1421,14 @@ Endlos/Räume · Typ sache · Familie meer-gross · 49 Antworten
 - Sammelbegriffe: „Delfin“ → zu ungenau
 
 ### f-eule – „Nenne eine Eulenart“
-Endlos/Räume · Typ sache · Familie eule · 30 Antworten
+Endlos/Räume · Typ sache · Familie eule · 259 Antworten
 - Kopf: Uhu, Waldkauz, Schleiereule
-- Mittelfeld: Kanincheneule, Elfenkauz, Brillenkauz
-- Nische: Malaienkauz, Rotfußkauz, Grasseule, Milchuhu, Mähnenkauz
-- Jackpot: Mähnenkauz – „Ein Kauz aus Südamerikas Regenwald mit weißen „Augenbrauen“, die wie wilde Haarbüschel abstehen.“ (Rangplatz 97 %)
-- Stufen: Naheliegend 5 · Solide 7 · Selten 9 · Tiefgang 8 · One in a Million 1
-- Quellen: [Wikipedia (de): Eulen](https://de.wikipedia.org/wiki/Eulen)
-- Grenzfälle: „Eule“ allein zu ungenau; Eulenfalter (Schmetterlinge) zählen nicht; Unterarten zählen nicht einzeln.
+- Mittelfeld: Weißstirn-Zwergohreule, Rötel-Zwergohreule, Ceylon-Zwergohreule
+- Nische: Blassuhu, Weißgesichtseule, Bengalenuhu, Malaienkauz, Rotfußkauz
+- Jackpot: Mähnenkauz – „Ein Kauz aus Südamerikas Regenwald mit weißen „Augenbrauen“, die wie wilde Haarbüschel abstehen.“ (Rangplatz 55 %)
+- Stufen: Naheliegend 19 · Solide 31 · Selten 171 · Tiefgang 37 · One in a Million 1 · ohne Messwert: 27
+- Quellen: [Wikipedia (de): Eulen](https://de.wikipedia.org/wiki/Eulen) · [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/)
+- Grenzfälle: „Eule“ allein zu ungenau; Eulenfalter (Schmetterlinge) zählen nicht; Unterarten zählen nicht einzeln. Ergänzt um die Arten der einschlägigen Vogelordnungen in der IOC World Bird List 15.2, einschließlich wissenschaftlicher und englischer Bezeichnungen.
 - Sammelbegriffe: „Kauz“ → zu ungenau
 
 ### f-insekt – „Nenne ein Insekt“
@@ -1501,14 +1564,14 @@ Endlos/Räume · Typ sache · Familie vogel-welt · 50 Antworten
 - Sammelbegriffe: „Papagei“ → zu ungenau
 
 ### f-wasservogel – „Nenne einen Wasservogel (Enten, Gänse, Möwen, Reiher und Co.)“
-Endlos/Räume · Typ sache · Familie vogel-wasser · 51 Antworten
-- Kopf: Kranich, Eisvogel, Storch
-- Mittelfeld: Kanadagans, Gänsesäger, Krickente
-- Nische: Spießente, Kolbenente, Prachttaucher, Zwergschwan, Trauerschwan
-- Jackpot: Prachttaucher – „Ein Seetaucher mit grauem Kopf und schwarz-weiß gestreiftem Hals, der im Winter auf der Ostsee rastet.“ (Rangplatz 94 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Vögel Deutschlands](https://de.wikipedia.org/wiki/Liste_der_V%C3%B6gel_Deutschlands)
-- Grenzfälle: Pinguine zählen nicht (eigene Frage Polartier); Watvögel zählen (Austernfischer); „Ente“ = Stockente, „Möwe“ = Silbermöwe.
+Endlos/Räume · Typ sache · Familie vogel-wasser · 693 Antworten
+- Kopf: Kranich, Schuhschnabel, Eisvogel
+- Mittelfeld: Atitlantaucher, Rollandtaucher, Titikakataucher
+- Nische: Elfenbeinmöwe, Labradorente, Kormoran, Kiebitz, Trauerschwan
+- Jackpot: Prachttaucher – „Ein Seetaucher mit grauem Kopf und schwarz-weiß gestreiftem Hals, der im Winter auf der Ostsee rastet.“ (Rangplatz 85 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 651 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 633
+- Quellen: [Wikipedia (de): Liste der Vögel Deutschlands](https://de.wikipedia.org/wiki/Liste_der_V%C3%B6gel_Deutschlands) · [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/)
+- Grenzfälle: Pinguine zählen nicht (eigene Frage Polartier); Watvögel zählen (Austernfischer); „Ente“ = Stockente, „Möwe“ = Silbermöwe. Ergänzt um Arten aus ausgewählten Ordnungen und Familien der IOC World Bird List 15.2, darunter Entenvögel, Reiher, Lappentaucher, Möwen und Rallen.
 - Sammelbegriffe: „Taucher“ → zu ungenau
 
 ### f-meerestier – „Nenne ein Meerestier, das kein Fisch und kein Säugetier ist (Quallen, Krebse, Muscheln …)“
@@ -1697,6 +1760,46 @@ Endlos/Räume · Typ sache · Familie insekt · 62 Antworten
 - Quellen: [Wikipedia (de): Käfer](https://de.wikipedia.org/wiki/K%C3%A4fer) · [Wikipedia (de): Liste der Käfer Deutschlands](https://de.wikipedia.org/wiki/Liste_der_K%C3%A4fer_Deutschlands)
 - Grenzfälle: Käferarten und -gruppen mit eigenem Namen; Wanzen, Schaben und Ohrwürmer zählen nicht (keine Käfer); Glühwürmchen und Spanische Fliege zählen (sind Käfer).
 - Sammelbegriffe: „Käfer“, „Wasserkäfer“ → zu ungenau
+
+### f-specht-arten – „Nenne eine Spechtart“
+**Daily-Pool** · Typ sache · Familie vogel-specht · 239 Antworten
+- Kopf: Buntspecht, Grünspecht, Schwarzspecht
+- Mittelfeld: Strichelkopfspecht, Scharlachrückenspecht, Gelbbauchspecht
+- Nische: Rötelspecht, Tukkispecht, Puderspecht, Goldschwanzspecht, Texasspecht
+- Jackpot: Okinawaspecht – „Diese Spechtart gibt es nur in den Wäldern im Norden der japanischen Insel Okinawa.“ (Rangplatz 71 %)
+- Stufen: Naheliegend 10 · Solide 15 · Selten 196 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 37
+- Quellen: [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/) · [biodiversity.okinawa](https://biodiversity.okinawa/en/video_pages/reference/noguchigera.html)
+- Grenzfälle: Buntspecht, Grünspecht und Wendehals zählen. „Specht“ und „Buntspechte“ sind zu ungenau. Kleiber und Baumläufer gehören zu anderen Vogelfamilien.
+
+### f-taube-arten – „Nenne eine Taubenart“
+**Daily-Pool** · Typ sache · Familie vogel-taube · 352 Antworten
+- Kopf: Dodo, Türkentaube, Ringeltaube
+- Mittelfeld: Braunkopftaube, Ceylongrüntaube, Graustirn-Grüntaube
+- Nische: Mondetourtäubchen, Schnurrbarttaube, Grauscheiteltaube, Sundafruchttaube, Albertistaube
+- Jackpot: Grenadataube – „Die Nationaltaube Grenadas lebt nur auf der gleichnamigen Karibikinsel. Ein Nationalpark schützt einen Teil ihres Lebensraums.“ (Rangplatz 62 %)
+- Stufen: Naheliegend 24 · Solide 38 · Selten 243 · Tiefgang 46 · One in a Million 1 · ohne Messwert: 53
+- Quellen: [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/) · [www.gov.gd](https://www.gov.gd/national-symbols)
+- Grenzfälle: Ringeltaube, Türkentaube und Felsentaube zählen. Stadt- und Brieftaube werden der Felsentaube zugeordnet. Der ausgestorbene Dodo gehört laut IOC zu den Tauben und zählt. „Taube“ ist zu ungenau.
+
+### f-fink-arten – „Nenne eine Finkenart“
+**Daily-Pool** · Typ sache · Familie vogel-fink · 238 Antworten
+- Kopf: Stieglitz, Buchfink, Gimpel
+- Mittelfeld: Príncipegirlitz, Einfarbgirlitz, Dünnschnabelgirlitz
+- Nische: Grünorganist, Rosenbauch-Schneegimpel, Hawaii-Akialoakleidervogel, Dickschnabelzeisig, Veilchenorganist
+- Jackpot: Korsenzeisig – „Der kleine Fink lebt auf Korsika, aber auch auf Sardinien und anderen Inseln im westlichen Mittelmeer.“ (Rangplatz 87 %)
+- Stufen: Naheliegend 12 · Solide 19 · Selten 184 · Tiefgang 22 · One in a Million 1 · ohne Messwert: 101
+- Quellen: [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/) · [datazone.birdlife.org](https://datazone.birdlife.org/species/factsheet/corsican-finch-carduelis-corsicana)
+- Grenzfälle: Buchfink, Stieglitz und Gimpel zählen. Der Kanarienvogel wird zur Wildform Kanarengirlitz eingeordnet. Zebrafink und Gouldamadine sind Prachtfinken und gehören zu einer anderen Vogelfamilie. „Fink“ ist zu ungenau.
+
+### f-huehnervogel-arten – „Nenne einen Hühnervogel (Vögel aus der Verwandtschaft des Haushuhns)“
+**Daily-Pool** · Typ sache · Familie vogel-huehnervogel · 307 Antworten
+- Kopf: Jagdfasan, Pfau, Auerhuhn
+- Mittelfeld: Tacarcunawachtel, Kragenwachtel, Venezuelawachtel
+- Nische: Augenwachtel, Oklahomapräriehuhn, Rothschild-Pfaufasan, Perlfrankolin, Schneegebirgswachtel
+- Jackpot: Braunflügel-Ohrfasan – „Beim Braunflügel-Ohrfasan ragen helle Federbüschel seitlich am Kopf nach hinten. Daher kommt der Name Ohrfasan.“ (Rangplatz 78 %)
+- Stufen: Naheliegend 22 · Solide 35 · Selten 208 · Tiefgang 41 · One in a Million 1 · ohne Messwert: 92
+- Quellen: [www.worldbirdnames.org](https://www.worldbirdnames.org/new/ioc-lists/master-list-2/) · [www.worldbirdnames.org](https://www.worldbirdnames.org/new/bow/pheasants/)
+- Grenzfälle: Haushuhn, Truthahn und Japanwachtel zählen über ihre Wildart. Fasan allein meint hier den Jagdfasan. Helmperlhuhn und Auerhuhn zählen. Enten, Gänse, Mauersegler und reine Hühnerrassen bilden keine eigenen Vogelarten in dieser Frage.
 
 ## Essen & Trinken (73)
 
@@ -2009,14 +2112,14 @@ Endlos/Räume · Typ sache · Familie pasta · 46 Antworten
 - Sammelbegriffe: „Nudeln“, „Pasta“ → zu ungenau
 
 ### f-cocktail – „Nenne einen Cocktail“
-Endlos/Räume · Typ sache · Familie cocktail · 51 Antworten
+Endlos/Räume · Typ sache · Familie cocktail · 113 Antworten
 - Kopf: Martini, Penicillin, Margarita
-- Mittelfeld: Espresso Martini, Aviation, Kir Royal
-- Nische: Black Russian, Planter’s Punch, Caipiroska, Hurricane, Hemingway Special
-- Jackpot: Last Word – „Ein Gin-Cocktail aus der Prohibitionszeit mit grüner Chartreuse, der fast vergessen war, bis ihn Barkeeper in Seattle wiederentdeckten.“ (Rangplatz 82 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Liste der IBA-Cocktails](https://de.wikipedia.org/wiki/Liste_der_IBA-Cocktails)
-- Grenzfälle: Bowlen und Glühwein zählen nicht; Longdrinks mit eigenem Namen zählen (Cuba Libre, Gin Tonic); Shots mit Namen zählen (B-52).
+- Mittelfeld: Irish Coffee, John Collins, Jungle Bird
+- Nische: Gin Fizz, B-52, Black Russian, Planter’s Punch, Caipiroska
+- Jackpot: Last Word – „Ein Gin-Cocktail aus der Prohibitionszeit mit grüner Chartreuse, der fast vergessen war, bis ihn Barkeeper in Seattle wiederentdeckten.“ (Rangplatz 84 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 79 · Tiefgang 13 · One in a Million 1 · ohne Messwert: 63
+- Quellen: [Wikipedia (de): Liste der IBA-Cocktails](https://de.wikipedia.org/wiki/Liste_der_IBA-Cocktails) · [iba-world.com](https://iba-world.com/cocktails/all-cocktails/)
+- Grenzfälle: Bowlen und Glühwein zählen nicht; Longdrinks mit eigenem Namen zählen (Cuba Libre, Gin Tonic); Shots mit Namen zählen (B-52). Ergänzt um verzeichnete Cocktailnamen der International Bartenders Association.
 - Sammelbegriffe: „Spritz“ = Aperol Spritz
 
 ### f-biermarke-de – „Nenne eine deutsche Biermarke oder Brauerei“
@@ -2944,7 +3047,7 @@ Endlos/Räume · Typ sache · Familie gluecksspiel · 41 Antworten
 - Quellen: [Wikipedia (de): Liste von Spielwarenherstellern](https://de.wikipedia.org/wiki/Liste_von_Spielwarenherstellern)
 - Grenzfälle: Marken und Hersteller von Spielzeug (auch Modellbahn und Modellautos); Brettspielverlage ohne anderes Spielzeug (Kosmos zählt wegen Experimentierkästen); Überraschungsei zählt nicht (Süßware); Spielzeugläden (Toys „R“ Us, Smyths) zählen nicht.
 
-## Wissen (24)
+## Wissen (31)
 
 ### f-mond-planet – „Nenne einen Mond, der um einen Planeten unseres Sonnensystems kreist (auch unser Mond)“
 **Daily-Pool** · Typ name · Familie mond · 49 Antworten
@@ -3002,14 +3105,14 @@ Endlos/Räume · Typ name · Familie philosophie · 58 Antworten
 - Sammelbegriffe: „Marx“ = Karl Marx
 
 ### f-element – „Nenne ein chemisches Element“
-Endlos/Räume · Typ sache · Familie element · 72 Antworten
+Endlos/Räume · Typ sache · Familie element · 118 Antworten
 - Kopf: Gold, Kupfer, Wasserstoff
-- Mittelfeld: Brom, Plutonium, Palladium
-- Nische: Francium, Promethium, Praseodym, Einsteinium, Nobelium
-- Jackpot: Ytterbium – „Eines von vier Elementen, die nach dem schwedischen Dorf Ytterby benannt sind – dort fand man in einer Grube gleich mehrere neue Stoffe.“ (Rangplatz 92 %)
-- Stufen: Naheliegend 11 · Solide 18 · Selten 22 · Tiefgang 20 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der chemischen Elemente](https://de.wikipedia.org/wiki/Liste_der_chemischen_Elemente)
-- Grenzfälle: Verbindungen zählen nicht (Wasser, Salz); Legierungen nicht (Messing, Stahl); Elementsymbole zählen nicht als Antwort.
+- Mittelfeld: Xenon, Cäsium, Barium
+- Nische: Dubnium, Roentgenium, Bohrium, Seaborgium, Nihonium
+- Jackpot: Ytterbium – „Eines von vier Elementen, die nach dem schwedischen Dorf Ytterby benannt sind – dort fand man in einer Grube gleich mehrere neue Stoffe.“ (Rangplatz 71 %)
+- Stufen: Naheliegend 18 · Solide 30 · Selten 35 · Tiefgang 34 · One in a Million 1
+- Quellen: [pubchem.ncbi.nlm.nih.gov](https://pubchem.ncbi.nlm.nih.gov/ptable/) · [Wikipedia (de): Liste der chemischen Elemente](https://de.wikipedia.org/wiki/Liste_der_chemischen_Elemente)
+- Grenzfälle: Alle 118 offiziell benannten Elemente zählen, einschließlich eindeutiger Symbole wie Fe oder H sowie üblicher Namensvarianten. Verbindungen (Wasser, Salz) und Legierungen (Messing, Stahl) zählen nicht.
 - Sammelbegriffe: „Metall“ → zu ungenau
 
 ### f-knochen-organ – „Nenne einen Knochen oder ein Organ des Menschen“
@@ -3068,14 +3171,14 @@ Endlos/Räume · Typ sache · Familie form · 45 Antworten
 - Sammelbegriffe: „Viereck“ → zu ungenau
 
 ### f-sternbild – „Nenne ein Sternbild“
-Endlos/Räume · Typ name · Familie sternbild · 55 Antworten
+Endlos/Räume · Typ name · Familie sternbild · 88 Antworten
 - Kopf: Orion, Großer Bär, Kassiopeia
-- Mittelfeld: Adler, Fuhrmann, Zentaur
-- Nische: Pfau, Grabstichel, Chamäleon, Paradiesvogel, Netz
-- Jackpot: Chemischer Ofen – „Ein Sternbild des Südhimmels, das ein französischer Astronom im 18. Jahrhundert nach einem Laborofen benannte – unscheinbar und kaum sichtbar.“ (Rangplatz 58 %)
-- Stufen: Naheliegend 9 · Solide 13 · Selten 16 · Tiefgang 16 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Sternbilder](https://de.wikipedia.org/wiki/Liste_der_Sternbilder)
-- Grenzfälle: Asterismen zählen (Großer Wagen = Großer Bär); Sternzeichen zählen als Sternbild; Planeten und Sterne nicht.
+- Mittelfeld: Achterdeck des Schiffs, Schlange, Becher
+- Nische: Netz, Paradiesvogel, Südliches Dreieck, Teleskop, Zirkel
+- Jackpot: Winkelmaß – „Nicolas-Louis de Lacaille zeichnete das Winkelmaß als Werkzeug eines Zimmermanns am Südhimmel ein. Der lateinische Name lautet Norma.“ (Rangplatz 85 %)
+- Stufen: Naheliegend 14 · Solide 22 · Selten 26 · Tiefgang 25 · One in a Million 1
+- Quellen: [www.iau.org](https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx) · [Wikipedia (de): Liste der Sternbilder](https://de.wikipedia.org/wiki/Liste_der_Sternbilder)
+- Grenzfälle: Alle 88 offiziell benannten Sternbilder zählen mit deutschem oder lateinischem Namen. Großer Wagen und Kleiner Wagen zählen für ihre jeweiligen Bären. Sternzeichen zählen, wenn sie einem Sternbild entsprechen. Planeten und einzelne Sterne zählen nicht.
 - Sammelbegriffe: „Wagen“ → zu ungenau
 
 ### f-wissenschaftler – „Nenne einen berühmten Naturwissenschaftler oder eine Naturwissenschaftlerin“
@@ -3090,14 +3193,14 @@ Endlos/Räume · Typ name · Familie wissenschaft · 57 Antworten
 - Sammelbegriffe: „Curie“ = Marie Curie
 
 ### f-gestein – „Nenne ein Gestein oder Mineral“
-Endlos/Räume · Typ sache · Familie gestein · 50 Antworten
-- Kopf: Bernstein, Granit, Gips
-- Mittelfeld: Bauxit, Ton, Tuff
-- Nische: Amphibolit, Peridotit, Kimberlit, Eklogit, Glaukonit
-- Jackpot: Phonolith – „Der „Klingstein“: Ein Vulkangestein, das beim Anschlagen hell klingt wie eine Glocke – zu finden etwa am Kaiserstuhl.“ (Rangplatz 86 %)
-- Stufen: Naheliegend 8 · Solide 12 · Selten 15 · Tiefgang 14 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Gesteine](https://de.wikipedia.org/wiki/Liste_der_Gesteine) · [Wikipedia (de): Liste der Minerale](https://de.wikipedia.org/wiki/Liste_der_Minerale)
-- Grenzfälle: Edelsteine zählen (Lapislazuli); Metalle nicht (Gold); Erden ohne Gesteinscharakter nicht (Sand, Humus); Kohle zählt.
+Endlos/Räume · Typ sache · Familie gestein · 6115 Antworten
+- Kopf: Bernstein, Granit, Marmor
+- Mittelfeld: Lead (plumbum), Leadamalgam, Leadhillit
+- Nische: Ton, Talk, Konglomerat, Dolomit, Bimsstein
+- Jackpot: Phonolith – „Der „Klingstein“: Ein Vulkangestein, das beim Anschlagen hell klingt wie eine Glocke – zu finden etwa am Kaiserstuhl.“ (Rangplatz 72 %)
+- Stufen: Naheliegend 8 · Solide 14 · Selten 6078 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 6062
+- Quellen: [Wikipedia (de): Liste der Gesteine](https://de.wikipedia.org/wiki/Liste_der_Gesteine) · [Wikipedia (de): Liste der Minerale](https://de.wikipedia.org/wiki/Liste_der_Minerale) · [cnmnc.units.it](https://cnmnc.units.it/index.php)
+- Grenzfälle: Edelsteine zählen (Lapislazuli); Metalle nicht (Gold); Erden ohne Gesteinscharakter nicht (Sand, Humus); Kohle zählt. Ergänzt um die Mineralnamen aus der IMA-CNMNC-Symboltabelle (Juni 2025). Berücksichtigt sind anerkannte, historisch anerkannte, neu definierte und umbenannte Arten. Chemische Formeln werden durch diese Liste nicht ergänzt.
 - Sammelbegriffe: „Stein“ → zu ungenau
 
 ### f-religion – „Nenne eine Religion oder Glaubensgemeinschaft“
@@ -3210,7 +3313,77 @@ Endlos/Räume · Typ name · Familie astronaut · 70 Antworten
 - Grenzfälle: Menschen, die tatsächlich im Weltraum waren (auch Weltraumtouristen); Tiere zählen nicht (Laika); ausgebildete Raumfahrer ohne Flug zählen nicht.
 - Sammelbegriffe: „Kelly“, „Collins“ → zu ungenau
 
-## Film, Musik & Spiele (103)
+### f-nobel-physik – „Nenne jemanden, der bis 2025 den Nobelpreis für Physik bekommen hat“
+**Daily-Pool** · Typ name · Familie nobel · 229 Antworten
+- Kopf: Albert Einstein, Marie Curie, Werner Heisenberg
+- Mittelfeld: Adam G. Riess, John Cockcroft, Brian D. Josephson
+- Nische: James Rainwater, Sir Nevill F. Mott, Val Fitch, Zhores Alferov, Vitaly L. Ginzburg
+- Jackpot: Charles Glover Barkla – „Barkla zeigte, dass chemische Elemente ihre eigenen charakteristischen Röntgenstrahlen aussenden. Dafür erhielt er 1917 den Physiknobelpreis.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 35 · Solide 57 · Selten 69 · Tiefgang 67 · One in a Million 1 · ohne Messwert: 9
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Alle ausgezeichneten Personen bis einschließlich 2025, auch bei geteiltem oder wiederholtem Preis. Nominierte und auf dem Gebiet bedeutende Personen ohne Auszeichnung zählen ebenso wenig wie Gewinner nur einer anderen Kategorie.
+
+### f-nobel-chemie – „Nenne jemanden, der bis 2025 den Nobelpreis für Chemie bekommen hat“
+Endlos/Räume · Typ name · Familie nobel · 198 Antworten
+- Kopf: Marie Curie, Otto Hahn, Fritz Haber
+- Mittelfeld: Rudolph A. Marcus, George A. Olah, Ryoji Noyori
+- Nische: Sir Gregory P. Winter, David W.C. MacMillan, Aleksey Yekimov, John Jumper, Richard Robson
+- Jackpot: The Svedberg – „Svedberg ließ winzige Teilchen in Flüssigkeiten in einer Ultrazentrifuge kreisen und machte so ihre Größe und Masse messbar.“ (Rangplatz 55 %)
+- Stufen: Naheliegend 30 · Solide 50 · Selten 58 · Tiefgang 59 · One in a Million 1 · ohne Messwert: 9
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Alle ausgezeichneten Personen bis einschließlich 2025, auch bei geteiltem oder wiederholtem Preis. Nominierte und auf dem Gebiet bedeutende Personen ohne Auszeichnung zählen ebenso wenig wie Gewinner nur einer anderen Kategorie.
+
+### f-nobel-medizin – „Nenne jemanden, der bis 2025 den Nobelpreis für Medizin oder Physiologie bekommen hat“
+Endlos/Räume · Typ name · Familie nobel · 232 Antworten
+- Kopf: Robert Koch, Emil von Behring, Paul Ehrlich
+- Mittelfeld: George H. Whipple, Joseph Erlanger, John F. Enders
+- Nische: J. Robin Warren, Sir Martin J. Evans, Sir John B. Gurdon, William G. Kaelin Jr, Sir Peter J. Ratcliffe
+- Jackpot: Charles Nicolle – „Nicolle entdeckte, dass Kleiderläuse das Fleckfieber übertragen. Dafür erhielt er 1928 den Nobelpreis.“ (Rangplatz 69 %)
+- Stufen: Naheliegend 35 · Solide 58 · Selten 69 · Tiefgang 69 · One in a Million 1 · ohne Messwert: 10
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Alle ausgezeichneten Personen bis einschließlich 2025, auch bei geteiltem oder wiederholtem Preis. Nominierte und auf dem Gebiet bedeutende Personen ohne Auszeichnung zählen ebenso wenig wie Gewinner nur einer anderen Kategorie.
+
+### f-nobel-literatur – „Nenne jemanden, der bis 2025 den Nobelpreis für Literatur bekommen hat“
+**Daily-Pool** · Typ name · Familie nobel · 122 Antworten
+- Kopf: Thomas Mann, Bob Dylan, Winston Churchill
+- Mittelfeld: Svetlana Alexievich, Abdulrazak Gurnah, Isaac Bashevis Singer
+- Nische: Eyvind Johnson, Vicente Aleixandre, Jacinto Benavente, Erik Axel Karlfeldt, Mikhail Sholokhov
+- Jackpot: Verner von Heidenstam – „Der schwedische Autor erhielt den Literaturnobelpreis 1916. Seine Gedichte und Romane griffen die Geschichte Schwedens auf.“ (Rangplatz 95 %)
+- Stufen: Naheliegend 19 · Solide 30 · Selten 37 · Tiefgang 35 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Alle ausgezeichneten Personen bis einschließlich 2025, auch bei geteiltem oder wiederholtem Preis. Nominierte und auf dem Gebiet bedeutende Personen ohne Auszeichnung zählen ebenso wenig wie Gewinner nur einer anderen Kategorie.
+
+### f-nobel-frieden – „Nenne eine Person oder Organisation, die bis 2025 den Friedensnobelpreis bekommen hat“
+**Daily-Pool** · Typ name · Familie nobel · 140 Antworten
+- Kopf: Willy Brandt, European Union, Gustav Stresemann
+- Mittelfeld: Lord Boyd Orr, Denis Mukwege, Ellen Johnson Sirleaf
+- Nische: Robert Cecil, Viscount Cecil of Chelwood, Eisaku Satō, The 14th Dalai Lama, Doctors Without Borders, National Dialogue Quartet
+- Jackpot: Nansen International Office for Refugees – „Das dem Völkerbund zugehörige Amt half Staatenlosen mit Ausweispapieren. 1938 erhielt es den Friedensnobelpreis.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 21 · Solide 35 · Selten 42 · Tiefgang 41 · One in a Million 1 · ohne Messwert: 6
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Personen und Organisationen zählen, auch bei geteilten oder wiederholten Preisen. IKRK, EU und UNO gelten als Kürzel. Nominierten wie Mahatma Gandhi und ausgezeichneten Personen anderer Nobelpreis-Kategorien wird hier kein Treffer zugeordnet.
+
+### f-nobel-wirtschaft – „Nenne jemanden, der bis 2025 den Wirtschaftsnobelpreis bekommen hat (offiziell: Alfred-Nobel-Gedächtnispreis)“
+Endlos/Räume · Typ name · Familie nobel · 99 Antworten
+- Kopf: Friedrich von Hayek, Milton Friedman, Daniel Kahneman
+- Mittelfeld: Myron Scholes, James J. Heckman, Robert F. Engle III
+- Nische: Ronald H. Coase, John F. Nash Jr., Robert E. Lucas Jr., Finn E. Kydland, Dale T. Mortensen
+- Jackpot: Trygve Haavelmo – „Der Norweger zeigte, wie sich wirtschaftliche Zusammenhänge mit Wahrscheinlichkeitsrechnung untersuchen lassen.“ (Rangplatz 79 %)
+- Stufen: Naheliegend 15 · Solide 25 · Selten 30 · Tiefgang 28 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [www.nobelprize.org](https://www.nobelprize.org/prizes/lists/all-nobel-prizes/all/)
+- Grenzfälle: Alle ausgezeichneten Personen bis einschließlich 2025, auch bei geteiltem oder wiederholtem Preis. Nominierte und auf dem Gebiet bedeutende Personen ohne Auszeichnung zählen ebenso wenig wie Gewinner nur einer anderen Kategorie.
+
+### f-apollo-mondreisende – „Nenne einen Astronauten, der bei einer Apollo-Mission zum Mond geflogen ist (1968–1972)“
+**Daily-Pool** · Typ name · Familie raumfahrt · 24 Antworten
+- Kopf: Neil Armstrong, Buzz Aldrin, Michael Collins
+- Mittelfeld: Charles Duke, Pete Conrad, Thomas Stafford
+- Nische: David Scott, Richard Gordon, John Young, Stuart Roosa, Alfred Worden
+- Jackpot: Stuart Roosa – „Roosa umkreiste bei Apollo 14 den Mond und hatte Baumsamen dabei. Einige der daraus gezogenen Mondbäume wachsen noch heute.“ (Rangplatz 91 %)
+- Stufen: Naheliegend 4 · Solide 5 · Selten 9 · Tiefgang 5 · One in a Million 1 · ohne Messwert: 2
+- Quellen: [science.nasa.gov](https://science.nasa.gov/moon/moon-walkers/) · [www.nasa.gov](https://www.nasa.gov/history/moon-trees/)
+- Grenzfälle: Die neun Apollo-Flüge zum Mond zählen, einschließlich des Vorbeiflugs von Apollo 13. Michael Collins und Fred Haise zählen. Walter Schirra flog mit Apollo 7 im Erdorbit. John Glenn, Juri Gagarin und die Besatzung von Artemis II zählen hier nicht.
+
+## Film, Musik & Spiele (110)
 
 ### f-weihnachtslied – „Nenne ein Weihnachtslied“
 **Daily-Pool** · Typ name · Familie lied-weihnacht · 48 Antworten
@@ -3432,25 +3605,25 @@ Endlos/Räume · Typ name · Familie astronaut · 70 Antworten
 - Grenzfälle: Köche, die regelmäßig im Fernsehen kochen oder Kochsendungen moderieren; Moderatoren ohne Kochausbildung zählen, wenn sie selbst kochen (Horst Lichter); Juroren von Kochshows zählen.
 - Sammelbegriffe: „Lafer“, „Lichter“ → zählen als Schreibweise
 
-### f-disney-film – „Nenne einen Disney-Zeichentrick- oder Animationsfilm (ohne Pixar)“
-Endlos/Räume · Typ name · Familie disney · 52 Antworten
+### f-disney-film – „Nenne einen Kinofilm der Walt Disney Animation Studios (bis Ende November 2026)“
+Endlos/Räume · Typ name · Familie disney · 65 Antworten
 - Kopf: Der König der Löwen, Vaiana, Peter Pan
-- Mittelfeld: Bärenbrüder, Der Glöckner von Notre Dame, 101 Dalmatiner
-- Nische: Bolt – Ein Hund für alle Fälle, Das Dschungelbuch, Triff die Robinsons, Drei Caballeros, Alice im Wunderland
-- Jackpot: Saludos Amigos – „Ein Disney-Film von 1942 über eine Reise nach Südamerika – nur 42 Minuten lang, mit echten Reiseaufnahmen und Donald Duck.“ (Rangplatz 56 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 15 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Disney-Zeichentrickfilme](https://de.wikipedia.org/wiki/Liste_der_Disney-Zeichentrickfilme)
-- Grenzfälle: Pixar-Filme zählen nicht (eigene Frage); Realverfilmungen nicht; Fortsetzungen zählen (Die Eiskönigin 2 als Die Eiskönigin).
+- Mittelfeld: Der Glöckner von Notre Dame, 101 Dalmatiner, Raya und der letzte Drache
+- Nische: Drei Caballeros, Make Mine Music, Fröhlich, frei, Spaß dabei, Musik, Tanz und Rhythmus, Alice im Wunderland
+- Jackpot: Saludos Amigos – „Ein Disney-Film von 1942 über eine Reise nach Südamerika – nur 42 Minuten lang, mit echten Reiseaufnahmen und Donald Duck.“ (Rangplatz 52 %)
+- Stufen: Naheliegend 10 · Solide 16 · Selten 19 · Tiefgang 19 · One in a Million 1
+- Quellen: [disneyanimation.com](https://disneyanimation.com/films/) · [Wikipedia (de): Liste der Disney-Zeichentrickfilme](https://de.wikipedia.org/wiki/Liste_der_Disney-Zeichentrickfilme)
+- Grenzfälle: Die offizielle Liste von Disney Animation gibt den Umfang vor. Kinofortsetzungen zählen als eigene Filme. Pixar, Realfilm-Neuverfilmungen und fürs Fernsehen oder direkt für Video produzierte Fortsetzungen zählen nicht.
 - Sammelbegriffe: „Disney“ → zu ungenau
 
-### f-pixar-film – „Nenne einen Pixar-Film“
-Endlos/Räume · Typ name · Familie pixar · 28 Antworten
-- Kopf: Coco, Toy Story, Cars
-- Mittelfeld: Merida – Legende der Highlands, Toy Story 2, Soul
+### f-pixar-film – „Nenne einen langen Pixar-Kinofilm (bis Ende November 2026)“
+Endlos/Räume · Typ name · Familie pixar · 31 Antworten
+- Kopf: Coco, Toy Story 5, Toy Story
+- Mittelfeld: Toy Story 3, Merida – Legende der Highlands, Toy Story 2
 - Nische: Die Monster Uni, Rot, Arlo & Spot, Lightyear, Onward – Keine halben Sachen
-- Jackpot: Arlo & Spot – „Der Pixar-Film, in dem der Dino-Meteorit die Erde verfehlt – ein Dinosaurier freundet sich mit einem wilden Menschenjungen an.“ (Rangplatz 89 %)
-- Stufen: Naheliegend 5 · Solide 7 · Selten 8 · Tiefgang 7 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Pixar Animation Studios](https://de.wikipedia.org/wiki/Pixar_Animation_Studios)
+- Jackpot: Arlo & Spot – „Der Pixar-Film, in dem der Dino-Meteorit die Erde verfehlt – ein Dinosaurier freundet sich mit einem wilden Menschenjungen an.“ (Rangplatz 90 %)
+- Stufen: Naheliegend 5 · Solide 8 · Selten 9 · Tiefgang 8 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [www.pixar.com](https://www.pixar.com/feature-films) · [Wikipedia (de): Pixar Animation Studios](https://de.wikipedia.org/wiki/Pixar_Animation_Studios)
 - Grenzfälle: Kurzfilme zählen nicht; Disney-Filme ohne Pixar nicht; Fortsetzungen zählen als eigene Antwort.
 - Sammelbegriffe: „Toy Story“ zählt für Teil 1
 
@@ -3543,25 +3716,25 @@ Endlos/Räume · Typ name · Familie rockband · 72 Antworten
 - Sammelbegriffe: „Stones“ = The Rolling Stones
 
 ### f-beatles-song – „Nenne einen Song der Beatles“
-Endlos/Räume · Typ name · Familie beatles · 54 Antworten
+Endlos/Räume · Typ name · Familie beatles · 212 Antworten
 - Kopf: Revolution, Hey Jude, Let It Be
-- Mittelfeld: Back in the U.S.S.R., Michelle, Across the Universe
-- Nische: Taxman, Martha My Dear, Got to Get You into My Life, Rain, Komm, gib mir deine Hand
-- Jackpot: Komm, gib mir deine Hand – „Die Beatles nahmen 1964 in Paris „I Want to Hold Your Hand“ noch einmal auf Deutsch auf – für den deutschen Markt.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 9 · Solide 13 · Selten 16 · Tiefgang 15 · One in a Million 1 · ohne Messwert: 2
-- Quellen: [Wikipedia (de): Liste der Lieder der Beatles](https://de.wikipedia.org/wiki/Liste_der_Lieder_der_Beatles)
-- Grenzfälle: Alben zählen nicht (Abbey Road), außer gleichnamige Songs (Help!, Let It Be); Solo-Songs der Mitglieder nicht (Imagine).
+- Mittelfeld: I'm a Loser, I'm Down, I'm Happy Just to Dance with You
+- Nische: Matchbox, Misery, Mr. Moonlight, Something, Norwegian Wood
+- Jackpot: Komm, gib mir deine Hand – „Die Beatles nahmen 1964 in Paris „I Want to Hold Your Hand“ noch einmal auf Deutsch auf – für den deutschen Markt.“ (Rangplatz 55 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 163 · Tiefgang 20 · One in a Million 1 · ohne Messwert: 144
+- Quellen: [Wikipedia (de): Liste der Lieder der Beatles](https://de.wikipedia.org/wiki/Liste_der_Lieder_der_Beatles) · [www.thebeatles.com](https://www.thebeatles.com/songs) · [Wikipedia (en): List of songs recorded by the Beatles](https://en.wikipedia.org/wiki/List_of_songs_recorded_by_the_Beatles)
+- Grenzfälle: Alben zählen nicht (Abbey Road), außer gleichnamige Songs (Help!, Let It Be); Solo-Songs der Mitglieder nicht (Imagine). Ergänzt um die Songs aus dem Kernkatalog der Beatles einschließlich der dort veröffentlichten Aufnahmen fremder Lieder.
 - Sammelbegriffe: „Abbey Road“ → Album
 
 ### f-queen-abba-song – „Nenne einen Song von Queen oder ABBA“
-Endlos/Räume · Typ name · Familie pop-song · 51 Antworten
+Endlos/Räume · Typ name · Familie pop-song · 314 Antworten
 - Kopf: Bohemian Rhapsody, Under Pressure, Who Wants to Live Forever
-- Mittelfeld: One of Us, Somebody to Love, Crazy Little Thing Called Love
-- Nische: Hasta Mañana, The Name of the Game, Flash, Hammer to Fall, Gimme! Gimme! Gimme!
-- Jackpot: Hasta Mañana – „Fast wäre er ABBAs Song für den Grand Prix 1974 geworden – die Band schickte dann doch „Waterloo“.“ (Rangplatz 90 %)
-- Stufen: Naheliegend 8 · Solide 13 · Selten 15 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 2
-- Quellen: [Wikipedia (de): Liste der Lieder von Queen](https://de.wikipedia.org/wiki/Liste_der_Lieder_von_Queen) · [Wikipedia (de): Liste der Lieder von ABBA](https://de.wikipedia.org/wiki/Liste_der_Lieder_von_ABBA)
-- Grenzfälle: Alben zählen nur, wenn gleichnamiger Song (A Kind of Magic); Musicals nicht (Mamma Mia! als Song zählt); Coverversionen anderer Künstler nicht.
+- Mittelfeld: Rock It (Prime Jive), Sail Away, Sweet Sister, Save Me
+- Nische: Bumblebee, Happy New Year, Liar, Lily of the Valley, Scandal
+- Jackpot: Hasta Mañana – „Fast wäre er ABBAs Song für den Grand Prix 1974 geworden – die Band schickte dann doch „Waterloo“.“ (Rangplatz 85 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 273 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 255
+- Quellen: [Wikipedia (de): Liste der Lieder von Queen](https://de.wikipedia.org/wiki/Liste_der_Lieder_von_Queen) · [Wikipedia (de): Liste der Lieder von ABBA](https://de.wikipedia.org/wiki/Liste_der_Lieder_von_ABBA) · [Wikipedia (en): List of songs recorded by Queen](https://en.wikipedia.org/wiki/List_of_songs_recorded_by_Queen) · [Wikipedia (en): List of songs recorded by ABBA](https://en.wikipedia.org/wiki/List_of_songs_recorded_by_ABBA)
+- Grenzfälle: Alben zählen nur, wenn gleichnamiger Song (A Kind of Magic); Musicals nicht (Mamma Mia! als Song zählt); Coverversionen anderer Künstler nicht. Ergänzt um die veröffentlichten Aufnahmen beider Gruppen aus den jeweiligen Diskografien.
 - Sammelbegriffe: „Rhapsody“ = Bohemian Rhapsody
 
 ### f-popstar – „Nenne einen internationalen Popstar (Sänger oder Sängerin)“
@@ -3674,15 +3847,15 @@ Endlos/Räume · Typ name · Familie darsteller · 40 Antworten
 - Grenzfälle: Filme, in denen er nur die Stimme spricht, zählen (Toy Story, Polarexpress); reine Produktionen nicht; Serien nicht.
 - Sammelbegriffe: „Langdon“ → Figur
 
-### f-oscar-film – „Nenne einen Film, der den Oscar als „Bester Film“ gewonnen hat“
-Endlos/Räume · Typ name · Familie oscar · 62 Antworten
-- Kopf: Der Pate, Rocky, Schindlers Liste
-- Mittelfeld: Anora, American Beauty, Jenseits von Afrika
-- Nische: The Artist, Marty, Birdman, Ein Amerikaner in Paris, Wings
-- Jackpot: Marty – „Ein Liebesfilm von 1955 über einen schüchternen Metzger – er gewann als einziger Film neben „Parasite“ auch die Goldene Palme in Cannes.“ (Rangplatz 94 %)
-- Stufen: Naheliegend 10 · Solide 15 · Selten 19 · Tiefgang 17 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Oscar/Bester Film](https://de.wikipedia.org/wiki/Oscar/Bester_Film)
-- Grenzfälle: Nur Gewinner, keine Nominierten; Filme, die andere Oscars gewannen, zählen nicht; „Im Westen nichts Neues“ zählt (1930).
+### f-oscar-film – „Nenne einen Oscar-Gewinner als „Bester Film“ (bis zur Verleihung 2026)“
+Endlos/Räume · Typ name · Familie oscar · 98 Antworten
+- Kopf: Oppenheimer, Der Pate, Rocky
+- Mittelfeld: Moonlight, Der letzte Kaiser, My Fair Lady
+- Nische: Tabu der Gerechten, Das Leben des Emile Zola, The Broadway Melody, Pioniere des wilden Westens, Kavalkade
+- Jackpot: Marty – „Ein Liebesfilm von 1955 über einen schüchternen Metzger – er gewann als einziger Film neben „Parasite“ auch die Goldene Palme in Cannes.“ (Rangplatz 77 %)
+- Stufen: Naheliegend 15 · Solide 25 · Selten 29 · Tiefgang 28 · One in a Million 1
+- Quellen: [awardsdatabase.oscars.org](https://awardsdatabase.oscars.org/) · [Wikipedia (de): Oscar/Bester Film](https://de.wikipedia.org/wiki/Oscar/Bester_Film)
+- Grenzfälle: Gewinner der Hauptkategorie bis zur 98. Verleihung. Nominierungen, Auszeichnungen in anderen Kategorien und der separate Preis für künstlerische Produktion (1929) zählen nicht. Im Westen nichts Neues zählt für den Film von 1930.
 - Sammelbegriffe: „Der Pate“ zählt für Teil 1
 
 ### f-oper – „Nenne eine Oper“
@@ -4309,15 +4482,15 @@ Endlos/Räume · Typ name · Familie lied-kuenstler · 48 Antworten
 - Quellen: [Wikipedia (de): Udo Jürgens/Diskografie](https://de.wikipedia.org/wiki/Udo_J%C3%BCrgens/Diskografie)
 - Grenzfälle: Lieder, die Udo Jürgens selbst sang oder schrieb und sang; Coverversionen anderer (Aber bitte mit Sahne von Fremden) zählen als dasselbe Lied; Musicaltitel „Ich war noch niemals in New York“ gilt als das Lied.
 
-### f-asterix-band – „Nenne ein Asterix-Heft (einen der gezeichneten Comicbände, Titel auf Deutsch)“
-**Daily-Pool** · Typ name · Familie asterix · 39 Antworten
+### f-asterix-band – „Nenne einen regulär nummerierten Asterix-Comicband (Bände 1 bis 41, deutscher Titel)“
+**Daily-Pool** · Typ name · Familie asterix · 41 Antworten
 - Kopf: Asterix in Lusitanien, Die Odyssee, Asterix der Gallier
 - Mittelfeld: Obelix GmbH & Co. KG, Asterix in Italien, Asterix und der Kupferkessel
 - Nische: Asterix und Obelix feiern Geburtstag, Die Lorbeeren des Cäsar, Das Geschenk Cäsars, Der Sohn des Asterix, Asterix bei den Goten
-- Jackpot: Asterix und Latraviata – „Band 31 dreht sich um eine Schauspielerin, die sich als Falbala ausgibt – und um die Mütter von Asterix und Obelix, die sonst nie auftauchen.“ (Rangplatz 69 %)
-- Stufen: Naheliegend 6 · Solide 10 · Selten 11 · Tiefgang 11 · One in a Million 1 · ohne Messwert: 1
-- Quellen: [Wikipedia (de): Liste der Asterix-Bände](https://de.wikipedia.org/wiki/Liste_der_Asterix-B%C3%A4nde)
-- Grenzfälle: Die regulären Bände 1–40 und Sonderbände zählen; Kinofilme mit eigenem Titel (Asterix erobert Rom, Asterix in Amerika) zählen nicht; deutsche Titel, alte Übersetzungen („Der Avernerschild“) als Schreibweise.
+- Jackpot: Asterix und Latraviata – „Band 31 dreht sich um eine Schauspielerin, die sich als Falbala ausgibt – und um die Mütter von Asterix und Obelix, die sonst nie auftauchen.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 7 · Solide 10 · Selten 11 · Tiefgang 12 · One in a Million 1 · ohne Messwert: 1
+- Quellen: [www.egmont-shop.de](https://www.egmont-shop.de/asterix-luxusbox-mit-band-1-41-und-sieben-sonderbanden/) · [Wikipedia (de): Asterix](https://de.wikipedia.org/wiki/Asterix)
+- Grenzfälle: Alle 41 nummerierten Hauptbände zählen. Sonderbände und Alben zu Kinofilmen (Asterix erobert Rom, Asterix in Amerika) zählen nicht. Deutsche Titel und frühere Titelvarianten („Der Avernerschild“) gelten.
 - Sammelbegriffe: „Asterix“, „Obelix“ → zu ungenau
 
 ### f-film-spencer-hill – „Nenne einen Film mit Bud Spencer oder Terence Hill (zusammen oder allein)“
@@ -4342,7 +4515,77 @@ Endlos/Räume · Typ name · Familie karl-may · 50 Antworten
 - Grenzfälle: Figuren, Pferde, Waffen und Buchtitel aus Karl Mays Werken; Filmtitel zählen, wenn sie einem Buch entsprechen; Schauspieler (Pierre Brice) zählen nicht; Figuren, die nur in Filmen vorkommen (Apanatschi stammt aus einem Buch, zählt), werden einzeln entschieden.
 - Sammelbegriffe: „Old“ → zu ungenau
 
-## Sport (36)
+### f-esc-sieglied – „Nenne einen Siegertitel des Eurovision Song Contest (ESC, 1956 bis 2026)“
+**Daily-Pool** · Typ name · Familie esc · 73 Antworten
+- Kopf: Ein bißchen Frieden, Bangaranga, Satellite
+- Mittelfeld: Diggi-Loo Diggi-Ley, I Wanna, In Your Eyes
+- Nische: L'Oiseau et l'Enfant, Si la vie est cadeau, Everyway That I Can, Wild Dances, My Number One
+- Jackpot: La det swinge – „Mit diesem Lied holte das Duo Bobbysocks 1985 den ersten ESC-Sieg für Norwegen.“ (Rangplatz 64 %)
+- Stufen: Naheliegend 11 · Solide 19 · Selten 21 · Tiefgang 21 · One in a Million 1 · ohne Messwert: 17
+- Quellen: [www.eurovision.com](https://www.eurovision.com/stories/eurovision-marks-70th-anniversary-with-global-celebration/) · [Wikipedia (en): List of Eurovision Song Contest winners](https://en.wikipedia.org/wiki/List_of_Eurovision_Song_Contest_winners)
+- Grenzfälle: Alle Siegertitel bis 2026 zählen, einschließlich aller vier ersten Plätze von 1969. Das 2020 abgesagte Treffen, der Junior-ESC, bloße Finalteilnahmen und Namen der Sänger zählen nicht.
+
+### f-ghibli-langfilm – „Nenne einen langen Animationsfilm aus dem Werkkatalog von Studio Ghibli (bis 2023)“
+Endlos/Räume · Typ name · Familie animationsfilm · 25 Antworten
+- Kopf: Chihiros Reise ins Zauberland, Die letzten Glühwürmchen, Prinzessin Mononoke
+- Mittelfeld: Die Chroniken von Erdsee, Porco Rosso, Ponyo – Das große Abenteuer am Meer
+- Nische: Erinnerungen an Marnie, Tränen der Erinnerung – Only Yesterday, Aya und die Hexe, Flüstern des Meeres – Ocean Waves, Meine Nachbarn die Yamadas
+- Jackpot: Flüstern des Meeres – Ocean Waves – „Dieser Ghibli-Film lief 1993 zuerst im japanischen Fernsehen und zeigt die Erinnerungen eines Studenten an seine Schulzeit in Kōchi.“ (Rangplatz 92 %)
+- Stufen: Naheliegend 4 · Solide 6 · Selten 8 · Tiefgang 6 · One in a Million 1
+- Quellen: [www.ghibli.jp](https://www.ghibli.jp/works/) · [www.ghibli.jp](https://www.ghibli.jp/works/umi/) · [Wikipedia (de): Studio Ghibli](https://de.wikipedia.org/wiki/Studio_Ghibli)
+- Grenzfälle: Die offizielle Werkliste schließt Nausicaä, Die rote Schildkröte und die langen Fernsehfilme Ocean Waves und Aya und die Hexe ein. Die Serie Ronja Räubertochter, der Kurzfilm Ghiblies Episode 2 und der außerhalb der Liste produzierte Lupin-Film zählen nicht. Deutsche und internationale Titel werden gewertet.
+
+### f-dreamworks-langfilm – „Nenne einen langen Animationsfilm aus dem Filmkatalog von DreamWorks (bis Ende 2025)“
+Endlos/Räume · Typ name · Familie animationsfilm · 51 Antworten
+- Kopf: Shrek – Der tollkühne Held, Drachenzähmen leicht gemacht, Madagascar
+- Mittelfeld: Die Croods, Bee Movie – Das Honigkomplott, Trolls World Tour
+- Nische: Die Abenteuer von Mr. Peabody & Sherman, Trolljäger: Das Erwachen der Titanen, Boss Baby – Schluss mit Kindergarten, Ruby taucht ab, Captain Underpants – Der supertolle erste Film
+- Jackpot: Flutsch und weg – „Der Film entstand mit Aardman. Seine Figuren erinnern an Knetanimation, wurden für die Unterwasserwelt aber am Computer animiert.“ (Rangplatz 57 %)
+- Stufen: Naheliegend 8 · Solide 11 · Selten 17 · Tiefgang 14 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [www.dreamworks.com](https://www.dreamworks.com/movies) · [www.aardman.com](https://www.aardman.com/film-tv-games/flushed-away/) · [Wikipedia (de): DreamWorks Animation](https://de.wikipedia.org/wiki/DreamWorks_Animation)
+- Grenzfälle: Lange Animationsfilme im offiziellen Filmkatalog zählen, darunter Aardman-Koproduktionen, Orion und das Dunkel und der lange Trolljäger-Film. Chicken Run 2 von Aardman und Netflix, Gabby als Spielfilm mit Realaufnahmen, Kurzfilme, Serien und die Drachenzähmen-Realverfilmung liegen außerhalb des Umfangs. „Madagascar“ bezeichnet den ersten Film.
+
+### f-oscar-animation – „Nenne einen Film, der den Oscar als „Bester Animationsfilm“ gewonnen hat (2002–2026)“
+**Daily-Pool** · Typ name · Familie oscar · 25 Antworten
+- Kopf: Chihiros Reise ins Zauberland, Die Eiskönigin – Völlig unverfroren, KPop Demon Hunters
+- Mittelfeld: Der Junge und der Reiher, Die Unglaublichen – The Incredibles, A Toy Story: Alles hört auf kein Kommando
+- Nische: Baymax – Riesiges Robowabohu, Guillermo del Toros Pinocchio, Happy Feet, Rango, Wallace & Gromit – Auf der Jagd nach dem Riesenkaninchen
+- Jackpot: Happy Feet – „Der steppende Kaiserpinguin Mumble verhalf George Miller zum Animations-Oscar. Miller führte auch bei Mad Max Regie.“ (Rangplatz 88 %)
+- Stufen: Naheliegend 4 · Solide 6 · Selten 8 · Tiefgang 6 · One in a Million 1
+- Quellen: [awardsdatabase.oscars.org](https://awardsdatabase.oscars.org/) · [Wikipedia (de): Oscar/Bester Animationsfilm](https://de.wikipedia.org/wiki/Oscar/Bester_Animationsfilm)
+- Grenzfälle: Es zählt der Oscar für lange Animationsfilme im Jahr der Verleihung. Shrek, Flow und KPop Demon Hunters zählen. Shrek 2 und Drachenzähmen leicht gemacht waren nominiert. Animationskurzfilme und der Sonderpreis für Toy Story von 1996 liegen außerhalb der Kategorie.
+
+### f-oscar-international – „Nenne einen Gewinnerfilm des Oscars als „Bester internationaler Film“ (früher „Bester fremdsprachiger Film“, 1957–2026)“
+**Daily-Pool** · Typ name · Familie oscar · 70 Antworten
+- Kopf: The Zone of Interest, Im Westen nichts Neues, Das Leben der Anderen
+- Mittelfeld: Nokan – Die Kunst des Ausklangs, Pelle, der Eroberer, Orfeu Negro
+- Nische: Tsotsi, Sonntage mit Sybill, Gefährliche Züge, Die offizielle Geschichte, Karakter
+- Jackpot: Die Nächte der Cabiria – „Giulietta Masina spielt Cabiria. Regisseur Federico Fellini gewann in dieser Kategorie in zwei aufeinanderfolgenden Jahren, erst mit La Strada und dann mit diesem Film.“ (Rangplatz 64 %)
+- Stufen: Naheliegend 11 · Solide 17 · Selten 21 · Tiefgang 20 · One in a Million 1
+- Quellen: [awardsdatabase.oscars.org](https://awardsdatabase.oscars.org/) · [Wikipedia (de): Oscar/Bester internationaler Film](https://de.wikipedia.org/wiki/Oscar/Bester_internationaler_Film)
+- Grenzfälle: Es zählt der reguläre Wettbewerbs-Oscar. La Strada und Sentimental Value zählen. Frühere Ehrenpreise, etwa für Rashomon, liegen vor 1957. Die fabelhafte Welt der Amélie wurde nominiert. Die Auszeichnung „Bester Film“ allein reicht nicht.
+
+### f-zelda-hauptreihe – „Nenne ein Spiel der Hauptreihe „The Legend of Zelda“ (bis Ende 2025)“
+Endlos/Räume · Typ name · Familie videospiel · 21 Antworten
+- Kopf: The Legend of Zelda: Ocarina of Time, The Legend of Zelda: Breath of the Wild, The Legend of Zelda: Tears of the Kingdom
+- Mittelfeld: The Legend of Zelda: The Wind Waker, The Legend of Zelda: Skyward Sword, The Legend of Zelda: Oracle of Seasons
+- Nische: The Legend of Zelda: Phantom Hourglass, The Legend of Zelda: Four Swords, The Legend of Zelda: Spirit Tracks, The Legend of Zelda: Four Swords Adventures, The Legend of Zelda: Tri Force Heroes
+- Jackpot: The Legend of Zelda: Four Swords Adventures – „In diesem GameCube-Spiel konnten sich bis zu vier Spieler mit Game Boy Advance als zusätzlichem Bildschirm zusammentun.“ (Rangplatz 90 %)
+- Stufen: Naheliegend 3 · Solide 5 · Selten 8 · Tiefgang 4 · One in a Million 1 · ohne Messwert: 2
+- Quellen: [www.nintendo.com](https://www.nintendo.com/us/explore/characters/zelda/history/) · [zelda.nintendo.com](https://zelda.nintendo.com/about/) · [Wikipedia (de): The Legend of Zelda](https://de.wikipedia.org/wiki/The_Legend_of_Zelda)
+- Grenzfälle: Die Hauptspiele zählen einzeln. Four Swords zählt als eigenes Abenteuer im Modul mit A Link to the Past. Das Remake von Link’s Awakening zählt zum selben Titel. Link, das Triforce, Hyrule Warriors und Link’s Crossbow Training zählen nicht. „Zelda“ allein ist zu ungenau.
+
+### f-hugo-bester-roman – „Nenne einen Science-Fiction- oder Fantasyroman, der den Hugo-Preis als bester Roman gewonnen hat (1953–2025)“
+**Daily-Pool** · Typ name · Familie literaturpreis · 74 Antworten
+- Kopf: Dune, The Three-Body Problem, The Snow Queen
+- Mittelfeld: Hyperion, The Vor Game, Barrayar
+- Nische: Spin, The Fountains of Paradise, A Deepness in the Sky, Downbelow Station, Doomsday Book
+- Jackpot: The Fountains of Paradise – „Arthur C. Clarkes Roman gewann 1980. Darin soll ein Aufzug zwischen der Erde und dem Weltall gebaut werden.“ (Rangplatz 87 %)
+- Stufen: Naheliegend 5 · Solide 7 · Selten 53 · Tiefgang 8 · One in a Million 1 · ohne Messwert: 41
+- Quellen: [www.thehugoawards.org](https://www.thehugoawards.org/hugo-history/) · [www.thehugoawards.org](https://www.thehugoawards.org/hugo-history/1980-hugo-awards/) · [www.orionbooks.co.uk](https://www.orionbooks.co.uk/titles/arthur-c-clarke/the-fountains-of-paradise/9781857987218/) · [Wikipedia (en): Hugo Award for Best Novel](https://en.wikipedia.org/wiki/Hugo_Award_for_Best_Novel)
+- Grenzfälle: Es zählt der reguläre Hugo Award für den besten Roman. Dune und This Immortal teilen den Sieg von 1966. Blackout und All Clear waren eine gemeinsame Einreichung. Retro-Hugos, der Preis für Serien, der Nebula Award und Finalisten wie Project Hail Mary liegen außerhalb der Frage.
+
+## Sport (47)
 
 ### f-sportart-schlaeger – „Nenne eine Sportart, bei der man mit einem Schläger spielt“
 **Daily-Pool** · Typ sache · Familie schlaegersport · 36 Antworten
@@ -4432,15 +4675,15 @@ Endlos/Räume · Typ sache · Familie sportart · 75 Antworten
 - Grenzfälle: Disziplinen zählen, wenn eigenständiger Sport (Skispringen, Biathlon); Denksport zählt nicht (Schach, E-Sport); Formel 1 zählt als Motorsport-Serie.
 - Sammelbegriffe: „Ballsport“, „Wassersport“ → zu ungenau
 
-### f-bundesliga-verein – „Nenne einen Verein, der schon in der Fußball-Bundesliga der Männer gespielt hat“
-Endlos/Räume · Typ name · Familie fussball-de · 56 Antworten
-- Kopf: FC Bayern München, Borussia Dortmund, FC Schalke 04
+### f-bundesliga-verein – „Nenne einen Verein aus der Fußball-Bundesliga der Männer (seit 1963 bis zur Saison 2026/27)“
+Endlos/Räume · Typ name · Familie fussball-de · 59 Antworten
+- Kopf: FC Bayern München, Borussia Dortmund, SV Elversberg
 - Mittelfeld: Bayer 05 Uerdingen, 1. FSV Mainz 05, FC Augsburg
 - Nische: Tasmania Berlin, Blau-Weiß 90 Berlin, Borussia Neunkirchen, FC Homburg, VfL Wolfsburg
-- Jackpot: Tasmania Berlin – „Der schlechteste Bundesligist aller Zeiten: 1965/66 nur zwei Siege, 108 Gegentore – ein Rekord für die Ewigkeit.“ (Rangplatz 91 %)
-- Stufen: Naheliegend 9 · Solide 14 · Selten 17 · Tiefgang 15 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Vereine der Fußball-Bundesliga](https://de.wikipedia.org/wiki/Liste_der_Vereine_der_Fu%C3%9Fball-Bundesliga)
-- Grenzfälle: Vereine, die nur in der 2. Liga oder der Frauen-Bundesliga spielten, zählen nicht; Vorgängervereine zählen unter heutigem Namen (Meidericher SV = MSV Duisburg).
+- Jackpot: Tasmania Berlin – „Der schlechteste Bundesligist aller Zeiten: 1965/66 nur zwei Siege, 108 Gegentore – ein Rekord für die Ewigkeit.“ (Rangplatz 92 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 16 · One in a Million 1
+- Quellen: [www.bundesliga.com](https://www.bundesliga.com/en/faq/10-things-on-the-bundesliga/all-clubs-that-have-played-in-germany-s-top-flight-bayern-munich-dortmund-24106) · [Wikipedia (de): Liste der Vereine der Fußball-Bundesliga](https://de.wikipedia.org/wiki/Liste_der_Vereine_der_Fu%C3%9Fball-Bundesliga)
+- Grenzfälle: Alle 59 Vereine von der ersten Spielzeit bis einschließlich Saison 2026/27 laut DFL. Vereine nur aus der 2. Bundesliga oder der Frauen-Bundesliga zählen nicht. Meidericher SV zählt als historischer Vereinsname des MSV Duisburg.
 - Sammelbegriffe: „Borussia“ → zu ungenau
 
 ### f-fussballverein-europa – „Nenne einen Fußballverein aus England, Spanien oder Italien“
@@ -4466,26 +4709,26 @@ Endlos/Räume · Typ name · Familie fussballer · 64 Antworten
 - Sammelbegriffe: „Ronaldo“ = Cristiano Ronaldo
 
 ### f-dfb-spieler – „Nenne einen deutschen Fußball-Nationalspieler (Männer)“
-Endlos/Räume · Typ name · Familie fussball-de-spieler · 60 Antworten
-- Kopf: Niclas Füllkrug, Joshua Kimmich, Manuel Neuer
-- Mittelfeld: Jérôme Boateng, Kai Havertz, Paul Breitner
-- Nische: Horst Hrubesch, Hans-Peter Briegel, Olaf Thon, Benedikt Höwedes, Paulo Rink
-- Jackpot: Paulo Rink – „Ein in Brasilien geborener Stürmer mit deutschen Vorfahren, der um 2000 für Leverkusen traf und 13 Länderspiele für Deutschland machte.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der deutschen Fußballnationalspieler](https://de.wikipedia.org/wiki/Liste_der_deutschen_Fu%C3%9Fballnationalspieler)
-- Grenzfälle: DDR-Nationalspieler zählen nicht; Spieler, die nur für Jugendteams spielten, nicht; Trainer zählen nur, wenn sie selbst Nationalspieler waren.
+Endlos/Räume · Typ name · Familie fussball-de-spieler · 1001 Antworten
+- Kopf: Niclas Füllkrug, Joshua Kimmich, Christoph Kramer
+- Mittelfeld: Hans Heibach, Conny Heidkamp, Robert Hense
+- Nische: Willi Köchling, Heinz Ludewig, Otto Marischka, Paul Mehl, Franz Schütz
+- Jackpot: Fritz Pott – „Der Abwehrspieler bestritt für die Bundesrepublik zwischen 1962 und 1964 drei A-Länderspiele.“ (Rangplatz 68 %)
+- Stufen: Naheliegend 123 · Solide 203 · Selten 430 · Tiefgang 244 · One in a Million 1 · ohne Messwert: 53
+- Quellen: [Wikipedia (de): Liste der deutschen Fußballnationalspieler](https://de.wikipedia.org/wiki/Liste_der_deutschen_Fu%C3%9Fballnationalspieler) · [datencenter.dfb.de](https://datencenter.dfb.de/personen/fritz-pott/spieler/spiele-in-wettbewerb/laenderspiel/deutschland) · [datencenter.dfb.de](https://datencenter.dfb.de/datencenter/mannschaft/deutschland/alle-spieler)
+- Grenzfälle: DDR-Nationalspieler zählen nicht; Spieler, die nur für Jugendteams spielten, nicht; Trainer zählen nur, wenn sie selbst Nationalspieler waren. Aufgenommen werden Spieler mit einem offiziell erfassten Einsatz in der deutschen Männer-A-Nationalmannschaft, einschließlich der früheren Bundesrepublik.
 - Sammelbegriffe: „Müller“ → zu ungenau (Thomas oder Gerd)
 
 ### f-f1-fahrer – „Nenne einen Formel-1-Fahrer (auch frühere)“
-Endlos/Räume · Typ name · Familie f1 · 61 Antworten
-- Kopf: Michael Schumacher, Ayrton Senna, Lewis Hamilton
-- Mittelfeld: Gilles Villeneuve, Jenson Button, Lance Stroll
-- Nische: Jarno Trulli, Kevin Magnussen, Andrea de Cesaris, Pastor Maldonado, Taki Inoue
-- Jackpot: Taki Inoue – „Ein japanischer Fahrer, der 1995 in Monaco und Ungarn zweimal von Streckenfahrzeugen gerammt wurde – er nennt sich selbst „schlechtester F1-Pilot“.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 10 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Formel-1-Fahrer](https://de.wikipedia.org/wiki/Liste_der_Formel-1-Fahrer)
-- Grenzfälle: Teamchefs zählen nur, wenn sie selbst gefahren sind; Testfahrer ohne Rennstart nicht; Rallye- und IndyCar-Fahrer nicht.
-- Sammelbegriffe: „Schumacher“ = Michael Schumacher
+Endlos/Räume · Typ name · Familie f1 · 689 Antworten
+- Kopf: Michael Schumacher, Ayrton Senna, Kimi Antonelli
+- Mittelfeld: Cuth Harrison, Damien Magee, David Walker
+- Nische: Jacques Pollet, Luigi Piotti, Miguel Ángel Guerra, Roberto Lippi, Tony Gaze
+- Jackpot: Taki Inoue – „Ein japanischer Fahrer, der 1995 in Monaco und Ungarn zweimal von Streckenfahrzeugen gerammt wurde – er nennt sich selbst „schlechtester F1-Pilot“.“ (Rangplatz 55 %)
+- Stufen: Naheliegend 87 · Solide 144 · Selten 284 · Tiefgang 173 · One in a Million 1 · ohne Messwert: 16
+- Quellen: [www.formula1.com](https://www.formula1.com/en/results) · [Wikipedia (de): Liste der Formel-1-Fahrer](https://de.wikipedia.org/wiki/Liste_der_Formel-1-Fahrer) · [github.com](https://github.com/f1db/f1db)
+- Grenzfälle: Teamchefs zählen nur, wenn sie selbst gefahren sind; Testfahrer ohne Rennstart nicht; Rallye- und IndyCar-Fahrer nicht. Ergänzt um belegte Grand-Prix-Rennstarter aus dem Rennarchiv. Indianapolis-only-Starter, Nichtqualifizierte und Fahrer ohne Rennstart sind von dieser Quellenliste ausgeschlossen.
+- Sammelbegriffe: „Schumacher“ = Michael Schumacher, „Rosberg“ → zu ungenau
 
 ### f-tennis – „Nenne einen Tennisspieler oder eine Tennisspielerin“
 Endlos/Räume · Typ name · Familie tennis · 62 Antworten
@@ -4531,15 +4774,15 @@ Endlos/Räume · Typ name · Familie us-sport · 62 Antworten
 - Grenzfälle: Teams anderer Ligen zählen nicht (NHL, MLB); frühere Namen zählen nicht (Oakland Raiders = Raiders zählt als Las Vegas Raiders); Städte allein zu ungenau.
 - Sammelbegriffe: „Los Angeles“ → zu ungenau
 
-### f-olympia-ort – „Nenne einen Ort, an dem schon Olympische Spiele stattfanden (Sommer oder Winter)“
-Endlos/Räume · Typ name · Familie olympia · 43 Antworten
+### f-olympia-ort – „Nenne einen Gastgeberort der Olympischen Spiele (Sommer oder Winter, bis 2026)“
+Endlos/Räume · Typ name · Familie olympia · 44 Antworten
 - Kopf: Berlin, München, Paris
 - Mittelfeld: Sarajevo, Vancouver, Helsinki
 - Nische: Lillehammer, Lake Placid, Pyeongchang, Albertville, Squaw Valley
 - Jackpot: Squaw Valley – „Ein kalifornisches Skigebiet, das 1960 die Winterspiele bekam, obwohl es dort vorher nur einen Lift und eine Lodge gab.“ (Rangplatz 98 %)
-- Stufen: Naheliegend 7 · Solide 11 · Selten 13 · Tiefgang 11 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste der Olympischen Spiele](https://de.wikipedia.org/wiki/Liste_der_Olympischen_Spiele)
-- Grenzfälle: Nur Orte vergangener Spiele (bis 2024); Austragungsorte einzelner Wettbewerbe nicht (Kiel für Segeln); künftige Spiele nicht (Brisbane, Mailand 2026).
+- Stufen: Naheliegend 7 · Solide 11 · Selten 13 · Tiefgang 12 · One in a Million 1
+- Quellen: [www.olympics.com](https://www.olympics.com/ioc/faq/electing-olympic-hosts/how-many-cities-and-countries-have-hosted-the-olympic-games) · [Wikipedia (de): Liste der Olympischen Spiele](https://de.wikipedia.org/wiki/Liste_der_Olympischen_Spiele)
+- Grenzfälle: Offizielle Gastgeber bis zu Milano Cortina 2026 zählen. Kiel als Ort des Segelwettbewerbs, Los Angeles als Gastgeber nach dem Stichtag und die Olympischen Jugendspiele zählen nicht. Los Angeles zählt wegen 1932 und 1984.
 - Sammelbegriffe: „Garmisch“ = Garmisch-Partenkirchen
 
 ### f-wintersportler – „Nenne einen Wintersportler oder eine Wintersportlerin (Ski, Biathlon, Skispringen, Eis …)“
@@ -4740,7 +4983,119 @@ Endlos/Räume · Typ name · Familie motorsport · 56 Antworten
 - Grenzfälle: Rennserien, Meisterschaften und berühmte Einzelrennen für Autos, Motorräder oder Lastwagen; die Formel 1 und ihre Grands Prix zählen nicht (außer Macau, das kein F1-Rennen ist).
 - Sammelbegriffe: „Rallye“, „Tourenwagen“ → zu ungenau
 
-## Geschichte & Mythen (30)
+### f-tennis-sieg-australian-open – „Nenne jemanden, der bei den Australian Open einen Einzeltitel gewonnen hat (1968–2025)“
+Endlos/Räume · Typ name · Familie tennis-sieg · 58 Antworten
+- Kopf: Steffi Graf, Boris Becker, Andre Agassi
+- Mittelfeld: Naomi Osaka, Margaret Court, Jennifer Capriati
+- Nische: Virginia Wade, Brian Teacher, Kerry Reid, Bill Bowrey, Chris O'Neil
+- Jackpot: Roscoe Tanner – „Tanner gewann die Australian Open im Januar 1977. Im selben Jahr gab es ausnahmsweise eine zweite Ausgabe im Dezember.“ (Rangplatz 81 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 17 · Tiefgang 16 · One in a Million 1
+- Quellen: [www.world.tennis](https://www.world.tennis/en/tours/grand-slam-tournaments/) · [Wikipedia (en): List of Grand Slam men’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%E2%80%99s_singles_champions) · [Wikipedia (en): List of Grand Slam women’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_women%E2%80%99s_singles_champions)
+- Grenzfälle: Einzeltitel der Männer oder Frauen in den angegebenen Jahren zählen. Doppeltitel, Jugendtitel, Finalteilnahmen ohne Sieg und Titel bei einem anderen Turnier zählen nicht.
+
+### f-tennis-sieg-roland-garros – „Nenne jemanden, der bei den French Open (Roland Garros) einen Einzeltitel gewonnen hat (1968–2025)“
+Endlos/Räume · Typ name · Familie tennis-sieg · 59 Antworten
+- Kopf: Steffi Graf, Andre Agassi, Carlos Alcaraz
+- Mittelfeld: Yannick Noah, Arantxa Sánchez Vicario, Jennifer Capriati
+- Nische: Sue Barker, Andrés Gimeno, Mima Jaušovec, Nancy Richey, Virginia Ruzici
+- Jackpot: Andrés Gimeno – „Gimeno gewann 1972 mit 34 Jahren seinen ersten Grand-Slam-Titel, im Einzel von Roland Garros.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 16 · One in a Million 1
+- Quellen: [www.world.tennis](https://www.world.tennis/en/tours/grand-slam-tournaments/) · [Wikipedia (en): List of Grand Slam men’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%E2%80%99s_singles_champions) · [Wikipedia (en): List of Grand Slam women’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_women%E2%80%99s_singles_champions)
+- Grenzfälle: Einzeltitel der Männer oder Frauen in den angegebenen Jahren zählen. Doppeltitel, Jugendtitel, Finalteilnahmen ohne Sieg und Titel bei einem anderen Turnier zählen nicht.
+
+### f-tennis-sieg-wimbledon – „Nenne jemanden, der beim Wimbledon-Turnier einen Einzeltitel gewonnen hat (1968–2025)“
+Endlos/Räume · Typ name · Familie tennis-sieg · 49 Antworten
+- Kopf: Steffi Graf, Boris Becker, Andre Agassi
+- Mittelfeld: Iga Świątek, Venus Williams, Billie Jean King
+- Nische: Barbora Krejčíková, Markéta Vondroušová, Marion Bartoli, Jan Kodeš, Virginia Wade
+- Jackpot: Jan Kodeš – „Der tschechoslowakische Spieler gewann 1973 das Einzel in Wimbledon. Im Finale besiegte er Alex Metreveli.“ (Rangplatz 96 %)
+- Stufen: Naheliegend 8 · Solide 12 · Selten 15 · Tiefgang 13 · One in a Million 1
+- Quellen: [www.world.tennis](https://www.world.tennis/en/tours/grand-slam-tournaments/) · [Wikipedia (en): List of Grand Slam men’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%E2%80%99s_singles_champions) · [Wikipedia (en): List of Grand Slam women’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_women%E2%80%99s_singles_champions)
+- Grenzfälle: Einzeltitel der Männer oder Frauen in den angegebenen Jahren zählen. Doppeltitel, Jugendtitel, Finalteilnahmen ohne Sieg und Titel bei einem anderen Turnier zählen nicht.
+
+### f-tennis-sieg-us-open – „Nenne jemanden, der beim US-Open-Turnier einen Einzeltitel gewonnen hat (1968–2025)“
+Endlos/Räume · Typ name · Familie tennis-sieg · 60 Antworten
+- Kopf: Steffi Graf, Boris Becker, Andre Agassi
+- Mittelfeld: Billie Jean King, Mats Wilander, Coco Gauff
+- Nische: Swetlana Kusnezowa, Manuel Orantes, Samantha Stosur, Sloane Stephens, Virginia Wade
+- Jackpot: Manuel Orantes – „1975 schlug der Spanier den Titelverteidiger Jimmy Connors im Finale der US Open in drei Sätzen.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 18 · Tiefgang 17 · One in a Million 1
+- Quellen: [www.world.tennis](https://www.world.tennis/en/tours/grand-slam-tournaments/) · [Wikipedia (en): List of Grand Slam men’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_men%E2%80%99s_singles_champions) · [Wikipedia (en): List of Grand Slam women’s singles champions](https://en.wikipedia.org/wiki/List_of_Grand_Slam_women%E2%80%99s_singles_champions)
+- Grenzfälle: Einzeltitel der Männer oder Frauen in den angegebenen Jahren zählen. Doppeltitel, Jugendtitel, Finalteilnahmen ohne Sieg und Titel bei einem anderen Turnier zählen nicht.
+
+### f-f1-weltmeister – „Nenne einen Formel-1-Fahrerweltmeister (1950 bis 2025)“
+Endlos/Räume · Typ name · Familie f1 · 35 Antworten
+- Kopf: Michael Schumacher, Ayrton Senna, Lewis Hamilton
+- Mittelfeld: Nigel Mansell, Nelson Piquet, Keke Rosberg
+- Nische: John Surtees, Alan Jones, Giuseppe Farina, Denny Hulme, Phil Hill
+- Jackpot: Denny Hulme – „1967 wurde Hulme als bisher einziger Neuseeländer Fahrerweltmeister der Formel 1, damals für Brabham.“ (Rangplatz 94 %)
+- Stufen: Naheliegend 6 · Solide 8 · Selten 11 · Tiefgang 9 · One in a Million 1
+- Quellen: [www.formula1.com](https://www.formula1.com/en/drivers/hall-of-fame) · [Wikipedia (en): List of Formula One World Drivers’ Champions](https://en.wikipedia.org/wiki/List_of_Formula_One_World_Drivers%E2%80%99_Champions)
+- Grenzfälle: Fahrerweltmeister aller abgeschlossenen Saisons von 1950 bis 2025 zählen. Konstrukteurstitel, einzelne Grand-Prix-Siege, Zweitplatzierte und Fahrer anderer Rennserien zählen nicht.
+- Sammelbegriffe: „Hill“, „Rosberg“, „Schumacher“ müssen zum Satz der Titelträger passen. „Hill“ und „Rosberg“ sind zu ungenau.
+
+### f-fussball-cl-sieger – „Nenne einen Sieger der Männer-Champions-League oder ihres Vorgängers, des Europapokals der Landesmeister (bis 2026)“
+**Daily-Pool** · Typ name · Familie fussball-eu · 24 Antworten
+- Kopf: FC Bayern München, Borussia Dortmund, FC Barcelona
+- Mittelfeld: Juventus Turin, Paris Saint-Germain, Inter Mailand
+- Nische: Benfica Lissabon, Olympique Marseille, Feyenoord Rotterdam, FC Porto, Roter Stern Belgrad
+- Jackpot: Nottingham Forest – „Nottingham Forest gewann den Europapokal 1979 und 1980. In der englischen Liga war der Klub nur einmal Meister.“ (Rangplatz 67 %)
+- Stufen: Naheliegend 4 · Solide 6 · Selten 6 · Tiefgang 7 · One in a Million 1
+- Quellen: [www.uefa.com](https://www.uefa.com/uefachampionsleague/news/0275-1541637ad1db-88aeeefefefd-1000--european-cup-all-time-honours-board-real-madrid-make-it-14-wins/)
+- Grenzfälle: Vereine mit mindestens einem Sieg im höchsten UEFA-Vereinswettbewerb der Männer zählen. Bei Steaua zählt der Vereinsname zum Zeitpunkt des Titels. Nationalmannschaften, Finalisten ohne Titel und Gewinner anderer Europapokale zählen nicht.
+- Sammelbegriffe: „Manchester“, „Mailand“, „Borussia“ → zu ungenau
+
+### f-tour-france-gesamtsieg – „Nenne einen Gesamtsieger der Tour de France der Männer (1903–2025)“
+**Daily-Pool** · Typ name · Familie radsport · 64 Antworten
+- Kopf: Jan Ullrich, Tadej Pogačar, Eddy Merckx
+- Mittelfeld: Odile Defraye, Firmin Lambot, Léon Scieur
+- Nische: Roger Lapébie, Jean Robic, Roger Walkowiak, Gastone Nencini, Roger Pingeon
+- Jackpot: Henri Cornet – „Cornet wurde nach den Disqualifikationen von 1904 zum Sieger erklärt. Er war damals erst 19 Jahre alt.“ (Rangplatz 73 %)
+- Stufen: Naheliegend 9 · Solide 14 · Selten 25 · Tiefgang 15 · One in a Million 1
+- Quellen: [www.letour.fr](https://www.letour.fr/en/history) · [www.belfort.fr](https://www.belfort.fr/fileadmin/images/Tour_de_France/TDF26_DOSSIER_DE_PRESSE_FR_UK.pdf) · [Wikipedia (en): List of Tour de France general classification winners](https://en.wikipedia.org/wiki/List_of_Tour_de_France_general_classification_winners)
+- Grenzfälle: Die offizielle Gesamtwertung bestimmt den Gewinner. Henri Cornet zählt für 1904, Oscar Pereiro für 2006. Die annullierten Titel von Lance Armstrong zählen nicht. Erik Zabel und Mark Cavendish gewannen Wertungen oder Etappen, aber nie die Gesamtwertung. Die Tour de France Femmes ist ein eigener Wettbewerb.
+
+### f-vierschanzentournee-gesamtsieg – „Nenne einen Gesamtsieger der Vierschanzentournee im Skispringen (1952/53 bis 2025/26)“
+**Daily-Pool** · Typ name · Familie wintersportler · 53 Antworten
+- Kopf: Thomas Morgenstern, Sven Hannawald, Jens Weißflog
+- Mittelfeld: Olav Björnstad, Hemmo Silvenoinen, Nikolai Kamenski
+- Nische: Toralf Engan, Veikko Kankkonen, Horst Queck, Ingolf Mork, Pentti Kokkonen
+- Jackpot: Horst Queck – „Queck gewann die Tournee 1969/70. Später arbeitete er im Wintersportort Oberhof als Skisprungtrainer.“ (Rangplatz 93 %)
+- Stufen: Naheliegend 7 · Solide 11 · Selten 22 · Tiefgang 12 · One in a Million 1 · ohne Messwert: 4
+- Quellen: [www.vierschanzentournee.com](https://www.vierschanzentournee.com/en/history/) · [www.vierschanzentournee.com](https://www.vierschanzentournee.com/news/domenator-prevc-wins-the-title/) · [sport.orf.at](https://sport.orf.at/stories/3120446/) · [Wikipedia (de): Horst Queck](https://de.wikipedia.org/wiki/Horst_Queck)
+- Grenzfälle: Die Gesamtwertung entscheidet. Ahonen und Janda zählen beide für 2005/06. Andreas Wellinger und Karl Geiger gewannen einzelne Springen. Kenji Miyazaki und Andreas Felder gewannen die Gesamtwertung im genannten Zeitraum nicht. Ohne Vornamen ist Prevc mehrdeutig.
+
+### f-nba-meister – „Nenne ein Team, das die NBA-Meisterschaft oder den Titel ihrer Vorgängerliga im Basketball gewonnen hat (1947–2025)“
+**Daily-Pool** · Typ name · Familie us-sport · 21 Antworten
+- Kopf: Los Angeles Lakers, Chicago Bulls, Golden State Warriors
+- Mittelfeld: Milwaukee Bucks, Washington Wizards, Oklahoma City Thunder
+- Nische: Detroit Pistons, Sacramento Kings, Denver Nuggets, Atlanta Hawks, Baltimore Bullets 1948
+- Jackpot: Sacramento Kings – „Die heutige Franchise der Sacramento Kings gewann ihren einzigen Titel in diesem Zeitraum 1951 unter dem Namen Rochester Royals.“ (Rangplatz 81 %)
+- Stufen: Naheliegend 4 · Solide 5 · Selten 6 · Tiefgang 5 · One in a Million 1
+- Quellen: [www.nba.com](https://www.nba.com/news/history-nba-champions) · [www.nba.com](https://www.nba.com/kings/history)
+- Grenzfälle: Franchisen werden mit aktuellen und früheren Namen gewertet. Die Seattle SuperSonics zählen mit den Thunder. Die Rochester Royals sind die heutigen Kings. Das 1948 siegreiche Team Baltimore Bullets ist ein anderer Verein als die späteren Baltimore Bullets, die zu den Washington Wizards wurden. ABA-Titel und unterlegene NBA-Finalisten reichen nicht.
+
+### f-super-bowl-sieger – „Nenne ein Team, das im American Football den Super Bowl gewonnen hat (1967–2026)“
+**Daily-Pool** · Typ name · Familie us-sport · 20 Antworten
+- Kopf: Las Vegas Raiders, Green Bay Packers, San Francisco 49ers
+- Mittelfeld: New York Giants, Pittsburgh Steelers, Washington Commanders
+- Nische: Indianapolis Colts, Miami Dolphins, Baltimore Ravens, Philadelphia Eagles, New Orleans Saints
+- Jackpot: New York Jets – „Die Jets gewannen 1969 den dritten Super Bowl gegen die Baltimore Colts. Quarterback Joe Namath hatte den Sieg vor dem Spiel öffentlich versprochen.“ (Rangplatz 65 %)
+- Stufen: Naheliegend 3 · Solide 5 · Selten 5 · Tiefgang 6 · One in a Million 1
+- Quellen: [www.nfl.com](https://www.nfl.com/news/super-bowl-champions-09000d5d826928fb) · [www.nfl.com](https://www.nfl.com/super-bowl/) · [Wikipedia (de): Liste_der_Super-Bowl-Sieger](https://de.wikipedia.org/wiki/Liste_der_Super-Bowl-Sieger)
+- Grenzfälle: Die Franchisen zählen mit historischen Namen, etwa Oakland Raiders, St. Louis Rams und Baltimore Colts. NFL-Meisterschaften vor dem ersten Super Bowl zählen nicht. Buffalo Bills, Minnesota Vikings und Cincinnati Bengals standen im Finale, haben im genannten Zeitraum aber nicht gewonnen.
+
+### f-uefa-europa-league-sieger – „Nenne einen Sieger der Europa League der Männer oder ihres Vorgängers, des UEFA-Pokals (1972–2026)“
+**Daily-Pool** · Typ name · Familie fussball-eu · 31 Antworten
+- Kopf: FC Bayern München, Schalke 04, Eintracht Frankfurt
+- Mittelfeld: Ajax Amsterdam, Atlético Madrid, SSC Neapel
+- Nische: Ipswich Town, AC Parma, Zenit Sankt Petersburg, IFK Göteborg, ZSKA Moskau
+- Jackpot: Ipswich Town – „Ipswich gewann 1981 unter Bobby Robson im Finale gegen AZ Alkmaar. Damals wurde der Titel noch in Hin- und Rückspiel entschieden.“ (Rangplatz 84 %)
+- Stufen: Naheliegend 5 · Solide 8 · Selten 9 · Tiefgang 8 · One in a Million 1
+- Quellen: [www.uefa.com](https://www.uefa.com/uefaeuropaleague/news/0275-152d42886a65-efc6ff0e2d60-1000--europa-league-roll-of-honour/) · [www.uefa.com](https://www.uefa.com/uefaeuropaleague/news/008a-0e6a0a02d996-129ab95150db-1000--1980-81-ipswich-thankful-for-thijssen/)
+- Grenzfälle: UEFA-Pokal und Europa League zählen. Der frühere Messepokal, die Champions League und die Conference League sind andere Wettbewerbe. AZ Alkmaar und Athletic Bilbao verloren die betreffenden Finals. „Madrid“ kann Real oder Atlético meinen.
+
+## Geschichte & Mythen (31)
 
 ### f-fabelwesen – „Nenne ein Fabelwesen (ein Wesen aus Sagen und Märchen, das es nicht gibt)“
 **Daily-Pool** · Typ sache · Familie fabelwesen · 51 Antworten
@@ -5072,7 +5427,17 @@ Endlos/Räume · Typ name · Familie bibel · 72 Antworten
 - Grenzfälle: Bücher der Lutherbibel und der katholischen Einheitsübersetzung (auch Tobit, Judit, Makkabäer); „Mose“, „Samuel“, „Könige“, „Chronik“ ohne Nummer sind zu ungenau; „Johannes“ gilt als Evangelium; Apokryphen außerhalb dieser Bibeln (Thomasevangelium) zählen nicht.
 - Sammelbegriffe: „Mose“, „Samuel“, „Könige“, „Chronik“, „Brief“, „Evangelium“ → zu ungenau
 
-## Technik & Marken (30)
+### f-nato-land – „Nenne ein Mitgliedsland des NATO-Bündnisses (Stand Ende November 2026)“
+Endlos/Räume · Typ name · Familie land · 32 Antworten
+- Kopf: Deutschland, Vereinigte Staaten, Frankreich
+- Mittelfeld: Belgien, Dänemark, Schweden
+- Nische: Ungarn, Slowenien, Slowakei, Estland, Lettland
+- Jackpot: Nordmazedonien – „Nordmazedonien trat 2020 als damals 30. Mitglied bei. Finnland und Schweden folgten später.“ (Rangplatz 72 %)
+- Stufen: Naheliegend 5 · Solide 8 · Selten 10 · Tiefgang 8 · One in a Million 1
+- Quellen: [www.nato.int](https://www.nato.int/en/about-us/organization/nato-member-countries)
+- Grenzfälle: Alle 32 Mitgliedstaaten zählen. Schweiz, Österreich, Irland und bloße Partnerstaaten sind keine Mitglieder. Britische Landesteile sind keine eigenständigen NATO-Mitglieder.
+
+## Technik & Marken (31)
 
 ### f-motorradmarke – „Nenne eine Motorradmarke“
 **Daily-Pool** · Typ name · Familie motorrad · 50 Antworten
@@ -5119,14 +5484,14 @@ Endlos/Räume · Typ name · Familie bibel · 72 Antworten
 - Sammelbegriffe: „Glashütte“ → zu ungenau (mehrere Marken)
 
 ### f-fluggesellschaft – „Nenne eine Fluggesellschaft (auch ehemalige)“
-**Daily-Pool** · Typ name · Familie airline · 60 Antworten
+**Daily-Pool** · Typ name · Familie airline · 394 Antworten
 - Kopf: Lufthansa, Condor, Discover Airlines
-- Mittelfeld: TAP, Qatar Airways, All Nippon Airways
-- Nische: Volotea, Croatia Airlines, Air New Zealand, Air Malta, Hapag-Lloyd Express
-- Jackpot: Interflug – „Die Fluggesellschaft der DDR – sie flog von Berlin-Schönefeld und wurde 1991 aufgelöst.“ (Rangplatz 58 %)
-- Stufen: Naheliegend 9 · Solide 15 · Selten 17 · Tiefgang 18 · One in a Million 1
-- Quellen: [Wikipedia (de): Liste von Fluggesellschaften](https://de.wikipedia.org/wiki/Liste_von_Fluggesellschaften)
-- Grenzfälle: Flughäfen und Flugzeughersteller (Airbus) zählen nicht; Reiseveranstalter nur mit eigener Airline (TUIfly); Allianzen (Star Alliance) nicht.
+- Mittelfeld: Hi Fly, Himalaya Airlines, Hong Kong Air Cargo
+- Nische: Croatia Airlines, Air New Zealand, Air Malta, Hapag-Lloyd Express, Pan Am
+- Jackpot: Interflug – „Die Fluggesellschaft der DDR – sie flog von Berlin-Schönefeld und wurde 1991 aufgelöst.“ (Rangplatz 57 %)
+- Stufen: Naheliegend 9 · Solide 15 · Selten 351 · Tiefgang 18 · One in a Million 1 · ohne Messwert: 334
+- Quellen: [Wikipedia (de): Liste von Fluggesellschaften](https://de.wikipedia.org/wiki/Liste_von_Fluggesellschaften) · [www.iata.org](https://www.iata.org/en/about/members/airline-list/)
+- Grenzfälle: Flughäfen und Flugzeughersteller (Airbus) zählen nicht; Reiseveranstalter nur mit eigener Airline (TUIfly); Allianzen (Star Alliance) nicht. Ergänzt um die Mitglieder der IATA. Eindeutige Mitgliedercodes sind als Schreibweise eingetragen.
 - Sammelbegriffe: „TUI“ = TUIfly
 
 ### f-autoteil – „Nenne ein Teil eines Autos“
@@ -5306,14 +5671,14 @@ Endlos/Räume · Typ sache · Familie material · 54 Antworten
 - Sammelbegriffe: „Metall“ → zu ungenau
 
 ### f-dateiendung – „Nenne eine Dateiendung (die Buchstaben hinter dem Punkt im Dateinamen)“
-Endlos/Räume · Typ name · Familie datei · 54 Antworten
+Endlos/Räume · Typ name · Familie datei · 995 Antworten
 - Kopf: .py, .md, .php
-- Mittelfeld: .webp, .tiff, .epub
-- Nische: .avi, .dmg, .zip, .apk, .tar
-- Jackpot: .ps – „PostScript – eine Druckersprache von Adobe aus den 1980ern, aus der später PDF entstand.“ (Rangplatz 67 %)
-- Stufen: Naheliegend 9 · Solide 13 · Selten 15 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 3
-- Quellen: [Wikipedia (de): Liste von Dateinamenserweiterungen](https://de.wikipedia.org/wiki/Liste_von_Dateinamenserweiterungen)
-- Grenzfälle: Mit oder ohne Punkt; Varianten zählen als eine Endung (.doc und .docx); Programme nicht (Word).
+- Mittelfeld: .mus, .musicxml, .mvb
+- Nische: .avi, .dmg, .log, .java, .docx
+- Jackpot: .ps – „PostScript – eine Druckersprache von Adobe aus den 1980ern, aus der später PDF entstand.“ (Rangplatz 65 %)
+- Stufen: Naheliegend 8 · Solide 13 · Selten 958 · Tiefgang 15 · One in a Million 1 · ohne Messwert: 944
+- Quellen: [Wikipedia (de): Liste von Dateinamenserweiterungen](https://de.wikipedia.org/wiki/Liste_von_Dateinamenserweiterungen) · [github.com](https://github.com/apache/httpd/blob/trunk/docs/conf/mime.types)
+- Grenzfälle: Mit oder ohne Punkt; Varianten zählen als eine Endung (.doc und .docx); Programme nicht (Word). Ergänzt um gebräuchliche sowie spezialisierte Endungen mit eigener Zuordnung in der offiziellen Apache-HTTP-Server-Tabelle. Der Punkt am Anfang ist optional.
 - Sammelbegriffe: „Bild“, „Video“ → zu ungenau
 
 ### f-erfindung – „Nenne eine Erfindung, die das Leben der Menschen verändert hat“
@@ -5401,3 +5766,14 @@ Endlos/Räume · Typ name · Familie kamera · 53 Antworten
 - Stufen: Naheliegend 9 · Solide 14 · Selten 16 · Tiefgang 16 · One in a Million 1 · ohne Messwert: 8
 - Quellen: [Wikipedia (de): Liste von Mobiltelefonherstellern](https://de.wikipedia.org/wiki/Liste_von_Mobiltelefonherstellern)
 - Grenzfälle: Marken, unter denen Handys oder Smartphones verkauft wurden; Netzbetreiber (Telekom, Vodafone) zählen nicht; Modellnamen gelten als ihre Marke (iPhone → Apple, Galaxy → Samsung); Betriebssysteme (Android) zählen nicht.
+
+### f-apple-iphone-modelle – „Nenne ein iPhone-Modell, das Apple bis Ende 2025 auf den Markt gebracht hat“
+**Daily-Pool** · Typ name · Familie computer · 51 Antworten
+- Kopf: iPhone 2G, iPhone SE 2. Generation, iPhone SE 3. Generation
+- Mittelfeld: iPhone 14 Pro Max, iPhone 14 Plus, iPhone 13 Pro Max
+- Nische: iPhone 11 Pro, iPhone 3GS, iPhone 5s, iPhone 4s, iPhone 5c
+- Jackpot: iPhone 5c – „Das iPhone 5c hatte eine Kunststoffrückseite und erschien 2013 in fünf Farben, darunter Gelb und Grün.“ (Rangplatz 97 %)
+- Stufen: Naheliegend 6 · Solide 8 · Selten 27 · Tiefgang 9 · One in a Million 1 · ohne Messwert: 17
+- Quellen: [support.apple.com](https://support.apple.com/de-de/108044) · [www.apple.com](https://www.apple.com/newsroom/2013/09/10Apple-Introduces-iPhone-5c-The-Most-Colorful-iPhone-Yet/)
+- Grenzfälle: Unterscheidbare Verkaufsmodelle zählen, etwa iPhone 12, 12 mini und 12 Pro Max. Farbe, Speichergröße und technische Modellnummer bilden keine zusätzlichen Antworten. Beim SE ist die Generation nötig. iPad, iPod touch sowie iPhone 17e und iPhone 18 liegen außerhalb der Frage.
+- Sammelbegriffe: „iPhone“, „iPhone SE“ und „SE“ sind ohne Modellbezeichnung zu ungenau

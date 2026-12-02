@@ -3,11 +3,11 @@ export default [
   { key: 'f-gericht-bawue', cat: 'essen', fam: 'gericht-regional', kind: 'sache', pool: 'daily',
     q: 'Nenne ein typisches Gericht aus Baden-Württemberg',
     a: `Spätzle | Spätzla
-Maultaschen | Herrgottsbscheißerle @Maultasche
+Maultaschen | Herrgottsbscheißerle | Maultasche @Maultasche
 Käsespätzle | Kässpätzle @Käsespätzle
 Linsen mit Spätzle | Linsen und Spätzle @Linsen mit Spätzle
 Gaisburger Marsch
-Schupfnudeln | Bubespitzle @Schupfnudel
+Schupfnudeln | Bubespitzle | Fingernudeln @Schupfnudel
 Flädlesuppe
 Zwiebelrostbraten | Rostbraten @Zwiebelrostbraten
 Schwäbischer Kartoffelsalat | Kartoffelsalat @Kartoffelsalat
@@ -15,10 +15,10 @@ Ofenschlupfer
 Dinnete | Dinnede @Dinnete
 Laugenbrezel | Brezel @Brezel
 Saure Kutteln | Kutteln @Kutteln
-Schäufele
+Schäufele | Schäuferla
 Brägele | Bratkartoffeln @Bratkartoffeln
 Schwarzwälder Kirschtorte
-Flammkuchen
+Flammkuchen | Tarte flambée
 Fleischküchle
 Krautkrapfen
 Pfitzauf
@@ -33,7 +33,7 @@ Ochsenmaulsalat
 Wurstsalat | Schweizer Wurstsalat @Wurstsalat
 Grießschnitten
 Laugenweckle | Laugenbrötchen @Laugenbrötchen
-Zwetschgenkuchen | Zwetschgendatschi @Zwetschgenkuchen
+Zwetschgenkuchen | Zwetschgendatschi | Pflaumenkuchen @Zwetschgenkuchen
 Bibeleskäs | Bibbeleskäs @Bibbeleskäs
 Krautspätzle
 Saitenwürstle | Saiten @Saitenwürstchen
@@ -53,10 +53,10 @@ Kaiserschmarrn
 Sachertorte
 Apfelstrudel
 Tafelspitz
-Gulasch | Wiener Gulasch @Gulasch
+Gulasch | Wiener Gulasch | Gulyás @Gulasch
 Germknödel
 Marillenknödel
-Palatschinken | Palatschinke @Palatschinke
+Palatschinken | Palatschinke | Palačinky @Palatschinke
 Kärntner Kasnudeln | Kasnudeln @Kärntner Kasnudeln
 Tiroler Gröstl | Gröstl @Tiroler Gröstl
 Brettljause | Jause @Brettljause
@@ -77,7 +77,7 @@ Punschkrapfen
 Mohr im Hemd
 Powidltascherl
 Buchteln
-Grießnockerlsuppe
+Grießnockerlsuppe | Grießklößchensuppe
 Steirisches Wurzelfleisch | Wurzelfleisch
 Vanillekipferl
 Kletzenbrot
@@ -104,7 +104,7 @@ Bauernkrapfen`,
     q: 'Nenne eine Marke für Elektronik oder Haushaltsgeräte',
     a: `Samsung
 Sony
-LG @LG Electronics
+LG | LG Electronics @LG Electronics
 Philips
 Panasonic
 Apple @Apple
@@ -121,7 +121,7 @@ Bose @Bose Corporation
 JBL
 Sennheiser
 Toshiba
-Sharp @Sharp Corporation
+Sharp | Sharp Corporation @Sharp Corporation
 Hitachi
 Pioneer @Pioneer Corporation
 Technics
@@ -151,7 +151,7 @@ Canon
 Nikon
 Olympus @Olympus (Unternehmen)
 Kodak
-Polaroid @Polaroid Corporation
+Polaroid | Polaroid Corporation @Polaroid Corporation
 Hisense
 TCL @TCL Technology
 Metz @Metz (Unternehmen)
@@ -200,7 +200,7 @@ Fluch der Karibik | Pirates of the Caribbean
 Transformers @Transformers (Filmreihe)
 X-Men @X-Men (Filmreihe)
 Saw @Saw (Filmreihe)
-Scream @Scream – Schrei!
+Scream | Scream – Schrei! @Scream – Schrei!
 Halloween @Halloween (Filmreihe)
 Freitag der 13. | Freitag der 13 @Freitag der 13. (Filmreihe)
 Nightmare on Elm Street | A Nightmare on Elm Street
@@ -215,12 +215,12 @@ John Wick
 Mad Max
 Planet der Affen @Planet der Affen (1968)
 Star Trek
-Ghostbusters @Ghostbusters – Die Geisterjäger
+Ghostbusters | Ghostbusters – Die Geisterjäger @Ghostbusters – Die Geisterjäger
 Men in Black @Men in Black (Film)
 Cars @Cars (Film)
 Ich – Einfach unverbesserlich | Minions | Despicable Me
 Kung Fu Panda
-Drachenzähmen leicht gemacht
+Drachenzähmen leicht gemacht | How to Train Your Dragon
 Paddington @Paddington (Film)
 Sissi @Sissi (Film)
 Winnetou
@@ -237,7 +237,7 @@ Police Academy
 Die Lümmel von der ersten Bank
 Der Hobbit @Der Hobbit (Filmreihe)
 Rush Hour @Rush Hour (Film)
-Kevin – Allein zu Haus | Kevin @Kevin – Allein zu Haus (Filmreihe)
+Kevin – Allein zu Haus | Kevin | Home Alone @Kevin – Allein zu Haus (Filmreihe)
 Die nackte Kanone
 Austin Powers`,
     oiam: 'Die Olsenbande', why: 'Drei dänische Gauner in 14 Filmen – in der DDR so beliebt, dass Egon Olsens „Ich hab’ da einen Plan“ bis heute zitiert wird.',

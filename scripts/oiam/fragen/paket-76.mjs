@@ -487,7 +487,7 @@ Stillleben mit Bibel | Stillleben mit offener Bibel @Stillleben mit Bibel`,
     sb: '„Selbstbildnis“, „Selbstporträt“ → zu ungenau' },
 
   { key: 'f-asterix-band', cat: 'kultur', fam: 'asterix', kind: 'name', pool: 'daily', mess: ['wiki'], wk: ['Comic'],
-    q: 'Nenne ein Asterix-Heft (einen der gezeichneten Comicbände, Titel auf Deutsch)',
+    q: 'Nenne einen regulär nummerierten Asterix-Comicband (Bände 1 bis 41, deutscher Titel)',
     a: `Asterix der Gallier
 Asterix und Kleopatra | Asterix & Kleopatra
 Asterix bei den Olympischen Spielen | Bei den Olympischen Spielen
@@ -523,13 +523,15 @@ Asterix in Italien | In Italien
 Die Tochter des Vercingetorix
 Asterix und der Greif | Der Greif
 Asterix in Lusitanien | In Lusitanien
+Obelix auf Kreuzfahrt
+Die weiße Iris | Asterix und die weiße Iris
 Asterix und die Trabantenstadt | Die Trabantenstadt | Trabantenstadt
 Asterix bei den Schweizern | Bei den Schweizern
 Asterix und der Kupferkessel | Der Kupferkessel
 Die Lorbeeren des Cäsar | Die Lorbeeren des Caesar | Lorbeeren des Caesar`,
     oiam: 'Asterix und Latraviata', why: 'Band 31 dreht sich um eine Schauspielerin, die sich als Falbala ausgibt – und um die Mütter von Asterix und Obelix, die sonst nie auftauchen.',
-    src: ['de:Liste der Asterix-Bände'],
-    gf: 'Die regulären Bände 1–40 und Sonderbände zählen; Kinofilme mit eigenem Titel (Asterix erobert Rom, Asterix in Amerika) zählen nicht; deutsche Titel, alte Übersetzungen („Der Avernerschild“) als Schreibweise.',
+    src: ['https://www.egmont-shop.de/asterix-luxusbox-mit-band-1-41-und-sieben-sonderbanden/', 'de:Asterix'],
+    gf: 'Alle 41 nummerierten Hauptbände zählen. Sonderbände und Alben zu Kinofilmen (Asterix erobert Rom, Asterix in Amerika) zählen nicht. Deutsche Titel und frühere Titelvarianten („Der Avernerschild“) gelten.',
     sb: '„Asterix“, „Obelix“ → zu ungenau' },
 
   { key: 'f-film-spencer-hill', cat: 'kultur', fam: 'darsteller', kind: 'name', pool: 'frei', wk: ['Film'], wkFirst: true,

@@ -99,7 +99,7 @@ Stanley Cup | Stanley-Cup-Finale @Stanley Cup
 Indianapolis 500 | Indy 500 @Indianapolis 500
 24 Stunden von Le Mans | Le Mans @24 Stunden von Le Mans
 Großer Preis von Monaco | Monaco Grand Prix @Großer Preis von Monaco
-Rallye Dakar | Dakar @Rallye Dakar
+Rallye Dakar | Dakar | Paris–Dakar @Rallye Dakar
 Boston-Marathon | Boston Marathon @Boston-Marathon
 Berlin-Marathon | Berlin Marathon @Berlin-Marathon
 New-York-City-Marathon | New York Marathon @New-York-City-Marathon

@@ -30,20 +30,20 @@ Paket ab und trägt es unten ein. Regeln: [OIAM_FRAGEN_SYSTEM.md](OIAM_FRAGEN_SY
 | Schritt | Stand |
 |---|---|
 | 1. System untersucht | erledigt – siehe Bericht im Protokoll (Abschnitt 30.11.2026) |
-| 2. Antwortabdeckung (Abgleich/Daten) | erledigt: automatische Schreibweisen im Build (Nachnamen, Mehrzahl, Untertitel); Stichprobe alter Fragen ergänzt |
-| 3. Fragetexte geschärft | Stichprobe erledigt (siehe Tabelle „Alte Fragen“) |
+| 2. Antwortabdeckung (Abgleich/Daten) | 489 Bestandsfragen technisch geprüft, 177 inhaltlich geändert. Offene Quellenabgleiche je Frage in der [Antwortabdeckung](OIAM_ANTWORTABDECKUNG.md) |
+| 3. Fragetexte geschärft | Begrenzte Mengen mit Quelle und Stichtag präzisiert. Umfang offener Mengen ist weiterhin eine redaktionelle Entscheidung |
 | 4. Pilot 25 neue Fragen | erledigt 30.11.2026: Pakete 76–77, 23 spielbereit, 2 Entwurf (van Gogh, Vitamine) |
-| 5. Weitere 475 Fragen | offen – nächstes Paket: **78** (Themenvorrat unten) |
+| 5. Weitere 475 Fragen | 15 in Paketen 78–79 ergänzt, 460 offen. Nächstes Paket: **80** |
 
 ### Stand der Zählung (nach jedem Paket aktualisieren)
 
 | | Anzahl |
 |---|---|
-| Neue Fragen geschrieben | 25 von 500 |
-| davon spielbereit (im Import) | 23 |
+| Neue Fragen geschrieben | 62 von 500 |
+| davon spielbereit (im Import) | 60 |
 | davon Entwurf (`off: 'Entwurf …'`, braucht Daten) | 2 – f-gemaelde-van-gogh, f-vitamin-mineral |
-| Alte Fragen überarbeitet | 15 (Text/Antworten) + 46 Personenfragen (Nachnamen) + alle `sache`-Fragen (Mehrzahl, automatisch) |
-| Katalog gesamt | 489 Fragen, 136 im Daily-Pool, 27.382 Antworten, 50.766 Schreibweisen |
+| Alte Fragen überarbeitet | 177 im ersten Bestandsabgleich und 35 im zweiten Ausbau vom 01.12.2026. Details im Protokoll. |
+| Katalog gesamt | 526 Fragen, 160 im Daily-Pool, 82.630 Antworten, 149.362 Antwortschlüssel |
 
 ### Aufwand aus dem Pilot
 
@@ -65,7 +65,9 @@ Messung prüfen, `npm run test:oiam-antworten`, Eintrag hier.
 |---|---|---|---|
 | 76 | Werke: Mozart, Bach, Beethoven, Stephen King, Hitchcock, DiCaprio, Schwarzenegger, Michael Jackson, Udo Jürgens, van Gogh (Entwurf), Asterix, Spencer/Hill | 12 | Pilot, fertig |
 | 77 | Bibel-Bücher, Frankfurt, Bodensee, Rhein, Donau, Alpenpässe, Hackfleisch, Vitamine (Entwurf), Lkw, Kameras, Handys, Spielzeug, Karl May | 13 | Pilot, fertig |
-| 78 ff. | siehe Themenvorrat | je 12–13 | offen |
+| 78 | Physik, Chemie, Medizin, Literatur, Frieden, Wirtschaft | 6 | lokal spielbereit |
+| 79 | Grand-Slam-Einzel, Formel-1-Weltmeister, US-Nationalparks, NATO, Champions League, Eurovision | 9 | lokal spielbereit |
+| 80 ff. | siehe Themenvorrat | je 12–13 | offen |
 
 ### Themenvorrat (noch nicht vergeben; vor Verwendung auf Dubletten prüfen – der Build meldet Jaccard ≥ 0,8)
 

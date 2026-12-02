@@ -18,9 +18,9 @@
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/start-menu.css?v=4">
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
-  <link rel="stylesheet" href="/social.css?v=13">
-  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="/social.css?v=15">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=11">
   <!-- seo:head (generiert: scripts/seo-sync.mjs) -->
   <meta name="description" content="One in a Million auf Spioniro (Beta): das Quiz der seltenen Antworten – Daily, Endlos und Lobbys mit Freunden.">
   <meta name="robots" content="noindex,follow">
@@ -58,22 +58,25 @@
       <div id="lobby"></div>
     </section>
 
-    <!-- Daily: Tagesrangliste (erscheint nach der Daily und beim erneuten Antippen von „Daily“) -->
+    <!-- Daily: Tagesergebnis wie bei GeoGuessr – große Tiefe, eigene Antworten, Alle/Freunde, Tagesrangliste
+         (erscheint nach der Daily und beim erneuten Antippen von „Daily“) -->
     <section class="mp-screen mp-screen-menu" id="scrDaily" hidden aria-labelledby="dailyTitle">
       <div class="oiam-final">
         <section class="panel oiam-day">
-          <div class="oiam-day-head">
-            <div><p class="oiam-kicker" id="dailyKicker">Daily</p><h2 class="oiam-day-title" id="dailyTitle">Tagesrangliste</h2></div>
-            <div class="oiam-day-me" id="dailyMe" hidden></div>
-          </div>
-          <div class="chips oiam-day-scope"><button type="button" class="chip" data-dboard="all">Alle</button><button type="button" class="chip" data-dboard="friends">Freunde</button></div>
+          <p class="oiam-kicker oiam-day-kicker" id="dailyKicker">Daily</p>
+          <h2 class="oiam-day-title" id="dailyTitle">Tagesergebnis</h2>
+          <div class="oiam-day-hero" id="dailyHero" hidden><b id="dailyDepth">0 m</b><small id="dailySub"></small></div>
+          <p class="oiam-day-cd" id="dailyCountdown"></p>
+          <ol class="oiam-day-mine" id="dailyMineList" aria-label="Deine Antworten"></ol>
+          <div class="oiam-seg" role="group" aria-label="Rangliste"><button type="button" data-dboard="all">Alle</button><button type="button" data-dboard="friends">Freunde</button></div>
           <ol class="oiam-day-list" id="dailyList" aria-live="polite"></ol>
           <p class="oiam-note" id="dailyNote"></p>
-          <p class="oiam-note" id="dailyCountdown"></p>
-          <div class="oiam-actions">
-            <button type="button" class="btn" id="dailyMine">Meine Antworten</button>
-            <button type="button" class="btn secondary" id="dailyEndless">Endlos spielen</button>
-            <button type="button" class="btn secondary" id="dailyMenu">Menü</button>
+          <div class="oiam-day-actions">
+            <button type="button" class="btn" id="dailyMine"><span class="jp-gem" aria-hidden="true"></span> Auflösung ansehen</button>
+            <div class="oiam-day-row2">
+              <button type="button" class="btn secondary" id="dailyEndless">Endlos spielen</button>
+              <button type="button" class="btn secondary" id="dailyMenu">Menü</button>
+            </div>
           </div>
         </section>
       </div>
@@ -121,7 +124,7 @@
     <p class="answer-msg" id="answerMsg" role="status" aria-live="polite"></p>
     <div class="answer-row">
       <div class="answer-timer" id="answerTimer" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="t-bg"/><circle cx="22" cy="22" r="19" class="t-fg" id="timerArc"/></svg><b id="timerNum">25</b></div>
-      <input id="answerInput" maxlength="60" placeholder="Deine Antwort …" aria-label="Deine Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <input id="answerInput" maxlength="120" placeholder="Deine Antwort …" aria-label="Deine Antwort" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
       <button type="submit" class="btn answer-send" id="answerSend">Senden</button>
     </div>
   </form>
@@ -156,18 +159,18 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/env.js"></script>
-  <script src="/player-identity.js?v=6"></script>
-  <script src="/account.js?v=5"></script>
-  <script src="/account-ui.js?v=16"></script>
+  <script src="/player-identity.js?v=8"></script>
+  <script src="/account.js?v=6"></script>
+  <script src="/account-ui.js?v=17"></script>
   <script src="/progress.js?v=6"></script>
-  <script src="/social.js?v=23"></script>
+  <script src="/social.js?v=25"></script>
   <!-- Beta: nur verifizierte, Support- und Dev-Konten (auch per Direkt-Link) -->
-  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified"></script>
+  <script src="/beta-guard.js?v=4" data-roles="dev,support,verified"></script>
   <script src="/games/shared/start-menu.js?v=4"></script>
-  <script src="/games/shared/mp-lobby.js?v=4"></script>
+  <script src="/games/shared/mp-lobby.js?v=5"></script>
   <script src="./logic.js?v=4"></script>
   <script src="./world.js?v=3"></script>
   <script src="./net.js?v=4"></script>
-  <script src="./game.js?v=10"></script>
+  <script src="./game.js?v=11"></script>
 </body>
 </html>

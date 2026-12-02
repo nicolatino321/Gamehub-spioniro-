@@ -67,7 +67,7 @@ Clafoutis`,
 Paella
 Sushi
 Milchreis
-Gebratener Reis | Fried Rice | Bratreis @Gebratener Reis
+Gebratener Reis | Fried Rice | Bratreis | Chao Fan @Gebratener Reis
 Nasi Goreng
 Biryani | Biriyani
 Pilaw | Pilaf | Plov @Pilaw
@@ -80,7 +80,7 @@ Risi e bisi | Risi bisi
 Kedgeree
 Congee | Reisbrei | Jook @Congee
 Dolma | Gefüllte Weinblätter | Dolmades @Dolma
-Jollof-Reis | Jollof Rice @Jollof-Reis
+Jollof-Reis | Jollof Rice | Jollof @Jollof-Reis
 Arroz con pollo
 Arroz negro
 Arroz a la cubana

@@ -40,12 +40,17 @@ const LS = {
 };
 const prefs = LS.get('mgPrefs', { quality: 'auto', aim: 'normal', names: true, follow: true, volume: 70, aimMode: 'sling', camInvert: false });
 const profile = LS.get('mgProfile', { name: '', color: Math.floor(Math.random() * SOLID_COUNT) });
-const CFG0 = { diff: 1, holes: 6, biome: 'random', maxStrokes: 'auto', timeLimit: 0, vis: 'private', coll: false };
+const ALL_DIFFS = DIFFS.map(d => d.id);
+const CFG0 = { diff: 1, holes: 6, biome: 'random', maxStrokes: 'auto', timeLimit: 0, vis: 'private', coll: false, mixDiffs: ALL_DIFFS.slice(), mixBiomes: BIOME_IDS.slice() };
 const soloCfg = LS.get('mgSolo', { ...CFG0 });
 const lobbyCfg = LS.get('mgLobby', { ...CFG0, timeLimit: 120 });
 lobbyCfg.vis = 'private';                                 // öffentliche Lobbys gibt es nicht mehr (alte Einstellung überschreiben)
 if (params.get('quality')) prefs.quality = params.get('quality');
 for (const c of [soloCfg, lobbyCfg]) if (c.biome !== 'random' && c.biome !== 'mixed' && !BIOMES[c.biome]) c.biome = 'random';   // z. B. entfernte Tropeninseln
+// Auswahl für „Gemischt“: nur gültige Einträge, nie leer (sonst alles)
+const mixDiffsOf = c => { const v = (Array.isArray(c.mixDiffs) ? c.mixDiffs : []).map(Number).filter(x => ALL_DIFFS.includes(x)); return v.length ? [...new Set(v)] : ALL_DIFFS.slice(); };
+const mixBiomesOf = c => { const v = (Array.isArray(c.mixBiomes) ? c.mixBiomes : []).filter(x => BIOMES[x]); return v.length ? [...new Set(v)] : BIOME_IDS.slice(); };
+for (const c of [soloCfg, lobbyCfg]) { c.mixDiffs = mixDiffsOf(c); c.mixBiomes = mixBiomesOf(c); }
 
 function quality() {
   if (prefs.quality !== 'auto') return prefs.quality;
@@ -61,7 +66,11 @@ function displayName() {
 }
 function effCfg(c) {
   const D = DIFFS[c.diff] || DIFFS[1];
-  return { coll: !!c.coll, mix: c.diff === 'mix', diff: D.id, holes: Number(c.holes) || 6, biome: c.biome, maxStrokes: c.maxStrokes === 'auto' ? (c.diff === 'mix' ? 10 : D.maxStrokes) : Number(c.maxStrokes), timeLimit: Number(c.timeLimit) || 0 };
+  const mix = c.diff === 'mix', mixDiffs = mixDiffsOf(c);
+  // Auto-Schläge im Mix: 10 bei allen Stufen, sonst das Maximum der gewählten Stufen
+  const autoMix = mixDiffs.length === ALL_DIFFS.length ? 10 : Math.max(...mixDiffs.map(i => DIFFS[i].maxStrokes));
+  // Schlaglimit immer automatisch nach Schwierigkeit (7/9/11/13; Mix: 10) – keine Auswahl mehr
+  return { coll: !!c.coll, mix, mixDiffs, mixBiomes: c.biome === 'mixed' ? mixBiomesOf(c) : null, diff: D.id, holes: Number(c.holes) || 6, biome: c.biome, maxStrokes: mix ? autoMix : D.maxStrokes, timeLimit: Number(c.timeLimit) || 0 };
 }
 
 let screen = 'home';      // vor dem Renderer: resize() liest es beim Start (auf dem Handy sonst Absturz „before initialization“)
@@ -104,13 +113,12 @@ const OPT = {
   diff: [...DIFFS.map(d => [d.id, d.name]), ['mix', 'Gemischt']],
   holes: [[3, '3'], [6, '6'], [9, '9'], [18, '18']],
   biome: [['random', 'Zufällig'], ['mixed', 'Gemischt'], ...BIOME_IDS.map(id => [id, BIOMES[id].name])],
-  maxStrokes: [['auto', 'Auto'], [6, '6'], [8, '8'], [10, '10'], [12, '12']],
   timeLimit: [[0, 'Aus'], [60, '60 s'], [90, '90 s'], [120, '2 min'], [180, '3 min']],
   vis: [['private', 'Privat (Code/Einladung)'], ['public', 'Öffentlich']],
 };
-const LABEL = { diff: 'Schwierigkeit', holes: 'Bahnen', biome: 'Themenwelt', maxStrokes: 'Max. Schläge', timeLimit: 'Zeit je Bahn', vis: 'Sichtbarkeit' };
+const LABEL = { mixDiffs: 'Im Mix', mixBiomes: 'Welten im Mix', diff: 'Schwierigkeit', holes: 'Bahnen', biome: 'Themenwelt', timeLimit: 'Zeit je Bahn', vis: 'Sichtbarkeit' };
 const DIFF_DESC = {
-  mix: 'Jede Bahn hat eine zufällige Schwierigkeit und Form – ein bunter Mix.',
+  mix: 'Jede Bahn hat eine zufällige Schwierigkeit und Form – tippe unten an, welche Stufen im Mix vorkommen.',
   ...[
   'Kurze, breite Bahnen, wenige Hindernisse, sanfte Kurven.',
   'Längere Bahnen, Höhenunterschiede, gelegentlich bewegliche Hindernisse und Abkürzungen.',
@@ -1125,7 +1133,8 @@ function renderFinal() {
   if (G && !G.bestNote) {
     G.bestNote = '';
     try {
-      const key = 'mgBest:' + (S.cfg.mix ? 'mix' : S.cfg.diff) + ':' + H;
+      const md = S.cfg.mixDiffs && S.cfg.mixDiffs.length < ALL_DIFFS.length ? '-' + S.cfg.mixDiffs.join('') : '';
+      const key = 'mgBest:' + (S.cfg.mix ? 'mix' + md : S.cfg.diff) + ':' + H;
       const me = rows.find(r => r.id === myId());
       if (me && !me.spec && !S.err) {
         const old = Number(localStorage.getItem(key) || 0);
@@ -1372,7 +1381,14 @@ function renderPrefs() {
 
 /* ═════════════ Startmenü, Solo-Einrichtung, Lobby (gleiches UI wie GeoGuessr: games/shared) ═════════════ */
 const chipsOf = k => ({ key: k, label: LABEL[k], kind: 'chips', options: OPT[k] });
-const baseDefs = () => [{ ...chipsOf('diff'), desc: cfg => DIFF_DESC[cfg.diff] }, chipsOf('holes'), chipsOf('biome'), chipsOf('maxStrokes'), chipsOf('timeLimit')];
+const BIOME_DESC = { random: 'Jede Bahn in einer anderen Welt – alle Welten.', mixed: 'Jede Bahn in einer anderen Welt – tippe unten an, welche Welten vorkommen.' };
+const baseDefs = () => [
+  { ...chipsOf('diff'), desc: cfg => DIFF_DESC[cfg.diff] },
+  { key: 'mixDiffs', label: LABEL.mixDiffs, kind: 'multi', min: 1, options: DIFFS.map(d => [d.id, d.name]), visible: cfg => cfg.diff === 'mix' },
+  chipsOf('holes'),
+  { ...chipsOf('biome'), desc: cfg => BIOME_DESC[cfg.biome] || '' },
+  { key: 'mixBiomes', label: LABEL.mixBiomes, kind: 'multi', min: 1, options: BIOME_IDS.map(id => [id, BIOMES[id].name]), visible: cfg => cfg.biome === 'mixed' },
+  chipsOf('timeLimit')];
 const soloUi = window.SpioniroMpLobby.create({
   root: $('#soloSetup'), solo: true, twoCol: true, title: 'Alleine spielen', gameId: 'minigolf', gameName: 'Minigolf',
   settings: baseDefs(),

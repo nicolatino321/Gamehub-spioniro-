@@ -145,9 +145,27 @@ Grengel
 Urbach
 Elsdorf
 Lind
-Wahnheide`,
+Wahnheide
+Immendorf
+Meschenich
+Widdersdorf
+Bocklemünd/Mengenich | Mengenich
+Merkenich
+Fühlingen
+Seeberg
+Heimersdorf
+Lindweiler
+Pesch
+Volkhoven/Weiler
+Blumenberg
+Roggendorf/Thenhoven
+Langel
+Neubrück
+Dünnwald
+Stammheim
+Flittard`,
     oiam: 'Libur', why: 'Der südlichste und kleinste Stadtteil Kölns – ein Dorf mit rund 1.000 Einwohnern zwischen Feldern, weit weg vom Dom.',
-    src: ['de:Liste der Stadtteile von Köln'], gf: 'Stadtteile, Stadtbezirke und bekannte Veedel Kölns; Sehenswürdigkeiten (Dom) zählen nicht; Nachbarstädte (Leverkusen, Hürth) zählen nicht.',
+    src: ['https://www.stadt-koeln.de/politik-und-verwaltung/statistik/kleinraeumige-statistiken', 'de:Liste der Stadtteile von Köln'], gf: 'Stadtteile, Stadtbezirke und bekannte Veedel Kölns; Sehenswürdigkeiten (Dom) zählen nicht; Nachbarstädte (Leverkusen, Hürth) zählen nicht.',
     sb: '„Altstadt“, „Neustadt“, „Innenstadt“ → zu ungenau' },
 
   { key: 'f-stadtteil-wien', cat: 'geo', fam: 'stadtteil-wien', kind: 'name', pool: 'frei', wkPat: ['{} (Wien)', 'Wien-{}'],

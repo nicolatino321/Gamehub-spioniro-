@@ -179,7 +179,7 @@ Ghostbusters | Ghostbusters – Die Geisterjäger @Ghostbusters – Die Geisterj
 Top Gun | Top Gun – Sie fürchten weder Tod noch Teufel @Top Gun – Sie fürchten weder Tod noch Teufel
 Dirty Dancing
 Rain Man
-Stirb langsam
+Stirb langsam | Die Hard
 Terminator | Der Terminator @Terminator (Film)
 Blade Runner
 Aliens | Aliens – Die Rückkehr @Aliens – Die Rückkehr
@@ -229,7 +229,7 @@ Wall Street | Wall Street (Film) @Wall Street (Film)
 Die Klapperschlange
 Die Glücksritter | Trading Places @Die Glücksritter
 Akira
-Mein Nachbar Totoro
+Mein Nachbar Totoro | Totoro
 Das Ding aus einer anderen Welt | The Thing @Das Ding aus einer anderen Welt (1982)
 Koyaanisqatsi
 Down by Law

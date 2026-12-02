@@ -60,7 +60,7 @@ Flatterulme`,
   { key: 'f-wildblume', cat: 'natur', fam: 'wildblume', kind: 'sache', pool: 'frei',
     q: 'Nenne eine Wildblume, die in Deutschland auf Wiesen oder am Wegrand wächst',
     a: `Gänseblümchen
-Löwenzahn | Pusteblume @Gewöhnlicher Löwenzahn
+Löwenzahn | Pusteblume | Gewöhnlicher Löwenzahn @Gewöhnlicher Löwenzahn
 Klatschmohn | Mohn @Klatschmohn
 Kornblume
 Margerite | Wiesen-Margerite @Wiesen-Margerite
@@ -97,7 +97,7 @@ Königskerze | Kleinblütige Königskerze @Kleinblütige Königskerze
 Wiesen-Pippau
 Rainfarn
 Beifuß
-Brennnessel @Große Brennnessel
+Brennnessel | Große Brennnessel @Große Brennnessel
 Spitzwegerich
 Gundermann
 Taubnessel | Weiße Taubnessel @Weiße Taubnessel
@@ -415,7 +415,7 @@ Topinambur
 Süßkartoffel
 Okra
 Mangold
-Rucola
+Rucola | Rauke
 Chicorée | Chicoree
 Radicchio
 Pak Choi
@@ -454,7 +454,7 @@ Saubohne | Dicke Bohne | Puffbohne | Ackerbohne | Favabohne @Ackerbohne`,
 Pfeffer | Schwarzer Pfeffer @Pfeffer
 Paprika | Paprikapulver @Paprika (Gewürz)
 Zimt
-Oregano
+Oregano | Dost
 Basilikum
 Petersilie
 Schnittlauch
@@ -500,7 +500,7 @@ Asafoetida | Asant | Teufelsdreck
 Galgant
 Szechuanpfeffer
 Mahlab
-Borretsch
+Borretsch | Gurkenkraut
 Pimpinelle
 Ysop
 Kubebenpfeffer

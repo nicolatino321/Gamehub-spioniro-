@@ -221,11 +221,11 @@ Isländisches Phallusmuseum | Phallusmuseum @Isländisches Phallologisches Museu
   { key: 'f-naturwunder', cat: 'geo', fam: 'naturwunder', kind: 'name', pool: 'daily',
     q: 'Nenne ein berühmtes Naturwunder (eine Landschaft oder ein Ort der Natur, kein Bauwerk)',
     a: `Grand Canyon
-Niagarafälle | Niagara Falls @Niagarafälle
+Niagarafälle | Niagara Falls | Niagara @Niagarafälle
 Great Barrier Reef | Großes Barriereriff @Great Barrier Reef
-Victoriafälle
+Victoriafälle | Victoria Falls
 Uluru | Ayers Rock @Uluṟu
-Mount Everest | Everest @Mount Everest
+Mount Everest | Everest | Chomolungma | Sagarmatha @Mount Everest
 Halong-Bucht | Ha-Long-Bucht | Halong Bay @Hạ-Long-Bucht
 Iguazú-Wasserfälle | Iguazu | Iguaçu @Iguaçu-Wasserfälle
 Salar de Uyuni | Salzsee Uyuni @Salar de Uyuni
@@ -258,7 +258,7 @@ Sossusvlei
 Sokotra | Socotra @Sokotra
 Danakil-Senke | Danakil @Danakil-Senke
 Natronsee
-Roraima | Mount Roraima @Roraima (Tepui)
+Roraima | Mount Roraima | Monte Roraima @Roraima (Tepui)
 Krka-Wasserfälle | Krka @Nationalpark Krka
 Eisriesenwelt
 Elbsandsteingebirge | Sächsische Schweiz @Sächsische Schweiz
@@ -278,8 +278,8 @@ Dolomiten
 Verdonschlucht | Gorges du Verdon @Gorges du Verdon
 Wattenmeer
 Helgoland | Lange Anna @Lange Anna
-Rheinfall
-Aletschgletscher
+Rheinfall | Rheinfall von Schaffhausen
+Aletschgletscher | Großer Aletschgletscher
 Lofoten
 Geirangerfjord
 Preikestolen
@@ -287,7 +287,7 @@ Trolltunga
 Gullfoss
 Geysir | Strokkur @Strokkur
 Jökulsárlón
-Fuji | Mount Fuji | Fujisan @Fuji (Vulkan)
+Fuji | Mount Fuji | Fujisan | Fudschijama @Fuji (Vulkan)
 Mount Kinabalu | Kinabalu @Kinabalu
 Puerto-Princesa-Untergrundfluss | Puerto Princesa @Nationalpark Puerto-Princesa-Subterranean-River
 Chocolate Hills

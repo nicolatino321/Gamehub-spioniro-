@@ -16,10 +16,10 @@
   <link rel="icon" href="/favicon.svg?v=9">
   <script src="/theme-guard.js"></script>
   <link rel="stylesheet" href="/games/shared/game-shell.css?v=3">
-  <link rel="stylesheet" href="/social.css?v=13">
+  <link rel="stylesheet" href="/social.css?v=15">
   <link rel="stylesheet" href="/games/geo/lobby.css?v=6">
-  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=6">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="/games/shared/mp-lobby.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -33,6 +33,12 @@
     <header class="ms-topbar" id="topbar">
       <a class="back" id="backLink" href="/" aria-label="Zurück zur Startseite">←</a>
       <div class="brand ms-brand"><i data-ic="bomb"></i><span>Minesweeper</span></div>
+      <!-- Im Spiel: Minen, Smiley und Uhr in der Kopfzeile statt des Titels (mehr Höhe fürs Feld) -->
+      <div class="ms-hud" id="hud">
+        <div class="ms-counter" title="Minen ohne Flagge"><i data-ic="bomb"></i><b id="mineCount">10</b></div>
+        <button type="button" class="ms-face" id="btnFace" aria-label="Neue Runde" title="Neue Runde"><span id="faceIc"></span></button>
+        <div class="ms-counter ms-time" title="Spielzeit"><i data-ic="timer"></i><b id="timeValue">0,00</b></div>
+      </div>
       <div class="ms-top-actions">
         <button class="ms-icon-btn" id="btnMenu" type="button" aria-label="Menü und Regeln" aria-haspopup="dialog"><i data-ic="gear"></i></button>
       </div>
@@ -81,17 +87,13 @@
     <section id="screenPlay" class="ms-screen ms-screen-play hidden" aria-label="Spielfeld">
       <div class="ms-roombar hidden" id="roomBar" aria-live="polite"></div>
       <p class="ms-roominfo hidden" id="roomInfo" role="status"></p>
-      <div class="ms-hud" id="hud">
-        <div class="ms-counter" title="Minen ohne Flagge"><i data-ic="bomb"></i><b id="mineCount">10</b></div>
-        <button type="button" class="ms-face" id="btnFace" aria-label="Neue Runde" title="Neue Runde"><span id="faceIc"></span></button>
-        <div class="ms-counter ms-time" title="Spielzeit"><i data-ic="timer"></i><b id="timeValue">0,00</b></div>
-      </div>
       <div class="ms-tools" id="tools">
         <div class="ms-mode" role="radiogroup" aria-label="Aktion beim Tippen">
           <button type="button" class="ms-mode-btn is-on" id="modeReveal" role="radio" aria-checked="true"><i data-ic="tap"></i><span>Aufdecken</span></button>
           <button type="button" class="ms-mode-btn" id="modeFlag" role="radio" aria-checked="false"><i data-ic="flag"></i><span>Flagge</span></button>
         </div>
         <span class="ms-tag hidden" id="unofficialTag" title="Diese Runde läuft nicht über den Server">nicht gewertet</span>
+        <p class="ms-help" id="helpLine"></p>
         <div class="ms-zoom" role="group" aria-label="Zoom">
           <button type="button" id="zoomOut" aria-label="Verkleinern">−</button>
           <button type="button" id="zoomFit" aria-label="Ganzes Feld zeigen" title="Ganzes Feld"><i data-ic="grid"></i></button>
@@ -103,7 +105,6 @@
         <div class="ms-countdown hidden" id="countdown" role="status" aria-live="assertive"></div>
         <div class="ms-hint hidden" id="panHint">Zwei Finger: zoomen · ein Finger: verschieben</div>
       </div>
-      <p class="ms-help" id="helpLine"></p>
     </section>
 
     <!-- Raum-Ergebnis (für alle Geräte dasselbe) -->
@@ -167,16 +168,16 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
-  <script src="/player-identity.js?v=6" defer></script><script src="/account.js?v=5" defer></script><script src="/account-ui.js?v=16" defer></script><script src="/social.js?v=23" defer></script>
+  <script src="/player-identity.js?v=8" defer></script><script src="/account.js?v=6" defer></script><script src="/account-ui.js?v=17" defer></script><script src="/social.js?v=25" defer></script>
   <!-- Beta: nur verifizierte, Support- und Dev-Konten (auch per Direkt-Link) -->
-  <script src="/beta-guard.js?v=3" data-roles="dev,support,verified" defer></script>
+  <script src="/beta-guard.js?v=4" data-roles="dev,support,verified" defer></script>
   <script src="/games/shared/start-menu.js?v=4" defer></script>
-  <script src="/games/shared/mp-lobby.js?v=4" defer></script>
+  <script src="/games/shared/mp-lobby.js?v=5" defer></script>
   <script src="./logic.js?v=1" defer></script>
   <script src="./match.js?v=1" defer></script>
   <script src="./board.js?v=1" defer></script>
   <script src="./net.js?v=3" defer></script>
   <script src="./room.js?v=1" defer></script>
-  <script src="./game.js?v=2" defer></script>
+  <script src="./game.js?v=3" defer></script>
 </body>
 </html>

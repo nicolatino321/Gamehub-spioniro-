@@ -7,7 +7,7 @@ Louvre | Musée du Louvre
 Notre-Dame | Notre-Dame de Paris | Notre Dame @Notre-Dame de Paris
 Arc de Triomphe | Triumphbogen @Arc de Triomphe de l’Étoile
 Sacré-Cœur | Sacre Coeur | Sacré Coeur @Sacré-Cœur de Montmartre
-Champs-Élysées | Champs Elysees @Avenue des Champs-Élysées
+Champs-Élysées | Champs Elysees | Avenue des Champs-Élysées @Avenue des Champs-Élysées
 Montmartre
 Moulin Rouge
 Centre Pompidou | Centre Georges-Pompidou @Centre Georges-Pompidou
@@ -111,7 +111,7 @@ Schnabeltier
 Dingo
 Emu
 Tasmanischer Teufel | Beutelteufel @Beutelteufel
-Kookaburra | Lachender Hans @Jägerliest
+Kookaburra | Lachender Hans | Jägerliest @Jägerliest
 Wallaby
 Ameisenigel | Kurzschnabeligel @Kurzschnabeligel
 Salzwasserkrokodil | Leistenkrokodil @Leistenkrokodil
@@ -211,7 +211,7 @@ Linsensuppe
 Kürbissuppe
 Minestrone
 Gazpacho
-Zwiebelsuppe | Französische Zwiebelsuppe @Zwiebelsuppe
+Zwiebelsuppe | Französische Zwiebelsuppe | Soupe à l’oignon @Zwiebelsuppe
 Nudelsuppe
 Gemüsesuppe
 Leberknödelsuppe
@@ -232,10 +232,10 @@ Ochsenschwanzsuppe
 Rindfleischsuppe | Rinderbrühe @Rindfleischsuppe
 Fischsuppe
 Kokossuppe | Tom Kha Gai @Tom Kha Gai
-Tom Yum | Tom Yam
+Tom Yum | Tom Yam | Tom Yum Gung
 Wan-Tan-Suppe | Wantansuppe | Wonton-Suppe
 Mulligatawny
-Chili con Carne
+Chili con Carne | Chili
 Kaltschale | Biersuppe @Kaltschale
 Brotsuppe
 Bärlauchsuppe
@@ -267,7 +267,7 @@ Mortadella
 Fleischwurst | Lyoner @Fleischwurst
 Teewurst
 Mettwurst
-Cervelat | Servela @Cervelat
+Cervelat | Servela | Cervelas @Cervelat
 Nürnberger Rostbratwurst | Nürnberger @Nürnberger Rostbratwurst
 Thüringer Rostbratwurst | Thüringer @Thüringer Rostbratwurst
 Chorizo
@@ -275,7 +275,7 @@ Krakauer
 Landjäger
 Debrecziner | Debreziner @Debrecziner
 Käsekrainer | Käsewurst @Käsekrainer
-Leberkäse | Fleischkäse @Leberkäse
+Leberkäse | Fleischkäse | Leberkas @Leberkäse
 Pfälzer Saumagen | Saumagen @Saumagen
 Pinkel | Pinkelwurst @Pinkel (Wurst)
 Grützwurst
@@ -505,7 +505,7 @@ Raufußbussard
 Adlerbussard
 Wüstenbussard
 Gaukler @Gaukler (Vogel)
-Sekretär @Sekretär (Vogel)
+Sekretär | Sekretärvogel @Sekretär (Vogel)
 Königsgeier
 Truthahngeier
 Kalifornischer Kondor

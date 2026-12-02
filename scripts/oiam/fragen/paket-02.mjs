@@ -296,11 +296,11 @@ Erdnussbutter | Peanut Butter
 Margarine
 Leberwurst
 Schmalz | Griebenschmalz | Schweineschmalz @Schmalz
-Quark | Kräuterquark @Speisequark
+Quark | Kräuterquark | Speisequark | Topfen @Speisequark
 Hummus | Humus
 Obatzda | Obazda
 Teewurst
-Mett | Zwiebelmett
+Mett | Zwiebelmett | Hackepeter
 Gelee
 Pflaumenmus | Zwetschgenmus | Powidl @Pflaumenmus
 Rübenkraut | Zuckerrübensirup | Rübensirup @Rübenkraut
