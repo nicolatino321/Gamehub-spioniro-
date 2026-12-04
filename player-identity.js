@@ -27,7 +27,7 @@ window.SpioniroPlayerIdentity = (function () {
   const VERIFIED_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M23.3 12.0 L22.9 13.1 L22.0 14.0 L21.0 14.7 L20.4 15.5 L20.3 16.4 L20.5 17.7 L20.5 19.0 L20.0 20.0 L19.0 20.5 L17.7 20.5 L16.4 20.3 L15.5 20.4 L14.7 21.0 L14.0 22.0 L13.1 22.9 L12.0 23.3 L10.9 22.9 L10.0 22.0 L9.3 21.0 L8.5 20.4 L7.6 20.3 L6.3 20.5 L5.0 20.5 L4.0 20.0 L3.5 19.0 L3.5 17.7 L3.7 16.4 L3.6 15.5 L3.0 14.7 L2.0 14.0 L1.1 13.1 L0.7 12.0 L1.1 10.9 L2.0 10.0 L3.0 9.3 L3.6 8.5 L3.7 7.6 L3.5 6.3 L3.5 5.0 L4.0 4.0 L5.0 3.5 L6.3 3.5 L7.6 3.7 L8.5 3.6 L9.3 3.0 L10.0 2.0 L10.9 1.1 L12.0 0.7 L13.1 1.1 L14.0 2.0 L14.7 3.0 L15.5 3.6 L16.4 3.7 L17.7 3.5 L19.0 3.5 L20.0 4.0 L20.5 5.0 L20.5 6.3 L20.3 7.6 L20.4 8.5 L21.0 9.3 L22.0 10.0 L22.9 10.9Z" fill="#0095f6"/><path d="M7.6 12.5l3 3 5.9-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const BADGE_META = {
     verified:  { label: 'Verifiziert', html: VERIFIED_SVG, className: 'spi-badge-verified' },
-    developer: { label: 'Entwickler',  text: 'DEV', className: 'spi-badge-developer' },
+    developer: { label: 'Admin',  text: 'ADMIN', className: 'spi-badge-developer' },
     support:   { hidden: true },
   };
   const DEFAULT_AVATARS = ['🙂','😀','😎','🤩','🥳','🐶','🐱','🐼','🦊','🐸','🐧','🦁','🐙','🦄','🐝','🚀','🎮','⚽','🍕','🌈'];

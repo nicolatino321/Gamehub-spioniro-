@@ -56,7 +56,7 @@
           'background:var(--c-yellow);color:var(--c-ink);box-shadow:var(--c-shadow-sm);font-size:32px"><i data-ic="lock"></i></div>' +
         '<h2 style="font:700 24px var(--c-font-display);margin:0 0 8px">' + (VERIFIED_ONLY ? 'Beta-Bereich' : 'Alpha-Bereich') + '</h2>' +
         '<p style="color:var(--c-muted);font-size:15px;font-weight:700;line-height:1.5;margin:0 0 20px">' +
-          (VERIFIED_ONLY ? 'Dieses Spiel ist noch in der Beta und vorerst nur für Beta-Tester.' : 'Dieses Spiel ist noch in der Alpha und nur für Dev- oder verifizierte Accounts.') + '</p>' +
+          (VERIFIED_ONLY ? 'Dieses Spiel ist noch in der Beta und vorerst nur für Beta-Tester.' : 'Dieses Spiel ist noch in der Alpha und nur für Admins oder verifizierte Accounts.') + '</p>' +
         '<div style="display:grid;gap:12px">' +
           '<button id="betaGuardLogin" class="c-btn c-btn--primary c-btn--block" type="button">Anmelden</button>' +
           '<a href="/" class="c-btn c-btn--ghost c-btn--block"><i data-ic="back"></i> Zur Startseite</a>' +

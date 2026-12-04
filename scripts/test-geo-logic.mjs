@@ -95,9 +95,14 @@ assert.equal(r1.n, 1); assert.ok(r1.dist_m > 100 && r1.dist_m < 120, 'Ziel = Pan
 assert.equal(r1.name, loc1.name); assert.equal(g.score, 5000); assert.equal(L.nextCandidate(g).id, plan[2].id);
 // Panorama zu weit weg → gespeicherter Ort zählt
 const loc2 = Pool.find(p => p.id === plan[2].id);
-const r2 = L.applyGuess(g, loc2, { lat: loc2.lat, lng: loc2.lng }, { lat: loc2.lat + 1, lng: loc2.lng });
+const r2 = L.applyGuess(g, loc2, { lat: plan[2].lat, lng: plan[2].lng }, { lat: loc2.lat + 1, lng: loc2.lng });
 assert.equal(r2.dist_m, 0); assert.equal(r2.points, 5000);
 for (let i = 3; i <= 5; i++) { const lc = Pool.find(p => p.id === plan[i].id); L.applyGuess(g, lc, { lat: 0, lng: 0 }, null); }
+{ // Ohne Wertung zählt das gezeigte Bild am Zufallspunkt, nicht die Stadtmitte
+  const lg = L.newGame({ plan: L.pickCandidates(Pool, 5, rng) }), p = lg.plan[0], town = Pool.find(x => x.id === p.id);
+  const r = L.applyGuess(lg, town, { lat: p.lat, lng: p.lng }, { lat: p.lat, lng: p.lng });
+  assert.equal(r.dist_m, 0, 'Ziel ist nicht der gezeigte Punkt'); assert.deepEqual([r.lat, r.lng, r.name], [p.lat, p.lng, town.name]);
+}
 assert.equal(g.status, 'finished'); assert.equal(g.rounds.length, 5); assert.equal(L.nextCandidate(g).id, plan[6].id);
 assert.equal(g.score, g.rounds.reduce((s, r) => s + r.points, 0)); assert.ok(g.score <= 25000);
 assert.equal(L.roundsLeft(g), 0);
@@ -114,6 +119,40 @@ assert.equal(srv.official, true); assert.equal(srv.day, '2026-11-14'); assert.de
 const withDraft = L.sanitizeGame({ plan, rounds: [], current: { loc: plan[0].id, pano: 'p', lat: 1, lng: 2, glat: 3, glng: 4 } });
 assert.deepEqual(withDraft.current, { loc: plan[0].id, pano: 'p', lat: 1, lng: 2, glat: 3, glng: 4 });
 ok('Speicherformat: Bereinigung, Punktdeckel, Serverformat, Entwurf (Panorama + Marker)');
+
+// ── Einstellungen: Ortsart, Rundenzahl, Zeitlimit ──────────────────────────────
+{
+  const Spots = require('../games/geo/spots.js'), all = Pool.concat(Spots), by = new Map(all.map(l => [l.id, l]));
+  assert.ok(Spots.every(s => L.isSpot(s.id) && s.kind === 'random') && Pool.every(l => !L.isSpot(l.id)));
+  assert.deepEqual(L.normOptions(), { region: 'world', kind: 'town', total: 5, mm: 'move', time: 0 });
+  assert.deepEqual(L.normOptions({ region: 'eu', kind: 'x', total: 7, mm: 'nmpz', time: '30' }), { region: 'eu', kind: 'town', total: 5, mm: 'nmpz', time: 30 });
+  const town = L.pickCandidates(all, 20, rng, {});
+  assert.ok(town.every(p => !L.isSpot(p.id)), 'Städtenah enthält Zufallsstellen');
+  const rnd = L.pickCandidates(all, 20, rng, { kind: 'random', region: 'eu' });
+  assert.ok(rnd.length === 20 && rnd.every(p => { const s = by.get(p.id); return L.isSpot(p.id) && L.isEu(s.country) && p.lat === s.lat && p.clat === s.lat; }), 'Zufallsstellen: kein Versatz, nur EU');
+  let spotsIn = 0; for (let i = 0; i < 100; i++) spotsIn += L.pickCandidates(all, 20, rng, { kind: 'mix', region: 'eu' }).filter(p => L.isSpot(p.id)).length;
+  assert.ok(spotsIn > 1200 && spotsIn < 1600, 'gemischt ≈ 70 % Zufall: ' + spotsIn / 2000);
+  assert.equal(L.placeName('36 km von Tartu'), '36 km von Tartu'); assert.equal(L.placeName('Bei Wien'), 'Bei Wien');
+
+  const lossy = g => L.sanitizeGame(JSON.parse(JSON.stringify(g)));
+  const guessOn = (g, n) => { for (let i = 0; i < n; i++) { const c = L.nextCandidate(g), lc = by.get(c.id); L.applyGuess(g, lc, { lat: lc.lat, lng: lc.lng }, null); } };
+  const three = L.newGame({ total: 3, time: 60, mm: 'nomove', plan: L.pickCandidates(Pool, 20, rng) });
+  guessOn(three, 3); assert.equal(three.status, 'finished'); assert.equal(lossy(three).total, 3); assert.equal(lossy(three).status, 'finished'); assert.equal(lossy(three).mm, 'nomove');
+  const endless = L.newGame({ total: 0, plan: L.pickCandidates(Pool, 20, rng) });
+  for (let i = 0; i < 60; i++) { L.extendPlan(endless, all, rng, []); guessOn(endless, 1); }
+  assert.equal(endless.status, 'active'); assert.equal(endless.rounds.length, 60); assert.equal(new Set(endless.rounds.map(r => r.loc)).size, 60, 'endlos wiederholt Orte');
+  assert.equal(lossy(endless).rounds.length, 60); assert.equal(L.totalOf(lossy(endless)), 0);
+  endless.status = 'finished'; assert.equal(lossy(endless).status, 'finished');
+  const timed = L.newGame({ time: 30, plan: L.pickCandidates(Pool, 20, rng) });
+  timed.current = { loc: timed.plan[0].id, pano: 'p', lat: 50, lng: 10, deadline: 12345 };
+  assert.equal(lossy(timed).current.deadline, 12345, 'Frist geht beim Neuladen verloren');
+  const hd = L.viewHeading('2026-12-04:17');
+  assert.ok(Number.isInteger(hd) && hd >= 0 && hd < 360 && hd === L.viewHeading('2026-12-04:17'), 'Blickrichtung nicht fest');
+  assert.ok(new Set(Array.from({ length: 50 }, (_, i) => L.viewHeading('2026-12-04:' + i))).size > 35, 'Blickrichtung kaum verschieden');
+  const day = lossy({ mode: 'daily', total: 0, time: 30, mm: 'nmpz', kind: 'random', region: 'eu', plan: L.pickCandidates(Pool, 20, rng) });
+  assert.deepEqual([day.total, day.time, day.mm, day.kind, day.region], [5, 0, 'move', 'town', 'world'], 'Daily ignoriert Einstellungen');
+}
+ok('Einstellungen: Ortsart (gemischt ≈ 70 % Zufall), 3 Runden, endlos ohne Wiederholung, Frist; feste Blickrichtung');
 
 // ── Tag ───────────────────────────────────────────────────────────────────────
 assert.match(L.berlinDay(new Date('2026-11-14T23:30:00Z')), /^2026-11-15$/, 'Berliner Tag (UTC+1)');

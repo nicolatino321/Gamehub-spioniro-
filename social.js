@@ -1789,7 +1789,7 @@ window.SpioniroSocial = (function () {
     const list = Array.isArray(badges) ? badges : [];
     const staff = list.includes('developer') || list.includes('support');
     return list.filter(b => b === 'developer' || (b === 'verified' && staff))
-      .map(b => `<span class="soc-badge">${b === 'developer' ? 'DEV' : '✓'}</span>`).join('');
+      .map(b => `<span class="soc-badge">${b === 'developer' ? 'ADMIN' : '✓'}</span>`).join('');
   }
   function statusOf(friend) { return friend && friend.presence && friend.presence.status || 'OFFLINE'; }
   function statusClass(status) { return String(status || 'OFFLINE').toLowerCase().replace('_', '-'); }

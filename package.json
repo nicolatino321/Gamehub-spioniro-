@@ -148,6 +148,8 @@
     "test:chess-review": "node scripts/test-chess-review.mjs",
     "db:geo": "node scripts/build-geo-locations.mjs",
     "test:geo-logic": "node scripts/test-geo-logic.mjs",
+    "geo:spots": "node scripts/generate-geo-spots.mjs",
+    "test:geo-sql": "node scripts/test-geo-sql.mjs",
     "test:geo-backend": "node scripts/test-geo-backend.mjs",
     "test:geo-room-backend": "node scripts/test-geo-room-backend.mjs",
     "test:geo-ui": "node scripts/test-geo-ui.mjs",

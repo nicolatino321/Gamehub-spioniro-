@@ -4,7 +4,7 @@
 window.SpioniroAdminAccounts = (function () {
   'use strict';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const roles = { '': 'Spieler', verified: 'Beta-Tester', support: 'Verifiziert', dev: 'Admin / Dev' };
+  const roles = { '': 'Spieler', verified: 'Beta-Tester', support: 'Verifiziert', dev: 'Admin' };
   const date = value => value && Number.isFinite(Date.parse(value))
     ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : 'Noch nicht erfasst';
   function ago(value) {
@@ -172,7 +172,7 @@ window.SpioniroAdminAccounts = (function () {
       ${facts([['Zuletzt aktiv',date(p.last_seen_at)],['Erstellt',date(p.created_at)],['Spiel / Lobby',p.game_id ? p.game_id + (p.lobby_id ? ' / ' + p.lobby_id : '') : 'Kein aktives Spiel'],['Guthaben',money(p.balance_cents)],['Name zuletzt geändert',date(p.last_name_change_at)],['Code zuletzt geändert',date(p.last_code_change_at)],['Profilbild zeichnen',p.can_draw_avatar ? 'Erlaubt' : 'Gesperrt'],['Alpha-Spiele',p.can_access_alpha ? 'Erlaubt' : 'Gesperrt']])}
       ${activitySection(p)}
       <div class="account-role-editor"><label for="accountRole">Rolle vergeben</label><div class="row wrap"><select id="accountRole">${Object.entries(roles).map(([v,l]) => `<option value="${v}"${(p.role || '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="btn" type="button" id="accountRoleSave">Rolle speichern</button>${p.role === 'dev' ? '<span class="meta">Admin-Account vor Sperren geschützt</span>' : ''}</div>
-        <p class="note">Beta-Tester: Beta-Spiele, Schach-Analyse und eigene Profilbilder – ohne sichtbares Abzeichen. Verifiziert: zusätzlich blauer Haken neben dem Namen und Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins können Rollen vergeben.</p><p class="error" id="accountRoleError" role="status"></p></div>
+        <p class="note">Beta-Tester: Beta-Spiele, Schach-Analyse und eigene Profilbilder – ohne sichtbares Abzeichen. Verifiziert: zusätzlich blauer Haken neben dem Namen und Alpha-Spiele. Admin: zusätzlich Verwaltung. Nur Admins können Rollen vergeben.</p><p class="error" id="accountRoleError" role="status"></p></div>
       ${banSection(p)}
       <div class="account-columns">
       <section><h3>Letzte Admin-Änderungen</h3><ol class="account-timeline">${(p.audit || []).map(h => `<li><b>${esc(date(h.created_at))}</b><br>@${esc(h.admin_username)} · ${esc(h.action)}</li>`).join('') || '<li>Keine Änderungen erfasst.</li>'}</ol><details><summary>Highscores (${hs.length})</summary>${facts(hs)}</details></section></div>

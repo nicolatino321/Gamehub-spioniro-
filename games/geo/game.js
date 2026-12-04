@@ -1,6 +1,6 @@
 /**
  * game.js – GeoGuessr: Spielablauf im Browser.
- *   Menü (shared/start-menu.js): Daily (nur mit Account) · Spielen · Partie fortsetzen · Lobby (online.js) · Bestenliste.
+ *   Menü (shared/start-menu.js): Daily (nur mit Account) · Spielen (Einstellungen: Karte, Orte, Runden, Bewegung, Zeit) · Lobby (online.js).
  *   Runde: Kandidat aus dem Plan → Abdeckung prüfen (provider.js) → Panorama → Marker → „Tipp abgeben“ →
  *   Ergebnis (Tipp, Ziel, Linie, Entfernung, Punkte) → nächste Runde → Gesamtübersicht.
  *   Gewertete Partien (mit Account) rechnet der Server (net.js → geo_guess); Gäste spielen lokal (logic.js).
@@ -25,12 +25,14 @@
   var owner = null;                // Benutzername (klein) oder null = Gast
   var store = { free: null, daily: null };
   var game = null;                 // laufende Solo-Partie (Verweis auf store.free / store.daily)
+  var solo = Logic.normOptions();  // zuletzt gewählte Einstellungen für „Spielen“
+  var soloTimer = 0;
   var provider = null, pano = null, map = null, providerError = null;
   var phase = 'idle';              // idle | loading | guess | result | error
   var guess = null, lastRound = null, submitting = false, roundToken = 0, panoCache = {};
   var FINE = !!(window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches);
-  var view = 'menu', menu = null, boards = {}, mapSize = FINE ? 's' : 'm', hoverT = 0, pinned = false, resultView = null, coverTimer = 0, serverState = null;
-  var onlineMode = false, guessLocked = false, lastOnlineRound = null, cdShown = null;
+  var view = 'menu', menu = null, boards = {}, mapSize = 's', hoverT = 0, pinned = false, resultView = null, coverTimer = 0, serverState = null;
+  var onlineMode = false, guessLocked = false, lastOnlineRound = null, cdShown = null, lastNextAt = 0;
   var app = $('#app');
 
   function account() {
@@ -40,6 +42,24 @@
   function loggedIn() { return !!account(); }
   function currentOwner() { var a = account(); return a ? String(a.user).toLowerCase() : null; }
   function locOf(id) { return POOL_BY_ID[id] || null; }
+  function slotOf(g) { return g.mode === 'daily' ? 'daily' : 'free'; }
+  // Zufallsstellen (spots.js) erst laden, wenn eine Partie sie braucht
+  var spotsLoading = null;
+  function ensureSpots() {
+    if (spotsLoading) return spotsLoading;
+    spotsLoading = new Promise(function (ok, fail) {
+      if (window.GeoSpots) { ok(); return; }
+      var s = document.createElement('script'); s.src = './spots.js?v=1'; s.onload = ok; s.onerror = function () { spotsLoading = null; fail(new Error('Zufallsstellen nicht ladbar')); };
+      document.head.appendChild(s);
+    }).then(function () { (window.GeoSpots || []).forEach(function (l) { POOL_BY_ID[l.id] = l; }); });
+    return spotsLoading;
+  }
+  function fullPool() { return window.GeoSpots ? Pool.concat(window.GeoSpots) : Pool; }
+  function needsSpots(g) { return g.plan.some(function (p) { return Logic.isSpot(p.id); }); }
+  // Zuletzt gesehene Orte (für Partien ohne Server; mit Account merkt sich das zusätzlich die Datenbank)
+  var SEEN_KEY = 'geo:seen:v1';
+  function loadSeen() { try { var a = JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+  function rememberSeen(id) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(Logic.addSeen(loadSeen(), id))); } catch (_) {} }
 
   // ── Speicher ───────────────────────────────────────────────────────────────
   var KEY = function (o) { return 'geo:save:v1:' + (o || 'guest'); };
@@ -50,10 +70,10 @@
     store = { free: Logic.sanitizeGame(raw && raw.free), daily: Logic.sanitizeGame(raw && raw.daily) };
     if (store.daily && store.daily.day !== Logic.berlinDay()) store.daily = null;
     if (store.free && store.free.status === 'abandoned') store.free = null;
-    try { var p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); if (p && /^[sml]$/.test(p.mapSize)) mapSize = p.mapSize; } catch (_) {}
+    try { var p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); solo = Logic.normOptions(p && p.solo); } catch (_) {}
   }
   function persist() { try { localStorage.setItem(KEY(owner), JSON.stringify({ free: store.free, daily: store.daily })); } catch (_) {} }
-  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ mapSize: mapSize })); } catch (_) {} }
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ solo: solo })); } catch (_) {} }
 
   /** Serverstand übernehmen (Quelle der Wahrheit für gewertete Partien). Lokale Entwürfe (Panorama, Marker) bleiben. */
   function applyServer(res) {
@@ -61,13 +81,15 @@
     if (!res) return;
     var keepDraft = function (srv, loc) {
       if (srv && loc && loc.id === srv.id && loc.rounds.length === srv.rounds.length && loc.current) srv.current = loc.current;
-      if (srv && loc && loc.id === srv.id) srv.skipped = Array.from(new Set((srv.skipped || []).concat(loc.skipped || [])));
+      if (srv && loc && loc.id === srv.id) { srv.skipped = Array.from(new Set((srv.skipped || []).concat(loc.skipped || []))); srv.mm = loc.mm; srv.time = loc.time; }
       return srv;
     };
     store.daily = keepDraft(Logic.fromServer(res.daily), store.daily);
-    var free = Logic.fromServer(res.free);
-    if (free) store.free = keepDraft(free, store.free);
-    else if (store.free && store.free.official && store.free.status === 'active') store.free = null;
+    var free = Logic.fromServer(res.free), mine = store.free;
+    // Eine später begonnene lokale Partie (andere Rundenzahl) geht der älteren Serverpartie vor
+    var localNewer = !!mine && !mine.official && mine.status === 'active' && !!free && String(mine.started_at) > String(free.started_at);
+    if (free) { if (!localNewer) store.free = keepDraft(free, mine); }
+    else if (mine && mine.official && mine.status === 'active') store.free = null;
     persist();
   }
   async function refreshServer() {
@@ -97,7 +119,35 @@
     p.classList.toggle('is-hover', on); p.classList.toggle('is-pinned', pinned && phase === 'guess');
     if (map) map.resize();
   }
+  function stopSoloTimer() { if (!soloTimer) return; clearInterval(soloTimer); soloTimer = 0; setTimer(null); }
+  // Jede Runde beginnt mit kleiner Karte (Handy: zugeklappt); „Festhalten“ bleibt nur mit Maus bestehen
+  function smallMap() {
+    app.classList.remove('map-open'); setTimeUp(false);
+    mapSize = 's'; var p = $('#mapPanel'); p.dataset.size = mapSize; p.classList.remove('is-hover');
+    if (!FINE) { pinned = false; p.classList.remove('is-pinned'); $('#mapPin').setAttribute('aria-pressed', 'false'); $('#mapPin').classList.remove('on'); }
+  }
+  // Zeit um: die Straßenansicht verschwindet, der Pin lässt sich weiter setzen und abgeben
+  function setTimeUp(on) {
+    if (app.hasAttribute('data-timeup') === on) return;
+    app.toggleAttribute('data-timeup', on); $('#timeUp').classList.toggle('hidden', !on);
+    if (on) app.classList.add('map-open');
+    setTimeout(function () { if (map) map.resize(); }, 300);
+  }
+  // Zeitlimit je Runde: die Frist liegt in der Partie (Neuladen verlängert sie nicht)
+  function startSoloTimer(g, token) {
+    stopSoloTimer();
+    if (!g.time || !g.current) return;
+    if (!g.current.deadline) { g.current.deadline = Date.now() + g.time * 1000; persist(); }
+    var step = function () {
+      if (token !== roundToken || game !== g || !g.current || phase !== 'guess') return;
+      var left = Math.max(0, Math.ceil((g.current.deadline - Date.now()) / 1000));
+      setTimer(left, false);
+      if (!left) { $('#timerLabel').textContent = 'Zeit um'; setTimeUp(true); }
+    };
+    soloTimer = setInterval(step, 250); step();
+  }
   function setPhase(p) {
+    if (p !== 'guess') { stopSoloTimer(); setTimeUp(false); }
     phase = p; app.setAttribute('data-phase', p);
     app.toggleAttribute('data-solo', !onlineMode);   // Solo-Layout (Vollbild, Ergebnisleiste, Übersicht als Seite)
     if (p !== 'result' && p !== 'guess') app.classList.remove('map-open');
@@ -123,18 +173,30 @@
   }
   function refreshMenu() {
     if (!menu) return;
-    var d = store.daily, f = store.free, lg = loggedIn();
+    var d = store.daily, lg = loggedIn();
     if (!lg) menu.update('smDaily', { label: 'Daily', sub: 'Nur mit Account', cls: 'sm-accent' });
     else if (!d || !d.rounds.length) menu.update('smDaily', { label: 'Daily', sub: 'Heute · 1 Versuch', cls: 'sm-accent' });
     else if (d.status === 'finished') menu.update('smDaily', { label: 'Daily geschafft', sub: Logic.formatPoints(d.score) + ' Punkte', cls: 'sm-green' });
     else menu.update('smDaily', { label: 'Daily fortsetzen', sub: 'Runde ' + (d.rounds.length + 1) + ' / 5 · ' + Logic.formatPoints(d.score) + ' Punkte', cls: 'sm-accent' });
-    var resume = !!f && f.status === 'active' && (f.rounds.length > 0 || !!f.current);
-    menu.update('smLocal', resume ? { label: 'Weiter spielen', sub: 'Runde ' + Math.min(5, f.rounds.length + 1) + ' / 5 · ' + Logic.formatPoints(f.score) + ' Punkte' } : { label: 'Spielen', sub: '5 Orte weltweit' });
+    menu.update('smLocal', resumable(store.free) ? { label: 'Weiter spielen', sub: progressText(store.free) } : { label: 'Spielen', sub: 'Allein' });
     var attrib = provider ? provider.attribution : (Provider.isMock() ? '' : 'Straßenansicht und Karte: Google Maps Platform');
     $('#menuAttrib').textContent = attrib; $('#gameAttrib').textContent = attrib;
   }
+  function resumable(f) { return !!f && f.status === 'active' && (f.rounds.length > 0 || !!f.current); }
+  function progressText(f) { return 'Runde ' + (f.total ? Math.min(f.total, f.rounds.length + 1) + ' / ' + f.total : f.rounds.length + 1) + ' · ' + Logic.formatPoints(f.score) + ' Punkte'; }
+  // ── Einstellungen vor einer Solo-Partie ────────────────────────────────────
+  function renderSetup() {
+    document.querySelectorAll('#soloSetup [data-key]').forEach(function (group) {
+      group.querySelectorAll('.chip').forEach(function (b) { var on = String(solo[group.dataset.key]) === b.dataset.v; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); });
+    });
+    var f = store.free, r = $('#setupResume');
+    r.classList.toggle('hidden', !resumable(f));
+    if (resumable(f)) r.innerHTML = ic('play') + ' <span>Weiter spielen<small>' + esc(progressText(f)) + '</small></span>';
+    $('#setupStart').innerHTML = ic(resumable(f) ? 'refresh' : 'play') + (resumable(f) ? ' Neue Partie starten' : ' Partie starten');
+    $('#setupNote').textContent = !loggedIn() ? 'Ohne Account wird nichts gewertet.' : solo.total !== 5 ? 'Nur Partien mit 5 Runden zählen für die Bestenliste.' : solo.region === 'eu' ? 'EU-Partien zählen nicht für die Bestenliste.' : 'Zählt für die Bestenliste.';
+  }
   function hudSet(o) {
-    $('#roundValue').textContent = o.kind === 'online' ? String(o.round) : o.round + ' / ' + o.rounds;   // online: nur die aktuelle Runde, nie „von wie vielen“
+    $('#roundValue').textContent = o.kind === 'online' || !o.rounds ? String(o.round) : o.round + ' / ' + o.rounds;   // online: nur die aktuelle Runde, nie „von wie vielen“
     $('#topMeta').classList.toggle('vs-on', !!o.vs);
     var sv = $('#scoreValue'), txt = Logic.formatPoints(o.score);
     if (sv.textContent !== txt) { sv.textContent = txt; sv.classList.remove('bump'); void sv.offsetWidth; sv.classList.add('bump'); }
@@ -146,9 +208,12 @@
   }
   function hud() {
     if (!game) return;
-    var n = Math.min(Logic.ROUNDS, game.rounds.length + (phase === 'result' || game.status === 'finished' ? 0 : 1));
-    hudSet({ round: n, rounds: Logic.ROUNDS, score: game.score, kind: game.mode, official: game.official,
-      chip: game.mode === 'daily' ? 'Daily' + (game.official ? '' : ' · ungewertet') : '', title: game.official ? 'Wird gewertet' : 'Ohne Account oder offline gestartet' });
+    var n = game.rounds.length + (phase === 'result' || game.status === 'finished' ? 0 : 1);
+    if (game.total) n = Math.min(game.total, n);
+    var tags = [game.region === 'eu' ? 'EU' : '', { random: 'Zufall', mix: 'Gemischt' }[game.kind] || '', { nomove: 'Ohne Bewegen', nmpz: 'NMPZ' }[game.mm] || ''];
+    hudSet({ round: n, rounds: game.total, score: game.score, kind: game.mode, official: game.official,
+      chip: game.mode === 'daily' ? 'Daily' + (game.official ? '' : ' · ungewertet') : tags.filter(Boolean).join(' · '),
+      title: game.official ? 'Wird gewertet' : 'Wird nicht gewertet' });
   }
   function cover(state, text, opts) {
     opts = opts || {};
@@ -196,20 +261,32 @@
   }
 
   // ── Solo: starten / fortsetzen ─────────────────────────────────────────────
-  function localFreeGame() { return Logic.newGame({ mode: 'free', official: false, plan: Logic.pickCandidates(Pool, Logic.CANDIDATES) }); }
-  async function startFree() {
-    var g = null;
-    if (loggedIn()) {
-      try { g = Logic.fromServer(await Net.start()); }
-      catch (e) { toast(e.offline ? 'Offline – Partie wird nicht gewertet.' : 'Server nicht erreichbar – Partie wird nicht gewertet.', 3200); }
-    }
-    if (!g) g = localFreeGame();
-    store.free = g; persist();
-    enterGame(g);
+  function localFreeGame(o) {
+    var plan = Logic.pickCandidates(fullPool(), Logic.CANDIDATES, null, { region: o.region, kind: o.kind, seen: loadSeen() });
+    return Logic.newGame(Object.assign({}, o, { mode: 'free', official: false, plan: plan }));
   }
-  function playFree() {
-    var f = store.free;
-    if (f && f.status === 'active' && (f.rounds.length > 0 || f.current)) enterGame(f); else startFree();
+  var starting = false;
+  async function startFree(options) {
+    if (starting) return;
+    starting = true;
+    try {
+      var o = Logic.normOptions(options || solo), g = null, old = store.free;
+      if (old && old.official && old.id && old.status === 'active') { try { await Net.abandon(old.id); } catch (_) {} }
+      // Gewertet (auf dem Server) werden nur Partien mit 5 Runden
+      if (loggedIn() && o.total === Logic.ROUNDS) {
+        try {
+          g = Logic.fromServer(await Net.start(o));
+          if (g && (g.region !== o.region || g.kind !== o.kind)) g = null;
+          if (g) { g.mm = o.mm; g.time = o.time; }
+        } catch (e) { toast(e.offline ? 'Offline – Partie wird nicht gewertet.' : 'Server nicht erreichbar – Partie wird nicht gewertet.', 3200); }
+      }
+      if (!g) {
+        if (o.kind !== 'town') { try { await ensureSpots(); } catch (_) { toast('Zufallsstellen nicht ladbar – bitte noch einmal versuchen.', 3200); return; } }
+        g = localFreeGame(o);
+      }
+      store.free = g; persist();
+      enterGame(g);
+    } finally { starting = false; }
   }
   async function openDaily() {
     if (!loggedIn()) {
@@ -231,8 +308,9 @@
     if (key !== cacheKey) { panoCache = {}; cacheKey = key; }
     game = g; guess = null; lastRound = null; onlineMode = false; guessLocked = false;
     setView('game'); hud();
-    if (g.status === 'finished') { showFinished(g); return; }
-    startRound();
+    var go = function () { if (game !== g) return; if (g.status === 'finished') showFinished(g); else startRound(); };
+    if (needsSpots(g) && !window.GeoSpots) { setPhase('loading'); cover('loading', 'Lädt …'); ensureSpots().then(go, function () { if (game === g) { showMenu(); toast('Zufallsstellen nicht ladbar.'); } }); }
+    else go();
   }
   // Fertige Partie (z. B. „Daily geschafft“ nach Neuladen): Karte erst anlegen, sonst bleibt die Übersicht ohne Karte
   async function showFinished(g) {
@@ -250,13 +328,14 @@
     if (!game) return;
     var token = ++roundToken, g = game;
     submitting = false; guess = null; lastRound = null;
-    setPhase('loading'); hud();
+    smallMap(); setPhase('loading'); hud();
     cover('loading', 'Lädt …');
-    if (map) { map.clearResult(); map.reset(); }
+    if (map) { map.clearResult(); map.reset(g.region); }
     try { await ensureProvider(); }
     catch (e) { providerError = e; if (token !== roundToken) return; cover('error', providerMessage(e), { retry: !e.config }); setPhase('error'); return; }
     if (token !== roundToken) return;
     var hit = null, cand = null;
+    Logic.extendPlan(g, fullPool(), null, loadSeen());
     if (g.current && g.current.pano && Logic.nextCandidate(g) && Logic.nextCandidate(g).id === g.current.loc) {
       cand = Logic.nextCandidate(g); hit = { pano: g.current.pano, lat: g.current.lat, lng: g.current.lng };
     }
@@ -267,17 +346,21 @@
       // kurze Google-Fehler). Der Server zählt einen Ort erst beim nächsten Tipp als übersprungen – zurücknehmen ist also erlaubt.
       if (!cand && !revived) { revived = true; if (reviveSkipped(g)) continue; }
       if (!cand) { cover('error', 'Gerade findet sich kein weiterer Ort mit Straßenansicht. Prüfe die Verbindung und versuche es erneut.', { retry: true }); setPhase('error'); return; }
-      try { hit = panoCache[cand.id] !== undefined ? panoCache[cand.id] : await provider.findPanorama(cand); }
+      try { hit = panoCache[cand.id] !== undefined ? panoCache[cand.id] : await provider.findPanorama(cand, g.mode === 'daily'); }
       catch (e) { if (token !== roundToken) return; cover('error', providerMessage(e), { retry: true }); setPhase('error'); return; }
       if (token !== roundToken) return;
       panoCache[cand.id] = hit;
       if (!hit) { if (g.skipped.indexOf(cand.id) < 0) g.skipped.push(cand.id); persist(); }
     }
-    g.current = { loc: cand.id, pano: hit.pano, lat: hit.lat, lng: hit.lng, glat: g.current && g.current.loc === cand.id ? g.current.glat : null, glng: g.current && g.current.loc === cand.id ? g.current.glng : null };
-    persist();
-    showPano({ pano: hit.pano, lat: hit.lat, lng: hit.lng, move: g.mode === 'daily' ? DAILY_MOVE : provider.move !== false }, token);
+    var same = !!g.current && g.current.loc === cand.id;
+    g.current = { loc: cand.id, pano: hit.pano, lat: hit.lat, lng: hit.lng, glat: same ? g.current.glat : null, glng: same ? g.current.glng : null, deadline: same ? g.current.deadline : 0 };
+    persist(); rememberSeen(cand.id);
+    if (map) map.reset(g.region);                // beim ersten Start entsteht die Karte erst oben
+    showPano({ pano: hit.pano, lat: hit.lat, lng: hit.lng, move: g.mode === 'daily' ? DAILY_MOVE : g.mm === 'move' && provider.move !== false, lock: g.mm === 'nmpz',
+      pov: { heading: Logic.viewHeading((g.day || g.started_at) + ':' + cand.id), pitch: 0 } }, token);
     if (g.current.glat != null && g.current.glng != null) { guess = { lat: g.current.glat, lng: g.current.glng }; map.setGuess(guess); }
     setPhase('guess'); hud();
+    startSoloTimer(g, token);
     prefetchNext(g);
   }
   function showPano(o, token) {
@@ -291,14 +374,14 @@
   function onPanoStatus(status) {
     if (phase !== 'guess' && phase !== 'loading') return;
     if (status === 'OK') { cover(null); return; }
-    cover('error', 'Straßenbild nicht verfügbar (' + status + ').', { retry: true, skip: !guess && !onlineMode });
+    cover('error', 'Straßenbild nicht verfügbar (' + status + ').', { retry: true, skip: !guess && !onlineMode && !(game && game.mode === 'daily') });   // Daily: alle dieselben Orte
     setPhase('error');
   }
   async function prefetchNext(g) {
     var used = {}; g.rounds.forEach(function (r) { used[r.loc] = 1; }); g.skipped.forEach(function (id) { used[id] = 1; }); if (g.current) used[g.current.loc] = 1;
     var next = g.plan.find(function (p) { return !used[p.id] && panoCache[p.id] === undefined; });
     if (!next || !provider) return;
-    try { panoCache[next.id] = await provider.findPanorama(next); } catch (_) {}
+    try { panoCache[next.id] = await provider.findPanorama(next, g.mode === 'daily'); } catch (_) {}
   }
   function reviveSkipped(g) {
     var idx = function (id) { for (var i = 0; i < g.plan.length; i++) if (g.plan[i].id === id) return i; return -1; };
@@ -319,7 +402,7 @@
     startRound();
   }
   function skipLocation() {
-    if (!game || !game.current || guess || onlineMode) return;
+    if (!game || !game.current || guess || onlineMode || game.mode === 'daily') return;
     if (game.skipped.indexOf(game.current.loc) < 0) game.skipped.push(game.current.loc);
     panoCache[game.current.loc] = null; game.current = null; persist();
     startRound();
@@ -356,6 +439,7 @@
         var res = await Net.guess({ gameId: g.id, round: g.rounds.length + 1, locationId: loc.id, lat: myGuess.lat, lng: myGuess.lng, panoLat: panoPos.lat, panoLng: panoPos.lng });
         if (token !== roundToken || game !== g) return;
         var srv = Logic.fromServer(res.game);
+        srv.mm = g.mm; srv.time = g.time;
         g.rounds = srv.rounds; g.skipped = srv.skipped; g.score = srv.score; g.distance_m = srv.distance_m; g.status = srv.status; g.finished_at = srv.finished_at;
         round = g.rounds[g.rounds.length - 1] || Logic.sanitizeGame({ plan: [loc], rounds: [res.round] }).rounds[0];
         g.current = null;
@@ -363,7 +447,7 @@
         if (token !== roundToken || game !== g) return;
         submitting = false; btn.disabled = false; btn.innerHTML = ic('target') + ' Tipp abgeben';
         if (e.auth) toast('Anmeldung ungültig – Tipp nicht gewertet.', 4000);
-        else if (/beendet|abgelaufen|bereits/i.test(e.message || '')) { toast('Partie wurde woanders weitergespielt.', 4000); await refreshServer(); game = g.mode === 'daily' ? store.daily : store.free; if (game) enterGame(game); else showMenu(); }
+        else if (/beendet|abgelaufen|bereits/i.test(e.message || '')) { toast('Partie wurde woanders weitergespielt.', 4000); await refreshServer(); game = store[slotOf(g)]; if (game) enterGame(game); else showMenu(); }
         else toast((e.offline ? 'Keine Verbindung' : 'Fehler') + ' – bitte erneut abgeben.', 4000);
         return;
       }
@@ -385,11 +469,12 @@
     $('#resultPlace').textContent = name ? name + (country ? ' · ' + country : '') : '–';
     $('#mapTitle').innerHTML = ic('flag') + ' Runde ' + round.n + ': ' + esc(name || 'Ergebnis');
     $('#btnNext').innerHTML = game.status === 'finished' ? ic('trophy') + ' Übersicht' : ic('next') + ' Weiter';
+    $('#btnEnd').classList.toggle('hidden', !(game.total === 0 && game.status !== 'finished'));
     setPhase('result'); hud();
     app.classList.add('map-open');
     var g = { lat: round.glat, lng: round.glng }, t = { lat: round.lat, lng: round.lng };
     resultView = { g: g, t: t, items: null };
-    $('#dailyRank').classList.add('hidden');
+    $('#dailyBox').classList.add('hidden');
     redrawResult();
     setTimeout(function () { if (phase === 'result' && map) { map.resize(); redrawResult(); } }, 320);
     if (game && game.mode === 'daily' && game.official) loadDailyFriends(round);
@@ -412,7 +497,9 @@
     var phone = innerWidth < 760, top = 96;
     if (onlineMode) return 60;
     if (kind === 'summary') return phone ? { top: top, right: 30, left: 30, bottom: Math.round(innerHeight * 0.62) } : { top: top, right: 490, bottom: 40, left: 50 };
-    return phone ? { top: top, right: 30, left: 30, bottom: 260 } : { top: top, right: 60, bottom: 190, left: 60 };
+    // Mit Freundesliste ist die Ergebnisleiste höher: Ausschnitt darüber halten
+    var bar = $('#dailyBox').classList.contains('hidden') ? 0 : document.querySelector('.gg-map-foot').offsetHeight + 40;
+    return phone ? { top: top, right: 30, left: 30, bottom: Math.max(260, bar) } : { top: top, right: 60, bottom: Math.max(190, bar), left: 60 };
   }
   function redrawResult() {
     if (!resultView || !map) return;
@@ -420,6 +507,40 @@
     if (resultView.items) map.showResultMulti(resultView.items, resultView.t); else map.showResult(resultView.g, resultView.t);
   }
   function initials(name) { return String(name || '?').trim().slice(0, 2).toUpperCase(); }
+  // ── Daily: Vergleich mit Freunden ──────────────────────────────────────────
+  // Rangliste nach Entfernung (scrollbar, eigene Zeile bleibt sichtbar). Auf der Karte stehen nur du und die
+  // FRIEND_PINS Besten; eine Zeile antippen zeigt genau diesen Tipp (nochmal antippen: zurück).
+  var FRIEND_PINS = 5;
+  function avatarOf(v) { return window.SpioniroUI && window.SpioniroUI.avatar ? window.SpioniroUI.avatar(v || '', '') : ''; }
+  function standings(mine, rows) {
+    var all = [{ me: true, name: 'Du', dist: mine.dist_m, pts: mine.points, glat: mine.glat, glng: mine.glng, row: null }].concat(rows.map(function (r) {
+      var rd = r.round || {};
+      return { me: false, name: r.display_name || r.username || '?', dist: rd.dist_m, pts: rd.points, glat: rd.glat, glng: rd.glng, row: r };
+    })).sort(function (a, b) { return a.dist - b.dist; });
+    var other = 0;
+    all.forEach(function (x, i) { x.rank = i + 1; x.color = x.me ? COLORS[0] : COLORS[(other++ % (COLORS.length - 1)) + 1]; });
+    return all;
+  }
+  /** Liste füllen; onShow(sichtbare Einträge) läuft sofort und bei jeder Auswahl. */
+  function fillStandings(head, list, all, onShow) {
+    var P = window.SpioniroPlayerIdentity, sel = -1;
+    var mine = all.filter(function (x) { return x.me; })[0];
+    head.innerHTML = '<b>Platz ' + mine.rank + ' von ' + all.length + '</b><small></small>';
+    list.innerHTML = all.map(function (x, i) {
+      var who = x.me ? '<span class="spi-identity"><span class="spi-avatar">' + myAvatarHtml() + '</span><span class="spi-name">Du</span></span>' : (P && P.render ? P.render(x.row, { link: true }) : esc(x.name));
+      return '<li class="' + (x.me ? 'me' : '') + '" data-i="' + i + '" tabindex="0" role="button" aria-pressed="false" style="--pc:' + x.color + '"><span class="gg-rk">' + x.rank + '</span><span class="nm">' + who + '</span><span class="d">' + esc(Logic.formatDistance(x.dist)) + '</span><b>' + Logic.formatPoints(x.pts) + '</b></li>';
+    }).join('');
+    var show = function () {
+      var shown = 0, visible = all.filter(function (x, i) { return x.me || (sel < 0 ? shown++ < FRIEND_PINS : i === sel); });
+      list.querySelectorAll('li').forEach(function (li) { var on = Number(li.dataset.i) === sel; li.classList.toggle('is-sel', on); li.setAttribute('aria-pressed', String(on)); });
+      head.lastElementChild.textContent = sel >= 0 ? 'Nochmal antippen: zurück' : all.length > FRIEND_PINS + 1 ? 'Karte: du + Top ' + FRIEND_PINS + ' · Zeile antippen' : 'Zeile antippen zum Vergleichen';
+      onShow(visible);
+    };
+    var toggle = function (li) { var i = Number(li.dataset.i); sel = sel === i ? -1 : i; show(); };
+    list.onclick = function (e) { var li = e.target.closest('li[data-i]'); if (li) toggle(li); };
+    list.onkeydown = function (e) { var li = e.target.closest('li[data-i]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(li); } };
+    show();
+  }
   // Daily: nach dem eigenen Tipp sehen, wie die Freunde diese Runde schon gespielt haben (der Server liefert erst dann)
   async function loadDailyFriends(round) {
     var g = game, token = roundToken;
@@ -428,28 +549,28 @@
       if (token !== roundToken || game !== g || phase !== 'result' || lastRound !== round) return;
       var rows = (res && res.rows) || [];
       if (!rows.length) return;
-      var all = [{ me: true, name: 'Du', dist: round.dist_m, pts: round.points, glat: round.glat, glng: round.glng, row: null }].concat(rows.map(function (r) {
-        return { me: false, name: r.display_name || r.username, dist: r.round.dist_m, pts: r.round.points, glat: r.round.glat, glng: r.round.glng, row: r };
-      })).sort(function (a, b) { return a.dist - b.dist; });
-      all.forEach(function (x, i) { x.color = x.me ? COLORS[0] : COLORS[(i % (COLORS.length - 1)) + 1]; });
-      var myAv = ''; try { var snap = window.SpioniroAccount && window.SpioniroAccount.getSnapshot && window.SpioniroAccount.getSnapshot(); myAv = (snap && snap.avatar) || ''; } catch (_) {}
-      var avOf = function (v) { return window.SpioniroUI && window.SpioniroUI.avatar ? window.SpioniroUI.avatar(v || '', '') : ''; };
-      resultView.items = all.map(function (x) { return { lat: x.glat, lng: x.glng, color: x.color, label: x.me ? 'DU' : initials(x.name), html: avOf(x.me ? myAv : (x.row && x.row.avatar)), me: x.me }; });
-      var P = window.SpioniroPlayerIdentity;
-      $('#dailyRank').innerHTML = all.map(function (x) {
-        var who = x.me ? 'Du' : (P && P.render ? P.render(x.row, { link: true }) : esc(x.name));
-        return '<li class="' + (x.me ? 'me' : '') + '" style="--pc:' + x.color + '"><span class="gg-player-dot"></span><span class="nm">' + who + '</span><span class="d">' + esc(Logic.formatDistance(x.dist)) + '</span><b>' + Logic.formatPoints(x.pts) + '</b></li>';
-      }).join('');
-      $('#dailyRank').classList.remove('hidden');
-      redrawResult();
+      $('#dailyBox').classList.remove('hidden');
+      fillStandings($('#dailyHead'), $('#dailyRank'), standings(round, rows), function (visible) {
+        resultView.items = visible.map(function (x) { return { lat: x.glat, lng: x.glng, color: x.color, label: x.me ? 'DU' : initials(x.name), html: x.me ? myAvatarHtml() : avatarOf(x.row && x.row.avatar), me: x.me }; });
+        redrawResult();
+      });
     } catch (_) {}
+  }
+  // Endlose Partie beenden → Übersicht
+  function endGame() {
+    var g = game; if (!g || g.total !== 0 || !g.rounds.length) return;
+    g.status = 'finished'; g.finished_at = new Date().toISOString(); g.current = null; persist();
+    guess = null; lastRound = null; resultView = null; roundToken++;
+    if (map) map.clearResult();
+    app.classList.remove('map-open'); setPhase('idle'); showSummary();
   }
   function nextRound() {
     if (phase !== 'result') return;
+    lastNextAt = Date.now();
     if (onlineMode) { Online().next(); return; }
     if (!game) return;
     guess = null; lastRound = null; resultView = null;
-    $('#dailyRank').classList.add('hidden');
+    $('#dailyBox').classList.add('hidden');
     map.clearResult();
     app.classList.remove('map-open');
     if (game.status === 'finished') { setPhase('idle'); showSummary(); return; }
@@ -461,9 +582,9 @@
     var g = game; if (!g) return;
     $('#summaryTitle').innerHTML = ic('flag') + ' ' + (g.mode === 'daily' ? 'Daily geschafft' : 'Partie beendet');
     $('#summaryScore').textContent = Logic.formatPoints(g.score);
-    $('#summarySub').textContent = 'von ' + Logic.formatPoints(Logic.MAX_GAME) + ' · ' + Logic.formatDistance(g.distance_m);
+    $('#summarySub').textContent = 'von ' + Logic.formatPoints(Logic.MAX_ROUND * (g.total || g.rounds.length)) + ' · ' + Logic.formatDistance(g.distance_m);
     var best = serverState && serverState.best;
-    $('#summaryNote').textContent = !g.official ? 'Nicht gewertet (ohne Account).' : g.mode === 'daily' ? 'Gewertet · morgen gibt es neue Orte.' : (best && g.score >= best.score ? 'Neuer Rekord!' : '');
+    $('#summaryNote').textContent = !g.official ? (!loggedIn() ? 'Nicht gewertet (ohne Account).' : g.total !== 5 ? 'Nicht gewertet (nur 5 Runden zählen).' : 'Nicht gewertet.') : g.mode === 'daily' ? 'Gewertet · morgen gibt es neue Orte.' : g.region === 'eu' ? 'EU-Modus · zählt nicht für die Bestenliste.' : (best && g.score >= best.score ? 'Neuer Rekord!' : '');
     var avHtml = myAvatarHtml();
     $('#summaryLegend').innerHTML = '<span class="lg"><span class="lg-t"><i>1</i></span>Richtiger Ort</span><span class="lg"><span class="lg-g">' + avHtml + '</span>Dein Tipp</span>';
     $('#summaryList').innerHTML = g.rounds.map(function (r) {
@@ -512,25 +633,24 @@
     var box = document.createElement('li'); box.className = 'gg-summary-friends'; box.innerHTML = '<p class="gg-sf-note">Freunde werden geladen …</p>';
     li.insertAdjacentElement('afterend', box);
     var rows = cache[n];
-    if (!rows) {
+    if (rows) await null;       // erst nach dem Ausschnitt der gewählten Runde zeichnen
+    else {
       try { var res = await Net.dailyRound(n); rows = cache[n] = (res && res.rows) || []; }
       catch (e) { rows = null; }
     }
     if (token !== summaryFriendsToken || phase !== 'summary' || game !== g || !box.isConnected) return;
     if (!rows) { box.innerHTML = '<p class="gg-sf-note">Tipps der Freunde gerade nicht erreichbar.</p>'; return; }
     if (!rows.length) { box.innerHTML = '<p class="gg-sf-note">Noch kein Freund hat diese Runde gespielt.</p>'; return; }
-    var P = window.SpioniroPlayerIdentity;
-    var avOf = function (v) { return window.SpioniroUI && window.SpioniroUI.avatar ? window.SpioniroUI.avatar(v || '', '') : ''; };
-    var items = rows.map(function (r, i) {
-      var nm = r.display_name || r.username || '?', rd = r.round || {};
-      return { r: r, lat: rd.glat, lng: rd.glng, color: COLORS[(i % (COLORS.length - 1)) + 1], label: nm, html: avOf(r.avatar),
-        info: Logic.formatDistance(rd.dist_m) + ' · ' + Logic.formatPoints(rd.points) + ' Punkte' };
-    }).filter(function (x) { return isFinite(x.lat) && isFinite(x.lng); });
-    box.innerHTML = '<ol class="gg-online-rank gg-daily-rank">' + items.map(function (x) {
-      var who = P && P.render ? P.render(x.r, { link: true }) : esc(x.label), rd = x.r.round;
-      return '<li style="--pc:' + x.color + '"><span class="gg-player-dot"></span><span class="nm">' + who + '</span><span class="d">' + esc(Logic.formatDistance(rd.dist_m)) + '</span><b>' + Logic.formatPoints(rd.points) + '</b></li>';
-    }).join('') + '</ol>';
-    if (map && map.showOthers) map.showOthers(n, items);
+    var mine = g.rounds.filter(function (r) { return r.n === n; })[0]; if (!mine) return;
+    box.innerHTML = '<p class="gg-rank-head"></p><ol class="gg-online-rank gg-daily-rank"></ol>';
+    fillStandings(box.firstElementChild, box.lastElementChild, standings(mine, rows), function (visible) {
+      if (!map || !map.showOthers) return;
+      var items = visible.filter(function (x) { return !x.me && isFinite(x.glat) && isFinite(x.glng); }).map(function (x) {
+        return { lat: x.glat, lng: x.glng, color: x.color, label: x.name, html: avatarOf(x.row.avatar), info: Logic.formatDistance(x.dist) + ' · ' + Logic.formatPoints(x.pts) + ' Punkte' };
+      });
+      if (items.length) map.showOthers(n, items); else if (map.clearOthers) map.clearOthers();
+    });
+    try { box.scrollIntoView({ block: 'nearest' }); } catch (_) {}
   }
   // Eigener Avatar als Markup (Konto-Profilbild); ohne Konto der Standard-Avatar bzw. leer → Pin zeigt „Du“
   function myAvatarHtml() {
@@ -553,7 +673,7 @@
     },
     onlineRound: async function (o) {
       lastOnlineRound = o;
-      resultView = null; $('#dailyRank').classList.add('hidden');
+      resultView = null; $('#dailyBox').classList.add('hidden');
       onlineMode = true; game = null; guess = null; lastRound = null; submitting = false; guessLocked = !!(o.spectator || o.guessed);
       var token = ++roundToken;
       $('#btnGuess').innerHTML = ic('pin') + ' Pin auf der Karte setzen'; $('#btnGuess').classList.add('is-place'); $('#btnGuess').classList.remove('is-go');
@@ -561,7 +681,7 @@
       hudSet({ round: o.round, rounds: o.rounds, score: o.score, kind: 'online', chip: '' });
       try { await ensureProvider(); } catch (e) { providerError = e; if (token !== roundToken) return; cover('error', providerMessage(e), { retry: !e.config }); setPhase('error'); return; }
       if (token !== roundToken) return;
-      map.clearResult(); map.reset(); app.classList.remove('map-open');
+      map.clearResult(); map.reset(o.region); smallMap();
       showPano({ pano: o.pano, lat: o.lat, lng: o.lng, move: o.move, lock: o.lock }, token);
       setPhase('guess');
     },
@@ -615,6 +735,9 @@
     $('#settingsInfo').textContent = info; $('#settingsNote').textContent = '';
     var daily = view === 'game' && game && game.mode === 'daily';
     $('#setRestart').classList.toggle('hidden', daily || onlineMode); $('#setGiveUp').classList.toggle('hidden', daily || onlineMode);
+    var endless = view === 'game' && !onlineMode && !!game && game.total === 0 && game.rounds.length > 0;
+    $('#setGiveUp').firstElementChild.textContent = endless ? 'Partie beenden' : 'Aufgeben';
+    $('#setGiveUp').lastElementChild.textContent = endless ? 'Zur Übersicht' : 'Ohne Wertung';
     $('#setLeave').classList.toggle('hidden', !onlineMode); $('#setMenu').classList.toggle('hidden', onlineMode);
     openDialog('settingsDialog');
   }
@@ -629,10 +752,14 @@
     var g = game; if (!g || g.mode === 'daily') return;
     roundToken++;
     if (g.official && g.id) { try { await Net.abandon(g.id); } catch (_) {} }
-    g.status = 'abandoned'; if (store.free === g) store.free = null; persist();
+    g.status = 'abandoned'; if (store[slotOf(g)] === g) store[slotOf(g)] = null; persist();
   }
-  async function restart() { closeDialog('settingsDialog'); await abandonCurrent(); game = null; startFree(); }
-  async function giveUp() { closeDialog('settingsDialog'); await abandonCurrent(); showMenu(); }
+  async function restart() { var o = game ? Logic.normOptions(game) : solo; closeDialog('settingsDialog'); await abandonCurrent(); game = null; startFree(o); }
+  async function giveUp() {
+    closeDialog('settingsDialog');
+    if (game && game.total === 0 && game.rounds.length) { endGame(); return; }
+    await abandonCurrent(); showMenu();
+  }
   async function leaveOnline() {
     if (!Online() || !Online().active()) return showMenu();
     var ok = await UI().confirm({ title: view === 'lobby' ? 'Lobby verlassen?' : 'Partie verlassen?', ok: 'Verlassen', cancel: 'Bleiben' });
@@ -650,21 +777,31 @@
       extras: [
         { id: 'smDaily', label: 'Daily', sub: 'Heute · 1 Versuch', icon: 'sun', cls: 'sm-accent', order: -2, onClick: openDaily },
       ],
-      localLabel: 'Spielen', localSub: '5 Orte weltweit', localIcon: 'globe',
-      onLocal: playFree,
+      localLabel: 'Spielen', localSub: 'Allein', localIcon: 'globe',
+      setup: ['#soloSetup'], onLocal: renderSetup, onBack: refreshMenu,
     });
   }
   function wire() {
     $('#btnGuess').addEventListener('click', submitGuess);
     $('#btnNext').addEventListener('click', nextRound);
-    $('#mapToggle').addEventListener('click', function () { app.classList.add('map-open'); setTimeout(function () { map && map.resize(); }, 300); });
+    $('#btnEnd').addEventListener('click', endGame);
+    $('#soloSetup').addEventListener('click', function (e) {
+      var b = e.target.closest('.chip'); if (!b) return;
+      var key = b.parentNode.dataset.key, change = Object.assign({}, solo);
+      change[key] = key === 'total' || key === 'time' ? Number(b.dataset.v) : b.dataset.v;
+      solo = Logic.normOptions(change); savePrefs(); renderSetup();
+    });
+    $('#setupStart').addEventListener('click', function () { startFree(solo); });
+    $('#setupResume').addEventListener('click', function () { if (resumable(store.free)) enterGame(store.free); });
+    $('#mapToggle').addEventListener('click', function () { if (Date.now() - lastNextAt < 450) return;   // Doppeltipp auf „Weiter“ darf die Karte nicht aufklappen
+      app.classList.add('map-open'); setTimeout(function () { map && map.resize(); }, 300); });
     $('#mapClose').addEventListener('click', function () { app.classList.remove('map-open'); });
     var panel = $('#mapPanel');
     panel.addEventListener('pointerenter', function (e) { if (!FINE || e.pointerType === 'touch') return; clearTimeout(hoverT); hoverT = setTimeout(function () { setHover(true); }, 140); });
     panel.addEventListener('pointerleave', function () { clearTimeout(hoverT); hoverT = setTimeout(function () { setHover(false); }, 450); });
     $('#mapPin').addEventListener('click', function () { pinned = !pinned; $('#mapPin').setAttribute('aria-pressed', String(pinned)); $('#mapPin').classList.toggle('on', pinned); setHover(pinned); });
     $('#panoStart').addEventListener('click', function () { if (pano && pano.reset) pano.reset(); });
-    $('#mapSize').addEventListener('click', function () { mapSize = mapSize === 's' ? 'm' : mapSize === 'm' ? 'l' : 's'; $('#mapPanel').dataset.size = mapSize; savePrefs(); });
+    $('#mapSize').addEventListener('click', function () { mapSize = mapSize === 's' ? 'm' : mapSize === 'm' ? 'l' : 's'; $('#mapPanel').dataset.size = mapSize; });
     $('#mapPanel').addEventListener('transitionend', function (e) { if (e.target === e.currentTarget && map) map.resize(); });
     $('#coverRetry').addEventListener('click', retryRound);
     $('#coverSkip').addEventListener('click', skipLocation);
@@ -674,7 +811,7 @@
     $('#setLeave').addEventListener('click', function () { closeDialog('settingsDialog'); leaveOnline(); });
     $('#setRestart').addEventListener('click', function (e) { confirmTap(e.currentTarget, restart); });
     $('#setGiveUp').addEventListener('click', function (e) { confirmTap(e.currentTarget, giveUp); });
-    $('#summaryAgain').addEventListener('click', function () { closeDialog('summaryDialog'); game = null; startFree(); });
+    $('#summaryAgain').addEventListener('click', function () { var o = game && game.mode !== 'daily' ? Logic.normOptions(game) : solo; closeDialog('summaryDialog'); game = null; startFree(o); });
     $('#backLink').addEventListener('click', function (e) { if (Online() && Online().active()) { e.preventDefault(); leaveOnline(); } });
     var closeSummary = function () { if (onlineMode) return; if (game && game.status === 'finished') showMenu(); };
     document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-close'); closeDialog(id); resetConfirm(); if (id === 'summaryDialog') closeSummary(); }); });

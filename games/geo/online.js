@@ -280,7 +280,7 @@ window.GeoOnline = (function () {
     if (ph === 'round') {
       if (shown.key !== st.startAt || shown.phase !== 'round') {
         shown.round = st.round; shown.key = st.startAt; shown.phase = 'round';
-        S.onlineRound({ pano: st.pano, move: moveMode() === 'move', lock: moveMode() === 'nmpz', round: st.round, rounds: roundsLabel(), score: (st.scores || {})[me()] || 0,
+        S.onlineRound({ pano: st.pano, region: settings().region, move: moveMode() === 'move', lock: moveMode() === 'nmpz', round: st.round, rounds: roundsLabel(), score: (st.scores || {})[me()] || 0,
           spectator: spectator(), guessed: !!(st.guessed || {})[me()] || guessedKey === st.startAt });
       }
       renderRoundState();
@@ -294,7 +294,7 @@ window.GeoOnline = (function () {
   function renderHud() {
     var d = duel(), mu = myUnit();
     // Kein Raumcode im Spiel; nur die Teamfarbe, wenn mit Teams gespielt wird
-    var chip = teamsOn() && players().indexOf(me()) >= 0 ? TEAM_NAME[teamOf(me())] : '', tr = totalRounds();
+    var chip = [settings().region === 'eu' ? 'EU' : '', teamsOn() && players().indexOf(me()) >= 0 ? TEAM_NAME[teamOf(me())] : ''].filter(Boolean).join(' · '), tr = totalRounds();
     stage().hud({ round: Math.max(1, st.round || 1), rounds: '', score: (st.scores || {})[me()] || 0,
       chip: chip, kind: 'online', hp: d && players().indexOf(me()) >= 0 ? hpOf(mu) : null, mult: d ? (indivOn() ? unitMult(mu) : (st.mult || 1)) : null, vs: d && (st.units || []).length === 2 });
   }
@@ -518,7 +518,7 @@ window.GeoOnline = (function () {
   // ── Lobby ──────────────────────────────────────────────────────────────────
   function shownSettings() {
     var p = settingsPending && Date.now() - settingsPending.at < 2500 ? settingsPending.v : null;
-    var s = Object.assign({ rounds: 0, time: 0, move: true, mm: 'move', mode: 'duel', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false }, settings(), p || {});
+    var s = Object.assign({ rounds: 0, time: 0, move: true, mm: 'move', mode: 'duel', hp: 6000, teams: 0, rush: true, rushSec: 15, multMode: 'slow', indiv: false, region: 'world' }, settings(), p || {});
     if (!s.mm) s.mm = s.move === false ? 'nomove' : 'move';
     if (s.rushSec == null) s.rushSec = s.rush ? 15 : 0;
     return s;
@@ -551,10 +551,11 @@ window.GeoOnline = (function () {
       b.disabled = !host || (v === 0 ? dir > 0 : (dir < 0 ? v <= 3 : (v >= 10 && !d)));
     });
     var chipSet = function (sel, attr, val) { document.querySelectorAll(sel + ' .chip').forEach(function (b) { var on = String(b.getAttribute(attr)) === String(val); b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); b.disabled = !host; }); };
+    chipSet('#regionChips', 'data-region', s.region);
     chipSet('#modeChips', 'data-mode', s.mode); chipSet('#hpChips', 'data-hp', s.hp); chipSet('#teamChips', 'data-teams', s.teams); chipSet('#timeChips', 'data-time', s.time);
     chipSet('#rushChips', 'data-rush', s.rushSec); chipSet('#moveChips', 'data-mm', s.mm); chipSet('#multChips', 'data-mult', s.multMode);
     $('teamsRow').classList.toggle('hidden', d); $('timeRow').classList.toggle('hidden', d);   // Teams und Rundenzeit nur im Punktemodus
-    $('setSummary').textContent = (d ? 'Duell' : 'Punkte') + ' · ' + (s.rounds === 0 ? '∞ Runden' : s.rounds + ' Runden') + (d ? ' · ' + fmt(s.hp) + ' Leben' : (s.time ? ' · ' + s.time + ' s' : '') + (tm ? ' · 2 Teams' : '')) + ' · ' + ({ move: 'Bewegen', nomove: 'Ohne Bewegen', nmpz: 'NMPZ' }[s.mm] || '');
+    $('setSummary').textContent = (s.region === 'eu' ? 'EU · ' : '') + (d ? 'Duell' : 'Punkte') + ' · ' + (s.rounds === 0 ? '∞ Runden' : s.rounds + ' Runden') + (d ? ' · ' + fmt(s.hp) + ' Leben' : (s.time ? ' · ' + s.time + ' s' : '') + (tm ? ' · 2 Teams' : '')) + ' · ' + ({ move: 'Bewegen', nomove: 'Ohne Bewegen', nmpz: 'NMPZ' }[s.mm] || '');
     $('hpRow').classList.toggle('hidden', !d); $('multRow').classList.toggle('hidden', !d); $('indivRow').classList.toggle('hidden', !d); $('multHint').classList.toggle('hidden', !d);
     var sw = function (id, on) { var el = $(id); el.setAttribute('aria-checked', String(!!on)); el.disabled = !host; };
     sw('setIndiv', s.indiv);
@@ -590,7 +591,7 @@ window.GeoOnline = (function () {
     clearTimeout(cfgTimer);
     cfgTimer = setTimeout(function () {
       var v = settingsPending.v;
-      rpc('geo_room_configure', args({ p_settings: { rounds: v.rounds, time: v.time, mm: v.mm, mode: v.mode, hp: v.hp, teams: v.teams, rushSec: v.rushSec, multMode: v.multMode, indiv: !!v.indiv } })).catch(function (e) { lobbyError(errText(e)); });
+      rpc('geo_room_configure', args({ p_settings: { rounds: v.rounds, time: v.time, mm: v.mm, mode: v.mode, hp: v.hp, teams: v.teams, rushSec: v.rushSec, multMode: v.multMode, indiv: !!v.indiv, region: v.region } })).catch(function (e) { lobbyError(errText(e)); });
     }, 180);
   }
   async function setTeam(pid, team) { try { await rpc('geo_room_team', args({ p_team: team, p_target: pid })); pullRoom(); } catch (e) { lobbyError(errText(e)); } }
@@ -826,6 +827,7 @@ window.GeoOnline = (function () {
     });
     var chips = function (id, attr, key, num) { var el = $(id); if (el) el.onclick = function (e) { var b = e.target.closest('[' + attr + ']'); if (!b || b.disabled) return; var o = {}; o[key] = num ? Number(b.getAttribute(attr)) : b.getAttribute(attr); configure(o); }; };
     chips('timeChips', 'data-time', 'time', true); chips('modeChips', 'data-mode', 'mode', false); chips('hpChips', 'data-hp', 'hp', true); chips('teamChips', 'data-teams', 'teams', true);
+    chips('regionChips', 'data-region', 'region', false);
     chips('rushChips', 'data-rush', 'rushSec', true); chips('moveChips', 'data-mm', 'mm', false); chips('multChips', 'data-mult', 'multMode', false);
     q('setIndiv', function () { configure({ indiv: !shownSettings().indiv }); });
     q('shuffleBtn', shuffleTeams); q('startBtn', startGame);

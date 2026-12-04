@@ -1,6 +1,6 @@
 /**
  * net.js – GeoGuessr: RPC-Aufrufe an Supabase (PostgREST) per fetch, ohne supabase-js (wie Block Boom).
- *   GeoNet.state() · start() · abandon(gameId) · guess({...}) · leaderboard(scope, offset, limit)
+ *   GeoNet.state() · start(options) · abandon(gameId) · guess({...}) · leaderboard(scope, offset, limit)
  * Fehler: err.offline (keine Verbindung/Timeout) · err.auth (Login ungültig) · err.status (HTTP)
  */
 window.GeoNet = (function () {
@@ -57,7 +57,13 @@ window.GeoNet = (function () {
     creds: creds,
     rpc: rpc,
     state: function () { return rpc('geo_state', withCreds({})); },
-    start: function () { return rpc('geo_game_start', withCreds({})); },
+    // Karte und Ortsart nur mitschicken, wenn sie vom Standard abweichen: so läuft der Standard auch ohne die neue Migration
+    start: function (o) {
+      var a = {};
+      if (o && o.region === 'eu') a.p_region = 'eu';
+      if (o && o.kind && o.kind !== 'town') a.p_kind = o.kind;
+      return rpc('geo_game_start', withCreds(a));
+    },
     abandon: function (gameId) { return rpc('geo_game_abandon', withCreds({ p_game_id: gameId })); },
     guess: function (o) {
       return rpc('geo_guess', withCreds({

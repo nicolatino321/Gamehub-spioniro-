@@ -3943,6 +3943,26 @@ grant select, insert, update, delete on table public.secret_reward_codes to serv
 grant select, insert, update, delete on table public.account_entitlements to service_role;
 grant select, insert, update, delete on table public.secret_code_redemptions to service_role;
 
+-- Was ein Konto besitzt: eingelöste Extras – Admins (Rolle dev) zusätzlich automatisch jedes Extra aus jedem
+-- Secret-Code (bei gleichem Schlüssel zählt der neueste Code). Ohne Admin-Rolle fällt das sofort wieder weg.
+create schema if not exists private;
+create or replace view private.account_owned_entitlements as
+  select e.account_id, e.entitlement_key, e.label, e.reward, e.source_code_id, e.unlocked_at
+  from public.account_entitlements e
+  union all
+  select a.id, c.entitlement_key, c.label, c.reward, c.id, c.created_at
+  from public.accounts a
+  cross join (
+    select distinct on (pg_catalog.lower(pg_catalog.btrim(s.reward->>'entitlement_key')))
+      pg_catalog.lower(pg_catalog.btrim(s.reward->>'entitlement_key')) as entitlement_key, s.label, s.reward, s.id, s.created_at
+    from public.secret_reward_codes s
+    order by 1, s.created_at desc
+  ) c
+  where a.role = 'dev'
+    and c.entitlement_key ~ '^[a-z0-9][a-z0-9._-]{2,79}$'
+    and not exists (select 1 from public.account_entitlements e where e.account_id = a.id and e.entitlement_key = c.entitlement_key);
+revoke all on private.account_owned_entitlements from public, anon, authenticated;
+
 create or replace function public.account_secret_rewards(p_username text, p_code text)
 returns jsonb
 language plpgsql
@@ -4328,7 +4348,7 @@ begin
     '[]'::jsonb
   )
   into v_result
-  from public.account_entitlements e
+  from private.account_owned_entitlements e
   where e.account_id = v_account.id;
 
   return v_result;
@@ -4449,7 +4469,7 @@ begin
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
 
   select e.reward->>'asset_path' into v_path
-  from public.account_entitlements e
+  from private.account_owned_entitlements e
   where e.account_id = v_account.id
     and e.entitlement_key = v_key
     and e.reward->>'kind' in ('background','image_background','image_skin');
@@ -9793,7 +9813,14 @@ notify pgrst,'reload schema';
 -- Tabellen (RLS an, kein Direktzugriff – nur über die RPCs):
 --   public.geo_locations     Ortspool (id, name, country, region, lat, lng, active)
 --   public.geo_daily_plans   Kandidatenliste je Tag
---   public.geo_games         Partien (plan, rounds als JSON, Punkte, Entfernung, Status)
+--   public.geo_games         Partien (plan, rounds als JSON, Punkte, Entfernung, Status, Karte world/eu, Ortsart)
+--   Ortsart (geo_locations.kind): 'town' = Städtenähe (Zufallsversatz 1–35 km), 'random' = gewürfelte, geprüfte Stelle
+--   (games/geo/spots.js, ohne Versatz). Partien: town · random · mix (70 % Zufall). Daily und Lobby: nur 'town'.
+--   private.geo_seen         zuletzt gesehene Orte je Spieler (Solo + Lobby) – gegen Wiederholungen
+--
+-- Auswahl (private.geo_pick_plan): je Land ein Ort, den die Spieler zuletzt nicht gesehen haben; Länder mit
+-- vielen Orten häufiger (Gewicht √Anzahl), gerade gespielte seltener. EU-Modus: nur die 27 EU-Staaten,
+-- zählt nicht für Rekord und „Alle“-/Freunde-Bestenliste.
 --
 -- Idempotent: mehrfach ausführbar.
 -- =============================================================================
@@ -9809,6 +9836,9 @@ create table if not exists public.geo_locations (
   lng     double precision not null check (lng between -180 and 180),
   active  boolean not null default true
 );
+alter table public.geo_locations add column if not exists kind text not null default 'town';
+alter table public.geo_locations drop constraint if exists geo_locations_kind_check;
+alter table public.geo_locations add constraint geo_locations_kind_check check (kind in ('town', 'random'));
 alter table public.geo_locations enable row level security;
 revoke all on public.geo_locations from public, anon, authenticated;
 
@@ -9842,6 +9872,28 @@ create index if not exists geo_games_best_idx on public.geo_games(user_id, score
 create index if not exists geo_games_daily_idx on public.geo_games(day, score desc, distance_m) where mode = 'daily' and status = 'finished';
 alter table public.geo_games enable row level security;
 revoke all on public.geo_games from public, anon, authenticated;
+alter table public.geo_games add column if not exists region text not null default 'world';
+alter table public.geo_games drop constraint if exists geo_games_region_check;
+alter table public.geo_games add constraint geo_games_region_check check (region in ('world', 'eu'));
+alter table public.geo_games add column if not exists kind text not null default 'town';
+alter table public.geo_games drop constraint if exists geo_games_kind_check;
+alter table public.geo_games add constraint geo_games_kind_check check (kind in ('town', 'random', 'mix'));
+
+-- Zuletzt gesehene Orte; player_key wie die Spieler-ID der Lobby ('u:<Account>' bzw. 'g:<Gast>')
+create table if not exists private.geo_seen (
+  player_key  text not null,
+  location_id integer not null,
+  at          timestamptz not null default now(),
+  primary key (player_key, location_id)
+);
+create index if not exists geo_seen_recent_idx on private.geo_seen(player_key, at desc);
+revoke all on private.geo_seen from public, anon, authenticated;
+insert into private.geo_seen(player_key, location_id, at)
+  select 'u:' || g.user_id::text, (e.r ->> 'loc')::integer, max(g.updated_at)
+  from public.geo_games g cross join lateral pg_catalog.jsonb_array_elements(g.rounds) e(r)
+  where g.updated_at > pg_catalog.now() - interval '120 days'
+  group by 1, 2
+on conflict do nothing;
 
 -- ── Rechnen (identisch zu games/geo/logic.js) ─────────────────────────────────
 create or replace function private.geo_distance_m(p_lat1 double precision, p_lng1 double precision, p_lat2 double precision, p_lng2 double precision)
@@ -9918,8 +9970,9 @@ $$;
 -- olat/olng = Zufallspunkt, alt = zwei Ersatzpunkte (neue Clients, GeoLogic.normalizePlan)
 create or replace function private.geo_plan_json_seeded(p_ids integer[], p_seed text)
 returns jsonb language sql stable set search_path = '' as $$
-  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'lat', l.lat, 'lng', l.lng, 'olat', o2.p[1], 'olng', o2.p[2],
-           'alt', pg_catalog.jsonb_build_array(pg_catalog.to_jsonb(o2.b), pg_catalog.to_jsonb(o2.c))) order by o.ord), '[]'::jsonb)
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', l.id, 'lat', l.lat, 'lng', l.lng,
+           'olat', case when l.kind = 'random' then l.lat else o2.p[1] end, 'olng', case when l.kind = 'random' then l.lng else o2.p[2] end,
+           'alt', case when l.kind = 'random' then '[]'::jsonb else pg_catalog.jsonb_build_array(pg_catalog.to_jsonb(o2.b), pg_catalog.to_jsonb(o2.c)) end) order by o.ord), '[]'::jsonb)
   from pg_catalog.unnest(p_ids) with ordinality as o(id, ord)
   join public.geo_locations l on l.id = o.id
   cross join lateral (select private.geo_offset(p_seed || ':' || l.id::text, l.lat, l.lng, private.geo_max_km(l.country)) as p,
@@ -9930,30 +9983,92 @@ $$;
 create or replace function private.geo_game_json(g public.geo_games)
 returns jsonb language sql stable set search_path = '' as $$
   select pg_catalog.jsonb_build_object(
-    'id', g.id, 'mode', g.mode, 'day', g.day, 'plan', private.geo_plan_json_seeded(g.plan, private.geo_game_seed(g.mode, g.day, g.id)), 'rounds', g.rounds,
+    'id', g.id, 'mode', g.mode, 'region', g.region, 'kind', g.kind, 'day', g.day, 'plan', private.geo_plan_json_seeded(g.plan, private.geo_game_seed(g.mode, g.day, g.id)), 'rounds', g.rounds,
     'skipped', pg_catalog.to_jsonb(g.skipped), 'score', g.score, 'distance_m', pg_catalog.round(g.distance_m::numeric)::integer,
     'status', g.status, 'started_at', g.started_at, 'finished_at', g.finished_at)
 $$;
 
--- Tagesplan: 20 Kandidaten, Reihenfolge aus md5(Tag:Ort) – einmal gespeichert, danach fix.
+-- EU-Modus: die 27 Mitgliedstaaten (= GeoLogic.EU_COUNTRIES)
+create or replace function private.geo_is_eu(p_country text)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_country in ('Belgien', 'Bulgarien', 'Dänemark', 'Deutschland', 'Estland', 'Finnland', 'Frankreich', 'Griechenland', 'Irland', 'Italien', 'Kroatien', 'Lettland', 'Litauen', 'Luxemburg', 'Malta', 'Niederlande', 'Österreich', 'Polen', 'Portugal', 'Rumänien', 'Schweden', 'Slowakei', 'Slowenien', 'Spanien', 'Tschechien', 'Ungarn', 'Zypern')
+$$;
+
+-- Tagesplan: 20 Kandidaten aus 20 Ländern, möglichst ohne die Orte der letzten 45 Tage; Reihenfolge aus md5(Tag) –
+-- einmal gespeichert, danach fix.
 create or replace function private.geo_daily_plan(p_day date)
 returns integer[] language plpgsql set search_path = '' as $$
 declare v_ids integer[];
 begin
   select location_ids into v_ids from public.geo_daily_plans where day = p_day;
   if v_ids is not null then return v_ids; end if;
-  v_ids := array(select id from public.geo_locations where active order by pg_catalog.md5(p_day::text || ':' || id::text) limit 20);
+  v_ids := array(
+    with used as (
+      select distinct u.id from public.geo_daily_plans d cross join lateral pg_catalog.unnest(d.location_ids) u(id)
+      where d.day < p_day and d.day >= p_day - 45
+    ), per_country as (
+      select distinct on (l.country) l.id, l.country, (u.id is not null) as old,
+             pg_catalog.count(*) over (partition by l.country) as total
+      from public.geo_locations l left join used u on u.id = l.id
+      where l.active and l.kind = 'town'
+      order by l.country, (u.id is not null), pg_catalog.md5(p_day::text || ':' || l.id::text)
+    )
+    select c.id from per_country c
+    order by c.old, -pg_catalog.ln((('x' || pg_catalog.substr(pg_catalog.md5(p_day::text || ':' || c.country), 1, 7))::bit(28)::integer + 1) / 268435457.0::double precision)
+                    / pg_catalog.sqrt(c.total::double precision)
+    limit 20);
   if coalesce(pg_catalog.array_length(v_ids, 1), 0) < 5 then raise exception 'geo: zu wenige Orte im Pool'; end if;
   insert into public.geo_daily_plans(day, location_ids) values (p_day, v_ids) on conflict (day) do nothing;
   select location_ids into v_ids from public.geo_daily_plans where day = p_day;
   return v_ids;
 end $$;
 
--- Zufallsplan: 10 Orte aus 10 verschiedenen Ländern.
-create or replace function private.geo_random_plan()
+-- Zufallsplan: p_n Orte aus verschiedenen Ländern, abgestimmt auf das, was die Spieler zuletzt gesehen haben
+drop function if exists private.geo_random_plan();
+drop function if exists private.geo_pick_plan(text[], text, integer[], integer);
+create or replace function private.geo_pick_plan(p_players text[], p_region text, p_exclude integer[], p_n integer, p_kind text default 'town')
 returns integer[] language sql volatile set search_path = '' as $$
-  select array(select x.id from (select distinct on (country) id, country, pg_catalog.random() as r from public.geo_locations where active order by country, r) x order by pg_catalog.random() limit 20)
+  with seen as (
+    select s.location_id as id, pg_catalog.max(s.at) as at from private.geo_seen s
+    where s.player_key = any(p_players) group by s.location_id
+    order by pg_catalog.max(s.at) desc limit 200
+  ), recent as (
+    select l.country, pg_catalog.count(*) as n from (select id from seen order by at desc limit 10) x
+    join public.geo_locations l on l.id = x.id group by l.country
+  ), pool as (
+    select l.id, l.country, l.kind, s.at, pg_catalog.count(*) over (partition by l.country) as total,
+           pg_catalog.count(*) over (partition by l.country, l.kind) as same_kind
+    from public.geo_locations l left join seen s on s.id = l.id
+    where l.active and (p_region is distinct from 'eu' or private.geo_is_eu(l.country))
+      and (p_kind = 'mix' or l.kind = case when p_kind = 'random' then 'random' else 'town' end)
+      and not (l.id = any(coalesce(p_exclude, '{}'::integer[])))
+  ), per_country as (
+    -- gemischt: je Land zu 70 % eine Zufallsstelle, zu 30 % ein Stadtort
+    select distinct on (p.country) p.id, p.country, p.at, p.total
+    from pool p
+    order by p.country, p.at asc nulls first,
+      -pg_catalog.ln(1 - pg_catalog.random()) / ((case when p_kind <> 'mix' then 1.0 when p.kind = 'random' then 0.7 else 0.3 end) / p.same_kind)
+  )
+  select array(
+    select c.id from per_country c left join recent r on r.country = c.country
+    order by (c.at is not null), -pg_catalog.ln(1 - pg_catalog.random()) / (pg_catalog.sqrt(c.total::double precision) / (1 + coalesce(r.n, 0)))
+    limit p_n)
 $$;
+
+-- Jede gewertete Runde als gesehen merken
+create or replace function private.geo_remember_rounds()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if pg_catalog.jsonb_array_length(new.rounds) > pg_catalog.jsonb_array_length(old.rounds) then
+    insert into private.geo_seen(player_key, location_id, at)
+    values ('u:' || new.user_id::text, (new.rounds -> (pg_catalog.jsonb_array_length(new.rounds) - 1) ->> 'loc')::integer, pg_catalog.now())
+    on conflict (player_key, location_id) do update set at = excluded.at;
+  end if;
+  return new;
+end $$;
+drop trigger if exists geo_remember_rounds on public.geo_games;
+create trigger geo_remember_rounds after update of rounds on public.geo_games
+  for each row execute function private.geo_remember_rounds();
 
 create or replace function private.geo_row_json(p_user uuid, p_rank bigint, p_score integer, p_distance double precision, p_at timestamptz, p_me uuid)
 returns jsonb language sql stable set search_path = '' as $$
@@ -9975,7 +10090,9 @@ revoke execute on function private.geo_game_seed(text, date, uuid) from public, 
 revoke execute on function private.geo_plan_json_seeded(integer[], text) from public, anon, authenticated;
 revoke execute on function private.geo_game_json(public.geo_games) from public, anon, authenticated;
 revoke execute on function private.geo_daily_plan(date) from public, anon, authenticated;
-revoke execute on function private.geo_random_plan() from public, anon, authenticated;
+revoke execute on function private.geo_is_eu(text) from public, anon, authenticated;
+revoke execute on function private.geo_pick_plan(text[], text, integer[], integer, text) from public, anon, authenticated;
+revoke execute on function private.geo_remember_rounds() from public, anon, authenticated;
 revoke execute on function private.geo_row_json(uuid, bigint, integer, double precision, timestamptz, uuid) from public, anon, authenticated;
 
 -- ── RPC: Stand laden (legt die Daily-Partie des Tages an, liefert laufende freie Partie + Rekord) ──
@@ -9992,19 +10109,23 @@ begin
   select * into v_daily from public.geo_games where user_id = v_me.id and mode = 'daily' and day = v_today;
   select * into v_free from public.geo_games where user_id = v_me.id and mode = 'free' and status = 'active' order by started_at desc limit 1;
   select jsonb_build_object('score', g.score, 'distance_m', round(g.distance_m::numeric)::integer, 'at', g.finished_at) into v_best
-    from public.geo_games g where g.user_id = v_me.id and g.status = 'finished' order by g.score desc, g.distance_m asc, g.finished_at asc limit 1;
+    from public.geo_games g where g.user_id = v_me.id and g.status = 'finished' and g.region = 'world' order by g.score desc, g.distance_m asc, g.finished_at asc limit 1;
   return jsonb_build_object('day', v_today, 'daily', private.geo_game_json(v_daily),
     'free', case when v_free.id is null then null else private.geo_game_json(v_free) end, 'best', v_best);
 end $$;
 
 -- ── RPC: neue freie Partie (bricht eine laufende freie Partie ab) ─────────────
-create or replace function public.geo_game_start(p_username text, p_code text)
+drop function if exists public.geo_game_start(text, text);
+drop function if exists public.geo_game_start(text, text, text);
+create or replace function public.geo_game_start(p_username text, p_code text, p_region text default 'world', p_kind text default 'town')
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare v_me public.accounts%rowtype; v_g public.geo_games%rowtype;
+declare v_me public.accounts%rowtype; v_g public.geo_games%rowtype; v_region text := case when p_region = 'eu' then 'eu' else 'world' end;
+  v_kind text := case when p_kind in ('random', 'mix') then p_kind else 'town' end;
 begin
   v_me := public._social_require_account(p_username, p_code);
   update public.geo_games set status = 'abandoned', updated_at = now() where user_id = v_me.id and mode = 'free' and status = 'active';
-  insert into public.geo_games(user_id, mode, plan) values (v_me.id, 'free', private.geo_random_plan()) returning * into v_g;
+  insert into public.geo_games(user_id, mode, region, kind, plan)
+    values (v_me.id, 'free', v_region, v_kind, private.geo_pick_plan(array['u:' || v_me.id::text], v_region, '{}'::integer[], 20, v_kind)) returning * into v_g;
   if coalesce(array_length(v_g.plan, 1), 0) < 5 then raise exception 'geo: zu wenige Orte im Pool'; end if;
   return private.geo_game_json(v_g);
 end $$;
@@ -10066,6 +10187,7 @@ begin
   v_off := private.geo_offset(v_seed, v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country));
   v_alt_b := private.geo_offset(v_seed || ':b', v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country) * 0.6);
   v_alt_c := private.geo_offset(v_seed || ':c', v_loc.lat, v_loc.lng, private.geo_max_km(v_loc.country) * 0.3);
+  if v_loc.kind = 'random' then v_off := array[v_loc.lat, v_loc.lng]; v_alt_b := v_off; v_alt_c := v_off; end if;
   v_tlat := v_off[1]; v_tlng := v_off[2];
   if p_pano_lat is not null and p_pano_lng is not null and p_pano_lat between -90 and 90 and p_pano_lng between -180 and 180
      and (private.geo_distance_m(v_off[1], v_off[2], p_pano_lat, p_pano_lng) <= 6500
@@ -10106,7 +10228,7 @@ begin
     select x.user_id, x.score, x.distance_m, x.at from (
       select distinct on (g.user_id) g.user_id, g.score, g.distance_m, g.finished_at as at
       from public.geo_games g
-      where v_scope in ('global', 'friends') and g.status = 'finished'
+      where v_scope in ('global', 'friends') and g.status = 'finished' and g.region = 'world'
         and (v_scope = 'global' or g.user_id = v_me
              or (public._social_are_friends(v_me, g.user_id) and not public._social_is_blocked(v_me, g.user_id)))
       order by g.user_id, g.score desc, g.distance_m asc, g.finished_at asc
@@ -10136,12 +10258,12 @@ begin
 end $$;
 
 revoke execute on function public.geo_state(text, text) from public;
-revoke execute on function public.geo_game_start(text, text) from public;
+revoke execute on function public.geo_game_start(text, text, text, text) from public;
 revoke execute on function public.geo_game_abandon(text, text, uuid) from public;
 revoke execute on function public.geo_guess(text, text, uuid, integer, integer, double precision, double precision, double precision, double precision) from public;
 revoke execute on function public.geo_leaderboard(text, text, text, integer, integer) from public;
 grant execute on function public.geo_state(text, text) to anon, authenticated;
-grant execute on function public.geo_game_start(text, text) to anon, authenticated;
+grant execute on function public.geo_game_start(text, text, text, text) to anon, authenticated;
 grant execute on function public.geo_game_abandon(text, text, uuid) to anon, authenticated;
 grant execute on function public.geo_guess(text, text, uuid, integer, integer, double precision, double precision, double precision, double precision) to anon, authenticated;
 grant execute on function public.geo_leaderboard(text, text, text, integer, integer) to anon, authenticated;
@@ -10208,6 +10330,8 @@ grant execute on function public.geo_daily_round(text, text, integer) to anon, a
 --   • Einstellungen wie GeoGuessr: Bewegung (move/nomove/nmpz), Leben 1.000–50.000, Rundenzeit, Zeit nach dem ersten Tipp,
 --     Schadensmultiplikator (off/slow/fast/rapid), individuelle Multiplikatoren (nur der Rundensieger erhöht seinen eigenen)
 --     und Rundenlimit; im Duell 0 = unbegrenzt (bis eine Seite 0 Leben hat, Plan wird per geo_room_extend nachgelegt, max. 50).
+--   • Karte: Welt oder Europäische Union (settings.region). Kandidaten meiden, was die Spieler im Raum zuletzt
+--     gesehen haben (private.geo_seen) und was im Raum schon geplant war (private.geo_room_used, auch bei Revanchen).
 -- Keine Bestenlisten-Wertung (nur Freundesrunden).
 --
 -- Setzt 62_draw_guess.sql (private.draw_int/draw_bool), 63_room_codes.sql und 73_geoguessr.sql voraus.
@@ -10240,6 +10364,13 @@ create table if not exists private.geo_room_guesses (
   primary key (room_id, round_no, player_id)
 );
 revoke all on private.geo_room_plan, private.geo_room_guesses from public, anon, authenticated;
+-- Schon einmal geplante Orte eines Raums (privat: die IDs würden den Ort verraten)
+create table if not exists private.geo_room_used (
+  room_id     uuid not null references public.game_rooms(id) on delete cascade,
+  location_id integer not null,
+  primary key (room_id, location_id)
+);
+revoke all on private.geo_room_used from public, anon, authenticated;
 
 -- ── Schutz-Trigger: Geo-Räume nur über geo_room_*-RPCs ────────────────────────
 create or replace function private.geo_guard_room() returns trigger language plpgsql set search_path='' as $$
@@ -10273,8 +10404,12 @@ create or replace function private.geo_ms() returns bigint language sql volatile
 create or replace function private.geo_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
 language plpgsql immutable set search_path='' as $$
 declare t int; hp int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
-  m text; tm int; rd int; mm text; rs int; mu text;
+  m text; tm int; rd int; mm text; rs int; mu text; rg text;
 begin
+  -- Karte: world oder eu (nur Europäische Union)
+  rg := coalesce(nullif(i->>'region', ''), o->>'region', 'world');
+  if rg not in ('world', 'eu') then rg := coalesce(nullif(o->>'region', ''), 'world'); end if;
+  if rg not in ('world', 'eu') then rg := 'world'; end if;
   -- Standard (ab 15.11.2026): Duell, unbegrenzte Runden, keine Rundenzeit (Eile-Timer nach dem ersten Tipp bleibt)
   m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'duel');
   if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'duel'); end if;
@@ -10312,7 +10447,7 @@ begin
   if mu not in ('off', 'slow', 'fast', 'rapid') then mu := coalesce(nullif(o->>'multMode', ''), 'slow'); end if;
   if mu not in ('off', 'slow', 'fast', 'rapid') then mu := 'slow'; end if;
   return jsonb_build_object(
-    'rounds', rd, 'time', t,
+    'region', rg, 'rounds', rd, 'time', t,
     'move', mm = 'move', 'mm', mm,
     'mode', m, 'hp', hp, 'teams', tm,
     'rush', rs > 0, 'rushSec', rs,
@@ -10429,6 +10564,10 @@ declare pl private.geo_room_plan; now_ms bigint := private.geo_ms(); t int := co
 begin
   select * into pl from private.geo_room_plan where room_id = p_room and round_no = p_n;
   if pl.room_id is null then raise exception 'Plan unvollständig.'; end if;
+  -- Ort für alle im Raum als gesehen merken
+  insert into private.geo_seen(player_key, location_id, at)
+    select m.player_id, pl.location_id, pg_catalog.now() from public.game_room_members m where m.room_id = p_room
+    on conflict (player_key, location_id) do update set at = excluded.at;
   st := now_ms + p_lead_ms;
   return s || jsonb_build_object('phase', 'round', 'round', p_n, 'pano', pl.pano, 'guessed', '{}'::jsonb, 'rush', false,
     'mult', private.geo_mult(p_n, s#>>'{settings,multMode}'),
@@ -10548,6 +10687,7 @@ begin
       tl := plat; tg := plng;
     end if;
     insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room, p_first + i, loc.id, v_pano, tl, tg);
+    insert into private.geo_room_used(room_id, location_id) values (p_room, loc.id) on conflict do nothing;
   end loop;
   return n;
 end $$;
@@ -10590,6 +10730,7 @@ declare rid uuid; v_code text; tries int := 0; v_name text := left(coalesce(null
 begin
   if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
   perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  delete from private.geo_seen where at < pg_catalog.now() - interval '120 days';
   delete from public.game_rooms g where g.game = 'geo' and g.updated_at < pg_catalog.now() - interval '6 hours'
     and not exists (select 1 from public.game_room_members m where m.room_id = g.id and m.last_seen > pg_catalog.now() - interval '10 minutes');
   loop
@@ -10716,11 +10857,12 @@ begin
   perform private.geo_write(p_room_id, s);
 end $$;
 
--- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern in zufälliger Reihenfolge.
+-- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern der gewählten Karte
+-- (private.geo_pick_plan: nichts, was die Spieler zuletzt gesehen haben oder im Raum schon dran war).
 -- Der Host prüft im Browser die Street-View-Abdeckung und übergibt die ersten verfügbaren an geo_room_start.
 create or replace function public.geo_room_candidates(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare r public.game_rooms; running boolean;
+declare r public.game_rooms; running boolean; v_players text[]; v_region text; v_used integer[]; v_ids integer[];
 begin
   r := private.geo_member(p_room_id, p_player_id, p_member_token);
   perform private.geo_need_host(r, p_player_id);
@@ -10728,18 +10870,25 @@ begin
   if r.state->>'phase' not in ('lobby', 'final') and not (running and coalesce((r.state#>>'{settings,rounds}')::int, 5) = 0) then
     raise exception 'Die Partie läuft bereits.';
   end if;
+  v_region := coalesce(r.state#>>'{settings,region}', 'world');
+  v_players := array(select m.player_id from public.game_room_members m where m.room_id = p_room_id);
+  v_used := array(select u.location_id from private.geo_room_used u where u.room_id = p_room_id
+                  union select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id);
+  v_ids := private.geo_pick_plan(v_players, v_region, v_used, 12);
+  -- Sehr lange Räume: alles schon geplant → nur noch die laufende Partie ausschließen
+  if coalesce(array_length(v_ids, 1), 0) < 8 then
+    v_ids := private.geo_pick_plan(v_players, v_region,
+      case when running then array(select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id) else '{}'::integer[] end, 12);
+  end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng, 'olat', x.p[1], 'olng', x.p[2],
-             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.r2)
-    from (select y.id, y.lat, y.lng, private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country)) as p,
-            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.6) as b,
-            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.3) as c,
-            pg_catalog.random() as r2 from (
-            select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
-            from public.geo_locations
-            where active and (not running or id not in (select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id))
-            order by country, r1) y
-          order by r2 limit 12) x), '[]'::jsonb);
+             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.ord)
+    from (select l.id, l.lat, l.lng, o.ord,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country)) as p,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country) * 0.6) as b,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country) * 0.3) as c
+          from unnest(v_ids) with ordinality as o(id, ord)
+          join public.geo_locations l on l.id = o.id) x), '[]'::jsonb);
 end $$;
 
 -- Host: Plan einer unbegrenzten Partie nachlegen (max. 8 Orte je Aufruf, insgesamt höchstens 50 Runden)
@@ -15765,6 +15914,20 @@ create table if not exists private.prog_unlocks (
   primary key (account_id, reward_key)
 );
 
+-- Was ein Konto besitzt: Freigeschaltetes – Admins (Rolle dev) zusätzlich automatisch jede aktive Belohnung.
+-- Nicht gespeichert: ohne Admin-Rolle fällt das sofort wieder weg. Nur zum Lesen; vergeben wird in prog_unlocks.
+create or replace view private.prog_owned as
+  select u.account_id, u.reward_key, u.unlocked_at from private.prog_unlocks u
+  union all
+  select a.id, r.key, null::timestamptz
+  from public.accounts a cross join private.prog_rewards r
+  where a.role = 'dev' and r.active
+    and not exists (select 1 from private.prog_unlocks u where u.account_id = a.id and u.reward_key = r.key);
+revoke all on private.prog_owned from public;
+do $$ begin
+  revoke all on private.prog_owned from anon, authenticated;
+exception when undefined_object then null; end $$;
+
 -- Öffentliche Bestenlisten, die Rekord-XP geben (nur serverseitig nachgerechnete, für alle offene Listen)
 create table if not exists private.prog_boards (
   board   text primary key,
@@ -16014,7 +16177,7 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
   from private.prog_players p, jsonb_each_text(p.equipped) e
   where p.account_id = p_account
-    and exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+    and exists (select 1 from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                 where u.account_id = p_account and u.reward_key = e.value and r.kind = e.key)
 $$;
 
@@ -16051,7 +16214,7 @@ begin
     'equipped', private.prog_equipped(p_account),
     'unlocks', coalesce((select jsonb_agg(jsonb_build_object('key', r.key, 'kind', r.kind, 'label', r.label, 'at', u.unlocked_at)
                                           order by r.kind, r.threshold)
-                         from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+                         from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                          where u.account_id = p_account), '[]'::jsonb),
     'next', coalesce((select jsonb_agg(x order by x->>'kind', x->>'track') from (
         select jsonb_build_object('kind', r.kind, 'track', r.track, 'value', coalesce((v->>r.track)::integer, 0),
@@ -16059,7 +16222,7 @@ begin
                  'prev', coalesce((select max(r2.threshold) from private.prog_rewards r2
                                    where r2.active and r2.kind = r.kind and r2.track = r.track and r2.threshold < r.threshold), 0)) x
         from (select distinct on (r.kind, r.track) r.* from private.prog_rewards r
-              where r.active and not exists (select 1 from private.prog_unlocks u where u.account_id = p_account and u.reward_key = r.key)
+              where r.active and not exists (select 1 from private.prog_owned u where u.account_id = p_account and u.reward_key = r.key)
               order by r.kind, r.track, r.threshold) r) s), '[]'::jsonb),
     -- Alle Belohnungen je Spur der Reihe nach (für die Battle-Pass-Ansicht). Gesperrte Bälle ohne Name und Schlüssel.
     'catalog', coalesce((select jsonb_agg(jsonb_build_object(
@@ -16068,7 +16231,7 @@ begin
           'label', case when r.kind = 'ball' and u.reward_key is null then null else r.label end)
         order by r.track, r.threshold, r.kind)
       from private.prog_rewards r
-      left join private.prog_unlocks u on u.account_id = p_account and u.reward_key = r.key
+      left join private.prog_owned u on u.account_id = p_account and u.reward_key = r.key
       where r.active), '[]'::jsonb));
 end $$;
 
@@ -16218,7 +16381,7 @@ begin
   me := public._social_require_account(p_username, p_code);
   if p_slot not in ('frame', 'trail', 'cue') then raise exception 'Unbekannter Platz'; end if;
   perform private.prog_ensure(me.id);
-  if v_key is not null and not exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+  if v_key is not null and not exists (select 1 from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                                        where u.account_id = me.id and u.reward_key = v_key and r.kind = p_slot) then
     raise exception 'Noch nicht freigeschaltet';
   end if;
@@ -16240,7 +16403,7 @@ language sql stable security definer set search_path = '' as $$
   from private.prog_players p
   where p.account_id = any((coalesce(p_ids, '{}'::uuid[]))[1:100])
     and p.equipped ? 'frame'
-    and exists (select 1 from private.prog_unlocks u where u.account_id = p.account_id and u.reward_key = p.equipped->>'frame')
+    and exists (select 1 from private.prog_owned u where u.account_id = p.account_id and u.reward_key = p.equipped->>'frame')
 $$;
 
 -- Minigolf: Online-Runde begonnen (jedes Konto meldet sich selbst; der erste Start zählt)
@@ -16691,7 +16854,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me public.accounts; e public.account_entitlements; img private.reward_images; v_ver integer; v_avatar text;
 begin
   me := public._social_require_account(p_username, p_code);
-  select * into e from public.account_entitlements where account_id = me.id and entitlement_key = lower(btrim(coalesce(p_entitlement_key, '')));
+  select * into e from private.account_owned_entitlements where account_id = me.id and entitlement_key = lower(btrim(coalesce(p_entitlement_key, '')));
   if not found or e.reward->>'kind' <> 'avatar' then raise exception 'Dieses Profilbild ist nicht freigeschaltet'; end if;
   select * into img from private.reward_images where id = (e.reward->>'image_id')::uuid;
   if not found then raise exception 'Bild nicht gefunden'; end if;
