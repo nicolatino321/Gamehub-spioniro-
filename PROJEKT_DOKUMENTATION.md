@@ -990,8 +990,11 @@ Die wichtigsten Regeln für die Weiterentwicklung:
   lokale Spielstände sind daher pro Domain getrennt; Backend bleibt `api.spioniro.de`).
 - „/“ zeigt die Lernseite `yountis/index.html` (Lernkarten, Zahnrad oben rechts → „Spioniro“, beim
   ersten Besuch 7 s Anleitung). „/spiele“ ist der Spielehub; `privacy.js` macht daraus in der
-  Adresszeile „/“. Interne Wege nach „/“ führen wieder in den Hub (`sessionStorage` + Referrer),
-  direkt eingegeben erscheint die Lernseite.
+  Adresszeile „/“.
+- Jeder neue Besuch beginnt auf der Lernseite – auch direkte Spieladressen, Einladungslinks
+  (das Ziel öffnet sich nach dem Zahnrad) und Neuladen der Startseite. Spioniro-Seiten sind nur
+  mit `sessionStorage` „yt_spiele“ (setzt das Zahnrad) und Referrer von yountis.de offen; Neuladen
+  innerhalb eines Spiels bleibt im Spiel. Interne Wege nach „/“ führen wieder in den Hub.
 - Titel, Icon, Beschreibung und Farbe im Browser tauscht der erste Block in `privacy.js` – neue
   öffentliche Seiten müssen `privacy.js` im `<head>` laden.
 - Domain-Regeln: `netlify.toml`, Abschnitt 0. Kein Service Worker auf yountis.de.

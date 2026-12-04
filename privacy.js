@@ -5,8 +5,20 @@
 (function () {
   'use strict';
   if (!/^(www\.)?yountis\.de$/.test(location.hostname)) return;
-  // Merkt für diesen Tab: Von hier aus führt „/“ wieder zum Spielehub (yountis/index.html).
-  try { sessionStorage.setItem('yt_spiele', '1'); } catch (_) {}
+  // Jeder neue Besuch beginnt auf der Lernseite: Spioniro-Seiten sind nur offen, wenn man in
+  // diesem Tab über das Zahnrad gekommen ist (yt_spiele) und sich innerhalb von yountis.de bewegt.
+  // Direkt eingegebene oder von außen geöffnete Adressen gehen zur Lernseite; das Ziel bleibt
+  // gemerkt (yt_ziel), damit z. B. Einladungslinks nach dem Zahnrad im richtigen Raum landen.
+  try {
+    const internal = document.referrer.indexOf(location.origin + '/') === 0;
+    if (!internal || sessionStorage.getItem('yt_spiele') !== '1') {
+      sessionStorage.removeItem('yt_spiele');
+      sessionStorage.setItem('yt_ziel', location.pathname + location.search + location.hash);
+      document.documentElement.style.visibility = 'hidden';
+      location.replace('/');
+      return;
+    }
+  } catch (_) {} // ohne sessionStorage keine Sperre, sonst wären die Spiele unerreichbar
   // Der Hub wird unter /spiele ausgeliefert; Adresszeile und Skripte sollen „/“ sehen.
   if (location.pathname === '/spiele') history.replaceState(history.state, '', '/' + location.search + location.hash);
   const TITLE = 'Yountis – Lernkarten erstellen und üben';
