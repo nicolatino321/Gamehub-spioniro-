@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v369';
+const CACHE = 'spy-platform-v370';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -315,6 +315,7 @@ const PRECACHE = [
   '/games/minigolf/index.html',
   '/games/minigolf/style.css',
   '/games/minigolf/js/audio.js',
+  '/games/minigolf/js/ballstage.js',
   '/games/minigolf/js/gen-worker.js',
   '/games/minigolf/js/input.js',
   '/games/minigolf/js/main.js',

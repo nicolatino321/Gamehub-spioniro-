@@ -373,7 +373,9 @@ Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `2026
 - **Einstellungen → Profil:** Kachel „Level & Belohnungen“ (gleiche Kachelform wie die übrigen Schalter) mit Level und
   fehlenden XP; „Ansehen“ öffnet das Battle-Pass-Fenster (`SpioniroProgress.openPass`): Missionen Level, Streak, Minigolf,
   Billard, One in a Million, je Mission alle Belohnungen der Reihe nach mit Fortschritt, Ausrüsten/Abnehmen über
-  `progress_equip`. Den Katalog liefert `progress_me` (`catalog`, Migration `20261128210000_levelsystem_katalog.sql`);
+  `progress_equip` (nur Queues und Rahmen). Ballspuren wählt man seit 05.12.2026 (v370) allein im Minigolf: Stift unten
+  rechts am Ball in Solo-Einrichtung und Lobby; die getragene Spur läuft dort in der Anzeige mit
+  (`games/minigolf/js/ballstage.js`, Canvas 2D mit den Werten aus `render/balls.js`; Standbild bei „weniger Bewegung“). Den Katalog liefert `progress_me` (`catalog`, Migration `20261128210000_levelsystem_katalog.sql`);
   gesperrte Bälle kommen ohne Namen und erscheinen als „Überraschungsball“. Profilrahmen wählt man am Profilbild im
   Profilkopf (blauer Stift unten links, `data-sa-frame`, `SpioniroProgress.toggleFramePicker`): klappt darunter alle
   freigeschalteten Rahmen und „Kein Rahmen“ auf (`progress_equip` mit Platz `frame`). Der Rahmen liegt um

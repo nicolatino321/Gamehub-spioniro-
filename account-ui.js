@@ -549,7 +549,7 @@ window.SpioniroAccountUI = (function () {
     if (window.SpioniroProgress) return Promise.resolve(window.SpioniroProgress);
     if (!loadProgress.p) loadProgress.p = new Promise(resolve => {
       const s = document.createElement('script');
-      s.src = '/progress.js?v=6';
+      s.src = '/progress.js?v=7';
       s.onload = () => resolve(window.SpioniroProgress || null);
       s.onerror = () => { loadProgress.p = null; resolve(null); };
       document.head.appendChild(s);
