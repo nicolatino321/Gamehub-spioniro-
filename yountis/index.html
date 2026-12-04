@@ -2,6 +2,15 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Wer in diesem Tab schon bei den Spielen war und von dort auf „/“ geht, landet wieder im
+    // Spielehub. Wer yountis.de selbst eingibt (kein Referrer), sieht die Lernseite.
+    try {
+      if (sessionStorage.getItem('yt_spiele') === '1' && document.referrer.indexOf(location.origin + '/') === 0) {
+        location.replace('/spiele' + location.search + location.hash);
+      }
+    } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Yountis – Lernkarten erstellen und üben</title>
   <meta name="description" content="Yountis Lernportal: Lernkarten für die Schule erstellen, in Stapeln sammeln und üben.">
@@ -113,7 +122,7 @@
       <label class="zeile">Dunkles Design <input type="checkbox" id="optDunkel"></label>
       <label class="zeile">Große Schrift <input type="checkbox" id="optGross"></label>
       <hr>
-      <a class="zeile" id="weiter" href="https://spioniro.de/" rel="noreferrer">spioniro.de <span aria-hidden="true">→</span></a>
+      <a class="zeile" id="weiter" href="/spiele">Spioniro <span aria-hidden="true">→</span></a>
     </div>
   </header>
 
@@ -170,7 +179,7 @@
       <h1 id="anleitungTitel">So kommst du zu Spioniro</h1>
       <ol>
         <li>Tippe <strong>oben rechts</strong> auf das <strong>Zahnrad</strong> (Einstellungen).</li>
-        <li>Wähle dort <strong>spioniro.de</strong>.</li>
+        <li>Wähle dort <strong>Spioniro</strong>.</li>
       </ol>
       <div id="zahl" aria-live="polite">7</div>
       <p class="leise">Merk es dir – diese Anleitung erscheint nur dieses eine Mal.</p>
@@ -299,6 +308,7 @@
     });
 
     // ── Einstellungen oben rechts ────────────────────────────────────────
+    $('weiter').href = '/spiele' + location.search + location.hash; // Einladungs-Parameter mitnehmen
     function menu(auf) {
       $('menu').hidden = !auf;
       $('zahnrad').setAttribute('aria-expanded', String(auf));

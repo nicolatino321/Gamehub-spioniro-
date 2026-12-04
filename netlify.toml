@@ -6,16 +6,38 @@
 # Doku: docs/SEO_UND_SICHERHEIT.md · Prüfung: npm run check:public (Teil von ci:check)
 # =============================================================================
 
-# ── 0) yountis.de: eigene Lernkarten-Startseite aus /yountis ────────────────
-# Gilt NUR für diese Domain; spioniro.de ist davon nicht betroffen. Muss ganz oben
-# stehen. Alle Adressen außer Icons, sw.js und robots.txt zeigen die Startseite.
+# ── 0) yountis.de: dieselbe Website mit Lernkarten-Startseite ───────────────
+# Gilt NUR für diese Domain; spioniro.de ist davon nicht betroffen. Muss ganz oben stehen.
+# „/“ zeigt die Lernseite aus /yountis, „/spiele“ den Spielehub; alle übrigen Adressen
+# liefern dieselben Dateien wie sonst (Titel/Icon tauscht privacy.js). Icons, Manifest,
+# sw.js und robots.txt kommen aus /yountis.
+[[redirects]]
+  from = "https://yountis.de/"
+  to = "/yountis/index.html"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/spiele"
+  to = "/index.html"
+  status = 200
+  force = true
 [[redirects]]
   from = "https://yountis.de/favicon.svg"
   to = "/yountis/favicon.svg"
   status = 200
   force = true
 [[redirects]]
+  from = "https://yountis.de/favicon-mask.svg"
+  to = "/yountis/favicon.svg"
+  status = 200
+  force = true
+[[redirects]]
   from = "https://yountis.de/favicon-32.png"
+  to = "/yountis/favicon-32.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/favicon-16.png"
   to = "/yountis/favicon-32.png"
   status = 200
   force = true
@@ -30,6 +52,11 @@
   status = 200
   force = true
 [[redirects]]
+  from = "https://yountis.de/manifest.webmanifest"
+  to = "/yountis/manifest.webmanifest"
+  status = 200
+  force = true
+[[redirects]]
   from = "https://yountis.de/sw.js"
   to = "/yountis/sw.js"
   status = 200
@@ -37,11 +64,6 @@
 [[redirects]]
   from = "https://yountis.de/robots.txt"
   to = "/yountis/robots.txt"
-  status = 200
-  force = true
-[[redirects]]
-  from = "https://yountis.de/*"
-  to = "/yountis/index.html"
   status = 200
   force = true
 [[redirects]]
