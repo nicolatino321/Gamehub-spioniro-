@@ -1,3 +1,40 @@
+/* Nur auf yountis.de (auf allen anderen Domains passiert hier nichts): Dieselbe Website mit
+ * Yountis-Titel, -Icon und -Beschreibung im Browser. Steht in privacy.js, weil diese Datei auf
+ * jeder öffentlichen Seite früh im <head> lädt. Startseite „/“ von yountis.de: /yountis.
+ */
+(function () {
+  'use strict';
+  if (!/^(www\.)?yountis\.de$/.test(location.hostname)) return;
+  // Merkt für diesen Tab: Von hier aus führt „/“ wieder zum Spielehub (yountis/index.html).
+  try { sessionStorage.setItem('yt_spiele', '1'); } catch (_) {}
+  // Der Hub wird unter /spiele ausgeliefert; Adresszeile und Skripte sollen „/“ sehen.
+  if (location.pathname === '/spiele') history.replaceState(history.state, '', '/' + location.search + location.hash);
+  const TITLE = 'Yountis – Lernkarten erstellen und üben';
+  const META = {
+    'description': 'Yountis Lernportal: Lernkarten für die Schule erstellen, in Stapeln sammeln und üben.',
+    'application-name': 'Yountis',
+    'apple-mobile-web-app-title': 'Yountis',
+    'theme-color': '#1d4f91',
+  };
+  const ICONS = [
+    ['link[rel~="icon"][sizes="32x32"], link[rel~="icon"][sizes="16x16"], link[rel="shortcut icon"]', '/yountis/favicon-32.png'],
+    ['link[rel="icon"]:not([sizes]), link[rel="mask-icon"]', '/yountis/favicon.svg'],
+    ['link[rel="apple-touch-icon"]', '/yountis/apple-touch-icon.png'],
+  ];
+  const set = (element, name, value) => { if (element.getAttribute(name) !== value) element.setAttribute(name, value); };
+  function disguise() {
+    const head = document.head;
+    head.querySelectorAll(':scope > title').forEach(title => { if (title.textContent !== TITLE) title.textContent = TITLE; });
+    head.querySelectorAll('meta[name]').forEach(meta => { const value = META[meta.getAttribute('name')]; if (value) set(meta, 'content', value); });
+    ICONS.forEach(([selector, href]) => head.querySelectorAll(selector).forEach(link => {
+      set(link, 'href', href);
+      if (href.endsWith('.png')) set(link, 'type', 'image/png');
+    }));
+    head.querySelectorAll('link[rel="canonical"]').forEach(link => link.remove());
+  }
+  new MutationObserver(disguise).observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['content', 'href'] });
+  disguise();
+})();
 /* Kein Cookie-Fenster. Optionale Funktionen bleiben deaktiviert.
  * Entfernt frühere Freigaben und Offline-Dateien, ohne Konten oder Spielstände zu löschen.
  */
