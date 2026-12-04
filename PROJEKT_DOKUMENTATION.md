@@ -984,6 +984,14 @@ Die wichtigsten Regeln für die Weiterentwicklung:
 - **Live:** Migrationen `20261124120000_sicherheit_teil1.sql` und `…_teil2.sql` am 24.11.2026
   auf dem Pi eingespielt, Website v345 veröffentlicht.
 
+## yountis.de: Lernkarten-Startseite (Stand 2026-12-04)
+
+- Eigene, in sich geschlossene Seite unter `yountis/` (Lernkarten, Einstellungen oben rechts mit
+  Link zu spioniro.de, beim ersten Besuch 7 s Anleitung). Kein Spioniro-Design, kein Login.
+- Nur die Domain-Regeln in `netlify.toml` (Abschnitt 0) liefern sie aus; dort muss jede neue
+  Datei aus `yountis/` eingetragen werden, sonst zeigt yountis.de dafür die Startseite.
+- Gehört nicht zur Spioniro-PWA: kein Eintrag in `sw.js`-`PRECACHE`, kein Versionsverlauf.
+
 ## Aufgaben und Entscheidungen
 
 Neue Aufgaben werden als GitHub-Issues oder als Markdown im Repository geführt.

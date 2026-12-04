@@ -6,6 +6,60 @@
 # Doku: docs/SEO_UND_SICHERHEIT.md · Prüfung: npm run check:public (Teil von ci:check)
 # =============================================================================
 
+# ── 0) yountis.de: eigene Lernkarten-Startseite aus /yountis ────────────────
+# Gilt NUR für diese Domain; spioniro.de ist davon nicht betroffen. Muss ganz oben
+# stehen. Alle Adressen außer Icons, sw.js und robots.txt zeigen die Startseite.
+[[redirects]]
+  from = "https://yountis.de/favicon.svg"
+  to = "/yountis/favicon.svg"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/favicon-32.png"
+  to = "/yountis/favicon-32.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/favicon.ico"
+  to = "/yountis/favicon-32.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/apple-touch-icon.png"
+  to = "/yountis/apple-touch-icon.png"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/sw.js"
+  to = "/yountis/sw.js"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/robots.txt"
+  to = "/yountis/robots.txt"
+  status = 200
+  force = true
+[[redirects]]
+  from = "https://yountis.de/*"
+  to = "/yountis/index.html"
+  status = 200
+  force = true
+[[redirects]]
+  from = "http://yountis.de/*"
+  to = "https://yountis.de/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "https://www.yountis.de/*"
+  to = "https://yountis.de/:splat"
+  status = 301
+  force = true
+[[redirects]]
+  from = "http://www.yountis.de/*"
+  to = "https://yountis.de/:splat"
+  status = 301
+  force = true
+
 # ── 1) Interne Dateien NICHT ausliefern (SEC-004) ───────────────────────────
 # Das Repo wird komplett veröffentlicht (publish = "."). Alles, was nur für die
 # Entwicklung da ist, bekommt deshalb hier eine echte 404 – auch wenn die Datei
