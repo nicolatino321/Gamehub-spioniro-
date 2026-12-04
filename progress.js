@@ -394,11 +394,12 @@ window.SpioniroProgress = (function () {
       const prev = i ? items[i - 1].threshold : (mission.track === 'level' ? 1 : 0);
       const fill = r.unlocked ? 100 : Math.max(0, Math.min(100, Math.round((v - prev) / Math.max(1e-9, r.threshold - prev) * 100)));
       const state = r.unlocked ? 'is-done' : i === nextIdx ? 'is-next' : 'is-locked';
-      const equippable = r.unlocked && r.key && (r.kind === 'frame' || r.kind === 'trail' || r.kind === 'cue');
-      const on = equippable && worn[r.kind] === r.key;
+      // Ballspuren wählt man im Minigolf (Stift an der Ball-Anzeige), hier gibt es dafür keinen Knopf
+      const equippable = r.unlocked && r.key && (r.kind === 'frame' || r.kind === 'cue');
+      const on = r.unlocked && r.key && worn[r.kind] === r.key;
       let foot = '';
       if (equippable) foot = `<button type="button" class="c-btn c-btn--sm ${on ? 'c-btn--ghost' : 'c-btn--primary'} sp-node-btn" data-sp-equip="${esc(r.kind)}" data-sp-key="${on ? '' : esc(r.key)}">${on ? 'Abnehmen' : 'Tragen'}</button>`;
-      else if (r.unlocked && r.kind === 'ball') foot = '<small class="sp-node-note">im Minigolf wählbar</small>';
+      else if (r.unlocked && (r.kind === 'ball' || r.kind === 'trail')) foot = '<small class="sp-node-note">im Minigolf wählbar</small>';
       else if (state === 'is-next') foot = `<small class="sp-node-note">${mission.track === 'level' ? `noch ${fmt(Math.max(0, levelXp(r.threshold) - d.xp))} XP` : `${fmt(Math.floor(v))} / ${fmt(r.threshold)}`}</small>`;
       return `<li class="sp-node ${state}${on ? ' is-worn' : ''}">
         <span class="sp-node-seg" aria-hidden="true"><i style="width:${fill}%"></i></span>

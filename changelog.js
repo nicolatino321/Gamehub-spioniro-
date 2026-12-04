@@ -11,6 +11,12 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 370, date: '2026-12-05', title: 'Minigolf: Ballspur direkt am Ball wählen', items: [
+      ['neu', 'Minigolf: Der Stift unten rechts am Ball öffnet die Auswahl deiner Ballspur – in der Solo-Einrichtung und in der Lobby.'],
+      ['neu', 'Minigolf: Die gewählte Spur strömt in der Ball-Anzeige durchgehend aus dem Ball.'],
+      ['update', 'Ballspuren wählst du nur noch im Minigolf, nicht mehr unter „Level & Belohnungen“.'],
+      ['fix', 'Minigolf: Der grüne Streifen oben in der Ball-Anzeige ist weg.'],
+    ] },
     { v: 369, date: '2026-12-05', title: 'GeoGuessr mit Einstellungen und echtem Zufall, Minigolf-Mix, Admin', items: [
       ['neu', 'GeoGuessr: Unter „Spielen“ wählst du Karte (Welt oder Europäische Union), Orte, 3, 5, 10 oder endlos viele Runden, Bewegung (auch ohne Bewegen oder NMPZ) und ein Zeitlimit. Für die Bestenliste zählen 5 Runden auf der Weltkarte.'],
       ['neu', 'GeoGuessr: „Echter Zufall“ – über 3.000 zufällig gewürfelte Stellen, auch weit weg von jeder Stadt. „Gemischt“ kombiniert sie mit stadtnahen Orten.'],

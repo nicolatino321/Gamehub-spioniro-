@@ -20,9 +20,33 @@ body:not(.in-game) #labels{display:none}
 .ball-pick .panel-title{margin:0}
 .ball-name{font-weight:800;color:var(--c-yellow,#ffd23f);margin-left:6px}
 .ball-next{display:block;margin-top:6px;font-size:12px;line-height:1.35;color:var(--c-muted,#c8bdec);text-align:center}
-.ball-stage{height:104px;border-radius:16px;background:radial-gradient(ellipse at 50% 92%,#5aae52 0%,#3f8a3d 46%,#2b2152 47%);border:2px solid rgba(0,0,0,.25);display:grid;place-items:center}
-.ball-prev{width:72px;height:72px;display:block;margin-top:-6px;filter:drop-shadow(0 9px 4px rgba(0,0,0,.3));animation:ballBob 2.6s ease-in-out infinite}
+.ball-view{position:relative}
+/* Verlauf bis unter den Rahmen (border-box): sonst wiederholt er sich dort und oben erscheint ein grüner Streifen */
+.ball-stage{position:relative;overflow:hidden;height:104px;border-radius:16px;background:radial-gradient(ellipse at 50% 92%,#5aae52 0%,#3f8a3d 46%,#2b2152 47%) border-box;border:2px solid rgba(0,0,0,.25);display:grid;place-items:center}
+.ball-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ball-prev{position:relative;width:72px;height:72px;display:block;margin-top:-6px;filter:drop-shadow(0 9px 4px rgba(0,0,0,.3));animation:ballBob 2.6s ease-in-out infinite}
 @keyframes ballBob{50%{transform:translateY(-5px)}}
+/* Stift unten rechts am Ball: Ballspur wählen */
+.trail-btn{position:absolute;left:calc(50% + 24px);bottom:11px;width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:50%;border:2.5px solid var(--c-ink,#150f2b);background:var(--c-yellow,#ffd23f);color:#2a1d00;box-shadow:0 3px 0 var(--c-ink,#150f2b);cursor:pointer;transition:transform .15s var(--c-ease-bounce,ease)}
+.trail-btn svg{width:18px;height:18px}
+.trail-btn:hover{transform:translateY(-2px)}
+.trail-btn:focus-visible{outline:3px solid var(--c-blue,#3fa7ff);outline-offset:2px}
+/* Auswahl legt sich über die Bälle darunter, damit sich das Fenster nicht verschiebt */
+.trail-pick{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:8;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border-radius:16px;border:3px solid var(--c-ink,#150f2b);background:var(--c-surface,#3a2c6e);box-shadow:0 6px 0 var(--c-ink,#150f2b),0 14px 28px rgba(0,0,0,.45)}
+.trail-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:6px 4px;border-radius:12px;border:2.5px solid var(--c-ink,#150f2b);background:var(--c-surface-2,#4a3a86);color:var(--c-text,#fff7ea);font:800 12.5px/1.2 var(--c-font,'Nunito',sans-serif);text-align:center;cursor:pointer}
+.trail-opt>span:last-child{max-width:100%}
+.trail-opt b{display:block;overflow-wrap:anywhere}
+.trail-opt small{display:block;font-size:11px;font-weight:700;opacity:.85}
+.trail-opt.is-on{background:var(--c-yellow,#ffd23f);color:#2a1d00}
+.trail-opt:disabled{cursor:default}
+.trail-opt[data-locked]{opacity:.55}
+.trail-opt:focus-visible{outline:3px solid var(--c-blue,#3fa7ff);outline-offset:1px}
+.trail-dots,.trail-none{height:20px;display:flex;align-items:center;justify-content:center}
+.trail-dots i{width:calc(5px + var(--i) * 1.8px);height:calc(5px + var(--i) * 1.8px);margin-left:-2px;border-radius:50%;box-shadow:0 0 0 1px rgba(21,15,43,.45)}
+.trail-none::before{content:'';width:18px;height:18px;border-radius:50%;background:linear-gradient(45deg,transparent 42%,currentColor 43%,currentColor 57%,transparent 58%);border:2.5px dashed currentColor}
+.trail-note{grid-column:1/-1;margin:0;padding:4px 2px;font-size:13px;font-weight:700;line-height:1.4;color:var(--c-muted,#c8bdec)}
+.trail-pick[hidden]{display:none}
+@media (max-width:360px){.trail-pick{gap:5px;padding:5px}.trail-opt{font-size:11.5px;padding:6px 1px}}
 .ball-colors{display:flex;flex-wrap:wrap;gap:6px}
 .ball-opt{width:52px;height:52px;display:grid;place-items:center;padding:0;border-radius:16px;border:2.5px solid var(--c-ink,#150f2b);background:var(--c-surface-2,#4a3a86);cursor:pointer;transition:transform .15s var(--c-ease-bounce,ease)}
 .ball-opt img{width:44px;height:44px;display:block;pointer-events:none}

@@ -18,6 +18,7 @@ import { createAudio } from './audio.js';
 import { createNet, netAvailable, realtimeClient } from './net.js';
 import { createMatch, standings, scoreName, penaltyScore } from './match.js';
 import { createProgress, sessionStore } from './sync.js';
+import { createBallStages } from './ballstage.js';
 /** Diagnose-Protokoll (games/shared/mp-debug.js); ohne das Skript passiert nichts. */
 const dbg = (kind, data) => { try { if (window.SpioniroMpDebug) window.SpioniroMpDebug.log('golf', kind, data); } catch (_) {} };
 /** Text/HTML nur setzen, wenn er sich ändert (verhindert Flackern und neu startende Animationen). */
@@ -128,7 +129,10 @@ const syncBallPrev = () => {
   const P = window.SpioniroProgress, acc = window.SpioniroAccount, logged = !!(acc && acc.isLoggedIn && acc.isLoggedIn());
   const hint = logged ? (P && P.nextHint ? P.nextHint('ball') : '') : 'Mit Konto schaltest du in Online-Runden weitere Bälle frei.';
   $$('[data-ballnext]').forEach(el => { el.textContent = hint; el.hidden = !hint; });
+  ballStages.sync();
 };
+/** Stift und laufende Spur an der Ball-Anzeige */
+const ballStages = createBallStages({ current: () => myTrail(), click: () => audio.click(), toast: m => toast(m) });
 function renderColors(sel, taken = []) {
   const host = document.querySelector(`[data-colors="${sel}"]`);
   if (!host) return;
@@ -145,7 +149,9 @@ function renderColors(sel, taken = []) {
 }
 function ballPickEl(tag) {
   const d = document.createElement('div'); d.className = 'ball-pick';
-  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-stage"><img class="ball-prev" alt="" width="72" height="72" draggable="false"></div><div class="ball-colors" data-colors="${tag}"></div><small class="ball-next" data-ballnext hidden></small>`;
+  const pen = window.SpioniroIcons ? window.SpioniroIcons.svg('pencil') : '';
+  d.innerHTML = `<div class="panel-title">Dein Ball <small class="ball-name" data-ballname></small></div><div class="ball-view"><div class="ball-stage"><canvas class="ball-trail" aria-hidden="true"></canvas><img class="ball-prev" alt="" width="72" height="72" draggable="false"><button type="button" class="trail-btn" aria-label="Spur wählen" title="Spur wählen" aria-expanded="false">${pen}</button></div><div class="trail-pick" role="radiogroup" aria-label="Ballspur" hidden></div></div><div class="ball-colors" data-colors="${tag}"></div><small class="ball-next" data-ballnext hidden></small>`;
+  ballStages.mount(d);
   return d;
 }
 /** Alle Ball-Auswahlen neu zeichnen (z. B. nach Freischaltung oder wenn ein Ball-Bild geladen ist). */
@@ -1464,7 +1470,7 @@ async function loadOwnedSkins() {
     if (any) refreshBallPickers();
   } catch (_) {}
 }
-document.addEventListener('spioniro:progress', () => { if (net.active) net.update({ color: myColor(), trail: myTrail() }); });
+document.addEventListener('spioniro:progress', () => { ballStages.sync(); if (net.active) net.update({ color: myColor(), trail: myTrail() }); });
 loadProgress();
 addEventListener('beforeunload', () => { if (mode === 'online') net.leave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'solo' && G && $('#menu').hidden) toggleMenu(true); });
