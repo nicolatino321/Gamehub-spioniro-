@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yountis – Lernkarten erstellen und üben</title>
+  <meta name="description" content="Yountis Lernportal: Lernkarten für die Schule erstellen, in Stapeln sammeln und üben.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="application-name" content="Yountis">
+  <meta name="apple-mobile-web-app-title" content="Yountis">
+  <meta name="theme-color" content="#1d4f91">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Yountis">
+  <meta property="og:title" content="Yountis – Lernkarten erstellen und üben">
+  <meta property="og:description" content="Lernkarten für die Schule erstellen, in Stapeln sammeln und üben.">
+  <!-- Relative Pfade: auf yountis.de liegt die Seite unter „/“, lokal unter „/yountis/“. -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root { --bg:#f3f6fa; --karte:#fff; --text:#1c2735; --leise:#5d6b7d; --linie:#d9e1ec; --blau:#1d4f91; --blau-hell:#e6eefa; --akzent:#1d4f91; }
+    :root.dunkel { --bg:#12171f; --karte:#1b222d; --text:#e7ecf3; --leise:#9aa8ba; --linie:#2d3746; --blau-hell:#223249; --akzent:#8fb8f0; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    html { font-size:16px; }
+    html.gross { font-size:19px; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; line-height:1.5; }
+    button, input, textarea { font:inherit; color:inherit; }
+    button { cursor:pointer; }
+    :focus-visible { outline:3px solid #f2a93b; outline-offset:2px; }
+
+    header { position:sticky; top:0; z-index:20; background:var(--blau); color:#fff; }
+    .leiste { max-width:960px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; }
+    .marke { display:flex; align-items:center; gap:10px; font-weight:700; font-size:1.15rem; background:none; border:0; color:#fff; padding:0; }
+    .marke img { width:34px; height:34px; border:1px solid rgba(255,255,255,.35); border-radius:9px; }
+    nav { display:flex; gap:4px; margin-left:12px; }
+    nav button { background:none; border:0; color:#dbe7f8; padding:7px 12px; border-radius:8px; }
+    nav button[aria-current="page"] { background:rgba(255,255,255,.18); color:#fff; }
+    .zahnrad { margin-left:auto; width:42px; height:42px; display:grid; place-items:center; background:rgba(255,255,255,.14); border:0; border-radius:10px; color:#fff; }
+    .zahnrad svg { width:23px; height:23px; }
+
+    #menu { position:absolute; right:max(16px, calc((100% - 960px) / 2 + 16px)); top:60px; width:270px; background:var(--karte); color:var(--text); border:1px solid var(--linie); border-radius:12px; box-shadow:0 14px 40px rgba(10,25,50,.25); padding:8px; }
+    #menu h2 { margin:4px 10px 6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--leise); }
+    .zeile { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border-radius:8px; cursor:pointer; }
+    .zeile:hover { background:var(--blau-hell); }
+    .zeile input { width:18px; height:18px; }
+    #menu hr { border:0; border-top:1px solid var(--linie); margin:6px 0; }
+    a.zeile { color:var(--akzent); font-weight:600; text-decoration:none; }
+
+    main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+    h1 { font-size:1.65rem; margin:0 0 6px; line-height:1.25; }
+    h2 { font-size:1.15rem; margin:28px 0 12px; }
+    .leise { color:var(--leise); margin:0; }
+    .box { background:var(--karte); border:1px solid var(--linie); border-radius:14px; padding:20px; }
+    .knopf { background:var(--blau); color:#fff; border:1px solid var(--blau); border-radius:9px; padding:10px 18px; font-weight:600; }
+    .knopf.zweit { background:transparent; color:var(--akzent); border-color:var(--linie); }
+    .raster { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px; }
+    .stapel { text-align:left; background:var(--karte); border:1px solid var(--linie); border-left:5px solid var(--blau); border-radius:12px; padding:16px; }
+    .stapel:hover { background:var(--blau-hell); }
+    .stapel strong { display:block; }
+    .stapel span { color:var(--leise); font-size:.9rem; }
+
+    label.feld { display:block; font-weight:600; margin-bottom:12px; }
+    label.feld input, label.feld textarea { display:block; width:100%; margin-top:5px; padding:10px 12px; background:var(--bg); border:1px solid var(--linie); border-radius:9px; font-weight:400; }
+    textarea { resize:vertical; min-height:76px; }
+    .zwei { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .reihe { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    #kartenliste { list-style:none; margin:16px 0; padding:0; }
+    #kartenliste li { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--linie); overflow-wrap:anywhere; }
+    #kartenliste li span { flex:1; }
+    #kartenliste button { background:none; border:0; color:var(--leise); }
+    #hinweis { color:var(--akzent); min-height:1.5em; margin:10px 0 0; }
+
+    #karte { display:grid; place-items:center; width:100%; min-height:240px; margin:16px 0; padding:28px; text-align:center; font-size:1.5rem; background:var(--karte); border:1px solid var(--linie); border-radius:16px; box-shadow:0 8px 24px rgba(20,45,85,.1); overflow-wrap:anywhere; }
+    #karte.hinten { background:var(--blau-hell); }
+
+    footer { text-align:center; color:var(--leise); font-size:.85rem; padding:0 16px 28px; }
+
+    /* Einmalige Anleitung beim allerersten Besuch */
+    #anleitung { position:fixed; inset:0; z-index:50; background:rgba(8,16,30,.82); display:grid; place-items:center; padding:90px 18px 18px; overflow:auto; }
+    #anleitung .box { width:100%; max-width:420px; text-align:center; }
+    #anleitung ol { text-align:left; padding-left:1.3rem; }
+    #anleitung li { margin-bottom:6px; }
+    #zahl { width:76px; height:76px; margin:14px auto 8px; display:grid; place-items:center; border:5px solid var(--akzent); border-radius:50%; font-size:2.1rem; font-weight:800; }
+    body.zeigt-anleitung { overflow:hidden; }
+    body.zeigt-anleitung header { z-index:60; background:transparent; pointer-events:none; }
+    body.zeigt-anleitung .marke, body.zeigt-anleitung nav { visibility:hidden; }
+    body.zeigt-anleitung .zahnrad { background:#f2a93b; color:#1c2735; animation:puls 1s ease-in-out infinite; }
+    @keyframes puls { 0%,100% { box-shadow:0 0 0 0 rgba(242,169,59,.9); } 50% { box-shadow:0 0 0 12px rgba(242,169,59,0); } }
+    @media (prefers-reduced-motion:reduce) { body.zeigt-anleitung .zahnrad { animation:none; box-shadow:0 0 0 6px rgba(242,169,59,.45); } }
+
+    @media (max-width:620px) {
+      .leiste { flex-wrap:wrap; }
+      nav { order:3; width:100%; margin-left:0; }
+      .zwei { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="leiste">
+      <button type="button" class="marke" data-ziel="start"><img src="favicon.svg" alt="">Yountis</button>
+      <nav aria-label="Hauptmenü">
+        <button type="button" data-ziel="start">Start</button>
+        <button type="button" data-ziel="erstellen">Lernkarten erstellen</button>
+      </nav>
+      <button type="button" class="zahnrad" id="zahnrad" aria-label="Einstellungen" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div id="menu" hidden>
+      <h2>Einstellungen</h2>
+      <label class="zeile">Dunkles Design <input type="checkbox" id="optDunkel"></label>
+      <label class="zeile">Große Schrift <input type="checkbox" id="optGross"></label>
+      <hr>
+      <a class="zeile" id="weiter" href="https://spioniro.de/" rel="noreferrer">spioniro.de <span aria-hidden="true">→</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section id="start">
+      <div class="box">
+        <h1>Lernen mit Karteikarten</h1>
+        <p class="leise">Erstelle eigene Lernkarten für Vokabeln, Formeln oder Fachbegriffe und übe sie, bis sie sitzen.</p>
+        <p style="margin:16px 0 0"><button type="button" class="knopf" data-ziel="erstellen">Neuen Stapel erstellen</button></p>
+      </div>
+      <div id="eigeneBereich" hidden>
+        <h2>Deine Stapel</h2>
+        <div class="raster" id="eigene"></div>
+      </div>
+      <h2>Beispielstapel</h2>
+      <div class="raster" id="beispiele"></div>
+    </section>
+
+    <section id="erstellen" hidden>
+      <h1>Lernkarten erstellen</h1>
+      <p class="leise" style="margin-bottom:16px">Deine Karten werden nur in diesem Browser gespeichert.</p>
+      <div class="box">
+        <label class="feld">Name des Stapels <input id="name" maxlength="60" placeholder="z. B. Englisch Unit 3"></label>
+        <form id="neueKarte">
+          <div class="zwei">
+            <label class="feld">Vorderseite <textarea id="vorne" maxlength="300" placeholder="Frage oder Wort"></textarea></label>
+            <label class="feld">Rückseite <textarea id="hinten" maxlength="300" placeholder="Antwort oder Übersetzung"></textarea></label>
+          </div>
+          <button type="submit" class="knopf zweit">Karte hinzufügen</button>
+        </form>
+        <ul id="kartenliste"></ul>
+        <button type="button" class="knopf" id="speichern">Stapel speichern</button>
+        <p id="hinweis" role="status"></p>
+      </div>
+    </section>
+
+    <section id="ueben" hidden>
+      <h1 id="uebenTitel"></h1>
+      <p class="leise" id="stand"></p>
+      <button type="button" id="karte"></button>
+      <div class="reihe">
+        <button type="button" class="knopf" id="gewusst">Gewusst</button>
+        <button type="button" class="knopf zweit" id="nochmal">Noch einmal</button>
+        <button type="button" class="knopf zweit" id="loeschen">Stapel löschen</button>
+        <button type="button" class="knopf zweit" data-ziel="start">Zurück</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>Yountis Lernportal</footer>
+
+  <div id="anleitung" role="dialog" aria-modal="true" aria-labelledby="anleitungTitel" hidden>
+    <div class="box">
+      <h1 id="anleitungTitel">So kommst du zu Spioniro</h1>
+      <ol>
+        <li>Tippe <strong>oben rechts</strong> auf das <strong>Zahnrad</strong> (Einstellungen).</li>
+        <li>Wähle dort <strong>spioniro.de</strong>.</li>
+      </ol>
+      <div id="zahl" aria-live="polite">7</div>
+      <p class="leise">Merk es dir – diese Anleitung erscheint nur dieses eine Mal.</p>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    function lesen(key, fallback) {
+      try { var v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+    }
+    function schreiben(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+    }
+
+    var BEISPIELE = [
+      { name: 'Englisch: Schule', karten: [['der Stundenplan', 'timetable'], ['die Hausaufgaben', 'homework'], ['das Klassenzimmer', 'classroom'], ['die Pause', 'break'], ['das Zeugnis', 'report card']] },
+      { name: 'Hauptstädte Europas', karten: [['Portugal', 'Lissabon'], ['Norwegen', 'Oslo'], ['Ungarn', 'Budapest'], ['Irland', 'Dublin'], ['Slowenien', 'Ljubljana']] },
+      { name: 'Biologie: Die Zelle', karten: [['Was steuert die Zelle?', 'Der Zellkern'], ['Wo findet die Zellatmung statt?', 'In den Mitochondrien'], ['Wo findet die Fotosynthese statt?', 'In den Chloroplasten'], ['Was umgibt die Pflanzenzelle außen?', 'Die Zellwand']] },
+      { name: 'Mathe: Formeln', karten: [['Fläche eines Kreises', 'A = π · r²'], ['Umfang eines Kreises', 'U = 2 · π · r'], ['Satz des Pythagoras', 'a² + b² = c²'], ['Volumen eines Quaders', 'V = a · b · c']] }
+    ];
+    var eigene = lesen('yountis_stapel', []);
+    if (!Array.isArray(eigene)) eigene = [];
+    var entwurf = [];
+
+    function zeige(id) {
+      ['start', 'erstellen', 'ueben'].forEach(function (s) { $(s).hidden = s !== id; });
+      document.querySelectorAll('nav button').forEach(function (b) {
+        if (b.dataset.ziel === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      if (id === 'start') zeichneStapel();
+      window.scrollTo(0, 0);
+    }
+
+    function stapelKnopf(stapel, istEigen) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stapel';
+      var titel = document.createElement('strong');
+      titel.textContent = stapel.name;
+      var anzahl = document.createElement('span');
+      anzahl.textContent = stapel.karten.length + (stapel.karten.length === 1 ? ' Karte' : ' Karten');
+      b.append(titel, anzahl);
+      b.addEventListener('click', function () { starte(stapel, istEigen); });
+      return b;
+    }
+    function zeichneStapel() {
+      $('eigeneBereich').hidden = !eigene.length;
+      $('eigene').replaceChildren.apply($('eigene'), eigene.map(function (s) { return stapelKnopf(s, true); }));
+      $('beispiele').replaceChildren.apply($('beispiele'), BEISPIELE.map(function (s) { return stapelKnopf(s, false); }));
+    }
+
+    // ── Erstellen ────────────────────────────────────────────────────────
+    function zeichneEntwurf() {
+      $('kartenliste').replaceChildren.apply($('kartenliste'), entwurf.map(function (k, i) {
+        var li = document.createElement('li');
+        var text = document.createElement('span');
+        text.textContent = k[0] + '  →  ' + k[1];
+        var weg = document.createElement('button');
+        weg.type = 'button';
+        weg.textContent = 'Entfernen';
+        weg.addEventListener('click', function () { entwurf.splice(i, 1); zeichneEntwurf(); });
+        li.append(text, weg);
+        return li;
+      }));
+    }
+    $('neueKarte').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = $('vorne').value.trim(), h = $('hinten').value.trim();
+      if (!v || !h) { $('hinweis').textContent = 'Bitte beide Seiten ausfüllen.'; return; }
+      entwurf.push([v, h]);
+      $('vorne').value = $('hinten').value = '';
+      $('hinweis').textContent = '';
+      $('vorne').focus();
+      zeichneEntwurf();
+    });
+    $('speichern').addEventListener('click', function () {
+      var name = $('name').value.trim();
+      if (!name || !entwurf.length) { $('hinweis').textContent = 'Gib dem Stapel einen Namen und füge mindestens eine Karte hinzu.'; return; }
+      var neu = { name: name, karten: entwurf };
+      if (!schreiben('yountis_stapel', eigene.concat(neu))) { $('hinweis').textContent = 'Speichern ist in diesem Browser nicht möglich.'; return; }
+      eigene.push(neu);
+      entwurf = [];
+      $('name').value = '';
+      $('hinweis').textContent = '';
+      zeichneEntwurf();
+      zeige('start');
+    });
+
+    // ── Üben ─────────────────────────────────────────────────────────────
+    var aktiv, offen = [], umgedreht = false, aktivEigen = false;
+    function starte(stapel, istEigen) {
+      aktiv = stapel;
+      aktivEigen = istEigen;
+      offen = stapel.karten.slice();
+      umgedreht = false;
+      $('uebenTitel').textContent = stapel.name;
+      $('loeschen').hidden = !istEigen;
+      zeige('ueben');
+      zeichneKarte();
+    }
+    function zeichneKarte() {
+      var fertig = !offen.length;
+      $('karte').textContent = fertig ? 'Geschafft! Tippe hier für eine neue Runde.' : offen[0][umgedreht ? 1 : 0];
+      $('karte').classList.toggle('hinten', umgedreht);
+      $('stand').textContent = fertig ? 'Alle Karten gewusst.' : 'Noch ' + offen.length + ' von ' + aktiv.karten.length + ' – Karte antippen zum Umdrehen.';
+      $('gewusst').hidden = $('nochmal').hidden = fertig;
+    }
+    $('karte').addEventListener('click', function () {
+      if (!offen.length) { starte(aktiv, aktivEigen); return; }
+      umgedreht = !umgedreht;
+      zeichneKarte();
+    });
+    $('gewusst').addEventListener('click', function () { offen.shift(); umgedreht = false; zeichneKarte(); });
+    $('nochmal').addEventListener('click', function () { offen.push(offen.shift()); umgedreht = false; zeichneKarte(); });
+    $('loeschen').addEventListener('click', function () {
+      if (!confirm('Diesen Stapel wirklich löschen?')) return;
+      eigene = eigene.filter(function (s) { return s !== aktiv; });
+      schreiben('yountis_stapel', eigene);
+      zeige('start');
+    });
+    document.querySelectorAll('[data-ziel]').forEach(function (b) {
+      b.addEventListener('click', function () { zeige(b.dataset.ziel); });
+    });
+
+    // ── Einstellungen oben rechts ────────────────────────────────────────
+    function menu(auf) {
+      $('menu').hidden = !auf;
+      $('zahnrad').setAttribute('aria-expanded', String(auf));
+    }
+    $('zahnrad').addEventListener('click', function () { menu($('menu').hidden); });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#menu, #zahnrad')) menu(false);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
+    [['optDunkel', 'dunkel'], ['optGross', 'gross']].forEach(function (o) {
+      var an = lesen('yountis_' + o[1], false) === true;
+      $(o[0]).checked = an;
+      document.documentElement.classList.toggle(o[1], an);
+      $(o[0]).addEventListener('change', function () {
+        document.documentElement.classList.toggle(o[1], this.checked);
+        schreiben('yountis_' + o[1], this.checked);
+      });
+    });
+
+    // ── Anleitung: nur beim ersten Besuch, 7 Sekunden mit Countdown ──────
+    function anleitung() {
+      if (lesen('yountis_anleitung_gesehen', false)) return;
+      var rest = 7;
+      var inhalt = [document.querySelector('main'), document.querySelector('footer'), document.querySelector('header')];
+      $('anleitung').hidden = false;
+      document.body.classList.add('zeigt-anleitung');
+      inhalt.forEach(function (el) { el.inert = true; });
+      var takt = setInterval(function () {
+        if (document.hidden) return; // im Hintergrund-Tab nicht weiterzählen
+        rest -= 1;
+        if (rest > 0) { $('zahl').textContent = rest; return; }
+        clearInterval(takt);
+        $('anleitung').hidden = true;
+        document.body.classList.remove('zeigt-anleitung');
+        inhalt.forEach(function (el) { el.inert = false; });
+        schreiben('yountis_anleitung_gesehen', true);
+      }, 1000);
+    }
+
+    zeige('start');
+    anleitung();
+  })();
+  </script>
+</body>
+</html>

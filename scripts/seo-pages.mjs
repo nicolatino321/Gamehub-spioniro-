@@ -146,6 +146,8 @@ export const PAGES = [
   { file: 'games/turborush/seed-lab.html', path: '/games/turborush/seed-lab.html', index: false, type: 'internal',
     description: 'Turbo Rush Seed-Lab (Entwicklerwerkzeug).' },
   { file: 'admin/index.html', path: '/admin/', index: false, type: 'internal', untouched: true },
+  // Startseite der Domain yountis.de (netlify.toml, Abschnitt 0) – eigenes Aussehen, keine Spioniro-Tags
+  { file: 'yountis/index.html', path: '/yountis/', index: false, type: 'internal', untouched: true },
 ];
 
 // HTML-Dateien, die gar nicht öffentlich sind (netlify.toml liefert 404) und deshalb keinen Eintrag brauchen

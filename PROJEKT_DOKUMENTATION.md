@@ -456,7 +456,7 @@ Tests: `npm run test:oiam-logic`, `test:oiam-data`, `test:oiam-sql`, `test:oiam-
   nach dem Treffer keine Bande und nichts versenkt → Gegner hat Ball in der Hand (frei platzieren). 8 erst nach
   abgeräumter Gruppe und zuerst getroffen; zu früh oder mit Foul = Niederlage. Kein Ansagen der Tasche.
 - **Server (`supabase/schema/84_billiard.sql`, Migration `supabase/migrations/20261123180000_billiard.sql`,
-  **auf dem Pi noch einzuspielen**):** `billiard_rooms` (öffentlicher Stand, Realtime) + `billiard_members` (Token,
+  **auf dem Pi vorhanden (geprüft 02.12.2026)**):** `billiard_rooms` (öffentlicher Stand, Realtime) + `billiard_members` (Token,
   nicht lesbar). `billiard_shoot` prüft Zug, Stoßnummer (genau ein Stoß je Zug), Richtung, Stärke und den Platz der
   Weißen; `billiard_settle` nimmt das erste gültige Ergebnis (Endlage + Ereignisse) eines Mitglieds an, prüft es auf
   Plausibilität und wertet die Regeln selbst aus (`private.billiard_rules` = `evaluate()` in `engine.js`).
@@ -984,6 +984,14 @@ Die wichtigsten Regeln für die Weiterentwicklung:
 - **Live:** Migrationen `20261124120000_sicherheit_teil1.sql` und `…_teil2.sql` am 24.11.2026
   auf dem Pi eingespielt, Website v345 veröffentlicht.
 
+## yountis.de: Lernkarten-Startseite (Stand 2026-12-04)
+
+- Eigene, in sich geschlossene Seite unter `yountis/` (Lernkarten, Einstellungen oben rechts mit
+  Link zu spioniro.de, beim ersten Besuch 7 s Anleitung). Kein Spioniro-Design, kein Login.
+- Nur die Domain-Regeln in `netlify.toml` (Abschnitt 0) liefern sie aus; dort muss jede neue
+  Datei aus `yountis/` eingetragen werden, sonst zeigt yountis.de dafür die Startseite.
+- Gehört nicht zur Spioniro-PWA: kein Eintrag in `sw.js`-`PRECACHE`, kein Versionsverlauf.
+
 ## Aufgaben und Entscheidungen
 
 Neue Aufgaben werden als GitHub-Issues oder als Markdown im Repository geführt.
@@ -1023,7 +1031,7 @@ aktuellen Testergebnisse.
   [docs/SEO_UND_SICHERHEIT.md](docs/SEO_UND_SICHERHEIT.md)).
 - Spielbezogene Browserprüfungen stehen als `test:*`-Skripte in `package.json`.
   Eine lokale Test-URL kann als Argument übergeben werden.
-- Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst seit 15.11.2026 9.774 erlaubte Ratewörter und 1.370 Lösungswörter (Schema 2: Ä/Ö/Ü → AE/OE/UE, ß → SS, Lösungen nur ohne Umlaut; Lösungen zusätzlich nach Hunspell, Wortschatz Leipzig, Häufigkeit und redaktioneller Prüfung). Herkunft, Kriterien und Update-Anleitung stehen in `games/wordle/data/README.md`, die Auswertung doppelter Buchstaben in `games/wordle/score.js`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Die Wordle-Freundesliste im Tagesergebnis verwendet seit 2026-11-16 dieselben Bestenlisten-Zeilen wie Geo, Block Boom, 2048 und Schätzfragen (Medaille für Rang 1–3, Profilbild + Name, „Du“-Marke, Ergebnis rechts; gleiche Versuche = gleicher Rang, Nicht-Gelöste ohne Medaille am Ende); `wordle_daily_friends` liefert dafür zusätzlich `username` und `avatar` (Migration `20261116100000_wordle_daily_avatar.sql`, auf dem Raspberry Pi eingespielt). Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind lokal vorbereitet und noch nicht auf Netlify veröffentlicht.
+- Wordle: Tageswechsel und Hub-Countdown verwenden `Europe/Berlin`. `games/wordle/daily.js` gleicht eingegebene Wörter und Endergebnisse im selben Konto geräteübergreifend ab; Wordle ist ausschließlich deutschsprachig. Die lokale, versionierte CC0-Wortliste aus `marekventur/spielwoerter` umfasst seit 15.11.2026 9.774 erlaubte Ratewörter und 1.370 Lösungswörter (Schema 2: Ä/Ö/Ü → AE/OE/UE, ß → SS, Lösungen nur ohne Umlaut; Lösungen zusätzlich nach Hunspell, Wortschatz Leipzig, Häufigkeit und redaktioneller Prüfung). Herkunft, Kriterien und Update-Anleitung stehen in `games/wordle/data/README.md`, die Auswertung doppelter Buchstaben in `games/wordle/score.js`. `words:wordle` aktualisiert den Bestand, `test:wordle-words` prüft Daten und Spiel. `supabase/schema/69_wordle_progress.sql` ist auf dem Raspberry Pi aktiviert. `test:wordle-sync` prüft getrennte Browser, Tageswechsel und Offline-Wiederaufnahme; `test:wordle-sync-live` prüft SQL und Kontolöschung mit ROLLBACK; `test:wordle-backend` prüft die öffentliche API und entfernt seine Testkonten. Die Wordle-Freundesliste im Tagesergebnis verwendet seit 2026-11-16 dieselben Bestenlisten-Zeilen wie Geo, Block Boom, 2048 und Schätzfragen (Medaille für Rang 1–3, Profilbild + Name, „Du“-Marke, Ergebnis rechts; gleiche Versuche = gleicher Rang, Nicht-Gelöste ohne Medaille am Ende); `wordle_daily_friends` liefert dafür zusätzlich `username` und `avatar` (Migration `20261116100000_wordle_daily_avatar.sql`, auf dem Raspberry Pi eingespielt). Sudoku zeigt die Freundesbestenliste ausschließlich im abschließenden, wieder aufrufbaren Ergebnisdialog. Die geänderten Website-Dateien sind seit 02.12.2026 auf Netlify veröffentlicht (v368).
 
 Die Untersuchung und Bereinigung der früheren Dokumentationskopplung ist in
 [OBSIDIAN_ENTKOPPLUNG.md](OBSIDIAN_ENTKOPPLUNG.md) dokumentiert.
