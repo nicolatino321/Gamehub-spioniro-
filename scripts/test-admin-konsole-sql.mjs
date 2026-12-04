@@ -26,7 +26,7 @@ create table private.account_activity (id bigint generated always as identity pr
 create table public.account_custom_avatars (account_id uuid primary key references public.accounts(id) on delete cascade, image bytea not null, mime text not null, version integer not null default 1, updated_at timestamptz not null default now());
 create table public.secret_reward_codes (id uuid primary key default gen_random_uuid(), code_hash bytea not null unique, code_hint text not null, label text not null, reward jsonb not null,
   max_redemptions integer not null default 1, redemption_count integer not null default 0, starts_at timestamptz not null default now(), expires_at timestamptz, active boolean not null default true, created_by text not null, created_at timestamptz not null default now());
-create table public.account_entitlements (account_id uuid not null references public.accounts(id) on delete cascade, entitlement_key text not null, label text not null, reward jsonb not null, unlocked_at timestamptz not null default now(), primary key (account_id, entitlement_key));
+create table public.account_entitlements (account_id uuid not null references public.accounts(id) on delete cascade, entitlement_key text not null, label text not null, reward jsonb not null, source_code_id uuid, unlocked_at timestamptz not null default now(), primary key (account_id, entitlement_key));
 create table public.game_rooms (id uuid primary key default gen_random_uuid(), code text, game text, state jsonb not null default '{}', updated_at timestamptz default now());
 create table public.game_room_members (room_id uuid references public.game_rooms(id) on delete cascade, player_id text, player_name text, member_token uuid default gen_random_uuid(), is_host boolean, score int default 0, joined_at timestamptz default now(), last_seen timestamptz default now());
 create table public.battleships_rooms (id uuid primary key default gen_random_uuid(), code text, state jsonb not null default '{}', secret jsonb);
@@ -47,6 +47,11 @@ insert into public.accounts(username, display_name, code_hash, role) values
 -- Phase vor der Umstellung (für den Nachtrag): Ben 2026-11-20 10:50–11:20 Berlin
 insert into private.account_activity(account_id, started_at, last_seen_at)
   select id, '2026-11-20 10:50 Europe/Berlin', '2026-11-20 11:20 Europe/Berlin' from public.accounts where username = 'ben';`);
+// „Was ein Konto besitzt“ (45) und die Extras-Liste (46) – nur die benötigten Teile, Code-Prüfung nachgebaut
+const part = (file, re) => { const m = readFileSync(join(ROOT, 'supabase/schema', file), 'utf8').match(re); if (!m) throw new Error('Abschnitt fehlt in ' + file); return m[0]; };
+await db.exec(`create or replace function private.code_matches(p_hash text, p_code text) returns boolean language sql as $$ select p_hash = extensions.crypt(p_code, p_hash) $$;`);
+await db.exec(part('45_secret_reward_codes.sql', /create or replace view private\.account_owned_entitlements as[\s\S]*?;[\r\n]/));
+await db.exec(part('46_private_secret_backgrounds.sql', /create or replace function public\.account_secret_rewards[\s\S]*?[\r\n]\$\$;/));
 const sql = readFileSync(join(ROOT, 'supabase/schema/89_admin_konsole.sql'), 'utf8');
 await db.exec(sql);
 await db.exec(`drop trigger if exists trg_accounts_activity on public.accounts;
@@ -141,6 +146,17 @@ const secs = async (acc, day) => (await one('select secs from private.account_ac
   const v1 = await call('account_reward_avatar_use', ['ben', 'BBBB', 'avatar.krone']);
   const v2 = await call('account_reward_avatar_use', ['ben', 'BBBB', 'avatar.krone']);
   ok(v1 === `custom:${B}:1` && v2 === `custom:${B}:2` && (await one(`select avatar from public.accounts where id = $1`, [B])).avatar === v2, 'Belohnungs-Profilbild wird zum eigenen Profilbild');
+}
+
+// ── Admin besitzt jedes Extra, auch ohne Einlösen ────────────────────────
+{
+  const mine = await call('account_secret_rewards', ['admin', 'AAAA']);
+  const keys = mine.map(e => e.entitlement_key).sort().join();
+  ok(keys === 'avatar.krone,minigolf.ball.lila', 'Admin: jedes Extra aus allen Codes: ' + keys);
+  ok(mine.find(e => e.entitlement_key === 'minigolf.ball.lila').reward.skin.base === '#aa00ff', 'Admin: eigener Ball mit Aussehen');
+  ok((await call('account_secret_rewards', ['ben', 'BBBB'])).map(e => e.entitlement_key).join() === 'avatar.krone', 'andere bekommen nichts dazu');
+  ok((await call('account_reward_avatar_use', ['admin', 'AAAA', 'avatar.krone'])).startsWith('custom:'), 'Admin: Belohnungs-Profilbild verwendbar');
+  ok(Number((await one('select count(*) n from public.account_entitlements where account_id = $1', [await id('admin')])).n) === 0, 'nichts dauerhaft gespeichert');
 }
 
 // ── 5. Überblick + Schnellansicht + Rechte ───────────────────────────────

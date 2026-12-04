@@ -11,6 +11,22 @@
 (function () {
   'use strict';
   var ENTRIES = [
+    { v: 369, date: '2026-12-05', title: 'GeoGuessr mit Einstellungen und echtem Zufall, Minigolf-Mix, Admin', items: [
+      ['neu', 'GeoGuessr: Unter „Spielen“ wählst du Karte (Welt oder Europäische Union), Orte, 3, 5, 10 oder endlos viele Runden, Bewegung (auch ohne Bewegen oder NMPZ) und ein Zeitlimit. Für die Bestenliste zählen 5 Runden auf der Weltkarte.'],
+      ['neu', 'GeoGuessr: „Echter Zufall“ – über 3.000 zufällig gewürfelte Stellen, auch weit weg von jeder Stadt. „Gemischt“ kombiniert sie mit stadtnahen Orten.'],
+      ['neu', 'GeoGuessr: Die Europäische Union gibt es auch in der Lobby unter „Karte“.'],
+      ['update', 'GeoGuessr: Im Daily ist die Freundesliste übersichtlich – mit Platzierung zum Scrollen, deine Zeile bleibt sichtbar. Die Karte zeigt dich und die 5 Besten; tippe jemanden an, um genau diesen Tipp zu sehen.'],
+      ['fix', 'GeoGuessr: Dieselben Stellen kommen nicht mehr ständig wieder. Das Spiel merkt sich, was du zuletzt gesehen hast.'],
+      ['fix', 'GeoGuessr: Ohne Account wird die Entfernung jetzt zur gezeigten Stelle gemessen (vorher oft zur Stadtmitte).'],
+      ['update', 'GeoGuessr: Über 200 neue Orte in der EU.'],
+      ['update', 'GeoGuessr: Ist im Solo die Zeit um, wird nur das Straßenbild verdeckt – deinen Pin kannst du trotzdem noch setzen und abgeben.'],
+      ['fix', 'GeoGuessr: Die Karte startet jede Runde klein, auch auf dem Handy.'],
+      ['fix', 'GeoGuessr: Das Daily zeigt allen dieselben Orte mit derselben Startblickrichtung. Ist Street View kurz gestört, kannst du es erneut versuchen, statt einen anderen Ort zu bekommen.'],
+      ['update', 'Minigolf: Bei „Gemischt“ wählst du direkt in derselben Reihe, welche Schwierigkeiten oder Themenwelten dabei sind – sie leuchten grün. Ein eigenes Auswahlfeld gibt es nicht mehr.'],
+      ['update', 'Minigolf: Bei der Themenwelt ersetzt „Gemischt“ das bisherige „Zufällig“. Die Erklärtexte unter Schwierigkeit und Themenwelt sind weg, das Fenster springt nicht mehr.'],
+      ['update', 'Die Rolle „Developer“ heißt jetzt überall „Admin“, auch auf dem Profil.'],
+      ['neu', 'Admins haben automatisch jede Belohnung: alle Bälle, Spuren, Queues, Rahmen und Extras aus Secret-Codes.'],
+    ] },
     { v: 368, date: '2026-12-01', title: 'Minigolf-Mix nach Wahl, genauere Schachanalyse, neue Rollen', items: [
       ['update', 'Rollen neu benannt: „Beta-Tester“ (bisher „Verifiziert“) hat kein sichtbares Abzeichen – nur du selbst siehst es in deinen Einstellungen. „Verifiziert“ (bisher „Supporter“) bekommt den blauen Haken neben dem Namen, wie bei Instagram.'],
       ['update', 'Chat: Nachrichten lassen sich markieren und kopieren – am PC mit der Maus, auf dem Handy durch langes Drücken.'],

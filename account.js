@@ -621,6 +621,7 @@ window.SpioniroAccount = (function () {
 
   function hasEntitlement(key) {
     const wanted = String(key || '').toLowerCase().trim();
+    if (wanted && isLoggedIn() && getSnapshot()?.role === 'dev') return true;   // Admins haben jedes Extra
     return !!wanted && Array.isArray(secretRewardsCache)
       && secretRewardsCache.some(item => item && item.entitlement_key === wanted);
   }
@@ -1021,7 +1022,7 @@ window.SpioniroAccount = (function () {
     }
     const all = normalizeBadges(payload), staff = all.includes('developer') || all.includes('support');
     return all.filter(b => b !== 'support' && (b !== 'verified' || staff)).map(b => {
-      const text = b === 'developer' ? 'DEV' : '✓';
+      const text = b === 'developer' ? 'ADMIN' : '✓';
       const color = b === 'developer' ? '#7c5cfc' : '#0095f6';
       return '<span class="sa-badge sa-badge-' + b + '" style="display:inline-flex;align-items:center;justify-content:center;height:1.45em;min-width:1.45em;padding:0 .34em;border-radius:999px;font-size:.64em;line-height:1;margin-left:.25em;font-weight:900;vertical-align:.05em;flex-shrink:0;background:' + color + ';color:#fff;">' + text + '</span>';
     }).join('');

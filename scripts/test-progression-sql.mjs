@@ -18,7 +18,7 @@ const db = new PGlite({ extensions: { pgcrypto } });
 await db.exec(`create schema if not exists extensions; create schema if not exists private; create extension if not exists pgcrypto with schema extensions;
 create role anon; create role authenticated;
 create table public.accounts (id uuid primary key default gen_random_uuid(), username text unique not null, display_name text not null,
-  code_hash text, locked boolean default false, locked_until timestamptz, ban_leaderboard boolean default false, show_profile text default 'EVERYONE');
+  code_hash text, role text, locked boolean default false, locked_until timestamptz, ban_leaderboard boolean default false, show_profile text default 'EVERYONE');
 create table public.friendships (a uuid, b uuid);
 create or replace function public._social_require_account(p_username text, p_code text) returns accounts language plpgsql security definer set search_path = public, extensions as $$
 declare v accounts%rowtype;
@@ -245,6 +245,25 @@ const daily = (acc, game, day, now) => q('select private.prog_daily($1, $2, $3::
     r = await call('minigolf_round_finish', ['cara', 'CCCC', k]);
   }
   ok(!r.counted && r.reason === 'daily_limit' && await rounds(C) === 30, 'höchstens 30 Runden am Tag');
+}
+
+// ── Admin besitzt jede Belohnung (ohne gespeicherte Freischaltung) ────────
+{
+  const total = Number((await one('select count(*) n from private.prog_rewards where active')).n);
+  const own = async () => Number((await one('select count(*) n from private.prog_unlocks where account_id = $1', [C])).n);
+  const before = (await me('cara')).unlocks.length, stored = await own();
+  ok(before < total && (await err('progress_equip', ['cara', 'CCCC', 'frame', 'frame.million'])).includes('Noch nicht'), 'ohne Admin-Rolle nicht alles');
+  await q(`update public.accounts set role = 'dev' where id = $1`, [C]);
+  let r = await me('cara');
+  ok(r.unlocks.length === total && r.next.length === 0 && r.catalog.every(x => x.unlocked && x.key && x.label), 'Admin: jede Belohnung, auch alle Bälle mit Namen');
+  r = await call('progress_equip', ['cara', 'CCCC', 'frame', 'frame.million']);
+  await call('progress_equip', ['cara', 'CCCC', 'trail', 'trail.stardust']);
+  ok(r.equipped.frame === 'frame.million' && (await call('progress_frames', [[C]]))[C] === 'frame.million', 'Admin: ausrüsten, Rahmen in Listen sichtbar');
+  ok(await own() === stored, 'nichts dauerhaft gespeichert');
+  await q('update public.accounts set role = null where id = $1', [C]);
+  r = await me('cara');
+  ok(r.unlocks.length === before && !r.equipped.frame && !r.equipped.trail && !(await call('progress_frames', [[C]]))[C], 'ohne Rolle wieder weg');
+  ok(!(await one(`select has_table_privilege('anon', 'private.prog_owned', 'select') v`)).v, 'Sicht für Clients gesperrt');
 }
 
 // ── 8. Rechte ────────────────────────────────────────────────────────────

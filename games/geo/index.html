@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="/social.css?v=15">
   <link rel="stylesheet" href="./lobby.css?v=6">
   <link rel="stylesheet" href="/games/shared/versus-end.css?v=1">
-  <link rel="stylesheet" href="./style.css?v=30">
+  <link rel="stylesheet" href="./style.css?v=33">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=9">
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png?v=9">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=9">
@@ -67,7 +67,23 @@
     <!-- Startmenü (games/shared/start-menu.js) -->
     <section id="screenMenu" class="gg-screen gg-screen-menu">
       <div class="gg-menu">
-        <div id="menuMount"></div>
+        <div id="menuMount">
+        <div class="panel gg-setup sm-hidden" id="soloSetup">
+          <button class="gg-btn hidden" id="setupResume" type="button"></button>
+          <div class="set-row set-row--wrap"><span class="set-label" id="solo_region">Karte</span>
+            <div class="chips" data-key="region" role="group" aria-labelledby="solo_region"><button type="button" class="chip" data-v="world">Welt</button><button type="button" class="chip" data-v="eu">Europäische Union</button></div></div>
+          <div class="set-row set-row--wrap"><span class="set-label" id="solo_kind">Orte</span>
+            <div class="chips" data-key="kind" role="group" aria-labelledby="solo_kind"><button type="button" class="chip" data-v="town">Städtenah</button><button type="button" class="chip" data-v="mix">Gemischt</button><button type="button" class="chip" data-v="random">Echter Zufall</button></div></div>
+          <div class="set-row set-row--wrap"><span class="set-label" id="solo_total">Runden</span>
+            <div class="chips" data-key="total" role="group" aria-labelledby="solo_total"><button type="button" class="chip" data-v="3">3</button><button type="button" class="chip" data-v="5">5</button><button type="button" class="chip" data-v="10">10</button><button type="button" class="chip" data-v="0">∞</button></div></div>
+          <div class="set-row set-row--wrap"><span class="set-label" id="solo_mm">Bewegung</span>
+            <div class="chips" data-key="mm" role="group" aria-labelledby="solo_mm"><button type="button" class="chip" data-v="move">Bewegen</button><button type="button" class="chip" data-v="nomove">Ohne Bewegen</button><button type="button" class="chip" data-v="nmpz">NMPZ</button></div></div>
+          <div class="set-row set-row--wrap"><span class="set-label" id="solo_time">Zeit je Runde</span>
+            <div class="chips" data-key="time" role="group" aria-labelledby="solo_time"><button type="button" class="chip" data-v="0">∞</button><button type="button" class="chip" data-v="30">30 s</button><button type="button" class="chip" data-v="60">60 s</button><button type="button" class="chip" data-v="120">120 s</button></div></div>
+          <p class="lobby-note" id="setupNote"></p>
+          <button class="gg-btn" id="setupStart" type="button"><i data-ic="play"></i> Partie starten</button>
+        </div>
+        </div>
         <p class="status" id="homeStatus" role="status" aria-live="polite"></p>
         <p class="gg-attrib" id="menuAttrib"></p>
       </div>
@@ -93,6 +109,13 @@
             <section class="panel settings set-open" id="settingsPanel" aria-labelledby="setTitle">
               <div class="set-head"><span class="panel-title" id="setTitle">Einstellungen</span><span class="set-sum-text" id="setSummary"></span></div>
               <div class="set-body">
+              <div class="set-row set-row--wrap">
+                <span class="set-label" id="lblRegion">Karte</span>
+                <div class="chips" id="regionChips" role="group" aria-labelledby="lblRegion">
+                  <button type="button" class="chip" data-region="world">Welt</button>
+                  <button type="button" class="chip" data-region="eu">Europäische Union</button>
+                </div>
+              </div>
               <div class="set-row set-row--wrap">
                 <span class="set-label" id="lblMode">Modus</span>
                 <div class="chips" id="modeChips" role="group" aria-labelledby="lblMode">
@@ -186,6 +209,7 @@
     <section id="screenGame" class="gg-screen gg-screen-game hidden">
       <div class="gg-stage" id="stage">
         <div class="gg-pano" id="pano" aria-label="Straßenansicht"></div>
+        <div class="gg-timeup hidden" id="timeUp" role="status"><b>Zeit um</b><span>Setz deinen Pin auf der Karte und gib ihn ab.</span></div>
         <div class="gg-cover" id="cover" data-state="loading" role="status" aria-live="polite">
           <div class="gg-cover-box">
             <div class="gg-loading" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -234,7 +258,11 @@
                 <span class="gg-result-place" id="resultPlace">–</span>
               </div>
               <button class="gg-btn" id="btnNext" type="button"><i data-ic="next"></i> Weiter</button>
-              <ol class="gg-online-rank gg-daily-rank hidden" id="dailyRank" aria-label="Freunde"></ol>
+              <button class="gg-btn secondary hidden" id="btnEnd" type="button"><i data-ic="flag"></i> Partie beenden</button>
+              <div class="gg-daily-box hidden" id="dailyBox">
+                <p class="gg-rank-head" id="dailyHead"></p>
+                <ol class="gg-online-rank gg-daily-rank" id="dailyRank" aria-label="Freunde"></ol>
+              </div>
             </div>
             <div class="hidden" id="onlineResult"></div>
           </div>
@@ -296,6 +324,7 @@
           <li>Straßenansicht ansehen, Ort auf der Karte tippen, <b>„Tipp abgeben“</b>.</li>
           <li>Je näher, desto mehr Punkte: <b>bis 5.000 je Runde</b>, 25.000 je Partie.</li>
           <li><b>Daily:</b> täglich dieselben 5 Orte für alle, ein Versuch (mit Account). Nach jedem Tipp siehst du, wie deine Freunde die Runde gespielt haben.</li>
+          <li><b>Spielen:</b> Karte (Welt oder Europäische Union), Orte (städtenah, gemischt, echter Zufall), 3/5/10/endlose Runden, Bewegung und Zeitlimit. Ist die Zeit um, verschwindet die Straßenansicht – deinen Pin setzt du trotzdem noch. Für die Bestenliste zählen Partien mit 5 Runden auf der Weltkarte.</li>
           <li><b>Lobby:</b> 2–8 Spieler. <b>Duell:</b> alle starten mit Leben; wer schlechter tippt als der Beste, verliert Leben = Differenz × Schaden (×1 · ×1,5 · ×2 …, steigt alle 2 Runden). <b>Teams:</b> der beste Tipp im Team zählt, die Leben teilt ihr euch.</li>
           <li><b>Punkte-Skala:</b> 100 km ≈ 4.677 · 500 km ≈ 3.583 · 1.000 km ≈ 2.567 · 2.500 km ≈ 940 · 5.000 km ≈ 178</li>
         </ul>
@@ -328,13 +357,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="/env.js" defer></script>
   <script src="/player-identity.js?v=8" defer></script><script src="/account.js?v=6" defer></script><script src="/account-ui.js?v=17" defer></script><script src="/social.js?v=25" defer></script>  <script src="/games/shared/room-session.js?v=2" defer></script><script src="/games/shared/start-menu.js?v=4" defer></script>
-  <script src="./logic.js?v=8" defer></script>
-  <script src="./locations.js?v=1" defer></script>
-  <script src="./net.js?v=2" defer></script>
-  <script src="./provider.js?v=20" defer></script>
+  <script src="./logic.js?v=11" defer></script>
+  <script src="./locations.js?v=2" defer></script>
+  <script src="./net.js?v=4" defer></script>
+  <script src="./provider.js?v=22" defer></script>
   <script src="./leaderboard.js?v=3" defer></script>
   <script src="/games/shared/versus-end.js?v=1" defer></script>
-  <script src="./online.js?v=14" defer></script>
-  <script src="./game.js?v=21" defer></script>
+  <script src="./online.js?v=15" defer></script>
+  <script src="./game.js?v=24" defer></script>
 </body>
 </html>

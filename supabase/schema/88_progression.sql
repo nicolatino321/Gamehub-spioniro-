@@ -60,6 +60,20 @@ create table if not exists private.prog_unlocks (
   primary key (account_id, reward_key)
 );
 
+-- Was ein Konto besitzt: Freigeschaltetes – Admins (Rolle dev) zusätzlich automatisch jede aktive Belohnung.
+-- Nicht gespeichert: ohne Admin-Rolle fällt das sofort wieder weg. Nur zum Lesen; vergeben wird in prog_unlocks.
+create or replace view private.prog_owned as
+  select u.account_id, u.reward_key, u.unlocked_at from private.prog_unlocks u
+  union all
+  select a.id, r.key, null::timestamptz
+  from public.accounts a cross join private.prog_rewards r
+  where a.role = 'dev' and r.active
+    and not exists (select 1 from private.prog_unlocks u where u.account_id = a.id and u.reward_key = r.key);
+revoke all on private.prog_owned from public;
+do $$ begin
+  revoke all on private.prog_owned from anon, authenticated;
+exception when undefined_object then null; end $$;
+
 -- Öffentliche Bestenlisten, die Rekord-XP geben (nur serverseitig nachgerechnete, für alle offene Listen)
 create table if not exists private.prog_boards (
   board   text primary key,
@@ -309,7 +323,7 @@ language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
   from private.prog_players p, jsonb_each_text(p.equipped) e
   where p.account_id = p_account
-    and exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+    and exists (select 1 from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                 where u.account_id = p_account and u.reward_key = e.value and r.kind = e.key)
 $$;
 
@@ -346,7 +360,7 @@ begin
     'equipped', private.prog_equipped(p_account),
     'unlocks', coalesce((select jsonb_agg(jsonb_build_object('key', r.key, 'kind', r.kind, 'label', r.label, 'at', u.unlocked_at)
                                           order by r.kind, r.threshold)
-                         from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+                         from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                          where u.account_id = p_account), '[]'::jsonb),
     'next', coalesce((select jsonb_agg(x order by x->>'kind', x->>'track') from (
         select jsonb_build_object('kind', r.kind, 'track', r.track, 'value', coalesce((v->>r.track)::integer, 0),
@@ -354,7 +368,7 @@ begin
                  'prev', coalesce((select max(r2.threshold) from private.prog_rewards r2
                                    where r2.active and r2.kind = r.kind and r2.track = r.track and r2.threshold < r.threshold), 0)) x
         from (select distinct on (r.kind, r.track) r.* from private.prog_rewards r
-              where r.active and not exists (select 1 from private.prog_unlocks u where u.account_id = p_account and u.reward_key = r.key)
+              where r.active and not exists (select 1 from private.prog_owned u where u.account_id = p_account and u.reward_key = r.key)
               order by r.kind, r.track, r.threshold) r) s), '[]'::jsonb),
     -- Alle Belohnungen je Spur der Reihe nach (für die Battle-Pass-Ansicht). Gesperrte Bälle ohne Name und Schlüssel.
     'catalog', coalesce((select jsonb_agg(jsonb_build_object(
@@ -363,7 +377,7 @@ begin
           'label', case when r.kind = 'ball' and u.reward_key is null then null else r.label end)
         order by r.track, r.threshold, r.kind)
       from private.prog_rewards r
-      left join private.prog_unlocks u on u.account_id = p_account and u.reward_key = r.key
+      left join private.prog_owned u on u.account_id = p_account and u.reward_key = r.key
       where r.active), '[]'::jsonb));
 end $$;
 
@@ -513,7 +527,7 @@ begin
   me := public._social_require_account(p_username, p_code);
   if p_slot not in ('frame', 'trail', 'cue') then raise exception 'Unbekannter Platz'; end if;
   perform private.prog_ensure(me.id);
-  if v_key is not null and not exists (select 1 from private.prog_unlocks u join private.prog_rewards r on r.key = u.reward_key
+  if v_key is not null and not exists (select 1 from private.prog_owned u join private.prog_rewards r on r.key = u.reward_key
                                        where u.account_id = me.id and u.reward_key = v_key and r.kind = p_slot) then
     raise exception 'Noch nicht freigeschaltet';
   end if;
@@ -535,7 +549,7 @@ language sql stable security definer set search_path = '' as $$
   from private.prog_players p
   where p.account_id = any((coalesce(p_ids, '{}'::uuid[]))[1:100])
     and p.equipped ? 'frame'
-    and exists (select 1 from private.prog_unlocks u where u.account_id = p.account_id and u.reward_key = p.equipped->>'frame')
+    and exists (select 1 from private.prog_owned u where u.account_id = p.account_id and u.reward_key = p.equipped->>'frame')
 $$;
 
 -- Minigolf: Online-Runde begonnen (jedes Konto meldet sich selbst; der erste Start zählt)

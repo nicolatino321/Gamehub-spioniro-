@@ -42,7 +42,7 @@ test:oiam-sql-full 63/63 · test:oiam-ui 44/44 (Desktop, Smartphone, Mehrspieler
 - [x] Minigolf-Kamera: auf Wunsch zurück auf den Commit-Stand 632f096 (26.11., live). Der gedämpfte Versuch (Ball hing hinterher) und sein Messtest wurden verworfen.
 - [x] Deko verschwand am Bildrand (three r128 InstancedMesh-Culling) → `frustumCulled = false` in deco.js.
 - [x] Tunnel: Röhre innen heller, helles Steinportal mit goldenem Schlussstein, Deckenlampen.
-- [x] Chat: Lesebestätigungen (✓/✓✓, „Gelesen hh:mm“) + „tippt gerade …“ (Schema 87_chat_typing.sql, RPC social_chat_poll, Client mit Rückfall). **Migration 20261128120000_chat_typing.sql noch auf dem Pi einspielen** (vor dem Veröffentlichen; Probelauf mit Rollback war fehlerfrei).
+- [x] Chat: Lesebestätigungen (✓/✓✓, „Gelesen hh:mm“) + „tippt gerade …“ (Schema 87_chat_typing.sql, RPC social_chat_poll, Client mit Rückfall). Migration 20261128120000_chat_typing.sql auf dem Pi eingespielt am 05.12.2026.
 - [x] OIAM: Unterwasser-Design (`prefs.theme`, world.setTheme, Meereszonen/-fakten in logic.js), Auswahl in Einstellungen + Startkarte, neues Titelbild je Welt, „So geht’s“-Leiste. UI-Test auch mit `--sea` (46/46).
 - [x] Minigolf + Billard: neue Hub-Szenen (Putt ins Loch / Queue-Stoß), Minigolf-Titelbild gerahmt, Beschriftungen vereinheitlicht („Lobby erstellen“, „Lobby-Code“), Billard ohne doppelten Titel auf der Startseite. sw.js v350, Changelog v350, Cache-Versionen erhöht.
 - Hinweis: `test:social-ui` scheitert im Schach-Abschnitt („Spielfeld ansehen“) – schon vor diesen Änderungen so (mit HEAD-Stand geprüft).

@@ -295,7 +295,8 @@ offen: kein `gate` mehr im `GAMES`-Eintrag (Status `new`), Daily-Karte `#geoDail
 
 Das grüne Verifiziert-Häkchen erscheint nur noch im Profil (`social.js`, Profilansicht) und im eigenen Konto bzw. in der
 Konto-Verwaltung (`SpioniroAccount.badgeHtml`). Überall sonst (Bestenlisten, Lobbys, Freundesliste, Mitteilungen) blendet
-`player-identity.js` es aus – außer bei Support- und Dev-Konten, die es weiter überall tragen (Dev zusätzlich „DEV“).
+`player-identity.js` es aus – außer bei Support- und Admin-Konten, die es weiter überall tragen (Admins zusätzlich „ADMIN“;
+bis 03.12.2026 „DEV“. Der Rollenschlüssel bleibt `dev`, die Markierung `developer`).
 Dafür gibt es in `user_badges` die unsichtbare Markierung `support` (`supabase/schema/79_support_badge.sql`, Migration
 `supabase/migrations/20261117130000_support_badge.sql`, auf dem Pi eingespielt am 17.11.2026). API:
 `SpioniroPlayerIdentity.badgesHtml(input, { profile: true })` bzw. `render(user, { profile: true })` für die volle Anzeige.
@@ -396,6 +397,11 @@ Spielübergreifend, Server `supabase/schema/88_progression.sql` (Migration `2026
   Evolution, Geo-Suche): Spieler mit `uid` (Konto-ID) bekommen Profil-Link an Bild und Name, „Freund hinzufügen“ und Rahmen.
   Test: `npm run test:player-profiles` (Lobbys aller Raumspiele + mp-lobby; `--games=uno,mp-lobby` für eine Auswahl).
 - Trigger fangen eigene Fehler ab (Warnung im Log), damit das Levelsystem nie ein Spielergebnis blockiert.
+- **Admins besitzen jede Belohnung** (04.12.2026, Migration `20261204130000_admin_belohnungen.sql`, auf dem Pi eingespielt am 05.12.2026): alle aktiven
+  Levelsystem-Belohnungen (Sicht `private.prog_owned`) und jedes Extra aus jedem Secret-Code (Sicht
+  `private.account_owned_entitlements`; auch neue Codes sofort, ohne Einlösen). Nichts davon wird gespeichert – ohne
+  Rolle fällt es wieder weg. Im Browser gelten für Admins außerdem die Minigolf-Geheimbälle und `hasEntitlement`.
+  Persönliche Geschenke an einzelne Konten (`account_rewards`) gehören nicht dazu.
   Test: `npm run test:progression-sql` (PGlite).
 
 ### One in a Million (Stand 2026-11-29)
@@ -579,8 +585,28 @@ Challenge und Bestenliste. Backend `supabase/schema/73_geoguessr.sql` (Migration
   `DEMO_MAP_ID`, nötig für erweiterte Marker). Ohne Schlüssel zeigt das Spiel beim Start einer Runde eine
   klare Meldung; Menü und Bestenliste funktionieren trotzdem. Für Tests gibt es einen Mock
   (`?mock=1` nur auf localhost oder `ENV.GEO_MOCK`): Panorama ohne Ortshinweise, Plattkarte mit Klick.
-- **Orte und Abdeckung:** Jede Partie bekommt 10 Kandidaten (Server: `private.geo_random_plan` wählt 10
-  verschiedene Länder; Gäste: `Logic.pickCandidates`). Vor jeder Runde prüft `findPanorama` (Street View
+- **Einstellungen vor „Spielen“ (Stand 04.12.2026, Migration `20261204120000_geo_eu_zufall.sql`, auf dem Pi eingespielt am 05.12.2026):** Karte
+  (`world`/`eu`, 27 Mitgliedstaaten, `Logic.EU_COUNTRIES` = `private.geo_is_eu`), Orte (`town`/`mix`/`random`),
+  Runden (3/5/10/endlos), Bewegung (Bewegen / ohne Bewegen / NMPZ), Zeit je Runde (ohne/30/60/120 s; bei Ablauf
+  wird im Solo nur das Straßenbild verdeckt – der Pin lässt sich weiter setzen und abgeben, nichts wird
+  automatisch gewertet). Die Karte startet in jeder Runde klein. Die Auswahl wird gemerkt; es gibt **eine**
+  laufende freie Partie. **Gewertet** werden auf dem Server nur Partien mit 5 Runden, für Rekord und Bestenliste nur die
+  Weltkarte; andere Rundenzahlen laufen lokal. Bewegung und Zeitlimit prüft nur der Client. Das Daily ist immer
+  weltweit, städtenah, 5 Runden; in der Lobby ist nur die Karte wählbar.
+- **Echter Zufall (`spots.js`):** vorab gewürfelte Punkte innerhalb der Landesgrenzen mit geprüftem Straßenbild
+  im Umkreis von 1 km (IDs ab 100001, `geo_locations.kind = 'random'`, ohne Zufallsversatz; `mix` ≈ 70 % Zufall).
+  Wird erst bei Bedarf geladen. Neu erzeugen/ergänzen: `npm run geo:spots` (siehe Kopf von
+  `scripts/generate-geo-spots.mjs`, braucht eine für den Google-Schlüssel freigegebene Adresse; Nutzung und
+  Kosten vorher in der Cloud Console prüfen), danach `npm run db:geo` und eine Migration mit dem neuen Seed.
+- **Daily mit Freunden:** Rangliste nach Entfernung mit Platzierung, feste Höhe zum Scrollen, eigene Zeile bleibt
+  sichtbar. Auf der Karte stehen nur der eigene Tipp und die 5 Besten; eine Zeile antippen zeigt genau diesen Tipp.
+- **Auswahl:** Gegen Wiederholungen: je Land ein nicht kürzlich gesehener Ort, Länder gewichtet mit
+  √(Anzahl Orte), gerade gespielte seltener; Gedächtnis `private.geo_seen` (Solo und Lobby) bzw.
+  `localStorage` `geo:seen:v1`, in Lobbys zusätzlich `private.geo_room_used`. Das Daily meidet die Orte der
+  letzten 45 Tage. Ohne Straßenbild am Zufallspunkt sucht das Spiel erst zufällige Punkte nah am Ort
+  (`Logic.cityPoints`) und nimmt erst zuletzt die feste Ortsmitte. Test: `npm run test:geo-sql`.
+- **Orte und Abdeckung:** Jede Partie bekommt 20 Kandidaten (Server: `private.geo_pick_plan`;
+  Gäste: `Logic.pickCandidates`). Vor jeder Runde prüft `findPanorama` (Street View
   Service, 500 m, dann 1,5 km, nur Outdoor) die Abdeckung; ohne Treffer rückt der nächste Kandidat nach, der
   Server merkt sich übersprungene Orte und erzwingt die Planreihenfolge. Keine Koordinaten, Adressen oder
   Straßennamen in der Oberfläche (`addressControl`, `showRoadLabels` aus). Freie Partien erlauben Bewegung,
@@ -592,6 +618,9 @@ Challenge und Bestenliste. Backend `supabase/schema/73_geoguessr.sql` (Migration
   offline gestartete Partien rechnen lokal und sind „nicht gewertet“.
 - **Daily:** `geo_state` legt beim Öffnen die Daily-Partie des Tages an (ein Plan je Tag für alle,
   `geo_daily_plans`, Reihenfolge aus `md5(Tag:Ort)`), genau eine Partie je Account und Tag (Unique-Index).
+  **Das Daily muss für alle gleich sein:** Die Startblickrichtung kommt aus Tag + Ort (`Logic.viewHeading`),
+  die Panorama-Suche läuft streng (`findPanorama(ort, true)`: Google-Störungen werden wiederholt und dann als
+  Fehler gemeldet, statt auf einen anderen Punkt oder Ort auszuweichen) und „Anderer Ort“ gibt es dort nicht.
   Tipps sind endgültig; es gibt keinen Neustart. Gäste müssen sich anmelden (`requireAccount`).
   Nach jedem Tipp zeigt die Auswertung, wie bestätigte Freunde diese Runde schon gespielt haben (Liste mit
   Entfernung/Punkten plus ihre Tipps auf der Karte). `geo_daily_round(p_round)` liefert das erst, wenn die eigene

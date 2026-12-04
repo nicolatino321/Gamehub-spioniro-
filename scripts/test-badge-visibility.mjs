@@ -1,5 +1,5 @@
 // Abzeichen-Sichtbarkeit (Stand 01.12.2026): Rolle verified = „Beta-Tester" → nirgends ein Abzeichen (nur das eigene Konto
-// zeigt die Rolle in den Einstellungen); Rolle support = „Verifiziert" → blauer Instagram-Haken überall; Dev: DEV + Haken.
+// zeigt die Rolle in den Einstellungen); Rolle support = „Verifiziert" → blauer Instagram-Haken überall; Admin: ADMIN-Abzeichen + Haken.
 // Prüft player-identity.js (render/badgesHtml) und SpioniroAccount.badgeHtml (eigenes Konto).
 // Aufruf: SPIONIRO_TEST_URL=http://127.0.0.1:3100 node scripts/test-badge-visibility.mjs
 import { chromium } from 'playwright';

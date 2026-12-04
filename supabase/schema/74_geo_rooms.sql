@@ -27,6 +27,8 @@
 --   • Einstellungen wie GeoGuessr: Bewegung (move/nomove/nmpz), Leben 1.000–50.000, Rundenzeit, Zeit nach dem ersten Tipp,
 --     Schadensmultiplikator (off/slow/fast/rapid), individuelle Multiplikatoren (nur der Rundensieger erhöht seinen eigenen)
 --     und Rundenlimit; im Duell 0 = unbegrenzt (bis eine Seite 0 Leben hat, Plan wird per geo_room_extend nachgelegt, max. 50).
+--   • Karte: Welt oder Europäische Union (settings.region). Kandidaten meiden, was die Spieler im Raum zuletzt
+--     gesehen haben (private.geo_seen) und was im Raum schon geplant war (private.geo_room_used, auch bei Revanchen).
 -- Keine Bestenlisten-Wertung (nur Freundesrunden).
 --
 -- Setzt 62_draw_guess.sql (private.draw_int/draw_bool), 63_room_codes.sql und 73_geoguessr.sql voraus.
@@ -59,6 +61,13 @@ create table if not exists private.geo_room_guesses (
   primary key (room_id, round_no, player_id)
 );
 revoke all on private.geo_room_plan, private.geo_room_guesses from public, anon, authenticated;
+-- Schon einmal geplante Orte eines Raums (privat: die IDs würden den Ort verraten)
+create table if not exists private.geo_room_used (
+  room_id     uuid not null references public.game_rooms(id) on delete cascade,
+  location_id integer not null,
+  primary key (room_id, location_id)
+);
+revoke all on private.geo_room_used from public, anon, authenticated;
 
 -- ── Schutz-Trigger: Geo-Räume nur über geo_room_*-RPCs ────────────────────────
 create or replace function private.geo_guard_room() returns trigger language plpgsql set search_path='' as $$
@@ -92,8 +101,12 @@ create or replace function private.geo_ms() returns bigint language sql volatile
 create or replace function private.geo_settings(p_in jsonb, p_old jsonb default '{}'::jsonb) returns jsonb
 language plpgsql immutable set search_path='' as $$
 declare t int; hp int; o jsonb := coalesce(p_old, '{}'::jsonb); i jsonb := coalesce(p_in, '{}'::jsonb);
-  m text; tm int; rd int; mm text; rs int; mu text;
+  m text; tm int; rd int; mm text; rs int; mu text; rg text;
 begin
+  -- Karte: world oder eu (nur Europäische Union)
+  rg := coalesce(nullif(i->>'region', ''), o->>'region', 'world');
+  if rg not in ('world', 'eu') then rg := coalesce(nullif(o->>'region', ''), 'world'); end if;
+  if rg not in ('world', 'eu') then rg := 'world'; end if;
   -- Standard (ab 15.11.2026): Duell, unbegrenzte Runden, keine Rundenzeit (Eile-Timer nach dem ersten Tipp bleibt)
   m := coalesce(nullif(i->>'mode', ''), o->>'mode', 'duel');
   if m not in ('points', 'duel') then m := coalesce(nullif(o->>'mode', ''), 'duel'); end if;
@@ -131,7 +144,7 @@ begin
   if mu not in ('off', 'slow', 'fast', 'rapid') then mu := coalesce(nullif(o->>'multMode', ''), 'slow'); end if;
   if mu not in ('off', 'slow', 'fast', 'rapid') then mu := 'slow'; end if;
   return jsonb_build_object(
-    'rounds', rd, 'time', t,
+    'region', rg, 'rounds', rd, 'time', t,
     'move', mm = 'move', 'mm', mm,
     'mode', m, 'hp', hp, 'teams', tm,
     'rush', rs > 0, 'rushSec', rs,
@@ -248,6 +261,10 @@ declare pl private.geo_room_plan; now_ms bigint := private.geo_ms(); t int := co
 begin
   select * into pl from private.geo_room_plan where room_id = p_room and round_no = p_n;
   if pl.room_id is null then raise exception 'Plan unvollständig.'; end if;
+  -- Ort für alle im Raum als gesehen merken
+  insert into private.geo_seen(player_key, location_id, at)
+    select m.player_id, pl.location_id, pg_catalog.now() from public.game_room_members m where m.room_id = p_room
+    on conflict (player_key, location_id) do update set at = excluded.at;
   st := now_ms + p_lead_ms;
   return s || jsonb_build_object('phase', 'round', 'round', p_n, 'pano', pl.pano, 'guessed', '{}'::jsonb, 'rush', false,
     'mult', private.geo_mult(p_n, s#>>'{settings,multMode}'),
@@ -367,6 +384,7 @@ begin
       tl := plat; tg := plng;
     end if;
     insert into private.geo_room_plan(room_id, round_no, location_id, pano, tlat, tlng) values (p_room, p_first + i, loc.id, v_pano, tl, tg);
+    insert into private.geo_room_used(room_id, location_id) values (p_room, loc.id) on conflict do nothing;
   end loop;
   return n;
 end $$;
@@ -409,6 +427,7 @@ declare rid uuid; v_code text; tries int := 0; v_name text := left(coalesce(null
 begin
   if p_member_token is null or char_length(trim(coalesce(p_player_id, ''))) not between 1 and 80 then raise exception 'Ungültige Spielerdaten'; end if;
   perform pg_catalog.set_config('spioniro.geo_rpc', '1', true);
+  delete from private.geo_seen where at < pg_catalog.now() - interval '120 days';
   delete from public.game_rooms g where g.game = 'geo' and g.updated_at < pg_catalog.now() - interval '6 hours'
     and not exists (select 1 from public.game_room_members m where m.room_id = g.id and m.last_seen > pg_catalog.now() - interval '10 minutes');
   loop
@@ -535,11 +554,12 @@ begin
   perform private.geo_write(p_room_id, s);
 end $$;
 
--- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern in zufälliger Reihenfolge.
+-- Kandidaten für den Plan (nur Host, nur vor dem Spiel): 12 Orte aus verschiedenen Ländern der gewählten Karte
+-- (private.geo_pick_plan: nichts, was die Spieler zuletzt gesehen haben oder im Raum schon dran war).
 -- Der Host prüft im Browser die Street-View-Abdeckung und übergibt die ersten verfügbaren an geo_room_start.
 create or replace function public.geo_room_candidates(p_room_id uuid, p_player_id text, p_member_token uuid) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare r public.game_rooms; running boolean;
+declare r public.game_rooms; running boolean; v_players text[]; v_region text; v_used integer[]; v_ids integer[];
 begin
   r := private.geo_member(p_room_id, p_player_id, p_member_token);
   perform private.geo_need_host(r, p_player_id);
@@ -547,18 +567,25 @@ begin
   if r.state->>'phase' not in ('lobby', 'final') and not (running and coalesce((r.state#>>'{settings,rounds}')::int, 5) = 0) then
     raise exception 'Die Partie läuft bereits.';
   end if;
+  v_region := coalesce(r.state#>>'{settings,region}', 'world');
+  v_players := array(select m.player_id from public.game_room_members m where m.room_id = p_room_id);
+  v_used := array(select u.location_id from private.geo_room_used u where u.room_id = p_room_id
+                  union select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id);
+  v_ids := private.geo_pick_plan(v_players, v_region, v_used, 12);
+  -- Sehr lange Räume: alles schon geplant → nur noch die laufende Partie ausschließen
+  if coalesce(array_length(v_ids, 1), 0) < 8 then
+    v_ids := private.geo_pick_plan(v_players, v_region,
+      case when running then array(select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id) else '{}'::integer[] end, 12);
+  end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('id', x.id, 'lat', x.lat, 'lng', x.lng, 'olat', x.p[1], 'olng', x.p[2],
-             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.r2)
-    from (select y.id, y.lat, y.lng, private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country)) as p,
-            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.6) as b,
-            private.geo_offset(pg_catalog.gen_random_uuid()::text, y.lat, y.lng, private.geo_max_km(y.country) * 0.3) as c,
-            pg_catalog.random() as r2 from (
-            select distinct on (country) id, lat, lng, country, pg_catalog.random() as r1
-            from public.geo_locations
-            where active and (not running or id not in (select pl.location_id from private.geo_room_plan pl where pl.room_id = p_room_id))
-            order by country, r1) y
-          order by r2 limit 12) x), '[]'::jsonb);
+             'alt', jsonb_build_array(to_jsonb(x.b), to_jsonb(x.c))) order by x.ord)
+    from (select l.id, l.lat, l.lng, o.ord,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country)) as p,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country) * 0.6) as b,
+            private.geo_offset(pg_catalog.gen_random_uuid()::text, l.lat, l.lng, private.geo_max_km(l.country) * 0.3) as c
+          from unnest(v_ids) with ordinality as o(id, ord)
+          join public.geo_locations l on l.id = o.id) x), '[]'::jsonb);
 end $$;
 
 -- Host: Plan einer unbegrenzten Partie nachlegen (max. 8 Orte je Aufruf, insgesamt höchstens 50 Runden)

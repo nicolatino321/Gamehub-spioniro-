@@ -1,5 +1,5 @@
 // Spioniro Platform Service Worker - v216; optionale Offline-Speicherung deaktiviert.
-const CACHE = 'spy-platform-v368';
+const CACHE = 'spy-platform-v369';
 let offlineAllowed = false;
 let allowedUntil = 0;
 let revoked = false;
@@ -392,6 +392,7 @@ const PRECACHE = [
   '/games/geo/style.css',
   '/games/geo/logic.js',
   '/games/geo/locations.js',
+  '/games/geo/spots.js',
   '/games/geo/net.js',
   '/games/geo/provider.js',
   '/games/geo/leaderboard.js',

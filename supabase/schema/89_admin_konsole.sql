@@ -367,7 +367,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me public.accounts; e public.account_entitlements; img private.reward_images; v_ver integer; v_avatar text;
 begin
   me := public._social_require_account(p_username, p_code);
-  select * into e from public.account_entitlements where account_id = me.id and entitlement_key = lower(btrim(coalesce(p_entitlement_key, '')));
+  select * into e from private.account_owned_entitlements where account_id = me.id and entitlement_key = lower(btrim(coalesce(p_entitlement_key, '')));
   if not found or e.reward->>'kind' <> 'avatar' then raise exception 'Dieses Profilbild ist nicht freigeschaltet'; end if;
   select * into img from private.reward_images where id = (e.reward->>'image_id')::uuid;
   if not found then raise exception 'Bild nicht gefunden'; end if;

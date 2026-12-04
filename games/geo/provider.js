@@ -110,7 +110,10 @@ window.GeoProvider = (function () {
     var maps = await loadGoogle(c.key);
     var svc = new maps.StreetViewService();
 
-    async function getPano(req, needLinks, retried) {
+    // strict (Daily): nur „dort gibt es kein Bild“ darf weiterspringen – jeder andere Fehler bricht ab („Erneut versuchen“),
+    // sonst bekäme diese eine Person eine andere Stelle als alle anderen
+    async function getPano(req, needLinks, strict, tries) {
+      tries = tries || 0;
       try {
         var r = await svc.getPanorama(req);
         var d = r && r.data ? r.data : r;
@@ -123,27 +126,31 @@ window.GeoProvider = (function () {
       } catch (e) {
         var code = e && (e.code || e.message || '');
         // UNKNOWN_ERROR ist bei Google meist ein kurzer Serverfehler: einmal wiederholen, statt den Ort zu verwerfen
-        if (/UNKNOWN_ERROR/i.test(String(code)) && !retried) { await new Promise(function (ok) { setTimeout(ok, 450); }); return getPano(req, needLinks, true); }
-        if (/ZERO_RESULTS|NOT_FOUND|UNKNOWN_ERROR/i.test(String(code))) return null;
+        if (/ZERO_RESULTS|NOT_FOUND/i.test(String(code))) return null;
         if (/OVER_QUERY_LIMIT|REQUEST_DENIED/i.test(String(code))) throw fail('Street View ist nicht erreichbar (' + code + ').', { offline: true });
+        if (tries < (strict ? 3 : 1) && (strict || /UNKNOWN_ERROR/i.test(String(code)))) { await new Promise(function (ok) { setTimeout(ok, 450 * (tries + 1)); }); return getPano(req, needLinks, strict, tries + 1); }
+        if (strict) throw fail('Street View antwortet gerade nicht – bitte erneut versuchen.', { offline: true });
         return null;
       }
     }
-    async function findPanorama(loc) {
+    async function findPanorama(loc, strict) {
       // Nur Außenaufnahmen (keine Innenräume mit Etagenwahl), nur offizielle Google-Bilder (Urheber „Google“, keine Nutzer-Foto-Kugeln)
       // mit Anschluss an Nachbarbilder, möglichst nah am Ort (Straße statt Platz/Park).
       var src = maps.StreetViewSource.OUTDOOR || maps.StreetViewSource.GOOGLE;
       var base = { location: { lat: loc.lat, lng: loc.lng }, source: src, preference: maps.StreetViewPreference.NEAREST };
       // Zufallspunkt (Plan mit clat/clng): bis 6 km suchen – er liegt oft zwischen Feldern; alter Plan/Pool-Ort: bis 1,5 km
       var hit = null, radii = [100, 500, 1500], far = isFinite(loc.clat) && isFinite(loc.clng) ? [1500, 6000] : radii;
-      for (var ri = 0; ri < far.length && !hit; ri++) hit = await getPano(Object.assign({ radius: far[ri] }, base), true);
+      for (var ri = 0; ri < far.length && !hit; ri++) hit = await getPano(Object.assign({ radius: far[ri] }, base), true, strict);
       // Kein Bild um den zufälligen Punkt (Feld, Wald, Wasser): erst die Ersatzpunkte näher an der Stadt, dann der Pool-Ort selbst
       for (var ai = 0; !hit && Array.isArray(loc.alt) && ai < loc.alt.length; ai++) {
-        hit = await getPano(Object.assign({}, base, { radius: 6000, location: { lat: loc.alt[ai][0], lng: loc.alt[ai][1] } }), true);
+        hit = await getPano(Object.assign({}, base, { radius: 6000, location: { lat: loc.alt[ai][0], lng: loc.alt[ai][1] } }), true, strict);
       }
+      // Danach zufällige Punkte nah am Pool-Ort (Bild ≤ 1,5 km entfernt) – erst ganz zuletzt die feste Ortsmitte
+      var near = !hit && window.GeoLogic && window.GeoLogic.cityPoints ? window.GeoLogic.cityPoints(loc) : [];
+      for (var ni = 0; !hit && ni < near.length; ni++) hit = await getPano(Object.assign({}, base, { radius: window.GeoLogic.CITY_RADIUS_M, location: near[ni] }), true, strict);
       if (!hit && isFinite(loc.clat) && isFinite(loc.clng)) {
         var city = Object.assign({}, base, { location: { lat: loc.clat, lng: loc.clng } });
-        for (var ci = 1; ci < radii.length && !hit; ci++) hit = await getPano(Object.assign({ radius: radii[ci] }, city), true);   // 500 m, 1,5 km
+        for (var ci = 1; ci < radii.length && !hit; ci++) hit = await getPano(Object.assign({ radius: radii[ci] }, city), true, strict);   // 500 m, 1,5 km
       }
       if (!hit && lastErr) throw fail(lastErr.message, { google: true, config: true });
       return hit;
@@ -382,7 +389,7 @@ window.GeoProvider = (function () {
         },
         focus: function (ll, z) { if (!ll) return; mapObj.panTo({ lat: ll.lat, lng: ll.lng }); if (z) mapObj.setZoom(z); },
         clearResult: function () { animId++; lastFit = null; targetMarker.map = null; line.setMap(null); guessMarker.map = null; clearMulti(); clearOthers(); closeInfo(); pairsList = []; selected = 0; },
-        reset: function () { lastFit = null; mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); },
+        reset: function (region) { lastFit = null; if (region === 'eu') { mapObj.setCenter({ lat: 53, lng: 12 }); mapObj.setZoom(3); } else { mapObj.setCenter({ lat: 20, lng: 0 }); mapObj.setZoom(1); } },
         resize: refit,
       };
     }

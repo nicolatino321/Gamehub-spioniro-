@@ -451,7 +451,7 @@
     document.querySelectorAll('.lab-mark').forEach(n => n.remove());
   }
   function openReview(cfg) {
-    if (!owner) throw Error('Diese Testversion ist nur für Dev- und Support-Konten.');
+    if (!owner) throw Error('Diese Testversion ist nur für Admins und verifizierte Konten.');
     if (mode !== 'review') { host.pause(); hideEndUi(); mountReview(); }
     rv = { ply: 0, listSig: '', chartSig: '', ...cfg };
     mode = 'review';

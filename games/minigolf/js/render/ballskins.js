@@ -117,13 +117,15 @@ export function unlockSkin(id) { try { const l = unlockedIds(); if (!l.includes(
 /** Wer welchen Ball hat:
  *   • die acht einfarbigen (0–7) hat jeder von Anfang an,
  *   • Geheimbälle (secret) per Geheimcode (nur auf diesem Gerät),
+ *   • Admins haben automatisch alle (Geheimbälle hier, den Rest liefert der Server),
  *   • alle anderen schaltet das Levelsystem frei (Minigolf-Runden online, Level – Server: supabase/schema/88_progression.sql,
  *     Schlüssel 'ball.<id>'). Gesperrte Bälle werden nirgends angezeigt. Ohne Konto: nur die einfarbigen. */
+const isAdmin = () => { const A = globalThis.SpioniroAccount; return !!(A && A.isLoggedIn && A.isLoggedIn() && A.getSnapshot && A.getSnapshot()?.role === 'dev'); };
 const progressHas = id => { const P = globalThis.SpioniroProgress; return !!(P && P.has && P.has('ball.' + id)); };
 export const isAvailable = i => {
   if (isCustom(i)) { const c = CUSTOM.get(i); return !!(c && c.owned); }
   const k = ((Number(i) || 0) % BALL_SKINS.length + BALL_SKINS.length) % BALL_SKINS.length, s = BALL_SKINS[k];
-  if (s.secret) return unlockedIds().includes(s.id);
+  if (s.secret) return isAdmin() || unlockedIds().includes(s.id);
   return k < SOLID_COUNT || progressHas(s.id);
 };
 export const availableIndexes = () => BALL_SKINS.map((_, i) => i).filter(isAvailable).concat(Array.from(CUSTOM.keys()).filter(isAvailable));

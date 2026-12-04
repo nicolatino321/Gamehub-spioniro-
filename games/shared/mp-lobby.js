@@ -14,7 +14,9 @@
  *       { key:'diff', label:'Schwierigkeit', kind:'chips', options:[[0,'Einfach'],…], desc: cfg => 'Text' },
  *       { key:'holes', label:'Bahnen', kind:'stepper', min:1, max:18, step:1, fmt: v => v },
  *       { key:'coll', label:'Kollision', kind:'switch', sub:'Bälle prallen ab' },
- *       { key:'mixDiffs', label:'Im Mix', kind:'multi', options:[[0,'Einfach'],…], min:1 },   // Wert = Array; jeder Chip an/aus
+ *       { key:'diff', label:'Stufe', kind:'chips', options:[…,['mix','Gemischt']],
+ *         mix:{ value:'mix', key:'mixDiffs', fallback:1 } },            // ist „Gemischt“ an, schalten die anderen Chips
+ *                  derselben Zeile einzeln an/aus (grün = dabei, Wert in cfg[mix.key])
  *       { kind:'slot', id:'trackPreview', el: Element },   // frei einsetzbares Element
  *       visible: cfg => true (optional je Eintrag)
  *     ],
@@ -47,7 +49,6 @@ window.SpioniroMpLobby = (function () {
       const lab = `<span class="set-label" id="${id}l${i}">${esc(s.label)}${s.sub ? ` <small>${esc(s.sub)}</small>` : ''}</span>`;
       const desc = s.desc ? `<p class="set-desc" data-desc="${i}"></p>` : '';
       if (s.kind === 'stepper') return `<div class="set-row" data-row="${i}">${lab}<div class="stepper" role="group" aria-labelledby="${id}l${i}"><button type="button" data-step="${i}" data-dir="-1" aria-label="Weniger">−</button><output data-out="${i}" aria-live="polite"></output><button type="button" data-step="${i}" data-dir="1" aria-label="Mehr">+</button></div></div>${desc}`;
-      if (s.kind === 'multi') return `<div class="set-row set-row--wrap set-row--multi" data-row="${i}">${lab}<div class="chips chips--multi" data-multi="${i}" data-key="${esc(s.key)}" role="group" aria-labelledby="${id}l${i}">${(s.options || []).map(([v, l]) => `<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(l)}</button>`).join('')}</div></div>${desc}`;
       if (s.kind === 'switch') return `<div class="set-row" data-row="${i}">${lab}<button type="button" class="switch" data-sw="${i}" role="switch" aria-checked="false" aria-labelledby="${id}l${i}"><span></span></button></div>${desc}`;
       return `<div class="set-row set-row--wrap" data-row="${i}">${lab}<div class="chips" data-chips="${i}" data-key="${esc(s.key)}" role="group" aria-labelledby="${id}l${i}">${(s.options || []).map(([v, l]) => `<button type="button" class="chip" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>${desc}`;
     }).join('');
@@ -148,21 +149,30 @@ window.SpioniroMpLobby = (function () {
     root.addEventListener('click', e => {
       if (!cur.isHost) return;
       const chip = e.target.closest('[data-chips] .chip');
-      if (chip && !chip.disabled) { const i = Number(chip.parentNode.dataset.chips); o.onChange && o.onChange(settings[i].key, num(chip.dataset.v)); return; }
-      const mc = e.target.closest('[data-multi] .chip');
-      if (mc && !mc.disabled) {
-        const s = settings[Number(mc.parentNode.dataset.multi)], v = num(mc.dataset.v);
-        const all = (s.options || []).map(([x]) => x), on = Array.isArray(val(s)) ? val(s).filter(x => all.some(a => String(a) === String(x))) : all.slice();
-        const has = on.some(x => String(x) === String(v));
-        if (has && on.length <= (s.min || 1)) return;      // mindestens eine Auswahl bleibt an
-        const next = all.filter(a => (String(a) === String(v) ? !has : on.some(x => String(x) === String(a))));
-        o.onChange && o.onChange(s.key, next); return;
-      }
+      if (chip && !chip.disabled) { pick(Number(chip.parentNode.dataset.chips), num(chip.dataset.v)); return; }
       const st = e.target.closest('[data-step]');
       if (st && !st.disabled) { const s = settings[Number(st.dataset.step)]; const step = s.step || 1; const n = Math.max(s.min, Math.min(s.max, (Number(val(s)) || s.min) + Number(st.dataset.dir) * step)); if (n !== val(s)) o.onChange && o.onChange(s.key, n); return; }
       const sw = e.target.closest('[data-sw]');
       if (sw && !sw.disabled) { const s = settings[Number(sw.dataset.sw)]; o.onChange && o.onChange(s.key, !val(s)); }
     });
+    // ── „Gemischt“ in der Auswahlzeile selbst ──
+    const before = {};                                        // letzte Einzelwahl je Zeile (zurück beim Ausschalten)
+    const same = (a, b) => String(a) === String(b);
+    const mixing = s => !!s.mix && same(val(s), s.mix.value);
+    const mixable = s => (s.options || []).map(([x]) => x).filter(x => !same(x, s.mix.value));
+    function mixOn(s) {
+      const all = mixable(s), saved = cur.cfg[s.mix.key];
+      const on = Array.isArray(saved) ? all.filter(a => saved.some(x => same(x, a))) : [];
+      return on.length ? on : all;
+    }
+    function pick(i, v) {
+      const s = settings[i], change = (k, x) => o.onChange && o.onChange(k, x);
+      if (!mixing(s)) { if (s.mix && same(v, s.mix.value)) before[i] = val(s); change(s.key, v); return; }
+      if (same(v, s.mix.value)) { change(s.key, before[i] != null ? before[i] : s.mix.fallback); return; }   // „Gemischt“ wieder aus
+      const on = mixOn(s), has = on.some(x => same(x, v));
+      if (has && on.length <= 1) return;                      // mindestens eine Auswahl bleibt an
+      change(s.mix.key, mixable(s).filter(a => (same(a, v) ? !has : on.some(x => same(x, a)))));
+    }
     const kickBtn = e => { const k = e.target.closest('[data-kick]'); if (k) { e.preventDefault(); o.onKick && o.onKick(k.dataset.kick); } };
     R.players.addEventListener('click', kickBtn);
     R.players.addEventListener('click', e => { const b = e.target.closest('[data-myball]'); if (b) { if (o.extraCollapsed) showExtra(R.extra.hidden); o.onBall && o.onBall(); } });
@@ -227,13 +237,16 @@ window.SpioniroMpLobby = (function () {
         if (s.kind === 'stepper') {
           const out = root.querySelector(`[data-out="${i}"]`); out.textContent = s.fmt ? s.fmt(val(s)) : val(s);
           root.querySelectorAll(`[data-step="${i}"]`).forEach(b => { const dir = Number(b.dataset.dir); b.disabled = !host || (dir < 0 ? val(s) <= s.min : val(s) >= s.max); });
-        } else if (s.kind === 'multi') {
-          const on = Array.isArray(val(s)) ? val(s).map(String) : (s.options || []).map(([x]) => String(x));
-          root.querySelectorAll(`[data-multi="${i}"] .chip`).forEach(b => { const a = on.indexOf(String(b.dataset.v)) >= 0; b.classList.toggle('is-on', a); b.setAttribute('aria-pressed', String(a)); b.disabled = !host; });
         } else if (s.kind === 'switch') {
           const b = root.querySelector(`[data-sw="${i}"]`); b.setAttribute('aria-checked', String(!!val(s))); b.disabled = !host;
         } else {
-          root.querySelectorAll(`[data-chips="${i}"] .chip`).forEach(b => { b.classList.toggle('is-on', String(b.dataset.v) === String(val(s))); b.disabled = !host; });
+          const mix = mixing(s), inMix = mix ? mixOn(s) : [];
+          root.querySelector(`[data-chips="${i}"]`)?.classList.toggle('is-mixing', mix);
+          root.querySelectorAll(`[data-chips="${i}"] .chip`).forEach(b => {
+            const green = inMix.some(x => same(x, b.dataset.v));
+            b.classList.toggle('is-on', same(b.dataset.v, val(s))); b.classList.toggle('is-mix', green); b.disabled = !host;
+            if (s.mix) b.setAttribute('aria-pressed', String(green || same(b.dataset.v, val(s))));
+          });
         }
       });
       R.mode.textContent = S.modeHint || '';

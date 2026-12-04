@@ -1,4 +1,6 @@
 // GeoGuessr – Browser-Test (Playwright) mit dem Mock-Anbieter (?mock=1, keine Google-Zugangsdaten nötig).
+//  • Einstellungen (Karte, Orte, Runden, Bewegung, Zeit), endlos, Zeit um → noch tippen; Karte je Runde klein
+//  • Daily für alle gleich: Orte, Bild und Blickrichtung; Google-Aussetzer führt nicht zu einem anderen Ort
 //  • Desktop als Gast: Menü → Spielen → 5 Runden (Marker setzen, verschieben, abgeben, Ergebnis, nächste Runde)
 //    → Gesamtübersicht → Erneut spielen; „Tipp abgeben“ erst mit Marker, Doppelklick wertet nur einmal
 //  • Reload mitten in der Partie: Runde, Punkte und gesetzter Marker bleiben; abgegebene Tipps bleiben verbindlich
@@ -12,6 +14,7 @@
 // Aufruf: node scripts/test-geo-ui.mjs [http://127.0.0.1:3100]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { chromium, devices } from 'playwright';
 
 const PORT = Number(process.env.GEO_TEST_PORT || 3100);
@@ -42,6 +45,8 @@ async function open(opts, init) {
   await page.waitForFunction(() => window.__geo && document.querySelector('#smLocal'), null, { timeout: 15000 });
   return { ctx, page };
 }
+// „Spielen“ öffnet die Einstellungen; laufende Partie fortsetzen, sonst neu starten
+async function start(page) { await page.click('#smLocal'); await page.click(await page.locator('#setupResume').isVisible() ? '#setupResume' : '#setupStart'); }
 const G = page => page.evaluate(() => ({ phase: window.__geo.phase, view: window.__geo.view, game: window.__geo.game ? JSON.parse(JSON.stringify(window.__geo.game)) : null, guess: window.__geo.guess }));
 const waitPhase = async (page, p, t = 10000) => { await page.waitForFunction(p => window.__geo.phase === p, p, { timeout: t }); if (p === 'guess') await page.waitForFunction(() => document.getElementById('cover').classList.contains('hidden'), null, { timeout: t }); };
 async function clickMap(page, fx, fy) {
@@ -50,6 +55,70 @@ async function clickMap(page, fx, fy) {
 }
 
 try {
+  // ── Einstellungen vor „Spielen“ (Gast): Karte, Orte, Runden, Bewegung, Zeit ───
+  {
+    const { ctx, page } = await open({ viewport: { width: 1280, height: 800 } });
+    assert.equal(await page.locator('#smEu').count(), 0, 'EU-Kachel sollte weg sein');
+    assert.equal(await page.locator('#soloSetup').isVisible(), false);
+    await page.click('#smLocal');
+    assert.ok(await page.locator('#soloSetup').isVisible(), 'Einstellungen fehlen');
+    assert.equal(await page.locator('#soloSetup .chip.is-on').count(), 5, 'je Zeile eine Vorauswahl');
+    await shot(page, 'setup');
+    for (const [k, v] of [['region', 'eu'], ['kind', 'random'], ['total', '3'], ['mm', 'nmpz'], ['time', '30']]) await page.click(`#soloSetup [data-key="${k}"] [data-v="${v}"]`);
+    await page.click('#setupStart'); await waitPhase(page, 'guess');
+    const a = await page.evaluate(() => { const g = window.__geo.game; return { region: g.region, kind: g.kind, total: g.total, mm: g.mm, time: g.time, spots: g.plan.every(p => p.id > 100000 && window.GeoLogic.isEu(window.GeoSpots.find(s => s.id === p.id).country)),
+      chip: document.getElementById('modeChip').textContent, round: document.getElementById('roundValue').textContent, left: g.current.deadline - Date.now(), at: { lat: g.current.lat, lng: g.current.lng } }; });
+    assert.deepEqual([a.region, a.kind, a.total, a.mm, a.time], ['eu', 'random', 3, 'nmpz', 30]); assert.ok(a.spots, 'nicht nur EU-Zufallsstellen');
+    assert.equal(a.chip, 'EU · Zufall · NMPZ'); assert.equal(a.round, '1 / 3'); assert.ok(a.left > 20000 && a.left <= 30000, 'Frist: ' + a.left);
+    assert.equal(await page.locator('#panoStart').isVisible(), false, 'ohne Bewegen kein „Zum Start“');
+    await shot(page, 'setup-runde');
+    // Wertung gegen die gezeigte Stelle
+    await page.evaluate(at => { window.__geo.setGuess(at); }, a.at); await page.evaluate(() => window.__geo.submit()); await waitPhase(page, 'result');
+    let s = await G(page); assert.equal(s.game.rounds[0].points, 5000, 'Ziel ist nicht die gezeigte Stelle: ' + s.game.rounds[0].dist_m);
+    assert.match(await page.locator('#resultPlace').textContent(), /^\s*(Bei |\d+ km von )/);
+    // Zeit läuft ab: Straßenansicht verschwindet, der Pin lässt sich trotzdem noch setzen und abgeben
+    await page.click('#btnNext'); await waitPhase(page, 'guess');
+    await page.evaluate(() => { window.__geo.game.current.deadline = Date.now() + 600; });
+    await page.waitForSelector('#timeUp:not(.hidden)'); await page.waitForTimeout(900);
+    s = await G(page); assert.equal(s.phase, 'guess', 'Zeit um darf nicht selbst abgeben'); assert.equal(s.game.rounds.length, 1);
+    await shot(page, 'setup-zeit-um');
+    await clickMap(page, 0.5, 0.4); assert.ok((await G(page)).guess, 'nach Ablauf kein Pin möglich');
+    await page.click('#btnGuess'); await waitPhase(page, 'result'); assert.equal(await page.locator('#timeUp').isVisible(), false);
+    await page.click('#btnNext'); await waitPhase(page, 'guess'); assert.equal(await page.locator('#timeUp').isVisible(), false); await clickMap(page, 0.5, 0.4); await page.click('#btnGuess'); await waitPhase(page, 'result');
+    await page.click('#btnNext'); await page.waitForSelector('#summaryDialog:not(.hidden)');
+    assert.equal(await page.locator('.gg-summary-row').count(), 3); assert.match(await page.locator('#summarySub').innerText(), /15\.000/);
+    await shot(page, 'setup-uebersicht');
+    // Auswahl bleibt gemerkt; endlos mit „Partie beenden“
+    await page.reload({ waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__geo && document.querySelector('#smLocal'));
+    await page.click('#smLocal');
+    assert.equal(await page.locator('#soloSetup [data-key="total"] .is-on').getAttribute('data-v'), '3', 'Auswahl nicht gemerkt');
+    for (const [k, v] of [['region', 'world'], ['kind', 'mix'], ['total', '0'], ['mm', 'move'], ['time', '0']]) await page.click(`#soloSetup [data-key="${k}"] [data-v="${v}"]`);
+    await page.click('#setupStart'); await waitPhase(page, 'guess');
+    assert.equal(await page.locator('#roundValue').textContent(), '1');
+    for (let n = 1; n <= 7; n++) { if (n > 1) { await page.click('#btnNext'); await waitPhase(page, 'guess'); } await clickMap(page, 0.5, 0.4); await page.click('#btnGuess'); await waitPhase(page, 'result'); }
+    assert.ok(await page.locator('#btnEnd').isVisible() && await page.locator('#btnNext').isVisible(), 'Weiter + Partie beenden');
+    await page.waitForTimeout(2600); await shot(page, 'setup-endlos');
+    await page.evaluate(() => window.__geo.showMenu()); await page.click('#smLocal');
+    assert.match(await page.locator('#setupResume').innerText(), /Weiter spielen[\s\S]*Runde 8/);
+    await page.click('#setupResume'); await waitPhase(page, 'guess');
+    await clickMap(page, 0.5, 0.4); await page.click('#btnGuess'); await waitPhase(page, 'result');
+    await page.click('#btnEnd'); await page.waitForSelector('#summaryDialog:not(.hidden)');
+    assert.equal(await page.locator('.gg-summary-row').count(), 8); assert.match(await page.locator('#summarySub').innerText(), /40\.000/);
+    await ctx.close();
+    step('Einstellungen: EU + echter Zufall + 3 Runden + NMPZ + 30 s, nach Ablauf noch tippen, endlos mit „Partie beenden“, Auswahl gemerkt');
+  }
+
+  // ── iPhone: Einstellungen passen auf den Bildschirm ───────────────────────
+  {
+    const { ctx, page } = await open({ ...devices['iPhone SE'] }, () => { localStorage.clear(); });
+    await page.click('#smLocal'); await page.waitForTimeout(300);
+    await shot(page, 'setup-iphone');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'horizontaler Überlauf');
+    await page.locator('#setupStart').scrollIntoViewIfNeeded(); await page.click('#setupStart'); await waitPhase(page, 'guess');
+    await ctx.close();
+    step('iPhone SE: Einstellungen ohne Überlauf, Start erreichbar');
+  }
+
   // ── Desktop, Gast: ganze Partie ───────────────────────────────────────────
   {
     const { ctx, page } = await open({ viewport: { width: 1280, height: 800 } });
@@ -60,7 +129,7 @@ try {
     assert.ok(await page.locator('#settingsDialog #rules').isVisible(), '„So geht\'s“ fehlt in den Einstellungen');
     assert.ok((await page.locator('#settingsDialog .gg-home').innerText()).trim() === 'Hub', 'Hub-Link fehlt');
     await page.click('#settingsDialog [data-close]');
-    await page.click('#smLocal');
+    await start(page);
     await waitPhase(page, 'guess');
     let s = await G(page);
     assert.equal(s.game.mode, 'free'); assert.equal(s.game.official, false); assert.equal(s.game.rounds.length, 0);
@@ -117,7 +186,7 @@ try {
     await page.waitForFunction(() => window.__geo && document.querySelector('#smLocal'));
     await page.waitForTimeout(200);
     assert.ok((await page.locator('#smLocal').innerText()).includes('Weiter spielen'), '„Weiter spielen“ fehlt bei laufender Partie');
-    await page.click('#smLocal');
+    await start(page);
     await waitPhase(page, 'guess');
     s = await G(page); assert.equal(s.game.rounds.length, 1); assert.equal(s.game.rounds[0].points, r1.points);
     assert.equal(await page.locator('#roundValue').textContent(), '2 / 5');
@@ -129,7 +198,7 @@ try {
     const panoId = (await G(page)).game.current.pano;
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__geo && document.querySelector('#smLocal'));
-    await page.click('#smLocal'); await waitPhase(page, 'guess');
+    await start(page); await waitPhase(page, 'guess');
     s = await G(page);
     assert.equal(s.game.current.pano, panoId, 'anderes Panorama nach Reload');
     assert.ok(s.guess && Math.abs(s.guess.lat - draft.lat) < 1e-9, 'Marker nach Reload verloren');
@@ -193,7 +262,7 @@ try {
       const orig = window.__geo.startFree;
       window.__geoBlockFirstTwo = true;
     });
-    await page.click('#smLocal'); await waitPhase(page, 'guess');
+    await start(page); await waitPhase(page, 'guess');
     let s = await G(page);
     const plan = s.game.plan;
     // Panorama-Fehler simulieren: Status-Fehler → Erneut versuchen
@@ -201,7 +270,7 @@ try {
     await page.click('#btnMenu'); await page.click('#setGiveUp'); await page.click('#setGiveUp');
     await page.waitForFunction(() => window.__geo.view === 'menu');
     await page.evaluate(plan => { window.__geoMockUnavailable = []; }, plan);
-    await page.click('#smLocal');
+    await start(page);
     await waitPhase(page, 'error');
     assert.ok(await page.locator('#coverRetry').isVisible(), 'Erneut-versuchen fehlt');
     assert.ok(await page.locator('#coverSkip').isVisible(), 'Anderen Ort laden fehlt');
@@ -235,7 +304,7 @@ try {
   // ── iPhone: Karte als Blatt ───────────────────────────────────────────────
   {
     const { ctx, page } = await open({ ...devices['iPhone 13'] }, () => { localStorage.clear(); });
-    await page.click('#smLocal'); await waitPhase(page, 'guess');
+    await start(page); await waitPhase(page, 'guess');
     const panel = page.locator('#mapPanel');
     const vis = async () => page.evaluate(() => { const r = document.getElementById('mapPanel').getBoundingClientRect(); return r.top < window.innerHeight - 40; });
     assert.equal(await vis(), false, 'Karte sollte auf dem Handy eingeklappt sein');
@@ -251,6 +320,7 @@ try {
     const bb = await page.locator('#btnGuess').boundingBox();
     assert.ok(bb.y + bb.height <= page.viewportSize().height, 'Tipp-Knopf außerhalb des Bildschirms');
     await page.click('#mapClose'); await page.waitForTimeout(350); assert.equal(await vis(), false);
+    assert.equal(await page.locator('#mapPanel').getAttribute('data-size'), 's');
     assert.ok((await page.locator('#mapToggle').innerText()).includes('Tipp abgeben'));
     await page.click('#mapToggle'); await page.waitForTimeout(350);
     await page.click('#btnGuess'); await waitPhase(page, 'result');
@@ -262,6 +332,87 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'horizontaler Überlauf');
     step('iPhone: Karte als Blatt, Touch-Marker, Tipp im Blatt, Ergebnis groß, kein Überlauf');
     await ctx.close();
+  }
+
+  // ── Daily mit vielen Freunden (Test-Konto, Server-Antworten gefälscht) ─────
+  const L = createRequire(import.meta.url)('../games/geo/logic.js'), Pool = createRequire(import.meta.url)('../games/geo/locations.js');
+  const dailyPlan = L.pickCandidates(Pool, 20), views = [];
+  for (const [label, opts] of [['Desktop', { viewport: { width: 1280, height: 800 } }], ['iPhone', devices['iPhone 13']]]) {
+    const game = { id: 'd-' + label, mode: 'daily', day: L.berlinDay(new Date()), plan: dailyPlan, rounds: [], skipped: [], status: 'active', score: 0, distance_m: 0, started_at: new Date(Date.now() - views.length * 7000).toISOString() };
+    const friends = n => Array.from({ length: 22 }, (_, i) => { const t = game.rounds[n - 1], glat = t.lat / 2 + i, glng = t.lng / 2 + i * 2, d = Math.round(L.distanceM(t.lat, t.lng, glat, glng));
+      return { username: 'freund' + i, display_name: 'Freund ' + i, avatar: '', badges: [], round: { n, dist_m: d, points: L.points(d), glat, glng } }; });
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block' });
+    await ctx.route(/\/rest\/v1\//, r => {
+      const name = r.request().url().split('/rpc/')[1], body = JSON.parse(r.request().postData() || '{}');
+      const json = o => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
+      if (name === 'geo_state') return json({ day: game.day, daily: game, free: null, best: null });
+      if (name === 'geo_guess') { const round = L.applyGuess(game, Pool.find(p => p.id === body.p_location_id), { lat: body.p_lat, lng: body.p_lng }, { lat: body.p_pano_lat, lng: body.p_pano_lng }); return json({ round, game }); }
+      if (name === 'geo_daily_round') return json({ round: body.p_round, rows: friends(body.p_round) });
+      if (name === 'geo_leaderboard') return json({ scope: 'daily_friends', total: 0, me: null, rows: [] });
+      return r.abort();
+    });
+    await ctx.addInitScript(() => { localStorage.setItem('spioniroAccountUsername', 'tester'); localStorage.setItem('spioniroAccountCode', '1234');
+      localStorage.setItem('spioniroAccountSnapshot', JSON.stringify({ username: 'tester', display_name: 'Tester', user_id: 'u1', badges: [] })); });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(URLG, { waitUntil: 'domcontentloaded' }); await page.waitForSelector('#smDaily');
+    await page.click('#smDaily'); await waitPhase(page, 'guess');
+    for (let n = 1; n <= 5; n++) {
+      if (n > 1) await waitPhase(page, 'guess');
+      if (n === 1) views.push(await page.evaluate(() => ({ pano: document.querySelector('[data-geo-mock-pano]').dataset.pano, heading: document.querySelector('.geo-mock-heading').style.getPropertyValue('--h') })));
+      await page.evaluate(() => { window.__geo.setGuess({ lat: 30, lng: 10 }); window.__geo.submit(); }); await waitPhase(page, 'result');
+      if (n === 1) {
+        await page.waitForSelector('#dailyRank li'); await page.waitForTimeout(700);
+        assert.equal(await page.locator('#dailyRank li').count(), 23); assert.match(await page.locator('#dailyHead').innerText(), /Platz \d+ von 23/);
+        const list = await page.locator('#dailyRank').boundingBox(), next = await page.locator('#btnNext').boundingBox(), vh = page.viewportSize().height;
+        assert.ok(list.height <= 210 && list.width > 250, 'Liste: ' + JSON.stringify(list)); assert.ok(next.y > 80 && next.y + next.height <= vh, '„Weiter“ nicht sichtbar');
+        assert.ok(await page.locator('#dailyRank li.me').isVisible(), 'eigene Zeile nicht sichtbar');
+        assert.equal(await page.locator('[data-mock-pin]').count(), 6, 'Karte: du + 5 Beste');
+        const row = page.locator('#dailyRank li:not(.me)').nth(1);
+        await row.locator('.d').click(); assert.equal(await page.locator('[data-mock-pin]').count(), 2, 'Auswahl zeigt du + 1');
+        await row.locator('.d').click(); assert.equal(await page.locator('[data-mock-pin]').count(), 6);
+      }
+      await page.evaluate(() => window.__geo.next());
+    }
+    await page.waitForSelector('#summaryDialog:not(.hidden)'); await page.waitForTimeout(500);
+    await page.locator('.gg-summary-row[data-n="2"]').click(); await page.waitForSelector('.gg-summary-friends li[data-i]'); await page.waitForTimeout(300);
+    assert.equal(await page.locator('.gg-summary-friends li[data-i]').count(), 23);
+    assert.ok((await page.locator('.gg-summary-friends ol').boundingBox()).height <= 255);
+    assert.equal(await page.locator('[data-mock-other]').count(), 5);
+    await page.locator('.gg-summary-friends li:not(.me) .d').first().click(); assert.equal(await page.locator('[data-mock-other]').count(), 1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'horizontaler Überlauf');
+    await ctx.close();
+    step(label + ': Daily mit 22 Freunden – Liste mit Platzierung zum Scrollen, Karte du + 5 Beste, Antippen zeigt einen Tipp');
+  }
+
+  assert.deepEqual(views[0], views[1], 'Daily: anderes Bild oder andere Blickrichtung je Gerät');
+  assert.ok(views[0].heading, 'Blickrichtung fehlt');
+  step('Daily: auf beiden Geräten dasselbe Bild mit derselben Blickrichtung (' + views[0].heading + ')');
+
+  // ── Google-Aussetzer: im Daily nie auf einen anderen Punkt ausweichen (nachgebautes Google, kein Netz) ──
+  {
+    const { ctx, page } = await open({ viewport: { width: 1024, height: 768 } });
+    await page.goto(base + '/games/geo/', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__geo);
+    const r = await page.evaluate(async () => {
+      let mode = 'flaky', calls = [];
+      window.ENV = Object.assign({}, window.ENV, { GOOGLE_MAPS_API_KEY: 'test', GEO_MOCK: false });
+      window.google = { maps: { importLibrary: async () => ({}), StreetViewSource: { OUTDOOR: 'outdoor' }, StreetViewPreference: { NEAREST: 'nearest' },
+        StreetViewService: function () { this.getPanorama = async q => { calls.push(q.radius);
+          if (mode === 'down') throw { code: 'UNKNOWN_ERROR' };
+          if (mode === 'flaky' && calls.length < 3) throw { code: 'UNKNOWN_ERROR' };
+          if (mode === 'empty' && q.radius === 1500) throw { code: 'ZERO_RESULTS' };
+          return { data: { location: { pano: 'p' + q.radius, latLng: { lat: 1, lng: 2 } }, links: [1], copyright: 'Google' } }; }; } } };
+      const P = await window.GeoProvider.get(), loc = { id: 1, lat: 50, lng: 10, clat: 50.1, clng: 10.1 };
+      const flaky = await P.findPanorama(loc, true), flakyCalls = calls.slice();
+      mode = 'empty'; calls = []; const empty = await P.findPanorama(loc, true);
+      mode = 'down'; calls = []; let down = null; try { await P.findPanorama(loc, true); } catch (e) { down = e.message; }
+      return { flaky: flaky.pano, flakyCalls, empty: empty.pano, down, downRadii: [...new Set(calls)] };
+    });
+    assert.equal(r.flaky, 'p1500'); assert.deepEqual(r.flakyCalls, [1500, 1500, 1500], 'gleicher Punkt wird wiederholt');
+    assert.equal(r.empty, 'p6000', '„kein Bild“ darf weitersuchen');
+    assert.match(r.down, /erneut versuchen/); assert.deepEqual(r.downRadii, [1500], 'bei Ausfall nicht auf andere Punkte ausweichen');
+    await ctx.close();
+    step('Daily: Google-Aussetzer wird am selben Punkt wiederholt bzw. gemeldet, nie durch einen anderen Ort ersetzt');
   }
 
   // ── Daily ohne Account → Anmeldung ─────────────────────────────────────────
@@ -288,7 +439,7 @@ try {
     assert.equal(cls.billing.code, 'billing'); assert.match(cls.billing.message, /Abrechnung/);
     assert.equal(cls.referer.code, 'referer'); assert.match(cls.referer.message, /192\.168\.1\.5:3000\/games\/geo\/\*/);
     assert.equal(cls.api.code, 'api'); assert.equal(cls.key.code, 'key'); assert.equal(cls.other.code, 'other'); assert.equal(cls.none, null);
-    await page.click('#smLocal'); await waitPhase(page, 'guess');
+    await start(page); await waitPhase(page, 'guess');
     await page.evaluate(() => console.error('Google Maps JavaScript API error: RefererNotAllowedMapError\nYour site URL to be authorized: http://192.168.1.5:3000/games/geo/?mock=1'));
     await waitPhase(page, 'error', 5000);
     const txt = await page.locator('#coverText').innerText();
@@ -311,7 +462,7 @@ try {
     await page.waitForFunction(() => window.__geo && document.querySelector('#smLocal'));
     const hasKey = await page.evaluate(() => window.GeoProvider.hasKey());
     if (!hasKey) {
-      await page.click('#smLocal'); await waitPhase(page, 'error');
+      await start(page); await waitPhase(page, 'error');
       assert.ok((await page.locator('#coverText').innerText()).includes('GOOGLE_MAPS_API_KEY'), 'fehlender Schlüssel nicht benannt');
       assert.equal(await page.locator('#coverRetry').isVisible(), false);
       await page.click('#coverMenu'); assert.equal((await G(page)).view, 'menu');

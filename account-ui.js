@@ -929,7 +929,7 @@ window.SpioniroAccountUI = (function () {
       </div>` : `
       <div class="sa-meta-row"><span class="k">Code</span><span class="v">••••<button class="sa-btn-link" id="saEditCode" type="button">${icon('pencil')}Ändern</button></span></div>`}
       ${isDev ? `
-      <div class="sa-meta-row"><span class="k">${icon('wrench')} Dev-Tools</span><span class="v">
+      <div class="sa-meta-row"><span class="k">${icon('wrench')} Admin-Tools</span><span class="v">
         <button class="sa-btn-link" id="saOpenDev" type="button">Schnellansicht</button>
         <a class="sa-btn-link" href="/admin/">Admin</a></span></div>` : ''}
       <div class="sa-row" style="margin-top:8px">
@@ -1089,7 +1089,7 @@ window.SpioniroAccountUI = (function () {
   });
   // ── Dev-Panel (Re-Auth + Account-Liste + Rollen + Realtime-Flag) ────────
   let _devAuthCode = null;   // gemerkt für die laufende Dev-Session
-  const devRoleName = role => ({ dev: 'Admin / Dev', support: 'Verifiziert', verified: 'Beta-Tester' }[role] || 'Spieler');
+  const devRoleName = role => ({ dev: 'Admin', support: 'Verifiziert', verified: 'Beta-Tester' }[role] || 'Spieler');
   const devDate = value => value && Number.isFinite(Date.parse(value))
     ? new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value)) : 'Noch nicht erfasst';
   const devPresence = p => p.locked ? 'Gesperrt' : p.is_online
@@ -1140,8 +1140,8 @@ window.SpioniroAccountUI = (function () {
     if (!unlocked || !_devAuthCode) {
       // Re-Auth-Gate
       box.innerHTML = `
-        <div class="sa-h">${icon('wrench')}<span>Dev-Tools</span></div>
-        <p class="sa-info" style="margin-bottom:14px;">Bitte gib zur Sicherheit deinen Account-Code nochmal ein, um die Dev-Tools freizuschalten.</p>
+        <div class="sa-h">${icon('wrench')}<span>Admin-Tools</span></div>
+        <p class="sa-info" style="margin-bottom:14px;">Bitte gib zur Sicherheit deinen Account-Code nochmal ein, um die Admin-Tools freizuschalten.</p>
         <div class="sa-field">
           <div class="sa-label">Dein Code</div>
           <input class="sa-input code" id="devReauthCode" maxlength="4" autocomplete="off" placeholder="••••">
@@ -1163,7 +1163,7 @@ window.SpioniroAccountUI = (function () {
         const result = await A().verifyOwnCode(A().normalizeCode(code));
         btn.disabled = false; btn.textContent = 'Freischalten';
         if (!result || !result.ok) {
-          err.textContent = (result && result.error) ? result.error : 'Code falsch oder keine Dev-Rolle.';
+          err.textContent = (result && result.error) ? result.error : 'Code falsch oder keine Admin-Rolle.';
           return;
         }
         _devAuthCode = A().normalizeCode(code);
@@ -1340,12 +1340,12 @@ window.SpioniroAccountUI = (function () {
       <div class="sa-field">
         <div class="sa-label">Rolle / Badge</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          ${roleBtn('dev', 'Dev', 'rgba(196,126,255,.18)', '#c47eff', 'rgba(196,126,255,.4)')}
+          ${roleBtn('dev', 'Admin', 'rgba(196,126,255,.18)', '#c47eff', 'rgba(196,126,255,.4)')}
           ${roleBtn('support', 'Verifiziert', 'rgba(0,149,246,.18)', '#0095f6', 'rgba(0,149,246,.45)')}
           ${roleBtn('verified', 'Beta-Tester', 'rgba(61,192,136,.18)', '#3dc088', 'rgba(61,192,136,.4)')}
           ${roleBtn('', 'Keine', 'var(--surface2)', 'var(--ink)', 'var(--border)')}
         </div>
-        <div class="sa-info">Beta-Tester: Beta-Spiele, Schach-Analyse und eigene Profilbilder – ohne sichtbares Abzeichen (nur man selbst sieht es). Verifiziert: zusätzlich blauer Haken neben dem Namen und Alpha-Spiele. Admin / Dev: zusätzlich Verwaltung. Nur Admins vergeben Rollen.</div>
+        <div class="sa-info">Beta-Tester: Beta-Spiele, Schach-Analyse und eigene Profilbilder – ohne sichtbares Abzeichen (nur man selbst sieht es). Verifiziert: zusätzlich blauer Haken neben dem Namen und Alpha-Spiele. Admin: zusätzlich Verwaltung. Nur Admins vergeben Rollen.</div>
       </div>
 
       <div class="sa-field" style="margin-top:14px;">

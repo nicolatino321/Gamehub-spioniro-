@@ -54,6 +54,26 @@ grant select, insert, update, delete on table public.secret_reward_codes to serv
 grant select, insert, update, delete on table public.account_entitlements to service_role;
 grant select, insert, update, delete on table public.secret_code_redemptions to service_role;
 
+-- Was ein Konto besitzt: eingelöste Extras – Admins (Rolle dev) zusätzlich automatisch jedes Extra aus jedem
+-- Secret-Code (bei gleichem Schlüssel zählt der neueste Code). Ohne Admin-Rolle fällt das sofort wieder weg.
+create schema if not exists private;
+create or replace view private.account_owned_entitlements as
+  select e.account_id, e.entitlement_key, e.label, e.reward, e.source_code_id, e.unlocked_at
+  from public.account_entitlements e
+  union all
+  select a.id, c.entitlement_key, c.label, c.reward, c.id, c.created_at
+  from public.accounts a
+  cross join (
+    select distinct on (pg_catalog.lower(pg_catalog.btrim(s.reward->>'entitlement_key')))
+      pg_catalog.lower(pg_catalog.btrim(s.reward->>'entitlement_key')) as entitlement_key, s.label, s.reward, s.id, s.created_at
+    from public.secret_reward_codes s
+    order by 1, s.created_at desc
+  ) c
+  where a.role = 'dev'
+    and c.entitlement_key ~ '^[a-z0-9][a-z0-9._-]{2,79}$'
+    and not exists (select 1 from public.account_entitlements e where e.account_id = a.id and e.entitlement_key = c.entitlement_key);
+revoke all on private.account_owned_entitlements from public, anon, authenticated;
+
 create or replace function public.account_secret_rewards(p_username text, p_code text)
 returns jsonb
 language plpgsql

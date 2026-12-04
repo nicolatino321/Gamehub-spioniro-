@@ -47,7 +47,7 @@ begin
     '[]'::jsonb
   )
   into v_result
-  from public.account_entitlements e
+  from private.account_owned_entitlements e
   where e.account_id = v_account.id;
 
   return v_result;
@@ -168,7 +168,7 @@ begin
   if coalesce(v_account.locked, false) then raise exception 'Account gesperrt'; end if;
 
   select e.reward->>'asset_path' into v_path
-  from public.account_entitlements e
+  from private.account_owned_entitlements e
   where e.account_id = v_account.id
     and e.entitlement_key = v_key
     and e.reward->>'kind' in ('background','image_background','image_skin');
